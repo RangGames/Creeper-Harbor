@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.common.fx;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -235,6 +236,14 @@ public final class FxPage {
             effectsVersion++;
         }
         return changed;
+    }
+
+    /**
+     * Drops every effect row (world change: their positions and stamps belong to the old world).
+     */
+    public void clearEffects() {
+        Arrays.fill(rows, null);
+        effectsVersion++;
     }
 
     public int effectCount() {

@@ -18,6 +18,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
@@ -190,12 +191,28 @@ public final class FxManager implements FxService, Listener {
         }
     }
 
+    /**
+     * World change. Positions and game time stamps of the old world mean nothing here, so its
+     * effects are dropped. The client also makes a new local player on the respawn packet and the
+     * post effects the server sent stay on the old one: the post effect and the displays are taken
+     * off and the next tick puts them on again.
+     */
     @EventHandler
     void onWorld(PlayerChangedWorldEvent event) {
         Viewer v = viewers.get(event.getPlayer().getUniqueId());
         if (v != null) {
-            // Positions of the old world mean nothing here
             v.page.unanchor();
+            v.page.clearEffects();
+            detach(event.getPlayer(), v);
+        }
+    }
+
+    /** Respawn in the same world: a new local player too, so the post effect is sent again. */
+    @EventHandler
+    void onRespawn(PlayerRespawnEvent event) {
+        Viewer v = viewers.get(event.getPlayer().getUniqueId());
+        if (v != null) {
+            detach(event.getPlayer(), v);
         }
     }
 

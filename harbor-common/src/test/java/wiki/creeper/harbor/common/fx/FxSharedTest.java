@@ -184,4 +184,16 @@ class FxSharedTest {
         assertEquals(0x0302, FxShared.kind(2, 3));
         assertEquals(FxShared.FX_BASE + FxShared.FX_STRIDE, FxShared.fx(1));
     }
+
+    @Test
+    void clearEffectsDropsEveryRow() {
+        FxPage page = new FxPage();
+        page.anchor(0, 64, 0);
+        page.effect(1, 0, 3, 64, 3, 1, 0, 0, 40, 0xFFFFFF, 1000);
+        page.effect(1, 0, 5, 64, 5, 1, 0, 0, 40, 0xFFFFFF, 1000);
+        int version = page.effectsVersion();
+        page.clearEffects();
+        assertEquals(0, page.effectCount());
+        assertTrue(page.effectsVersion() != version);
+    }
 }
