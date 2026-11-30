@@ -88,7 +88,23 @@ const int SH_H_CARD_COLOR = 31;
 const int SH_H_CARD_START = 32;
 const int SH_H_FREE = 33;
 const int SH_SEQ = 248;
-const int SH_SLOTS = 249;
+const int SH_OPTIONS = 249;
+const int SH_SLOTS = 250;
+const int SH_O_BLOOM = 1;
+const int SH_O_SKY = 2;
+const int SH_O_FOG = 4;
+const int SH_O_WATER = 8;
+const int SH_O_PARTICLES = 16;
+const int SH_O_LIGHT_SHAFTS = 32;
+const int SH_O_DISTORTION = 64;
+const int SH_O_CAMERA = 128;
+const int SH_O_IMPACT = 256;
+const int SH_O_WEATHER = 512;
+const int SH_O_FISHING = 1024;
+const int SH_O_BOSS = 2048;
+const int SH_O_STORY = 4096;
+const int SH_O_HUD = 8192;
+const int SH_O_ALL = 16383;
 const int SH_STALE = 255;
 const int SH_K_RIPPLE = 1;
 const int SH_K_PILLAR = 2;
@@ -169,5 +185,10 @@ float shAge(sampler2D b, int slot, float now) {
 
 bool shHas(sampler2D b, int flag) {
     return (shU(b, SH_FLAGS) & flag) != 0;
+}
+
+/** The viewer's graphics options (SH_O_* bits, /설정); everything on without a shared page. */
+int shOptions(sampler2D b) {
+    return shLive(b) ? shU(b, SH_OPTIONS) : SH_O_ALL;
 }
 #endif

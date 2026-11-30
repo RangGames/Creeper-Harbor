@@ -1,5 +1,6 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
 assets/harbor/post_effect/fx.json
+assets/harbor/post_effect/fx_lite.json
 assets/harbor/shaders/include/fx_ambience.glsl
 assets/harbor/shaders/include/fx_bus.glsl
 assets/harbor/shaders/include/fx_common.glsl

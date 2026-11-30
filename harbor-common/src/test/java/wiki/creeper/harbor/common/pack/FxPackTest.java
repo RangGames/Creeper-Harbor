@@ -51,9 +51,55 @@ class FxPackTest {
 
     @Test
     void postEffectPassesPointAtShippedShaders() {
+        for (String name : new String[] {"fx", "fx_lite"}) {
+            checkPostEffect(name);
+        }
+    }
+
+    /** The lite chain (bloom off in /설정) skips the bloom passes and feeds a black Bloom input. */
+    @Test
+    void liteChainHasNoBloomPasses() {
+        Map<String, byte[]> files = FxPack.files();
+        JsonObject lite =
+                JsonParser.parseString(text(files, "assets/harbor/post_effect/fx_lite.json"))
+                        .getAsJsonObject();
+        Set<String> written = new TreeSet<>(Set.of("minecraft:main"));
+        Set<String> declared = lite.getAsJsonObject("targets").keySet();
+        boolean screen = false;
+        for (JsonElement pass : lite.getAsJsonArray("passes")) {
+            JsonObject p = pass.getAsJsonObject();
+            String frag = p.get("fragment_shader").getAsString();
+            assertTrue(
+                    !frag.equals("minecraft:post/box_blur")
+                            && !frag.equals("harbor:post/fx_bright"),
+                    frag);
+            for (JsonElement in : p.getAsJsonArray("inputs")) {
+                JsonObject i = in.getAsJsonObject();
+                if (!i.has("target")) {
+                    continue;
+                }
+                String target = i.get("target").getAsString();
+                assertTrue(target.equals("minecraft:main") || declared.contains(target), target);
+                boolean persistent =
+                        declared.contains(target)
+                                && lite.getAsJsonObject("targets")
+                                        .getAsJsonObject(target)
+                                        .has("persistent");
+                assertTrue(written.contains(target) || persistent, frag + " reads " + target);
+                if (i.get("sampler_name").getAsString().equals("Bloom")) {
+                    assertEquals("bloom_black", target, frag);
+                    screen = true;
+                }
+            }
+            written.add(p.get("output").getAsString());
+        }
+        assertTrue(screen);
+    }
+
+    private static void checkPostEffect(String name) {
         Map<String, byte[]> files = FxPack.files();
         JsonObject post =
-                JsonParser.parseString(text(files, "assets/harbor/post_effect/fx.json"))
+                JsonParser.parseString(text(files, "assets/harbor/post_effect/" + name + ".json"))
                         .getAsJsonObject();
         for (JsonElement pass : post.getAsJsonArray("passes")) {
             JsonObject p = pass.getAsJsonObject();

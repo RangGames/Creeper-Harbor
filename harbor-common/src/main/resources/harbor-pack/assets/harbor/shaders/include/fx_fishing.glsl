@@ -179,10 +179,11 @@ vec2 fiSegment(Scene s, vec3 a, vec3 b) {
 // ------------------------------------------------------------------ Refraction
 
 void fishingRefract(sampler2D bus, Scene s, inout vec2 refr) {
+    if (!sceneOpt(s, SH_O_FISHING)) return;
     float cam = s.intensity >= 2.0 ? 1.0 : 0.5;
-    // Strain: the frame breathes in toward the center as the line nears its limit
+    // Strain: the frame breathes in toward the center as the line nears its limit (camera option)
     float T = fiTension(bus, s);
-    if (T > 0.6) {
+    if (T > 0.6 && sceneOpt(s, SH_O_CAMERA)) {
         float strain = smoothstep(0.6, 0.97, T);
         float beat = pow(0.5 + 0.5 * sin(s.now * mix(0.2, 0.6, strain)), 6.0);
         refr -= (s.uv - 0.5) * strain * beat * 0.006 * cam;
@@ -568,7 +569,10 @@ bool fishingEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
 // ------------------------------------------------------------------ Screen
 
 void fishingScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
+    if (!sceneOpt(s, SH_O_FISHING)) return;
     float cam = (s.intensity >= 2.0 ? 1.0 : 0.6) * s.fade;
+    // Camera option off: the strain stays but stops beating, no bite flashes
+    bool camFx = sceneOpt(s, SH_O_CAMERA);
     vec2 c = s.uv - 0.5;
     float rad = length(c * vec2(aspect, 1.0));
     // Fight: red strain creeping in from the edges as the line nears its limit
@@ -578,7 +582,7 @@ void fishingScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         float warnAge = shAge(bus, SH_HUD_BASE + SH_H_FISH_WARN, s.now);
         float warn = exp(-warnAge / 5.0) * step(warnAge, 30.0);
         if (strain > 0.0 || warn > 0.0) {
-            float beat = pow(0.5 + 0.5 * sin(s.now * mix(0.2, 0.6, strain)), 6.0);
+            float beat = camFx ? pow(0.5 + 0.5 * sin(s.now * mix(0.2, 0.6, strain)), 6.0) : 0.3;
             float ang = atan(c.y, c.x * aspect);
             float veins = noiseTex(vec2(ang * 0.7, rad * 1.3 - s.now * 0.004)).r;
             float edge = smoothstep(mix(0.9, 0.45, strain) - veins * 0.14 - beat * 0.06, 1.2, rad);
@@ -596,7 +600,7 @@ void fishingScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         color = mix(color, mix(vec3(l), color, 0.7) * vec3(0.8, 0.78, 1.0), sky * 0.35 * s.fade);
         color *= 1.0 - smoothstep(0.35, 1.1, rad) * 0.45 * sky * s.fade;
     }
-    if (f.phase == FI_PHASE_BITE && f.age < 14.0) {
+    if (f.phase == FI_PHASE_BITE && f.age < 14.0 && camFx) {
         // Bite: a quick rim flash in the grade color (bigger for legends)
         float k = exp(-f.age / 3.5) * (f.grade >= FI_GRADE_LEGENDARY ? 0.45 : 0.22);
         color += f.col * smoothstep(0.4, 1.1, rad) * k * cam;

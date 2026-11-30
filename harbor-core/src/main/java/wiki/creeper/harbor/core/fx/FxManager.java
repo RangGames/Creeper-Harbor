@@ -24,20 +24,26 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxPage;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 
 /**
  * Core side of the shared shader bus ({@link FxService}): one {@link FxPage} per viewer, put on
  * three text displays at their eyes (header and blocks, effect table, camera export) and the {@code
- * harbor:fx} post effect while anything is drawn or a module holds it. Main thread only.
+ * harbor:fx} post effect ({@code harbor:fx_lite} with bloom off) while anything is drawn or a
+ * module holds it. Graphics settings (/설정, {@link FxSettings}) are cached per viewer. Main thread
+ * only.
  */
 public final class FxManager implements FxService, Listener {
 
     /** The shared post effect (boss page and shared page). */
     public static final Key POST = Key.key("harbor", "fx");
 
-    static final String INTENSITY_FLAG = "fishing/settings/intensity";
-    private static final int INTENSITY_REFRESH = 40;
+    /** The same chain without the bloom passes, for viewers with bloom off (/설정). */
+    public static final Key POST_LITE = Key.key("harbor", "fx_lite");
+
+    /** Flags are re-read this often (other screens such as /낚시 설정 change the intensity). */
+    private static final int SETTINGS_REFRESH = 40;
 
     private final Plugin plugin;
     private final FlagService flags;
@@ -50,8 +56,9 @@ public final class FxManager implements FxService, Listener {
         final Set<String> holds = new HashSet<>();
         final FxDisplays displays = new FxDisplays();
         int intensity = 2;
-        long intensityAt = Long.MIN_VALUE;
-        boolean post;
+        int options = FxShared.O_ALL;
+        long settingsAt = Long.MIN_VALUE;
+        @Nullable Key post;
     }
 
     public FxManager(Plugin plugin, FlagService flags) {
@@ -87,7 +94,38 @@ public final class FxManager implements FxService, Listener {
         if (v != null) {
             return v.intensity;
         }
-        return readIntensity(player);
+        return FxSettings.of(flags, player.getUniqueId()).intensity();
+    }
+
+    @Override
+    public int options(Player player) {
+        Viewer v = viewers.get(player.getUniqueId());
+        if (v != null) {
+            return v.options;
+        }
+        return FxSettings.of(flags, player.getUniqueId()).options();
+    }
+
+    @Override
+    public boolean enabled(Player player, FxOption option) {
+        Viewer v = viewers.get(player.getUniqueId());
+        if (v != null) {
+            return v.intensity > 0 && (v.options & option.bit()) != 0;
+        }
+        FxSettings s = FxSettings.of(flags, player.getUniqueId());
+        return s.intensity() > 0 && s.on(option);
+    }
+
+    /**
+     * Re-reads the player's settings now (after /설정 saved them) instead of at the next refresh.
+     * Blocks of domains turned off are cleared at once (their modules stop writing them).
+     */
+    public void refresh(Player player) {
+        Viewer v = viewers.get(player.getUniqueId());
+        if (v != null) {
+            applySettings(v, FxSettings.of(flags, player.getUniqueId()));
+            v.settingsAt = Bukkit.getCurrentTick();
+        }
     }
 
     @Override
@@ -109,6 +147,21 @@ public final class FxManager implements FxService, Listener {
         double r2 = viewRadius * viewRadius;
         for (Player p : w.getPlayers()) {
             if (distSq(p, at) <= r2 && enabled(p)) {
+                add(viewer(p), p, effect);
+            }
+        }
+    }
+
+    @Override
+    public void effect(Effect effect, double viewRadius, FxOption option) {
+        Location at = effect.at();
+        World w = at.getWorld();
+        if (w == null) {
+            return;
+        }
+        double r2 = viewRadius * viewRadius;
+        for (Player p : w.getPlayers()) {
+            if (distSq(p, at) <= r2 && enabled(p, option)) {
                 add(viewer(p), p, effect);
             }
         }
@@ -159,9 +212,9 @@ public final class FxManager implements FxService, Listener {
                 it.remove();
                 continue;
             }
-            if (now - v.intensityAt >= INTENSITY_REFRESH) {
-                v.intensityAt = now;
-                v.intensity = readIntensity(p);
+            if (now - v.settingsAt >= SETTINGS_REFRESH) {
+                v.settingsAt = now;
+                applySettings(v, FxSettings.of(flags, p.getUniqueId()));
             }
             World w = p.getWorld();
             v.page.expire(w.getGameTime());
@@ -175,6 +228,7 @@ public final class FxManager implements FxService, Listener {
             }
             Location eye = cameraEye(p);
             v.page.anchor(eye.getX(), eye.getY(), eye.getZ());
+            v.page.options(v.options);
             v.page.header(
                     headerFlags(p, v.intensity),
                     w.getSeaLevel() - 0.11,
@@ -217,22 +271,57 @@ public final class FxManager implements FxService, Listener {
         return f;
     }
 
+    /** Puts the post effect on: the lite chain when the viewer turned bloom off. */
     private void attach(Player p, Viewer v) {
-        if (!v.post) {
-            v.post = true;
-            if (p.postEffects().add(POST)) {
-                p.postEffects().update();
-            }
+        Key want = (v.options & FxShared.O_BLOOM) != 0 ? POST : POST_LITE;
+        Key had = v.post;
+        if (want.equals(had)) {
+            return;
+        }
+        boolean changed = had != null && p.postEffects().remove(had);
+        v.post = want;
+        if (p.postEffects().add(want) || changed) {
+            p.postEffects().update();
         }
     }
 
     private void detach(@Nullable Player p, Viewer v) {
         v.displays.remove();
-        if (v.post) {
-            v.post = false;
-            if (p != null && p.isOnline() && p.postEffects().remove(POST)) {
+        Key had = v.post;
+        if (had != null) {
+            v.post = null;
+            if (p != null && p.isOnline() && p.postEffects().remove(had)) {
                 p.postEffects().update();
             }
+        }
+    }
+
+    /**
+     * Takes new settings. Domain blocks of options that went off are cleared here: their modules no
+     * longer get a view to clear them with.
+     */
+    private static void applySettings(Viewer v, FxSettings s) {
+        int was = v.options;
+        v.intensity = s.intensity();
+        v.options = s.options();
+        int off = was & ~v.options;
+        if (off == 0) {
+            return;
+        }
+        if ((off & FxShared.O_FISHING) != 0) {
+            v.page.clear(FxShared.FISH_BASE, FxShared.FISH_SIZE);
+        }
+        if ((off & FxShared.O_WEATHER) != 0) {
+            v.page.clear(FxShared.SEA_BASE, FxShared.SEA_SIZE);
+        }
+        if ((off & FxShared.O_STORY) != 0) {
+            v.page.clear(FxShared.STORY_BASE, FxShared.STORY_SIZE);
+        }
+        if ((off & FxShared.O_HUD) != 0) {
+            v.page.clear(FxShared.HUD_BASE, FxShared.HUD_SIZE);
+        }
+        if ((v.options & FxOption.AMBIENCE_BITS) == 0 && (was & FxOption.AMBIENCE_BITS) != 0) {
+            v.page.clear(FxShared.AMB_BASE, FxShared.AMB_SIZE);
         }
     }
 
@@ -241,8 +330,10 @@ public final class FxManager implements FxService, Listener {
                 p.getUniqueId(),
                 u -> {
                     Viewer v = new Viewer();
-                    v.intensity = readIntensity(p);
-                    v.intensityAt = Bukkit.getCurrentTick();
+                    FxSettings s = FxSettings.of(flags, p.getUniqueId());
+                    v.intensity = s.intensity();
+                    v.options = s.options();
+                    v.settingsAt = Bukkit.getCurrentTick();
                     Location eye = p.getEyeLocation();
                     v.page.anchor(eye.getX(), eye.getY(), eye.getZ());
                     return v;
@@ -274,19 +365,6 @@ public final class FxManager implements FxService, Listener {
         double dy = p.getY() - at.getY();
         double dz = p.getZ() - at.getZ();
         return dx * dx + dy * dy + dz * dz;
-    }
-
-    private int readIntensity(Player p) {
-        return flags.playerValue(p.getUniqueId(), INTENSITY_FLAG)
-                .map(
-                        s -> {
-                            try {
-                                return Math.clamp(Integer.parseInt(s.trim()), 0, 2);
-                            } catch (NumberFormatException ex) {
-                                return 2;
-                            }
-                        })
-                .orElse(2);
     }
 
     /** {@link View} bound to one viewer. */

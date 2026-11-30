@@ -13,6 +13,7 @@ import wiki.creeper.harbor.boss.logic.ComboMeter;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FxHud;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 
 /**
@@ -107,7 +108,7 @@ final class BossHud {
                 hide(p, v);
                 continue;
             }
-            FxService.View view = e.mgr.api().fx().view(p);
+            FxService.View view = e.mgr.api().fx().view(p, FxOption.HUD);
             if (view == null) {
                 v.shader = false;
                 v.written = false;
@@ -175,7 +176,7 @@ final class BossHud {
             return;
         }
         v.written = false;
-        FxService.View view = p == null ? null : e.mgr.api().fx().view(p);
+        FxService.View view = p == null ? null : e.mgr.api().fx().view(p, FxOption.HUD);
         if (view == null) {
             return;
         }
@@ -211,7 +212,7 @@ final class BossHud {
         int color = FxShared.rgb565(e.def.fx().primary());
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            FxService.View view = p == null ? null : e.mgr.api().fx().view(p);
+            FxService.View view = p == null ? null : e.mgr.api().fx().view(p, FxOption.HUD);
             if (view == null) {
                 continue;
             }
@@ -230,7 +231,7 @@ final class BossHud {
 
     private void takeDown(UUID id, int stamp) {
         Player p = Bukkit.getPlayer(id);
-        FxService.View view = p == null ? null : e.mgr.api().fx().view(p);
+        FxService.View view = p == null ? null : e.mgr.api().fx().view(p, FxOption.HUD);
         if (view == null || view.get(FxHud.slot(FxShared.H_CARD_START)) != stamp) {
             return;
         }

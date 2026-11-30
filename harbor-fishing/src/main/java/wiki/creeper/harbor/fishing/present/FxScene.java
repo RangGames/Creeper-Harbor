@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
 
@@ -86,16 +87,37 @@ public final class FxScene {
     /**
      * Writes one tick of the cast (and the gauge while fighting).
      *
-     * @return true when the viewer has the shader layer (the HUD shows the gauge: skip the action
-     *     bar gauge)
+     * <p>The fishing block follows the viewer's fishing option (/설정), the gauge their HUD option:
+     * Core clears a block when its option goes off.
+     *
+     * @return true when the HUD shows the gauge (skip the action bar gauge)
      */
     public boolean scene(Player player, SceneState st, @Nullable Gauge gauge) {
-        FxService.View v = api.fx().view(player);
-        if (v == null) {
+        FxService.View v = api.fx().view(player, FxOption.FISHING);
+        FxService.View hud = api.fx().view(player, FxOption.HUD);
+        if (v == null && hud == null) {
             tracks.remove(player.getUniqueId());
             return false;
         }
         Track tr = tracks.computeIfAbsent(player.getUniqueId(), u -> new Track());
+        if (v != null) {
+            block(v, tr, st);
+        } else {
+            tr.block = false;
+        }
+        if (hud == null) {
+            tr.gauge = false;
+            return false;
+        }
+        if (gauge != null) {
+            writeGauge(hud, tr, gauge);
+        } else if (tr.gauge) {
+            clearGauge(hud, tr);
+        }
+        return true;
+    }
+
+    private static void block(FxService.View v, Track tr, SceneState st) {
         int base = FxShared.FISH_BASE;
         if (!tr.block || tr.phase != st.phase()) {
             v.stamp(base + FI_STAMP);
@@ -118,12 +140,6 @@ public final class FxScene {
                         st.reeling(),
                         st.sky(),
                         st.telegraph()));
-        if (gauge != null) {
-            writeGauge(v, tr, gauge);
-        } else if (tr.gauge) {
-            clearGauge(v, tr);
-        }
-        return true;
     }
 
     /**
@@ -132,7 +148,7 @@ public final class FxScene {
      * @return true when the HUD shows it
      */
     public boolean gauge(Player player, Gauge gauge) {
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.HUD);
         if (v == null) {
             tracks.remove(player.getUniqueId());
             return false;
@@ -147,14 +163,13 @@ public final class FxScene {
         if (tr == null) {
             return;
         }
-        FxService.View v = api.fx().view(player);
-        if (v != null) {
-            if (tr.block) {
-                v.clear(FxShared.FISH_BASE, FxShared.FISH_SIZE);
-            }
-            if (tr.gauge && !keepGauge) {
-                clearGauge(v, tr);
-            }
+        FxService.View v = api.fx().view(player, FxOption.FISHING);
+        if (v != null && tr.block) {
+            v.clear(FxShared.FISH_BASE, FxShared.FISH_SIZE);
+        }
+        FxService.View hud = api.fx().view(player, FxOption.HUD);
+        if (hud != null && tr.gauge && !keepGauge) {
+            clearGauge(hud, tr);
         }
         tr.block = false;
         tr.phase = 0;
@@ -169,7 +184,7 @@ public final class FxScene {
     /** Clears the gauge (tension session closed). */
     public void clearGauge(Player player) {
         Track tr = tracks.get(player.getUniqueId());
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.HUD);
         if (tr != null && v != null && tr.gauge) {
             clearGauge(v, tr);
         }

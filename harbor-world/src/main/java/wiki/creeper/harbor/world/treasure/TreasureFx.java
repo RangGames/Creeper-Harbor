@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxShared;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.npc.api.StoryFx;
 import wiki.creeper.harbor.world.WorldKit;
@@ -60,7 +61,7 @@ public final class TreasureFx {
      * @return true when the shader draws it
      */
     public boolean mark(Player player, String key, Location at, int style, int periodTicks) {
-        FxService.View v = kit.api().fx().view(player);
+        FxService.View v = kit.api().fx().view(player, FxOption.STORY);
         if (v == null) {
             return false;
         }
@@ -98,7 +99,7 @@ public final class TreasureFx {
 
     /** One digging step (dust pulse growing with progress). */
     public void dig(Player player, Location site, double progress) {
-        FxService.View v = kit.api().fx().view(player);
+        FxService.View v = kit.api().fx().view(player, FxOption.STORY);
         if (v == null) {
             return;
         }
@@ -113,7 +114,7 @@ public final class TreasureFx {
      * @return true when the shader draws it (skip the particle burst)
      */
     public boolean claim(Player player, Location site) {
-        FxService.View v = kit.api().fx().view(player);
+        FxService.View v = kit.api().fx().view(player, FxOption.STORY);
         if (v == null) {
             return false;
         }

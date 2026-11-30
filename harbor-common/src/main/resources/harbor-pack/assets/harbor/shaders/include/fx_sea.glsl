@@ -113,6 +113,8 @@ bool seaEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
         return true;
     }
     if (f.kind == SEA_K_FLASH) {
+        // Strobing flashes are a camera effect (/설정)
+        if (!sceneOpt(s, SH_O_CAMERA)) return true;
         // Whole scene flash: double strobe, attenuated by distance when size is set
         float fl = seaFlicker(f.age * 1.4) * (1.0 - smoothstep(0.6, 1.0, f.prog));
         float att = f.size > 0.2 ? exp(-length(s.ro - f.p) / f.size) : 1.0;

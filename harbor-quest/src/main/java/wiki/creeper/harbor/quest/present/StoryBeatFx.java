@@ -6,6 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.api.CutsceneService;
@@ -48,7 +49,7 @@ public final class StoryBeatFx implements Listener {
         if (player == null || !beat.enabled() || cutscenes.isPlaying(player)) {
             return;
         }
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.STORY);
         if (v == null) {
             return;
         }

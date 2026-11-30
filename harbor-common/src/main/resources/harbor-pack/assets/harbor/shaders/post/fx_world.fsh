@@ -3,6 +3,7 @@
 
 #include <minecraft:globals.glsl>
 #include <harbor:fx_bus.glsl>
+#include <harbor:fx_shared.glsl>
 #include <harbor:fx_common.glsl>
 #include <harbor:fx_volume.glsl>
 
@@ -495,9 +496,13 @@ void main() {
     Fx fx[FX_MAX];
     for (int i = 0; i < FX_MAX; i++) fx[i] = readFx(i);
 
+    // Graphics options of the viewer (/설정, on the shared page)
+    int opts = shOptions(BusSampler);
+    bool distortion = (opts & SH_O_DISTORTION) != 0;
+
     // ------------------------------------------------ Refraction: water decals and shock rings bend the view
     vec2 refr = vec2(0.0);
-    if (!sky && !strip) {
+    if (!sky && !strip && distortion) {
         for (int i = 0; i < FX_MAX; i++) {
             Fx f = fx[i];
             if (f.kind == 0 || abs(wp.y - f.fy) > 2.5) continue;
@@ -696,7 +701,7 @@ void main() {
     }
     if (volA > 0.0) {
         // Water refracts what is behind it
-        vec3 behind = texture(InSampler, texCoord + nHit.xz * 0.02 / max(tHit * 0.1, 1.0)).rgb;
+        vec3 behind = distortion ? texture(InSampler, texCoord + nHit.xz * 0.02 / max(tHit * 0.1, 1.0)).rgb : color;
         vec3 base = mix(color, behind, 0.7);
         color = mix(base, vol, volA * fade);
     }

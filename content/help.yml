@@ -9,6 +9,7 @@ sections:
   - title: "<aqua>낚시"
     commands:
       - {command: "낚시 설정", text: "미니게임 조작·알림 설정"}
+      - {command: "설정", text: "그래픽 설정: 셰이더 연출을 프리셋(High·Medium·Low·끄기)이나 항목별로 켜고 끄기 (사양 낮은 컴퓨터용)"}
       - {command: "낚시 요약", text: "오늘 낚은 마릿수·최고 등급·최대어 (G 키 빠른 메뉴에도 있음)"}
       - {command: "통발", text: "내 통발 위치와 수확 상태"}
       - {command: "미끼", text: "낚시에 쓸 미끼 고르기 (왼손에 들지 않아도 됨)"}

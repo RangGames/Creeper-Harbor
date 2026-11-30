@@ -16,6 +16,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.FxService.Effect;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -70,14 +71,14 @@ final class FxMoments {
         }
         double r2 = radius * radius;
         for (Player p : w.getPlayers()) {
-            if (Locs.of(p).distanceSquared(at) <= r2 && !api.fx().enabled(p)) {
+            if (Locs.of(p).distanceSquared(at) <= r2 && !api.fx().enabled(p, FxOption.FISHING)) {
                 action.accept(p);
             }
         }
     }
 
     private void around(Effect e, double radius) {
-        api.fx().effect(e, radius);
+        api.fx().effect(e, radius, FxOption.FISHING);
     }
 
     // ------------------------------------------------------------------ Cast · bite · hook
@@ -121,7 +122,7 @@ final class FxMoments {
 
     /** Hooking: shock at the bobber and, for the flag impact, an impact frame for the caster. */
     void hook(Player player, Location hook, FishingPresets.GradePreset preset, boolean impact) {
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.FISHING);
         if (v == null) {
             return;
         }
@@ -200,7 +201,7 @@ final class FxMoments {
                             rgb),
                     r);
         }
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.FISHING);
         if (v != null && stage.has("impact") && presets.shows(intensity, "impact")) {
             v.effect(new Effect(FxShared.K_IMPACT, 0, spot, 1, 0, 0, IMPACT_TICKS + 2, rgb));
         }
@@ -212,7 +213,7 @@ final class FxMoments {
         if (measure == FishingPresets.Measure.ACTIONBAR) {
             return;
         }
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.FISHING);
         if (v == null) {
             return;
         }
@@ -241,7 +242,7 @@ final class FxMoments {
     /** HUD result card for a few seconds (presets.yml shader.card_ticks). */
     void card(Player player, FishDef fish, double sizeCm, Quality quality, boolean first) {
         int ticks = presets().shader().cardTicks();
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.HUD);
         if (v == null || ticks <= 0) {
             return;
         }
@@ -267,7 +268,7 @@ final class FxMoments {
                             if (!cards.remove(uuid, seq) || !player.isOnline()) {
                                 return;
                             }
-                            FxService.View now = api.fx().view(player);
+                            FxService.View now = api.fx().view(player, FxOption.HUD);
                             if (now != null
                                     && now.get(hud + FxShared.H_CARD_KIND)
                                             == FishingFx.FC_KIND_CATCH) {

@@ -40,15 +40,18 @@ void main() {
     for (int i = 0; i < SH_FX_MAX; i++) fx[i] = readShFx(BusSampler, i, s.now);
 
     // ------------------------------------------------ Refraction first: it moves what we sample
-    vec2 refr = vec2(0.0);
-    for (int i = 0; i < SH_FX_MAX; i++) {
-        if (fx[i].kind != 0) refr += genericRefract(fx[i], s);
+    // (all of it is the distortion option: heat haze, underwater wobble, shock rings, strain)
+    if (sceneOpt(s, SH_O_DISTORTION)) {
+        vec2 refr = vec2(0.0);
+        for (int i = 0; i < SH_FX_MAX; i++) {
+            if (fx[i].kind != 0) refr += genericRefract(fx[i], s);
+        }
+        ambienceRefract(BusSampler, s, refr);
+        seaRefract(BusSampler, s, refr);
+        fishingRefract(BusSampler, s, refr);
+        storyRefract(BusSampler, s, refr);
+        if (dot(refr, refr) > 0.0) color = texture(InSampler, texCoord + refr * s.fade).rgb;
     }
-    ambienceRefract(BusSampler, s, refr);
-    seaRefract(BusSampler, s, refr);
-    fishingRefract(BusSampler, s, refr);
-    storyRefract(BusSampler, s, refr);
-    if (dot(refr, refr) > 0.0) color = texture(InSampler, texCoord + refr * s.fade).rgb;
 
     // ------------------------------------------------ Scene blocks
     vec3 base = color;

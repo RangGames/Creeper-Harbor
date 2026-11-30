@@ -213,8 +213,54 @@ public final class FxShared {
      */
     public static final int SEQ = HUD_BASE + HUD_SIZE;
 
+    /**
+     * Graphics options of the viewer (/설정, Core FxOption): bit mask of {@link #O_BLOOM}.. Shader
+     * parts whose bit is off are skipped (absent page = everything on).
+     */
+    public static final int OPTIONS = SEQ + 1;
+
     /** Highest slot + 1. */
-    public static final int SLOTS = SEQ + 1;
+    public static final int SLOTS = OPTIONS + 1;
+
+    // ------------------------------------------------------------------ Graphics option bits
+
+    /** Bloom (glow spread); off = the lite post effect without the blur passes. */
+    public static final int O_BLOOM = 1;
+
+    /** Painted sky and clouds. */
+    public static final int O_SKY = 1 << 1;
+
+    /** Distance fog, low mist and the color grade. */
+    public static final int O_FOG = 1 << 2;
+
+    /** Water reflections, glints, foam and caustics. */
+    public static final int O_WATER = 1 << 3;
+
+    /** Region particles (spores, snow, embers, plankton motes). */
+    public static final int O_PARTICLES = 1 << 4;
+
+    /** Light shafts (sun rays, boss aura rays, lens flare). */
+    public static final int O_LIGHT_SHAFTS = 1 << 5;
+
+    /** Screen wobble and refraction (heat haze, underwater, shock rings). */
+    public static final int O_DISTORTION = 1 << 6;
+
+    /** Camera effects: shake, chromatic aberration, pulses and flashes. */
+    public static final int O_CAMERA = 1 << 7;
+
+    /** Impact frames. */
+    public static final int O_IMPACT = 1 << 8;
+
+    /** Sea event presentation (storm, ghost ship, migration). */
+    public static final int O_WEATHER = 1 << 9;
+
+    public static final int O_FISHING = 1 << 10;
+    public static final int O_BOSS = 1 << 11;
+    public static final int O_STORY = 1 << 12;
+    public static final int O_HUD = 1 << 13;
+
+    /** Every option on. */
+    public static final int O_ALL = (1 << 14) - 1;
 
     /** Stale frame counter (written by the cache pass, past the slots). */
     public static final int STALE = 255;

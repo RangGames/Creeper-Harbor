@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.content.AmbienceDef;
@@ -58,6 +59,15 @@ final class AmbienceFx {
     }
 
     /**
+     * The player's bus for the ambience block, or null when they have shader effects off or turned
+     * every look option it feeds (sky, fog, water, particles, light shafts) off in /설정.
+     */
+    private FxService.@Nullable View view(Player player) {
+        FxService fx = fx();
+        return (fx.options(player) & FxOption.AMBIENCE_BITS) != 0 ? fx.view(player) : null;
+    }
+
+    /**
      * The player is in a region with this ambience at the given overworld time.
      *
      * @return true when the player sees the shader look (particles may then be reduced)
@@ -69,7 +79,7 @@ final class AmbienceFx {
             leave(player);
             return false;
         }
-        if (fx().view(player) == null) {
+        if (view(player) == null) {
             // Shader effects off: whatever the block held stays invisible; fade it out later
             leave(player);
             return false;
@@ -118,7 +128,7 @@ final class AmbienceFx {
     void stop() {
         for (UUID id : shown.keySet()) {
             Player p = Bukkit.getPlayer(id);
-            FxService.@Nullable View view = p == null ? null : fx().view(p);
+            FxService.@Nullable View view = p == null ? null : view(p);
             if (view != null) {
                 view.clear(FxShared.AMB_BASE, FxShared.AMB_SIZE);
             }
@@ -143,7 +153,7 @@ final class AmbienceFx {
             if (!moving && !s.dirty) {
                 continue;
             }
-            FxService.@Nullable View view = fx().view(player);
+            FxService.@Nullable View view = view(player);
             if (view == null) {
                 // Off for now: try again next tick (a leaving block still has to be cleared)
                 continue;

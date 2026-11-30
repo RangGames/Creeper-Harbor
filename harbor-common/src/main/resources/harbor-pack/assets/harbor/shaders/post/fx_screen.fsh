@@ -4,10 +4,11 @@
 #include <minecraft:globals.glsl>
 #include <harbor:fx_bus.glsl>
 #include <harbor:fx_common.glsl>
+#include <harbor:fx_shared.glsl>
 
 // Screen-space boss effects: bloom and light shafts from the boss, shake, hit flashes, mud on the
 // screen, weak point bursts, phase shock waves, the final tug-of-war tunnel and the color grade. Presentation intensity 1
-// (/낚시 설정) halves the camera-moving parts.
+// (/낚시 설정) halves the camera-moving parts; the camera option of /설정 (SH_O_CAMERA) turns them off.
 uniform sampler2D InSampler;
 uniform sampler2D BloomSampler;
 uniform sampler2D BusSampler;
@@ -58,7 +59,10 @@ void main() {
     now = GameTime * 24000.0;
     int flags = busU(BusSampler, SL_FLAGS);
     float intensity = float((flags >> F_INTENSITY_SHIFT) & 3);
-    float camScale = (intensity >= 2.0 ? 1.0 : 0.5) * fade;
+    // Graphics options (/설정, on the shared page): camera effects, light shafts, bloom
+    int opts = shOptions(BusSampler);
+    bool camFx = (opts & SH_O_CAMERA) != 0;
+    float camScale = camFx ? (intensity >= 2.0 ? 1.0 : 0.5) * fade : 0.0;
     ivec2 size = textureSize(InSampler, 0);
     float aspect = float(size.x) / float(size.y);
     vec2 uv = texCoord;
@@ -104,7 +108,7 @@ void main() {
     float hitAge = busAge(BusSampler, SL_ST_HIT, now);
     float hit = exp(-hitAge / 4.0) * step(hitAge, 30.0);
     float ca = (0.0015 + hit * 0.008 + wave * 0.01 + tugAmt * 0.004 + punch * 0.006) * camScale;
-    if (tugAmt > 0.0) {
+    if (tugAmt > 0.0 && camScale > 0.0) {
         vec3 acc = vec3(0.0);
         float blur = tugAmt * 0.035 * camScale * smoothstep(0.15, 0.6, rad);
         for (int i = 0; i < 8; i++) {
@@ -117,9 +121,11 @@ void main() {
     }
 
     // ------------------------------------------------ Bloom and light shafts from the boss
-    vec3 bloom = texture(BloomSampler, uv).rgb;
-    color += bloom * (intensity >= 2.0 ? 0.4 : 0.25);
-    if ((flags & F_FIGHT) != 0 && (flags & F_AURA) != 0) {
+    if ((opts & SH_O_BLOOM) != 0) {
+        vec3 bloom = texture(BloomSampler, uv).rgb;
+        color += bloom * (intensity >= 2.0 ? 0.4 : 0.25);
+    }
+    if ((flags & F_FIGHT) != 0 && (flags & F_AURA) != 0 && (opts & SH_O_LIGHT_SHAFTS) != 0 && (opts & SH_O_BLOOM) != 0) {
         mat4 vp = busVP(BusSampler);
         vec3 camRel = vec3(busCamBlock(BusSampler) - busOrigin(BusSampler)) - busCamOffset(BusSampler);
         vec3 bossP = vec3(busPos(BusSampler, SL_BOSS_X), busPos(BusSampler, SL_BOSS_Y), busPos(BusSampler, SL_BOSS_Z));
@@ -169,7 +175,7 @@ void main() {
         color = mix(color, tinted, grade);
     }
     if (enraged) {
-        float beat = 0.5 + 0.5 * sin(now * 0.25);
+        float beat = camFx ? 0.5 + 0.5 * sin(now * 0.25) : 0.5;
         color = mix(color, color * vec3(1.08, 0.92, 0.88), 0.35 * fade);
         color *= 1.0 - smoothstep(0.45, 1.0, rad) * (0.25 + 0.1 * beat) * fade;
     }
@@ -195,13 +201,13 @@ void main() {
     // Ship badly damaged: slow red pulse at the edges
     float hull = busRatio(BusSampler, SL_HULL);
     if ((flags & F_FIGHT) != 0 && hull < 0.3) {
-        float danger = (0.3 - hull) / 0.3 * (0.5 + 0.5 * sin(now * 0.3));
+        float danger = (0.3 - hull) / 0.3 * (camFx ? 0.5 + 0.5 * sin(now * 0.3) : 0.5);
         color = mix(color, warn * 0.6, vig * danger * 0.35 * fade);
     }
     // Final tug: tunnel vision with a heartbeat that quickens with the tension
     if (tug) {
         float rate = mix(0.25, 0.7, heat);
-        float beat = pow(0.5 + 0.5 * sin(now * rate), 8.0);
+        float beat = camFx ? pow(0.5 + 0.5 * sin(now * rate), 8.0) : 0.0;
         float tunnel = smoothstep(mix(0.75, 0.4, heat) - beat * 0.05, 1.1, rad);
         color = mix(color, vec3(0.02, 0.0, 0.0), tunnel * 0.85 * fade);
         color = mix(color, color * vec3(1.15, 0.85, 0.8), heat * 0.4 * fade);

@@ -21,9 +21,11 @@ import wiki.creeper.harbor.common.fx.FxShared;
  *       dropped when its time is up. The oldest effect makes room when the table is full.
  * </ul>
  *
- * <p>Viewers with presentation intensity 0 (/낚시 설정, flag {@code fishing/settings/intensity}) get
- * nothing: callers keep their plain fallback (particles) for them, see {@link #enabled}. Main
- * thread only.
+ * <p>Viewers with presentation intensity 0 (/설정 or /낚시 설정, flag {@code fishing/settings/intensity})
+ * get nothing: callers keep their plain fallback (particles) for them, see {@link #enabled}.
+ * Players can also turn single parts off in /설정 ({@link FxOption}): domains ask with {@link
+ * #view(Player, FxOption)} / {@link #enabled(Player, FxOption)} and use the same plain fallback
+ * when their option is off. Main thread only.
  */
 public interface FxService {
 
@@ -105,6 +107,30 @@ public interface FxService {
     /** Adds a timed effect for every enabled player within {@code viewRadius} blocks. */
     void effect(Effect effect, double viewRadius);
 
+    /** Whether the player sees shader effects and has that option on (/설정). */
+    default boolean enabled(Player player, FxOption option) {
+        return enabled(player) && (options(player) & option.bit()) != 0;
+    }
+
+    /**
+     * The player's bus for one domain, or null when they have shader effects off or turned that
+     * option off (then the caller uses its plain fallback, as for intensity 0).
+     */
+    default @Nullable View view(Player player, FxOption option) {
+        return enabled(player, option) ? view(player) : null;
+    }
+
+    /**
+     * Like {@link #effect(Effect, double)}, skipping players who turned {@code option} off. Callers
+     * check {@link #enabled(Player, FxOption)} for their fallback.
+     */
+    void effect(Effect effect, double viewRadius, FxOption option);
+
+    /** The player's graphics option bits ({@code FxShared.O_*}, all on by default). */
+    default int options(Player player) {
+        return FxShared.O_ALL;
+    }
+
     /**
      * Keeps the post effect on for the player even with nothing on the shared page (Harbor-Boss
      * draws on its own page of the same post effect). Idempotent per reason.
@@ -134,6 +160,9 @@ public interface FxService {
 
                 @Override
                 public void effect(Effect effect, double viewRadius) {}
+
+                @Override
+                public void effect(Effect effect, double viewRadius, FxOption option) {}
 
                 @Override
                 public void hold(Player player, String reason) {}

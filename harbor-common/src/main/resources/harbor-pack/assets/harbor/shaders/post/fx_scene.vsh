@@ -18,7 +18,8 @@ layout(location = 1) flat out mat4 fxInvVP;
 layout(location = 5) flat out vec4 fxCam;
 // x = fade, y = intensity, z = flags, w = water surface height
 layout(location = 6) flat out vec4 fxMisc;
-layout(location = 7) flat out vec3 fxEye;
+// xyz = viewer eye, w = graphics options (SH_O_* bits, /설정; exact as a float)
+layout(location = 7) flat out vec4 fxEye;
 layout(location = 8) out vec4 fxNearH;
 layout(location = 9) out vec4 fxMidH;
 // View-projection taking positions relative to the page origin (for projecting effect centers)
@@ -34,10 +35,11 @@ void main() {
     fxVP = mat4(1.0);
     fxCam = vec4(0.0);
     fxMisc = vec4(0.0);
-    fxEye = vec3(0.0);
+    fxEye = vec4(0.0, 0.0, 0.0, float(SH_O_ALL));
     fxNearH = vec4(ndc, 1.0, 1.0);
     fxMidH = vec4(ndc, 0.5, 1.0);
     if (!shLive(BusSampler)) return;
+    fxEye.w = float(shU(BusSampler, SH_OPTIONS));
     float fade = 1.0 - smoothstep(20.0, 60.0, shStale(BusSampler));
     mat4 vp = busVP(BusSampler);
     if (fade <= 0.0 || abs(determinant(vp)) < 1e-12) return;
@@ -48,7 +50,7 @@ void main() {
     fxInvVP = inv;
     fxCam = vec4(camRel, 1.0);
     fxMisc = vec4(fade, float(flags & SH_F_INTENSITY_MASK), float(flags), shPos(BusSampler, SH_WATER_Y));
-    fxEye = shPos3(BusSampler, SH_EYE_X);
+    fxEye.xyz = shPos3(BusSampler, SH_EYE_X);
     fxNearH = inv * vec4(ndc, 1.0, 1.0);
     fxMidH = inv * vec4(ndc, 0.5, 1.0);
     fxVP = vp * mat4(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -camRel.x, -camRel.y, -camRel.z, 1.0);

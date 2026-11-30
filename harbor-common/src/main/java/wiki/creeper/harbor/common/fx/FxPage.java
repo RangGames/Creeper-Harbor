@@ -13,18 +13,22 @@ public final class FxPage {
     /** Re-anchor the origin when the viewer is this far (blocks, horizontal) from it. */
     static final double REANCHOR = 512.0;
 
-    /** Slots sent with the header display: header, domain blocks and the HUD block. */
+    /**
+     * Slots sent with the header display: header, domain blocks, the HUD block, the update sequence
+     * and the graphics options.
+     */
     public static final int[] GLOBAL_SLOTS = globalSlots();
 
     private static int[] globalSlots() {
-        int[] out = new int[FxShared.GLOBALS + FxShared.HUD_SIZE + 1];
+        int[] out = new int[FxShared.GLOBALS + FxShared.HUD_SIZE + 2];
         for (int i = 0; i < FxShared.GLOBALS; i++) {
             out[i] = i;
         }
         for (int i = 0; i < FxShared.HUD_SIZE; i++) {
             out[FxShared.GLOBALS + i] = FxShared.HUD_BASE + i;
         }
-        out[out.length - 1] = FxShared.SEQ;
+        out[out.length - 2] = FxShared.SEQ;
+        out[out.length - 1] = FxShared.OPTIONS;
         return out;
     }
 
@@ -57,6 +61,7 @@ public final class FxPage {
 
     public FxPage() {
         values[FxShared.MAGIC] = FxShared.MAGIC_VALUE;
+        values[FxShared.OPTIONS] = FxShared.O_ALL;
     }
 
     // ------------------------------------------------------------------ Origin
@@ -125,6 +130,11 @@ public final class FxPage {
             globalsVersion++;
             sequencedVersion = globalsVersion;
         }
+    }
+
+    /** The viewer's graphics option bits ({@code FxShared.O_*}), sent with the header. */
+    public void options(int mask) {
+        put(FxShared.OPTIONS, mask & FxShared.O_ALL);
     }
 
     // ------------------------------------------------------------------ Domain blocks

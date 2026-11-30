@@ -109,6 +109,18 @@ public final class DialogManager implements Dialogs {
             List<Choice> choices,
             int columns,
             Consumer<Integer> result) {
+        choose(player, title, body, choices, columns, 0, result);
+    }
+
+    @Override
+    public void choose(
+            Player player,
+            Component title,
+            List<Component> body,
+            List<Choice> choices,
+            int columns,
+            int buttonWidth,
+            Consumer<Integer> result) {
         List<ActionButton> buttons = new ArrayList<>();
         for (int i = 0; i < choices.size(); i++) {
             int index = i;
@@ -116,6 +128,7 @@ public final class DialogManager implements Dialogs {
             buttons.add(
                     ActionButton.builder(choice.label())
                             .tooltip(choice.tooltip())
+                            .width(buttonWidth > 0 ? Math.clamp(buttonWidth, 1, 1024) : 150)
                             .action(
                                     DialogAction.customClick(
                                             (response, audience) ->

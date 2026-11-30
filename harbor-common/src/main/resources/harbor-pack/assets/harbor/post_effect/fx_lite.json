@@ -1,0 +1,220 @@
+{
+  "targets": {
+    "bus": {
+      "width": 256,
+      "height": 5
+    },
+    "bus_prev": {
+      "width": 256,
+      "height": 5,
+      "persistent": true
+    },
+    "scene": {},
+    "final": {},
+    "layers": {},
+    "final2": {},
+    "bloom_black": {
+      "width": 1,
+      "height": 1
+    }
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "harbor:post/fx_cache",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Prev",
+          "target": "bus_prev"
+        }
+      ],
+      "output": "bus"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "bus"
+        }
+      ],
+      "output": "bus_prev",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "harbor:post/fx_world",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Bus",
+          "target": "bus"
+        }
+      ],
+      "output": "scene"
+    },
+    {
+      "vertex_shader": "harbor:post/fx_scene",
+      "fragment_shader": "harbor:post/fx_layers",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "scene"
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Bus",
+          "target": "bus"
+        },
+        {
+          "sampler_name": "Noise",
+          "location": "harbor:fx_noise",
+          "width": 256,
+          "height": 256,
+          "bilinear": true
+        }
+      ],
+      "output": "layers"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "bus"
+        }
+      ],
+      "output": "bloom_black",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "harbor:post/fx_screen",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "layers",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Bloom",
+          "target": "bloom_black",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Bus",
+          "target": "bus"
+        }
+      ],
+      "output": "final"
+    },
+    {
+      "vertex_shader": "harbor:post/fx_scene",
+      "fragment_shader": "harbor:post/fx_overlay",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "final"
+        },
+        {
+          "sampler_name": "Bloom",
+          "target": "bloom_black",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Bus",
+          "target": "bus"
+        },
+        {
+          "sampler_name": "Noise",
+          "location": "harbor:fx_noise",
+          "width": 256,
+          "height": 256,
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Hud",
+          "location": "harbor:fx_hud",
+          "width": 1024,
+          "height": 256,
+          "bilinear": true
+        }
+      ],
+      "output": "final2"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "final2"
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -128,6 +128,45 @@ class FxSharedTest {
     }
 
     @Test
+    void optionsTravelWithTheHeader() {
+        FxPage page = new FxPage();
+        page.anchor(0, 64, 0);
+        assertEquals(FxShared.O_ALL, page.get(FxShared.OPTIONS));
+        int[] slots = FxPage.GLOBAL_SLOTS;
+        assertEquals(FxShared.OPTIONS, slots[slots.length - 1]);
+        page.header(2, 62.9, 0, 65.6, 0);
+        int seq = page.get(FxShared.SEQ);
+        int version = page.globalsVersion();
+        page.options(FxShared.O_ALL & ~FxShared.O_BLOOM);
+        assertTrue(page.globalsVersion() != version);
+        page.header(2, 62.9, 0, 65.6, 0);
+        assertEquals((seq + 1) & 0xFFFF, page.get(FxShared.SEQ));
+        int[] g = page.globals();
+        assertEquals(FxShared.O_ALL & ~FxShared.O_BLOOM, g[g.length - 1]);
+        // Domain code cannot write it
+        assertThrows(IllegalArgumentException.class, () -> page.set(FxShared.OPTIONS, 0));
+    }
+
+    @Test
+    void optionBitsAreDistinctAndCoverAll() throws Exception {
+        int all = 0;
+        int count = 0;
+        for (Field f : FxShared.class.getFields()) {
+            if (f.getName().startsWith("O_") && !f.getName().equals("O_ALL")) {
+                int bit = f.getInt(null);
+                assertEquals(1, Integer.bitCount(bit), f.getName());
+                assertEquals(0, all & bit, f.getName());
+                all |= bit;
+                count++;
+            }
+        }
+        assertEquals(14, count);
+        assertEquals(FxShared.O_ALL, all);
+        // The shader reads the mask as a float varying: exact below 2^24
+        assertTrue(FxShared.O_ALL < (1 << 24));
+    }
+
+    @Test
     void headerSlotsAreNotWritable() {
         FxPage page = new FxPage();
         assertThrows(IllegalArgumentException.class, () -> page.set(FxShared.FLAGS, 1));

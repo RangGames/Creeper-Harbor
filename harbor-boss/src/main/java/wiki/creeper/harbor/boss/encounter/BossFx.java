@@ -23,6 +23,8 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Geometry;
+import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.FxService;
 
 /**
  * Shader presentation of one encounter (boss page of the resource pack post effect {@code
@@ -43,7 +45,6 @@ final class BossFx {
     static final Key FONT = Key.key("harbor", "fx");
     static final String GLYPH = "";
 
-    private static final String INTENSITY_FLAG = "fishing/settings/intensity";
     private static final int INTENSITY_REFRESH = 40;
 
     /** The bus glyphs are drawn this small: invisible even in third person. */
@@ -308,19 +309,13 @@ final class BossFx {
         v.post = false;
     }
 
+    /**
+     * The viewer's presentation intensity for the boss page: 0 when they have shader effects off or
+     * turned the boss option off in /설정 (then they get the glass tiles and no hold).
+     */
     private int intensity(Player p) {
-        return e.mgr.api()
-                .flags()
-                .playerValue(p.getUniqueId(), INTENSITY_FLAG)
-                .map(
-                        s -> {
-                            try {
-                                return Math.clamp(Integer.parseInt(s), 0, 2);
-                            } catch (NumberFormatException ex) {
-                                return 2;
-                            }
-                        })
-                .orElse(2);
+        FxService fx = e.mgr.api().fx();
+        return fx.enabled(p, FxOption.BOSS) ? fx.intensity(p) : 0;
     }
 
     // ------------------------------------------------------------------ Tiles

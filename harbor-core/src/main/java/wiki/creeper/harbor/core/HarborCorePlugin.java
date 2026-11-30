@@ -52,6 +52,7 @@ import wiki.creeper.harbor.core.furniture.FurnishingService;
 import wiki.creeper.harbor.core.furniture.FurnitureManager;
 import wiki.creeper.harbor.core.furniture.GlitchedNoteBlocks;
 import wiki.creeper.harbor.core.fx.FxManager;
+import wiki.creeper.harbor.core.fx.FxSettingsCommand;
 import wiki.creeper.harbor.core.gui.MenuListener;
 import wiki.creeper.harbor.core.inventory.InventoryCommand;
 import wiki.creeper.harbor.core.inventory.InventorySync;
@@ -386,6 +387,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         HelpCommand help = new HelpCommand(this, api.content(), msg, flags);
         pm.registerEvents(help, this);
         GoldCommand gold = new GoldCommand(currency, playerManager, msg, adminLog);
+        FxSettingsCommand fxSettings =
+                new FxSettingsCommand(flags, msg, dialogs, api.content(), fxManager);
         pm.registerEvents(new MenuListener(), this);
         SoundCues soundCues = new SoundCues(api.content());
         pm.registerEvents(soundCues, this);
@@ -439,6 +442,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             command.register(event.registrar());
                             help.register(event.registrar());
                             gold.register(event.registrar());
+                            fxSettings.register(event.registrar());
                         });
 
         playerManager.start();

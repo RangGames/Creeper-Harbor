@@ -44,6 +44,23 @@ public interface Dialogs {
             Consumer<Integer> result);
 
     /**
+     * {@link #choose} with wider buttons (proposed, e.g. /설정 rows that name an option and its
+     * cost).
+     *
+     * @param buttonWidth button width in GUI pixels (1..1024, Minecraft default 150)
+     */
+    default void choose(
+            Player player,
+            Component title,
+            List<Component> body,
+            List<Choice> choices,
+            int columns,
+            int buttonWidth,
+            Consumer<Integer> result) {
+        choose(player, title, body, choices, columns, result);
+    }
+
+    /**
      * Text input screen (proposed, e.g. quest editor). On confirm, the input (trimmed) arrives on
      * the main thread. Cancel or ESC yields no result.
      *

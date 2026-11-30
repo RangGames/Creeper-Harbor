@@ -6,6 +6,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.Worlds;
@@ -37,7 +38,7 @@ final class CutsceneFx {
 
     /** Playback started (the player is at the camera now). */
     void begin(Playback pb) {
-        FxService.View v = api.fx().view(pb.player);
+        FxService.View v = api.fx().view(pb.player, FxOption.STORY);
         if (v == null) {
             return;
         }
@@ -68,7 +69,7 @@ final class CutsceneFx {
             cue(pb, look.cues().get(pb.cueIndex++));
         }
         if (look.fadeOut() > 0 && t == Math.max(1, pb.def.duration() - look.fadeOut())) {
-            FxService.View v = api.fx().view(pb.player);
+            FxService.View v = api.fx().view(pb.player, FxOption.STORY);
             if (v != null) {
                 int style = look.wipe() ? StoryFx.WIPE_OUT : StoryFx.FADE_OUT;
                 v.effect(
@@ -88,7 +89,7 @@ final class CutsceneFx {
         if (!player.isOnline()) {
             return;
         }
-        FxService.View v = api.fx().view(player);
+        FxService.View v = api.fx().view(player, FxOption.STORY);
         if (v == null) {
             return;
         }
@@ -110,13 +111,13 @@ final class CutsceneFx {
         Location eye = camera != null ? Worlds.loc(camera) : Worlds.eye(player);
         switch (cue.cue()) {
             case CutsceneLook.FLASH -> {
-                FxService.View v = api.fx().view(player);
+                FxService.View v = api.fx().view(player, FxOption.STORY);
                 if (v != null) {
                     v.effect(screen(StoryFx.K_FADE, StoryFx.FLASH, eye, cue.ticks(), cue.color()));
                 }
             }
             case CutsceneLook.IMPACT -> {
-                FxService.View v = api.fx().view(player);
+                FxService.View v = api.fx().view(player, FxOption.STORY);
                 if (v != null) {
                     Location ahead = eye.clone().add(eye.getDirection().multiply(8));
                     v.effect(

@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.rig.FishRigs;
 import wiki.creeper.harbor.common.rig.RigDef;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -115,7 +116,7 @@ public final class CatchPresenter {
             return;
         }
         // The shader darkens the water itself (fx_fishing): particles only without it
-        bobber.waiting(player, hook, stage, !api.fx().enabled(player));
+        bobber.waiting(player, hook, stage, !api.fx().enabled(player, FxOption.FISHING));
     }
 
     /** Removes the bite mark (hooked, missed or cancelled). */
@@ -230,7 +231,7 @@ public final class CatchPresenter {
         moments.bite(hook, preset);
         particle(plainViewers(hook), hook, stage.particle(), stage.particleCount());
         // The shader sky (flag sky) replaces the darkness effect for shader viewers
-        boolean shaderSky = api.fx().enabled(player) && biteSky(fish, intensity);
+        boolean shaderSky = api.fx().enabled(player, FxOption.FISHING) && biteSky(fish, intensity);
         if (stage.has("darkness") && presets.shows(intensity, "darkness") && !shaderSky) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 50, 0, true, false));
         }

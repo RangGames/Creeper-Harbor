@@ -427,7 +427,7 @@ void storyScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         ShFx f = readShFx(bus, beatI, s.now);
         if (f.kind != 0) color = storyBeat(f, s, aspect, color);
     }
-    if (block && (shU(bus, ST_LIGHT) & 3) == ST_LIGHT_LIT && !s.underwater) {
+    if (block && (shU(bus, ST_LIGHT) & 3) == ST_LIGHT_LIT && !s.underwater && sceneOpt(s, SH_O_LIGHT_SHAFTS)) {
         color += storyFlare(bus, s, aspect) * (s.intensity >= 2.0 ? 1.0 : 0.6) * s.fade;
     }
     if (vig > 0.0) {
@@ -461,7 +461,8 @@ void storyScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         ShFx f = readShFx(bus, fadeI, s.now);
         if (f.kind != 0) color = storyFade(f, s, aspect, color);
     }
-    if (flashI >= 0) {
+    // Flashes are a camera effect (photosensitive players turn them off)
+    if (flashI >= 0 && sceneOpt(s, SH_O_CAMERA)) {
         ShFx f = readShFx(bus, flashI, s.now);
         if (f.kind != 0) color = storyFade(f, s, aspect, color);
     }

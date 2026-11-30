@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ActiveSeaEvent;
@@ -108,7 +109,7 @@ final class SeaFx {
         FxService fx = kit.api().fx();
         for (UUID id : shown.keySet()) {
             Player p = Bukkit.getPlayer(id);
-            FxService.View v = p == null ? null : fx.view(p);
+            FxService.View v = p == null ? null : fx.view(p, FxOption.WEATHER);
             if (v != null) {
                 v.clear(FxShared.SEA_BASE, FxShared.SEA_SIZE);
             }
@@ -119,7 +120,7 @@ final class SeaFx {
 
     /** Whether the player sees the shader version (the plain warning lightning is skipped). */
     boolean enabled(Player player) {
-        return kit.api().fx().enabled(player);
+        return kit.api().fx().enabled(player, FxOption.WEATHER);
     }
 
     // ------------------------------------------------------------------ Lifecycle hooks
@@ -132,7 +133,7 @@ final class SeaFx {
             if (t == null || !t.event().runId().equals(e.runId())) {
                 continue;
             }
-            FxService.View v = fx.view(p);
+            FxService.View v = fx.view(p, FxOption.WEATHER);
             if (v == null) {
                 continue;
             }
@@ -175,7 +176,7 @@ final class SeaFx {
             if (t == null || p == null || !s.runId.equals(e.runId())) {
                 continue;
             }
-            FxService.View v = fx.view(p);
+            FxService.View v = fx.view(p, FxOption.WEATHER);
             if (v != null) {
                 burst(v, p, t, 1);
             }
@@ -186,10 +187,13 @@ final class SeaFx {
     void lightning(Location at, boolean hit) {
         int rgb = 0xCFE0FF;
         FxService fx = kit.api().fx();
-        fx.effect(bolt(at, rgb), 220);
-        fx.effect(effect(SeaFxLayout.K_FLASH, hit ? 0 : 1, at, 70, 0, 0, 12, rgb), 220);
+        fx.effect(bolt(at, rgb), 220, FxOption.WEATHER);
+        fx.effect(
+                effect(SeaFxLayout.K_FLASH, hit ? 0 : 1, at, 70, 0, 0, 12, rgb),
+                220,
+                FxOption.WEATHER);
         if (hit) {
-            fx.effect(effect(FxShared.K_SHOCK, 0, at, 4, 0, 0, 14, rgb), 60);
+            fx.effect(effect(FxShared.K_SHOCK, 0, at, 4, 0, 0, 14, rgb), 60, FxOption.WEATHER);
         }
     }
 
@@ -202,7 +206,7 @@ final class SeaFx {
                 continue;
             }
             Target t = s.last;
-            FxService.View v = fx.view(p);
+            FxService.View v = fx.view(p, FxOption.WEATHER);
             if (t == null || v == null) {
                 continue;
             }
@@ -231,7 +235,7 @@ final class SeaFx {
             if (t == null && cur == null) {
                 continue;
             }
-            FxService.View v = fx.view(p);
+            FxService.View v = fx.view(p, FxOption.WEATHER);
             if (v == null) {
                 shown.remove(id);
                 continue;

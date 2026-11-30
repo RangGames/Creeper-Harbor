@@ -54,14 +54,15 @@ void main() {
     ivec2 size = textureSize(InSampler, 0);
     float aspect = float(size.x) / float(size.y);
     // The boss screen pass adds bloom while its page is live; otherwise it is ours
-    if (!busLive(BusSampler)) {
+    // (the lite post effect, bloom off in /설정, feeds a black Bloom target)
+    if (!busLive(BusSampler) && sceneOpt(s, SH_O_BLOOM)) {
         color += texture(BloomSampler, texCoord).rgb * 0.85 * s.fade;
     }
     ambienceScreen(BusSampler, s, aspect, color);
     seaScreen(BusSampler, s, aspect, color);
     fishingScreen(BusSampler, s, aspect, color);
     storyScreen(BusSampler, s, aspect, color);
-    if (s.intensity >= 2.0) {
+    if (s.intensity >= 2.0 && sceneOpt(s, SH_O_IMPACT)) {
         for (int i = 0; i < SH_FX_MAX; i++) {
             ShFx f = readShFx(BusSampler, i, s.now);
             if (f.kind == SH_K_IMPACT) color = impactFrame(f, s, aspect, color);

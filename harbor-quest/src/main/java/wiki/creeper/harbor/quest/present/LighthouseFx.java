@@ -14,6 +14,7 @@ import org.bukkit.event.Listener;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxShared;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.event.ServerFlagChangedEvent;
@@ -88,7 +89,7 @@ public final class LighthouseFx implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID uuid = p.getUniqueId();
             Location lamp = lamp(l, p);
-            FxService.View v = api.fx().view(p);
+            FxService.View v = api.fx().view(p, FxOption.STORY);
             if (lamp == null || v == null) {
                 if (drawn.remove(uuid) && v != null) {
                     clear(v);
@@ -187,7 +188,7 @@ public final class LighthouseFx implements Listener {
         if (sound) {
             p.playSound(lamp, Sound.BLOCK_BEACON_ACTIVATE, 4f, 0.8f);
         }
-        FxService.View v = api.fx().view(p);
+        FxService.View v = api.fx().view(p, FxOption.STORY);
         if (v == null) {
             // Plain fallback
             p.spawnParticle(Particle.FLASH, lamp, 1, 0, 0, 0, 0, org.bukkit.Color.WHITE);
@@ -205,7 +206,8 @@ public final class LighthouseFx implements Listener {
                         burst,
                         () -> {
                             Player now = Bukkit.getPlayer(uuid);
-                            FxService.View w = now == null ? null : api.fx().view(now);
+                            FxService.View w =
+                                    now == null ? null : api.fx().view(now, FxOption.STORY);
                             if (now == null
                                     || w == null
                                     || !now.getWorld().equals(lamp.getWorld())) {

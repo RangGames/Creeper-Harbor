@@ -29,6 +29,7 @@ struct Scene {
     float now;        // client game time mod 24000 with partial tick (same clock as stamps)
     int flags;        // SH_FLAGS
     float intensity;  // 1 = reduced, 2 = full
+    int options;      // graphics options (SH_O_* bits, /설정): see sceneOpt
     float fade;       // 1 while the page is fresh, fades out when it goes stale
     float waterY;     // water surface height near the viewer
     vec3 eye;         // viewer eye as the server last saw it
@@ -52,7 +53,7 @@ vec3 sceneProject(Scene s, vec3 p) {
 layout(location = 1) flat in mat4 fxInvVP;
 layout(location = 5) flat in vec4 fxCam;
 layout(location = 6) flat in vec4 fxMisc;
-layout(location = 7) flat in vec3 fxEye;
+layout(location = 7) flat in vec4 fxEye;
 layout(location = 8) in vec4 fxNearH;
 layout(location = 9) in vec4 fxMidH;
 layout(location = 10) flat in mat4 fxVP;
@@ -67,10 +68,11 @@ bool sceneSetup(sampler2D bus, sampler2D depthTex, vec2 texCoord, float gameTime
     if (fxCam.w < 0.5) return false;
     s.fade = fxMisc.x;
     s.intensity = fxMisc.y;
+    s.options = int(fxEye.w + 0.5);
     s.flags = int(fxMisc.z + 0.5);
     s.waterY = fxMisc.w;
     s.underwater = (s.flags & SH_F_UNDERWATER) != 0;
-    s.eye = fxEye;
+    s.eye = fxEye.xyz;
     s.now = gameTime * 24000.0;
     s.invVP = fxInvVP;
     s.vp = fxVP;
@@ -89,6 +91,11 @@ bool sceneSetup(sampler2D bus, sampler2D depthTex, vec2 texCoord, float gameTime
     s.surface = !s.sky && n.y > 0.45;
     s.px = clamp(length(fwidth(s.wp.xz)), 0.0, 1.0);
     return true;
+}
+
+/** Whether the viewer has a graphics option on (SH_O_* bit; /설정 turns parts off on weak PCs). */
+bool sceneOpt(Scene s, int bit) {
+    return (s.options & bit) != 0;
 }
 
 /** Ray from the camera to the closest point of a vertical line through p.xz: (ray t, distance). */

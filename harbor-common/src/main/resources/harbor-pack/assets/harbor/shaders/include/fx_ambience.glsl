@@ -459,7 +459,7 @@ void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
 void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     float daylight = mix(0.12, 0.9, a.dayL) * (1.0 - ambW(a, AMB_S_TRENCH) * 0.8);
     vec3 deep = a.waterCol * daylight;
-    if (!s.sky && s.wp.y < s.waterY) {
+    if (!s.sky && s.wp.y < s.waterY && sceneOpt(s, SH_O_WATER)) {
         // Caustics: two drifting cell layers, bright where both peak
         vec2 q = s.wp.xz * 0.28;
         float c1 = noiseTex(q + s.now * vec2(0.0011, 0.0007)).g;
@@ -469,10 +469,12 @@ void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
         float depthK = exp(-max(s.waterY - s.wp.y, 0.0) * 0.08) * exp(-s.tScene * 0.03);
         add += (a.lightCol + vec3(0.05)) * caus * causW * depthK * (s.n.y * 0.5 + 0.5);
     }
-    float k = 0.05 + a.fogDensity * 0.05;
-    float f = 1.0 - exp(-min(s.tScene, 200.0) * k);
-    color = mix(color, deep, f * 0.8);
-    if (a.glow > 0.0 || ambW(a, AMB_S_TRENCH) > 0.0) {
+    if (sceneOpt(s, SH_O_FOG)) {
+        float k = 0.05 + a.fogDensity * 0.05;
+        float f = 1.0 - exp(-min(s.tScene, 200.0) * k);
+        color = mix(color, deep, f * 0.8);
+    }
+    if ((a.glow > 0.0 || ambW(a, AMB_S_TRENCH) > 0.0) && sceneOpt(s, SH_O_PARTICLES)) {
         float m = ambMotes(s, 2.0, s.intensity >= 2.0 ? 16 : 8, 0.03, 0.4, vec3(0.0, s.now * 0.003, 0.0));
         add += a.glowCol * m * (a.glow + ambW(a, AMB_S_TRENCH)) * 0.8;
     }
@@ -516,28 +518,33 @@ void ambienceWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
     // Vanilla clouds are real geometry high above (they move with the player and would show
     // through the painted sky): far, high pixels count as sky too
     bool skyLike = s.sky || (s.tScene > 96.0 && s.wp.y - s.waterY > 110.0);
+    // Graphics options (/설정): each part can be off on its own
+    bool fog = sceneOpt(s, SH_O_FOG);
     if (skyLike) {
-        if (a.skyBlend > 0.0) color = mix(color, ambSky(a, s.rd, s.now, s.intensity), a.skyBlend);
-        float hf = ambFog(a, s, 400.0) * pow(1.0 - abs(s.rd.y), 6.0);
-        color = mix(color, fogLit, hf);
+        if (a.skyBlend > 0.0 && sceneOpt(s, SH_O_SKY)) color = mix(color, ambSky(a, s.rd, s.now, s.intensity), a.skyBlend);
+        if (fog) {
+            float hf = ambFog(a, s, 400.0) * pow(1.0 - abs(s.rd.y), 6.0);
+            color = mix(color, fogLit, hf);
+        }
     } else {
         bool nearWater = s.surface && abs(s.wp.y - s.waterY) < 0.05 + min(s.tScene * 0.0012, 0.12);
-        if (nearWater && color.b >= color.r * 0.8) ambWater(a, s, color, add);
+        if (nearWater && color.b >= color.r * 0.8 && sceneOpt(s, SH_O_WATER)) ambWater(a, s, color, add);
         float wl = ambW(a, AMB_S_LAVA);
         if (wl > 0.0 && s.surface && color.r > color.b * 1.6 && color.r > 0.4) {
             // Lava surface: pulsing heat glow
             float pulse = 0.6 + 0.4 * noiseTex(s.wp.xz * 0.08 + s.now * 0.0015).r;
             add += vec3(1.0, 0.35, 0.08) * 0.3 * wl * pulse;
         }
-        color = mix(color, fogLit, ambFog(a, s, s.tScene));
+        if (fog) color = mix(color, fogLit, ambFog(a, s, s.tScene));
     }
-    if (a.mist > 0.0) {
+    if (a.mist > 0.0 && fog) {
         float m = ambMist(a, s, a.mist);
         vec3 mistCol = mix(fogLit, vec3(0.95, 0.97, 1.0) * (mix(0.25, 1.0, a.dayL) + a.dusk * 0.2), 0.4);
         mistCol += a.lightCol * pow(max(dot(s.rd, a.sun), 0.0), 4.0) * 0.4;
         color = mix(color, mistCol, m * 0.85);
     }
-    if (a.shafts > 0.0 && a.skyless < 1.0) add += ambShafts(a, s);
+    if (a.shafts > 0.0 && a.skyless < 1.0 && sceneOpt(s, SH_O_LIGHT_SHAFTS)) add += ambShafts(a, s);
+    if (!sceneOpt(s, SH_O_PARTICLES)) return;
     ambStyleMotes(a, s, a.style, a.prog, color, add);
     if (a.prev != a.style) ambStyleMotes(a, s, a.prev, 1.0 - a.prog, color, add);
 }
@@ -556,7 +563,8 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     if ((s.flags & SH_F_AMBIENCE) == 0) return;
     Amb a = ambRead(bus, s);
     float wt = ambW(a, AMB_S_TRENCH);
-    float g = a.grade * s.fade;
+    // The color grade (and its vignette) belongs to the fog option
+    float g = sceneOpt(s, SH_O_FOG) ? a.grade * s.fade : 0.0;
     float cam = s.intensity >= 2.0 ? 1.0 : 0.5;
     if (g > 0.0) {
         float l = luma(color);

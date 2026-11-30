@@ -22,6 +22,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.WorldBorderService;
@@ -135,7 +136,7 @@ final class MinigameDisplay {
         boolean warn = tension >= ctx.balance().tensionWarn();
         if (warn && !active) {
             presenter.step(loc(player), "tension_warn");
-            if (!api.fx().enabled(player)) {
+            if (!api.fx().enabled(player, FxOption.FISHING)) {
                 api.worldBorders()
                         .request(
                                 player,
