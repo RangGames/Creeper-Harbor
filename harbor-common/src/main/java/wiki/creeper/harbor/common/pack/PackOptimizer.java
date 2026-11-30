@@ -13,23 +13,29 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Lossless client pack optimizations borrowed from PackSquash (proposed). Lossy steps (PNG colour
- * quantization, audio transcoding), shader minification and non-standard zip tricks (file
- * deduplication, extraction protection) are left out on purpose: the pack must stay a plain zip
- * that any client and tool reads, with every pixel and sound unchanged.
+ * Client pack optimizations borrowed from PackSquash (proposed). All lossless except the opt-in
+ * sound re-encoding; PNG colour quantization is left out on purpose (every pixel stays unchanged).
+ * Non-standard zip tricks are {@link ZipConformance}'s job.
  *
  * <ul>
  *   <li>JSON (.json, .mcmeta, OptiFine .jem/.jpm): comments and whitespace removed; in models the
  *       Blockbench-only keys {@code credit} and {@code groups} are dropped. Kept as is if it does
  *       not parse
+ *   <li>Shaders (.fsh, .vsh, .glsl): {@link ShaderMinifier} (comments, indentation, blank lines,
+ *       spaces no token needs; the tokens stay the same)
  *   <li>PNG: {@link PngOptimizer} (metadata chunks, colour type/palette/bit depth, filters, max
  *       compression), cached by content hash so rebuilds only work on changed images
+ *   <li>Zopfli ({@link Options#zopfli}): PNG image data and the zip entries are deflated with
+ *       {@link ZopfliDeflate} (plain deflate, 3-8% smaller, slow; cached)
+ *   <li>Ogg Vorbis ({@link Options#audio}, lossy and off unless configured): {@link OggTranscoder}
+ *       re-encodes sounds with ffmpeg when that saves enough
  * </ul>
  */
 public final class PackOptimizer {
@@ -41,14 +47,39 @@ public final class PackOptimizer {
 
     /**
      * @param enabled run the optimizations (false: files are zipped as they are)
-     * @param cacheDir where optimized PNGs are kept between builds (null: no cache)
+     * @param cacheDir where optimized PNGs, Zopfli results and re-encoded sounds are kept between
+     *     builds (null: no cache)
+     * @param zopfli Zopfli iterations for PNG data and zip entries (0: zlib level 9 only)
+     * @param audio Ogg Vorbis re-encoding
      */
-    public record Options(boolean enabled, @Nullable Path cacheDir) {
+    public record Options(boolean enabled, @Nullable Path cacheDir, int zopfli, Audio audio) {
         public static final Options NONE = new Options(false, null);
+
+        public Options(boolean enabled, @Nullable Path cacheDir) {
+            this(enabled, cacheDir, 0, Audio.NONE);
+        }
+    }
+
+    /**
+     * Ogg Vorbis re-encoding ({@link OggTranscoder}, lossy, proposed).
+     *
+     * @param enabled re-encode sounds
+     * @param ffmpeg ffmpeg executable (a name on PATH or a path)
+     * @param quality Vorbis quality -1 … 10 (2 ≈ 96 kbps stereo / 64 kbps mono)
+     * @param minSaving smallest size saving (0 … 0.9) for the re-encoded sound to be used
+     */
+    public record Audio(boolean enabled, String ffmpeg, double quality, double minSaving) {
+        public static final Audio NONE = new Audio(false, "ffmpeg", 2.0, 0.1);
+
+        public Audio {
+            quality = Math.clamp(quality, -1.0, 10.0);
+            minSaving = Math.clamp(minSaving, 0.0, 0.9);
+        }
     }
 
     /** What the optimizer did in one build. */
-    public record Stats(int json, int png, long bytesBefore, long bytesAfter) {
+    public record Stats(
+            int json, int png, int shaders, int sounds, long bytesBefore, long bytesAfter) {
         public long saved() {
             return bytesBefore - bytesAfter;
         }
@@ -56,17 +87,38 @@ public final class PackOptimizer {
 
     private final Options options;
     private final Set<String> usedCacheKeys = new HashSet<>();
+    private final @Nullable ZopfliDeflate entryZopfli;
+    private final @Nullable ZopfliDeflate pngZopfli;
+    private final OggTranscoder ogg;
     private int json;
     private int png;
+    private int shaders;
+    private int sounds;
     private long before;
     private long after;
 
     PackOptimizer(Options options) {
         this.options = options;
+        boolean zopfli = options.enabled() && options.zopfli() > 0;
+        Path cache = options.cacheDir();
+        // PNG results are cached whole (png cache), so their Zopfli pass needs no cache of its own
+        this.entryZopfli = zopfli ? new ZopfliDeflate(options.zopfli(), cache) : null;
+        this.pngZopfli = zopfli ? new ZopfliDeflate(options.zopfli(), null) : null;
+        this.ogg = new OggTranscoder(options.enabled() ? options.audio() : Audio.NONE, cache);
     }
 
     Stats stats() {
-        return new Stats(json, png, before, after);
+        return new Stats(json, png, shaders, sounds, before, after);
+    }
+
+    /** Zopfli for the zip entries (null: zlib level 9). */
+    @Nullable ZopfliDeflate entryDeflate() {
+        return entryZopfli;
+    }
+
+    /** Notes for the build log. */
+    List<String> notes() {
+        return ogg.notes();
     }
 
     /** Optimized content for a pack path (the input when nothing applies). */
@@ -79,11 +131,17 @@ public final class PackOptimizer {
                 switch (ext) {
                     case "json", "mcmeta", "jem", "jpm" -> minifyJson(path, data);
                     case "png" -> optimizePng(data);
+                    case "fsh", "vsh", "glsl" -> ShaderMinifier.minify(data);
+                    case "ogg" -> ogg.apply(data);
                     default -> data;
                 };
         if (out.length != data.length || !java.util.Arrays.equals(out, data)) {
             if (ext.equals("png")) {
                 png++;
+            } else if (ext.equals("fsh") || ext.equals("vsh") || ext.equals("glsl")) {
+                shaders++;
+            } else if (ext.equals("ogg")) {
+                sounds++;
             } else {
                 json++;
             }
@@ -95,6 +153,11 @@ public final class PackOptimizer {
 
     /** Deletes cached PNGs this build did not use (keeps the cache the size of the pack). */
     void pruneCache() throws IOException {
+        ZopfliDeflate z = entryZopfli;
+        if (z != null) {
+            z.pruneCache();
+        }
+        ogg.pruneCache();
         Path dir = pngCacheDir();
         if (dir == null || !Files.isDirectory(dir)) {
             return;
@@ -141,7 +204,7 @@ public final class PackOptimizer {
     private byte[] optimizePng(byte[] data) throws IOException {
         Path dir = pngCacheDir();
         if (dir == null) {
-            return PngOptimizer.optimize(data);
+            return optimizePngNow(data);
         }
         String key = sha1(data);
         usedCacheKeys.add(key);
@@ -149,7 +212,7 @@ public final class PackOptimizer {
         if (Files.isRegularFile(cached)) {
             return Files.readAllBytes(cached);
         }
-        byte[] out = PngOptimizer.optimize(data);
+        byte[] out = optimizePngNow(data);
         Files.createDirectories(dir);
         Path tmp = dir.resolve(key + ".tmp");
         Files.write(tmp, out);
@@ -157,9 +220,16 @@ public final class PackOptimizer {
         return out;
     }
 
+    private byte[] optimizePngNow(byte[] data) {
+        byte[] out = PngOptimizer.optimize(data);
+        ZopfliDeflate z = pngZopfli;
+        return z == null ? out : PngZopfli.apply(out, z);
+    }
+
     private @Nullable Path pngCacheDir() {
         Path dir = options.cacheDir();
-        return dir == null ? null : dir.resolve("png-v" + CACHE_VERSION);
+        String zopfli = pngZopfli == null ? "" : "-z" + options.zopfli();
+        return dir == null ? null : dir.resolve("png-v" + CACHE_VERSION + zopfli);
     }
 
     // ------------------------------------------------------------------ Helpers

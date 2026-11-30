@@ -469,17 +469,21 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     int shown = int(floor(float(value) * countUp + 0.5));
     vec2 no = vec2(c.x - h.x + 0.035 * k, c.y + 0.025);
     vec3 nink = mix(vec3(1.0), col, 0.2);
+    // Big digits: lighter stroke and wider spacing than the default so neighbors and the
+    // counters of 0/6/8/9 stay open (at weight 0.1 the ink is as wide as the advance)
+    float nw = 0.075;
+    float track = 1.15;
     if (boss) {
-        hudInk(color, u, hudNumber(u.p, no, nh, 0.24, shown, 1, 0), nh, 0.1, nink, 1.0, a);
+        hudInk(color, u, hudNumberTracked(u.p, no, nh, 0.24, shown, 1, 0, track), nh, nw, nink, 1.0, a);
     } else {
         int whole = shown / 10;
-        float nd = hudNumber(u.p, no, nh, 0.24, whole, 1, 0);
-        float x1 = no.x + hudTextWidth(hudDigits(whole), nh);
+        float nd = hudNumberTracked(u.p, no, nh, 0.24, whole, 1, 0, track);
+        float x1 = no.x + hudNumberWidth(hudDigits(whole), nh, track);
         float sh2 = nh * 0.6;
-        nd = min(nd, hudChar(u.p, vec2(x1 - hudAdvance(sh2) * 0.2, no.y), sh2, 0.24, HUD_G_DOT));
-        x1 += hudAdvance(sh2) * 0.55;
+        nd = min(nd, hudChar(u.p, vec2(x1 - hudAdvance(sh2) * 0.1, no.y), sh2, 0.24, HUD_G_DOT));
+        x1 += hudAdvance(sh2) * 0.75;
         nd = min(nd, hudNumber(u.p, vec2(x1, no.y), sh2, 0.24, shown - whole * 10, 1, 0));
-        hudInk(color, u, nd, nh, 0.1, nink, 1.0, a);
+        hudInk(color, u, nd, nh, nw, nink, 1.0, a);
         float uh = nh * 0.36;
         x1 += hudAdvance(sh2) + 0.004 * k;
         float ud = min(hudChar(u.p, vec2(x1, no.y), uh, 0.24, HUD_G_A + 2),

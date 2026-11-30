@@ -287,10 +287,12 @@ public final class PackBuilder {
             Map<String, Integer> fileTicks = new TreeMap<>();
             Map<String, byte[]> soundsJson = new TreeMap<>();
             ZipConformance level = settings.zip();
+            ZopfliDeflate zopfli = optimizer.entryDeflate();
+            // ZipOutputStream cannot take pre-deflated data, so Zopfli always uses PackZipWriter
             PackZipWriter writer =
-                    level == ZipConformance.PEDANTIC
+                    level == ZipConformance.PEDANTIC && zopfli == null
                             ? null
-                            : new PackZipWriter(Files.newOutputStream(tmp), level);
+                            : new PackZipWriter(Files.newOutputStream(tmp), level, zopfli);
             try (EntrySink zip =
                     writer != null ? writer : new StandardSink(Files.newOutputStream(tmp))) {
                 if (!hasMeta) {
@@ -323,7 +325,8 @@ public final class PackBuilder {
                     progress.update(Stage.PACK, ++done, total);
                 }
             }
-            if (writer != null) {
+            notes.addAll(optimizer.notes());
+            if (writer != null && level != ZipConformance.PEDANTIC) {
                 notes.add(
                         "zip: "
                                 + level.key()
@@ -533,9 +536,7 @@ public final class PackBuilder {
             throws IOException {
         ZipEntry entry = new ZipEntry(name);
         entry.setTime(FIXED_TIME.toMillis());
-        if (storeIfIncompressible
-                && PRECOMPRESSED.contains(PackOptimizer.extension(name))
-                && deflatedSize(data) >= data.length) {
+        if (storeIfIncompressible && precompressed(name) && deflatedSize(data) >= data.length) {
             CRC32 crc = new CRC32();
             crc.update(data);
             entry.setMethod(ZipEntry.STORED);
@@ -547,6 +548,11 @@ public final class PackBuilder {
         OutputStream out = zip;
         out.write(data);
         zip.closeEntry();
+    }
+
+    /** Already compressed file types (deflating them again rarely helps). */
+    static boolean precompressed(String name) {
+        return PRECOMPRESSED.contains(PackOptimizer.extension(name));
     }
 
     private static long deflatedSize(byte[] data) {

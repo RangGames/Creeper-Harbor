@@ -378,7 +378,9 @@ public final class PackManager {
                             new PackBuilder.Settings(
                                     new PackOptimizer.Options(
                                             config.optimize(),
-                                            harborDir.resolve("pack-build").resolve("cache")),
+                                            harborDir.resolve("pack-build").resolve("cache"),
+                                            config.zopfli(),
+                                            config.audio()),
                                     Set.copyOf(config.keep()),
                                     config.zip()),
                             progress);
@@ -389,11 +391,13 @@ public final class PackManager {
             }
             built.notes().forEach(n -> log.warn("리소스팩 합치기: {}", n));
             PackOptimizer.Stats opt = built.optimized();
-            if (opt.json() + opt.png() > 0) {
+            if (opt.json() + opt.png() + opt.shaders() + opt.sounds() > 0) {
                 log.info(
-                        "리소스팩 최적화: JSON {}개 · PNG {}개, {} KiB 줄임 (팩 {} KiB)",
+                        "리소스팩 최적화: JSON {}개 · PNG {}개 · 셰이더 {}개 · 소리 {}개, {} KiB 줄임 (팩 {} KiB)",
                         opt.json(),
                         opt.png(),
+                        opt.shaders(),
+                        opt.sounds(),
                         opt.saved() / 1024,
                         built.sizeBytes() / 1024);
             }

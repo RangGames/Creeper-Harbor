@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.DatabaseConfig;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.common.pack.PackOptimizer;
 import wiki.creeper.harbor.common.pack.ZipConformance;
 import wiki.creeper.harbor.common.redis.RedisConfig;
 import wiki.creeper.harbor.common.session.SessionLocks;
@@ -77,12 +78,15 @@ public record InfraConfig(
      *     ...; see PluginPacks), after merge (proposed)
      * @param watch rebuild automatically when the asset folder or a merged pack changes, e.g. after
      *     a ModelEngine reload (proposed)
-     * @param optimize lossless PackSquash-style optimizations: JSON minify, PNG recompression,
-     *     storing already-compressed files (proposed)
+     * @param optimize lossless PackSquash-style optimizations: JSON and shader minify, PNG
+     *     recompression, storing already-compressed files (proposed)
      * @param keep file extensions (without dot) to put in the pack although Minecraft does not read
      *     them (by default only pack file types go in; README.md, .bbmodel… are left out)
      * @param zip zip conformance level (pedantic standard zip, balanced shared duplicate data,
      *     disregard extraction protection; PackSquash names, proposed)
+     * @param zopfli Zopfli iterations for PNG data and zip entries, 0 = off (lossless, slow first
+     *     build, cached; proposed)
+     * @param audio Ogg Vorbis re-encoding with ffmpeg (lossy, off by default; proposed)
      */
     public record PackBuild(
             @Nullable Path source,
@@ -98,7 +102,9 @@ public record InfraConfig(
             boolean watch,
             boolean optimize,
             List<String> keep,
-            ZipConformance zip) {
+            ZipConformance zip,
+            int zopfli,
+            PackOptimizer.Audio audio) {
 
         public PackBuild {
             merge = List.copyOf(merge);
@@ -261,6 +267,17 @@ public record InfraConfig(
                 p.error("zip은 pedantic · balanced · disregard 중 하나입니다: " + zipRaw);
             }
             ZipConformance zipLevel = zipParsed.orElse(ZipConformance.PEDANTIC);
+            PackOptimizer.Audio audio = PackOptimizer.Audio.NONE;
+            Optional<YamlNode> audioNode = p.get("audio");
+            if (audioNode.isPresent()) {
+                YamlNode a = audioNode.get();
+                audio =
+                        new PackOptimizer.Audio(
+                                a.bool("enabled", false),
+                                a.string("ffmpeg", "ffmpeg"),
+                                a.number("quality", 2.0),
+                                a.number("min_saving", 0.1));
+            }
             packBuild =
                     new PackBuild(
                             p.optString("source").map(Path::of).orElse(null),
@@ -278,7 +295,9 @@ public record InfraConfig(
                             p.strings("keep").stream()
                                     .map(e -> e.replaceFirst("^\\.", "").toLowerCase(Locale.ROOT))
                                     .toList(),
-                            zipLevel);
+                            zipLevel,
+                            p.integer("zopfli", 15, 0, 100),
+                            audio);
         }
 
         return new InfraConfig(

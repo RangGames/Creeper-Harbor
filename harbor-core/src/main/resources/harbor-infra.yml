@@ -51,8 +51,14 @@ resource_packs: []
 #     - plugins/SomePlugin/pack.zip
 #   auto_merge: true                      # 설치된 플러그인이 만든 팩도 합친다 (ModelEngine·BetterModel·ItemsAdder·Nexo·Oraxen 기본 위치)
 #   watch: true                           # 에셋 폴더·합칠 팩이 바뀌면 (예: /meg reload) 자동으로 다시 빌드·업로드
-#   optimize: true                        # 무손실 최적화 (PackSquash 방식): JSON 압축, PNG 재압축, 이미 압축된 파일은 저장만
+#   optimize: true                        # 무손실 최적화 (PackSquash 방식): JSON·셰이더 주석/공백 제거, PNG 재압축, 이미 압축된 파일은 저장만
 #   keep: []                              # 마인크래프트가 읽지 않지만 넣을 확장자 (기본은 README.md·.bbmodel·.psd 등을 뺌). 예: [bbmodel]
+#   zopfli: 15                            # Zopfli 반복 횟수 (0이면 끔). 무손실로 PNG·JSON 등을 3~8% 더 줄인다. 첫 빌드가 느리고 이후는 캐시
+#   audio:                                # 소리(.ogg) 재압축 (손실, ffmpeg 필요. 아낀 만큼이 min_saving 이상일 때만 바꾼다)
+#     enabled: false
+#     ffmpeg: ffmpeg                      # ffmpeg 실행 파일 (PATH의 이름 또는 경로)
+#     quality: 2                          # Vorbis 품질 -1~10 (2 ≈ 스테레오 96kbps · 모노 64kbps)
+#     min_saving: 0.1                     # 10% 이상 줄 때만 바꾼다
 #   zip: pedantic                         # pedantic 표준 zip / balanced 같은 내용 파일 공유 / disregard 압축 해제 방지 (게임은 읽지만 일반 압축 프로그램은 잘 못 풂. 호스팅·백신이 의심할 수 있음)
 #   cdn:
 #     url: https://cdn.creeper.wiki

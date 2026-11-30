@@ -229,21 +229,38 @@ float hudAlign(float x, float w, int align) {
     return align == 0 ? x : align == 1 ? x - w * 0.5 : x - w;
 }
 
+/** Width of an n digit number with letter spacing scaled by track (1 = normal). */
+float hudNumberWidth(int n, float h, float track) {
+    return hudTextWidth(n, h) * track;
+}
+
+/**
+ * Distance to a number with letter spacing scaled by track (1 = normal). Big heavy numbers need
+ * track > 1: at weight 0.1 the ink of a digit is as wide as the advance, so neighbors touch.
+ */
+float hudNumberTracked(vec2 p, vec2 o, float h, float italic, int value, int minDigits, int align, float track) {
+    int v = max(value, 0);
+    int n = max(hudDigits(v), minDigits);
+    float adv = hudAdvance(h) * track;
+    vec2 base = vec2(hudAlign(o.x, hudNumberWidth(n, h, track), align), o.y);
+    vec2 l = hudTextLocal(p, base, italic);
+    if (l.y < -h * 0.4 || l.y > h * 1.4 || l.x < -adv || l.x > adv * float(n + 1)) return 1.0;
+    int i = int(floor(l.x / adv));
+    int j = fract(l.x / adv) < 0.5 ? i - 1 : i + 1;
+    // Glyphs are centered in their (wider) slot
+    float shift = (track - 1.0) * hudAdvance(h);
+    vec2 li = vec2(l.x - (float(i) + 0.5) * shift, l.y);
+    vec2 lj = vec2(l.x - (float(j) + 0.5) * shift, l.y);
+    float d = hudSlotGlyph(hudDigitAt(v, n, i), i, li, h);
+    return min(d, hudSlotGlyph(hudDigitAt(v, n, j), j, lj, h));
+}
+
 /**
  * Distance to a number. o = baseline anchor (x per align), h = cap height, italic = slant. Two
  * neighbor slots are tested so strokes and halos cross the slot edges.
  */
 float hudNumber(vec2 p, vec2 o, float h, float italic, int value, int minDigits, int align) {
-    int v = max(value, 0);
-    int n = max(hudDigits(v), minDigits);
-    float adv = hudAdvance(h);
-    vec2 base = vec2(hudAlign(o.x, hudTextWidth(n, h), align), o.y);
-    vec2 l = hudTextLocal(p, base, italic);
-    if (l.y < -h * 0.4 || l.y > h * 1.4 || l.x < -adv || l.x > adv * float(n + 1)) return 1.0;
-    int i = int(floor(l.x / adv));
-    int j = fract(l.x / adv) < 0.5 ? i - 1 : i + 1;
-    float d = hudSlotGlyph(hudDigitAt(v, n, i), i, l, h);
-    return min(d, hudSlotGlyph(hudDigitAt(v, n, j), j, l, h));
+    return hudNumberTracked(p, o, h, italic, value, minDigits, align, 1.0);
 }
 
 /** Distance to a label (see hudNumber). */

@@ -28,8 +28,8 @@ layout(location = 3) out vec2 texCoord0;
 layout(location = 4) out float harborBus;
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
-// Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within 2 blocks
-// of the camera carries one slot: its color is slot << 16 | value. It is moved to a 2x2 pixel
+// Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within
+// HB_REACH blocks of the camera carries one slot: its color is slot << 16 | value. It is moved to a 2x2 pixel
 // square at x = 2 * slot on the top edge of the screen, where post effect harbor:fx reads it.
 // Slots 128..149 carry no value: they export what only this shader can see (camera matrices).
 // Opacity 43 glyphs further away are drawn as usual (vanilla draws them almost invisible).
@@ -39,6 +39,11 @@ const int HB_OPACITY = 43;
 const int HB_OPACITY_SHARED = 44;
 const int HB_EXPORT = 128;
 const int HB_EXPORT_END = 150;
+// The bus displays follow the server's view of the eye, which trails the client camera by the
+// latency times the speed (falling, fast boats, elytra): within 2 blocks the glyphs dropped out
+// and every world effect froze on the last camera, then jumped. Only the viewer sees their own bus
+// displays, so a wide reach is safe.
+const float HB_REACH = 32.0;
 
 vec3 hbPack24(float v, float range) {
     float u = clamp(v / range * 0.5 + 0.5, 0.0, 0.99999994);
@@ -68,7 +73,7 @@ void main() {
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     int alpha = int(Color.a * 255.0 + 0.5);
-    if ((alpha == HB_OPACITY || alpha == HB_OPACITY_SHARED) && length(Position) < 2.0) {
+    if ((alpha == HB_OPACITY || alpha == HB_OPACITY_SHARED) && length(Position) < HB_REACH) {
         int slot = int(Color.r * 255.0 + 0.5);
         int row = alpha == HB_OPACITY_SHARED ? 1 : 0;
         // Quads are 4 consecutive vertices: the index alone says which corner this is

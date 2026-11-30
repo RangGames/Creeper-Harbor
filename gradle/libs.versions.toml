@@ -9,6 +9,7 @@ lettuce = "7.9.0.RELEASE"
 flyway = "13.12.2"
 snakeyaml = "2.2"
 gson = "2.14.0"
+pngtastic = "1.8"
 jspecify = "1.0.1"
 skript = "2.17.1"
 placeholderapi = "2.12.3"
@@ -35,6 +36,8 @@ flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-mysql = { module = "org.flywaydb:flyway-mysql", version.ref = "flyway" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+# Zopfli (Java port) for the resource pack build
+pngtastic = { module = "com.github.depsypher:pngtastic", version.ref = "pngtastic" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
@@ -55,4 +58,4 @@ run-velocity-gradle = { module = "xyz.jpenilla.run-velocity:xyz.jpenilla.run-vel
 
 [bundles]
 # Libraries that Core's PluginLoader downloads from Maven at startup (not bundled in plugin jars)
-server-runtime = ["hikaricp", "mariadb", "lettuce", "flyway-core", "flyway-mysql"]
+server-runtime = ["hikaricp", "mariadb", "lettuce", "flyway-core", "flyway-mysql", "pngtastic"]

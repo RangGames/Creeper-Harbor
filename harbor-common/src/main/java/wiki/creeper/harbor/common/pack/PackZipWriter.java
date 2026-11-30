@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Minimal zip writer for the non-standard levels of {@link ZipConformance} (PackSquash
@@ -59,6 +60,7 @@ final class PackZipWriter implements PackBuilder.EntrySink {
     private record Central(String name, int method, long crc, long size, long csize, long offset) {}
 
     private final OutputStream out;
+    private final @Nullable ZopfliDeflate zopfli;
     private final boolean dedup;
     private final boolean protect;
     private final List<Central> central = new ArrayList<>();
@@ -67,7 +69,15 @@ final class PackZipWriter implements PackBuilder.EntrySink {
     private int shared;
 
     PackZipWriter(OutputStream out, ZipConformance level) {
+        this(out, level, null);
+    }
+
+    /**
+     * @param zopfli deflates the entries that are not already compressed (null: zlib level 9)
+     */
+    PackZipWriter(OutputStream out, ZipConformance level, @Nullable ZopfliDeflate zopfli) {
         this.out = out;
+        this.zopfli = zopfli;
         this.dedup = level != ZipConformance.PEDANTIC;
         this.protect = level == ZipConformance.DISREGARD;
     }
@@ -97,7 +107,9 @@ final class PackZipWriter implements PackBuilder.EntrySink {
             shared++;
             return;
         }
-        byte[] deflated = rawDeflate(data);
+        ZopfliDeflate z = zopfli;
+        byte[] deflated =
+                z != null && !PackBuilder.precompressed(name) ? z.raw(data) : rawDeflate(data);
         boolean store = deflated.length >= data.length;
         byte[] body = store ? data : deflated;
         CRC32 crc32 = new CRC32();

@@ -242,7 +242,7 @@ public final class FxManager implements FxService, Listener {
 
     /**
      * Where the viewer's camera is: their eyes, or the entity they spectate (cutscene cameras). The
-     * text shader only reads bus glyphs within 2 blocks of the camera.
+     * text shader only reads bus glyphs within 32 blocks of the camera (pack text.vsh HB_REACH).
      */
     static Location cameraEye(Player p) {
         Entity target = p.getSpectatorTarget();

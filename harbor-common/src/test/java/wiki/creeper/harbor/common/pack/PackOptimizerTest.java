@@ -342,4 +342,43 @@ class PackOptimizerTest {
         assertEquals(
                 "harbor:music/theme", SoundLengths.fileKey("assets/harbor/sounds/music/theme.ogg"));
     }
+
+    // ------------------------------------------------------------------ Shaders
+
+    @Test
+    void shaderMinifyDropsCommentsAndSpacesButKeepsTokens() {
+        String src =
+                """
+                // header
+                #version 330
+
+                #define F (x) /* object-like */
+                #define G(a, b) \\
+                    ((a) + (b))
+                /* block
+                   comment */
+                float f(float a, float b) {
+                    return a - -b + a++ * 1.0 - .5; // trailing
+                }
+                """;
+        String out = ShaderMinifier.minify(src);
+        assertEquals(
+                """
+                #version 330
+                #define F (x)
+                #define G(a, b) \\
+                ((a) + (b))
+                float f(float a,float b){
+                return a- -b+a++ *1.0-.5;
+                }
+                """,
+                out);
+        assertEquals(out, ShaderMinifier.minify(out));
+    }
+
+    @Test
+    void shaderMinifyKeepsInvalidUtf8() {
+        byte[] data = {'/', '/', ' ', (byte) 0xC3, '\n', 'x', ';', '\n'};
+        assertArrayEquals(data, ShaderMinifier.minify(data));
+    }
 }

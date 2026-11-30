@@ -27,6 +27,8 @@ tasks.shadowJar {
         exclude(dependency("com.google.code.gson:.*"))
         exclude(dependency("org.yaml:.*"))
         exclude(dependency("org.jspecify:.*"))
+        // Zopfli is only used by the resource pack build (Purpur side)
+        exclude(dependency("com.github.depsypher:.*"))
     }
     val lib = "wiki.creeper.harbor.proxy.lib"
     relocate("io.lettuce", "$lib.lettuce")

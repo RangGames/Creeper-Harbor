@@ -9,6 +9,8 @@ dependencies {
     api(libs.flyway.core)
     runtimeOnly(libs.flyway.mysql)
     runtimeOnly(libs.mariadb)
+    // Zopfli for the resource pack build (PackOptimizer); Core's PluginLoader downloads it
+    implementation(libs.pngtastic)
 
     // Provided by Paper/Velocity at runtime
     compileOnlyApi(libs.snakeyaml)

@@ -202,16 +202,19 @@ components:
 4. 모든 서버가 그 목록으로 쓸 수 있는 모델·소리를 판정한다. lobby는 접속자에게 그 팩을 보내고, lobby가 아닌 서버는 팩이 바뀌면 이미 접속해 있는 사람에게 새 자동 빌드 팩만 다시 보낸다 (같은 팩 ID로 교체, 거절해도 끊기지 않게 필수 아님. 다음 lobby 접속 때 필수로 확인).
 5. 팩 정보가 없으면 `content/resource_pack.yml`로 판정한다.
 
-### 최적화 (PackSquash 방식, 무손실)
+### 최적화 (PackSquash 방식)
 
-빌드 서버가 팩을 압축할 때 [PackSquash](https://github.com/ComunidadAylas/PackSquash)의 무손실 기법을 쓴다 (`pack.optimize`, 기본 켜짐). 픽셀·소리 값은 바뀌지 않는다.
+빌드 서버가 팩을 압축할 때 [PackSquash](https://github.com/ComunidadAylas/PackSquash)의 기법을 쓴다 (`pack.optimize`, 기본 켜짐). 소리 재압축(`pack.audio`, 기본 꺼짐)만 손실이고 나머지는 픽셀·소리 값이 바뀌지 않는다.
 
 - **파일 고르기:** 마인크래프트가 읽는 형식만 넣는다 (png, json, mcmeta, ogg, 셰이더, 글꼴, `texts/`의 txt, OptiFine properties·jem·jpm). README.md, .bbmodel, .psd 같은 작업 파일은 빼고 로그에 남긴다. 꼭 넣을 확장자는 `pack.keep`에 적는다. mp3·wav 등은 마인크래프트가 재생하지 못하므로 빼고 .ogg로 바꾸라고 알린다.
 - **JSON:** 주석·공백을 지우고, 모델의 Blockbench 전용 키(`credit`, `groups`)를 지운다. 읽지 못하는 JSON은 그대로 둔다.
 - **PNG:** 메타데이터 청크를 지우고, 픽셀을 그대로 담는 가장 작은 색 형식(팔레트 1·2·4·8비트, 회색, RGB, RGBA)과 줄별 필터를 골라 최대로 압축한다. 투명 픽셀의 색도 그대로 둔다. 결과는 `plugins/Harbor/pack-build/cache`에 내용 해시로 저장해 다시 빌드할 때는 바뀐 그림만 처리한다.
+- **셰이더 (.fsh·.vsh·.glsl):** 주석·들여쓰기·빈 줄과 토큰을 가르지 않는 공백을 지운다 (`ShaderMinifier`). 토큰은 그대로고 줄바꿈은 남겨 전처리 지시문이 제 줄에 있다. `#define`·`#include` 같은 지시문 줄은 주석과 겹친 공백만 지운다 (`#define F (x)`와 `#define F(x)`는 뜻이 다르다). 클라이언트 셰이더 오류의 줄 번호는 원본 파일과 달라진다.
+- **Zopfli (`pack.zopfli`, 기본 15회):** PNG 이미지 데이터와 zip 항목(JSON·셰이더 등)을 [Zopfli](https://github.com/google/zopfli)로 압축한다. 보통의 deflate라 모든 클라이언트·도구가 읽고, zlib 최대 압축보다 3~8% 작다. 느려서(1MB에 1초쯤) 결과를 `pack-build/cache`에 내용 해시로 저장하고, 다시 빌드할 때는 바뀐 파일만 압축한다. Java 포트(`com.github.depsypher:pngtastic`)는 Core의 PluginLoader가 받는다. 0이면 끈다.
+- **소리 재압축 (`pack.audio`, 손실, 기본 꺼짐):** ffmpeg(libvorbis)로 .ogg를 Vorbis 품질 `quality`(기본 2 ≈ 스테레오 96kbps·모노 64kbps)로 다시 인코딩하고, `min_saving`(기본 10%) 이상 줄 때만 바꾼다. 채널 수·샘플레이트는 그대로다 (위치가 있는 소리는 모노, 음악은 스테레오 유지). 이미 그 품질 이하인 소리는 거의 줄지 않아 원본을 쓴다. 결과는 캐시하고, ffmpeg가 없으면 건너뛰고 로그에 남긴다. ffmpeg는 서버에 따로 설치한다 (Windows: `winget install Gyan.FFmpeg`).
 - **zip:** 이미 압축된 파일(png·ogg)은 다시 압축하지 않고 저장한다. 시간·순서를 고정해 같은 내용이면 SHA-1이 같다.
 - **zip 형식 (`pack.zip`):** `pedantic`(기본, 표준 zip) / `balanced`(같은 내용 파일의 데이터를 한 번만 저장) / `disregard`(압축 해제 방지 추가: 로컬 헤더의 파일 이름을 비우고 CRC를 0으로 두며, 끝 레코드의 "이 디스크의 항목 수"를 0으로 써서 분할 압축처럼 보이게 한다). 마인크래프트는 세 가지 모두 읽는다 (`java.util.zip.ZipFile`은 중앙 디렉터리와 끝 레코드의 전체 항목 수·위치만 보고 CRC를 검사하지 않는다). 확인 결과 `disregard`는 7-Zip(CRC 오류)·Windows 탐색기·.NET/PowerShell(분할 압축 미지원)·Python에서 풀리지 않는다. `disregard`는 일반 압축 프로그램이 풀지 못하거나 손상으로 보이게 할 뿐 진짜 보안은 아니고, 호스팅·백신이 의심할 수 있다.
-- 손실 기법(PNG 색 줄이기, 소리 재인코딩)과 셰이더 축약은 넣지 않았다.
+- PNG 색 줄이기(손실)는 넣지 않았다.
 
 ### 소리 길이와 배경음
 
