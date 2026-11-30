@@ -300,11 +300,6 @@ public final class FxManager implements FxService, Listener {
         }
 
         @Override
-        public int get(int slot) {
-            return v.page.get(slot);
-        }
-
-        @Override
         public void set(int slot, int value) {
             v.page.set(slot, value);
         }

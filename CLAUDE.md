@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `20-plugin-modules.md`: 모듈별 상세 설계. 0장 "모듈 간 조정 사항"에 소유권, 0.2 Core 추가 API, 0.3 의존 방향, 결정 사항 D1~D14가 있다
 - `14-data-design.md`: ID 규칙, 콘텐츠 YAML 필드, DB 테이블, Redis 채널
 - `10-balance.md`: 수치. 코드에 수치를 박지 않고 `content/balance.yml`로 뺀다
-- 데이터팩은 쓰지 않는다 (플러그인 + 리소스팩만). 기획서의 데이터팩 항목(바이옴 Environment Attributes·Timeline·quick_actions 태그 등)은 플러그인으로 대신한다: Dialog·태그는 Core 부트스트랩 레지스트리, 해역 분위기는 World `world/ambience.yml`(post effect·파티클·소리 루프), 웨이포인트는 Core `WaypointService`
+- 데이터팩은 쓰지 않는다 (플러그인 + 리소스팩만). 기획서의 데이터팩 항목(바이옴 Environment Attributes·Timeline·quick_actions 태그 등)은 플러그인으로 대신한다: Dialog·태그는 Core 부트스트랩 레지스트리, 해역 분위기는 World `world/ambience.yml`(공용 셰이더 페이지의 하늘·안개·물·색보정, 파티클·소리 루프), 웨이포인트는 Core `WaypointService`
 - 문서에 없는 테이블·필드·수치를 만들면 주석에 "(proposed)" 또는 "proposed value"로 표시한다 (docs 20의 "(추가 제안)"/"제안값" 관례를 영어 주석으로 옮긴 것)
 
 ## 빌드·실행
@@ -91,6 +91,7 @@ Purpur 게임 모듈 11개와 Common·Core·Proxy·tools가 모두 있고 전체
 - 남은 것: 해저 유적 던전과 Phase 3 보스 4종(콘텐츠), 메인 4~7장 퀘스트(클라이맥스 조건), 리소스팩 모델·구조물(.nbt)·해도 이미지, 패킷 전용 표시 방식, Tebex 서명 형식 확인(법률 검토 항목), Core가 시즌 번호를 season_meta에서 읽기·프록시 점검 전환 API, 채팅에 이름 색·칭호 싣기.
 - 퀘스트 UX: `/퀘스트` 퀘스트북(상자 GUI)·추적 보스바·알림 형태(balance.yml quest.notify), 관리 GUI(`/harbor quest gui`), 게임 안 편집기(`/harbor quest editor`, `editor/QuestYaml`이 그 항목 블록만 바꿔 쓰고 리로드, 실패 시 되돌림), 목표 축약형(`{catch: fish/x}`). NPC 대화는 `style`/`dialog_style`로 Dialog·hologram·title·chat·actionbar (Npc `dialog/present`), 퀘스트 수락 제안도 따른다. 사용법은 harbor-quest/README.md.
 - 외부 연동: Core `api.events()`(ExternalEvents → Redis `harbor:events`), Harbor-Web(모듈 이벤트를 클래스 이름으로 구독해 옮김, 웹훅 디스코드·JSON 서명, 읽기 전용 REST). 사용법은 harbor-web/README.md. 모듈별 기능·명령 문서는 `docs/`.
+- 셰이더 연출: 모든 모듈이 Core `api.fx()`(FxService)로 후처리 하나(`harbor:fx`)와 보는 사람별 버스 하나를 같이 쓴다 (보스 페이지 = Harbor-Boss `FxBus`, 공용 페이지 = Common `fx/FxShared`: 머리·영역 블록·효과 표·HUD 블록). 영역별 셰이더는 `harbor-pack/.../include/fx_<영역>.glsl`, 슬롯 상수는 Java와 glsl이 같아야 한다(테스트). 팩 파일은 `harbor-pack/index.txt`에 넣는다. 자세한 것은 docs/core.md "셰이더 연출".
 - 미니게임 조작은 Shift 감기 + A/D 방향 (consumable 방식은 Phase 1 검증 뒤). 모듈 콘텐츠 형식은 서버 API 없는 `XxxContent`로 모아 플러그인과 harbor-tools가 같이 등록한다. season 열이 있는 새 테이블은 content/season/reset_plan.yml에 넣어야 Season이 로드를 허용한다.
 
 로컬 실행: `plugins/Harbor/harbor-infra.yml`(처음 실행 때 기본값 생성)에 DB·Redis 접속 정보를 넣고 `./gradlew :harbor-core:runServer`. 콘텐츠는 Core jar에 기본값으로 들어 있고 시작 때 `plugins/Harbor/content`를 맞춘다 (`DefaultContent`: 없는 파일 생성, 서버에서 고치지 않은 파일은 새 기본값으로 갱신·기본값에서 빠지면 삭제, 고친 파일은 유지하고 경고. 기록은 `content/.harbor-defaults`. runServer는 저장소 content/를 동기화).

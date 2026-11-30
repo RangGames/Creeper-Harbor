@@ -76,11 +76,6 @@ public interface FxService {
         /** Adds a timed effect for this viewer only. */
         void effect(Effect effect);
 
-        /** Current value of a domain block or HUD slot (0 when unknown). */
-        default int get(int slot) {
-            return 0;
-        }
-
         /**
          * Turns HUD widget bits ({@code FxShared.W_*}) on or off without touching the bits other
          * modules own (the widget slot is shared by every HUD producer).
