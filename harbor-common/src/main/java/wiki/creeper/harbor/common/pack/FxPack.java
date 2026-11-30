@@ -6,47 +6,50 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import javax.imageio.ImageIO;
 
 /**
- * Boss shader files for the pack build (Harbor-Boss {@code BossFx}, proposed). The shaders live as
- * resources under {@code harbor-pack/} in this jar so they are versioned with the code that feeds
- * them:
+ * Shader files for the pack build (post effect {@code harbor:fx}: Harbor-Boss page and Core
+ * FxService shared page, proposed). The files live as resources under {@code harbor-pack/} in this
+ * jar so they are versioned with the code that feeds them; {@code harbor-pack/index.txt} lists them
+ * (a test keeps it in sync with the folder):
  *
  * <ul>
  *   <li>{@code minecraft:shaders/core/text.vsh|fsh}: vanilla text shaders plus the bus decode
- *       (glyphs of text opacity 43 near the camera become pixels on the top screen edge)
- *   <li>{@code harbor:post_effect/boss_fx}: the post effect the server turns on for boss fight
- *       viewers (Player#postEffects)
- *   <li>{@code harbor:fx} font: one 1×1 glyph U+E000 the bus displays are written in
+ *       (glyphs of text opacity 43/44 near the camera become pixels on the top screen edge)
+ *   <li>{@code harbor:post_effect/fx}: the post effect the server turns on (Player#postEffects)
+ *   <li>shader includes, post passes and effect textures ({@code textures/effect/*.png})
+ *   <li>{@code harbor:fx} font: one 1×1 glyph U+E000 the bus displays are written in (generated)
  * </ul>
  */
-public final class BossFxPack {
+public final class FxPack {
 
     /** Resource folder in this jar; paths below it are pack paths. */
     static final String ROOT = "harbor-pack/";
 
-    /** Pack files copied from the resources. */
-    public static final List<String> FILES =
-            List.of(
-                    "assets/minecraft/shaders/core/text.vsh",
-                    "assets/minecraft/shaders/core/text.fsh",
-                    "assets/harbor/post_effect/boss_fx.json",
-                    "assets/harbor/shaders/post/fx_cache.fsh",
-                    "assets/harbor/shaders/post/fx_world.fsh",
-                    "assets/harbor/shaders/post/fx_screen.fsh",
-                    "assets/harbor/shaders/post/fx_bright.fsh",
-                    "assets/harbor/shaders/include/fx_bus.glsl",
-                    "assets/harbor/shaders/include/fx_common.glsl",
-                    "assets/harbor/shaders/include/fx_volume.glsl");
+    /** Pack files copied from the resources (from {@code harbor-pack/index.txt}). */
+    public static final List<String> FILES = index();
 
     public static final String FONT_FILE = "assets/harbor/font/fx.json";
     public static final String TEXTURE_FILE = "assets/harbor/textures/font/fx_bus.png";
 
-    private BossFxPack() {}
+    private FxPack() {}
+
+    private static List<String> index() {
+        String text = new String(resource("index.txt"), StandardCharsets.UTF_8);
+        List<String> out = new ArrayList<>();
+        for (String line : text.lines().toList()) {
+            String l = line.strip();
+            if (!l.isEmpty() && !l.startsWith("#")) {
+                out.add(l);
+            }
+        }
+        return List.copyOf(out);
+    }
 
     /** All files, to add to the pack build's generated files. */
     public static Map<String, byte[]> files() {
@@ -64,9 +67,9 @@ public final class BossFxPack {
     }
 
     static byte[] resource(String path) {
-        try (InputStream in = BossFxPack.class.getClassLoader().getResourceAsStream(ROOT + path)) {
+        try (InputStream in = FxPack.class.getClassLoader().getResourceAsStream(ROOT + path)) {
             if (in == null) {
-                throw new IllegalStateException("보스 셰이더 리소스가 없습니다: " + path);
+                throw new IllegalStateException("셰이더 리소스가 없습니다: " + path);
             }
             return in.readAllBytes();
         } catch (IOException e) {

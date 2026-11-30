@@ -234,6 +234,18 @@ components:
 
 서버 시작 때와 `/harbor pack build` 때 (`pack.watch`면 재료가 바뀔 때도) 빌드한다. 커스텀 모델·소리는 `ItemModels`·`HarborSounds`를 거쳐서만 쓴다. 팩에 없는 모델은 바닐라 모양으로, 없는 소리는 대체음으로 나간다.
 
+## 셰이더 연출 (FxService, 추가 제안)
+
+모든 모듈의 셰이더 연출은 리소스팩 후처리 하나(`harbor:fx`)로 그린다. 후처리를 여러 개 쌓으면 앞 단계가 화면 위쪽 데이터 줄을 지워 뒤 단계가 읽지 못하고 비용도 겹치므로, Core가 보는 사람마다 데이터 줄 하나와 후처리 하나를 관리한다.
+
+- **데이터 전달:** 보는 사람 눈앞에 그 사람에게만 보이는 텍스트 디스플레이를 두고 글자 색에 16비트 값을 싣는다. 팩의 `core/text.vsh`가 카메라 2블록 안의 글자를 화면 위쪽 가장자리 픽셀로 옮긴다: 텍스트 불투명도 43 = 보스 페이지(0행, Harbor-Boss `FxBus`), 44 = 공용 페이지(1행, Common `fx/FxShared`). 카메라 행렬은 정점 셰이더가 슬롯 128~149에 채운다. 후처리 첫 단계가 두 줄을 256×2 `bus` 타깃에 저장하고, 페이지가 안 보이면 마지막 값을 유지하며 서서히 끈다.
+- **공용 페이지 배치 (`FxShared`):** 머리(원점·플래그·수면 높이·눈 위치), 영역 블록(지역 분위기 12~21, 낚시 22~31, 해상 이벤트 32~39, 스토리 40~47), 효과 표(48~207, 16줄 × 10슬롯), HUD 블록(208~247). 위치는 보는 사람 근처 원점 기준 1/32블록이고, 원점은 512블록 넘게 멀어지면 다시 잡는다(`fx/FxPage`).
+- **API (`api.fx()`):** `view(player)`로 영역 블록에 값·위치·스탬프를 쓰고, `Effect`(종류·스타일·위치·크기·보조값·방향·틱·색)를 그 사람에게만 또는 `effect(fx, 반경)`으로 주변 모두에게 보낸다. 표가 차면 가장 오래된 효과가 자리를 내준다. 공용 페이지에 그릴 것이 없어도 후처리를 켜 두려면 `hold(player, 사유)` (보스전은 "boss").
+- **기본 효과 종류:** 물결 고리, 빛기둥, 점광원, 충격파, 반짝임, 수면 아래 그림자, 베기 궤적, 빛줄기 폭발, 에너지 돔, 임팩트 프레임(화면이 몇 틱 동안 흑백 + 집중선). 16~79는 영역별 종류(낚시·분위기·해상·스토리 각 16개).
+- **후처리 단계 (`post_effect/fx.json`):** 버스 저장 → 보스 월드 → 공용 월드(`fx_layers`: 영역 블록과 효과 표) → 블룸 → 보스 화면 → 공용 화면(`fx_overlay`: 영역 화면 효과, 임팩트 프레임, HUD). 공용 단계는 정점 셰이더(`fx_scene.vsh`)가 카메라 역행렬·원점·페이드를 화면당 한 번만 계산한다. 효과 텍스처는 `textures/effect/`(노이즈 `fx_noise`, HUD 아틀라스 `fx_hud`).
+- **연출 세기:** `/낚시 설정` 연출 세기(플래그 `fishing/settings/intensity`) 0이면 아무것도 보내지 않는다(`view`가 null, 호출 측은 파티클 같은 기본 연출을 쓴다). 1이면 더하는 빛을 줄이고 임팩트 프레임을 끈다.
+- **파일:** 셰이더는 `harbor-common/src/main/resources/harbor-pack/`에 있고 Common `pack/FxPack`이 `index.txt` 목록대로 팩 빌드에 넣는다. 슬롯 번호는 `fx_shared.glsl`·`fx_bus.glsl`과 Java 상수가 같아야 한다(테스트가 검사).
+
 ## 다른 모듈과의 연결
 
 - **이벤트 (`core.api.event`):** `NetworkJoinEvent`·`NetworkQuitEvent`(네트워크 전체 접속·퇴장, 서버 이동 때는 안 불림, 모든 서버에서 한 번씩, Harbor-Proxy가 Redis `harbor:network`로 알림), `ContentReloadedEvent`, `CurrencyChangedEvent`, `PlayerFlagChangedEvent`, `ServerFlagChangedEvent`, 가구 `FurniturePlaceEvent`(취소 가능)·`FurnitureInteractEvent`(취소 가능)·`FurnitureSitEvent`(취소 가능)·`FurnitureStandEvent`·`FurnitureRemoveEvent`, 커스텀 블록 `CustomBlockPlaceEvent`·`CustomBlockBreakEvent`(취소 가능), 리그 `RigAnimationEvent`·`RigHitboxClickEvent`(요청한 리그만)

@@ -25,10 +25,10 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CustomBlockDef;
-import wiki.creeper.harbor.common.pack.BossFxPack;
 import wiki.creeper.harbor.common.pack.CdnClient;
 import wiki.creeper.harbor.common.pack.ChatHeadPack;
 import wiki.creeper.harbor.common.pack.FurnishingPack;
+import wiki.creeper.harbor.common.pack.FxPack;
 import wiki.creeper.harbor.common.pack.PackBuilder;
 import wiki.creeper.harbor.common.pack.PackOptimizer;
 import wiki.creeper.harbor.common.pack.PackWatch;
@@ -438,7 +438,7 @@ public final class PackManager {
     private static Map<String, byte[]> generated(Map<String, byte[]> furnishing) {
         Map<String, byte[]> all = new java.util.TreeMap<>(furnishing);
         all.putAll(ChatHeadPack.files());
-        all.putAll(BossFxPack.files());
+        all.putAll(FxPack.files());
         return all;
     }
 

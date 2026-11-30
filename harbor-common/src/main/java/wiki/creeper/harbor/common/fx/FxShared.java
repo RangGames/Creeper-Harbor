@@ -1,0 +1,252 @@
+package wiki.creeper.harbor.common.fx;
+
+/**
+ * Slot table of the shared shader bus page (resource pack post effect {@code harbor:fx}, Core
+ * FxService, proposed). Uses no server API.
+ *
+ * <p>The pack's {@code core/text.vsh} turns glyphs of a text display at the viewer's eyes into
+ * pixels on the top screen edge: text opacity {@link #OPACITY} glyphs land on the second bus row
+ * (opacity 43 is the boss page, Harbor-Boss FxBus). A glyph's color is {@code slot << 16 | value};
+ * every slot holds one 16-bit value. The post effect reads the row back and draws scene blocks
+ * (ambience, fishing, sea event, story) and the effect table in the real world.
+ *
+ * <p>The slot numbers are mirrored in {@code harbor:fx_shared.glsl} (checked by a test). Positions
+ * are relative to the viewer's origin ({@link #ORIGIN_X}..), which Core re-anchors near the viewer.
+ */
+public final class FxShared {
+
+    /** Text opacity marking shared bus glyphs. */
+    public static final int OPACITY = 0x2C;
+
+    /** Value of {@link #MAGIC}: the shader ignores the page without it. */
+    public static final int MAGIC_VALUE = 0x5EA5;
+
+    /** Stamp meaning "never happened". */
+    public static final int NEVER = 0xFFFF;
+
+    /** Positions are sent in 1/32 block relative to the origin (±1024 blocks). */
+    public static final int UNIT = 32;
+
+    // ------------------------------------------------------------------ Header
+
+    public static final int MAGIC = 0;
+
+    /** Origin block X (int32 as hi, lo). */
+    public static final int ORIGIN_X = 1;
+
+    public static final int ORIGIN_Y = 3;
+    public static final int ORIGIN_Z = 5;
+    public static final int FLAGS = 7;
+
+    /** Water surface height near the viewer, relative to the origin (1/32 block). */
+    public static final int WATER_Y = 8;
+
+    /** Viewer eye position relative to the origin (1/32 block), for effects that follow them. */
+    public static final int EYE_X = 9;
+
+    public static final int EYE_Y = 10;
+    public static final int EYE_Z = 11;
+
+    /** Flag bits: presentation intensity (0 minimal … 2 full) in bits 0-1. */
+    public static final int F_INTENSITY_MASK = 3;
+
+    /** Camera (eye) is under water. */
+    public static final int F_UNDERWATER = 1 << 2;
+
+    /** It is raining where the viewer is. */
+    public static final int F_RAIN = 1 << 3;
+
+    /** Thunderstorm. */
+    public static final int F_THUNDER = 1 << 4;
+
+    /** The block of that domain holds data (set by Core when a block is not empty). */
+    public static final int F_AMBIENCE = 1 << 8;
+
+    public static final int F_FISHING = 1 << 9;
+    public static final int F_SEA = 1 << 10;
+    public static final int F_STORY = 1 << 11;
+    public static final int F_HUD = 1 << 12;
+
+    // ------------------------------------------------------------------ Domain blocks
+
+    /** Region ambience (Harbor-World). */
+    public static final int AMB_BASE = 12;
+
+    public static final int AMB_SIZE = 10;
+
+    /** Fishing session (Harbor-Fishing). */
+    public static final int FISH_BASE = 22;
+
+    public static final int FISH_SIZE = 10;
+
+    /** Sea event (Harbor-World). */
+    public static final int SEA_BASE = 32;
+
+    public static final int SEA_SIZE = 8;
+
+    /** Story moments (lighthouse, cutscenes). */
+    public static final int STORY_BASE = 40;
+
+    public static final int STORY_SIZE = 8;
+
+    /** Header + blocks (they share one display). */
+    public static final int GLOBALS = 48;
+
+    // ------------------------------------------------------------------ Effect table
+
+    public static final int FX_BASE = 48;
+    public static final int FX_STRIDE = 10;
+    public static final int FX_MAX = 16;
+
+    /** Kind (low byte) and style (high byte). */
+    public static final int FX_KIND = 0;
+
+    public static final int FX_X = 1;
+    public static final int FX_Y = 2;
+    public static final int FX_Z = 3;
+
+    /** Radius (1/32 block). */
+    public static final int FX_SIZE = 4;
+
+    /** Kind specific: height, inner radius, length (1/32 block) or a ratio. */
+    public static final int FX_AUX = 5;
+
+    /** Direction (0..65535 = 0..2π, 0 = +Z, toward +X). */
+    public static final int FX_DIR = 6;
+
+    public static final int FX_START = 7;
+    public static final int FX_TICKS = 8;
+
+    /** RGB565. */
+    public static final int FX_COLOR = 9;
+
+    /** Highest effect slot + 1. */
+    public static final int FX_END = FX_BASE + FX_STRIDE * FX_MAX;
+
+    // ------------------------------------------------------------------ HUD block
+
+    /**
+     * Screen HUD (boss bar, player bars, gauges, combo, result cards: drawn by the overlay pass in
+     * place of vanilla looking UI). Sent with the header (it changes often).
+     */
+    public static final int HUD_BASE = 208;
+
+    public static final int HUD_SIZE = 40;
+
+    /** Highest slot + 1. */
+    public static final int SLOTS = HUD_BASE + HUD_SIZE;
+
+    /** Stale frame counter (written by the cache pass, past the slots). */
+    public static final int STALE = 255;
+
+    // ------------------------------------------------------------------ Generic kinds (1..15)
+
+    /** Expanding rings on the water surface. aux = ring count (1..4). */
+    public static final int K_RIPPLE = 1;
+
+    /** Vertical light beam. aux = height (1/32 block). */
+    public static final int K_PILLAR = 2;
+
+    /** Soft point light lighting the ground around it. */
+    public static final int K_GLOW = 3;
+
+    /** Expanding shock ring on the ground with refraction. */
+    public static final int K_SHOCK = 4;
+
+    /** Burst of sparkles rising from the point. */
+    public static final int K_SPARK = 5;
+
+    /** Dark silhouette under the water surface, facing dir. aux = length (1/32 block). */
+    public static final int K_SHADOW = 6;
+
+    /** Crescent slash arc sweeping around the point (anime style). aux = arc angle (degrees). */
+    public static final int K_ARC = 7;
+
+    /** Burst of long light streaks shooting out of the point. aux = streak count. */
+    public static final int K_STREAKS = 8;
+
+    /** Translucent energy dome with sweeping arcs. */
+    public static final int K_DOME = 9;
+
+    /**
+     * Impact frame: the screen freezes into a high contrast monochrome with radial speed lines
+     * centered on the point (big moments only, a few ticks).
+     */
+    public static final int K_IMPACT = 10;
+
+    /** Kinds each domain may define in its own include (inclusive ranges). */
+    public static final int K_FISHING_FIRST = 16;
+
+    public static final int K_FISHING_LAST = 31;
+    public static final int K_AMBIENCE_FIRST = 32;
+    public static final int K_AMBIENCE_LAST = 47;
+    public static final int K_SEA_FIRST = 48;
+    public static final int K_SEA_LAST = 63;
+    public static final int K_STORY_FIRST = 64;
+    public static final int K_STORY_LAST = 79;
+
+    private FxShared() {}
+
+    // ------------------------------------------------------------------ Encoding helpers
+
+    /** Signed position in {@link #UNIT}ths, clamped to int16. */
+    public static int pos(double blocks) {
+        long v = Math.round(blocks * UNIT);
+        return Math.clamp(v, Short.MIN_VALUE, Short.MAX_VALUE) & 0xFFFF;
+    }
+
+    /** Unsigned length in {@link #UNIT}ths. */
+    public static int len(double blocks) {
+        long v = Math.round(blocks * UNIT);
+        return Math.clamp(v, 0, 0xFFFF);
+    }
+
+    /** 0..1 as 0..65535. */
+    public static int ratio(double r) {
+        return (int) Math.round(Math.clamp(r, 0.0, 1.0) * 0xFFFF);
+    }
+
+    /** Angle (radians, any range) as 0..65535. */
+    public static int angle(double radians) {
+        double turns = radians / (Math.PI * 2);
+        turns -= Math.floor(turns);
+        return (int) Math.round(turns * 65536) & 0xFFFF;
+    }
+
+    /** RGB888 → RGB565. */
+    public static int rgb565(int rgb) {
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+    }
+
+    /**
+     * Stamp of a world game time: the shader compares it with {@code GameTime} (client game time
+     * mod 24000 with the partial tick).
+     */
+    public static int stamp(long gameTime) {
+        return (int) Math.floorMod(gameTime, 24000L);
+    }
+
+    /** Glyph color carrying a slot value. */
+    public static int glyph(int slot, int value) {
+        if (slot < 0 || slot > 255) {
+            throw new IllegalArgumentException("slot 0~255: " + slot);
+        }
+        return (slot << 16) | (value & 0xFFFF);
+    }
+
+    /** Kind slot value: kind in the low byte, style in the high byte. */
+    public static int kind(int kind, int style) {
+        return ((style & 0xFF) << 8) | (kind & 0xFF);
+    }
+
+    /** First slot of effect i. */
+    public static int fx(int index) {
+        if (index < 0 || index >= FX_MAX) {
+            throw new IllegalArgumentException("effect 0~" + (FX_MAX - 1) + ": " + index);
+        }
+        return FX_BASE + index * FX_STRIDE;
+    }
+}

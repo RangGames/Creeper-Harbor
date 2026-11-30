@@ -10,15 +10,18 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
-/** Boss shader pack files: present, valid JSON, and every reference resolves. */
-class BossFxPackTest {
+/** Shader pack files: present, listed, valid JSON, and every reference resolves. */
+class FxPackTest {
 
     /** Vanilla includes the shaders may use. */
     private static final Set<String> VANILLA_INCLUDES =
@@ -38,25 +41,40 @@ class BossFxPackTest {
 
     @Test
     void everyFileIsThere() {
-        Map<String, byte[]> files = BossFxPack.files();
-        for (String path : BossFxPack.FILES) {
+        Map<String, byte[]> files = FxPack.files();
+        for (String path : FxPack.FILES) {
             text(files, path);
         }
-        assertTrue(files.containsKey(BossFxPack.FONT_FILE));
-        assertTrue(files.containsKey(BossFxPack.TEXTURE_FILE));
+        assertTrue(files.containsKey(FxPack.FONT_FILE));
+        assertTrue(files.containsKey(FxPack.TEXTURE_FILE));
     }
 
     @Test
     void postEffectPassesPointAtShippedShaders() {
-        Map<String, byte[]> files = BossFxPack.files();
+        Map<String, byte[]> files = FxPack.files();
         JsonObject post =
-                JsonParser.parseString(text(files, "assets/harbor/post_effect/boss_fx.json"))
+                JsonParser.parseString(text(files, "assets/harbor/post_effect/fx.json"))
                         .getAsJsonObject();
         for (JsonElement pass : post.getAsJsonArray("passes")) {
-            String frag = pass.getAsJsonObject().get("fragment_shader").getAsString();
+            JsonObject p = pass.getAsJsonObject();
+            String frag = p.get("fragment_shader").getAsString();
             if (frag.startsWith("harbor:")) {
                 String path = "assets/harbor/shaders/" + frag.substring(7) + ".fsh";
                 assertTrue(files.containsKey(path), frag);
+            }
+            String vert = p.get("vertex_shader").getAsString();
+            if (vert.startsWith("harbor:")) {
+                String path = "assets/harbor/shaders/" + vert.substring(7) + ".vsh";
+                assertTrue(files.containsKey(path), vert);
+            }
+            for (JsonElement in : p.getAsJsonArray("inputs")) {
+                JsonObject i = in.getAsJsonObject();
+                if (i.has("location")) {
+                    String loc = i.get("location").getAsString();
+                    assertTrue(loc.startsWith("harbor:"), loc);
+                    String path = "assets/harbor/textures/effect/" + loc.substring(7) + ".png";
+                    assertTrue(files.containsKey(path), loc);
+                }
             }
         }
         JsonObject targets = post.getAsJsonObject("targets");
@@ -64,11 +82,24 @@ class BossFxPackTest {
     }
 
     @Test
+    void indexListsEveryResourceFile() throws IOException {
+        Path root = Path.of("src/main/resources/harbor-pack");
+        Set<String> onDisk = new TreeSet<>();
+        try (var walk = Files.walk(root)) {
+            walk.filter(Files::isRegularFile)
+                    .map(p -> root.relativize(p).toString().replace('\\', '/'))
+                    .filter(p -> !p.equals("index.txt"))
+                    .forEach(onDisk::add);
+        }
+        assertEquals(onDisk, new TreeSet<>(FxPack.FILES), "harbor-pack/index.txt");
+    }
+
+    @Test
     void includesResolve() {
-        Map<String, byte[]> files = BossFxPack.files();
+        Map<String, byte[]> files = FxPack.files();
         Pattern include = Pattern.compile("#include <([a-z0-9_]+):([^>]+)>");
-        for (String path : BossFxPack.FILES) {
-            if (path.endsWith(".json")) {
+        for (String path : FxPack.FILES) {
+            if (path.endsWith(".json") || path.endsWith(".png")) {
                 continue;
             }
             Matcher m = include.matcher(text(files, path));
@@ -87,7 +118,7 @@ class BossFxPackTest {
 
     @Test
     void textShadersCarryTheBus() {
-        Map<String, byte[]> files = BossFxPack.files();
+        Map<String, byte[]> files = FxPack.files();
         assertTrue(
                 text(files, "assets/minecraft/shaders/core/text.vsh").contains("harborBus = 1.0"));
         assertTrue(
@@ -96,13 +127,11 @@ class BossFxPackTest {
 
     @Test
     void fontIsOneGlyphOnAWhitePixel() throws IOException {
-        Map<String, byte[]> files = BossFxPack.files();
-        JsonObject font =
-                JsonParser.parseString(text(files, BossFxPack.FONT_FILE)).getAsJsonObject();
+        Map<String, byte[]> files = FxPack.files();
+        JsonObject font = JsonParser.parseString(text(files, FxPack.FONT_FILE)).getAsJsonObject();
         JsonObject provider = font.getAsJsonArray("providers").get(0).getAsJsonObject();
         assertEquals("", provider.getAsJsonArray("chars").get(0).getAsString());
-        BufferedImage img =
-                ImageIO.read(new ByteArrayInputStream(files.get(BossFxPack.TEXTURE_FILE)));
+        BufferedImage img = ImageIO.read(new ByteArrayInputStream(files.get(FxPack.TEXTURE_FILE)));
         assertEquals(1, img.getWidth());
         assertEquals(0xFFFFFFFF, img.getRGB(0, 0));
     }

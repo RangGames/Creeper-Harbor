@@ -28,12 +28,15 @@ layout(location = 3) out vec2 texCoord0;
 layout(location = 4) out float harborBus;
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
-// Harbor boss shader bus (Harbor-Boss FxBus). A glyph drawn with text opacity 43 within 2 blocks
+// Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within 2 blocks
 // of the camera carries one slot: its color is slot << 16 | value. It is moved to a 2x2 pixel
-// square at x = 2 * slot on the top edge of the screen, where post effect harbor:boss_fx reads it.
+// square at x = 2 * slot on the top edge of the screen, where post effect harbor:fx reads it.
 // Slots 128..149 carry no value: they export what only this shader can see (camera matrices).
 // Opacity 43 glyphs further away are drawn as usual (vanilla draws them almost invisible).
+// Opacity 44 glyphs are the shared page (Core FxService, Common FxShared): the same squares on
+// the second row (y = 2..3), read by the shared layers of post effect harbor:fx.
 const int HB_OPACITY = 43;
+const int HB_OPACITY_SHARED = 44;
 const int HB_EXPORT = 128;
 const int HB_EXPORT_END = 150;
 
@@ -65,17 +68,18 @@ void main() {
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     int alpha = int(Color.a * 255.0 + 0.5);
-    if (alpha == HB_OPACITY && length(Position) < 2.0) {
+    if ((alpha == HB_OPACITY || alpha == HB_OPACITY_SHARED) && length(Position) < 2.0) {
         int slot = int(Color.r * 255.0 + 0.5);
+        int row = alpha == HB_OPACITY_SHARED ? 1 : 0;
         // Quads are 4 consecutive vertices: the index alone says which corner this is
         int k = gl_VertexIndex & 3;
         vec2 corner = vec2(k == 2 || k == 3 ? 1.0 : 0.0, k == 1 || k == 2 ? 1.0 : 0.0);
-        vec2 px = vec2(float(slot) * 2.0, 0.0) + corner * 2.0;
+        vec2 px = vec2(float(slot) * 2.0, float(row) * 2.0) + corner * 2.0;
         // Reversed-Z (1 = near plane): nothing in the world can cover the square
         gl_Position = vec4(px.x / ScreenSize.x * 2.0 - 1.0, 1.0 - px.y / ScreenSize.y * 2.0, 0.9999, 1.0);
         sphericalVertexDistance = 0.0;
         cylindricalVertexDistance = 0.0;
-        vertexColor = vec4(slot >= HB_EXPORT && slot < HB_EXPORT_END ? hbExport(slot - HB_EXPORT) : Color.rgb, 1.0);
+        vertexColor = vec4(row == 0 && slot >= HB_EXPORT && slot < HB_EXPORT_END ? hbExport(slot - HB_EXPORT) : Color.rgb, 1.0);
         texCoord0 = UV0;
         harborBus = 1.0;
         return;

@@ -27,7 +27,7 @@
     - {id: body, bone: body_2}
     - {id: tail, bone: tail, armor: true}
   hull: {max: 100, repair_per_action: 30}   # 선박 수리 키트 = 내구도 30% ('3. 아이템 목록' 5장)
-  # 셰이더 연출 (리소스팩 harbor:boss_fx, 추가 제안): 늪의 생물발광. 바닥 예고·충격파·보스 빛·물안개·화면 효과
+  # 셰이더 연출 (리소스팩 harbor:fx 보스 페이지, 추가 제안): 늪의 생물발광. 바닥 예고·충격파·보스 빛·물안개·화면 효과
   fx: {primary: "#5CC96A", secondary: "#B5DE7E", warning: "#FF6A3D", mist: true, aura: true, grade: 0.35}
   phases:
     - id: hook

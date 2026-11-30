@@ -51,6 +51,7 @@ import wiki.creeper.harbor.core.furniture.FurnishingCommand;
 import wiki.creeper.harbor.core.furniture.FurnishingService;
 import wiki.creeper.harbor.core.furniture.FurnitureManager;
 import wiki.creeper.harbor.core.furniture.GlitchedNoteBlocks;
+import wiki.creeper.harbor.core.fx.FxManager;
 import wiki.creeper.harbor.core.gui.MenuListener;
 import wiki.creeper.harbor.core.inventory.InventoryCommand;
 import wiki.creeper.harbor.core.inventory.InventorySync;
@@ -104,6 +105,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
     private @Nullable MessageManager messages;
     private @Nullable RigManager rigs;
     private @Nullable WaypointManager waypoints;
+    private @Nullable FxManager fx;
     private @Nullable FurnitureManager furniture;
     private @Nullable BlockBreakSpeed breakSpeeds;
 
@@ -324,6 +326,16 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         this,
                         org.bukkit.plugin.ServicePriority.Normal);
         Bukkit.getPluginManager().registerEvents(waypointManager, this);
+        FxManager fxManager = new FxManager(this, flags);
+        fx = fxManager;
+        Bukkit.getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.api.FxService.class,
+                        fxManager,
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
+        Bukkit.getPluginManager().registerEvents(fxManager, this);
+        fxManager.start();
         ModuleHost.install(new ModuleRegistry(api, content, playerManager, command, log));
 
         var pm = Bukkit.getPluginManager();
@@ -464,6 +476,9 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         }
         if (waypoints != null) {
             waypoints.shutdown();
+        }
+        if (fx != null) {
+            fx.shutdown();
         }
         if (breakSpeeds != null) {
             breakSpeeds.shutdown();

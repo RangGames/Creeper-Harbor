@@ -85,6 +85,11 @@ public interface HarborApi {
         return service(WaypointService.class).orElse(WaypointService.NOOP);
     }
 
+    /** Shared shader presentation (proposed). Always present while Core is enabled. */
+    default FxService fx() {
+        return service(FxService.class).orElse(FxService.NOOP);
+    }
+
     /** Mailbox (implemented by Economy). If absent, the caller defers. */
     default Optional<MailService> mail() {
         return service(MailService.class);

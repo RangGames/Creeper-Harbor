@@ -25,11 +25,11 @@ import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Geometry;
 
 /**
- * Shader presentation of one encounter (resource pack post effect {@code harbor:boss_fx},
- * proposed). Every viewer gets the post effect and two text displays at their eyes that carry the
- * {@link FxBus} slots (globals every tick, effects when they change); only that viewer can see
- * them. The shader draws telegraph decals on the real ground, impacts, the boss glow, mist and
- * screen effects from that data.
+ * Shader presentation of one encounter (boss page of the resource pack post effect {@code
+ * harbor:fx}, proposed). Every viewer gets the post effect and two text displays at their eyes that
+ * carry the {@link FxBus} slots (globals every tick, effects when they change); only that viewer
+ * can see them. The shader draws telegraph decals on the real ground, impacts, the boss glow, mist
+ * and screen effects from that data.
  *
  * <p>Viewers with presentation intensity 0 (/낚시 설정, the same setting as the fishing and ambience
  * post effects) get no shader and see the plain glass telegraph tiles instead; everyone else sees
@@ -37,7 +37,9 @@ import wiki.creeper.harbor.boss.logic.Geometry;
  */
 final class BossFx {
 
-    static final Key POST = Key.key("harbor", "boss_fx");
+    /** Core FxService hold reason: Core keeps the shared post effect {@code harbor:fx} on. */
+    static final String HOLD = "boss";
+
     static final Key FONT = Key.key("harbor", "fx");
     static final String GLYPH = "";
 
@@ -173,9 +175,7 @@ final class BossFx {
     private void attach(Player p, Viewer v) {
         if (!v.post) {
             v.post = true;
-            if (p.postEffects().add(POST)) {
-                p.postEffects().update();
-            }
+            e.mgr.api().fx().hold(p, HOLD);
         }
         Location eye = p.getEyeLocation();
         v.globals = place(p, v.globals, eye);
@@ -293,9 +293,7 @@ final class BossFx {
         v.sent = null;
         v.sentVersion = -1;
         if (v.post && p != null && p.isOnline()) {
-            if (p.postEffects().remove(POST)) {
-                p.postEffects().update();
-            }
+            e.mgr.api().fx().release(p, HOLD);
         }
         v.post = false;
     }

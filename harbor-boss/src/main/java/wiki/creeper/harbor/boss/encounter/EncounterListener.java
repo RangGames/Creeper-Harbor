@@ -223,10 +223,8 @@ public final class EncounterListener implements Listener {
                                     });
         } else {
             returnFromInstance(p);
-            // A boss shader left over from a fight this player dropped out of (crash, kick)
-            if (p.postEffects().remove(BossFx.POST)) {
-                p.postEffects().update();
-            }
+            // A boss shader hold left over from a fight this player dropped out of (crash, kick)
+            mgr.api().fx().release(p, BossFx.HOLD);
         }
         var _ =
                 mgr.tasks()

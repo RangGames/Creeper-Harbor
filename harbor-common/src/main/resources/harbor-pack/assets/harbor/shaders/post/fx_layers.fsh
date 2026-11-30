@@ -1,0 +1,82 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:globals.glsl>
+#include <harbor:fx_bus.glsl>
+#include <harbor:fx_shared.glsl>
+#include <harbor:fx_scene.glsl>
+#include <harbor:fx_generic.glsl>
+#include <harbor:fx_ambience.glsl>
+#include <harbor:fx_sea.glsl>
+#include <harbor:fx_fishing.glsl>
+#include <harbor:fx_story.glsl>
+
+// Shared world layers (Core FxService page, row 1 of the bus): region ambience, sea events,
+// fishing, story moments and the timed effect table, drawn in the real world from the depth
+// buffer. Runs after the boss world pass; also paints over both bus strips on the top edge.
+uniform sampler2D InSampler;
+uniform sampler2D DepthSampler;
+uniform sampler2D BusSampler;
+
+layout(location = 0) in vec2 texCoord;
+layout(location = 0) out vec4 fragColor;
+
+void main() {
+    ivec2 size = textureSize(InSampler, 0);
+    vec3 color = texture(InSampler, texCoord).rgb;
+    // Both bus rows (y = 0..3 from the top) are ours: paint them over with the row below
+    bool strip = gl_FragCoord.y > float(size.y) - 4.0 && gl_FragCoord.x < float(BUS_WIDTH * 2);
+    if (strip) {
+        fragColor = vec4(texelFetch(InSampler, ivec2(int(gl_FragCoord.x), size.y - 5), 0).rgb, 1.0);
+        return;
+    }
+    Scene s;
+    if (!sceneSetup(BusSampler, DepthSampler, texCoord, GameTime, s)) {
+        fragColor = vec4(color, 1.0);
+        return;
+    }
+
+    ShFx fx[SH_FX_MAX];
+    for (int i = 0; i < SH_FX_MAX; i++) fx[i] = readShFx(BusSampler, i, s.now);
+
+    // ------------------------------------------------ Refraction first: it moves what we sample
+    vec2 refr = vec2(0.0);
+    for (int i = 0; i < SH_FX_MAX; i++) {
+        if (fx[i].kind != 0) refr += genericRefract(fx[i], s);
+    }
+    ambienceRefract(BusSampler, s, refr);
+    seaRefract(BusSampler, s, refr);
+    fishingRefract(BusSampler, s, refr);
+    storyRefract(BusSampler, s, refr);
+    if (dot(refr, refr) > 0.0) color = texture(InSampler, texCoord + refr * s.fade).rgb;
+
+    // ------------------------------------------------ Scene blocks
+    vec3 base = color;
+    vec3 add = vec3(0.0);
+    ambienceWorld(BusSampler, s, color, add);
+    seaWorld(BusSampler, s, color, add);
+    fishingWorld(BusSampler, s, color, add);
+    storyWorld(BusSampler, s, color, add);
+
+    // ------------------------------------------------ Timed effects
+    for (int i = 0; i < SH_FX_MAX; i++) {
+        ShFx f = fx[i];
+        if (f.kind == 0) continue;
+        if (f.kind < SH_K_FISHING_FIRST) {
+            genericEffect(f, s, color, add);
+        } else if (f.kind <= SH_K_FISHING_LAST) {
+            fishingEffect(f, s, color, add);
+        } else if (f.kind <= SH_K_AMBIENCE_LAST) {
+            ambienceEffect(f, s, color, add);
+        } else if (f.kind <= SH_K_SEA_LAST) {
+            seaEffect(f, s, color, add);
+        } else if (f.kind <= SH_K_STORY_LAST) {
+            storyEffect(f, s, color, add);
+        }
+    }
+
+    // Reduced intensity keeps the world readable: half the added light
+    float strength = (s.intensity >= 2.0 ? 1.0 : 0.6) * s.fade;
+    color = mix(base, color, s.fade);
+    fragColor = vec4(max(color + add * strength, 0.0), 1.0);
+}

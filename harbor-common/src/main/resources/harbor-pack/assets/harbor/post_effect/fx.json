@@ -1,19 +1,21 @@
 {
   "targets": {
     "bus": {
-      "width": 160,
-      "height": 1
+      "width": 256,
+      "height": 2
     },
     "bus_prev": {
-      "width": 160,
-      "height": 1,
+      "width": 256,
+      "height": 2,
       "persistent": true
     },
     "scene": {},
     "final": {},
     "bright": {},
     "bloom_a": {},
-    "bloom_b": {}
+    "bloom_b": {},
+    "layers": {},
+    "final2": {}
   },
   "passes": [
     {
@@ -77,12 +79,39 @@
       "output": "scene"
     },
     {
+      "vertex_shader": "harbor:post/fx_scene",
+      "fragment_shader": "harbor:post/fx_layers",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "scene"
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Bus",
+          "target": "bus"
+        },
+        {
+          "sampler_name": "Noise",
+          "location": "harbor:fx_noise",
+          "width": 256,
+          "height": 256,
+          "bilinear": true
+        }
+      ],
+      "output": "layers"
+    },
+    {
       "vertex_shader": "minecraft:core/screenquad",
       "fragment_shader": "harbor:post/fx_bright",
       "inputs": [
         {
           "sampler_name": "In",
-          "target": "scene"
+          "target": "layers"
         },
         {
           "sampler_name": "Bus",
@@ -213,7 +242,7 @@
       "inputs": [
         {
           "sampler_name": "In",
-          "target": "scene",
+          "target": "layers",
           "bilinear": true
         },
         {
@@ -229,12 +258,51 @@
       "output": "final"
     },
     {
+      "vertex_shader": "harbor:post/fx_scene",
+      "fragment_shader": "harbor:post/fx_overlay",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "final"
+        },
+        {
+          "sampler_name": "Bloom",
+          "target": "bloom_b",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Bus",
+          "target": "bus"
+        },
+        {
+          "sampler_name": "Noise",
+          "location": "harbor:fx_noise",
+          "width": 256,
+          "height": 256,
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Hud",
+          "location": "harbor:fx_hud",
+          "width": 16,
+          "height": 16,
+          "bilinear": true
+        }
+      ],
+      "output": "final2"
+    },
+    {
       "vertex_shader": "minecraft:core/screenquad",
       "fragment_shader": "minecraft:post/blit",
       "inputs": [
         {
           "sampler_name": "In",
-          "target": "final"
+          "target": "final2"
         }
       ],
       "output": "minecraft:main",

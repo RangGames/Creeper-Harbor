@@ -3,7 +3,8 @@ package wiki.creeper.harbor.boss.logic;
 import java.util.Arrays;
 
 /**
- * Data the boss shader reads (resource pack {@code harbor:boss_fx}, proposed). Uses no server API.
+ * Data the boss shader reads (boss page of the resource pack post effect {@code harbor:fx},
+ * proposed). Uses no server API.
  *
  * <p>Every value is one 16-bit slot. A slot travels as one glyph of a text display that sits at the
  * viewer's eyes: the glyph color is {@code slot << 16 | value} and its text opacity is {@link

@@ -1,0 +1,124 @@
+package wiki.creeper.harbor.core.api;
+
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Shared shader presentation (resource pack post effect {@code harbor:fx}, proposed). Every module
+ * draws its world-space effects through one bus per viewer, so effects of several modules can be on
+ * screen at once: Core owns the viewer's bus displays, the origin they are relative to and the post
+ * effect itself. Slot numbers and kinds are in Common {@code fx.FxShared}.
+ *
+ * <p>Two ways to draw:
+ *
+ * <ul>
+ *   <li>A domain block (ambience, fishing, sea event, story: {@code FxShared.*_BASE}): a few slots
+ *       of state the domain's shader include reads every frame (a bobber position, a fog color…).
+ *       Write it with {@link View#set}/{@link View#setPos}, clear it with {@link View#clear}.
+ *   <li>A timed effect ({@link Effect}): one row of the effect table (a ripple, a light pillar…),
+ *       dropped when its time is up. The oldest effect makes room when the table is full.
+ * </ul>
+ *
+ * <p>Viewers with presentation intensity 0 (/낚시 설정, flag {@code fishing/settings/intensity}) get
+ * nothing: callers keep their plain fallback (particles) for them, see {@link #enabled}. Main
+ * thread only.
+ */
+public interface FxService {
+
+    /**
+     * One timed effect of the table.
+     *
+     * @param kind {@code FxShared.K_*} or a domain kind
+     * @param style kind specific style (0..255)
+     * @param at world position (the effect's center; ground or water level for flat effects)
+     * @param size radius in blocks
+     * @param aux kind specific (height, length, ring count… see the kind)
+     * @param dirRadians direction (0 = +Z, toward +X)
+     * @param ticks duration in ticks (1..65535)
+     * @param rgb color as 0xRRGGBB
+     */
+    record Effect(
+            int kind,
+            int style,
+            Location at,
+            double size,
+            double aux,
+            double dirRadians,
+            int ticks,
+            int rgb) {}
+
+    /** One viewer's bus. Values outlive a single tick until changed or cleared. */
+    interface View {
+
+        /** Sets a 16-bit slot (header slots are Core's: only domain block slots). */
+        void set(int slot, int value);
+
+        /**
+         * Sets three slots (x, y, z) to a world position relative to the viewer's origin. Kept in
+         * world coordinates: Core re-encodes it when the origin moves.
+         */
+        void setPos(int slot, double x, double y, double z);
+
+        /** Sets a slot to the stamp of now (the shader measures the age from it). */
+        void stamp(int slot);
+
+        /** Zeroes a domain block ({@code base}, {@code size} slots). */
+        void clear(int base, int size);
+
+        /** Adds a timed effect for this viewer only. */
+        void effect(Effect effect);
+    }
+
+    /** Whether the player sees shader effects (intensity 1 or 2). */
+    boolean enabled(Player player);
+
+    /** Presentation intensity 0 (minimal) … 2 (full). */
+    int intensity(Player player);
+
+    /**
+     * The player's bus, or null when they have shader effects off. Writing to it keeps the post
+     * effect on while the block holds data or effects are running.
+     */
+    @Nullable View view(Player player);
+
+    /** Adds a timed effect for every enabled player within {@code viewRadius} blocks. */
+    void effect(Effect effect, double viewRadius);
+
+    /**
+     * Keeps the post effect on for the player even with nothing on the shared page (Harbor-Boss
+     * draws on its own page of the same post effect). Idempotent per reason.
+     */
+    void hold(Player player, String reason);
+
+    /** Releases a {@link #hold}. */
+    void release(Player player, String reason);
+
+    /** Used when Core has not registered the service (tests). */
+    FxService NOOP =
+            new FxService() {
+                @Override
+                public boolean enabled(Player player) {
+                    return false;
+                }
+
+                @Override
+                public int intensity(Player player) {
+                    return 0;
+                }
+
+                @Override
+                public @Nullable View view(Player player) {
+                    return null;
+                }
+
+                @Override
+                public void effect(Effect effect, double viewRadius) {}
+
+                @Override
+                public void hold(Player player, String reason) {}
+
+                @Override
+                public void release(Player player, String reason) {}
+            };
+}

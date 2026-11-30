@@ -1,0 +1,24 @@
+# Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
+assets/harbor/post_effect/fx.json
+assets/harbor/shaders/include/fx_ambience.glsl
+assets/harbor/shaders/include/fx_bus.glsl
+assets/harbor/shaders/include/fx_common.glsl
+assets/harbor/shaders/include/fx_fishing.glsl
+assets/harbor/shaders/include/fx_generic.glsl
+assets/harbor/shaders/include/fx_hud.glsl
+assets/harbor/shaders/include/fx_scene.glsl
+assets/harbor/shaders/include/fx_sea.glsl
+assets/harbor/shaders/include/fx_shared.glsl
+assets/harbor/shaders/include/fx_story.glsl
+assets/harbor/shaders/include/fx_volume.glsl
+assets/harbor/shaders/post/fx_bright.fsh
+assets/harbor/shaders/post/fx_cache.fsh
+assets/harbor/shaders/post/fx_layers.fsh
+assets/harbor/shaders/post/fx_overlay.fsh
+assets/harbor/shaders/post/fx_scene.vsh
+assets/harbor/shaders/post/fx_screen.fsh
+assets/harbor/shaders/post/fx_world.fsh
+assets/harbor/textures/effect/fx_hud.png
+assets/harbor/textures/effect/fx_noise.png
+assets/minecraft/shaders/core/text.fsh
+assets/minecraft/shaders/core/text.vsh

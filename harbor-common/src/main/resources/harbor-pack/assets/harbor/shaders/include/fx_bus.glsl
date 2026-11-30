@@ -1,9 +1,10 @@
 #ifndef HARBOR_FX_BUS_GLSL
 #define HARBOR_FX_BUS_GLSL
-// Harbor boss shader bus. Slot numbers mirror Harbor-Boss logic/FxBus.java (checked by a test).
-// The bus target is BUS_WIDTH x 1: texel x = slot, rgb = slot << 16 | value (exports: 24 bits).
+// Harbor boss shader bus (row 0 of the bus target). Slot numbers mirror Harbor-Boss
+// logic/FxBus.java (checked by a test). The bus target is BUS_WIDTH x 2: texel (slot, 0) = boss
+// page, (slot, 1) = shared page (fx_shared.glsl); rgb = slot << 16 | value (exports: 24 bits).
 
-const int BUS_WIDTH = 160;
+const int BUS_WIDTH = 256;
 const int MAGIC_VALUE = 45301;
 const int NEVER = 65535;
 const float UNIT = 32.0;
