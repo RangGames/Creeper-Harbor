@@ -30,12 +30,19 @@
 - **포획 연출:** 등급별 프리셋(`fishing/presets.yml`)으로 입질·포획 때 화면 어둡게·타이틀·흔들림·빛기둥(등급 색)·폭죽·결과 Dialog·주변 알림·퍼덕임을 낸다. 대기 중에는 등급에 맞는 물고기 그림자를 던진 사람에게만 보여 준다 (어종 리그가 없으면 그림자 리그).
   - 캐스팅: 날아가는 찌를 따라 낚싯줄 궤적(dust), 착수 물보라. 챔질 순간 손 스윙(26.3 swing 애니메이션, `hook_swing`).
   - 대기: 전설 이상은 찌 주변이 어두워지고 낮은 진동음이 2초마다 난다 (`wait`, 본인만).
-  - 입질: 찌 위에 등급 색 "!" Text Display가 입질 창 동안 뜬다 (본인만, `mark`·`mark_color`). 전설 이상은 본인 화면에만 리소스팩 post effect(`post_effect`, 26.3 Player#postEffects)와 카메라 오버레이(`camera_overlay`, 실제 투구는 그대로 두고 그 플레이어에게만 머리 아이템을 보냄)가 `effect_ticks` 동안 걸린다.
+  - 입질: 찌 위에 등급 색 "!" Text Display가 입질 창 동안 뜬다 (본인만, `mark`·`mark_color`). 단계에 `camera_overlay`가 있으면 본인 화면에만 카메라 오버레이(실제 투구는 그대로 두고 그 플레이어에게만 머리 아이템을 보냄)가 `effect_ticks` 동안 걸린다. 예전 `post_effect`(`harbor:legend_bite`, 어느 팩에도 없었음)는 쓰지 않고 그 모습을 공용 셰이더가 그린다 (아래 "셰이더 연출").
   - 챔질 스윙 길이는 낚싯대 아이템 스탯 `swing_ticks`가 있으면 그 값 (무거운 낚싯대일수록 길게).
   - 파이팅: 텐션을 `rod_bend_steps` 단계로 나눠 손에 든 낚싯대의 custom_model_data float 0(0~1)에 넣는다. 리소스팩 낚싯대 모델이 range_dispatch로 휘는 모델을 고른다. 끝나면 원래 값으로 되돌린다 (Boss 텐션 세션도 같음).
   - 측정(`measure`): 일반~고급 액션바, 희귀~영웅 타이틀, 전설~신화는 계측 숫자가 공중에 올라가며 세어진 뒤 타이틀 (주변 16블록에도 보임). 결과 Dialog는 측정이 끝난 뒤 뜬다.
   - 결과 카드: 크기·★·첫 포획, 전설 이상 첫 포획은 어종 설명(`lore`)까지 보여 주고 "도감 보기(/도감) / 자랑하기(이 서버 전체 채팅, 30초 쿨다운) / 닫기" 버튼이 있다.
   - 어종 아이템에는 custom_model_data float 0 = 어종 크기 범위 안 비율(0~1), float 1 = ★ 수가 들어간다 (Core `createFish`). 큰 개체를 더 크게 그리는 리소스팩 모델용.
+- **셰이더 연출 (추가 제안):** 연출 강도 1 이상인 사람은 Core 공용 셰이더(`harbor:fx`, `fx_fishing.glsl`)로 낚시 전 과정을 본다. 연출 강도 0이면 지금까지의 파티클·효과를 그대로 보고, 셰이더를 보는 사람에게는 셰이더가 대신하는 파티클(착수 물보라, 입질 파티클, 포획 파티클·빛기둥, 전설 대기 먹물)을 보내지 않는다.
+  - 캐스팅: 찌가 떨어진 자리에 작은 물 왕관(물방울이 튀었다 떨어짐)과 물결 고리. 기다리는 동안 찌 둘레에 잔잔한 고리가 천천히 번지고, 물고기 그림자(부드러운 몸통 + 꼬리, 뒤로 V자 물살)가 수면 아래에서 다가온다. 그림자 색 테두리는 그림자 감별 스킬(`feature_shadow_grade`)이 있고 등급에 `glow`가 있을 때만. 전설 이상은 찌 주변 물이 보랏빛으로 깊어진다.
+  - 입질: 찌에서 등급 색 물 왕관 + 가운데 물기둥, 충격파, 빠른 고리, 찌 아래에서 등급 색 빛이 맥박친다. 화면 가장자리가 등급 색으로 번쩍인다. `bite.flags`에 `sky`가 있으면(전설·신화) 하늘이 폭풍 구름 낀 밤처럼 어두워지고(먼 번개 깜빡임) 세상이 차갑게 가라앉으며, 찌에서 물결 왜곡이 화면과 수면으로 퍼진다. 파이트가 끝날 때까지 유지되고, 셰이더를 보는 사람에게는 darkness 효과 대신 이것이 나간다. `impact`가 있으면 챔질 순간 임팩트 프레임(흑백 + 집중선, 연출 강도 2만).
+  - 파이트: 낚싯대 끝에서 물고기까지 팽팽한 낚싯줄이 그려진다 (느슨하면 처지고, 한계에 가까우면 빨갛게 떨림, 감는 동안 빛 구슬이 따라 올라옴). 물고기 자리에 거품·고리가 일고 패턴마다 모양이 바뀐다 (돌진 = 긴 물살, 잠수 = 소용돌이와 어두운 눈, 휴식 = 잔잔, 패턴 직전 등급 색으로 부풂). 점프에는 머리 방향으로 물보라가 튄다 (주변 사람도). 텐션이 0.6을 넘으면 화면 가장자리에서 핏줄 같은 붉은 압박이 심장 박동처럼 조여 오고 화면이 숨 쉬듯 당겨지며, 0.9 넘어서는 떨린다. 경고 구간 진입 때 붉은 번쩍임 (월드보더 경고 대신).
+  - HUD: 파이트 중 텐션·안전 구간·진행도·상태·등급 색·경고 시각을 HUD 블록(`FxShared.H_FISH_*`, 위젯 `W_FISHING`)에 채우고, 이 사람에게는 액션바 텐션 게이지를 보내지 않는다 (Boss 텐션 세션도 같음). 포획하면 결과 카드(`H_CARD_*`: 종류 1 = 포획, 값 = 크기 mm, 등급 비트 0-3·★ 4-7·첫 포획 8, 등급 색, 시작 시각, 위젯 `W_CARD`)를 `shader.card_ticks` 동안 채운다. 그리는 것은 HUD 셰이더(`fx_hud.glsl`) 몫이다. 상태 비트: 감기 0, 패턴 예고 1, 방향 2-3(0 가운데·1 왼쪽·2 오른쪽), 패턴 4-7(1 돌진·2 잠수·3 점프·4 휴식), 등급 8-11, 방향 맞춤 12.
+  - 포획: 물고기가 나온 물에서 물 왕관. `pillar`면 등급 색 빛기둥과 점광원, 희귀 이상은 반짝임 폭발과 충격파, `streaks`면 빛줄기 폭발, `halo`면 빛의 장막이 올라가며 고리가 떠오르고 수면에 눈금 원이 돈다 (`rainbow`면 무지개색, 신화). `impact`면 임팩트 프레임 (전설·신화). 측정이 타이틀·계측(`measure: title/tape`)이면 눈앞에 등급 색 자가 물고기 길이만큼 눈금을 그으며 뻗고 끝에서 번쩍인다.
+  - 수치: `presets.yml` `shader`(`card_ticks` 결과 카드 시간, `shadow_length` 그림자 길이 = `shadow_scale` × 이 값, `view_radius` 다른 사람의 착수·입질·포획 효과가 보이는 거리). 슬롯·종류 번호는 `present/FishingFx.java`와 `fx_fishing.glsl`이 같아야 한다 (테스트가 검사).
 - **전설·신화 전체 공지:** 전설·신화를 낚으면 서버 전체에 알린다.
 - **통발:** 지역의 통발 구역 부표 자리에 설치한다.
   - 미끼를 넣어 두면 8시간 주기로 물고기가 들어온다 (주기 2회까지 쌓임).
@@ -91,7 +98,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `fishing/presets.yml` | 등급별 연출 프리셋. `sounds`(던짐·착수·챔질·감기 반복·텐션 경고·줄 끊김 등 단계 소리), `cast_trail`·`hook_swing`·`rod_bend_steps`, 등급별 `shadow_rig`·`shadow_scale`·`glow`·`mark`·`mark_color`·`measure`·`wait`, `bite`·`catch`의 `flags`(darkness title shake pillar firework dialog nearby flop)와 `sound`. `intensity`로 생략할 수 있는 항목에 trail mark tape ambience rod_bend가 추가됨 |
+| `fishing/presets.yml` | 등급별 연출 프리셋. `sounds`(던짐·착수·챔질·감기 반복·텐션 경고·줄 끊김 등 단계 소리), `cast_trail`·`hook_swing`·`rod_bend_steps`, 등급별 `shadow_rig`·`shadow_scale`·`glow`·`mark`·`mark_color`·`measure`·`wait`, `bite`·`catch`의 `flags`(darkness title shake pillar firework dialog nearby flop, 셰이더 sky impact streaks halo rainbow)와 `sound`, `shader`(card_ticks shadow_length view_radius). `intensity`로 생략할 수 있는 항목에 trail mark tape ambience rod_bend가 추가됨 |
 | `fishing/sea_events.yml` | 해상 이벤트의 낚시 효과 기준표. `id` `region` `duration_min` `fish_effects`(`type: mythic`의 `fish` `chance` `cap`, `type: species_weight`의 `fish` `mult`) |
 | `fishing/junk.yml` | 잡템 표 |
 | `fishing/food.yml` | 요리 버프 규칙 |

@@ -1,7 +1,7 @@
 # 등급별 낚시 연출 프리셋 (docs 20 3.3 FishingPreset, '4. 낚시 연출 & 보스전' 1장).
 # shadow_rig: 어종 리그(rig/fish/<어종 이름>)가 없을 때 쓰는 그림자 리그. 리그가 없으면 shadow_model 아이템 하나로 그린다
 # shadow_scale: 그림자 크기 (전설은 배보다 크게) · glow: 그림자 감별(feature_shadow_grade) 테두리 색
-# bite·catch.flags: darkness title shake pillar firework dialog nearby flop
+# bite·catch.flags: darkness title shake pillar firework dialog nearby flop + 셰이더 항목(아래)
 # flop: 포획 때 어종 리그(rig/fish/<이름>)의 flop 동작으로 물고기가 손 위에서 퍼덕인다 ('4. 낚시 연출 & 보스전' 1장 일반~고급). 리그가 없으면 생략
 # bite·catch.sound: 리소스팩 소리 harbor:<이벤트> ('15. 사운드' 4.1·4.2). 팩을 쓰지 않거나 팩에 없으면 sound_fallback(없으면 sounds.yml fallback)을 낸다.
 #   입질은 찌 위치에서, 포획음은 본인에게 2D로 낸다. 포획 때는 sounds.reel_in(위치)이 먼저, flop이면 sounds.flop도 낸다.
@@ -15,14 +15,26 @@
 #   리소스팩 낚싯대 모델이 range_dispatch로 휘는 모델을 고른다. 0이면 끔 (손 아이템 재장착 동작이 거슬리면 Phase 1에서 끔)
 # 등급별 mark·mark_color: 입질 때 찌 위에 뜨는 Text Display 글자와 색
 # 등급별 measure: 포획 때 크기 공개 방식. actionbar(액션바) · title(타이틀) · tape(계측 숫자가 올라간 뒤 타이틀)
-# bite·catch의 post_effect·camera_overlay·effect_ticks: 그 플레이어에게만 보이는 화면 효과 (추가 제안, 데이터팩 없이 플러그인만).
-#   post_effect = 리소스팩 post_effect ID (assets/<ns>/post_effect/<이름>.json, 26.3 Player#postEffects),
+# bite·catch의 camera_overlay·effect_ticks: 그 플레이어에게만 보이는 카메라 오버레이 (추가 제안).
 #   camera_overlay = 리소스팩 텍스처 ID (호박 쓰기처럼 화면을 덮음. 실제 투구는 건드리지 않고 그 플레이어에게만 보냄), effect_ticks = 유지 시간
+#   팩에 없는 텍스처는 화면을 보라·검정 무늬로 덮으므로 팩에 넣은 뒤에만 쓴다.
+#   post_effect는 더 이상 쓰지 않는다 (적어도 무시됨): 후처리를 하나 더 켜면 공용 셰이더(harbor:fx)의 데이터 줄이 가려진다.
+#   예전 harbor:legend_bite(채도 낮춤 + 물결 왜곡)는 공용 셰이더 fx_fishing이 그린다 (flags sky).
+# 셰이더 항목 (추가 제안, Core FxService 공용 셰이더. 연출 강도 1 이상에게만 보이고 0이면 기존 파티클·효과를 그대로 쓴다):
+#   bite.flags  sky     입질부터 파이트 끝까지 하늘이 어두워지고(폭풍 구름·먼 번개) 찌에서 물결 왜곡이 퍼진다. 셰이더를 보는 사람은 darkness 대신 이것을 본다
+#               impact  챔질 순간 임팩트 프레임 (흑백 + 집중선, 연출 강도 2만)
+#   catch.flags streaks 빛줄기 폭발 · halo 빛의 장막과 떠오르는 고리 · rainbow halo를 무지개색으로 · impact 포획 임팩트 프레임
+#   pillar·희귀 이상의 반짝임은 셰이더를 보는 사람에게 셰이더 빛기둥·반짝임으로 바뀐다 (파티클은 셰이더가 없는 사람에게만)
+# shader: 공용 셰이더 수치 (추가 제안)
+#   card_ticks    포획 뒤 HUD 결과 카드 유지 시간(틱, 0이면 끔)
+#   shadow_length 셰이더 물고기 그림자 길이 = 등급 shadow_scale × 이 값 (블록)
+#   view_radius   다른 사람의 착수·입질·포획 셰이더 효과가 보이는 거리 (착수는 이 값의 0.6배)
 # 등급별 wait: 입질 대기 중 2초마다 찌 주변에서 내는 분위기 (전설 = 어두운 물빛 + 낮은 진동음). 형식은 bite·catch와 같음
 
 cast_trail: "#dfefff"
 hook_swing: {type: whack, ticks: 6}
 rod_bend_steps: 4
+shader: {card_ticks: 100, shadow_length: 1.4, view_radius: 32}
 
 sounds:
   cast: "harbor:fishing.cast"
@@ -67,7 +79,7 @@ grades:
     shadow_scale: 1.0
     glow: "#3b82f6"
     bite: {sound: "harbor:fishing.bite", particle: bubble_pop, count: 20, flags: [shake]}
-    catch: {sound: "harbor:catch.rare", particle: end_rod, count: 20, flags: [pillar, nearby]}
+    catch: {sound: "harbor:catch.rare", particle: end_rod, count: 20, flags: [pillar, nearby, streaks]}
   epic:
     mark: "!!"
     mark_color: "#a855f7"
@@ -77,7 +89,7 @@ grades:
     shadow_scale: 1.4
     glow: "#a855f7"
     bite: {sound: "harbor:fishing.bite", sound_fallback: "minecraft:block.bell.use", particle: bubble_pop, count: 30, flags: [shake]}
-    catch: {sound: "harbor:catch.rare", sound_fallback: "minecraft:ui.toast.challenge_complete", particle: end_rod, count: 30, flags: [pillar, nearby, dialog]}
+    catch: {sound: "harbor:catch.rare", sound_fallback: "minecraft:ui.toast.challenge_complete", particle: end_rod, count: 30, flags: [pillar, nearby, dialog, streaks]}
   legendary:
     mark: "!!!"
     mark_color: "#f5c542"
@@ -91,11 +103,8 @@ grades:
       sound: "harbor:catch.legendary_bite"
       particle: bubble_column_up
       count: 40
-      flags: [darkness, title, shake]
-      post_effect: "harbor:legend_bite"            # 채도 낮춤 + 물결 왜곡 (리소스팩)
-      camera_overlay: "harbor:overlay/legend_bite"  # 화면 가장자리 물결 (리소스팩)
-      effect_ticks: 80
-    catch: {sound: "harbor:catch.legendary", particle: totem_of_undying, count: 60, flags: [pillar, firework, nearby, dialog]}
+      flags: [darkness, title, shake, sky, impact]
+    catch: {sound: "harbor:catch.legendary", particle: totem_of_undying, count: 60, flags: [pillar, firework, nearby, dialog, streaks, halo, impact]}
   mythic:
     mark: "!!!"
     mark_color: "#ff4fd8"
@@ -109,14 +118,11 @@ grades:
       sound: "harbor:catch.legendary_bite"
       particle: bubble_column_up
       count: 50
-      flags: [darkness, title, shake]
-      post_effect: "harbor:legend_bite"            # 채도 낮춤 + 물결 왜곡 (리소스팩)
-      camera_overlay: "harbor:overlay/legend_bite"  # 화면 가장자리 물결 (리소스팩)
-      effect_ticks: 80
-    catch: {sound: "harbor:catch.mythic", particle: totem_of_undying, count: 80, flags: [pillar, firework, nearby, dialog]}
+      flags: [darkness, title, shake, sky, impact]
+    catch: {sound: "harbor:catch.mythic", particle: totem_of_undying, count: 80, flags: [pillar, firework, nearby, dialog, streaks, halo, rainbow, impact]}
 
 # 연출 강도(/낚시 설정)별로 생략할 항목: 0 최소 · 1 보통 · 2 최대
 intensity:
   0: [darkness, shake, pillar, firework, dialog, jump_viewers, shadow, flop, trail, tape, ambience, rod_bend, screen]
-  1: [darkness, firework, jump_viewers]
+  1: [darkness, firework, jump_viewers, impact]
   2: []

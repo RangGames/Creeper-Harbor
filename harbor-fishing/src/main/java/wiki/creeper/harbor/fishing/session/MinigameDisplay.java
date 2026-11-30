@@ -124,7 +124,8 @@ final class MinigameDisplay {
 
     /**
      * At tension 0.85 or above, requests a warning from Core WorldBorderService to redden the
-     * screen edges.
+     * screen edges. Shader viewers get the shader strain (fx_fishing) instead of the border; the
+     * warning sound plays for everyone.
      */
     void warnBorder(
             Player player,
@@ -134,11 +135,13 @@ final class MinigameDisplay {
         boolean warn = tension >= ctx.balance().tensionWarn();
         if (warn && !active) {
             presenter.step(loc(player), "tension_warn");
-            api.worldBorders()
-                    .request(
-                            player,
-                            WorldBorderService.Priority.FISHING_TENSION,
-                            WorldBorderService.Border.warning(loc(player)));
+            if (!api.fx().enabled(player)) {
+                api.worldBorders()
+                        .request(
+                                player,
+                                WorldBorderService.Priority.FISHING_TENSION,
+                                WorldBorderService.Border.warning(loc(player)));
+            }
             set.accept(true);
         } else if (!warn && active) {
             api.worldBorders().clear(player, WorldBorderService.Priority.FISHING_TENSION);

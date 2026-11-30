@@ -379,6 +379,8 @@ final class CastHandler {
                         random);
         s.state = SessionState.MINIGAME;
         presenter.step(hookLoc != null ? hookLoc : loc(player), "hook");
+        presenter.hooked(
+                player, fish, hookLoc != null ? hookLoc : loc(player), s.settings.intensity());
         presenter.swing(player, gearStats.getOrDefault("swing_ticks", 0.0));
         s.inputSneak = false;
         s.baseYaw = loc(player).getYaw();

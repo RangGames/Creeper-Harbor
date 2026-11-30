@@ -59,21 +59,25 @@ final class BobberEffects {
                 new Particle.DustOptions(Holograms.color(color), TRAIL_SIZE));
     }
 
-    /** Landing splash at the bobber. */
-    void land(Location at) {
-        World world = at.getWorld();
-        if (world != null) {
-            world.spawnParticle(Particle.SPLASH, at, LAND_SPLASH, 0.25, 0.05, 0.25, 0.1);
-        }
+    /** Landing splash particles at the bobber for one viewer (players without the shader). */
+    void land(Player viewer, Location at) {
+        viewer.spawnParticle(Particle.SPLASH, at, LAND_SPLASH, 0.25, 0.05, 0.25, 0.1);
     }
 
-    /** Waiting ambience heard and seen only by the caster. */
-    void waiting(Player player, Location hook, FishingPresets.Stage stage) {
+    /**
+     * Waiting ambience heard and seen only by the caster.
+     *
+     * @param particles false when the shader draws the darkened water instead
+     */
+    void waiting(Player player, Location hook, FishingPresets.Stage stage, boolean particles) {
         HarborSounds.playAt(
                 player,
                 hook,
                 stage.sound(),
                 CatchPresenter.SOUND.withFallback(stage.soundFallback()));
+        if (!particles) {
+            return;
+        }
         String name = stage.particle();
         Particle particle = name == null ? null : CatchPresenter.resolve(name);
         if (particle != null && stage.particleCount() > 0) {

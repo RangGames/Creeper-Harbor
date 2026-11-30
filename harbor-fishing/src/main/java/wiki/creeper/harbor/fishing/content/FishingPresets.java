@@ -26,7 +26,10 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * shadow (shadow), flop (species rig flopping in the hand on catch), trail (cast line trail), mark
  * (bite "!" Text Display above the bobber), tape (legendary measuring animation, falls back to a
  * title), ambience (waiting rumble/particles), rod_bend (rod model bending with tension), screen
- * (post effect and camera overlay of a stage).
+ * (camera overlay of a stage), and the shared shader items (Core FxService, viewers with intensity
+ * 1+ only): sky (legendary bite dark sky and ripple wave), impact (impact frame on hooking and on
+ * the catch), streaks (light streak burst on the catch), halo (light curtain on the catch), rainbow
+ * (rainbow halo).
  *
  * <p>Proposed additions ("4. Fishing presentation" 1.3): {@code cast_trail} (#RRGGBB dust trail of
  * the bobber in flight, empty for none), {@code hook_swing} (forced swing when hooking, {@code
@@ -38,6 +41,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * <p>{@code sounds}: fishing step sounds independent of grade ("15. Sound" 4.1, proposed). Keys are
  * {@link #SOUND_STEPS}, values are sound keys (harbor:… or vanilla). Omitted steps use {@link
  * #DEFAULT_SOUNDS}; an empty string plays no sound.
+ *
+ * <p>{@code shader}: tuning of the shared shader layer ({@link Shader}, proposed).
  */
 public record FishingPresets(
         Map<Grade, GradePreset> grades,
@@ -45,7 +50,8 @@ public record FishingPresets(
         Map<String, String> sounds,
         @Nullable String castTrail,
         HookSwing hookSwing,
-        int rodBendSteps) {
+        int rodBendSteps,
+        Shader shader) {
 
     /** Waiting ambience interval (ticks). */
     public static final int WAIT_INTERVAL_TICKS = 40;
@@ -69,6 +75,17 @@ public record FishingPresets(
         public boolean enabled() {
             return !type.equals("none") && ticks > 0;
         }
+    }
+
+    /**
+     * Shared shader layer tuning (proposed).
+     *
+     * @param cardTicks how long the HUD result card stays after a catch
+     * @param shadowLength shader fish shadow length per shadow_scale (blocks)
+     * @param viewRadius others see landing, bite and catch effects within this distance
+     */
+    public record Shader(int cardTicks, double shadowLength, double viewRadius) {
+        public static final Shader DEFAULT = new Shader(100, 1.4, 32);
     }
 
     /** Default step sounds ("15. Sound" 4.1). Fallback vanilla sounds are in sounds.yml. */
@@ -99,7 +116,7 @@ public record FishingPresets(
             Map<Grade, GradePreset> grades,
             Map<Integer, Set<String>> skip,
             Map<String, String> sounds) {
-        this(grades, skip, sounds, null, HookSwing.DEFAULT, 0);
+        this(grades, skip, sounds, null, HookSwing.DEFAULT, 0, Shader.DEFAULT);
     }
 
     /** Step sound key. Null if none (no sound). */
@@ -164,12 +181,11 @@ public record FishingPresets(
      *     fallback in sounds.yml, proposed)
      * @param particle particle name (org.bukkit.Particle, e.g. splash)
      * @param particleCount particle count
-     * @param flags darkness · title · shake · pillar · firework · dialog · nearby
-     * @param postEffect resource pack post effect shown to this player only (26.3
-     *     Player#postEffects, e.g. harbor:legend_bite; null for none, proposed)
-     * @param cameraOverlay camera overlay texture shown through a client-only head item (e.g.
-     *     harbor:overlay/legend_bite; null for none, proposed)
-     * @param effectTicks how long the post effect and camera overlay stay
+     * @param flags darkness · title · shake · pillar · firework · dialog · nearby · sky · impact ·
+     *     streaks · halo · rainbow
+     * @param cameraOverlay camera overlay texture shown through a client-only head item (null for
+     *     none, proposed)
+     * @param effectTicks how long the camera overlay stays
      */
     public record Stage(
             @Nullable String sound,
@@ -177,11 +193,10 @@ public record FishingPresets(
             @Nullable String particle,
             int particleCount,
             Set<String> flags,
-            @Nullable String postEffect,
             @Nullable String cameraOverlay,
             int effectTicks) {
 
-        public static final Stage NONE = new Stage(null, null, null, 0, Set.of(), null, null, 0);
+        public static final Stage NONE = new Stage(null, null, null, 0, Set.of(), null, 0);
 
         public boolean has(String flag) {
             return flags.contains(flag);
@@ -214,7 +229,12 @@ public record FishingPresets(
                     "tape",
                     "ambience",
                     "rod_bend",
-                    "screen");
+                    "screen",
+                    "sky",
+                    "impact",
+                    "streaks",
+                    "halo",
+                    "rainbow");
 
     public GradePreset of(Grade grade) {
         return grades.getOrDefault(grade, NONE);
@@ -233,7 +253,8 @@ public record FishingPresets(
                         "sounds",
                         "cast_trail",
                         "hook_swing",
-                        "rod_bend_steps"));
+                        "rod_bend_steps",
+                        "shader"));
         Map<Grade, GradePreset> grades = new EnumMap<>(Grade.class);
         node.get("grades")
                 .ifPresent(
@@ -290,7 +311,16 @@ public record FishingPresets(
         HookSwing swing =
                 node.get("hook_swing").map(FishingPresets::swing).orElse(HookSwing.DEFAULT);
         int bend = node.integer("rod_bend_steps", 4, 0, 16);
-        return new FishingPresets(grades, skip, sounds, trail, swing, bend);
+        Shader shader = node.get("shader").map(FishingPresets::shader).orElse(Shader.DEFAULT);
+        return new FishingPresets(grades, skip, sounds, trail, swing, bend, shader);
+    }
+
+    private static Shader shader(YamlNode node) {
+        node.allowOnly(Set.of("card_ticks", "shadow_length", "view_radius"));
+        return new Shader(
+                node.integer("card_ticks", Shader.DEFAULT.cardTicks(), 0, 1200),
+                node.number("shadow_length", Shader.DEFAULT.shadowLength()),
+                node.number("view_radius", Shader.DEFAULT.viewRadius()));
     }
 
     private static HookSwing swing(YamlNode node) {
@@ -369,6 +399,8 @@ public record FishingPresets(
     }
 
     private static Stage stage(YamlNode node) {
+        // post_effect is still accepted so edited server copies keep loading, but ignored: a
+        // second post effect would hide the shared shader bus (the shader layer draws it now)
         node.allowOnly(
                 Set.of(
                         "sound",
@@ -391,7 +423,6 @@ public record FishingPresets(
                 node.optString("particle").orElse(null),
                 node.integer("count", 12, 0, 500),
                 flags(node.list("flags")),
-                resourceKey(node, "post_effect"),
                 resourceKey(node, "camera_overlay"),
                 node.integer("effect_ticks", 60, 1, 1200));
     }
@@ -403,7 +434,7 @@ public record FishingPresets(
             return null;
         }
         if (!value.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-            node.error(key + " 형식이 아닙니다 (예: harbor:legend_bite): " + value);
+            node.error(key + " 형식이 아닙니다 (예: harbor:overlay/diving_helmet): " + value);
             return null;
         }
         return value;

@@ -50,6 +50,7 @@ final class MinigameRunner {
     private final CatchPresenter presenter;
     private final MinigameStats stats;
     private final MacroGuard macro;
+    private final SessionFx fx;
     private final RandomGenerator random;
     private final Map<UUID, FishingSession> sessions;
     private final Map<UUID, TensionSessionImpl> tensions;
@@ -65,6 +66,7 @@ final class MinigameRunner {
             CatchPresenter presenter,
             MinigameStats stats,
             MacroGuard macro,
+            SessionFx fx,
             RandomGenerator random,
             Map<UUID, FishingSession> sessions,
             Map<UUID, TensionSessionImpl> tensions) {
@@ -78,6 +80,7 @@ final class MinigameRunner {
         this.presenter = presenter;
         this.stats = stats;
         this.macro = macro;
+        this.fx = fx;
         this.random = random;
         this.sessions = sessions;
         this.tensions = tensions;
@@ -148,6 +151,7 @@ final class MinigameRunner {
         }
         t.rod.reset(player);
         display.lockMovement(player, false);
+        presenter.scene().clearGauge(player);
     }
 
     // ------------------------------------------------------------------ Tick
@@ -191,6 +195,16 @@ final class MinigameRunner {
                         presenter.jumpViewers(s.settings.intensity())
                                 ? display.nearby(player)
                                 : List.of());
+                Location at = shadow.position();
+                Location hookLoc = s.hookLoc;
+                presenter.jumpSpray(
+                        new Location(
+                                at.getWorld(),
+                                at.getX(),
+                                hookLoc != null ? hookLoc.getY() : at.getY() + 1.2,
+                                at.getZ()),
+                        shadow.heading(),
+                        fish);
             }
         }
         s.lastActive = game.active();
@@ -201,8 +215,12 @@ final class MinigameRunner {
         display.warnBorder(player, game.tension(), s.borderWarn, w -> s.borderWarn = w);
         s.rod.update(player, game.tension(), presenter.rodBendSteps(s.settings.intensity()));
         s.reel = display.reelSound(player, s.inputSneak, s.reel);
+        // Shader viewers get the HUD gauge instead of the action bar one
+        boolean hud = fx.tick(player, s, input);
         if (game.ticks() % 2 == 0) {
-            api.ui().actionBar(player, MinigameDisplay.gauge(game, input));
+            if (!hud) {
+                api.ui().actionBar(player, MinigameDisplay.gauge(game, input));
+            }
             BossBar bar = s.bar;
             if (bar != null) {
                 bar.progress((float) game.hpRatio());
@@ -266,8 +284,11 @@ final class MinigameRunner {
         display.warnBorder(player, game.tension(), t.borderWarn, w -> t.borderWarn = w);
         t.rod.update(player, game.tension(), presenter.rodBendSteps(settings.intensity()));
         t.reel = display.reelSound(player, inputSneak(player), t.reel);
+        boolean hud = fx.tension(player, game, input, t.spec().grade());
         if (game.ticks() % 2 == 0) {
-            api.ui().actionBar(player, MinigameDisplay.gauge(game, input));
+            if (!hud) {
+                api.ui().actionBar(player, MinigameDisplay.gauge(game, input));
+            }
             BossBar bar = t.bar;
             if (bar != null) {
                 bar.progress((float) game.hpRatio());
@@ -322,6 +343,7 @@ final class MinigameRunner {
         Location hookLoc = s.hookLoc;
         FishingSession.MythicHold hold = s.mythic;
         CastHandler.closeShadow(s, result == MinigameResult.CAUGHT);
+        fx.idle(player, tensions.containsKey(player.getUniqueId()));
         macro.recordReelSwitches(player, List.copyOf(s.reelSwitches));
         s.state = SessionState.RESULT;
         s.clearCast();
