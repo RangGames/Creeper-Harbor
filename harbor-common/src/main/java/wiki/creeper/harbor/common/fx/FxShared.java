@@ -133,6 +133,79 @@ public final class FxShared {
 
     public static final int HUD_SIZE = 40;
 
+    /** HUD widget bits (slot HUD_BASE + H_WIDGETS): which widgets are shown. */
+    public static final int H_WIDGETS = 0;
+
+    public static final int W_BOSS = 1;
+    public static final int W_FISHING = 1 << 1;
+    public static final int W_PLAYER = 1 << 2;
+    public static final int W_COMBO = 1 << 3;
+    public static final int W_CARD = 1 << 4;
+
+    /** Boss bar (Harbor-Boss): HP ratio, HP a moment ago (damage trail), shield ratio. */
+    public static final int H_BOSS_HP = 1;
+
+    public static final int H_BOSS_TRAIL = 2;
+    public static final int H_BOSS_SHIELD = 3;
+
+    /** Segments (bits 0-7), phase (8-11), enraged (12), weak point open (13). */
+    public static final int H_BOSS_STATE = 4;
+
+    /** RGB565 theme color, and the stamp of the last hit (flash). */
+    public static final int H_BOSS_COLOR = 5;
+
+    public static final int H_BOSS_HIT = 6;
+
+    /** Ship hull ratio (boss fights at sea) and the final tug heat. */
+    public static final int H_BOSS_HULL = 7;
+
+    public static final int H_BOSS_HEAT = 8;
+
+    /** Fishing gauge (Harbor-Fishing): tension, safe zone low/high, fish progress (0..1). */
+    public static final int H_FISH_TENSION = 10;
+
+    public static final int H_FISH_SAFE_LO = 11;
+    public static final int H_FISH_SAFE_HI = 12;
+    public static final int H_FISH_PROGRESS = 13;
+
+    /** Reeling (bit 0), fish pattern (bits 4-7), grade (bits 8-11). */
+    public static final int H_FISH_STATE = 14;
+
+    /** RGB565 grade color, and the stamp of the last warning (line about to snap). */
+    public static final int H_FISH_COLOR = 15;
+
+    public static final int H_FISH_WARN = 16;
+
+    /** Player bars: health ratio, max health (half hearts), secondary gauge ratio, its kind. */
+    public static final int H_PLAYER_HP = 18;
+
+    public static final int H_PLAYER_HP_MAX = 19;
+    public static final int H_PLAYER_GAUGE = 20;
+
+    /** 0 none, 1 oxygen, 2 cold, 3 heat, 4 stamina. */
+    public static final int H_PLAYER_GAUGE_KIND = 21;
+
+    /** Stamp of the last damage taken (bar flash). */
+    public static final int H_PLAYER_HIT = 22;
+
+    /** Combo / rank: count, rank (0 none, 1 D … 5 S, 6 SS), stamp of the last hit, RGB565. */
+    public static final int H_COMBO_COUNT = 24;
+
+    public static final int H_COMBO_RANK = 25;
+    public static final int H_COMBO_HIT = 26;
+    public static final int H_COMBO_COLOR = 27;
+
+    /** Result card (catch, record, boss clear): kind, main number, grade/stars, RGB565, stamp. */
+    public static final int H_CARD_KIND = 28;
+
+    public static final int H_CARD_VALUE = 29;
+    public static final int H_CARD_GRADE = 30;
+    public static final int H_CARD_COLOR = 31;
+    public static final int H_CARD_START = 32;
+
+    /** Free for the HUD owner: HUD_BASE + 33 .. HUD_SIZE - 1. */
+    public static final int H_FREE = 33;
+
     /** Highest slot + 1. */
     public static final int SLOTS = HUD_BASE + HUD_SIZE;
 
