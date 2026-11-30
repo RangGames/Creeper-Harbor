@@ -77,9 +77,11 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
 
     private final WorldKit kit;
     private final Set<UUID> digging = new HashSet<>();
+    private final TreasureFx fx;
 
     public TreasureManager(WorldKit kit) {
         this.kit = kit;
+        this.fx = new TreasureFx(kit);
     }
 
     public void start() {
@@ -224,6 +226,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
 
     private void hints() {
         WorldBalance b = kit.balance();
+        fx.prune();
         for (Player player : Bukkit.getOnlinePlayers()) {
             Optional<MapData> data =
                     read(player.getInventory().getItemInMainHand())
@@ -252,7 +255,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
                     precise ? "world.treasure.near" : "world.treasure.far",
                     Placeholder.unparsed("distance", String.valueOf(distance)),
                     Placeholder.unparsed("arrow", arrow(at.getYaw(), dx, dz)));
-            if (precise) {
+            if (precise && !fx.mark(player, "treasure", site.get(), TreasureFx.TREASURE, 20)) {
                 player.spawnParticle(
                         Particle.END_ROD,
                         site.get().clone().add(0, 1.5, 0),
@@ -342,6 +345,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
         player.spawnParticle(
                 Particle.BLOCK, site, 20, 0.4, 0.2, 0.4, Material.SAND.createBlockData());
         player.playSound(site, Sound.ITEM_SHOVEL_FLATTEN, 1f, 0.8f);
+        fx.dig(player, site, done / (double) Math.max(total, 1));
         var _ = kit.tasks().later(10, () -> dig(player, data, site, start, total, done + 10));
     }
 
@@ -535,8 +539,10 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
                         });
         player.showEntity(kit.plugin(), chest);
         player.playSound(site, Sound.BLOCK_CHEST_OPEN, 1f, 1f);
-        player.spawnParticle(
-                Particle.HAPPY_VILLAGER, site.clone().add(0, 1, 0), 20, 0.4, 0.4, 0.4, 0);
+        if (!fx.claim(player, site)) {
+            player.spawnParticle(
+                    Particle.HAPPY_VILLAGER, site.clone().add(0, 1, 0), 20, 0.4, 0.4, 0.4, 0);
+        }
         var _ = kit.tasks().later(60, chest::remove);
     }
 }

@@ -23,3 +23,5 @@
     - {t: 60, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.5, pitch: 0.8}
   duration: 280
   end: {return: origin}
+  # 셰이더 연출 (추가 제안, 연출 세기 0이면 없음): 폭풍 밤의 차가운 청색 · 진한 필름 그레인
+  look: {letterbox: true, grade: "#7fa8ff", grade_strength: 0.5, grain: 0.35, vignette: 0.45, transition: fade, fade_in: 30, fade_out: 20}

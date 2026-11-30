@@ -28,6 +28,7 @@ NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버�
   - 시즌 간 최고 등급(`best_rep_tier`)은 하우징 플롯 크기, 개인 어항 칸, 장식 구매 조건에 쓰인다.
 - **떠돌이 NPC (`role: wanderer`):** 3시간 단위 시간대마다 후보 장소 중 하나로 옮긴다. 후보에 시간·날씨 조건을 달 수 있다 (예: 밤 + 폭풍에만 나타나는 선장). 도착을 공지할 수 있고, 대화 중이면 이동을 최대 60초 미룬다.
 - **컷씬:** 카메라 경로, 배우(NPC·스킨), 타이틀, 대사, 소리, 시간·날씨를 시간축(틱)으로 재생한다. 본 컷씬은 건너뛸 수 있게 할 수 있다 (`skippable: seen`). 끝나면 원래 자리로 돌아온다.
+- **컷씬 셰이더 연출 (추가 제안):** 연출 세기(`/낚시 설정`) 1 이상이면 공용 셰이더(`harbor:fx` 스토리 블록)로 영화처럼 보인다. 시작하면 위아래 레터박스가 미끄러져 들어오고 화면이 페이드(또는 사선 와이프)로 열린다. 재생 중에는 컷씬별 색보정(`look.grade`)·필름 그레인·비네트가 걸리고, 끝나기 `fade_out`틱 전에 화면을 덮었다가 원래 자리로 돌아온 뒤 다시 열린다 (건너뛰기·취소 때도 열림). `fx:` 신호로 정해진 틱에 섬광(`flash`)·임팩트 프레임(`impact`)을 넣고, 그 밖의 신호 이름은 `CutsceneCueEvent`로 다른 모듈에 넘긴다 (클라이맥스의 `lighthouse_ignite` → Quest의 등대 점등). 연출 세기 0이면 예전 그대로다.
 - **퀘스트 표시:** Quest가 등록한 표시(받을 수 있음·보고 가능)를 NPC 머리 위에 띄운다.
 
 ## 플레이어 명령
@@ -58,7 +59,7 @@ NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버�
 |---|---|---|
 | `npcs.yml` | NPC | `id` `name` `role`(story·job·collect·shop·region·wanderer) `location` `skin` `pose` `dialog` `dialog_style` `gifts` `gift_lines` `affinity_levels` `spawn_flag` `hide_flag` `shop` `look_radius` `interact_radius` `schedule`(`slot_hours` `announce` `candidates`) |
 | `dialogs/*.yml` | 대화 트리 | `id`(dialog/…) `entries`(`conditions` `node`) `nodes.<이름>`(`pages` `options`(`label` `actions` `goto` `conditions`) `style` `auto`) |
-| `cutscenes/*.yml` | 컷씬 | `id` `world` `skippable` `time` `weather` `camera`(`t` `pos` `yaw` `pitch`) `actors` `titles` `lines` `sounds` `duration` `end` |
+| `cutscenes/*.yml` | 컷씬 | `id` `world` `skippable` `time` `weather` `camera`(`t` `pos` `yaw` `pitch`) `actors` `titles` `lines` `sounds` `duration` `end` `look`(`letterbox` `grade` `grade_strength` `grain` `vignette` `transition`(fade·wipe) `fade_in` `fade_out` `fade_color`) `fx`(`t` `cue` `color` `ticks`) |
 
 대사·버튼 문구는 `messages_ko.yml` 키로 쓴다. 키가 없으면 콘텐츠 검사에서 거부한다.
 
@@ -93,7 +94,8 @@ NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버�
 
 - **제공 서비스:** `NpcService`, `DialogService`(액션·조건 등록, 대화 열기), `AffinityService`, `ReputationService`, `WandererService`, `CutsceneService`, `NpcMarkerRegistry`(머리 위 표시)
 - **배치 제어 (`NpcService`):** `spawn`(설정 자리 또는 지정 위치, 시간 제한 임시 소환 가능) · `despawn` · `teleport` · `release`(콘텐츠 배치로 복귀) · `lookAt`(위치·플레이어) · `resetLook`. `spawn_flag` · `hide_flag` · 떠돌이 일정보다 우선하고 메모리에만 있다 (모듈 꺼짐·재시작 때 사라짐). 본 서버에서만 동작한다. Skript 문법은 harbor-skript 문서의 "NPC 배치 · 시선".
-- **이벤트:** `NpcInteractEvent`, `DialogOptionSelectedEvent`, `DialogEndEvent`, `GiftGivenEvent`, `AffinityChangedEvent`, `AffinityLevelUpEvent`, `ReputationChangedEvent`, `ReputationTierChangedEvent`, `WandererMovedEvent`, `CutsceneStartEvent`, `CutsceneEndEvent`
+- **이벤트:** `NpcInteractEvent`, `DialogOptionSelectedEvent`, `DialogEndEvent`, `GiftGivenEvent`, `AffinityChangedEvent`, `AffinityLevelUpEvent`, `ReputationChangedEvent`, `ReputationTierChangedEvent`, `WandererMovedEvent`, `CutsceneStartEvent`, `CutsceneEndEvent`, `CutsceneCueEvent`(컷씬 `fx:` 신호)
+- **스토리 셰이더 블록:** `api/StoryFx`가 공용 셰이더 페이지 스토리 블록(슬롯 40~47)과 스토리 효과 종류(64~68: 전환·레터박스·축하·등대 점등·빛 표식)를 정한다. 셰이더 `fx_story.glsl`과 같은 값인지 테스트가 검사한다. 등대 슬롯은 Quest, 컷씬 슬롯(`CUT`·`GRADE`)은 Npc가 쓴다
 
 ## 주의 사항
 

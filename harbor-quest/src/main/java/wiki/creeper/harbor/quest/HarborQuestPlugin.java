@@ -67,6 +67,18 @@ public final class HarborQuestPlugin extends HarborModule {
         ctx.handoffBlocker(s::handoff);
         s.registerHooks(this);
         s.start(dialogs::boardRoot);
+        // Story shader presentation (lighthouse, chapter / chronicle beats)
+        var cutscenes =
+                getServer()
+                        .getServicesManager()
+                        .load(wiki.creeper.harbor.npc.api.CutsceneService.class);
+        if (cutscenes != null) {
+            var lighthouse =
+                    new wiki.creeper.harbor.quest.present.LighthouseFx(api, ctx.tasks(), cutscenes);
+            ctx.listen(lighthouse);
+            ctx.listen(new wiki.creeper.harbor.quest.present.StoryBeatFx(api, cutscenes));
+            lighthouse.start();
+        }
 
         QuestCommands commands =
                 new QuestCommands(

@@ -529,6 +529,9 @@ world:
     exact_within: 64          # 이 안에 오면 정확한 위치
     claim_radius: 3
     dig_seconds: 3
+    # 셰이더 연출 (추가 제안, 연출 세기 0이면 기존 파티클): 정확한 위치 안에서 보물 자리 위 옅은 빛기둥·반짝임, 파낼 때 먼지 파동, 상자가 열릴 때 빛 폭발.
+    # hidden_*: 숨은 낚시터 감지가 있을 때 숨은 낚시터 위 빛 표식 (GLOW 파티클 대신)
+    fx: {color: "#ffca28", pillar_radius: 0.5, pillar_height: 7, burst_height: 12, hidden_color: "#b388ff", hidden_radius: 0.4, hidden_height: 3}
   ship:
     starter: harbor:ship/rowboat
     summon_water_radius: 3

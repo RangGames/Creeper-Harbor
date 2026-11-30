@@ -22,3 +22,7 @@
   sounds:
     - {t: 140, sound: "minecraft:entity.generic.explode", volume: 0.6, pitch: 0.7}
   end: {return: origin}
+  # 셰이더 연출 (추가 제안): 회상 · 녹색 기운의 색보정 · 강한 그레인과 비네트, 폭발 순간 섬광
+  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 24, fade_out: 24, fade_color: "#06140c"}
+  fx:
+    - {t: 140, cue: flash, color: "#c8ffd8", ticks: 16}

@@ -26,6 +26,7 @@ import wiki.creeper.harbor.world.api.event.FishingSpotMovedEvent;
 import wiki.creeper.harbor.world.content.RegionExt;
 import wiki.creeper.harbor.world.content.WorldBalance;
 import wiki.creeper.harbor.world.region.WorldIndex;
+import wiki.creeper.harbor.world.treasure.TreasureFx;
 
 /**
  * Fish school points (docs 20 8.4 'fish school points'). Picks fishing_spots spots per region from
@@ -45,9 +46,11 @@ public final class SpotManager implements FishingSpotService {
     private final WorldKit kit;
     private final Map<RegionId, List<FishingSpot>> spots = new HashMap<>();
     private final Map<UUID, String> appliedSource = new HashMap<>();
+    private final TreasureFx fx;
 
     public SpotManager(WorldKit kit) {
         this.kit = kit;
+        this.fx = new TreasureFx(kit);
     }
 
     public void start() {
@@ -146,6 +149,7 @@ public final class SpotManager implements FishingSpotService {
 
     private void particles() {
         WorldBalance b = kit.balance();
+        fx.prune();
         double radius = b.spotParticleRadius();
         double radar = b.spotRadarRadius();
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -164,14 +168,19 @@ public final class SpotManager implements FishingSpotService {
                     }
                     World world = player.getWorld();
                     Location p = new Location(world, s.x(), s.y() + 0.1, s.z());
-                    player.spawnParticle(
-                            s.hidden() ? Particle.GLOW : Particle.BUBBLE_POP,
-                            p,
-                            12,
-                            1.5,
-                            0.05,
-                            1.5,
-                            0.02);
+                    // Hidden spots: a faint shader light mark replaces the glow particles
+                    boolean marked =
+                            s.hidden() && fx.mark(player, s.id(), p, TreasureFx.HIDDEN, 40);
+                    if (!marked) {
+                        player.spawnParticle(
+                                s.hidden() ? Particle.GLOW : Particle.BUBBLE_POP,
+                                p,
+                                12,
+                                1.5,
+                                0.05,
+                                1.5,
+                                0.02);
+                    }
                     player.spawnParticle(Particle.FISHING, p, 6, 1.2, 0.0, 1.2, 0.01);
                 }
             }

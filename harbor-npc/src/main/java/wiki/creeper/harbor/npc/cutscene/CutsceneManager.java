@@ -336,6 +336,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
             finish(pb, CutsceneResult.CANCELLED);
             return;
         }
+        ticker.fx().begin(pb);
         Bukkit.getPluginManager().callEvent(new CutsceneStartEvent(player, def.id()));
         pb.handle =
                 Sequence.of(plugin, player)
@@ -373,6 +374,9 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
                 complete(pb, result);
                 return;
             }
+        }
+        if (pb.begun) {
+            ticker.fx().finish(pb);
         }
         var _ = restore.write(uuid, c -> NpcRepository.deleteRestore(c, uuid));
         // only a cutscene that actually began counts as seen (so one missed due to quitting while

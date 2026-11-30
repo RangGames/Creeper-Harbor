@@ -30,11 +30,13 @@ final class CutsceneTicker {
     private final Plugin plugin;
     private final HarborApi api;
     private final NpcManager npcs;
+    private final CutsceneFx fx;
 
     CutsceneTicker(Plugin plugin, HarborApi api, NpcManager npcs) {
         this.plugin = plugin;
         this.api = api;
         this.npcs = npcs;
+        this.fx = new CutsceneFx(api);
     }
 
     private NpcBalance balance() {
@@ -43,6 +45,10 @@ final class CutsceneTicker {
 
     static Location location(World world, Spot spot) {
         return new Location(world, spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
+    }
+
+    CutsceneFx fx() {
+        return fx;
     }
 
     void attach(Playback pb) {
@@ -118,6 +124,7 @@ final class CutsceneTicker {
                             Duration.ofMillis(cue.stay() * 50L),
                             Duration.ofMillis(cue.fadeOut() * 50L));
         }
+        fx.step(pb, t);
         // sounds
         while (pb.soundIndex < def.sounds().size() && def.sounds().get(pb.soundIndex).t() <= t) {
             CutsceneDef.SoundCue cue = def.sounds().get(pb.soundIndex++);
