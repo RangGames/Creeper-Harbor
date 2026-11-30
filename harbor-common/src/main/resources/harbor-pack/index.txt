@@ -24,6 +24,7 @@ assets/harbor/shaders/post/fx_screen.fsh
 assets/harbor/shaders/post/fx_world.fsh
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
+assets/minecraft/shaders/core/gui.fsh
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
 assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png

@@ -96,4 +96,14 @@ void main() {
     vertexColor = Color;
 #endif
     texCoord0 = UV0;
+
+    // No text shadows: the game draws a shadow as a second copy of each glyph, one pixel down and
+    // right, in the text color times 0.25 (BakedSheetGlyph.renderChar), so every channel is at
+    // most 63. In the GUI the copy has the same depth as the glyph, so its color is the only
+    // tell: such quads are moved out of the clip volume. Pure black stays (black text).
+    ivec3 hbShade = ivec3(Color.rgb * 255.0 + 0.5);
+    if (harborBus < 0.5 && max(hbShade.r, max(hbShade.g, hbShade.b)) <= 63
+            && hbShade.r + hbShade.g + hbShade.b > 0) {
+        gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+    }
 }
