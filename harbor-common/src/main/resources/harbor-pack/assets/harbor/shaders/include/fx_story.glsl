@@ -122,10 +122,10 @@ vec3 lampGlow(Lighthouse L, Scene s, float level, float facing) {
     vec2 hit = rayToPoint(s, L.lamp);
     if (hit.x > s.tScene + 0.5) return vec3(0.0);
     float dl = length(L.lamp - s.ro);
-    float core = exp(-pow(hit.y / (0.45 + dl * 0.002), 2.0));
-    float halo = exp(-hit.y / (2.5 + dl * 0.01)) * 0.35;
-    vec3 hot = mix(L.col, vec3(1.0), 0.5);
-    return (hot * core * 1.6 + L.col * halo) * level * (1.0 + facing * 3.0);
+    float core = exp(-pow(hit.y / (0.40 + dl * 0.0015), 2.0));
+    float halo = exp(-hit.y / (1.4 + dl * 0.005)) * 0.18;
+    vec3 hot = mix(L.col, vec3(1.0), 0.4);
+    return (hot * core * 0.9 + L.col * halo) * level * (1.0 + facing * 1.2);
 }
 
 /** Dark lighthouse: a dying lamp that sputters now and then. */
