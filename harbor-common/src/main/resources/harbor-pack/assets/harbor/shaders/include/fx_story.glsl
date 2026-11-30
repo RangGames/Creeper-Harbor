@@ -59,8 +59,11 @@ vec3 beamDir(Lighthouse L, float now, int k) {
     return normalize(vec3(sin(a), -0.035, cos(a)));
 }
 
+// Half-angle spread of each beam (tan): the light fans out from the lamp instead of a tube
+const float BEAM_SPREAD = 0.16;
+
 float beamRadius(float u) {
-    return 0.7 + u * 0.045;
+    return 0.5 + u * BEAM_SPREAD;
 }
 
 /** Volumetric beam: light scattered along the view ray where it passes the cone. */
@@ -76,17 +79,26 @@ vec3 beamVolume(Lighthouse L, Scene s, vec3 b, float k) {
     float u = clamp(dot(q - L.lamp, b), 0.0, L.reach);
     float dist = length(q - (L.lamp + b * u));
     float r = beamRadius(u);
-    if (dist > r * 3.0) return vec3(0.0);
+    if (dist > r * 2.5) return vec3(0.0);
     float dens = exp(-pow(dist / r, 2.0));
-    float core = exp(-pow(dist / (r * 0.22), 2.0));
+    float core = exp(-pow(dist / (r * 0.3), 2.0));
     // Looking along the beam crosses more of it
     float path = 1.0 / max(sqrt(den), 0.15);
-    float along = smoothstep(0.0, 3.0, u) * exp(-u / L.reach * 2.2);
-    // Dust drifting through the light: soft shafts
+    // The fan spreads the same light over a wider cone: dimmer the further it reaches
+    float along = smoothstep(0.0, 3.0, u) * exp(-u / L.reach * 2.0) / (1.0 + u * 0.03);
+    // Rays fanning out from the lamp: shafts read by the direction seen from the lamp, so each
+    // streak runs straight out along a radius of the cone, drifting slowly
+    vec3 off = q - (L.lamp + b * u);
+    vec3 n1 = normalize(cross(b, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0));
+    vec3 n2 = cross(b, n1);
+    // The direction around the axis as a unit vector (no seam where an angle would wrap)
+    vec2 dir = normalize(vec2(dot(off, n1), dot(off, n2)) + vec2(1e-4, 0.0));
+    float ray = noiseTex(dir * 0.45 + vec2(k * 0.37 + s.now * 0.0007, 0.21)).r;
+    float rays = 0.35 + 1.3 * smoothstep(0.35, 0.8, ray);
     float dust = noiseTex(vec2(u * 0.012 - s.now * 0.0015, dist / r * 0.35 + k * 0.5)).r;
-    float shafts = 0.55 + 0.9 * dust;
+    float shafts = rays * (0.7 + 0.5 * dust);
     vec3 hot = mix(L.col, vec3(1.0), 0.6);
-    return (L.col * dens * shafts * 0.22 + hot * core * 0.35) * path * along;
+    return (L.col * dens * shafts * 0.26 + hot * core * 0.3) * path * along;
 }
 
 /** Light the beam throws on the scene: a glinting path on the sea, lit faces in the cone. */
