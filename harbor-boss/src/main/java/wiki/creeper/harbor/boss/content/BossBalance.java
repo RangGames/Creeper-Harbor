@@ -499,4 +499,22 @@ public record BossBalance(Balance balance) {
     public int rejoinTtlSeconds() {
         return balance.integer("boss.instance.rejoin_ttl_seconds", 120);
     }
+
+    // ------------------------------------------------------------------ Shader HUD (proposed)
+
+    /** A combo drops this long after its last harpoon hit (shader HUD, proposed value). */
+    public int hudComboTicks() {
+        return (int) Math.round(balance.number("boss.hud.combo_seconds", 5) * 20);
+    }
+
+    /** Combo hits needed for ranks D, C, B, A, S, SS (shader HUD, proposed values). */
+    public int[] hudRankHits() {
+        String[] keys = {"d", "c", "b", "a", "s", "ss"};
+        int[] fallback = {1, 4, 8, 14, 22, 35};
+        int[] out = new int[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            out[i] = Math.max(1, balance.integer("boss.hud.rank_hits." + keys[i], fallback[i]));
+        }
+        return out;
+    }
 }

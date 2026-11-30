@@ -466,6 +466,9 @@ boss:
     min_active_ratio: 0.3                       # 활동 시간이 전투 시간의 30% 미만이면 보상 없음
     active_window_seconds: 5
     supply_seconds: 60                          # 보급관 버프 요리 1회 = 근처 파티원 × 60
+  hud:                                          # 셰이더 HUD 콤보·랭크 (추가 제안, 제안값)
+    combo_seconds: 5                            # 작살 명중 사이가 이보다 길면 콤보가 끊김
+    rank_hits: {d: 1, c: 4, b: 8, a: 14, s: 22, ss: 35}   # 랭크별 필요 연속 명중 수
   loot:
     over_limit_gold_ratio: 0.2                  # 주간 횟수 초과 클리어 = 클리어 골드의 20%
     quartermaster_bonus: 0.1                    # 보급관 전리품 보너스 (드롭 확률 +, 추가 제안)

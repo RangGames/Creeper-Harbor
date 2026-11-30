@@ -3,6 +3,7 @@ package wiki.creeper.harbor.core.api;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.fx.FxShared;
 
 /**
  * Shared shader presentation (resource pack post effect {@code harbor:fx}, proposed). Every module
@@ -68,6 +69,24 @@ public interface FxService {
 
         /** Adds a timed effect for this viewer only. */
         void effect(Effect effect);
+
+        /** Current value of a domain block or HUD slot (0 when unknown). */
+        default int get(int slot) {
+            return 0;
+        }
+
+        /**
+         * Turns HUD widget bits ({@code FxShared.W_*}) on or off without touching the bits other
+         * modules own (the widget slot is shared by every HUD producer).
+         */
+        default void widgets(int bits, boolean on) {
+            int slot = FxShared.HUD_BASE + FxShared.H_WIDGETS;
+            int now = get(slot);
+            int next = on ? now | bits : now & ~bits;
+            if (next != now) {
+                set(slot, next);
+            }
+        }
     }
 
     /** Whether the player sees shader effects (intensity 1 or 2). */

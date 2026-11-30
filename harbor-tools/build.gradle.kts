@@ -63,3 +63,14 @@ val rigImport = tasks.register<JavaExec>("rigImport") {
             listOfNotNull(step.orNull)
     })
 }
+
+// ./gradlew hudAtlas → regenerates the shader HUD glyph atlas (harbor-pack textures/effect/fx_hud.png, HudAtlas)
+val hudAtlas = tasks.register<JavaExec>("hudAtlas") {
+    group = "content"
+    description = "셰이더 HUD 글자 아틀라스(fx_hud.png)를 다시 만든다"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = application.mainClass
+    val png = rootProject.layout.projectDirectory
+        .file("harbor-common/src/main/resources/harbor-pack/assets/harbor/textures/effect/fx_hud.png").asFile.absolutePath
+    args("hud-atlas", png)
+}

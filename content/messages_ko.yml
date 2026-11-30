@@ -2118,6 +2118,7 @@ boss:
     fight: "<boss> <gray>· 체력 <white><hp>%</white> · 배 <hull>/<max> · <time>"
     calm: "<boss> <gray>· 분노 <white><hp>%</white> · 배 <hull>/<max> · <time>"
     tug: "<boss> <gold>· 줄다리기 <gray>· <time>"
+    hud: "<boss>"                    # 셰이더 HUD를 보는 사람: 막대는 셰이더가 그리고 보스바는 이름만 (추가 제안)
   anchor:
     hooked_on: "<aqua>보스에게 줄을 걸었습니다! 당신이 앵커(닻)입니다."
     guide: "<gray>· 앵커는 낚싯대로 보스를 붙잡아 둡니다. 아래 텐션 게이지가 <green>초록 구간</green>에 있으면 보스가 묶이고(걸기 단계 진행) 피해가 들어갑니다.<newline>· <white>Shift 누르기</white> = 당기기(텐션 ↑), <white>떼기</white> = 풀기(텐션 ↓). 꾹 누르고만 있으면 끝까지 차서 줄이 끊어집니다. 짧게 끊어 누르세요.<newline>· 화살표 ◀◀/▶▶가 나오면 A/D를 같은 쪽으로. 다른 아이템을 들면 줄을 잠시 놓고 움직일 수 있습니다 (그동안은 묶이지 않음)."

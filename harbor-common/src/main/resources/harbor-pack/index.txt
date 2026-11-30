@@ -6,6 +6,7 @@ assets/harbor/shaders/include/fx_common.glsl
 assets/harbor/shaders/include/fx_fishing.glsl
 assets/harbor/shaders/include/fx_generic.glsl
 assets/harbor/shaders/include/fx_hud.glsl
+assets/harbor/shaders/include/fx_hud_kit.glsl
 assets/harbor/shaders/include/fx_scene.glsl
 assets/harbor/shaders/include/fx_sea.glsl
 assets/harbor/shaders/include/fx_shared.glsl
@@ -22,3 +23,5 @@ assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
+assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png
+assets/minecraft/textures/gui/sprites/boss_bar/pink_progress.png

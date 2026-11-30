@@ -428,6 +428,7 @@ public final class EncounterManager implements BossService {
         }
         List<Contribution> contributions = e.contributions();
         EncounterInfo info = e.info();
+        e.fx.hud.result(result);
         e.cleanup();
         byId.remove(e.id);
         costs.forget(e.id);

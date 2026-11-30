@@ -289,8 +289,8 @@
         {
           "sampler_name": "Hud",
           "location": "harbor:fx_hud",
-          "width": 16,
-          "height": 16,
+          "width": 1024,
+          "height": 256,
           "bilinear": true
         }
       ],
