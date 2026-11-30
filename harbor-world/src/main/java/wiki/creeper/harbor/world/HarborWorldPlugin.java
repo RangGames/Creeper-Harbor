@@ -186,6 +186,7 @@ public final class HarborWorldPlugin extends HarborModule {
                                     regions.refreshAll();
                                 });
 
+        DimensionWorlds.ensure(kit);
         regions.start();
         spots.start();
         new SpotWaypoints(kit, regions, spots).start();

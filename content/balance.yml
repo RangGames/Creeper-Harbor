@@ -565,6 +565,12 @@ world:
     board_radius: 6
   nautilus:
     return_after_s: 30
+  # 바다 지역 5곳은 한 월드(harbor_main)에 이어져 있어 배로 건너간다. 다른 차원 지역만 따로 월드를 둔다 (추가 제안).
+  # World 모듈이 시작할 때 없으면 만든다: environment normal·nether·the_end, server가 있으면 그 서버만(없으면 main 역할 서버마다),
+  # structures 바닐라 구조물 생성 (기본 꺼짐). 맵을 만들기 전에는 그 차원의 바닐라 지형이다.
+  dimensions:
+    harbor_nether: {environment: nether, server: play}    # 용암 호수
+    harbor_end: {environment: the_end, server: play}      # 공허의 바다
   housing:
     world: harbor_homes
     # 이 월드는 World 모듈이 시작할 때 없으면 만든다 (풀밭 마당 + 판자 길). server가 있으면 그 서버만, 없으면 main 역할 서버마다

@@ -162,19 +162,45 @@ vec3 ambAurora(vec3 rd, float now, vec3 lowCol, vec3 highCol) {
     return mix(lowCol, highCol, smoothstep(0.15, 0.6, rd.y)) * acc * elev;
 }
 
-/** Soft toon clouds: rgb and coverage. */
+/**
+ * One cloud noise octave, faded toward its mean where it would alias: the effect textures have no
+ * mipmaps, so detail finer than about a texel per pixel (far toward the horizon) shimmers and
+ * changes shape with every small camera move. texelsPerPixel = noise texels one pixel covers.
+ */
+float ambCloudOctave(vec2 uv, float texelsPerPixel, int channel) {
+    vec4 t = noiseTex(uv);
+    float v = channel == 0 ? t.r : t.b;
+    return mix(v, 0.5, smoothstep(0.35, 1.6, texelsPerPixel));
+}
+
+/** Cloud density field (0..1) and its screen-space change (for anti-aliasing). */
+float ambCloudField(vec2 uv, vec2 wind, float fp) {
+    float a = ambCloudOctave(uv * 0.45 + wind, fp * 0.45, 0);
+    float b = ambCloudOctave(uv * 1.10 - wind * 1.4 + 0.37, fp * 1.10, 1);
+    return a * 0.72 + b * 0.28;
+}
+
+/** Soft toon clouds: rgb and coverage. Calm, large shapes that stay put when the view moves. */
 vec4 ambClouds(Amb a, vec3 rd, float now) {
     if (rd.y <= 0.0) return vec4(0.0);
-    vec2 uv = rd.xz / (rd.y + 0.10) * 0.18;
-    vec2 wind = vec2(now * 0.00012, now * 0.00005);
-    float n = noiseTex(uv * 0.5 + wind).r * 0.65 + noiseTex(uv * 1.3 - wind * 1.7 + 0.37).b * 0.35;
-    float dens = smoothstep(0.52, 0.62, n);
-    vec2 uv2 = rd.xz / (rd.y + 0.35) * 0.35 + wind * 2.0;
-    float wisp = smoothstep(0.58, 0.76, noiseTex(uv2 * vec2(0.4, 1.4)).b) * 0.45;
-    // Lit edge: less cloud toward the light means this side faces it
-    vec2 toL = normalize(a.light.xz + 1e-4) * 0.035;
-    float n2 = noiseTex((uv + toL) * 0.5 + wind).r * 0.65 + noiseTex((uv + toL) * 1.3 - wind * 1.7 + 0.37).b * 0.35;
-    float lit = smoothstep(0.35, 0.65, clamp(0.5 + (n - n2) * 6.0, 0.0, 1.0));
+    // Cloud deck projection: the +0.22 keeps the horizon from magnifying the noise without bound
+    vec2 uv = rd.xz / (rd.y + 0.22) * 0.11;
+    vec2 wind = vec2(now * 0.00006, now * 0.000025);
+    // Noise texels one screen pixel covers at the base frequency (256 texels per uv unit)
+    float fp = length(fwidth(uv)) * 256.0;
+    float n = ambCloudField(uv, wind, fp);
+    // Edge width grows with how fast the field changes per pixel: no popping thin edges
+    float aa = clamp(fwidth(n) * 1.5, 0.0, 0.25);
+    float dens = smoothstep(0.48 - aa, 0.68 + aa, n);
+    vec2 uv2 = rd.xz / (rd.y + 0.40) * 0.22 + wind * 1.6;
+    float fp2 = length(fwidth(uv2)) * 256.0;
+    float w = ambCloudOctave(uv2 * vec2(0.35, 1.1), fp2 * 1.1, 1);
+    float waa = clamp(fwidth(w) * 1.5, 0.0, 0.25);
+    float wisp = smoothstep(0.56 - waa, 0.80 + waa, w) * 0.40;
+    // Lit side: a gentle gradient toward the light (wider offset, low gain: no flicker)
+    vec2 toL = normalize(a.light.xz + 1e-4) * 0.08;
+    float n2 = ambCloudField(uv + toL, wind, fp);
+    float lit = smoothstep(0.30, 0.70, clamp(0.5 + (n - n2) * 2.5, 0.0, 1.0));
     vec3 litCol = mix(vec3(0.20, 0.25, 0.42), vec3(1.0, 0.98, 0.95), a.dayL);
     litCol = mix(litCol, vec3(1.0, 0.62, 0.38), a.dusk);
     vec3 shCol = mix(vec3(0.06, 0.08, 0.16), vec3(0.62, 0.70, 0.86), a.dayL);
@@ -182,9 +208,11 @@ vec4 ambClouds(Amb a, vec3 rd, float now) {
     vec3 col = mix(shCol, litCol, lit);
     float toSun = max(dot(rd, a.sun), 0.0);
     // Silver lining on the edges near the sun
-    col += a.lightCol * pow(toSun, 8.0) * dens * (1.0 - dens) * 3.0;
+    col += a.lightCol * pow(toSun, 8.0) * dens * (1.0 - dens) * 2.5;
     col = mix(col, litCol, wisp * (1.0 - dens));
-    return vec4(col, max(dens, wisp) * smoothstep(0.0, 0.15, rd.y));
+    // Thin out toward the horizon, where the deck is far and detail is gone anyway
+    float horizon = smoothstep(0.02, 0.24, rd.y);
+    return vec4(col, max(dens, wisp) * horizon);
 }
 
 /** The full painted sky of the current styles. */
@@ -485,7 +513,10 @@ void ambienceWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
         return;
     }
     vec3 fogLit = ambFogLit(a, s.rd);
-    if (s.sky) {
+    // Vanilla clouds are real geometry high above (they move with the player and would show
+    // through the painted sky): far, high pixels count as sky too
+    bool skyLike = s.sky || (s.tScene > 96.0 && s.wp.y - s.waterY > 110.0);
+    if (skyLike) {
         if (a.skyBlend > 0.0) color = mix(color, ambSky(a, s.rd, s.now, s.intensity), a.skyBlend);
         float hf = ambFog(a, s, 400.0) * pow(1.0 - abs(s.rd.y), 6.0);
         color = mix(color, fogLit, hf);
