@@ -10,7 +10,7 @@
       pages: [npc.dialog.hermit.greet.1]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
-        - {label: npc.dialog.option.lure_gnome, conditions: [{quest_state: {quest: quest/main/ch2_the_thing, state: active}}], actions: [{type: boss:start, boss: boss/swamp_catfish}]}
+        - {label: npc.dialog.option.lure_gnome, conditions: [{quest:state: {quest: quest/main/ch2_the_thing, state: active}}], actions: [{type: boss:start, boss: boss/swamp_catfish}]}
         - {label: npc.dialog.option.green_light, goto: green_light}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
@@ -22,7 +22,7 @@
       pages: [npc.dialog.hermit.riddle.1, npc.dialog.hermit.riddle.2]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
-        - {label: npc.dialog.option.lure_gnome, conditions: [{quest_state: {quest: quest/main/ch2_the_thing, state: active}}], actions: [{type: boss:start, boss: boss/swamp_catfish}]}
+        - {label: npc.dialog.option.lure_gnome, conditions: [{quest:state: {quest: quest/main/ch2_the_thing, state: active}}], actions: [{type: boss:start, boss: boss/swamp_catfish}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
     revealed:

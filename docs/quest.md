@@ -92,7 +92,7 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
   - 추적: `tracked`·`track`·`untrack`. `QuestView.goals`에 목표별 목표치가 있다
   - 의뢰 게시판: `board`(이번 주기 게시판, 뽑지 않았으면 비어 있음), `drawBoard`(게시판을 열 때처럼 뽑고 저장), `adminRerollBoard`(= `board reroll`). 수락은 `accept`
 - **이벤트:** `QuestAcceptedEvent`, `QuestProgressEvent`, `QuestReadyEvent`, `QuestCompletedEvent`, `QuestAbandonedEvent`, `QuestStateChangedEvent`, `ChapterCompletedEvent`, `ChroniclePieceEvent`
-- **쓰는 것:** Npc(대화 액션 `quest:*`, 조건 `quest_state`·`quest_available`, 머리 위 표시), Jobs(전직 확인), Fishing·Collection(포획·기부·도감 목표), Season(주차 조건)
+- **쓰는 것:** Npc(대화 액션 `quest:*`, 조건 `quest:state`·`quest:available`, 머리 위 표시), Jobs(전직 확인), Fishing·Collection(포획·기부·도감 목표), Season(주차 조건)
 - **선택 의존:** World(지역 진입·해도 목표), Boss(보스 목표). 있으면 이벤트를 이름으로 연결한다.
 - **Shop:** 시즌 패스 경험치 출처로 퀘스트 완료를 등록한다.
 - **원장 사유:** `QUEST_REWARD`

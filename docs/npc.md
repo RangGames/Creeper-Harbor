@@ -73,7 +73,7 @@ NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버�
 | Collection | `aquarium:donate` `collection:hint` |
 | Boss | `boss:enter` |
 
-**대화 조건:** `affinity_min` `rep_tier_min` `flag` `not_flag` `server_flag` `not_server_flag` `job_tier` `level_min` `time` `weather` (기본), `quest_state` `quest_available` (Quest 등록)
+**대화 조건:** `affinity_min` `rep_tier_min` `flag` `not_flag` `server_flag` `not_server_flag` `job_tier` `level_min` `time` `weather` (기본), `quest:state` `quest:available` (Quest 등록)
 
 ## 설정 값
 

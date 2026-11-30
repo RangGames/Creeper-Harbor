@@ -25,7 +25,7 @@ import wiki.creeper.harbor.quest.ui.QuestDialogs;
 
 /**
  * NPC integration (docs 20 5.2·6.2): dialog actions quest:list · quest:offer · quest:accept ·
- * quest:turn_in · quest:talk, conditions quest_state · quest_available, overhead markers
+ * quest:turn_in · quest:talk, conditions quest:state · quest:available, overhead markers
  * (MarkerProvider), blocking NPC clicks during the fishing minigame (busy check "minigame").
  */
 public final class NpcLink {
@@ -68,10 +68,10 @@ public final class NpcLink {
         d.registerAction(plugin, "quest:accept", action(this::accept, true));
         d.registerAction(plugin, "quest:turn_in", action(this::turnIn, false));
         d.registerAction(plugin, "quest:talk", (ctx, args) -> talk(ctx, args));
-        d.registerCondition(plugin, "quest_state", condition(this::stateIs));
+        d.registerCondition(plugin, "quest:state", condition(this::stateIs));
         d.registerCondition(
                 plugin,
-                "quest_available",
+                "quest:available",
                 condition(
                         (ctx, args) ->
                                 quest(args)

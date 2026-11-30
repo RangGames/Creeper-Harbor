@@ -24,7 +24,7 @@ import wiki.creeper.harbor.npc.api.DialogStyle;
  * <pre>{@code
  * - id: dialog/hansol
  *   entries:                       # opens the first matching node from the top
- *     - {conditions: [quest_available: main], node: offer}
+ *     - {conditions: [quest:available: main], node: offer}
  *     - {node: greet}
  *   nodes:
  *     greet:

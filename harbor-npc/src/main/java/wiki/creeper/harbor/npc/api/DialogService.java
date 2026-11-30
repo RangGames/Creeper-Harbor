@@ -23,7 +23,7 @@ import wiki.creeper.harbor.common.id.NpcId;
  *     QuestId quest = QuestId.parse(args.value().orElseThrow());
  *     return accept(ctx.player(), quest) ? ActionResult.goTo("accepted") : ActionResult.fail("not_ready");
  * });
- * dialogs.registerCondition(this, "quest_state", (ctx, args) -> ...);
+ * dialogs.registerCondition(this, "quest:state", (ctx, args) -> ...);
  * }</pre>
  */
 public interface DialogService {

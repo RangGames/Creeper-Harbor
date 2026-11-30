@@ -54,13 +54,13 @@ class NpcLogicTest {
                         HarborId.parse("dialog/x"),
                         List.of(
                                 new DialogDef.Entry(
-                                        List.of(ref("quest_available", Map.of())), "offer", POS),
+                                        List.of(ref("quest:available", Map.of())), "offer", POS),
                                 new DialogDef.Entry(List.of(), "greet", POS)),
                         Map.of("greet", greet, "offer", offer));
         assertEquals(Optional.of("greet"), DialogEval.entry(def, r -> false));
         assertEquals(
                 Optional.of("offer"),
-                DialogEval.entry(def, r -> r.key().equals("quest_available")));
+                DialogEval.entry(def, r -> r.key().equals("quest:available")));
     }
 
     @Test
