@@ -81,10 +81,16 @@ final class EncounterHud {
                         Placeholder.unparsed("max", String.valueOf(fight.hullMax())),
                         Placeholder.unparsed("time", time(fight.remainingTicks())));
         float bar = fight.state() == EncounterState.HOOK ? (float) fight.hookGauge() : progress;
+        Component hudName = msg("boss.bar.hud", Placeholder.component("boss", bossName()));
         for (Member m : e.members.values()) {
             BossBar b = m.bar;
             if (b != null && m.present()) {
-                b.name(name);
+                // Shader HUD viewers: the shader draws the bar; the vanilla bar keeps only its
+                // title (Korean boss name) with the pack's transparent pink bar sprites
+                boolean shader = e.fx.hud.shows(m.uuid);
+                b.name(shader ? hudName : name);
+                b.color(shader ? BossBar.Color.PINK : BossBar.Color.RED);
+                b.overlay(shader ? BossBar.Overlay.PROGRESS : BossBar.Overlay.NOTCHED_10);
                 b.progress(Math.clamp(bar, 0f, 1f));
             }
         }

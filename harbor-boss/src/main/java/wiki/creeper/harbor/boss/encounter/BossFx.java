@@ -50,6 +50,10 @@ final class BossFx {
     private static final float BUS_SCALE = 0.002f;
 
     private final Encounter e;
+
+    /** Shader HUD (boss bar, combo, result card) on the shared page. */
+    final BossHud hud;
+
     private final FxBus bus = new FxBus();
     private final Effect[] effects = new Effect[FxBus.FX_MAX];
     private int version;
@@ -80,6 +84,7 @@ final class BossFx {
 
     BossFx(Encounter e) {
         this.e = e;
+        this.hud = new BossHud(e);
     }
 
     // ------------------------------------------------------------------ Tick
@@ -98,6 +103,7 @@ final class BossFx {
             }
         }
         updateGlobals();
+        hud.tick();
         Set<UUID> seen = new HashSet<>();
         for (Player p : e.viewers()) {
             seen.add(p.getUniqueId());
@@ -509,6 +515,7 @@ final class BossFx {
 
     /** Removes all bus displays and post effects (encounter end). */
     void close() {
+        hud.close();
         closed = true;
         for (var entry : new ArrayList<>(viewers.entrySet())) {
             detach(Bukkit.getPlayer(entry.getKey()), entry.getValue());

@@ -328,5 +328,10 @@ public final class FxManager implements FxService, Listener {
         public void effect(Effect effect) {
             add(v, player, effect);
         }
+
+        @Override
+        public int get(int slot) {
+            return slot >= 0 && slot < FxShared.SLOTS ? v.page.get(slot) : 0;
+        }
     }
 }

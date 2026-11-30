@@ -204,6 +204,7 @@ final class HarpoonCombat {
         List<Fight.Transition> out = new ArrayList<>();
         double dealt = e.fight.damage(amount, out);
         m.damage += dealt;
+        e.fx.hud.hit(m.uuid, dealt);
         m.activity(mgr.now());
         e.worldBoss.activity(m.uuid, mgr.now());
         e.anchors.mirror();
