@@ -10,6 +10,8 @@
 #              없으면 material 블록만 보인다. model은 상점·손에 든 아이콘 (추가 제안)
 #              tank_model이 유리까지 그리므로 material은 minecraft:barrier(보이지 않는 충돌 블록)로 둔다:
 #              여러 칸 수조에 유리 블록 이음새가 생기지 않는다. 왼클릭 한 번에 회수된다. 모델이 없으면 유리 하나를 늘려 보여 준다
+#   tank_model_size  tank_model이 리소스팩에서 몇 칸 크기로 만들어졌는지 [가로, 높이, 깊이] (기본 [1, 1, 1], 각 1~8).
+#              모델을 수조 크기 ÷ 이 값만큼 늘린다: 2칸짜리로 만든 모델은 size [2, 1, 1] 수조에서 늘리지 않고 그대로 쓴다 (추가 제안)
 #   amount     한 번 살 때 받는 개수 (기본 1)
 #   price      골드 (원장 HOUSING_DECOR)
 #   reputation_min  시즌 간 최고 평판 등급 조건 (players.best_rep_tier, D11)

@@ -24,6 +24,10 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param size tank size [width, height, depth] in blocks (tank only, proposed; width runs to the
  *     placer's right, depth away from them)
  * @param fish fish a tank holds (tank only, proposed; one display slot each)
+ * @param tankModel item model drawn over the placed tank (tank only, proposed)
+ * @param tankModelSize blocks the tank model is built for [width, height, depth] (default [1, 1,
+ *     1]); the model is stretched by tank size / this, so a model drawn 2 blocks wide fits a 2-wide
+ *     tank unscaled
  */
 public record DecorDef(
         HarborId id,
@@ -39,10 +43,12 @@ public record DecorDef(
         String category,
         List<Integer> size,
         int fish,
-        @Nullable String tankModel) {
+        @Nullable String tankModel,
+        List<Integer> tankModelSize) {
 
     public DecorDef {
         size = List.copyOf(size);
+        tankModelSize = List.copyOf(tankModelSize);
     }
 
     /** Blocks in a tank (1 for 1×1). */
@@ -88,7 +94,8 @@ public record DecorDef(
                         "category",
                         "size",
                         "fish",
-                        "tank_model"));
+                        "tank_model",
+                        "tank_model_size"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -148,6 +155,19 @@ public record DecorDef(
         if (tankModel != null && kind != Kind.TANK) {
             node.error("tank_model은 kind: tank 장식에만 씁니다");
         }
+        List<Integer> tankModelSize = List.of(1, 1, 1);
+        List<YamlNode> rawModelSize = node.list("tank_model_size");
+        if (!rawModelSize.isEmpty()) {
+            if (tankModel == null) {
+                node.error("tank_model_size는 tank_model이 있을 때만 씁니다");
+            }
+            List<Integer> s = rawModelSize.stream().map(YamlNode::asInt).toList();
+            if (s.size() != 3 || s.stream().anyMatch(v -> v < 1 || v > 8)) {
+                node.error("tank_model_size는 [가로, 높이, 깊이] (각 1~8)이어야 합니다");
+            } else {
+                tankModelSize = s;
+            }
+        }
         long price = node.longValue("price", 0);
         if (price <= 0) {
             node.error("price는 0보다 커야 합니다");
@@ -166,7 +186,8 @@ public record DecorDef(
                 node.string("category", "misc"),
                 size,
                 fish,
-                tankModel);
+                tankModel,
+                tankModelSize);
     }
 
     private static @Nullable HarborId ref(

@@ -49,6 +49,14 @@ public interface HousingService {
         return Optional.empty();
     }
 
+    /**
+     * Blocks the tank model of an anchor is built for [width, height, depth] (housing_decor.yml
+     * tank_model_size, default [1, 1, 1], proposed). The model is stretched by tank size / this.
+     */
+    default List<Integer> tankModelSize(DisplayAnchor anchor) {
+        return List.of(1, 1, 1);
+    }
+
     /** Result of {@link #visit}. */
     enum VisitResult {
         /** Sent to the plot entry (a server move if housing runs on another server). */

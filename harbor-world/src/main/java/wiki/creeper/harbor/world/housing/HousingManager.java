@@ -395,6 +395,16 @@ public final class HousingManager implements HousingService, Listener {
                 .map(DecorDef::tankModel);
     }
 
+    @Override
+    public List<Integer> tankModelSize(DisplayAnchor anchor) {
+        return kit.api()
+                .content()
+                .snapshot()
+                .get(DecorDef.TYPE, anchor.decor())
+                .map(DecorDef::tankModelSize)
+                .orElse(List.of(1, 1, 1));
+    }
+
     void addAnchor(PlotState state, DisplayAnchor anchor) {
         state.anchors.add(anchor);
     }

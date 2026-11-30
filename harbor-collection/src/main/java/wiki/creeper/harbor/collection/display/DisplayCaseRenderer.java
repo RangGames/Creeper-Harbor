@@ -281,8 +281,10 @@ final class DisplayCaseRenderer {
     /**
      * The decor's tank model (World housing_decor.yml tank_model: frame, glass, water and
      * decoration) over the tank blocks, stretched to the box and turned so its front (model north)
-     * faces the side the tank was placed from. Without a usable model, a tank of invisible barrier
-     * blocks gets one stretched glass block instead so it is never invisible; otherwise null.
+     * faces the side the tank was placed from. A model built for more than one block
+     * (tank_model_size) is stretched by tank size / model size. Without a usable model, a tank of
+     * invisible barrier blocks gets one stretched glass block instead so it is never invisible;
+     * otherwise null.
      */
     private @Nullable Display tankModel(World world, TankBounds b, DisplayAnchor a) {
         String model = housing.tankModel(a).orElse(null);
@@ -308,8 +310,10 @@ final class DisplayCaseRenderer {
         }
         String facing = a.facing().toUpperCase(Locale.ROOT);
         boolean sideways = facing.equals("EAST") || facing.equals("WEST");
-        float width = sideways ? b.sizeZ() : b.sizeX();
-        float depth = sideways ? b.sizeX() : b.sizeZ();
+        List<Integer> modelSize = housing.tankModelSize(a);
+        float width = (sideways ? b.sizeZ() : b.sizeX()) / (float) modelSize.get(0);
+        float height = b.sizeY() / (float) modelSize.get(1);
+        float depth = (sideways ? b.sizeX() : b.sizeZ()) / (float) modelSize.get(2);
         float yaw =
                 switch (facing) {
                     case "SOUTH" -> (float) Math.PI;
@@ -334,7 +338,7 @@ final class DisplayCaseRenderer {
                             new Transformation(
                                     new Vector3f(),
                                     new AxisAngle4f(yaw, 0, 1, 0),
-                                    new Vector3f(width, b.sizeY(), depth),
+                                    new Vector3f(width, height, depth),
                                     new AxisAngle4f()));
                 });
     }
