@@ -25,9 +25,10 @@
   2. 등장 연출
   3. **걸기**(hook): 텐션 안전 구간을 유지해 게이지를 채운다
   4. **반격**(counter): 약점 노출 주기마다 부위 피해가 3배. 갑옷 부위는 0.2배
+     - **분노**(`enrage`, 추가 제안): 체력이 `hp_below` 아래로 내려가면 "분노!" 제목·포효·화면 연출과 함께 분노 전용 패턴이 섞이고, 패턴 간격·약점 주기가 바뀐다. 최후의 줄다리기까지 이어진다 (줄다리기에 실패해 체력이 회복돼도 가라앉지 않는다).
   5. **최후의 줄다리기**(final_tug): 체력 20% 아래에서 QTE
 
-  패턴은 예고 모양(line·circle·cone)으로 갑판 바닥 위에 미리 보여 준다. 핑이 150ms 이상인 파티원이 있으면 예고가 0.2초 늘어난다. 앵커는 액션바를 텐션 게이지가 쓰고 있어 패턴 경고를 부제목으로 받는다. 예고 중에는 역할 안내 액션바를 띄우지 않는다.
+  패턴은 예고 모양(line·circle·cone·ring)으로 갑판 바닥 위에 미리 보여 준다. `repeat`가 있는 패턴은 같은 예고를 간격을 두고 여러 번 깐다 (연사: 매번 대상을 다시 고르므로 `at: member`면 움직이는 사람을 따라간다. 연사가 끝날 때까지 다음 패턴은 나오지 않는다). `expose_weak`가 있는 패턴은 끝난 뒤 약점이 그 시간 동안 열린다 (반격 단계만, 이미 열려 있으면 늘어난다): 큰 공격을 피하면 반격 기회가 온다. 핑이 150ms 이상인 파티원이 있으면 예고가 0.2초 늘어난다. 앵커는 액션바를 텐션 게이지가 쓰고 있어 패턴 경고를 부제목으로 받는다. 예고 중에는 역할 안내 액션바를 띄우지 않는다.
 - **역할:** 고르지 않으면 직업 계열 추천 역할이 배정된다.
 
   | 역할 | 하는 일 | 추천 계열 |
@@ -59,6 +60,12 @@
 - **보스전 보조 도구 ('3. 아이템 목록' 7장, 동작은 제안):** 손에 들고 우클릭 (`encounter/SupportItems`).
   - **응급 붕대** (`item/tool/first_aid_bandage`, 낚시용품점 20G, 소모): 어디서나 체력 `boss.support.bandage_heal` 회복, 쿨타임 `bandage_cooldown_seconds`. 체력이 가득하면 쓰지 않는다.
   - **구조 신호탄** (`item/tool/rescue_flare`, 낚시용품점 50G, 소모, 보스전 중에만): 머리 위로 초록 불빛 기둥을 올리고, 같은 월드 `flare_radius` 안에서 그 보스전에 없는 플레이어에게 채팅 알림과 경기장 웨이포인트(`flare_seconds` 동안)를 보낸다. 바닐라 폭죽 발사·겉날개 가속은 막는다.
+- **셰이더 연출 (추가 제안):** 보스전 참가자(월드 보스는 반경 안 플레이어)에게 리소스팩 후처리 `harbor:boss_fx`를 켠다 (26.3 `Player#postEffects`, 다른 후처리는 그대로 둔다). 셰이더 파일은 Common `pack/BossFxPack`이 팩 빌드 때 생성 파일로 넣는다 (`harbor-common/src/main/resources/harbor-pack/`).
+  - **그리는 것 (3D):** 깊이 버퍼와 카메라 행렬로 실제 공간에 그린다. 보스 입에서 포물선으로 날아가는 진흙 덩어리와 잔방울(mud 예고), 예고 테두리에서 솟아오르는 에너지 커튼, 레이마칭한 물기둥 고리·굴러오는 물결 벽·진흙 왕관(굴절·거품·반사), 튀는 물방울, 수면 아래 보스의 어두운 그림자와 빛 테두리·물결무늬, 떠오르는 거품, 블룸(밝은 효과가 번짐)과 보스에서 뻗는 빛줄기, 전투 중 하늘 오로라, 분노 때 먹구름과 번개 섬광.
+  - **그리는 것:** 바닥 예고 데칼(실제 갑판·수면 위에 깊이 버퍼로 투영. 스타일별 진흙 거품·물결 굴절무늬·베기 줄·전기, 채워지는 진행 표시, 끝나기 직전 깜빡임), 착탄 효과(충격파·진흙 얼룩과 튀김·물결 고리·베기 잔광·번개), 보스 주변 빛과 주변 바닥 조명(약점 노출 때 금빛 맥동, 적중 때 번쩍임, 약점 적중 때 빛 고리), 포효 고리, 수면 위 낮은 물안개와 빛나는 포자(`fx.mist`), 화면 효과(흔들림, 피격 붉은 테두리·색수차, 진흙을 맞은 사람 화면에 묻는 진흙, 약점 노출 금빛, 페이즈 전환 충격파, 분노 색조·비네트, 배 내구도 30% 아래 붉은 맥동, 최후의 줄다리기 터널 시야·심장 박동·방사 흐림), 보스 테마 색보정.
+  - **데이터 전달:** 서버가 참가자 눈앞에 그 사람에게만 보이는 텍스트 디스플레이 2개를 두고(전역 값은 매 틱, 효과 목록은 바뀔 때), 글자 색에 값을 싣는다 (`logic/FxBus`, 텍스트 불투명도 43). 팩의 `core/text.vsh`가 카메라 2블록 안의 그런 글자를 화면 위쪽 가장자리 픽셀로 옮기고 카메라 행렬을 덧붙이면, 후처리가 그 픽셀을 읽는다. 다른 글자는 바닐라와 똑같이 그린다. 3인칭 시점에서는 값이 끊겨 효과가 서서히 사라진다.
+  - **연출 세기:** `/낚시 설정` 연출 세기(플래그 `fishing/settings/intensity`) 0이면 셰이더를 켜지 않고 예전 붉은 유리 바닥 타일을 본다 (셰이더팩(Iris 등)을 쓰는 사람은 0으로 두면 된다). 1이면 화면 흔들림·색수차 같은 카메라 효과를 절반으로 줄인다. 셰이더를 켠 사람에게는 유리 타일을 보내지 않고(데칼이 대신한다) 가장자리 파티클은 그대로 둔다.
+  - **주의:** 셰이더는 문법 검사(glslang)만 했고 실제 클라이언트 화면은 확인하지 않았다. 효과 위치·세기는 게임에서 보며 조정해야 한다.
 - **월드 보스 하늘 연출:** 75·50·25% 단계(`WorldBossProgressEvent`)마다 경기장 `boss.world.sky_radius` 안 플레이어에게 개인 비, 노을(50%)·밤(25%) 개인 시간, 피해 없는 번개 연출, 25%에는 초록 빛기둥을 보여 주고 월드 보스가 끝나면 되돌린다 (`encounter/WorldBossSky`, 연출 수치는 제안).
 
 ## 플레이어 명령
@@ -98,8 +105,9 @@
 | `hp` | `base` (인원 보정은 유형 표) |
 | `rig` · `parts` | 보스 리그와 부위 (`bone` `weakpoint` `armor`) |
 | `hull` | 선체 `max` `repair_per_action` |
-| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) |
-| `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` |
+| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `enrage`(counter만: `hp_below` `patterns` `pattern_gap` `weak_interval`) |
+| `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `fx`(`telegraph`: danger·mud·water·slash·storm, `impact`: none·shock·mud·wave·slash·bolt, `color` "#rrggbb", `impact_seconds`) |
+| `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |
 
 보스 리그는 `rigs/boss.yml`·`rigs/boss_sea.yml`에 있다. 리그의 뼈 이름과 부위가 맞는지 검사한다.

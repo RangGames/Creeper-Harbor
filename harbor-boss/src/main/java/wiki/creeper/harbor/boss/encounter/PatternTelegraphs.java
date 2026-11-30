@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
+import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.boss.logic.Geometry;
@@ -37,6 +38,12 @@ final class PatternTelegraphs {
     private final PatternScheduler scheduler = new PatternScheduler();
     private final List<Telegraph> telegraphs = new ArrayList<>();
 
+    /** A later shot of a volley ({@code repeat}). */
+    private record Pending(BossDef.PatternDef pattern, long at) {}
+
+    private final List<Pending> pending = new ArrayList<>();
+    private boolean enraged;
+
     PatternTelegraphs(Encounter e) {
         this.e = e;
     }
@@ -46,11 +53,40 @@ final class PatternTelegraphs {
         scheduler.delay(until);
     }
 
-    /** Shows in-progress markers to a player entering the arena. */
+    /** Shows in-progress markers to a player entering the arena (only if they see tiles). */
     void show(Player p) {
+        if (!e.fx.tiles(p)) {
+            return;
+        }
         for (Telegraph t : telegraphs) {
             t.show(e.mgr.plugin(), p);
         }
+    }
+
+    /** Whether the counter phase's enraged stage has begun. */
+    boolean enraged() {
+        return enraged;
+    }
+
+    /**
+     * Enters the enraged stage when HP falls to counter enrage.hp_below (proposed): title, roar,
+     * shader flash, and a short breather before the next pattern.
+     */
+    void checkEnrage(long now) {
+        if (enraged) {
+            return;
+        }
+        BossDef.Enrage en =
+                e.def.phase(BossDef.PhaseKind.COUNTER).map(BossDef.PhaseDef::enrage).orElse(null);
+        if (en == null || e.fight.hpRatio() > en.hpBelow()) {
+            return;
+        }
+        enraged = true;
+        e.hud.titleAll("boss.phase.enrage.title", "boss.phase.enrage.subtitle");
+        e.bossRig.roar();
+        e.fx.phase();
+        e.fx.shake(0.8);
+        scheduler.delay(now + 40);
     }
 
     /** Whether a telegraph is up (the HUD holds back role hints so the warning stays visible). */
@@ -75,10 +111,29 @@ final class PatternTelegraphs {
                 phase.patternGapTicks() > 0
                         ? phase.patternGapTicks()
                         : e.bb.patternGapTicks(e.def.type());
-        scheduler.next(candidates, now, gap, e.random).ifPresent(p -> start(p, now));
+        BossDef.Enrage en = phase.enrage();
+        if (enraged && kind == BossDef.PhaseKind.COUNTER && en != null) {
+            for (String pid : en.patterns()) {
+                e.def.pattern(pid).filter(p -> !candidates.contains(p)).ifPresent(candidates::add);
+            }
+            if (en.patternGapTicks() > 0) {
+                gap = en.patternGapTicks();
+            }
+        }
+        // A volley still firing keeps the next pattern back until its last shot is laid
+        if (!pending.isEmpty()) {
+            return;
+        }
+        scheduler.next(candidates, now, gap, e.random).ifPresent(p -> start(p, now, true));
     }
 
-    private void start(BossDef.PatternDef pattern, long now) {
+    /**
+     * Lays one telegraph of a pattern.
+     *
+     * @param first the pattern's first shot: plays the animation, warns, and queues the rest of a
+     *     volley
+     */
+    private void start(BossDef.PatternDef pattern, long now, boolean first) {
         var def = e.def;
         var bb = e.bb;
         var random = e.random;
@@ -149,10 +204,17 @@ final class PatternTelegraphs {
             side = random.nextBoolean() ? Qte.Key.LEFT : Qte.Key.RIGHT;
         }
         Telegraph t = new Telegraph(pattern, area, now, now + ticks, floorY, e.world, side);
+        List<Player> tileViewers = new ArrayList<>();
+        List<Player> hidden = new ArrayList<>();
+        for (Player p : e.viewers()) {
+            (e.fx.tiles(p) ? tileViewers : hidden).add(p);
+        }
         t.spawn(
                 e.mgr.plugin(),
-                def.isWorld() ? null : e.onlinePlayers(),
+                def.isWorld() ? null : tileViewers,
+                def.isWorld() ? hidden : List.of(),
                 (float) (def.isWorld() ? bb.worldRadius() / 64.0 : 1.0));
+        e.fx.telegraph(t);
         for (Member m : present) {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p != null && t.contains(BossItems.loc(p))) {
@@ -160,6 +222,12 @@ final class PatternTelegraphs {
             }
         }
         telegraphs.add(t);
+        if (!first) {
+            return;
+        }
+        for (int i = 1; i < pattern.repeat(); i++) {
+            pending.add(new Pending(pattern, now + (long) i * pattern.repeatIntervalTicks()));
+        }
         RigInstance r = e.bossRig.instance();
         String anim = pattern.animation();
         if (r != null && anim != null) {
@@ -205,6 +273,13 @@ final class PatternTelegraphs {
     }
 
     void update(long now) {
+        for (var it = pending.iterator(); it.hasNext(); ) {
+            Pending p = it.next();
+            if (now >= p.at()) {
+                it.remove();
+                start(p.pattern(), now, false);
+            }
+        }
         List<Player> viewers = e.viewers();
         // A copy: resolving can end the encounter, which clears the list (clear()), or start
         // another telegraph
@@ -212,6 +287,7 @@ final class PatternTelegraphs {
             if (now >= t.end) {
                 telegraphs.remove(t);
                 resolve(t, now);
+                e.fx.resolved(t);
                 t.remove();
                 if (e.finished()) {
                     return;
@@ -250,6 +326,9 @@ final class PatternTelegraphs {
             if (evaded) {
                 continue;
             }
+            e.fx.playerHit(
+                    m.uuid,
+                    m.session == null && t.pattern.fx().impact() == BossDef.ImpactStyle.MUD);
             if (m.session != null) {
                 // Anchor holding a line cannot move: the hit still damages the ship, but no
                 // knockback (it would push them into the water) or debuff (proposed)
@@ -283,6 +362,7 @@ final class PatternTelegraphs {
                 captain.activity(now);
             }
             e.broadcast("boss.charge.evaded");
+            exposeAfter(t, now);
             return;
         }
         Location spawn = e.deckSpawn();
@@ -293,6 +373,7 @@ final class PatternTelegraphs {
             List<Fight.Transition> out = new ArrayList<>();
             int lost = fight.hullDamage(effect.hullDamage(), out);
             if (lost > 0) {
+                e.fx.shake(Math.min(1.0, 0.25 + lost / 20.0));
                 e.stations.damageRepairPoint();
                 HarborSounds.playAt(
                         spawn, HULL_HIT, HarborSounds.Options.DEFAULT, e.onlinePlayers());
@@ -303,6 +384,15 @@ final class PatternTelegraphs {
                         Placeholder.unparsed("max", String.valueOf(fight.hullMax())));
             }
             e.handle(out);
+        }
+        exposeAfter(t, now);
+    }
+
+    /** Opens the weak point after a pattern with expose_weak (counter only). */
+    private void exposeAfter(Telegraph t, long now) {
+        int ticks = t.pattern.exposeWeakTicks();
+        if (ticks > 0 && !e.finished() && e.fight.state() == EncounterState.COUNTER) {
+            e.combat.exposeWeak(now, ticks);
         }
     }
 
@@ -332,6 +422,7 @@ final class PatternTelegraphs {
             t.remove();
         }
         telegraphs.clear();
+        pending.clear();
     }
 
     /**

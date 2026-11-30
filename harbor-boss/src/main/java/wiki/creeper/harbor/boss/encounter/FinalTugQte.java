@@ -25,6 +25,7 @@ final class FinalTugQte {
     private final Encounter e;
     private long qteGapUntil = -1;
     private long qteRoundEnd = -1;
+    private long qteRoundStart = -1;
     private boolean qteRunning;
 
     FinalTugQte(Encounter e) {
@@ -47,6 +48,17 @@ final class FinalTugQte {
             }
             show(p, m);
         }
+    }
+
+    /**
+     * Tension shown by the shader: rises through a running round (0 between rounds, 1 at the
+     * round's end).
+     */
+    double heat(long now) {
+        if (!qteRunning || qteRoundEnd <= qteRoundStart) {
+            return 0;
+        }
+        return Math.clamp((double) (now - qteRoundStart) / (qteRoundEnd - qteRoundStart), 0, 1);
     }
 
     void tick(long now) {
@@ -85,6 +97,10 @@ final class FinalTugQte {
             for (Member m : e.members.values()) {
                 m.track = null;
             }
+            if (ok) {
+                e.fx.phase();
+                e.fx.shake(0.6);
+            }
             e.handle(e.fight.roundResult(ok));
             if (!e.finished() && e.fight.phase() instanceof Fight.FinalTug) {
                 qteGapUntil = now + e.bb.qteGapTicks();
@@ -115,6 +131,7 @@ final class FinalTugQte {
         }
         qteRunning = true;
         qteGapUntil = -1;
+        qteRoundStart = now;
         qteRoundEnd = now + (long) inputs * (window + INPUT_TOLERANCE) + 20;
         if (eligible == 0) {
             // If everyone fell into the water or left, this round ends as a failure

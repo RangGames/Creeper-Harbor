@@ -21,6 +21,7 @@ final class PhaseTransitions {
 
     void onTransition(Fight.Transition t) {
         e.mgr.firePhase(e, t);
+        e.fx.phase();
         switch (t.to()) {
             case INTRO -> onIntro();
             case HOOK -> {

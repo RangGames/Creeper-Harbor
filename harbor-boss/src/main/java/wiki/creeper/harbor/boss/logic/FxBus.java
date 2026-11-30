@@ -1,0 +1,266 @@
+package wiki.creeper.harbor.boss.logic;
+
+import java.util.Arrays;
+
+/**
+ * Data the boss shader reads (resource pack {@code harbor:boss_fx}, proposed). Uses no server API.
+ *
+ * <p>Every value is one 16-bit slot. A slot travels as one glyph of a text display that sits at the
+ * viewer's eyes: the glyph color is {@code slot << 16 | value} and its text opacity is {@link
+ * #OPACITY}. The pack's {@code core/text.vsh} moves such glyphs near the camera to a 2×2 pixel
+ * square at {@code x = 2·slot} on the top edge of the screen, and the post effect reads them back.
+ * Slots {@link #EXPORT_BASE}.. carry no value: the vertex shader fills them with the camera
+ * matrices only it can see.
+ *
+ * <p>The slot numbers are mirrored in {@code harbor:fx_bus.glsl} (checked by a test).
+ */
+public final class FxBus {
+
+    /** Text opacity marking bus glyphs (vanilla draws it nearly invisible). */
+    public static final int OPACITY = 0x2B;
+
+    /** Value of {@link #MAGIC}: the shader ignores the bus without it. */
+    public static final int MAGIC_VALUE = 0xB0F5;
+
+    /** Stamp meaning "never happened". */
+    public static final int NEVER = 0xFFFF;
+
+    /** Positions are sent in 1/32 block relative to the origin (±1024 blocks). */
+    public static final int UNIT = 32;
+
+    // ------------------------------------------------------------------ Global slots (per tick)
+
+    public static final int MAGIC = 0;
+
+    /** Arena origin block X (int32 as hi, lo). */
+    public static final int ORIGIN_X = 1;
+
+    public static final int ORIGIN_Y = 3;
+    public static final int ORIGIN_Z = 5;
+    public static final int BOSS_X = 7;
+    public static final int BOSS_Y = 8;
+    public static final int BOSS_Z = 9;
+
+    /** Boss radius (1/32 block). */
+    public static final int BOSS_SIZE = 10;
+
+    public static final int FLAGS = 11;
+
+    /** Boss HP ratio (0..65535). */
+    public static final int HP = 12;
+
+    /** Final tug-of-war tension (0..65535). */
+    public static final int HEAT = 13;
+
+    /** Ship durability ratio (0..65535). */
+    public static final int HULL = 14;
+
+    /** Viewer was hit (stamp, per viewer). */
+    public static final int ST_HIT = 15;
+
+    /** Viewer got mud in the face (stamp, per viewer). */
+    public static final int ST_MUD = 16;
+
+    public static final int ST_SHAKE = 17;
+
+    /** Shake strength (0..65535 = 0..1). */
+    public static final int SHAKE = 18;
+
+    /** Phase change, enrage, tug start (stamp). */
+    public static final int ST_PHASE = 19;
+
+    public static final int ST_WEAK = 20;
+
+    /** Theme colors (RGB565). */
+    public static final int COLOR_A = 21;
+
+    public static final int COLOR_B = 22;
+
+    /** Boss heading (0..65535 = 0..2π, 0 = +Z, counter-clockwise seen from above = +X). */
+    public static final int BOSS_YAW = 23;
+
+    public static final int ST_ROAR = 24;
+
+    /** Water surface height relative to the origin (1/32 block). */
+    public static final int WATER_Y = 25;
+
+    /** Arena radius (1/32 block). */
+    public static final int ARENA_R = 26;
+
+    /** Boss hit by a harpoon (stamp). */
+    public static final int ST_BOSS_HIT = 27;
+
+    /** Weak point hit (stamp). */
+    public static final int ST_WEAK_HIT = 28;
+
+    public static final int COLOR_WARN = 29;
+
+    /** Screen color grade (0..65535 = 0..1). */
+    public static final int GRADE = 30;
+
+    /** Number of global slots (they share one display). */
+    public static final int GLOBALS = 32;
+
+    // ------------------------------------------------------------------ Flags
+
+    public static final int F_FIGHT = 1;
+    public static final int F_WEAK = 1 << 1;
+    public static final int F_TUG = 1 << 2;
+    public static final int F_ENRAGED = 1 << 3;
+    public static final int F_MIST = 1 << 4;
+    public static final int F_AURA = 1 << 5;
+    public static final int F_HOOK = 1 << 6;
+
+    /** Presentation intensity (0 minimal … 2 full) in bits 8-9. */
+    public static final int F_INTENSITY_SHIFT = 8;
+
+    // ------------------------------------------------------------------ Effect slots
+
+    public static final int FX_BASE = 32;
+    public static final int FX_STRIDE = 10;
+    public static final int FX_MAX = 8;
+
+    /** Offsets in one effect. */
+    public static final int FX_KIND = 0;
+
+    public static final int FX_X = 1;
+    public static final int FX_Z = 2;
+    public static final int FX_Y = 3;
+
+    /** Radius or half width (1/32 block). */
+    public static final int FX_SIZE = 4;
+
+    /** Ring inner radius, line length (1/32 block) or cone half angle (1/100 degree). */
+    public static final int FX_AUX = 5;
+
+    public static final int FX_DIR = 6;
+    public static final int FX_START = 7;
+    public static final int FX_TICKS = 8;
+    public static final int FX_COLOR = 9;
+
+    /** Effect kinds (low byte of FX_KIND, the high byte is the style). */
+    public static final int K_CIRCLE = 1;
+
+    public static final int K_RING = 2;
+    public static final int K_LINE = 3;
+    public static final int K_CONE = 4;
+
+    /** Impact (FX_KIND bits 8-11 = impact style, 12-15 = shape kind). */
+    public static final int K_IMPACT = 8;
+
+    /** Telegraph styles (FX_KIND bits 8-11 of a telegraph). */
+    public static final int T_DANGER = 0;
+
+    public static final int T_MUD = 1;
+    public static final int T_WATER = 2;
+    public static final int T_SLASH = 3;
+    public static final int T_STORM = 4;
+
+    /** Impact styles. */
+    public static final int I_SHOCK = 1;
+
+    public static final int I_MUD = 2;
+    public static final int I_WAVE = 3;
+    public static final int I_SLASH = 4;
+    public static final int I_BOLT = 5;
+
+    // ------------------------------------------------------------------ Camera export
+
+    /** Slots the vertex shader fills: view-projection (16), camera block (3), camera offset (3). */
+    public static final int EXPORT_BASE = 128;
+
+    public static final int EXPORT_COUNT = 22;
+
+    /** Highest slot + 1. */
+    public static final int SLOTS = EXPORT_BASE + EXPORT_COUNT;
+
+    private final int[] values = new int[FX_BASE + FX_STRIDE * FX_MAX];
+
+    public FxBus() {
+        Arrays.fill(values, 0);
+        values[MAGIC] = MAGIC_VALUE;
+        for (int s : new int[] {ST_HIT, ST_MUD, ST_SHAKE, ST_PHASE, ST_WEAK, ST_ROAR}) {
+            values[s] = NEVER;
+        }
+        values[ST_BOSS_HIT] = NEVER;
+        values[ST_WEAK_HIT] = NEVER;
+    }
+
+    /** Sets a 16-bit slot. */
+    public void set(int slot, int value) {
+        values[slot] = value & 0xFFFF;
+    }
+
+    public int get(int slot) {
+        return values[slot];
+    }
+
+    /** Sets an int32 split over two slots (hi, lo). */
+    public void setInt(int slot, int value) {
+        values[slot] = (value >>> 16) & 0xFFFF;
+        values[slot + 1] = value & 0xFFFF;
+    }
+
+    /** Copy of all slots (0 .. FX_BASE + effects). */
+    public int[] snapshot() {
+        return values.clone();
+    }
+
+    // ------------------------------------------------------------------ Encoding helpers
+
+    /** Signed position in {@link #UNIT}ths, clamped to int16. */
+    public static int pos(double blocks) {
+        long v = Math.round(blocks * UNIT);
+        return Math.clamp(v, Short.MIN_VALUE, Short.MAX_VALUE) & 0xFFFF;
+    }
+
+    /** Unsigned length in {@link #UNIT}ths. */
+    public static int len(double blocks) {
+        long v = Math.round(blocks * UNIT);
+        return Math.clamp(v, 0, 0xFFFF);
+    }
+
+    /** 0..1 as 0..65535. */
+    public static int ratio(double r) {
+        return (int) Math.round(Math.clamp(r, 0.0, 1.0) * 0xFFFF);
+    }
+
+    /** Angle (radians, any range) as 0..65535. */
+    public static int angle(double radians) {
+        double turns = radians / (Math.PI * 2);
+        turns -= Math.floor(turns);
+        return (int) Math.round(turns * 65536) & 0xFFFF;
+    }
+
+    /** RGB888 → RGB565. */
+    public static int rgb565(int rgb) {
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+    }
+
+    /**
+     * Stamp of a world game time: the shader compares it with {@code GameTime} (client game time
+     * mod 24000 with the partial tick).
+     */
+    public static int stamp(long gameTime) {
+        return (int) Math.floorMod(gameTime, 24000L);
+    }
+
+    /** Glyph color carrying a slot value. */
+    public static int glyph(int slot, int value) {
+        if (slot < 0 || slot > 255) {
+            throw new IllegalArgumentException("slot 0~255: " + slot);
+        }
+        return (slot << 16) | (value & 0xFFFF);
+    }
+
+    /** First slot of effect i. */
+    public static int fx(int index) {
+        if (index < 0 || index >= FX_MAX) {
+            throw new IllegalArgumentException("effect 0~" + (FX_MAX - 1) + ": " + index);
+        }
+        return FX_BASE + index * FX_STRIDE;
+    }
+}

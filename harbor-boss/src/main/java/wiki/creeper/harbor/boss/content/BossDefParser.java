@@ -65,7 +65,8 @@ final class BossDefParser {
                     "fish",
                     "loot",
                     "summon",
-                    "presentation");
+                    "presentation",
+                    "fx");
 
     static BossDef parse(YamlNode node, ParseContext ctx) {
         node.allowOnly(FIELDS);
@@ -116,6 +117,7 @@ final class BossDefParser {
         Loot loot = parseLoot(node, ctx);
         Summon summon = parseSummon(node, ctx);
         Presentation presentation = parsePresentation(node, ctx);
+        BossDef.FxTheme fx = parseTheme(node);
         if (arena.mode() == ArenaMode.WORLD && type != BossType.WORLD) {
             node.error("arena.mode: world는 type: world 보스만 쓸 수 있습니다");
         }
@@ -142,7 +144,45 @@ final class BossDefParser {
                 fish,
                 loot,
                 summon,
-                presentation);
+                presentation,
+                fx);
+    }
+
+    /** Boss shader theme ({@code fx:}, proposed). */
+    private static BossDef.FxTheme parseTheme(YamlNode node) {
+        Optional<YamlNode> f = node.get("fx");
+        BossDef.FxTheme d = BossDef.FxTheme.DEFAULT;
+        if (f.isEmpty()) {
+            return d;
+        }
+        YamlNode fn = f.get();
+        fn.allowOnly(Set.of("primary", "secondary", "warning", "mist", "aura", "grade"));
+        double grade = fn.number("grade", d.grade());
+        if (grade < 0 || grade > 1) {
+            fn.error("grade는 0~1이어야 합니다");
+            grade = d.grade();
+        }
+        return new BossDef.FxTheme(
+                color(fn, "primary", d.primary()),
+                color(fn, "secondary", d.secondary()),
+                color(fn, "warning", d.warning()),
+                fn.bool("mist", d.mist()),
+                fn.bool("aura", d.aura()),
+                grade);
+    }
+
+    /** "#rrggbb" color field, or the default when absent. */
+    static int color(YamlNode node, String field, int def) {
+        Optional<String> raw = node.optString(field);
+        if (raw.isEmpty()) {
+            return def;
+        }
+        String s = raw.get();
+        if (!s.matches("#[0-9a-fA-F]{6}")) {
+            node.error(field + "는 \"#rrggbb\" 색이어야 합니다: '" + s + "'");
+            return def;
+        }
+        return Integer.parseInt(s.substring(1), 16);
     }
 
     private static Arena parseArena(YamlNode node, BossType type) {
@@ -287,7 +327,10 @@ final class BossDefParser {
                             "effect",
                             "cooldown",
                             "weight",
-                            "charge"));
+                            "charge",
+                            "repeat",
+                            "expose_weak",
+                            "fx"));
             String id = p.string("id");
             if (!ids.add(id)) {
                 p.error("패턴 ID가 겹칩니다: " + id);
@@ -348,6 +391,24 @@ final class BossDefParser {
                                 (int) Math.round(en.number("debuff_seconds", 3) * 20),
                                 tension);
             }
+            int repeat = 1;
+            int repeatInterval = 0;
+            Optional<YamlNode> r = p.get("repeat");
+            if (r.isPresent()) {
+                YamlNode rn = r.get();
+                rn.allowOnly(Set.of("count", "interval"));
+                repeat = rn.integer("count", 1, 1, 12);
+                repeatInterval = (int) Math.round(rn.number("interval", 0.5) * 20);
+                if (repeat > 1 && repeatInterval < 1) {
+                    rn.error("repeat.interval은 0보다 커야 합니다");
+                    repeatInterval = 1;
+                }
+            }
+            double exposeWeak = p.number("expose_weak", 0);
+            if (exposeWeak < 0 || exposeWeak > 30) {
+                p.error("expose_weak는 0~30초여야 합니다");
+                exposeWeak = 0;
+            }
             patterns.add(
                     new PatternDef(
                             id,
@@ -357,9 +418,38 @@ final class BossDefParser {
                             effect,
                             (int) Math.round(p.number("cooldown", 6) * 20),
                             p.integer("weight", 1, 1, 1000),
-                            p.bool("charge", false)));
+                            p.bool("charge", false),
+                            repeat,
+                            repeatInterval,
+                            (int) Math.round(exposeWeak * 20),
+                            parsePatternFx(p)));
         }
         return List.copyOf(patterns);
+    }
+
+    /** Pattern shader presentation ({@code fx:}, proposed). */
+    private static BossDef.PatternFx parsePatternFx(YamlNode p) {
+        Optional<YamlNode> f = p.get("fx");
+        BossDef.PatternFx d = BossDef.PatternFx.DEFAULT;
+        if (f.isEmpty()) {
+            return d;
+        }
+        YamlNode fn = f.get();
+        fn.allowOnly(Set.of("telegraph", "impact", "color", "impact_seconds"));
+        double seconds = fn.number("impact_seconds", d.impactTicks() / 20.0);
+        if (seconds < 0 || seconds > 10) {
+            fn.error("impact_seconds는 0~10초여야 합니다");
+            seconds = d.impactTicks() / 20.0;
+        }
+        return new BossDef.PatternFx(
+                fn.get("telegraph")
+                        .flatMap(n -> n.asEnum(BossDef.TelegraphStyle.class))
+                        .orElse(d.telegraph()),
+                fn.get("impact")
+                        .flatMap(n -> n.asEnum(BossDef.ImpactStyle.class))
+                        .orElse(d.impact()),
+                color(fn, "color", -1),
+                (int) Math.round(seconds * 20));
     }
 
     private static List<PhaseDef> parsePhases(YamlNode node, List<PatternDef> patterns) {
@@ -377,7 +467,8 @@ final class BossDefParser {
                             "weak_interval",
                             "weak_seconds",
                             "hook_seconds",
-                            "qte"));
+                            "qte",
+                            "enrage"));
             PhaseKind kind = p.enumValue("id", PhaseKind.class).orElse(PhaseKind.COUNTER);
             double hpBelow = 0;
             Optional<YamlNode> enter = p.get("enter");
@@ -412,6 +503,32 @@ final class BossDefParser {
                                 (int) Math.round(qn.number("window_seconds", 0) * 20),
                                 pass);
             }
+            BossDef.Enrage enrage = null;
+            Optional<YamlNode> en = p.get("enrage");
+            if (en.isPresent()) {
+                YamlNode n = en.get();
+                n.allowOnly(Set.of("hp_below", "patterns", "pattern_gap", "weak_interval"));
+                if (kind != PhaseKind.COUNTER) {
+                    n.error("enrage는 counter 페이즈에만 씁니다");
+                }
+                double below = n.number("hp_below", 0.5);
+                if (below <= 0 || below >= 1) {
+                    n.error("enrage.hp_below는 0~1 사이여야 합니다");
+                }
+                List<String> extra = n.strings("patterns");
+                for (int i = 0; i < extra.size(); i++) {
+                    if (!patternIds.contains(extra.get(i))) {
+                        n.list("patterns").get(i).error("patterns에 없는 패턴입니다: " + extra.get(i));
+                    }
+                    used.add(extra.get(i));
+                }
+                enrage =
+                        new BossDef.Enrage(
+                                below,
+                                extra,
+                                (int) Math.round(n.number("pattern_gap", 0) * 20),
+                                (int) Math.round(n.number("weak_interval", 0) * 20));
+            }
             phases.add(
                     new PhaseDef(
                             kind,
@@ -421,13 +538,17 @@ final class BossDefParser {
                             (int) Math.round(p.number("weak_interval", 0) * 20),
                             (int) Math.round(p.number("weak_seconds", 0) * 20),
                             (int) Math.round(p.number("hook_seconds", 0) * 20),
-                            qte));
+                            qte,
+                            enrage));
         }
         List<PhaseKind> order = phases.stream().map(PhaseDef::kind).toList();
         if (!order.equals(List.of(PhaseKind.HOOK, PhaseKind.COUNTER, PhaseKind.FINAL_TUG))) {
             node.error("phases는 hook, counter, final_tug 순서로 하나씩 있어야 합니다: " + order);
         } else if (phases.get(2).hpBelow() <= 0) {
             node.error("final_tug에는 enter.hp_below가 있어야 합니다");
+        } else if (phases.get(1).enrage() != null
+                && phases.get(1).enrage().hpBelow() <= phases.get(2).hpBelow()) {
+            node.error("counter enrage.hp_below는 final_tug enter.hp_below보다 커야 합니다");
         }
         for (PatternDef pattern : patterns) {
             if (!used.contains(pattern.id())) {

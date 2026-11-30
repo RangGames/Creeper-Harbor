@@ -67,11 +67,16 @@ final class Telegraph {
     }
 
     /**
-     * Lays the floor tiles.
+     * Lays the floor tiles. Viewers with the boss shader get none: its decal replaces them.
      *
      * @param viewers null means visible to everyone (world boss)
+     * @param hidden with null viewers: players the tiles are hidden from (shader viewers)
      */
-    void spawn(Plugin plugin, @Nullable Collection<? extends Player> viewers, float viewRange) {
+    void spawn(
+            Plugin plugin,
+            @Nullable Collection<? extends Player> viewers,
+            Collection<? extends Player> hidden,
+            float viewRange) {
         double reach =
                 area.shape() == BossDef.Shape.LINE
                         ? Math.max(area.length(), area.size())
@@ -99,6 +104,10 @@ final class Telegraph {
             if (viewers != null) {
                 for (Player p : viewers) {
                     p.showEntity(plugin, d);
+                }
+            } else {
+                for (Player p : hidden) {
+                    p.hideEntity(plugin, d);
                 }
             }
             displays.add(d);

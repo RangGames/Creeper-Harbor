@@ -25,6 +25,7 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CustomBlockDef;
+import wiki.creeper.harbor.common.pack.BossFxPack;
 import wiki.creeper.harbor.common.pack.CdnClient;
 import wiki.creeper.harbor.common.pack.ChatHeadPack;
 import wiki.creeper.harbor.common.pack.FurnishingPack;
@@ -433,10 +434,11 @@ public final class PackManager {
         }
     }
 
-    /** Server-generated pack files: custom blocks and the chat head font. */
+    /** Server-generated pack files: custom blocks, the chat head font and the boss shaders. */
     private static Map<String, byte[]> generated(Map<String, byte[]> furnishing) {
         Map<String, byte[]> all = new java.util.TreeMap<>(furnishing);
         all.putAll(ChatHeadPack.files());
+        all.putAll(BossFxPack.files());
         return all;
     }
 

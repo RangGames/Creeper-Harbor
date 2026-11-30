@@ -28,6 +28,8 @@ final class BossRig {
         this.e = e;
     }
 
+    private double radius = 1.5;
+
     @Nullable RigInstance instance() {
         return rig;
     }
@@ -49,6 +51,7 @@ final class BossRig {
             RigDef rigDef = e.mgr.api().rigs().definition(def.rig()).orElse(null);
             hitboxBones.clear();
             if (rigDef != null) {
+                radius = Math.max(0.5, rigDef.length() * def.rigScale() / 2);
                 for (RigDef.Bone bone : rigDef.bones()) {
                     if (bone.hitbox() != null) {
                         hitboxBones.add(bone.name());
@@ -138,6 +141,11 @@ final class BossRig {
         r.setHeading(yaw, 0);
     }
 
+    /** Half the rig length in blocks (shader glow size). */
+    double radius() {
+        return radius;
+    }
+
     /** Current boss position (rig if spawned, else the arena boss point). */
     Location location() {
         RigInstance r = rig;
@@ -149,6 +157,7 @@ final class BossRig {
      * sent directly to participants outside hearing range. Skipped if presentation.roar is absent.
      */
     void roar() {
+        e.fx.roar();
         RigInstance r = rig;
         Location at = r != null ? r.location() : e.bossLocation();
         HarborSounds.playAt(

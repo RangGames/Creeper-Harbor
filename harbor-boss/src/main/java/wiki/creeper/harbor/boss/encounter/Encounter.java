@@ -94,6 +94,7 @@ public final class Encounter {
     final EncounterRoster roster = new EncounterRoster(this);
     final PhaseTransitions transitions = new PhaseTransitions(this);
     final DeckGround ground = new DeckGround(this);
+    final BossFx fx = new BossFx(this);
 
     private boolean launched;
     boolean launching;
@@ -296,6 +297,7 @@ public final class Encounter {
         if (now % 10 == 0) {
             roster.updatePresence(now);
         }
+        fx.tick(now);
         int active = 0;
         int safe = 0;
         for (Member m : members.values()) {
@@ -337,6 +339,7 @@ public final class Encounter {
                 patterns.update(now);
             }
             case Fight.Counter _ -> {
+                patterns.checkEnrage(now);
                 patterns.run(now, BossDef.PhaseKind.COUNTER);
                 patterns.update(now);
                 combat.tickWeak(now, safe > 0);
@@ -478,6 +481,7 @@ public final class Encounter {
     void cleanup() {
         finished = true;
         patterns.clear();
+        fx.close();
         bossRig.remove();
         stations.remove();
         for (Member m : members.values()) {

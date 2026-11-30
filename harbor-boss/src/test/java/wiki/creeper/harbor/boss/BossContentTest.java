@@ -73,6 +73,18 @@ class BossContentTest {
                 assertEquals(2000, gnome.hp().base(), 1e-9);
                 assertEquals(0.2, gnome.finalTugBelow(), 1e-9);
                 assertTrue(gnome.partByBone("head").orElseThrow().weakpoint());
+                BossDef.Enrage enrage =
+                        gnome.phase(BossDef.PhaseKind.COUNTER).orElseThrow().enrage();
+                assertEquals(0.5, enrage.hpBelow(), 1e-9);
+                assertEquals(List.of("swamp_surge"), enrage.patterns());
+                assertEquals(70, enrage.patternGapTicks());
+                BossDef.PatternDef barrage = gnome.pattern("mud_barrage").orElseThrow();
+                assertEquals(3, barrage.repeat());
+                assertEquals(12, barrage.repeatIntervalTicks());
+                assertEquals(BossDef.ImpactStyle.MUD, barrage.fx().impact());
+                assertEquals(100, gnome.pattern("swamp_dive").orElseThrow().exposeWeakTicks());
+                assertTrue(gnome.fx().mist());
+                assertEquals(0x5CC96A, gnome.fx().primary());
                 BossDef world =
                         snapshot.get(BossDef.TYPE, HarborId.parse("boss/green_thunder_fish"))
                                 .orElseThrow();

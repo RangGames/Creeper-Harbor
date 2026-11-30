@@ -54,6 +54,10 @@ final class HarpoonCombat {
                 counter.weakIntervalTicks() > 0
                         ? counter.weakIntervalTicks()
                         : bb.weakIntervalTicks();
+        BossDef.Enrage enrage = counter.enrage();
+        if (e.patterns.enraged() && enrage != null && enrage.weakIntervalTicks() > 0) {
+            interval = enrage.weakIntervalTicks();
+        }
         int length = counter.weakTicks() > 0 ? counter.weakTicks() : bb.weakTicks();
         if (weakExposed) {
             if (now >= weakUntil) {
@@ -64,21 +68,34 @@ final class HarpoonCombat {
         }
         weakTimer += anchorSafe ? bb.weakSafeSpeedup() : 1.0;
         if (weakTimer >= interval) {
-            weakUntil = now + length;
-            setWeak(true);
-            for (Member m : e.members.values()) {
-                Player p = Bukkit.getPlayer(m.uuid);
-                if (p != null && m.present()) {
-                    e.mgr.api()
-                            .ui()
-                            .title(
-                                    p,
-                                    Component.empty(),
-                                    e.msg("boss.weak.exposed"),
-                                    Duration.ZERO,
-                                    Duration.ofMillis(length * 50L),
-                                    Duration.ofMillis(200));
-                }
+            exposeWeak(now, length);
+        }
+    }
+
+    /**
+     * Opens the weak point for ticks (the timer, or a pattern with expose_weak). An open window is
+     * only lengthened.
+     */
+    void exposeWeak(long now, int length) {
+        if (weakExposed) {
+            weakUntil = Math.max(weakUntil, now + length);
+            return;
+        }
+        weakUntil = now + length;
+        setWeak(true);
+        e.fx.weakOpened();
+        for (Member m : e.members.values()) {
+            Player p = Bukkit.getPlayer(m.uuid);
+            if (p != null && m.present()) {
+                e.mgr.api()
+                        .ui()
+                        .title(
+                                p,
+                                Component.empty(),
+                                e.msg("boss.weak.exposed"),
+                                Duration.ZERO,
+                                Duration.ofMillis(length * 50L),
+                                Duration.ofMillis(200));
             }
         }
     }
@@ -207,6 +224,7 @@ final class HarpoonCombat {
             fx = r.location();
         }
         e.world.spawnParticle(weak ? Particle.CRIT : Particle.SPLASH, fx, 12, 0.6, 0.6, 0.6, 0.1);
+        e.fx.bossHit(weak);
         if (weak) {
             // Weak point hit (shared): played at the hit spot so harpooners who threw from afar
             // hear it too

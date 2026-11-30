@@ -27,14 +27,18 @@
     - {id: body, bone: body_2}
     - {id: tail, bone: tail, armor: true}
   hull: {max: 100, repair_per_action: 30}   # 선박 수리 키트 = 내구도 30% ('3. 아이템 목록' 5장)
+  # 셰이더 연출 (리소스팩 harbor:boss_fx, 추가 제안): 늪의 생물발광. 바닥 예고·충격파·보스 빛·물안개·화면 효과
+  fx: {primary: "#5CC96A", secondary: "#B5DE7E", warning: "#FF6A3D", mist: true, aura: true, grade: 0.35}
   phases:
     - id: hook
       hook_seconds: 15
       patterns: [mud_spit]
     - id: counter
-      patterns: [mud_spit, swamp_dive, tail_sweep]
+      patterns: [mud_spit, mud_barrage, swamp_dive, tail_sweep]
       weak_interval: 12
       weak_seconds: 4
+      # 체력 50%: 늪의 분노. 늪 해일이 섞이고 패턴이 빨라진다 (추가 제안)
+      enrage: {hp_below: 0.5, patterns: [swamp_surge], pattern_gap: 3.5, weak_interval: 10}
     - id: final_tug
       enter: {hp_below: 0.2}
       qte: {rounds: 3, inputs: 4, window_seconds: 1.0, pass: 0.6}
@@ -43,9 +47,19 @@
       name: "<#8b6b3a>진흙 뿌리기"
       animation: mud_spit
       telegraph: {shape: circle, size: 3.5, at: member}
-      effect: {hull_damage: 3, debuff: blind, debuff_seconds: 3}   # 배 피해는 입문용으로 낮춘 제안값 (6 → 3)
+      effect: {hull_damage: 3, debuff: blind, debuff_seconds: 2}   # 배 피해는 입문용으로 낮춘 제안값 (6 → 3). 셰이더가 화면에 진흙을 묻히므로 실명은 2초
       cooldown: 6
       weight: 3
+      fx: {telegraph: mud, impact: mud, color: "#9C6B2E"}
+    - id: mud_barrage
+      name: "<#8b6b3a>진흙 포격"
+      animation: mud_spit
+      telegraph: {shape: circle, size: 2.5, at: member, ticks: 26}
+      repeat: {count: 3, interval: 0.6}   # 세 발을 이어 쏜다. 매번 그 순간의 위치를 노리므로 계속 움직여야 한다 (추가 제안)
+      effect: {hull_damage: 2, knockback: 0.5}
+      cooldown: 10
+      weight: 2
+      fx: {telegraph: mud, impact: mud, color: "#B07A3A", impact_seconds: 0.6}
     - id: swamp_dive
       name: "<dark_green>늪 바닥 잠수"
       animation: dive
@@ -53,6 +67,8 @@
       effect: {hull_damage: 6, knockback: 0.8, tension: 0.15}   # 10 → 6
       cooldown: 14
       weight: 2
+      expose_weak: 5            # 솟구친 뒤 숨을 고른다: 피하고 나면 약점이 5초 열린다 (추가 제안)
+      fx: {telegraph: water, impact: wave, color: "#4FE3C1", impact_seconds: 1.2}
     - id: tail_sweep
       name: "<green>꼬리 휩쓸기"
       animation: tail_sweep
@@ -61,6 +77,17 @@
       cooldown: 12
       weight: 2
       charge: true              # 선장이 조타륜에서 반대 방향을 입력하면 피한다
+      fx: {telegraph: slash, impact: slash, color: "#B8FF5A", impact_seconds: 0.5}
+    - id: swamp_surge             # 분노 전용 (counter enrage)
+      name: "<dark_green>늪 해일"
+      animation: dive
+      telegraph: {shape: line, size: 5, length: 24, at: boss, ticks: 40}
+      effect: {hull_damage: 10, knockback: 1.4, tension: 0.2}
+      cooldown: 16
+      weight: 3
+      charge: true              # 예고가 길다: 선장이 피하거나 갑판 가장자리로
+      expose_weak: 4
+      fx: {telegraph: water, impact: wave, color: "#3BD6A8", impact_seconds: 1.5}
   fish: fish/swamp_catfish
   loot:
     drops:

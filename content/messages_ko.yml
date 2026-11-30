@@ -2110,6 +2110,9 @@ boss:
     recover:
       title: "<red>줄이 풀렸다!"
       subtitle: "<gray>보스가 기운을 되찾았습니다"
+    enrage:
+      title: "<red>분노!"
+      subtitle: "<gray><boss>이(가) 날뛰기 시작합니다. 패턴이 빨라집니다"
   bar:
     hook: "<boss> <gray>· 걸기 <white><gauge>%</white> · 배 <hull>/<max> · <time>"
     fight: "<boss> <gray>· 체력 <white><hp>%</white> · 배 <hull>/<max> · <time>"

@@ -66,7 +66,8 @@ public record BossDef(
         @Nullable FishId fish,
         Loot loot,
         @Nullable Summon summon,
-        Presentation presentation) {
+        Presentation presentation,
+        FxTheme fx) {
 
     /** Hit part cap (proposed value, docs 20 10.3). */
     public static final int MAX_HIT_PARTS = 8;
@@ -181,6 +182,7 @@ public record BossDef(
      * @param weakTicks weak point exposure duration (counter, 0 means the default)
      * @param hookTicks safe-zone hold time to fill the hook gauge from 0 to 100% (hook, 0 means the
      *     default)
+     * @param enrage counter only: enraged stage below an HP ratio (proposed), null for none
      */
     public record PhaseDef(
             PhaseKind kind,
@@ -190,7 +192,46 @@ public record BossDef(
             int weakIntervalTicks,
             int weakTicks,
             int hookTicks,
-            Qte qte) {}
+            Qte qte,
+            @Nullable Enrage enrage) {
+
+        public PhaseDef(
+                PhaseKind kind,
+                double hpBelow,
+                List<String> patterns,
+                int patternGapTicks,
+                int weakIntervalTicks,
+                int weakTicks,
+                int hookTicks,
+                Qte qte) {
+            this(
+                    kind,
+                    hpBelow,
+                    patterns,
+                    patternGapTicks,
+                    weakIntervalTicks,
+                    weakTicks,
+                    hookTicks,
+                    qte,
+                    null);
+        }
+    }
+
+    /**
+     * Enraged stage of the counter phase (proposed): once HP falls to hpBelow the boss roars, the
+     * extra patterns join the pool and the gap and weak interval may change. It lasts until the
+     * final tug-of-war (a failed tug that restores HP above the line does not calm it).
+     *
+     * @param patterns pattern IDs added to the counter pool
+     * @param patternGapTicks gap between patterns while enraged (0 = the phase's gap)
+     * @param weakIntervalTicks weak point interval while enraged (0 = the phase's interval)
+     */
+    public record Enrage(
+            double hpBelow, List<String> patterns, int patternGapTicks, int weakIntervalTicks) {
+        public Enrage {
+            patterns = List.copyOf(patterns);
+        }
+    }
 
     /** Telegraph area shape (docs 20 10.3). */
     public enum Shape implements Keyed {
@@ -274,6 +315,12 @@ public record BossDef(
      * @param name name shown on the action bar (MiniMessage)
      * @param animation one-shot rig animation (not played if absent)
      * @param charge charge pattern (dodged when the captain steers the opposite way at the helm)
+     * @param repeat volley: the telegraph is laid this many times (proposed, 1 = once). Each repeat
+     *     picks its target again, so a member-aimed volley follows the player
+     * @param repeatIntervalTicks ticks between the repeats
+     * @param exposeWeakTicks weak point exposed this long after the pattern resolves (proposed, 0 =
+     *     not). A pattern that leaves the boss open rewards dodging it
+     * @param fx shader presentation (resource pack, proposed)
      */
     public record PatternDef(
             String id,
@@ -283,7 +330,103 @@ public record BossDef(
             Effect effect,
             int cooldownTicks,
             int weight,
-            boolean charge) {}
+            boolean charge,
+            int repeat,
+            int repeatIntervalTicks,
+            int exposeWeakTicks,
+            PatternFx fx) {
+
+        public PatternDef(
+                String id,
+                String name,
+                @Nullable String animation,
+                Telegraph telegraph,
+                Effect effect,
+                int cooldownTicks,
+                int weight,
+                boolean charge) {
+            this(
+                    id,
+                    name,
+                    animation,
+                    telegraph,
+                    effect,
+                    cooldownTicks,
+                    weight,
+                    charge,
+                    1,
+                    0,
+                    0,
+                    PatternFx.DEFAULT);
+        }
+    }
+
+    /** Look of a telegraph decal drawn by the boss shader (proposed). */
+    public enum TelegraphStyle implements Keyed {
+        /** Pulsing warning glow. */
+        DANGER,
+        /** Bubbling mud. */
+        MUD,
+        /** Churning water with caustics. */
+        WATER,
+        /** Streaking slash lines along the shape. */
+        SLASH,
+        /** Crackling electric arcs. */
+        STORM;
+
+        @Override
+        public String key() {
+            return Keyed.keyOf(this);
+        }
+    }
+
+    /** Effect played where a pattern lands (proposed). */
+    public enum ImpactStyle implements Keyed {
+        NONE,
+        /** Expanding shock ring. */
+        SHOCK,
+        /** Mud burst and stain; players hit get mud on their screen. */
+        MUD,
+        /** Water surge ring and spray. */
+        WAVE,
+        /** Bright slash trail along a line. */
+        SLASH,
+        /** Lightning flash and scorched ring. */
+        BOLT;
+
+        @Override
+        public String key() {
+            return Keyed.keyOf(this);
+        }
+    }
+
+    /**
+     * Shader presentation of a pattern (proposed).
+     *
+     * @param color decal color (RGB), −1 = the boss theme's warning color
+     * @param impactTicks how long the impact effect plays
+     */
+    public record PatternFx(
+            TelegraphStyle telegraph, ImpactStyle impact, int color, int impactTicks) {
+        public static final PatternFx DEFAULT =
+                new PatternFx(TelegraphStyle.DANGER, ImpactStyle.SHOCK, -1, 14);
+    }
+
+    /**
+     * Shader theme of a boss (proposed). Colors are RGB.
+     *
+     * @param primary aura and light color of the boss
+     * @param secondary accent (particles, weak point highlight blend)
+     * @param warning default telegraph color
+     * @param mist low drifting mist over the arena water
+     * @param aura glow and light cast around the boss
+     * @param grade screen color grade while fighting (0 none … 1 strong)
+     */
+    public record FxTheme(
+            int primary, int secondary, int warning, boolean mist, boolean aura, double grade) {
+        public static final FxTheme DEFAULT =
+                new FxTheme(0x5CE1E6, 0xFFFFFF, 0xFF3B30, false, true, 0.25);
+    }
 
     /**
      * One drop.

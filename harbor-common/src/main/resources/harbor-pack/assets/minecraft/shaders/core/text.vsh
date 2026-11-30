@@ -1,0 +1,90 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#include <minecraft:fog.glsl>
+#include <minecraft:sample_lightmap.glsl>
+#include <minecraft:globals.glsl>
+#endif
+
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
+
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec2 UV0;
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+layout(location = 3) in ivec2 UV2;
+#endif
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+uniform sampler2D Sampler2;
+layout(location = 0) out float sphericalVertexDistance;
+layout(location = 1) out float cylindricalVertexDistance;
+#endif
+
+layout(location = 2) out vec4 vertexColor;
+layout(location = 3) out vec2 texCoord0;
+layout(location = 4) out float harborBus;
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+// Harbor boss shader bus (Harbor-Boss FxBus). A glyph drawn with text opacity 43 within 2 blocks
+// of the camera carries one slot: its color is slot << 16 | value. It is moved to a 2x2 pixel
+// square at x = 2 * slot on the top edge of the screen, where post effect harbor:boss_fx reads it.
+// Slots 128..149 carry no value: they export what only this shader can see (camera matrices).
+// Opacity 43 glyphs further away are drawn as usual (vanilla draws them almost invisible).
+const int HB_OPACITY = 43;
+const int HB_EXPORT = 128;
+const int HB_EXPORT_END = 150;
+
+vec3 hbPack24(float v, float range) {
+    float u = clamp(v / range * 0.5 + 0.5, 0.0, 0.99999994);
+    uint q = uint(u * 16777216.0);
+    return vec3(float((q >> 16) & 255u), float((q >> 8) & 255u), float(q & 255u)) / 255.0;
+}
+
+vec3 hbInt24(int v) {
+    uint q = uint(v + 8388608) & 16777215u;
+    return vec3(float((q >> 16) & 255u), float((q >> 8) & 255u), float(q & 255u)) / 255.0;
+}
+
+vec3 hbExport(int e) {
+    if (e < 16) {
+        mat4 vp = ProjMat * ModelViewMat;
+        return hbPack24(vp[e / 4][e % 4], 16.0);
+    }
+    if (e < 19) return hbInt24(CameraBlockPos[e - 16]);
+    if (e < 22) return hbPack24(CameraOffset[e - 19], 8.0);
+    return vec3(0.0);
+}
+#endif
+
+void main() {
+    harborBus = 0.0;
+    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+
+#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+    int alpha = int(Color.a * 255.0 + 0.5);
+    if (alpha == HB_OPACITY && length(Position) < 2.0) {
+        int slot = int(Color.r * 255.0 + 0.5);
+        // Quads are 4 consecutive vertices: the index alone says which corner this is
+        int k = gl_VertexIndex & 3;
+        vec2 corner = vec2(k == 2 || k == 3 ? 1.0 : 0.0, k == 1 || k == 2 ? 1.0 : 0.0);
+        vec2 px = vec2(float(slot) * 2.0, 0.0) + corner * 2.0;
+        // Reversed-Z (1 = near plane): nothing in the world can cover the square
+        gl_Position = vec4(px.x / ScreenSize.x * 2.0 - 1.0, 1.0 - px.y / ScreenSize.y * 2.0, 0.9999, 1.0);
+        sphericalVertexDistance = 0.0;
+        cylindricalVertexDistance = 0.0;
+        vertexColor = vec4(slot >= HB_EXPORT && slot < HB_EXPORT_END ? hbExport(slot - HB_EXPORT) : Color.rgb, 1.0);
+        texCoord0 = UV0;
+        harborBus = 1.0;
+        return;
+    }
+    sphericalVertexDistance = fog_spherical_distance(Position);
+    cylindricalVertexDistance = fog_cylindrical_distance(Position);
+    vertexColor = Color * sample_lightmap(Sampler2, UV2);
+#else
+    vertexColor = Color;
+#endif
+    texCoord0 = UV0;
+}
