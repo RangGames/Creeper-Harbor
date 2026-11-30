@@ -68,17 +68,23 @@ public final class SeaEventManager implements SeaEventService, Listener {
     private @Nullable GhostShipController ghosts;
     private @Nullable TournamentManager tournaments;
 
+    /** Shader presentation (warning on the horizon, storm, ghost ship…). */
+    private final SeaFx fx;
+
     public SeaEventManager(WorldKit kit, RegionManager regions) {
         this.kit = kit;
         this.regions = regions;
+        this.fx = new SeaFx(kit, regions, this);
     }
 
     public void controllers(GhostShipController ghost, TournamentManager tournament) {
         this.ghosts = ghost;
         this.tournaments = tournament;
+        ghost.fx(fx);
     }
 
     public void start() {
+        fx.start();
         kit.api()
                 .bus()
                 .subscribe(
@@ -123,6 +129,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
     }
 
     public void shutdown() {
+        fx.shutdown();
         for (ActiveSeaEvent e : List.copyOf(events.values())) {
             cleanup(e);
         }
@@ -224,6 +231,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
             }
             // Start sound (ghost ship appearance, great fish migration, '15. sound' 4.7)
             HarborSounds.play(players, def.startSound(), HarborSounds.Options.DEFAULT);
+            fx.started(e);
         }
         GhostShipController g = ghosts;
         if (g != null && e.type() == SeaEventType.GHOST_SHIP) {
@@ -246,6 +254,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
         if (t != null && e.type() == SeaEventType.TOURNAMENT) {
             t.end(e, finished);
         }
+        fx.ended(e);
         Bukkit.getPluginManager().callEvent(new SeaEventEndEvent(e));
     }
 
@@ -350,6 +359,10 @@ public final class SeaEventManager implements SeaEventService, Listener {
                     forewarn > 0 ? "world.event.forewarn" : "world.event.warn",
                     Placeholder.parsed("name", e.name()),
                     Placeholder.unparsed("minutes", String.valueOf(warnMinutes)));
+            if (fx.enabled(p)) {
+                // The shader draws the warning on the horizon in the event's direction instead
+                continue;
+            }
             Location at = WorldKit.loc(p);
             World world = p.getWorld();
             double angle = ThreadLocalRandom.current().nextDouble() * Math.PI * 2;
@@ -432,11 +445,9 @@ public final class SeaEventManager implements SeaEventService, Listener {
             boolean hit = ThreadLocalRandom.current().nextDouble() < 0.25;
             double off = hit ? 0.5 : 8 + ThreadLocalRandom.current().nextDouble() * 12;
             double angle = ThreadLocalRandom.current().nextDouble() * Math.PI * 2;
-            var _ =
-                    target.getWorld()
-                            .strikeLightningEffect(
-                                    at.clone()
-                                            .add(Math.cos(angle) * off, 0, Math.sin(angle) * off));
+            Location strike = at.clone().add(Math.cos(angle) * off, 0, Math.sin(angle) * off);
+            var _ = target.getWorld().strikeLightningEffect(strike);
+            fx.lightning(strike, hit);
             if (hit) {
                 double damage =
                         cfg.get().lightningDamage() * kit.stat(target, "debuff_damage", 1.0);

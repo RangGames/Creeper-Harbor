@@ -8,6 +8,8 @@ assets/harbor/shaders/include/fx_generic.glsl
 assets/harbor/shaders/include/fx_hud.glsl
 assets/harbor/shaders/include/fx_scene.glsl
 assets/harbor/shaders/include/fx_sea.glsl
+assets/harbor/shaders/include/fx_sea_draw.glsl
+assets/harbor/shaders/include/fx_sea_more.glsl
 assets/harbor/shaders/include/fx_shared.glsl
 assets/harbor/shaders/include/fx_story.glsl
 assets/harbor/shaders/include/fx_volume.glsl

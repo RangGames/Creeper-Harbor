@@ -66,11 +66,17 @@ public final class GhostShipController implements Listener {
     private final RegionManager regions;
     private final TreasureService treasure;
     private final Map<String, Run> runs = new HashMap<>();
+    private @Nullable SeaFx fx;
 
     public GhostShipController(WorldKit kit, RegionManager regions, TreasureService treasure) {
         this.kit = kit;
         this.regions = regions;
         this.treasure = treasure;
+    }
+
+    /** Shader presentation of the waves (green strikes from the ghost ship). */
+    void fx(SeaFx value) {
+        this.fx = value;
     }
 
     void begin(ActiveSeaEvent event, SeaEventDef def) {
@@ -141,12 +147,18 @@ public final class GhostShipController implements Listener {
             }
         }
         SeaEventDef.PirateMob captain = g.captain();
-        if (captain != null && run.wave % 3 == 0 && run.alive.size() < g.maxAlive()) {
+        boolean captainWave =
+                captain != null && run.wave % 3 == 0 && run.alive.size() < g.maxAlive();
+        if (captain != null && captainWave) {
             Player target = players.get(ThreadLocalRandom.current().nextInt(players.size()));
             spawn(run, captain, target, true);
             for (Player p : players) {
                 kit.send(p, "world.event.ghost_captain");
             }
+        }
+        SeaFx f = fx;
+        if (f != null) {
+            f.ghostWave(run.event, players, captainWave);
         }
     }
 
