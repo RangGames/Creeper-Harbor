@@ -2,6 +2,7 @@ package wiki.creeper.harbor.fishing.session;
 
 import java.util.List;
 import java.util.random.RandomGenerator;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -18,7 +19,8 @@ import wiki.creeper.harbor.fishing.present.ShadowPresenter;
  * from the bobber and approaches over the wait time, goes under the bobber on the bite, moves left
  * and right with the fish direction during the minigame and leaps on jump patterns. If Wildlife
  * takes over (ShadowDriver), nothing is drawn while waiting and it takes over from that
- * individual's position at the bite. Main thread only.
+ * individual's position at the bite. Also keeps where the shadow is and which way it swims for the
+ * shader layer ({@link #position}, {@link #heading}). Main thread only.
  */
 final class ShadowControl {
 
@@ -37,6 +39,13 @@ final class ShadowControl {
     private ShadowPresenter.@Nullable Shadow shadow;
     private @Nullable Location start;
     private int elapsed;
+
+    // Shader tracking: the current move (from → to over ticks) and the last heading
+    private @Nullable Location fxFrom;
+    private @Nullable Location fxTo;
+    private long fxStart;
+    private int fxTicks = 1;
+    private double fxHeading;
 
     ShadowControl(
             ShadowPresenter presenter,
@@ -65,7 +74,61 @@ final class ShadowControl {
                     under(this.hook).add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
             this.start = from;
             this.shadow = presenter.spawn(viewer, from, fish, preset, glow);
+            track(from, 1);
         }
+    }
+
+    /** Moves the drawn shadow and records the move for the shader. */
+    private void move(ShadowPresenter.Shadow own, Location target, int ticks) {
+        own.moveTo(target, ticks);
+        track(target, ticks);
+    }
+
+    private void track(Location target, int ticks) {
+        Location from = fxTo == null ? target : position();
+        double dx = target.getX() - from.getX();
+        double dz = target.getZ() - from.getZ();
+        if (dx * dx + dz * dz > 0.01) {
+            fxHeading = Math.atan2(dx, dz);
+        }
+        fxFrom = from;
+        fxTo = target.clone();
+        fxStart = Bukkit.getCurrentTick();
+        fxTicks = Math.max(1, ticks);
+    }
+
+    /** Where the fish is now (the takeover individual, or the drawn shadow on its way). */
+    Location position() {
+        ShadowDriver d = driver;
+        if (d != null && shadow == null && d.isValid()) {
+            Location at = d.location();
+            if (fxTo != null) {
+                double dx = at.getX() - fxTo.getX();
+                double dz = at.getZ() - fxTo.getZ();
+                if (dx * dx + dz * dz > 0.01) {
+                    fxHeading = Math.atan2(dx, dz);
+                }
+            }
+            fxTo = at.clone();
+            return at;
+        }
+        Location to = fxTo;
+        Location from = fxFrom;
+        if (to == null || from == null) {
+            return under(hook);
+        }
+        double k = Math.clamp((double) (Bukkit.getCurrentTick() - fxStart) / fxTicks, 0.0, 1.0);
+        return from.clone().add(to.toVector().subtract(from.toVector()).multiply(k));
+    }
+
+    /** Heading of the fish (radians, 0 = +Z toward +X): where it last swam. */
+    double heading() {
+        return fxHeading;
+    }
+
+    /** Whether the viewer sees the shadow's grade color (feature_shadow_grade skill). */
+    boolean tinted() {
+        return glow && preset.glowColor() != null;
     }
 
     private static Location under(Location at) {
@@ -143,6 +206,7 @@ final class ShadowControl {
                 driver = null;
                 start = d.location();
                 shadow = presenter.spawn(viewer, under(hook), fish, preset, glow);
+                track(under(hook), 1);
             }
             return;
         }
@@ -154,7 +218,7 @@ final class ShadowControl {
         double progress = Math.min(1, (double) (elapsed + STEP_TICKS) / waitTicks);
         Location target = under(hook);
         Vector delta = target.toVector().subtract(from.toVector()).multiply(progress);
-        own.moveTo(from.clone().add(delta), STEP_TICKS);
+        move(own, from.clone().add(delta), STEP_TICKS);
     }
 
     /** Bite: the takeover individual dives and the default shadow takes over at that spot. */
@@ -165,11 +229,12 @@ final class ShadowControl {
             Location at = d.location();
             if (shadow == null) {
                 shadow = presenter.spawn(viewer, at, fish, preset, glow);
+                track(at, 1);
             }
         }
         ShadowPresenter.Shadow own = shadow;
         if (own != null) {
-            own.moveTo(under(hook), 4);
+            move(own, under(hook), 4);
             own.bite();
         }
     }
@@ -193,7 +258,11 @@ final class ShadowControl {
                     case RIGHT -> SIDE;
                     case CENTER -> 0;
                 };
-        own.moveTo(under(hook).add(right.multiply(side)), 10);
+        move(own, under(hook).add(right.multiply(side)), 10);
+        if (side == 0) {
+            // Holding still: it faces away from the angler, pulling
+            fxHeading = Math.atan2(forward.getX(), forward.getZ());
+        }
     }
 
     void jump(List<Player> extraViewers) {

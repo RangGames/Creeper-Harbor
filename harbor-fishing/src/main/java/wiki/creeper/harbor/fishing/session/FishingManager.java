@@ -111,6 +111,7 @@ public final class FishingManager implements FishingService, Listener {
     private final CastHandler casts;
     private final CatchRewards rewards;
     private final MinigameRunner minigames;
+    private final SessionFx sessionFx;
     private final FoodManager food;
     private final SessionGuards guards;
     private final ItemDelivery delivery;
@@ -151,10 +152,11 @@ public final class FishingManager implements FishingService, Listener {
                         random,
                         tensions);
         this.rewards = new CatchRewards(api, jobs, log, ctx, gear, presenter, random);
+        this.sessionFx = new SessionFx(presenter, ctx);
         this.minigames =
                 new MinigameRunner(
                         api, ctx, gear, mythic, display, casts, rewards, presenter, stats, macro,
-                        random, sessions, tensions);
+                        sessionFx, random, sessions, tensions);
         this.food = new FoodManager(api, COMPONENT, log);
         this.delivery = new ItemDelivery(api, gear, log);
         this.guards = new SessionGuards(this, sessions, tensions, mythic, presenter, macro);
@@ -487,7 +489,6 @@ public final class FishingManager implements FishingService, Listener {
                 continue;
             }
             switch (s.state) {
-                case CAST -> casts.tickCast(player, s);
                 case WAITING, BITE -> {
                     FishHook hook = s.hook;
                     if (hook == null || !hook.isValid()) {
@@ -497,11 +498,16 @@ public final class FishingManager implements FishingService, Listener {
                         continue;
                     }
                     casts.tickWaiting(player, s);
+                    sessionFx.tick(player, s, null);
                 }
                 case MINIGAME -> minigames.tickMinigame(player, s);
-                default -> {
-                    // IDLE, HOOKED, RESULT: nothing to do
-                }
+                default ->
+                        // CAST, IDLE, HOOKED, RESULT: no shader block (a tension session keeps
+                        // its gauge)
+                        sessionFx.idle(player, tensions.containsKey(entry.getKey()));
+            }
+            if (s.state == SessionState.CAST) {
+                casts.tickCast(player, s);
             }
             if (ticks % 20 == 0) {
                 mythic.discardExpired(s, Instant.now());

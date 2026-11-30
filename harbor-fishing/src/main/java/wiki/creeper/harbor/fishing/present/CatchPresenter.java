@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
@@ -39,8 +40,11 @@ import wiki.creeper.harbor.fishing.content.FishingPresets;
  * Plays grade presentation presets (fishing/presets.yml, "4. Fishing presentation & boss fights"
  * chapter 1). Shows the sound, particles, darkness, title, light pillar, nearby notice and result
  * Dialog of the bite and catch steps according to the presentation intensity setting. For the catch
- * presentation, a Shop cosmetic (CatchPresentationOverride), if any, gets it first. Main thread
- * only.
+ * presentation, a Shop cosmetic (CatchPresentationOverride), if any, gets it first.
+ *
+ * <p>Viewers with the shared shader layer (intensity 1+) see the shader version of the splashes,
+ * bursts, light pillar and sparkles ({@link FxMoments}, {@link FxScene}); the particles of those
+ * moments go only to the other players. Main thread only.
  */
 public final class CatchPresenter {
 
@@ -60,6 +64,8 @@ public final class CatchPresenter {
     private final MeasurePresenter measure;
     private final CatchCard card;
     private final ScreenEffects screen;
+    private final FxScene scene;
+    private final FxMoments moments;
 
     public CatchPresenter(Plugin plugin, HarborApi api, Tasks tasks) {
         this.api = api;
@@ -68,6 +74,13 @@ public final class CatchPresenter {
         this.measure = new MeasurePresenter(plugin, api, tasks);
         this.card = new CatchCard(api);
         this.screen = new ScreenEffects(tasks);
+        this.scene = new FxScene(api);
+        this.moments = new FxMoments(api, tasks);
+    }
+
+    /** The caster's fishing block and HUD gauge on the shared shader page. */
+    public FxScene scene() {
+        return scene;
     }
 
     // ------------------------------------------------------------------ Cast · wait (1.3)
@@ -80,10 +93,13 @@ public final class CatchPresenter {
         }
     }
 
-    /** Bobber landing: landing sound and splash. */
+    /** Bobber landing: landing sound and splash (shader crown, or particles without shader). */
     public void land(Location at, String step) {
         step(at, step);
-        bobber.land(at);
+        moments.land(at);
+        for (Player p : plainViewers(at)) {
+            bobber.land(p, at);
+        }
     }
 
     /**
@@ -98,7 +114,8 @@ public final class CatchPresenter {
                 || !presets.shows(intensity, "ambience")) {
             return;
         }
-        bobber.waiting(player, hook, stage);
+        // The shader darkens the water itself (fx_fishing): particles only without it
+        bobber.waiting(player, hook, stage, !api.fx().enabled(player));
     }
 
     /** Removes the bite mark (hooked, missed or cancelled). */
@@ -138,6 +155,50 @@ public final class CatchPresenter {
         bobber.clearMark(player);
         screen.clear(player);
         card.forget(player.getUniqueId());
+        scene.forget(player.getUniqueId());
+        moments.forget(player.getUniqueId());
+    }
+
+    /** Whether the bite stage of this grade turns the sky dark for shader viewers (flag sky). */
+    public boolean biteSky(FishDef fish, int intensity) {
+        FishingPresets presets = presets();
+        return presets.of(fish.grade()).bite().has("sky") && presets.shows(intensity, "sky");
+    }
+
+    /**
+     * Hooking moment for shader viewers: shock and crown at the bobber, and the impact frame when
+     * the bite stage has the flag impact (legendary hook).
+     */
+    public void hooked(Player player, FishDef fish, Location hook, int intensity) {
+        FishingPresets presets = presets();
+        FishingPresets.GradePreset preset = presets.of(fish.grade());
+        moments.hook(
+                player,
+                hook,
+                preset,
+                preset.bite().has("impact") && presets.shows(intensity, "impact"));
+    }
+
+    /** Jump pattern start: spray thrown along the fish heading (shader viewers nearby). */
+    public void jumpSpray(Location fishAt, double heading, FishDef fish) {
+        moments.jump(fishAt, heading, FishingFx.rgb(presets().of(fish.grade()).markColor()));
+    }
+
+    /** Grade color (preset mark_color) as 0xRRGGBB. */
+    public int gradeColor(FishDef fish) {
+        return FishingFx.rgb(presets().of(fish.grade()).markColor());
+    }
+
+    /** Shader shadow length of the grade (shadow_scale × shader.shadow_length). */
+    public double shadowLength(FishDef fish) {
+        FishingPresets presets = presets();
+        return presets.of(fish.grade()).shadowScale() * presets.shader().shadowLength();
+    }
+
+    private List<Player> plainViewers(Location at) {
+        List<Player> out = new ArrayList<>();
+        moments.plain(at, FxMoments.PLAIN_RADIUS, out::add);
+        return out;
     }
 
     public void shutdown() {
@@ -166,8 +227,11 @@ public final class CatchPresenter {
         // The bite plays at the bobber (nearby players hear it too; legendary bites carry far
         // because of their sounds.yml volume)
         HarborSounds.playAt(hook, stage.sound(), options(stage));
-        particle(hook, stage.particle(), stage.particleCount());
-        if (stage.has("darkness") && presets.shows(intensity, "darkness")) {
+        moments.bite(hook, preset);
+        particle(plainViewers(hook), hook, stage.particle(), stage.particleCount());
+        // The shader sky (flag sky) replaces the darkness effect for shader viewers
+        boolean shaderSky = api.fx().enabled(player) && biteSky(fish, intensity);
+        if (stage.has("darkness") && presets.shows(intensity, "darkness") && !shaderSky) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 50, 0, true, false));
         }
         if (stage.has("title") && presets.shows(intensity, "title")) {
@@ -207,11 +271,13 @@ public final class CatchPresenter {
             boolean capped,
             int intensity,
             boolean dialogEnabled,
-            @Nullable CatchPresentationOverride override) {
+            @Nullable CatchPresentationOverride override,
+            @Nullable Location hookLoc) {
         FishingPresets presets = presets();
         FishingPresets.GradePreset preset = presets.of(fish.grade());
         FishingPresets.Stage stage = preset.caught();
         Location at = Locs.of(player);
+        Location spot = waterSpot(player, hookLoc);
         boolean replaced =
                 override != null
                         && override.present(
@@ -225,13 +291,21 @@ public final class CatchPresenter {
         if (stage.has("flop") && presets.shows(intensity, "flop")) {
             step(at, "flop");
         }
+        moments.caught(player, spot, fish, preset, stage, intensity, !replaced);
         if (!replaced) {
-            particle(at.clone().add(0, 1, 0), stage.particle(), stage.particleCount());
-            if (stage.has("pillar") && presets.shows(intensity, "pillar")) {
-                pillar(at, stage.particle(), preset.markColor());
+            // Shader viewers see the light pillar and sparkles of FxMoments instead
+            List<Player> plain = plainViewers(at);
+            particle(plain, at.clone().add(0, 1, 0), stage.particle(), stage.particleCount());
+            if (stage.has("pillar") && presets.shows(intensity, "pillar") && !plain.isEmpty()) {
+                pillar(plain, at, stage.particle(), preset.markColor());
             }
             if (stage.has("firework") && presets.shows(intensity, "firework")) {
-                particle(at.clone().add(0, 2.5, 0), "firework", 80);
+                // Fireworks stay for everyone (the shader has no firework of its own)
+                World world = at.getWorld();
+                if (world != null) {
+                    world.spawnParticle(
+                            Particle.FIREWORK, at.clone().add(0, 2.5, 0), 80, 0.4, 0.4, 0.4, 0.02);
+                }
             }
             if (stage.has("flop") && presets.shows(intensity, "flop")) {
                 flop(player, fish, sizeCm);
@@ -255,6 +329,8 @@ public final class CatchPresenter {
             }
         }
         boolean dialog = dialogEnabled && stage.has("dialog") && presets.shows(intensity, "dialog");
+        boolean tape = presets.shows(intensity, "tape");
+        moments.measure(player, sizeCm, preset.measure(), tape, FishingFx.rgb(preset.markColor()));
         // Measure step: action bar / title / measuring animation, then the result card so it does
         // not cover the animation
         measure.reveal(
@@ -264,8 +340,11 @@ public final class CatchPresenter {
                 quality,
                 capped,
                 preset.measure(),
-                presets.shows(intensity, "tape"),
+                tape,
                 () -> {
+                    if (player.isOnline()) {
+                        moments.card(player, fish, sizeCm, quality, firstCatch);
+                    }
                     if (dialog && player.isOnline()) {
                         card.show(player, fish, sizeCm, quality, firstCatch);
                     }
@@ -333,14 +412,14 @@ public final class CatchPresenter {
         return presets().shows(intensity, "shadow");
     }
 
-    /** Light pillar in the grade color (mark_color dust) with the preset particle. */
-    private void pillar(Location at, @Nullable String particleName, String color) {
+    /**
+     * Light pillar in the grade color (mark_color dust) with the preset particle, for these viewers
+     * (players without the shader layer).
+     */
+    private void pillar(
+            List<Player> viewers, Location at, @Nullable String particleName, String color) {
         Particle particle = resolve(particleName == null ? "end_rod" : particleName);
         Particle.DustOptions dust = new Particle.DustOptions(Holograms.color(color), 1.6f);
-        World world = at.getWorld();
-        if (world == null) {
-            return;
-        }
         var task =
                 tasks.timer(
                         0,
@@ -348,10 +427,15 @@ public final class CatchPresenter {
                         () -> {
                             for (double y = 0; y < 6; y += 0.5) {
                                 Location point = at.clone().add(0, y, 0);
-                                world.spawnParticle(
-                                        Particle.DUST, point, 2, 0.12, 0.05, 0.12, 0, dust);
-                                if (particle != null) {
-                                    spawn(point, particle, 1, 0.05);
+                                for (Player p : viewers) {
+                                    if (!p.isOnline()) {
+                                        continue;
+                                    }
+                                    p.spawnParticle(
+                                            Particle.DUST, point, 2, 0.12, 0.05, 0.12, 0, dust);
+                                    if (particle != null) {
+                                        spawn(p, point, particle, 1, 0.05);
+                                    }
                                 }
                             }
                         });
@@ -372,26 +456,40 @@ public final class CatchPresenter {
         return SOUND.withFallback(stage.soundFallback());
     }
 
-    private static void particle(Location at, @Nullable String name, int count) {
-        if (name == null || count <= 0) {
+    /** Preset particles for these viewers (the players without the shader layer). */
+    private static void particle(
+            List<Player> viewers, Location at, @Nullable String name, int count) {
+        if (name == null || count <= 0 || viewers.isEmpty()) {
             return;
         }
         Particle particle = resolve(name);
         if (particle != null) {
-            spawn(at, particle, count, 0.4);
+            for (Player p : viewers) {
+                spawn(p, at, particle, count, 0.4);
+            }
         }
     }
 
-    private static void spawn(Location at, Particle particle, int count, double spread) {
-        World world = at.getWorld();
-        if (world == null) {
-            return;
-        }
+    private static void spawn(
+            Player viewer, Location at, Particle particle, int count, double spread) {
         try {
-            world.spawnParticle(particle, at, count, spread, spread, spread, 0.02);
+            viewer.spawnParticle(particle, at, count, spread, spread, spread, 0.02);
         } catch (IllegalArgumentException e) {
             // Skip particles that need data (dust etc.)
         }
+    }
+
+    /** Where the fish left the water: the bobber spot, else a few blocks in front at foot level. */
+    private static Location waterSpot(Player player, @Nullable Location hookLoc) {
+        if (hookLoc != null && Objects.equals(hookLoc.getWorld(), player.getWorld())) {
+            return hookLoc.clone();
+        }
+        Location at = Locs.of(player);
+        Vector dir = at.getDirection().setY(0);
+        if (dir.lengthSquared() < 1e-6) {
+            dir = new Vector(0, 0, 1);
+        }
+        return at.clone().add(dir.normalize().multiply(3));
     }
 
     /** Particle name (lowercase key or enum name). Null if not found. */

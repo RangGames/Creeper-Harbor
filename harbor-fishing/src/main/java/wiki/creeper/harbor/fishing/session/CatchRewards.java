@@ -283,7 +283,7 @@ final class CatchRewards {
         if (qualityEvent.quality().stars() >= 4) {
             jobs.claimTierFirstQuality(uuid, qualityEvent.quality());
         }
-        celebrate(player, s, fish, caught, firstCatch, rolled.capped());
+        celebrate(player, s, fish, caught, firstCatch, rolled.capped(), hookLoc);
     }
 
     /**
@@ -331,7 +331,8 @@ final class CatchRewards {
             FishDef fish,
             HarborItem.Fish caught,
             boolean firstCatch,
-            boolean capped) {
+            boolean capped,
+            @Nullable Location hookLoc) {
         String size = String.format(Locale.ROOT, "%.1f", caught.sizeCm());
         Component line =
                 api.messages()
@@ -351,7 +352,8 @@ final class CatchRewards {
                 capped,
                 s.settings.intensity(),
                 s.settings.dialog(),
-                presentation);
+                presentation,
+                hookLoc);
         if (fish.grade().isAtLeast(Grade.LEGENDARY)) {
             String key =
                     fish.grade() == Grade.MYTHIC

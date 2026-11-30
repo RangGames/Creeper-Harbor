@@ -51,6 +51,12 @@ public interface FxService {
     /** One viewer's bus. Values outlive a single tick until changed or cleared. */
     interface View {
 
+        /**
+         * Current value of a slot (e.g. to change some bits of the shared HUD widget slot without
+         * clearing another module's bits).
+         */
+        int get(int slot);
+
         /** Sets a 16-bit slot (header slots are Core's: only domain block slots). */
         void set(int slot, int value);
 
