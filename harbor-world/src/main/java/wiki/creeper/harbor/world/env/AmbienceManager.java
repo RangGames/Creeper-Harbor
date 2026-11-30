@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.sound.SoundStop;
 import org.bukkit.Bukkit;
@@ -32,17 +31,19 @@ import wiki.creeper.harbor.core.api.ActivePack;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.content.AmbienceDef;
+import wiki.creeper.harbor.world.content.AmbienceShader;
 import wiki.creeper.harbor.world.region.RegionManager;
 
 /**
  * Plays region ambience without a datapack (world/ambience.yml, "4. Fishing presentation" 1.3).
  * Every 10 ticks, for each player in a region with an ambience entry: background music and ambient
- * loops (vanilla music is cut each time the region music restarts), the region post effect and the
- * post effects of time-of-day phases at least half faded in (26.3 Player#postEffects; other post
- * effects on the player are kept), personal weather, and ambient particles scaled by phase strength
- * (sent to that player only). Overworld time drives the phases on every world, so Nether/End
- * regions follow overworld day and night. Presentation intensity 0 (/낚시 설정) skips post effects and
- * halves particles. Main thread only.
+ * loops (vanilla music is cut each time the region music restarts), the region's shader look on the
+ * shared shader page ({@link AmbienceFx}: painted sky, fog, water, grading, blended with the
+ * time-of-day phases), personal weather, and ambient particles scaled by phase strength (sent to
+ * that player only; scaled by the region's {@code shader.particles} for players who see the shader
+ * look). Overworld time drives the phases on every world, so Nether/End regions follow overworld
+ * day and night. Presentation intensity 0 (/낚시 설정) gets no shader look and half the particles. Main
+ * thread only.
  */
 public final class AmbienceManager implements Listener {
 
@@ -57,7 +58,6 @@ public final class AmbienceManager implements Listener {
         @Nullable String ambient;
         HarborSounds.Loop ambientLoop = HarborSounds.Loop.NONE;
         int musicTicks;
-        final Set<Key> effects = new HashSet<>();
         boolean weather;
     }
 
@@ -66,14 +66,17 @@ public final class AmbienceManager implements Listener {
     private final Map<UUID, State> states = new HashMap<>();
     private final RandomGenerator random = RandomGenerator.getDefault();
     private final Set<String> unknownParticles = new HashSet<>();
+    private final AmbienceFx fx;
 
     public AmbienceManager(WorldKit kit, RegionManager regions) {
         this.kit = kit;
         this.regions = regions;
+        this.fx = new AmbienceFx(kit);
     }
 
     public void start() {
         var _ = kit.tasks().timer(PERIOD, PERIOD, this::tick);
+        fx.start();
     }
 
     public void stop() {
@@ -84,6 +87,7 @@ public final class AmbienceManager implements Listener {
             }
         }
         states.clear();
+        fx.stop();
     }
 
     @EventHandler
@@ -92,6 +96,7 @@ public final class AmbienceManager implements Listener {
         if (state != null) {
             state.ambientLoop.stop();
         }
+        fx.quit(event.getPlayer().getUniqueId());
     }
 
     private void tick() {
@@ -107,6 +112,7 @@ public final class AmbienceManager implements Listener {
                                                     .get(AmbienceDef.TYPE, r.id()));
             State state = states.get(player.getUniqueId());
             if (def.isEmpty()) {
+                fx.leave(player);
                 if (state != null) {
                     clear(player, state);
                     states.remove(player.getUniqueId());
@@ -134,28 +140,23 @@ public final class AmbienceManager implements Listener {
             player.resetPlayerWeather();
             state.weather = false;
         }
-        Set<Key> effects = new HashSet<>();
+        boolean shader = intensity > 0 && fx.update(player, def, time);
+        AmbienceShader look = def.shader();
         double scale = intensity == 0 ? 0.5 : 1;
-        particles(player, def.particles(), scale);
-        String base = def.postEffect();
-        if (base != null) {
-            effects.add(Key.key(base));
+        if (shader && look != null) {
+            scale = look.particleScale();
         }
+        if (intensity == 0) {
+            fx.leave(player);
+        }
+        particles(player, def.particles(), scale);
         for (AmbienceDef.Phase phase : def.phases()) {
             double strength = phase.strength(time);
             if (strength <= 0) {
                 continue;
             }
             particles(player, phase.particles(), strength * scale);
-            String effect = phase.postEffect();
-            if (effect != null && strength >= 0.5) {
-                effects.add(Key.key(effect));
-            }
         }
-        if (intensity == 0) {
-            effects.clear();
-        }
-        postEffects(player, state, effects);
     }
 
     /** Region music (cuts vanilla music on each restart) and the ambient loop. */
@@ -214,24 +215,6 @@ public final class AmbienceManager implements Listener {
                         .map(SoundTable.Event::loopTicks)
                         .orElse(0);
         return loop;
-    }
-
-    private void postEffects(Player player, State state, Set<Key> wanted) {
-        boolean changed = false;
-        for (Key key : List.copyOf(state.effects)) {
-            if (!wanted.contains(key)) {
-                changed |= player.postEffects().remove(key);
-                state.effects.remove(key);
-            }
-        }
-        for (Key key : wanted) {
-            if (state.effects.add(key)) {
-                changed |= player.postEffects().add(key);
-            }
-        }
-        if (changed) {
-            player.postEffects().update();
-        }
     }
 
     private void particles(Player player, List<AmbienceDef.ParticleSpec> specs, double strength) {
@@ -315,16 +298,6 @@ public final class AmbienceManager implements Listener {
         state.ambientLoop = HarborSounds.Loop.NONE;
         if (state.music != null) {
             player.stopSound(SoundStop.source(MUSIC));
-        }
-        if (!state.effects.isEmpty()) {
-            boolean changed = false;
-            for (Key key : state.effects) {
-                changed |= player.postEffects().remove(key);
-            }
-            state.effects.clear();
-            if (changed) {
-                player.postEffects().update();
-            }
         }
         if (state.weather) {
             player.resetPlayerWeather();

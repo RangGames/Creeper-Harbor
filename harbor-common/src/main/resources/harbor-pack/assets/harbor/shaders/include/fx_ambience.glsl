@@ -2,18 +2,513 @@
 #define HARBOR_FX_AMBIENCE_GLSL
 #include <harbor:fx_generic.glsl>
 
-// Shared layer of Harbor-World region ambience (sky, fog, water, time of day).
-// Block: SH_AMB_BASE .. + SH_AMB_SIZE (flag SH_F_AMBIENCE while it holds data).
-// Kinds: SH_K_AMBIENCE_FIRST .. SH_K_AMBIENCE_LAST of the effect table.
-// Called by post/fx_layers.fsh (world) and post/fx_overlay.fsh (screen); keep each function cheap
-// when the block is empty and no effect of the domain runs.
+// Shared layer of Harbor-World region ambience (world/ambience.yml shader, World AmbienceFx):
+// a painted anime sky (gradient, soft toon clouds, sun and moon glow, stars, aurora) over or
+// instead of the vanilla sky, height fog, light shafts, stylized water (tint, sky reflection,
+// glints, foam lines, night plankton), dawn mist, region motes (spores, embers, snow, abyss
+// plankton), underwater fog and caustics, heat haze and void shimmer, and a color grade.
+// Block: SH_AMB_BASE .. + SH_AMB_SIZE (flag SH_F_AMBIENCE while it holds data). Slot offsets
+// mirror World env/AmbienceSlots.java and style ids AmbienceShader.Style (checked by a test).
+// The server eases colors and densities every tick; the style crossfade progress is eased here.
+// Kinds SH_K_AMBIENCE_FIRST .. LAST are reserved (none used yet).
+
+const int AMB_STYLE = 0;
+const int AMB_DAY = 1;
+const int AMB_SKY = 2;
+const int AMB_FOG = 3;
+const int AMB_GRADE = 4;
+const int AMB_WATER = 5;
+const int AMB_GLOW = 6;
+const int AMB_FOG_PARAMS = 7;
+const int AMB_LOOK = 8;
+const int AMB_PHASE = 9;
+const int AMB_SIZE = 10;
+
+const int AMB_S_HARBOR = 1;
+const int AMB_S_SWAMP = 2;
+const int AMB_S_CORAL = 3;
+const int AMB_S_LAVA = 4;
+const int AMB_S_FJORD = 5;
+const int AMB_S_TRENCH = 6;
+const int AMB_S_VOID = 7;
+const int AMB_S_PLAIN = 8;
+
+struct Amb {
+    int style;
+    int prev;
+    float prog;       // eased crossfade prev -> style
+    vec3 sun;         // direction to the sun (vanilla path: rises at +X)
+    vec3 moon;
+    vec3 light;       // sun by day, moon by night
+    vec3 lightCol;    // its color and strength
+    float dayL;       // daylight 0..1
+    float dusk;       // sunrise / sunset strength 0..1
+    float night;      // 0..1
+    float skyless;    // styles with their own sky (no sun disc, no sun light)
+    vec3 skyTint;
+    vec3 fogCol;
+    vec3 gradeCol;
+    vec3 waterCol;
+    vec3 glowCol;
+    float fogDensity;
+    float fogHeight;
+    float shafts;
+    float skyBlend;
+    float grade;
+    float mist;
+    float glow;
+};
+
+int ambU(sampler2D b, int i) {
+    return shU(b, SH_AMB_BASE + i);
+}
+
+/** Weight of a style in the current crossfade. */
+float ambW(Amb a, int id) {
+    return (a.style == id ? a.prog : 0.0) + (a.prev == id ? 1.0 - a.prog : 0.0);
+}
+
+void ambStyle(sampler2D b, out int style, out int prev, out float prog) {
+    int st = ambU(b, AMB_STYLE);
+    style = st & 15;
+    prev = (st >> 4) & 15;
+    float p = float((st >> 8) & 255) / 255.0;
+    prog = p * p * (3.0 - 2.0 * p);
+}
+
+Amb ambRead(sampler2D b, Scene s) {
+    Amb a;
+    ambStyle(b, a.style, a.prev, a.prog);
+    // Sun path of the vanilla sky from the overworld day time
+    float day = mod(s.now + float(ambU(b, AMB_DAY)), 24000.0);
+    float f = fract(day / 24000.0 - 0.25);
+    float c = f + ((0.5 - cos(f * PI) * 0.5) - f) / 3.0;
+    float ang = c * TAU;
+    a.sun = vec3(-sin(ang), cos(ang), 0.0);
+    a.moon = -a.sun;
+    float h = a.sun.y;
+    a.dayL = smoothstep(-0.10, 0.25, h);
+    a.dusk = exp(-pow((h - 0.03) / 0.17, 2.0));
+    a.night = 1.0 - smoothstep(-0.22, 0.04, h);
+    a.skyless = clamp(ambW(a, AMB_S_LAVA) + ambW(a, AMB_S_VOID) + ambW(a, AMB_S_TRENCH) * 0.7, 0.0, 1.0);
+    vec3 sunC = mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.52, 0.24), a.dusk) * smoothstep(-0.06, 0.06, h);
+    vec3 moonC = vec3(0.50, 0.64, 1.0) * 0.45 * smoothstep(-0.06, 0.06, -h);
+    a.light = h > -0.02 ? a.sun : a.moon;
+    a.lightCol = (h > -0.02 ? sunC : moonC) * (1.0 - a.skyless);
+    a.skyTint = rgb565(ambU(b, AMB_SKY));
+    a.fogCol = rgb565(ambU(b, AMB_FOG));
+    a.gradeCol = rgb565(ambU(b, AMB_GRADE));
+    a.waterCol = rgb565(ambU(b, AMB_WATER));
+    a.glowCol = rgb565(ambU(b, AMB_GLOW));
+    int fp = ambU(b, AMB_FOG_PARAMS);
+    a.fogDensity = float((fp >> 8) & 255) / 255.0;
+    a.fogHeight = float((fp >> 4) & 15) / 15.0;
+    a.shafts = float(fp & 15) / 15.0;
+    int lk = ambU(b, AMB_LOOK);
+    a.skyBlend = float((lk >> 8) & 255) / 255.0;
+    a.grade = float(lk & 255) / 255.0;
+    int ph = ambU(b, AMB_PHASE);
+    a.mist = float((ph >> 8) & 255) / 255.0;
+    a.glow = float(ph & 255) / 255.0;
+    return a;
+}
+
+// ------------------------------------------------------------------ Sky
+
+/** Gradient of the painted sky only (cheap: water reflections). */
+vec3 ambSkyGrad(Amb a, vec3 rd) {
+    float e = rd.y;
+    float hz = pow(1.0 - clamp(e, 0.0, 1.0), 3.0);
+    vec3 top = mix(vec3(0.010, 0.025, 0.080), vec3(0.16, 0.42, 0.90), a.dayL);
+    vec3 hor = mix(vec3(0.05, 0.10, 0.22), vec3(0.62, 0.84, 1.00), a.dayL);
+    top = mix(top, vec3(0.26, 0.22, 0.52), a.dusk * 0.8);
+    hor = mix(hor, vec3(1.00, 0.52, 0.28), a.dusk);
+    vec3 col = mix(top, hor, hz);
+    vec2 hd = normalize(rd.xz + 1e-5);
+    vec2 sd = normalize(a.sun.xz + 1e-5);
+    float side = 0.5 + 0.5 * dot(hd, sd);
+    // Sunset: orange glow on the sun's side, a pink-violet band above it
+    col += vec3(1.0, 0.38, 0.12) * a.dusk * pow(side, 3.0) * hz * 0.55;
+    float band = smoothstep(0.40, 0.08, e) * smoothstep(-0.02, 0.10, e);
+    col = mix(col, vec3(0.80, 0.40, 0.62), a.dusk * band * 0.35 * (0.3 + 0.7 * side));
+    if (e < 0.0) col = mix(hor, hor * 0.55, smoothstep(0.0, -0.35, e));
+    return col;
+}
+
+float ambStars(vec3 rd, float now, float density) {
+    vec3 q = rd * 220.0;
+    vec3 cell = floor(q);
+    float h = hash13(cell);
+    if (h < 1.0 - density) return 0.0;
+    vec3 c = cell + 0.5 + (vec3(hash13(cell + 1.3), hash13(cell + 2.7), hash13(cell + 4.1)) - 0.5) * 0.6;
+    float d = length(q - c);
+    float tw = 0.55 + 0.45 * sin(now * 0.15 + h * 400.0);
+    return smoothstep(0.38, 0.0, d) * tw * (0.6 + 0.8 * fract(h * 97.0));
+}
+
+/** Aurora ribbons (fjord nights, void sea). */
+vec3 ambAurora(vec3 rd, float now, vec3 lowCol, vec3 highCol) {
+    if (rd.y < 0.03) return vec3(0.0);
+    vec2 p = rd.xz / (rd.y + 0.25);
+    float acc = 0.0;
+    for (int k = 0; k < 3; k++) {
+        float fk = float(k);
+        float u = p.y + 0.6 * sin(p.x * 0.7 + now * 0.003 + fk * 2.1) + 0.3 * sin(p.x * 1.9 - now * 0.005 + fk);
+        float ribbon = exp(-pow(u - (fk - 1.0) * 1.3, 2.0) / 0.06);
+        float streak = noiseTex(vec2(p.x * 0.45 + now * 0.0004 + fk * 0.31, fk * 0.17)).r;
+        acc += ribbon * smoothstep(0.30, 0.75, streak);
+    }
+    float elev = smoothstep(0.05, 0.30, rd.y) * (1.0 - smoothstep(0.65, 0.95, rd.y));
+    return mix(lowCol, highCol, smoothstep(0.15, 0.6, rd.y)) * acc * elev;
+}
+
+/** Soft toon clouds: rgb and coverage. */
+vec4 ambClouds(Amb a, vec3 rd, float now) {
+    if (rd.y <= 0.0) return vec4(0.0);
+    vec2 uv = rd.xz / (rd.y + 0.10) * 0.18;
+    vec2 wind = vec2(now * 0.00012, now * 0.00005);
+    float n = noiseTex(uv * 0.5 + wind).r * 0.65 + noiseTex(uv * 1.3 - wind * 1.7 + 0.37).b * 0.35;
+    float dens = smoothstep(0.52, 0.62, n);
+    vec2 uv2 = rd.xz / (rd.y + 0.35) * 0.35 + wind * 2.0;
+    float wisp = smoothstep(0.58, 0.76, noiseTex(uv2 * vec2(0.4, 1.4)).b) * 0.45;
+    // Lit edge: less cloud toward the light means this side faces it
+    vec2 toL = normalize(a.light.xz + 1e-4) * 0.035;
+    float n2 = noiseTex((uv + toL) * 0.5 + wind).r * 0.65 + noiseTex((uv + toL) * 1.3 - wind * 1.7 + 0.37).b * 0.35;
+    float lit = smoothstep(0.35, 0.65, clamp(0.5 + (n - n2) * 6.0, 0.0, 1.0));
+    vec3 litCol = mix(vec3(0.20, 0.25, 0.42), vec3(1.0, 0.98, 0.95), a.dayL);
+    litCol = mix(litCol, vec3(1.0, 0.62, 0.38), a.dusk);
+    vec3 shCol = mix(vec3(0.06, 0.08, 0.16), vec3(0.62, 0.70, 0.86), a.dayL);
+    shCol = mix(shCol, vec3(0.50, 0.32, 0.55), a.dusk);
+    vec3 col = mix(shCol, litCol, lit);
+    float toSun = max(dot(rd, a.sun), 0.0);
+    // Silver lining on the edges near the sun
+    col += a.lightCol * pow(toSun, 8.0) * dens * (1.0 - dens) * 3.0;
+    col = mix(col, litCol, wisp * (1.0 - dens));
+    return vec4(col, max(dens, wisp) * smoothstep(0.0, 0.15, rd.y));
+}
+
+/** The full painted sky of the current styles. */
+vec3 ambSky(Amb a, vec3 rd, float now, float intensity) {
+    vec3 col = ambSkyGrad(a, rd);
+    float lit = 1.0 - a.skyless;
+    // Sun: hot disc, tight halo, wide warm glow at dusk
+    float sd = dot(rd, a.sun);
+    float disc = smoothstep(0.9990, 0.9994, sd);
+    float halo = pow(max(sd, 0.0), 300.0) * 0.8 + pow(max(sd, 0.0), 24.0) * 0.30 + pow(max(sd, 0.0), 4.0) * 0.10 * a.dusk;
+    vec3 sunTint = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.55, 0.25), a.dusk);
+    col += sunTint * (disc * 2.5 + halo) * smoothstep(-0.06, 0.02, a.sun.y) * lit;
+    // Moon: pale crescent with a soft halo
+    float md = dot(rd, a.moon);
+    float mdisc = smoothstep(0.99955, 0.99975, md);
+    float cut = smoothstep(0.99955, 0.99975, dot(rd, normalize(a.moon + vec3(0.008, 0.0, 0.010))));
+    mdisc *= 1.0 - cut * 0.85;
+    float mvis = a.night * smoothstep(-0.05, 0.03, a.moon.y) * lit;
+    col += vec3(0.80, 0.88, 1.0) * (mdisc * 1.6 + pow(max(md, 0.0), 400.0) * 0.4 + pow(max(md, 0.0), 16.0) * 0.08) * mvis;
+    col += vec3(0.85, 0.90, 1.0) * ambStars(rd, now, 0.006) * a.night * smoothstep(-0.02, 0.25, rd.y);
+    vec4 cl = ambClouds(a, rd, now);
+    col = mix(col, cl.rgb, cl.a * 0.92 * (1.0 - a.skyless * 0.6));
+    vec3 tn = a.skyTint / max(max(a.skyTint.r, a.skyTint.g), max(a.skyTint.b, 0.05));
+    col *= mix(vec3(1.0), tn, 0.8);
+
+    float wf = ambW(a, AMB_S_FJORD);
+    if (wf > 0.0) col += ambAurora(rd, now, vec3(0.20, 1.0, 0.65), vec3(0.45, 0.30, 1.0)) * wf * a.night * 0.8;
+    float wl = ambW(a, AMB_S_LAVA);
+    if (wl > 0.0) {
+        // Smoky crimson dome, lit orange from the lava below
+        float e = rd.y;
+        vec3 g = mix(vec3(0.62, 0.16, 0.05), vec3(0.08, 0.015, 0.01), smoothstep(-0.05, 0.6, e));
+        float smoke = smoothstep(0.38, 0.72, noiseTex(rd.xz / (abs(e) + 0.2) * 0.25 + vec2(now * 0.0002, now * 0.0001)).r);
+        g = mix(g, mix(vec3(0.12, 0.04, 0.03), vec3(0.90, 0.30, 0.08), smoothstep(0.3, -0.1, e)), smoke * 0.7);
+        col = mix(col, g, wl);
+    }
+    float wv = ambW(a, AMB_S_VOID);
+    if (wv > 0.0) {
+        float e = rd.y;
+        vec3 g = mix(vec3(0.22, 0.07, 0.32), vec3(0.02, 0.0, 0.06), smoothstep(-0.1, 0.7, e));
+        g += vec3(0.90, 0.85, 1.0) * ambStars(rd, now, 0.02) * smoothstep(-0.3, 0.1, e);
+        g += ambAurora(rd, now * 1.6, vec3(0.30, 0.95, 1.0), vec3(0.85, 0.35, 1.0)) * 0.7;
+        // Shimmering band along the horizon
+        g += vec3(0.6, 0.3, 1.0) * exp(-abs(e) * 18.0) * (0.25 + 0.2 * sin(now * 0.05 + rd.x * 9.0));
+        col = mix(col, g, wv);
+    }
+    float wt = ambW(a, AMB_S_TRENCH);
+    if (wt > 0.0) col = mix(col, vec3(0.0, 0.015, 0.03) + vec3(0.0, 0.05, 0.08) * pow(1.0 - abs(rd.y), 6.0), wt * 0.85);
+    return col;
+}
+
+// ------------------------------------------------------------------ Fog, mist, shafts
+
+vec3 ambFogLit(Amb a, vec3 rd) {
+    vec3 c = a.fogCol * (mix(0.16, 1.0, a.dayL) + a.dusk * 0.10);
+    float toL = max(dot(rd, a.sun), 0.0);
+    c += a.lightCol * pow(toL, 6.0) * 0.45 * smoothstep(-0.05, 0.05, a.sun.y);
+    float wl = ambW(a, AMB_S_LAVA);
+    // Lava smoke glows by itself, red from below
+    c = mix(c, a.fogCol + vec3(0.9, 0.25, 0.05) * 0.35 * smoothstep(0.2, -0.3, rd.y), wl * 0.85);
+    // The abyss and the void keep their own darkness at any hour
+    float wd = ambW(a, AMB_S_TRENCH) + ambW(a, AMB_S_VOID);
+    c = mix(c, a.fogCol, clamp(wd, 0.0, 1.0) * 0.8);
+    return c;
+}
+
+/** Height fog along the view ray up to t (exponential falloff above the water). */
+float ambFog(Amb a, Scene s, float t) {
+    float k = a.fogDensity * a.fogDensity * 0.075;
+    if (k <= 0.0) return 0.0;
+    float h = mix(0.01, 0.30, a.fogHeight);
+    float y0 = clamp(s.ro.y - s.waterY, -4.0, 400.0);
+    float dy = s.rd.y;
+    float hd = clamp(h * dy * t, -30.0, 30.0);
+    float od = k * exp(-h * y0) * (abs(hd) > 1e-3 ? (1.0 - exp(-hd)) / (h * dy) : t);
+    float f = 1.0 - exp(-max(od, 0.0));
+    return clamp(f * smoothstep(1.5, 9.0, t), 0.0, 0.97);
+}
+
+/** Low mist layer just over the water (dawn mist, fjord snow mist): 6 samples in the slab. */
+float ambMist(Amb a, Scene s, float amount) {
+    float y0 = s.waterY - 0.2;
+    float y1 = s.waterY + 3.0;
+    float tEnd = min(s.tScene, 160.0);
+    float t0 = 0.0;
+    float t1 = tEnd;
+    if (abs(s.rd.y) > 1e-4) {
+        float ta = (y0 - s.ro.y) / s.rd.y;
+        float tb = (y1 - s.ro.y) / s.rd.y;
+        t0 = max(min(ta, tb), 0.0);
+        t1 = min(max(ta, tb), tEnd);
+    } else if (s.ro.y < y0 || s.ro.y > y1) {
+        return 0.0;
+    }
+    if (t1 <= t0) return 0.0;
+    float acc = 0.0;
+    vec2 wind = vec2(s.now * 0.004, s.now * 0.0015);
+    for (int i = 0; i < 6; i++) {
+        vec3 p = s.ro + s.rd * mix(t0, t1, (float(i) + 0.5) / 6.0);
+        float hy = clamp((p.y - y0) / (y1 - y0), 0.0, 1.0);
+        float n = noiseTex(p.xz * 0.035 + wind * 0.01).r * 0.7 + noiseTex(p.xz * 0.11 - wind * 0.02).b * 0.3;
+        acc += (1.0 - hy) * (1.0 - hy) * smoothstep(0.25, 0.75, n);
+    }
+    float m = 1.0 - exp(-acc / 6.0 * (t1 - t0) * 0.12 * amount);
+    return m * smoothstep(0.5, 4.0, t1);
+}
+
+/** Fake crepuscular rays toward the sun (or moon): angular noise streaks in the air. */
+vec3 ambShafts(Amb a, Scene s) {
+    float cosA = dot(s.rd, a.light);
+    if (cosA <= 0.0) return vec3(0.0);
+    vec3 up = abs(a.light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 bx = normalize(cross(a.light, up));
+    vec3 by = cross(bx, a.light);
+    float ang = atan(dot(s.rd, by), dot(s.rd, bx));
+    float rays = noiseTex(vec2(ang / TAU * 8.0, s.now * 0.0008)).r;
+    rays = smoothstep(0.35, 0.80, rays) * 0.8 + 0.2 * noiseTex(vec2(ang / TAU * 16.0, 0.5 + s.now * 0.0011)).b;
+    float cone = pow(cosA, 6.0);
+    float air = 1.0 - exp(-min(s.tScene, 120.0) * 0.025);
+    return a.lightCol * rays * cone * air * a.shafts * 0.35;
+}
+
+// ------------------------------------------------------------------ Motes (world anchored)
+
+/**
+ * Motes in a world grid, one per hit cell, found by walking the grid cells along the view ray
+ * (stable while the camera moves). drift moves the whole field (rising spores, falling snow).
+ */
+float ambMotes(Scene s, float cell, int steps, float radius, float density, vec3 drift) {
+    vec3 p = (s.ro - drift) / cell;
+    vec3 rd = s.rd;
+    vec3 ip = floor(p);
+    vec3 st = sign(rd);
+    vec3 delta = 1.0 / max(abs(rd), vec3(1e-5));
+    vec3 tm = (st * (ip - p) + st * 0.5 + 0.5) * delta;
+    float limit = min(s.tScene, float(steps) * cell * 1.2);
+    float acc = 0.0;
+    for (int i = 0; i < 24; i++) {
+        if (i >= steps) break;
+        float h = hash13(ip);
+        if (h < density) {
+            vec3 j = vec3(hash13(ip + 3.1), hash13(ip + 5.7), hash13(ip + 9.3)) - 0.5;
+            vec3 c = ip + 0.5 + j * 0.5 + 0.12 * sin(s.now * 0.05 + h * 30.0 + vec3(0.0, 2.0, 4.0));
+            vec3 oc = c - p;
+            float tt = dot(oc, rd);
+            float tw = tt * cell;
+            if (tt > 0.0 && tw < limit) {
+                float d = length(oc - rd * tt) * cell;
+                float r = radius + tw * 0.0015;
+                float twinkle = 0.6 + 0.4 * sin(s.now * 0.12 + h * 50.0);
+                float core = smoothstep(r, 0.0, d);
+                float halo = exp(-d / (r * 3.0)) * 0.3;
+                acc += (core + halo) * twinkle * (1.0 - tw / limit) * smoothstep(0.3, 1.2, tw);
+            }
+        }
+        if (tm.x < tm.y) {
+            if (tm.x < tm.z) { ip.x += st.x; tm.x += delta.x; } else { ip.z += st.z; tm.z += delta.z; }
+        } else {
+            if (tm.y < tm.z) { ip.y += st.y; tm.y += delta.y; } else { ip.z += st.z; tm.z += delta.z; }
+        }
+    }
+    return acc;
+}
+
+/** The motes of one style, faded by its crossfade weight. */
+void ambStyleMotes(Amb a, Scene s, int id, float w, inout vec3 color, inout vec3 add) {
+    if (w <= 0.01 || s.underwater) return;
+    int steps = s.intensity >= 2.0 ? 24 : 12;
+    float t = s.now;
+    if (id == AMB_S_SWAMP) {
+        // Glowing spores drifting up
+        float m = ambMotes(s, 3.0, steps, 0.05, 0.35, vec3(sin(t * 0.004) * 2.0, t * 0.004, t * 0.002));
+        add += a.glowCol * m * w * (0.6 + a.glow);
+    } else if (id == AMB_S_TRENCH) {
+        // Bioluminescent motes in the dark
+        float m = ambMotes(s, 2.5, steps, 0.04, 0.45, vec3(t * 0.001, sin(t * 0.003) * 1.5, -t * 0.0015));
+        add += a.glowCol * m * w * (0.8 + a.glow);
+    } else if (id == AMB_S_LAVA) {
+        // Embers rising fast, orange to the glow color
+        float m = ambMotes(s, 3.0, steps, 0.035, 0.30, vec3(sin(t * 0.01) * 1.5, t * 0.03, cos(t * 0.008)));
+        add += mix(vec3(1.0, 0.45, 0.12), a.glowCol, 0.3) * m * w * 1.2;
+    } else if (id == AMB_S_FJORD) {
+        // Snowflakes falling with the wind: soft white, not glowing
+        float m = ambMotes(s, 2.0, steps, 0.035, 0.6, vec3(t * 0.012, -t * 0.02, t * 0.004));
+        vec3 snow = vec3(0.92, 0.96, 1.0) * (mix(0.25, 1.0, a.dayL) + a.dusk * 0.15);
+        color = mix(color, snow, clamp(m, 0.0, 1.0) * 0.8 * w);
+    } else if (id == AMB_S_VOID) {
+        float m = ambMotes(s, 3.5, steps, 0.045, 0.25, vec3(0.0, t * 0.006, 0.0));
+        add += a.glowCol * m * w * (0.7 + a.glow);
+    }
+}
+
+// ------------------------------------------------------------------ Water
+
+/** Style weights of water details: glints, foam lines. */
+vec2 ambWaterLook(Amb a) {
+    float glint = ambW(a, AMB_S_HARBOR) * 1.4 + ambW(a, AMB_S_CORAL) * 1.1 + ambW(a, AMB_S_FJORD) * 0.8
+        + ambW(a, AMB_S_PLAIN) * 1.0 + ambW(a, AMB_S_SWAMP) * 0.3 + ambW(a, AMB_S_VOID) * 0.6 + ambW(a, AMB_S_TRENCH) * 0.2;
+    float foam = ambW(a, AMB_S_HARBOR) * 1.0 + ambW(a, AMB_S_CORAL) * 0.8 + ambW(a, AMB_S_FJORD) * 0.6
+        + ambW(a, AMB_S_PLAIN) * 0.6;
+    return vec2(glint, foam);
+}
+
+void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
+    vec2 wq = s.wp.xz;
+    float t = s.now;
+    float distF = exp(-s.tScene * 0.006);
+    vec2 n1 = noiseTex(wq * 0.045 + vec2(t * 0.0009, t * 0.0006)).rb - 0.5;
+    vec2 n2 = noiseTex(wq * 0.11 - vec2(t * 0.0013, -t * 0.0007)).rb - 0.5;
+    vec3 nw = normalize(vec3((n1.x + 0.6 * n2.x) * 0.5 * distF, 1.0, (n1.y + 0.6 * n2.y) * 0.5 * distF));
+    vec2 look = ambWaterLook(a);
+    // Tint toward the region's water color, lit by the time of day
+    vec3 wcol = a.waterCol * (mix(0.18, 1.0, a.dayL) + a.dusk * 0.2);
+    color = mix(color, color * 0.4 + wcol * 0.9, 0.45);
+    // Painted sky in the water at grazing angles
+    vec3 r = reflect(s.rd, nw);
+    float fres = pow(1.0 - max(-s.rd.y, 0.0), 4.0);
+    color = mix(color, ambSkyGrad(a, r) * (1.0 - a.skyless * 0.7), fres * 0.45 * (0.4 + 0.6 * a.skyBlend));
+    // Sun / moon glints and sparkles
+    float sp = max(dot(r, a.light), 0.0);
+    float spec = pow(sp, 350.0) * 4.0 + pow(sp, 60.0) * 0.35;
+    float tw = noiseTex(wq * 0.9 + vec2(t * 0.011, -t * 0.007)).a;
+    float sparkle = step(0.985, tw) * pow(sp, 12.0) * 3.0;
+    add += a.lightCol * (spec + sparkle) * look.x;
+    // Anime foam lines drifting in patches
+    if (look.y > 0.0) {
+        float cellN = noiseTex(wq * 0.06 + vec2(t * 0.0004, t * 0.0002)).g;
+        float foamLine = 1.0 - smoothstep(0.0, 0.025 + s.px * 0.3, abs(cellN - 0.32 - 0.03 * sin(t * 0.02 + wq.x * 0.1)));
+        foamLine *= smoothstep(0.35, 0.65, noiseTex(wq * 0.02 + t * 0.0001).r);
+        float foam = foamLine * exp(-s.tScene * 0.02) * look.y;
+        color = mix(color, vec3(0.92, 0.97, 1.0) * (mix(0.25, 1.0, a.dayL) + a.dusk * 0.2), clamp(foam, 0.0, 1.0) * 0.6);
+    }
+    // Night plankton: twinkling dots and soft glowing sheets
+    if (a.glow > 0.0) {
+        vec2 w = worley(wq * 0.8 + vec2(t * 0.002, t * 0.001));
+        float dots = smoothstep(0.22, 0.0, w.x) * (0.5 + 0.5 * sin(t * 0.08 + w.y * 40.0));
+        float sheet = smoothstep(0.4, 0.8, noiseTex(wq * 0.03 + t * 0.0002).b);
+        add += a.glowCol * (dots * 1.4 + sheet * 0.25) * a.glow * exp(-s.tScene * 0.02);
+    }
+}
+
+// ------------------------------------------------------------------ Underwater
+
+void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
+    float daylight = mix(0.12, 0.9, a.dayL) * (1.0 - ambW(a, AMB_S_TRENCH) * 0.8);
+    vec3 deep = a.waterCol * daylight;
+    if (!s.sky && s.wp.y < s.waterY) {
+        // Caustics: two drifting cell layers, bright where both peak
+        vec2 q = s.wp.xz * 0.28;
+        float c1 = noiseTex(q + s.now * vec2(0.0011, 0.0007)).g;
+        float c2 = noiseTex(q * 1.3 - s.now * vec2(0.0009, -0.0012) + 0.5).g;
+        float caus = smoothstep(0.55, 0.85, c1) * smoothstep(0.55, 0.85, c2) * 2.0 + smoothstep(0.7, 0.95, max(c1, c2)) * 0.4;
+        float causW = 1.0 + ambW(a, AMB_S_CORAL) * 1.2 - ambW(a, AMB_S_TRENCH) * 0.9;
+        float depthK = exp(-max(s.waterY - s.wp.y, 0.0) * 0.08) * exp(-s.tScene * 0.03);
+        add += (a.lightCol + vec3(0.05)) * caus * causW * depthK * (s.n.y * 0.5 + 0.5);
+    }
+    float k = 0.05 + a.fogDensity * 0.05;
+    float f = 1.0 - exp(-min(s.tScene, 200.0) * k);
+    color = mix(color, deep, f * 0.8);
+    if (a.glow > 0.0 || ambW(a, AMB_S_TRENCH) > 0.0) {
+        float m = ambMotes(s, 2.0, s.intensity >= 2.0 ? 16 : 8, 0.03, 0.4, vec3(0.0, s.now * 0.003, 0.0));
+        add += a.glowCol * m * (a.glow + ambW(a, AMB_S_TRENCH)) * 0.8;
+    }
+}
+
+// ------------------------------------------------------------------ Hooks
 
 /** Bends the view (added to the screen uv before the scene is sampled). */
 void ambienceRefract(sampler2D bus, Scene s, inout vec2 refr) {
+    if ((s.flags & SH_F_AMBIENCE) == 0) return;
+    Amb a;
+    ambStyle(bus, a.style, a.prev, a.prog);
+    float cam = s.intensity >= 2.0 ? 1.0 : 0.5;
+    if (s.underwater) {
+        refr += vec2(sin(s.uv.y * 40.0 + s.now * 0.25), cos(s.uv.x * 36.0 + s.now * 0.21)) * 0.0012 * cam;
+        return;
+    }
+    float wl = ambW(a, AMB_S_LAVA);
+    if (wl > 0.0) {
+        // Heat haze: stronger far away and low over the ground
+        float haze = wl * smoothstep(3.0, 30.0, min(s.tScene, 200.0)) * smoothstep(0.35, 0.10, s.rd.y);
+        vec2 n = noiseTex(vec2(s.uv.x * 6.0, s.uv.y * 3.0 - s.now * 0.03)).rb - 0.5;
+        refr += n * 0.006 * haze * cam;
+    }
+    float wv = ambW(a, AMB_S_VOID);
+    if (wv > 0.0) {
+        vec2 n = noiseTex(s.uv * vec2(3.0, 2.0) + s.now * 0.002).rb - 0.5;
+        refr += n * 0.0025 * wv * smoothstep(8.0, 60.0, min(s.tScene, 200.0)) * cam;
+    }
 }
 
 /** Scene block effects: change color (tint, fog, sky) or add light to add. */
 void ambienceWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
+    if ((s.flags & SH_F_AMBIENCE) == 0) return;
+    Amb a = ambRead(bus, s);
+    if (s.underwater) {
+        ambUnderwater(a, s, color, add);
+        return;
+    }
+    vec3 fogLit = ambFogLit(a, s.rd);
+    if (s.sky) {
+        if (a.skyBlend > 0.0) color = mix(color, ambSky(a, s.rd, s.now, s.intensity), a.skyBlend);
+        float hf = ambFog(a, s, 400.0) * pow(1.0 - abs(s.rd.y), 6.0);
+        color = mix(color, fogLit, hf);
+    } else {
+        bool nearWater = s.surface && abs(s.wp.y - s.waterY) < 0.05 + min(s.tScene * 0.0012, 0.12);
+        if (nearWater && color.b >= color.r * 0.8) ambWater(a, s, color, add);
+        float wl = ambW(a, AMB_S_LAVA);
+        if (wl > 0.0 && s.surface && color.r > color.b * 1.6 && color.r > 0.4) {
+            // Lava surface: pulsing heat glow
+            float pulse = 0.6 + 0.4 * noiseTex(s.wp.xz * 0.08 + s.now * 0.0015).r;
+            add += vec3(1.0, 0.35, 0.08) * 0.3 * wl * pulse;
+        }
+        color = mix(color, fogLit, ambFog(a, s, s.tScene));
+    }
+    if (a.mist > 0.0) {
+        float m = ambMist(a, s, a.mist);
+        vec3 mistCol = mix(fogLit, vec3(0.95, 0.97, 1.0) * (mix(0.25, 1.0, a.dayL) + a.dusk * 0.2), 0.4);
+        mistCol += a.lightCol * pow(max(dot(s.rd, a.sun), 0.0), 4.0) * 0.4;
+        color = mix(color, mistCol, m * 0.85);
+    }
+    if (a.shafts > 0.0 && a.skyless < 1.0) add += ambShafts(a, s);
+    ambStyleMotes(a, s, a.style, a.prog, color, add);
+    if (a.prev != a.style) ambStyleMotes(a, s, a.prev, 1.0 - a.prog, color, add);
 }
 
 /** One effect row of a domain kind. True when it was drawn here. */
@@ -21,7 +516,38 @@ bool ambienceEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
     return false;
 }
 
-/** Screen space pass (after bloom): vignettes, overlays, grades. */
+vec3 ambAces(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+/** Screen space pass (after bloom): color grade, tonemap, vignette, abyss darkness. */
 void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
+    if ((s.flags & SH_F_AMBIENCE) == 0) return;
+    Amb a = ambRead(bus, s);
+    float wt = ambW(a, AMB_S_TRENCH);
+    float g = a.grade * s.fade;
+    float cam = s.intensity >= 2.0 ? 1.0 : 0.5;
+    if (g > 0.0) {
+        float l = luma(color);
+        // Split toning: shadows toward the region color, highlights toward the light of the hour
+        vec3 hiTint = mix(vec3(0.78, 0.88, 1.15), mix(vec3(1.05, 1.0, 0.95), vec3(1.20, 0.95, 0.80), a.dusk), a.dayL);
+        hiTint = mix(hiTint, vec3(1.0), a.skyless * 0.6);
+        vec3 shTint = a.gradeCol / max(luma(a.gradeCol), 0.05);
+        shTint = mix(vec3(1.0), shTint, 0.6);
+        vec3 toned = color * mix(shTint, hiTint, smoothstep(0.1, 0.7, l));
+        float lt = luma(toned);
+        toned = max(mix(vec3(lt), toned, 1.25), 0.0);
+        toned = ambAces(toned * 1.35);
+        toned *= mix(vec3(1.0), vec3(0.80, 0.88, 1.08), a.night * 0.6 * (1.0 - a.skyless));
+        color = mix(color, toned, g);
+    }
+    if (s.underwater) {
+        color = mix(color, color * vec3(0.75, 0.95, 1.10), 0.5 * s.fade);
+    }
+    vec2 d = (s.uv - 0.5) * vec2(aspect, 1.0);
+    float vig = smoothstep(0.45, 1.1, length(d));
+    color *= 1.0 - vig * (0.18 * g + 0.45 * wt + (s.underwater ? 0.25 : 0.0)) * cam * s.fade;
+    // The abyss swallows light: darker midtones, deeper blacks
+    if (wt > 0.0) color = mix(color, color * color * 1.4, wt * 0.35 * s.fade);
 }
 #endif

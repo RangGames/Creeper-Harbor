@@ -15,15 +15,16 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
 /**
  * Region ambience without a datapack (world/ambience.yml, "4. Fishing presentation" 1.3 region
  * ambience (screen · sound) and time-of-day presentation, proposed). The plugin plays it per player
- * while they are in the region: background music and ambient loops, a resource pack post effect
- * (tint/mist instead of biome fog and light colors, which need a datapack), ambient particles and
+ * while they are in the region: background music and ambient loops, a shader look on the shared
+ * shader page (painted sky, fog, water and grading instead of biome fog and light colors, which
+ * need a datapack; {@link AmbienceShader}), ambient particles (the fallback without shaders) and
  * time-of-day phases that fade in and out by overworld time. No server API.
  *
  * @param id region ID
  * @param music background music sound key (looped by sounds.yml loop; vanilla music is cut while it
  *     plays, null for none)
  * @param ambient ambient loop sound key (null for none)
- * @param postEffect resource pack post effect while in the region (null for none)
+ * @param shader shader look while in the region (null for none)
  * @param weather personal weather while in the region (clear · downfall, null = world weather)
  * @param particles ambient particles while in the region
  * @param phases time-of-day phases
@@ -32,7 +33,7 @@ public record AmbienceDef(
         RegionId id,
         @Nullable String music,
         @Nullable String ambient,
-        @Nullable String postEffect,
+        @Nullable AmbienceShader shader,
         @Nullable String weather,
         List<ParticleSpec> particles,
         List<Phase> phases) {
@@ -78,7 +79,7 @@ public record AmbienceDef(
      * {@code to} overworld ticks (wraps past 24000), fading over {@code fade} ticks at both ends
      * (smoothstep easing).
      *
-     * @param postEffect post effect while the phase is at least half faded in (null for none)
+     * @param shader look values blended in by the phase strength (null for none)
      */
     public record Phase(
             String id,
@@ -86,7 +87,7 @@ public record AmbienceDef(
             int to,
             int fade,
             List<ParticleSpec> particles,
-            @Nullable String postEffect) {
+            @Nullable AmbienceShader shader) {
 
         public Phase {
             particles = List.copyOf(particles);
@@ -111,7 +112,7 @@ public record AmbienceDef(
 
     static AmbienceDef parse(YamlNode node, ParseContext ctx) {
         node.allowOnly(
-                Set.of("id", "music", "ambient", "post_effect", "weather", "particles", "phases"));
+                Set.of("id", "music", "ambient", "shader", "weather", "particles", "phases"));
         HarborId rawId =
                 node.require("id")
                         .flatMap(n -> n.asId(RegionId.PREFIX))
@@ -125,7 +126,7 @@ public record AmbienceDef(
         }
         List<Phase> phases = new ArrayList<>();
         for (YamlNode p : node.list("phases")) {
-            p.allowOnly(Set.of("id", "time", "fade", "particles", "post_effect"));
+            p.allowOnly(Set.of("id", "time", "fade", "particles", "shader"));
             List<YamlNode> time = p.list("time");
             int from = 0;
             int to = 0;
@@ -146,13 +147,13 @@ public record AmbienceDef(
                             to,
                             p.integer("fade", 600, 0, 12000),
                             particles(p.list("particles")),
-                            key(p, "post_effect")));
+                            p.get("shader").map(n -> AmbienceShader.parse(n, false)).orElse(null)));
         }
         return new AmbienceDef(
                 id,
                 key(node, "music"),
                 key(node, "ambient"),
-                key(node, "post_effect"),
+                node.get("shader").map(n -> AmbienceShader.parse(n, true)).orElse(null),
                 weather,
                 particles(node.list("particles")),
                 phases);

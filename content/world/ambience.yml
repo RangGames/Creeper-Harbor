@@ -1,31 +1,75 @@
 # 해역 분위기 (데이터팩 없이 플러그인만, '4. 낚시 연출 & 보스전' 1.3 해역 분위기(화면·소리)·시간대 연출, 추가 제안).
-# 그 지역에 있는 플레이어에게만 10틱마다 적용한다 (World AmbienceManager).
+# 그 지역에 있는 플레이어에게만 적용한다 (World AmbienceManager: 소리·날씨·파티클은 10틱마다, 셰이더 값은 매 틱 부드럽게).
 # 바이옴 안개 색·거리, 하늘 색, 조명 색은 데이터팩(바이옴 Environment Attributes)으로만 바꿀 수 있어서
-# 리소스팩 post_effect(화면 색조·옅은 안개 느낌)와 파티클로 대신한다.
+# 공용 셰이더 페이지(리소스팩 harbor:fx, Core FxService)의 지역 분위기 블록으로 대신한다.
 #
 #   id           지역 ID
 #   music        배경음 (sounds.yml의 loop 간격마다 다시 낸다. 다시 낼 때 바닐라 배경음은 끊는다)
 #   ambient      환경음 루프 (sounds.yml loop)
-#   post_effect  지역 화면 효과 (리소스팩 assets/<ns>/post_effect/<이름>.json, 26.3 Player#postEffects)
+#   shader       셰이더 분위기 (아래). 지역에 들어오면 서서히 나타나고 나가면 서서히 사라진다
 #   weather      개인 날씨 clear · downfall (비우면 월드 날씨)
 #   particles    주변 파티클 [{type, count(10틱마다), radius, height: [아래, 위], water(물 표면에만), color(dust용 #RRGGBB)}]
+#                셰이더 없이(연출 강도 0) 보는 플레이어의 기본 연출이기도 하다
 #   phases       시간대 [{id, time: [시작틱, 끝틱](오버월드 시간, 24000을 넘으면 이어짐), fade(앞뒤로 서서히 바뀌는 틱),
-#                particles, post_effect(절반 이상 들어왔을 때)}]
-#                네더·엔드 지역도 오버월드 시간으로 판정한다
-# 연출 강도 0(/낚시 설정 최소)이면 post_effect를 끄고 파티클을 절반으로 줄인다.
+#                particles, shader(이 시간대에 바꿀 셰이더 값만. 시간대 세기만큼 섞인다)}]
+#                네더·엔드 지역도 오버월드 시간으로 판정한다 (해·달 위치도 오버월드 시간)
+#
+# shader (값은 모두 추가 제안, 비우면 괄호 안 기본값):
+#   style        셰이더가 그리는 지역 연출 (필수)
+#                harbor  항구 노을 바다: 물 반짝임·물거품 줄·따뜻한 하늘
+#                swamp   늪: 초록 안개, 떠오르는 빛나는 포자, 탁한 물
+#                coral   산호섬: 맑은 청록 물, 강한 물속 물결빛(커스틱)
+#                lava    용암: 연기 낀 붉은 하늘, 아지랑이(화면 일렁임), 솟는 불티, 용암 표면 열기
+#                fjord   협만: 물 위 눈안개, 내리는 눈, 밤 오로라
+#                trench  해구: 어둠(화면 가장자리·중간 밝기를 어둡게), 생물 발광 입자
+#                void    공허: 별 하늘·오로라 띠·지평선 일렁임, 보랏빛 입자
+#                plain   하늘·안개·물·색 보정만
+#   sky_blend    그린 하늘(그라데이션 + 구름 + 해·달 빛무리 + 별)이 바닐라 하늘을 덮는 정도 0~1 (0)
+#   sky_tint     그린 하늘에 거는 색 필터 #RRGGBB (#ffffff = 그대로)
+#   fog_color    안개 색 (#b8c8d8). 시간대에 따라 밤엔 어둡게, 해 쪽은 햇빛이 비친다
+#   fog_density  안개 짙기 0~1 (0). 가까운 곳은 맑고 멀수록 짙다. 1이면 약 24블록 앞이 흐려진다
+#   fog_height   수면 위로 안개가 옅어지는 빠르기 0~1 (0.5). 클수록 물 위에 낮게 깔린다
+#   grade_color  색 보정의 어두운 부분 색 (#ffffff). 밝은 부분은 시간대 빛(노을 주황·밤 파랑)을 따른다
+#   grade        색 보정·톤매핑 세기 0~1 (0)
+#   water_color  물 색 (#3a7fb0). 물 표면 색조와 물속 안개 색
+#   glow_color   빛나는 것들의 색: 야광 플랑크톤·포자·발광 입자 (#5ef2d6)
+#   shafts       해(밤엔 달) 쪽 빛줄기 0~1 (0)
+#   mist         물 위 낮은 물안개 0~1 (0)
+#   glow         물 위 야광과 지역 입자의 빛 0~1 (0)
+#   particles    셰이더를 보는 플레이어의 파티클 배율 0~1 (0.5)
+#   blend        들어오고 나갈 때 바뀌는 틱 (60)
+# 연출 강도 0(/낚시 설정 최소)이면 셰이더 없이 파티클을 절반으로 낸다. 1이면 화면 일렁임·가장자리 어둡게를 절반으로 줄인다.
 
 - id: region/harbor
   music: "harbor:music.harbor"
   ambient: "harbor:ambient.harbor"
+  shader:
+    style: harbor
+    sky_blend: 0.85
+    sky_tint: "#fff2e4"
+    fog_color: "#c9d6e6"
+    fog_density: 0.18
+    fog_height: 0.6
+    grade_color: "#6a7fb8"
+    grade: 0.55
+    water_color: "#2f7fb5"
+    glow_color: "#5ef2d6"
+    shafts: 0.5
   phases:
+    - id: sunset_sea                   # 노을 바다: 따뜻한 하늘·빛줄기
+      time: [11200, 13300]
+      fade: 700
+      shader: {sky_tint: "#ffd2ae", fog_color: "#f0b890", grade: 0.7, shafts: 0.85}
     - id: dawn_mist                    # 새벽 물안개
       time: [22300, 1500]
       fade: 800
+      shader: {mist: 0.8, fog_color: "#e6d6e2"}
       particles:
         - {type: cloud, count: 3, radius: 14, height: [-1, 1], water: true}
     - id: night_plankton               # 밤 야광 플랑크톤
       time: [13000, 23000]
       fade: 1200
+      shader: {glow: 0.8, water_color: "#143c5e"}
       particles:
         - {type: dust, color: "#5ef2d6", count: 6, radius: 12, height: [-2, 1], water: true}
         - {type: glow, count: 2, radius: 10, height: [-2, 1], water: true}
@@ -33,30 +77,66 @@
 - id: region/swamp
   music: "harbor:music.swamp"
   ambient: "harbor:ambient.swamp"
-  post_effect: "harbor:swamp_haze"
+  shader:
+    style: swamp
+    sky_blend: 0.7
+    sky_tint: "#d8f0c0"
+    fog_color: "#7d9a6a"
+    fog_density: 0.45
+    fog_height: 0.8
+    grade_color: "#4f7a3a"
+    grade: 0.6
+    water_color: "#3e5a2e"
+    glow_color: "#c8ff6a"
+    shafts: 0.3
+    glow: 0.2
+    particles: 0.4
   particles:
     - {type: spore_blossom_air, count: 3, radius: 12, height: [0, 6]}
   phases:
     - id: night_fireflies
       time: [12500, 23500]
       fade: 1000
+      shader: {glow: 0.7}
       particles:
         - {type: firefly, count: 3, radius: 10, height: [0, 4]}
 
 - id: region/coral_isles
   music: "harbor:music.coral"
   ambient: "harbor:ambient.coral"
+  shader:
+    style: coral
+    sky_blend: 0.85
+    sky_tint: "#f0fbff"
+    fog_color: "#bfe8f0"
+    fog_density: 0.12
+    fog_height: 0.5
+    grade_color: "#3aa0b0"
+    grade: 0.5
+    water_color: "#1fb5c0"
+    glow_color: "#7fd8ff"
+    shafts: 0.6
   phases:
     - id: night_plankton
       time: [13000, 23000]
       fade: 1200
+      shader: {glow: 0.9, water_color: "#0e4a66"}
       particles:
         - {type: dust, color: "#7fd8ff", count: 6, radius: 12, height: [-2, 1], water: true}
 
 - id: region/lava_lake                 # 붉은 조명 + 재 파티클
   music: "harbor:music.lava_lake"
   ambient: "harbor:ambient.lava_lake"
-  post_effect: "harbor:lava_glow"
+  shader:
+    style: lava
+    sky_blend: 0.9
+    fog_color: "#5a1a0c"
+    fog_density: 0.5
+    fog_height: 0.3
+    grade_color: "#a03010"
+    grade: 0.65
+    water_color: "#7a2a10"
+    glow_color: "#ffb040"
   particles:
     - {type: white_ash, count: 6, radius: 14, height: [0, 8]}
     - {type: ash, count: 4, radius: 12, height: [0, 6]}
@@ -64,26 +144,60 @@
 - id: region/frost_fjord               # 푸른 안개 + 눈송이
   music: "harbor:music.fjord"
   ambient: "harbor:ambient.fjord"
-  post_effect: "harbor:fjord_mist"
+  shader:
+    style: fjord
+    sky_blend: 0.8
+    sky_tint: "#e8f4ff"
+    fog_color: "#aac4dc"
+    fog_density: 0.3
+    fog_height: 0.7
+    grade_color: "#5a7ab0"
+    grade: 0.6
+    water_color: "#2a5a80"
+    glow_color: "#8fe8ff"
+    shafts: 0.5
+    mist: 0.35
   particles:
     - {type: snowflake, count: 6, radius: 14, height: [0, 10]}
   phases:
     - id: dawn_mist
       time: [22300, 1500]
       fade: 800
+      shader: {mist: 1.0}
       particles:
         - {type: cloud, count: 4, radius: 14, height: [-1, 1], water: true}
 
 - id: region/ash_trench                # 짧은 물속 시야 + 어두운 조명
   music: "harbor:music.trench"
   ambient: "harbor:ambient.trench"
-  post_effect: "harbor:trench_dark"
+  shader:
+    style: trench
+    sky_blend: 0.9
+    sky_tint: "#a0b8d0"
+    fog_color: "#06121c"
+    fog_density: 0.6
+    fog_height: 0.2
+    grade_color: "#10304a"
+    grade: 0.75
+    water_color: "#0a2438"
+    glow_color: "#3affd0"
+    glow: 0.6
   particles:
     - {type: underwater, count: 8, radius: 10, height: [-6, 4]}
 
 - id: region/void_sea
   music: "harbor:music.void_sea"
   ambient: "harbor:ambient.void_sea"
-  post_effect: "harbor:void_shimmer"
+  shader:
+    style: void
+    sky_blend: 1.0
+    fog_color: "#1a0a2a"
+    fog_density: 0.35
+    fog_height: 0.4
+    grade_color: "#5a2a8a"
+    grade: 0.65
+    water_color: "#2a1040"
+    glow_color: "#c080ff"
+    glow: 0.5
   particles:
     - {type: reverse_portal, count: 4, radius: 14, height: [0, 8]}
