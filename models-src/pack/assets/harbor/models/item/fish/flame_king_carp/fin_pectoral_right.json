@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/flame_king_carp",
+  "particle": "harbor:item/fish/flame_king_carp"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    6.5,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.5,
+    14.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      14.0,
+      7.5,
+      15.75,
+      8.25
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      8.75,
+      1.75,
+      9.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

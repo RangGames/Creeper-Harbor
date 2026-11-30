@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/memory_carp",
+  "particle": "harbor:item/fish/memory_carp"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    6.75,
+    5.0
+   ],
+   "to": [
+    9.0,
+    8.25,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      11.0,
+      0.5,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.5,
+      11.0,
+      1.0,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      10.25,
+      10.0,
+      11.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      11.0,
+      10.0,
+      11.75,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      11.0,
+      8.0,
+      11.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      11.5,
+      8.0,
+      12.0,
+      9.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

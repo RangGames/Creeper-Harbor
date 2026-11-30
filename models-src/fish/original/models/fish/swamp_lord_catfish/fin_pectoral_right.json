@@ -1,0 +1,170 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/swamp_lord_catfish",
+		"particle": "harbor:item/fish/swamp_lord_catfish"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_right_a",
+			"from": [
+				7.75,
+				6.625,
+				8
+			],
+			"to": [
+				8.25,
+				9.375,
+				12.625
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					6.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						9,
+						6.25,
+						9.25,
+						6.4375
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						9.5,
+						6.25,
+						10.75,
+						6.4375
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						9.25,
+						6.25,
+						9.5,
+						6.4375
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						10.75,
+						6.25,
+						12,
+						6.4375
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						6.25,
+						12.25,
+						6.5625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.25,
+						6.25,
+						12.5,
+						6.5625
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_pectoral_right_b",
+			"from": [
+				7.75,
+				7.125,
+				12.375
+			],
+			"to": [
+				8.25,
+				8.75,
+				14
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.125,
+					12.375
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.75,
+						11.5625,
+						6,
+						11.6875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.25,
+						11.5625,
+						6.75,
+						11.6875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6,
+						11.5625,
+						6.25,
+						11.6875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6.75,
+						11.5625,
+						7.25,
+						11.6875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						7.25,
+						11.5625,
+						7.5,
+						11.6875
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						7.5,
+						11.5625,
+						7.75,
+						11.6875
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

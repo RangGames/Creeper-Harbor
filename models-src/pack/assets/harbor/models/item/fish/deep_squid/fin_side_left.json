@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/deep_squid",
+  "particle": "harbor:item/fish/deep_squid"
+ },
+ "elements": [
+  {
+   "name": "fin_side_left",
+   "from": [
+    5.875,
+    8.0,
+    5.5
+   ],
+   "to": [
+    9.375,
+    8.0,
+    10.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      1.0,
+      0.0,
+      2.0,
+      2.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.0,
+      0.0,
+      3.0,
+      2.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

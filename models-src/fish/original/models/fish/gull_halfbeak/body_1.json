@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/gull_halfbeak",
+		"particle": "harbor:item/fish/gull_halfbeak"
+	},
+	"elements": [
+		{
+			"name": "body_s03_core",
+			"from": [
+				7.25,
+				7,
+				8
+			],
+			"to": [
+				8.75,
+				9,
+				12.375
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.25,
+					7,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4.75,
+						0,
+						5.25,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5.75,
+						0,
+						7,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.25,
+						0,
+						5.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						7,
+						0,
+						8.25,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8.25,
+						0,
+						8.75,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8.75,
+						0,
+						9.25,
+						1.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

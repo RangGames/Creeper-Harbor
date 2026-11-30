@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/purpur_jellyfish",
+  "particle": "harbor:item/fish/purpur_jellyfish"
+ },
+ "elements": [
+  {
+   "name": "arm_0_tip",
+   "from": [
+    7.375,
+    3.75,
+    7.25
+   ],
+   "to": [
+    8.375,
+    7.75,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.25,
+      4.5,
+      2.5,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      2.5,
+      4.5,
+      2.75,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      2.75,
+      4.5,
+      3.0,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      3.0,
+      4.5,
+      3.25,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      5.5,
+      8.0,
+      5.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      5.75,
+      8.0,
+      6.0,
+      8.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/purple_coral_octopus",
+  "particle": "harbor:item/fish/purple_coral_octopus"
+ },
+ "elements": [
+  {
+   "name": "arm_5_a",
+   "from": [
+    7.2292,
+    7.4791,
+    7.952
+   ],
+   "to": [
+    8.7292,
+    8.9791,
+    14.452
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "x",
+    "origin": [
+     7.499969999999999,
+     7.50001,
+     7.99997
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      6.0,
+      10.5,
+      6.5,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      6.5,
+      10.5,
+      7.0,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.75,
+      8.5,
+      10.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.5,
+      8.5,
+      12.25,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      5.0,
+      0.0,
+      5.5,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      5.5,
+      0.0,
+      6.0,
+      3.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

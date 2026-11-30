@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/fjord_cod",
+		"particle": "harbor:item/fish/fjord_cod"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.75,
+				6.375,
+				3.5
+			],
+			"to": [
+				9.25,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.75,
+					6.375,
+					3.5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.25,
+						5.625,
+						6,
+						5.875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.75,
+						5.625,
+						8,
+						5.875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6,
+						5.625,
+						6.75,
+						5.875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						5.625,
+						9.25,
+						5.875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.25,
+						5.625,
+						10,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10,
+						5.625,
+						10.75,
+						6.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

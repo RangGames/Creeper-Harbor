@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ice_sculpin",
+  "particle": "harbor:item/fish/ice_sculpin"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.4006,
+    7.1506,
+    7.8343
+   ],
+   "to": [
+    8.4006,
+    9.1506,
+    9.834299999999999
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.74996,
+     7.37496,
+     8.000029999999999
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      5.5,
+      6.0,
+      5.75,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      5.75,
+      6.0,
+      6.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      1.0,
+      6.0,
+      1.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.5,
+      6.0,
+      2.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      6.0,
+      6.0,
+      6.25,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      6.25,
+      6.0,
+      6.5,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

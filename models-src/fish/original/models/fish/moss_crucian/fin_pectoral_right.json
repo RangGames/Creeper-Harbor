@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/moss_crucian",
+		"particle": "harbor:item/fish/moss_crucian"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_right_a",
+			"from": [
+				7.75,
+				7.375,
+				8
+			],
+			"to": [
+				8.25,
+				8.5,
+				9.625
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.375,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						3.5,
+						7.75,
+						3.75,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4,
+						7.75,
+						4.5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						3.75,
+						7.75,
+						4,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						4.5,
+						7.75,
+						5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5,
+						7.75,
+						5.25,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.25,
+						7.75,
+						5.5,
+						8.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

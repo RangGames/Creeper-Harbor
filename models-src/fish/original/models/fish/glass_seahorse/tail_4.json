@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/glass_seahorse",
+		"particle": "harbor:item/fish/glass_seahorse"
+	},
+	"elements": [
+		{
+			"name": "body_t3",
+			"from": [
+				7.625,
+				6.125,
+				7.625
+			],
+			"to": [
+				8.375,
+				8,
+				8.375
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					6.125,
+					7.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8.25,
+						2.25,
+						8.5,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8.75,
+						2.25,
+						9,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8.5,
+						2.25,
+						8.75,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9,
+						2.25,
+						9.25,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.25,
+						2.25,
+						9.5,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						9.5,
+						2.25,
+						9.75,
+						2.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

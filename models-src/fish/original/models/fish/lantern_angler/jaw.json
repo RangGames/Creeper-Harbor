@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/lantern_angler",
+		"particle": "harbor:item/fish/lantern_angler"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6,
+				6.875,
+				4.375
+			],
+			"to": [
+				10,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6,
+					6.875,
+					4.375
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						1.5,
+						1,
+						2
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						2,
+						1.5,
+						3,
+						2
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						1,
+						1.5,
+						2,
+						2
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						3,
+						1.5,
+						4,
+						2
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						4,
+						1.5,
+						5,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5,
+						1.5,
+						6,
+						2.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

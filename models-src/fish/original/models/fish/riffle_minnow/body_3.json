@@ -1,0 +1,170 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/riffle_minnow",
+		"particle": "harbor:item/fish/riffle_minnow"
+	},
+	"elements": [
+		{
+			"name": "body_s05_core",
+			"from": [
+				7.5,
+				7.125,
+				8
+			],
+			"to": [
+				8.5,
+				8.875,
+				10.5
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.5,
+					7.125,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						7.5,
+						0,
+						7.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						8.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						7.75,
+						0,
+						8,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8.75,
+						0,
+						9.5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.5,
+						0,
+						9.75,
+						0.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						9.75,
+						0,
+						10,
+						0.75
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_anal_00",
+			"from": [
+				7.75,
+				6.5,
+				8
+			],
+			"to": [
+				8.25,
+				7.5,
+				10
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					6.5,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						10.5,
+						1,
+						10.75,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						11,
+						1,
+						11.5,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						10.75,
+						1,
+						11,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.5,
+						1,
+						12,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						1,
+						12.25,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.25,
+						1,
+						12.5,
+						1.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

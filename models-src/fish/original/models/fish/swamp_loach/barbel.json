@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/swamp_loach",
+		"particle": "harbor:item/fish/swamp_loach"
+	},
+	"elements": [
+		{
+			"name": "extra_barbel_0_0",
+			"from": [
+				8,
+				7.875,
+				7.25
+			],
+			"to": [
+				8.25,
+				8.125,
+				8.75
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					7.875,
+					7.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						3.5,
+						0.25,
+						3.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						3.5,
+						1,
+						3.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						3.5,
+						0.5,
+						3.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1,
+						3.5,
+						1.5,
+						3.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						3.5,
+						1.75,
+						4
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						1.75,
+						3.5,
+						2,
+						4
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

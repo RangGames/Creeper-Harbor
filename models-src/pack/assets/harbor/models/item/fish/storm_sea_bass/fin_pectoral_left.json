@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/storm_sea_bass",
+  "particle": "harbor:item/fish/storm_sea_bass"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    12.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      10.75,
+      6.0,
+      11.75,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      11.75,
+      6.0,
+      12.75,
+      7.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

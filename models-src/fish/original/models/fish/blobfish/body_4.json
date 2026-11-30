@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/blobfish",
+		"particle": "harbor:item/fish/blobfish"
+	},
+	"elements": [
+		{
+			"name": "body_s06_core",
+			"from": [
+				7.125,
+				7,
+				8
+			],
+			"to": [
+				8.875,
+				9.125,
+				11.125
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.125,
+					7,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4.25,
+						6.5,
+						4.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5.25,
+						6.5,
+						6.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						4.75,
+						6.5,
+						5.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6.25,
+						6.5,
+						7.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						7.25,
+						6.5,
+						7.75,
+						7.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						7.75,
+						6.5,
+						8.25,
+						7.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

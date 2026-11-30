@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/river_carp",
+		"particle": "harbor:item/fish/river_carp"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.125,
+				6.875,
+				5.625
+			],
+			"to": [
+				8.875,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.125,
+					6.875,
+					5.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						9.5,
+						5.5,
+						10,
+						5.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						10.5,
+						5.5,
+						11.25,
+						5.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						10,
+						5.5,
+						10.5,
+						5.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.25,
+						5.5,
+						12,
+						5.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						5.5,
+						12.5,
+						5.875
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.5,
+						5.5,
+						13,
+						5.875
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

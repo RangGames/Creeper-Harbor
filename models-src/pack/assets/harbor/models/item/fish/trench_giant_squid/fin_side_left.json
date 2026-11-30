@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/trench_giant_squid",
+  "particle": "harbor:item/fish/trench_giant_squid"
+ },
+ "elements": [
+  {
+   "name": "fin_side_left",
+   "from": [
+    4.375,
+    8.0,
+    5.0
+   ],
+   "to": [
+    9.375,
+    8.0,
+    11.0
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      11.0,
+      0.0,
+      12.25,
+      1.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      12.25,
+      0.0,
+      13.5,
+      1.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

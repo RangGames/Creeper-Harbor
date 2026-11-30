@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/coelacanth",
+  "particle": "harbor:item/fish/coelacanth"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.25,
+    6.25,
+    3.375
+   ],
+   "to": [
+    9.75,
+    8.25,
+    8.375
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6.75,
+      9.0,
+      7.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.75,
+      9.0,
+      8.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      4.25,
+      9.0,
+      5.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      5.5,
+      9.0,
+      6.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      7.0,
+      1.0,
+      8.25
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.0,
+      7.0,
+      2.0,
+      8.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ash_sablefish",
+  "particle": "harbor:item/fish/ash_sablefish"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    4.25,
+    7.75
+   ],
+   "to": [
+    8.0,
+    11.25,
+    11.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      0.0,
+      2.0,
+      3.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

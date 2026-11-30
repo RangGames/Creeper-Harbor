@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/purple_coral_octopus",
+  "particle": "harbor:item/fish/purple_coral_octopus"
+ },
+ "elements": [
+  {
+   "name": "fin_side_left",
+   "from": [
+    7.375,
+    8.0,
+    8.0
+   ],
+   "to": [
+    8.375,
+    8.0,
+    9.0
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      9.25,
+      12.0,
+      9.5,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      9.5,
+      12.0,
+      9.75,
+      12.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

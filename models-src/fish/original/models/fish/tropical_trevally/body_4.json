@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/tropical_trevally",
+		"particle": "harbor:item/fish/tropical_trevally"
+	},
+	"elements": [
+		{
+			"name": "body_s06_core",
+			"from": [
+				7.25,
+				6.75,
+				8
+			],
+			"to": [
+				8.75,
+				9.25,
+				12.125
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.25,
+					6.75,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						9.5,
+						6.25,
+						10,
+						7
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						10.5,
+						6.25,
+						11.75,
+						7
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						10,
+						6.25,
+						10.5,
+						7
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.75,
+						6.25,
+						13,
+						7
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						13,
+						6.25,
+						13.5,
+						7.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						13.5,
+						6.25,
+						14,
+						7.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

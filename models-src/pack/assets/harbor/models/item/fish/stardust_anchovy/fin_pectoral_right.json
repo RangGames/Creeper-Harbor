@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/stardust_anchovy",
+  "particle": "harbor:item/fish/stardust_anchovy"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a_glow",
+   "from": [
+    7.5334,
+    7.5943,
+    7.9345
+   ],
+   "to": [
+    8.5334,
+    8.5943,
+    9.4345
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     7.75004,
+     7.62501,
+     8.00005
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      9.0,
+      3.0,
+      9.25,
+      4.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      9.25,
+      3.0,
+      9.5,
+      4.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      4.0,
+      3.0,
+      4.5,
+      4.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      4.5,
+      3.0,
+      5.0,
+      4.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      9.5,
+      0.0,
+      9.75,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      9.75,
+      0.0,
+      10.0,
+      2.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

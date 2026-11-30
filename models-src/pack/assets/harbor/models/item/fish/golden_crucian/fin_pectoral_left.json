@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/golden_crucian",
+  "particle": "harbor:item/fish/golden_crucian"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.39,
+    7.4011,
+    7.7519
+   ],
+   "to": [
+    8.39,
+    8.9011,
+    10.2519
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.74995,
+     7.5,
+     8.00002
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      14.5,
+      10.0,
+      14.75,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      14.75,
+      10.0,
+      15.0,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      14.0,
+      6.0,
+      14.75,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      14.75,
+      6.0,
+      15.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      13.0,
+      6.0,
+      13.25,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      13.25,
+      6.0,
+      13.5,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

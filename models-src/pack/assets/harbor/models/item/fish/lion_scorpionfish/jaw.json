@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/lion_scorpionfish",
+  "particle": "harbor:item/fish/lion_scorpionfish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    6.875,
+    4.0
+   ],
+   "to": [
+    9.0,
+    8.375,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      9.5,
+      10.0,
+      10.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      10.0,
+      10.0,
+      10.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      3.0,
+      10.0,
+      4.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      4.0,
+      10.0,
+      5.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.5,
+      8.0,
+      1.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.0,
+      8.0,
+      1.5,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

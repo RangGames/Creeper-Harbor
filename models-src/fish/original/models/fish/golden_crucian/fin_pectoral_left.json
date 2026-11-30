@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/golden_crucian",
+		"particle": "harbor:item/fish/golden_crucian"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a",
+			"from": [
+				7.75,
+				7.5,
+				8
+			],
+			"to": [
+				8.25,
+				8.625,
+				10
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.5,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						12.75,
+						6.75,
+						13,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						13.25,
+						6.75,
+						13.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						13,
+						6.75,
+						13.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13.75,
+						6.75,
+						14.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						14.25,
+						6.75,
+						14.5,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						14.5,
+						6.75,
+						14.75,
+						7.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/basalt_carp",
+  "particle": "harbor:item/fish/basalt_carp"
+ },
+ "elements": [
+  {
+   "name": "body_s06",
+   "from": [
+    6.75,
+    6.5,
+    7.875
+   ],
+   "to": [
+    9.25,
+    10.0,
+    12.875
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.5,
+      9.0,
+      12.25,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      12.25,
+      9.0,
+      13.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      5.0,
+      9.0,
+      6.25,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      6.25,
+      9.0,
+      7.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.0,
+      9.0,
+      1.75,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.75,
+      9.0,
+      2.5,
+      11.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/coral_moray",
+		"particle": "harbor:item/fish/coral_moray"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.75,
+				6.375,
+				3.625
+			],
+			"to": [
+				9.25,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.75,
+					6.375,
+					3.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						6.25,
+						2.5,
+						7,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						7.75,
+						2.5,
+						9,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						7,
+						2.5,
+						7.75,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9,
+						2.5,
+						10.25,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						10.25,
+						2.5,
+						11,
+						3.125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						11,
+						2.5,
+						11.75,
+						3.125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

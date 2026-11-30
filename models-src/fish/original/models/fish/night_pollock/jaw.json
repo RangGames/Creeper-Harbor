@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/night_pollock",
+		"particle": "harbor:item/fish/night_pollock"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7,
+				6.625,
+				5.375
+			],
+			"to": [
+				9,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7,
+					6.625,
+					5.375
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						9.5,
+						10.5,
+						10,
+						11
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						10.5,
+						10.5,
+						11.25,
+						11
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						10,
+						10.5,
+						10.5,
+						11
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.25,
+						10.5,
+						12,
+						11
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						10.5,
+						12.5,
+						11.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.5,
+						10.5,
+						13,
+						11.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

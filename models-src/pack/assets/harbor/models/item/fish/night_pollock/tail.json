@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/night_pollock",
+  "particle": "harbor:item/fish/night_pollock"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    5.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    11.0,
+    12.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      7.0,
+      0.0,
+      8.25,
+      3.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.25,
+      0.0,
+      9.5,
+      3.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

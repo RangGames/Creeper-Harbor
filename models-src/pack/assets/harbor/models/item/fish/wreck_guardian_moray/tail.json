@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/wreck_guardian_moray",
+  "particle": "harbor:item/fish/wreck_guardian_moray"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    2.75,
+    7.75
+   ],
+   "to": [
+    8.0,
+    13.25,
+    12.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.25,
+      2.75
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.25,
+      0.0,
+      2.5,
+      2.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

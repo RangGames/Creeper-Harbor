@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/lighthouse_cutlassfish",
+		"particle": "harbor:item/fish/lighthouse_cutlassfish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.625,
+				6.875,
+				4.5
+			],
+			"to": [
+				8.375,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					6.875,
+					4.5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						6,
+						0.25,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						6,
+						1.5,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						6,
+						0.5,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						6,
+						2.5,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						2.5,
+						6,
+						2.75,
+						7
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						2.75,
+						6,
+						3,
+						7
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/ghost_ray",
+		"particle": "harbor:item/fish/ghost_ray"
+	},
+	"elements": [
+		{
+			"name": "body_t0",
+			"from": [
+				7.625,
+				7.625,
+				8
+			],
+			"to": [
+				8.375,
+				8.375,
+				12.25
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						11.75,
+						5.5,
+						12,
+						5.5625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						12.25,
+						5.5,
+						13.5,
+						5.5625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						12,
+						5.5,
+						12.25,
+						5.5625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13.5,
+						5.5,
+						14.75,
+						5.5625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						14.75,
+						5.5,
+						15,
+						5.8125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						15,
+						5.5,
+						15.25,
+						5.8125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

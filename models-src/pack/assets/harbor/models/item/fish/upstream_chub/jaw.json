@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/upstream_chub",
+  "particle": "harbor:item/fish/upstream_chub"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.75,
+    7.625,
+    6.375
+   ],
+   "to": [
+    8.25,
+    8.125,
+    7.375
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      13.0,
+      5.0,
+      13.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      13.25,
+      5.0,
+      13.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      13.5,
+      5.0,
+      13.75,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      13.75,
+      5.0,
+      14.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      14.0,
+      5.0,
+      14.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      14.25,
+      5.0,
+      14.5,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

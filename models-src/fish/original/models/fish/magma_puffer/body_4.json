@@ -1,0 +1,250 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/magma_puffer",
+		"particle": "harbor:item/fish/magma_puffer"
+	},
+	"elements": [
+		{
+			"name": "body_s06_core",
+			"from": [
+				7.125,
+				6.625,
+				8
+			],
+			"to": [
+				8.875,
+				9.375,
+				10.375
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.125,
+					6.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						9.5,
+						6.5,
+						10,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						10.5,
+						6.5,
+						11.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						10,
+						6.5,
+						10.5,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.25,
+						6.5,
+						12,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						6.5,
+						12.5,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.5,
+						6.5,
+						13,
+						7.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_dorsal_02_glow",
+			"from": [
+				7.75,
+				9.5,
+				7.875
+			],
+			"to": [
+				8.25,
+				10.5,
+				8.375
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					9.5,
+					7.875
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						3.5,
+						9.75,
+						3.75,
+						10
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4,
+						9.75,
+						4.25,
+						10
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						3.75,
+						9.75,
+						4,
+						10
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						4.25,
+						9.75,
+						4.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						4.5,
+						9.75,
+						4.75,
+						10
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						4.75,
+						9.75,
+						5,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_anal_02_glow",
+			"from": [
+				7.75,
+				5.5,
+				7.875
+			],
+			"to": [
+				8.25,
+				7,
+				8.375
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					5.5,
+					7.875
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.25,
+						9,
+						5.5,
+						9.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5.75,
+						9,
+						6,
+						9.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.5,
+						9,
+						5.75,
+						9.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6,
+						9,
+						6.25,
+						9.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						6.25,
+						9,
+						6.5,
+						9.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						6.5,
+						9,
+						6.75,
+						9.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

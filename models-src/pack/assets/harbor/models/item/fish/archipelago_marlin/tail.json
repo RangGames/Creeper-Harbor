@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/archipelago_marlin",
+  "particle": "harbor:item/fish/archipelago_marlin"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    2.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    14.0,
+    15.25
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      2.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.0,
+      0.0,
+      4.0,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

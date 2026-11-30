@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/soft_snailfish",
+  "particle": "harbor:item/fish/soft_snailfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    11.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      6.75,
+      7.0,
+      7.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.5,
+      7.0,
+      8.25,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

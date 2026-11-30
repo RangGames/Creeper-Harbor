@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ghost_captain_goldfish",
+  "particle": "harbor:item/fish/ghost_captain_goldfish"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    2.75,
+    7.75
+   ],
+   "to": [
+    8.0,
+    13.25,
+    13.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.5,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.5,
+      0.0,
+      3.0,
+      5.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

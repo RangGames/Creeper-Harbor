@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/aurora_fish",
+  "particle": "harbor:item/fish/aurora_fish"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    2.5,
+    7.75
+   ],
+   "to": [
+    8.0,
+    13.5,
+    12.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.25,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.25,
+      0.0,
+      2.5,
+      5.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

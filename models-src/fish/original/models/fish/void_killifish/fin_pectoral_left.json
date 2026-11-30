@@ -1,0 +1,93 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/void_killifish",
+		"particle": "harbor:item/fish/void_killifish"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a_glow",
+			"from": [
+				7.75,
+				7.625,
+				8
+			],
+			"to": [
+				8.25,
+				8.375,
+				9.125
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						6.25,
+						0.75,
+						6.5,
+						1
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.75,
+						0.75,
+						7.25,
+						1
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6.5,
+						0.75,
+						6.75,
+						1
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						7.25,
+						0.75,
+						7.75,
+						1
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						7.75,
+						0.75,
+						8,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8,
+						0.75,
+						8.25,
+						1.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

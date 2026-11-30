@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/void_nebula_fish",
+  "particle": "harbor:item/fish/void_nebula_fish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.75,
+    6.375,
+    5.125
+   ],
+   "to": [
+    9.25,
+    8.375,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.0,
+      9.5,
+      11.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      11.75,
+      9.5,
+      12.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      12.5,
+      9.5,
+      13.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      13.25,
+      9.5,
+      14.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      8.5,
+      9.5,
+      9.25,
+      10.25
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      9.25,
+      9.5,
+      10.0,
+      10.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

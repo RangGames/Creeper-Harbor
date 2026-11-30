@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/gulper_eel",
+  "particle": "harbor:item/fish/gulper_eel"
+ },
+ "elements": [
+  {
+   "name": "body_s03",
+   "from": [
+    7.0,
+    6.25,
+    8.0
+   ],
+   "to": [
+    9.0,
+    10.25,
+    12.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      13.5,
+      5.5,
+      14.0,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      14.0,
+      5.5,
+      14.5,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      3.5,
+      1.0,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      3.5,
+      2.0,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      14.5,
+      5.5,
+      15.0,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      15.0,
+      5.5,
+      15.5,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/blaze_rod_eel",
+  "particle": "harbor:item/fish/blaze_rod_eel"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.75,
+    7.0,
+    4.625
+   ],
+   "to": [
+    8.25,
+    8.0,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.5,
+      9.0,
+      11.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      11.75,
+      9.0,
+      12.0,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      9.0,
+      1.0,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      9.0,
+      2.0,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.5,
+      4.5,
+      1.75,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.75,
+      4.5,
+      2.0,
+      6.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

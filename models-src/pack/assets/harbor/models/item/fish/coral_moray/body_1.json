@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/coral_moray",
+  "particle": "harbor:item/fish/coral_moray"
+ },
+ "elements": [
+  {
+   "name": "body_s03",
+   "from": [
+    6.5,
+    5.0,
+    7.875
+   ],
+   "to": [
+    9.5,
+    11.5,
+    11.875
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.5,
+      0.0,
+      8.25,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.25,
+      0.0,
+      9.0,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      1.5,
+      0.0,
+      2.5,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.5,
+      0.0,
+      3.5,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      7.0,
+      9.5,
+      7.75,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      7.75,
+      9.5,
+      8.5,
+      11.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

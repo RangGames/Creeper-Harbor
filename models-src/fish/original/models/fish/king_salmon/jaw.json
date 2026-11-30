@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/king_salmon",
+		"particle": "harbor:item/fish/king_salmon"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.5,
+				6.5,
+				3.125
+			],
+			"to": [
+				9.5,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.5,
+					6.5,
+					3.125
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.25,
+						9,
+						6,
+						9.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.75,
+						9,
+						8,
+						9.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6,
+						9,
+						6.75,
+						9.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						9,
+						9.25,
+						9.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.25,
+						9,
+						10,
+						9.625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10,
+						9,
+						10.75,
+						9.625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

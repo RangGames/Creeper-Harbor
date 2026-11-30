@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/trench_lord",
+		"particle": "harbor:item/fish/trench_lord"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				4,
+				5.375,
+				0.25
+			],
+			"to": [
+				12,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					4,
+					5.375,
+					0.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						2.5625,
+						2,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4,
+						2.5625,
+						6,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						2,
+						2.5625,
+						4,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6,
+						2.5625,
+						8,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8,
+						2.5625,
+						10,
+						3.0625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10,
+						2.5625,
+						12,
+						3.0625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/napoleon_wrasse",
+		"particle": "harbor:item/fish/napoleon_wrasse"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.625,
+				5.875,
+				4.125
+			],
+			"to": [
+				9.375,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.625,
+					5.875,
+					4.125
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						10.5,
+						10.625,
+						11.25,
+						11
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						12,
+						10.625,
+						13,
+						11
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						11.25,
+						10.625,
+						12,
+						11
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13,
+						10.625,
+						14,
+						11
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						14,
+						10.625,
+						14.75,
+						11.125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						14.75,
+						10.625,
+						15.5,
+						11.125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

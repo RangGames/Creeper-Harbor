@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/storm_sea_bass",
+		"particle": "harbor:item/fish/storm_sea_bass"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7,
+				7.125,
+				3.625
+			],
+			"to": [
+				9,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7,
+					7.125,
+					3.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4.75,
+						6,
+						5.25,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5.75,
+						6,
+						7,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.25,
+						6,
+						5.75,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						7,
+						6,
+						8.25,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8.25,
+						6,
+						8.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8.75,
+						6,
+						9.25,
+						7.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

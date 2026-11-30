@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/venom_scorpionfish",
+  "particle": "harbor:item/fish/venom_scorpionfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a",
+   "from": [
+    7.5921,
+    6.961,
+    7.852
+   ],
+   "to": [
+    8.5921,
+    9.461,
+    9.852
+   ],
+   "rotation": {
+    "angle": 45.0,
+    "axis": "y",
+    "origin": [
+     7.75005,
+     6.999960000000001,
+     8.0
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      6.0,
+      6.0,
+      6.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      6.25,
+      6.0,
+      6.5,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      3.5,
+      6.0,
+      4.0,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      4.0,
+      6.0,
+      4.5,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      7.5,
+      0.25,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      0.25,
+      7.5,
+      0.5,
+      8.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

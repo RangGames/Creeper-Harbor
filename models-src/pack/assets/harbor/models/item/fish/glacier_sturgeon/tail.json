@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/glacier_sturgeon",
+  "particle": "harbor:item/fish/glacier_sturgeon"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    2.75,
+    7.75
+   ],
+   "to": [
+    8.0,
+    16.75,
+    14.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.75,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.75,
+      0.0,
+      3.5,
+      3.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

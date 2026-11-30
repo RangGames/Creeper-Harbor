@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/moss_catfish",
+  "particle": "harbor:item/fish/moss_catfish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.0,
+    6.875,
+    4.0
+   ],
+   "to": [
+    10.0,
+    7.875,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.5,
+      10.5,
+      8.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.5,
+      10.5,
+      9.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      9.5,
+      10.5,
+      10.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.5,
+      10.5,
+      11.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.0,
+      6.0,
+      2.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.0,
+      6.0,
+      3.0,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,93 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/end_rod_halfbeak",
+		"particle": "harbor:item/fish/end_rod_halfbeak"
+	},
+	"elements": [
+		{
+			"name": "body_glow_s06_core",
+			"from": [
+				7.25,
+				7.375,
+				8
+			],
+			"to": [
+				8.75,
+				8.625,
+				12.75
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.25,
+					7.375,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						3.5,
+						0.5,
+						4
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1,
+						3.5,
+						2.25,
+						4
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.5,
+						3.5,
+						1,
+						4
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2.25,
+						3.5,
+						3.5,
+						4
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3.5,
+						3.5,
+						4,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						4,
+						3.5,
+						4.5,
+						4.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/gunpowder_pufferfish",
+		"particle": "harbor:item/fish/gunpowder_pufferfish"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_right_a",
+			"from": [
+				7.75,
+				7.375,
+				8
+			],
+			"to": [
+				8.25,
+				8.625,
+				9.5
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.375,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8.75,
+						9.25,
+						9,
+						9.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						9.25,
+						9.25,
+						9.75,
+						9.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						9,
+						9.25,
+						9.25,
+						9.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.75,
+						9.25,
+						10.25,
+						9.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						10.25,
+						9.25,
+						10.5,
+						9.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10.5,
+						9.25,
+						10.75,
+						9.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

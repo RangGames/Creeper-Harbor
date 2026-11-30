@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/napoleon_wrasse",
+  "particle": "harbor:item/fish/napoleon_wrasse"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    2.5,
+    7.75
+   ],
+   "to": [
+    8.0,
+    13.5,
+    13.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      3.5,
+      0.0,
+      5.0,
+      2.75
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      5.0,
+      0.0,
+      6.5,
+      2.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

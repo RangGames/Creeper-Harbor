@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/chorus_seahorse",
+  "particle": "harbor:item/fish/chorus_seahorse"
+ },
+ "elements": [
+  {
+   "name": "body_t0",
+   "from": [
+    7.25,
+    6.25,
+    7.25
+   ],
+   "to": [
+    8.75,
+    8.25,
+    8.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.0,
+      4.0,
+      2.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      2.5,
+      4.0,
+      3.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      3.0,
+      4.0,
+      3.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      3.5,
+      4.0,
+      4.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      4.0,
+      4.0,
+      4.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      4.5,
+      4.0,
+      5.0,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

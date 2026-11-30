@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/harbor_first_fish",
+  "particle": "harbor:item/fish/harbor_first_fish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.75,
+    6.5,
+    4.625
+   ],
+   "to": [
+    9.25,
+    8.0,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      9.0,
+      7.25,
+      9.75,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      9.75,
+      7.25,
+      10.5,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      4.0,
+      7.25,
+      5.0,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      5.0,
+      7.25,
+      6.0,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      10.5,
+      5.0,
+      11.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      11.25,
+      5.0,
+      12.0,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

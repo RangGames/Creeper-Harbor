@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/aurora_fish",
+  "particle": "harbor:item/fish/aurora_fish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    7.5,
+    8.0
+   ],
+   "to": [
+    8.0,
+    8.5,
+    12.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      1.0,
+      9.0,
+      2.0,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.0,
+      9.0,
+      3.0,
+      9.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/fjord_angler",
+  "particle": "harbor:item/fish/fjord_angler"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    12.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      1.5,
+      10.0,
+      2.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.5,
+      10.0,
+      3.5,
+      11.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/moss_crucian",
+  "particle": "harbor:item/fish/moss_crucian"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    4.75,
+    8.0
+   ],
+   "to": [
+    8.0,
+    11.25,
+    11.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      0.75,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.75,
+      0.0,
+      1.5,
+      7.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

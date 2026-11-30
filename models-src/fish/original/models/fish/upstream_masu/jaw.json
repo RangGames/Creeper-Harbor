@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/upstream_masu",
+		"particle": "harbor:item/fish/upstream_masu"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.25,
+				7.125,
+				5.375
+			],
+			"to": [
+				8.75,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.25,
+					7.125,
+					5.375
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						7,
+						0.5,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1,
+						7,
+						1.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.5,
+						7,
+						1,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.75,
+						7,
+						2.5,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						2.5,
+						7,
+						3,
+						7.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3,
+						7,
+						3.5,
+						7.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

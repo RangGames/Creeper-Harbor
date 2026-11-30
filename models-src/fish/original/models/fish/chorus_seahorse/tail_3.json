@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/chorus_seahorse",
+		"particle": "harbor:item/fish/chorus_seahorse"
+	},
+	"elements": [
+		{
+			"name": "body_t2",
+			"from": [
+				7.5,
+				6.5,
+				7.5
+			],
+			"to": [
+				8.5,
+				8,
+				8.5
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.5,
+					6.5,
+					7.5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8.75,
+						2.25,
+						9,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						9.25,
+						2.25,
+						9.5,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						9,
+						2.25,
+						9.25,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.5,
+						2.25,
+						9.75,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.75,
+						2.25,
+						10,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10,
+						2.25,
+						10.25,
+						2.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

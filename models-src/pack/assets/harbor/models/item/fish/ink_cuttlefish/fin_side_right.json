@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ink_cuttlefish",
+  "particle": "harbor:item/fish/ink_cuttlefish"
+ },
+ "elements": [
+  {
+   "name": "fin_side_right",
+   "from": [
+    6.25,
+    7.25,
+    1.75
+   ],
+   "to": [
+    9.25,
+    7.25,
+    14.25
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      1.5,
+      0.0,
+      2.25,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.25,
+      0.0,
+      3.0,
+      6.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

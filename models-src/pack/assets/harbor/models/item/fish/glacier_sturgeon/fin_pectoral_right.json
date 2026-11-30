@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/glacier_sturgeon",
+  "particle": "harbor:item/fish/glacier_sturgeon"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    16.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      8.5,
+      2.0,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.0,
+      8.5,
+      4.0,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

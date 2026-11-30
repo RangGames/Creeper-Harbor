@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/memory_carp",
+  "particle": "harbor:item/fish/memory_carp"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    12.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      14.5,
+      8.0,
+      15.75,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      10.0,
+      1.25,
+      11.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

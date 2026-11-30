@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/levitating_jellyfish",
+  "particle": "harbor:item/fish/levitating_jellyfish"
+ },
+ "elements": [
+  {
+   "name": "arm_2_tip",
+   "from": [
+    7.375,
+    4.5,
+    7.5
+   ],
+   "to": [
+    8.375,
+    7.5,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.0,
+      5.0,
+      7.25,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.25,
+      5.0,
+      7.5,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      7.5,
+      5.0,
+      7.75,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.75,
+      5.0,
+      8.0,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      12.25,
+      9.0,
+      12.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      12.5,
+      9.0,
+      12.75,
+      9.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

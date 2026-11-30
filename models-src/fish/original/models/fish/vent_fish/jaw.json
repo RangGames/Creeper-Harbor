@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/vent_fish",
+		"particle": "harbor:item/fish/vent_fish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.25,
+				7.25,
+				5
+			],
+			"to": [
+				8.75,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.25,
+					7.25,
+					5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						2.75,
+						4,
+						3.25,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						3.75,
+						4,
+						4.5,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						3.25,
+						4,
+						3.75,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						4.5,
+						4,
+						5.25,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.25,
+						4,
+						5.75,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.75,
+						4,
+						6.25,
+						4.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

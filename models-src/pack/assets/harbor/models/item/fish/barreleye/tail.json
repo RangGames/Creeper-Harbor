@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/barreleye",
+  "particle": "harbor:item/fish/barreleye"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    5.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    11.0,
+    10.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      0.75,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.75,
+      0.0,
+      1.5,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

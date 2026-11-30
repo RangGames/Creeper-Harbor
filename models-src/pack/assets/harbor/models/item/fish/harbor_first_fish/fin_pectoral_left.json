@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/harbor_first_fish",
+  "particle": "harbor:item/fish/harbor_first_fish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.5,
+    13.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      6.5,
+      1.5,
+      7.25
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.5,
+      6.5,
+      3.0,
+      7.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

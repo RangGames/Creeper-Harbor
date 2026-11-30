@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/glacier_sturgeon",
+  "particle": "harbor:item/fish/glacier_sturgeon"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    7.125,
+    4.75
+   ],
+   "to": [
+    9.0,
+    8.125,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.0,
+      9.75,
+      11.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      11.5,
+      9.75,
+      12.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      13.0,
+      9.0,
+      14.0,
+      9.25
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      14.0,
+      9.0,
+      15.0,
+      9.25
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      13.75,
+      6.75,
+      14.25,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      14.25,
+      6.75,
+      14.75,
+      7.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

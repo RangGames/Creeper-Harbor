@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/magma_puffer",
+  "particle": "harbor:item/fish/magma_puffer"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    6.625,
+    6.375
+   ],
+   "to": [
+    9.0,
+    8.125,
+    8.375
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.75,
+      6.5,
+      9.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      9.25,
+      6.5,
+      9.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      9.75,
+      6.5,
+      10.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.25,
+      6.5,
+      10.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      10.75,
+      6.5,
+      11.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      11.25,
+      6.5,
+      11.75,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/golden_mahi",
+  "particle": "harbor:item/fish/golden_mahi"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    12.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      14.0,
+      1.25,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.25,
+      14.0,
+      2.5,
+      15.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/magma_catfish",
+  "particle": "harbor:item/fish/magma_catfish"
+ },
+ "elements": [
+  {
+   "name": "extra_barbelglow_0_0",
+   "from": [
+    7.7921,
+    7.659,
+    5.077400000000001
+   ],
+   "to": [
+    8.2921,
+    8.159,
+    11.0774
+   ],
+   "rotation": {
+    "angle": 45.0,
+    "axis": "y",
+    "origin": [
+     7.99995,
+     7.87501,
+     5.24999
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      13.5,
+      14.5,
+      13.75,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      13.75,
+      14.5,
+      14.0,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      1.5,
+      14.5,
+      3.0,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      3.0,
+      14.5,
+      4.5,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      7.0,
+      0.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      0.25,
+      7.0,
+      0.5,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

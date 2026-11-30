@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/basalt_carp",
+		"particle": "harbor:item/fish/basalt_carp"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.75,
+				6.375,
+				5.125
+			],
+			"to": [
+				9.25,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.75,
+					6.375,
+					5.125
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						7.75,
+						0.75,
+						8
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1.5,
+						7.75,
+						2.25,
+						8
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.75,
+						7.75,
+						1.5,
+						8
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2.25,
+						7.75,
+						3,
+						8
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3,
+						7.75,
+						3.75,
+						8.125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3.75,
+						7.75,
+						4.5,
+						8.125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

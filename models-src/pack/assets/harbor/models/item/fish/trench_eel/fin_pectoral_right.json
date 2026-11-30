@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/trench_eel",
+  "particle": "harbor:item/fish/trench_eel"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a",
+   "from": [
+    7.5012,
+    7.1848,
+    7.8796
+   ],
+   "to": [
+    8.5012,
+    9.1848,
+    9.8796
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     7.7499899999999995,
+     7.24999,
+     8.00004
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      2.5,
+      9.5,
+      2.75,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      2.75,
+      9.5,
+      3.0,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      0.5,
+      9.5,
+      1.0,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      9.5,
+      1.5,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      3.0,
+      9.5,
+      3.25,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      3.25,
+      9.5,
+      3.5,
+      10.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

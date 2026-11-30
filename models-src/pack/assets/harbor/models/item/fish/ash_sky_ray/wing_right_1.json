@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ash_sky_ray",
+  "particle": "harbor:item/fish/ash_sky_ray"
+ },
+ "elements": [
+  {
+   "name": "wing_right_1",
+   "from": [
+    8.0,
+    8.25,
+    3.75
+   ],
+   "to": [
+    11.5,
+    8.25,
+    14.75
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      8.5,
+      0.0,
+      9.5,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      9.5,
+      0.0,
+      10.5,
+      5.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

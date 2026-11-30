@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/bigfin_reef_squid",
+  "particle": "harbor:item/fish/bigfin_reef_squid"
+ },
+ "elements": [
+  {
+   "name": "arm_2_a",
+   "from": [
+    7.3796,
+    7.743,
+    7.9581
+   ],
+   "to": [
+    8.3796,
+    8.243,
+    10.9581
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3.5,
+      11.0,
+      3.75,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      3.75,
+      11.0,
+      4.0,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      12.0,
+      10.0,
+      12.75,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      12.75,
+      10.0,
+      13.5,
+      10.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      8.0,
+      8.5,
+      8.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      8.25,
+      8.5,
+      8.5,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ghost_ray",
+  "particle": "harbor:item/fish/ghost_ray"
+ },
+ "elements": [
+  {
+   "name": "wing_right_1",
+   "from": [
+    8.0,
+    8.25,
+    2.75
+   ],
+   "to": [
+    12.5,
+    8.25,
+    15.75
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      10.5,
+      0.0,
+      11.75,
+      6.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      11.75,
+      0.0,
+      13.0,
+      6.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

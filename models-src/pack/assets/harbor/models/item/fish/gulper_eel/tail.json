@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/gulper_eel",
+  "particle": "harbor:item/fish/gulper_eel"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    6.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    9.5,
+    12.25
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      13.0,
+      0.0,
+      14.25,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      14.25,
+      0.0,
+      15.5,
+      2.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

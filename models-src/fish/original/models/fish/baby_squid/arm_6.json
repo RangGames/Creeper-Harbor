@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/baby_squid",
+		"particle": "harbor:item/fish/baby_squid"
+	},
+	"elements": [
+		{
+			"name": "arm_6_a",
+			"from": [
+				7.75,
+				7.75,
+				8
+			],
+			"to": [
+				8.375,
+				8.375,
+				11.25
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.75,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						3,
+						0.25,
+						3.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						3,
+						1.5,
+						3.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						3,
+						0.5,
+						3.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						3,
+						2.5,
+						3.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						2.5,
+						3,
+						2.75,
+						4
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						2.75,
+						3,
+						3,
+						4
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

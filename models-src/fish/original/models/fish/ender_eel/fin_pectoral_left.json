@@ -1,0 +1,170 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/ender_eel",
+		"particle": "harbor:item/fish/ender_eel"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a",
+			"from": [
+				7.75,
+				7.25,
+				8
+			],
+			"to": [
+				8.25,
+				8.75,
+				10.125
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.25,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						10,
+						7.375,
+						10.25,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						10.5,
+						7.375,
+						11.25,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						10.25,
+						7.375,
+						10.5,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.25,
+						7.375,
+						12,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						7.375,
+						12.25,
+						7.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.25,
+						7.375,
+						12.5,
+						7.75
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_pectoral_left_b",
+			"from": [
+				7.75,
+				7.625,
+				9.875
+			],
+			"to": [
+				8.25,
+				8.375,
+				10.75
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.625,
+					9.875
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.25,
+						9,
+						5.5,
+						9.125
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5.75,
+						9,
+						6,
+						9.125
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.5,
+						9,
+						5.75,
+						9.125
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6,
+						9,
+						6.25,
+						9.125
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						6.25,
+						9,
+						6.5,
+						9.125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						6.5,
+						9,
+						6.75,
+						9.125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/basalt_goby",
+  "particle": "harbor:item/fish/basalt_goby"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.343,
+    7.1487,
+    7.8832
+   ],
+   "to": [
+    8.343,
+    8.6487,
+    9.8832
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.75003,
+     7.25,
+     7.999980000000001
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0.75,
+      6.0,
+      1.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      1.0,
+      6.0,
+      1.25,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      10.25,
+      4.0,
+      10.75,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.75,
+      4.0,
+      11.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.25,
+      6.0,
+      1.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.5,
+      6.0,
+      1.75,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

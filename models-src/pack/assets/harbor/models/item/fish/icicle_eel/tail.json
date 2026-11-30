@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/icicle_eel",
+  "particle": "harbor:item/fish/icicle_eel"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    5.5,
+    8.0
+   ],
+   "to": [
+    8.0,
+    10.5,
+    11.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      7.0,
+      0.0,
+      7.75,
+      2.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.75,
+      0.0,
+      8.5,
+      2.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

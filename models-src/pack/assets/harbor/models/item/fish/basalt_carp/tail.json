@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/basalt_carp",
+  "particle": "harbor:item/fish/basalt_carp"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    3.25,
+    8.0
+   ],
+   "to": [
+    8.0,
+    12.75,
+    12.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.0,
+      5.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      0.0,
+      2.0,
+      5.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

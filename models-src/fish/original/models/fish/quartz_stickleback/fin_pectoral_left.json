@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/quartz_stickleback",
+		"particle": "harbor:item/fish/quartz_stickleback"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a",
+			"from": [
+				7.75,
+				7.625,
+				8
+			],
+			"to": [
+				8.25,
+				8.375,
+				9.125
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						2.75,
+						0.25,
+						3
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						2.75,
+						1,
+						3
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						2.75,
+						0.5,
+						3
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1,
+						2.75,
+						1.5,
+						3
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						2.75,
+						1.75,
+						3.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						1.75,
+						2.75,
+						2,
+						3.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

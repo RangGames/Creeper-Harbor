@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/coelacanth",
+  "particle": "harbor:item/fish/coelacanth"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    6.5,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.5,
+    15.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      8.25,
+      1.75,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.75,
+      8.25,
+      3.5,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

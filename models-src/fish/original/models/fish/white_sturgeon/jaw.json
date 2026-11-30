@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/white_sturgeon",
+		"particle": "harbor:item/fish/white_sturgeon"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7,
+				7.125,
+				4.25
+			],
+			"to": [
+				9,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7,
+					7.125,
+					4.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						6.4375,
+						0.5,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1,
+						6.4375,
+						2,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.5,
+						6.4375,
+						1,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2,
+						6.4375,
+						3,
+						6.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3,
+						6.4375,
+						3.5,
+						6.6875
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3.5,
+						6.4375,
+						4,
+						6.6875
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

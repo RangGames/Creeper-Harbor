@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/night_pollock",
+  "particle": "harbor:item/fish/night_pollock"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    11.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      3.0,
+      7.5,
+      4.0,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      4.0,
+      7.5,
+      5.0,
+      8.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

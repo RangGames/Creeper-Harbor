@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/arctic_skate",
+  "particle": "harbor:item/fish/arctic_skate"
+ },
+ "elements": [
+  {
+   "name": "wing_left_2",
+   "from": [
+    3.375,
+    8.25,
+    2.25
+   ],
+   "to": [
+    7.875,
+    8.25,
+    16.75
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      6.5,
+      0.0,
+      7.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      7.75,
+      0.0,
+      9.0,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

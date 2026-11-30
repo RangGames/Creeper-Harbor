@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/void_nebula_fish",
+  "particle": "harbor:item/fish/void_nebula_fish"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    -0.25,
+    7.75
+   ],
+   "to": [
+    8.0,
+    16.25,
+    14.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      1.75,
+      4.25
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.75,
+      0.0,
+      3.5,
+      4.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/moss_catfish",
+  "particle": "harbor:item/fish/moss_catfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    13.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      5.0,
+      8.0,
+      6.25,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      6.25,
+      8.0,
+      7.5,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

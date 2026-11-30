@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/green_thunder_blastfish",
+  "particle": "harbor:item/fish/green_thunder_blastfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.2503,
+    7.0374,
+    7.946
+   ],
+   "to": [
+    8.2503,
+    9.0374,
+    9.946
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     7.74997,
+     7.25003,
+     8.0
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      7.25,
+      10.5,
+      7.5,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.5,
+      10.5,
+      7.75,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      10.75,
+      9.0,
+      11.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      11.25,
+      9.0,
+      11.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      7.75,
+      10.5,
+      8.0,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      8.0,
+      10.5,
+      8.25,
+      11.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ink_cuttlefish",
+  "particle": "harbor:item/fish/ink_cuttlefish"
+ },
+ "elements": [
+  {
+   "name": "body_head",
+   "from": [
+    6.0,
+    6.75,
+    7.75
+   ],
+   "to": [
+    10.0,
+    9.25,
+    10.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      8.5,
+      1.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      1.0,
+      8.5,
+      2.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.0,
+      8.5,
+      8.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.75,
+      8.5,
+      9.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      2.0,
+      8.5,
+      3.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      3.0,
+      8.5,
+      4.0,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

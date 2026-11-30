@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/parrot_scarus",
+  "particle": "harbor:item/fish/parrot_scarus"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    6.25,
+    5.5
+   ],
+   "to": [
+    9.0,
+    8.25,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.25,
+      11.5,
+      4.75,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      4.75,
+      11.5,
+      5.25,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      0.75,
+      11.5,
+      1.5,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.5,
+      11.5,
+      2.25,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      6.0,
+      10.0,
+      6.5,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      6.5,
+      10.0,
+      7.0,
+      11.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

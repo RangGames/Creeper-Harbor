@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/arctic_skate",
+  "particle": "harbor:item/fish/arctic_skate"
+ },
+ "elements": [
+  {
+   "name": "tail_2",
+   "from": [
+    7.75,
+    8.0,
+    8.625
+   ],
+   "to": [
+    8.25,
+    8.5,
+    13.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.0,
+      11.5,
+      1.25,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      1.25,
+      11.5,
+      1.5,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      7.5,
+      10.5,
+      8.75,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.75,
+      10.5,
+      10.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      13.5,
+      0.0,
+      13.75,
+      2.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      13.75,
+      0.0,
+      14.0,
+      2.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

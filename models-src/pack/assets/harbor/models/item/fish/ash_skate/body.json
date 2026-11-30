@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ash_skate",
+  "particle": "harbor:item/fish/ash_skate"
+ },
+ "elements": [
+  {
+   "name": "body",
+   "from": [
+    3.5,
+    7.25,
+    1.75
+   ],
+   "to": [
+    12.5,
+    9.25,
+    18.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.5,
+      8.5,
+      14.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.0,
+      10.5,
+      2.25,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      4.0,
+      8.5,
+      8.25,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.25,
+      8.5,
+      12.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      2.25,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.25,
+      0.0,
+      4.5,
+      8.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

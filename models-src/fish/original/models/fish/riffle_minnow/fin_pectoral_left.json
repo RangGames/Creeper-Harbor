@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/riffle_minnow",
+		"particle": "harbor:item/fish/riffle_minnow"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a",
+			"from": [
+				7.75,
+				7.625,
+				8
+			],
+			"to": [
+				8.25,
+				8.375,
+				9.375
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.75,
+						1.75,
+						6,
+						2
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.25,
+						1.75,
+						6.75,
+						2
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6,
+						1.75,
+						6.25,
+						2
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6.75,
+						1.75,
+						7.25,
+						2
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						7.25,
+						1.75,
+						7.5,
+						2.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						7.5,
+						1.75,
+						7.75,
+						2.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/migration_leader",
+  "particle": "harbor:item/fish/migration_leader"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.75,
+    5.125,
+    4.125
+   ],
+   "to": [
+    9.25,
+    8.125,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.5,
+      11.75,
+      3.25,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      3.25,
+      11.75,
+      4.0,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      15.0,
+      10.75,
+      16.0,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      11.75,
+      1.0,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      14.0,
+      9.75,
+      14.75,
+      10.75
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      14.75,
+      9.75,
+      15.5,
+      10.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

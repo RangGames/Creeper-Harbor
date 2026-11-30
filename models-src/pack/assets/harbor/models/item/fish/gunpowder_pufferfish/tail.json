@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/gunpowder_pufferfish",
+  "particle": "harbor:item/fish/gunpowder_pufferfish"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    6.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    10.0,
+    10.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      9.5,
+      3.5,
+      10.25,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.25,
+      3.5,
+      11.0,
+      5.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

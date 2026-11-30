@@ -1,0 +1,170 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/fjord_sleeper_shark",
+		"particle": "harbor:item/fish/fjord_sleeper_shark"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_right_a",
+			"from": [
+				7.75,
+				6.875,
+				8
+			],
+			"to": [
+				8.25,
+				9.125,
+				18
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					6.875,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						0.25,
+						0.1875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						0,
+						3,
+						0.1875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						0,
+						0.5,
+						0.1875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						3,
+						0,
+						5.5,
+						0.1875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.5,
+						0,
+						5.75,
+						0.625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.75,
+						0,
+						6,
+						0.625
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_pectoral_right_b",
+			"from": [
+				7.75,
+				7.375,
+				17.75
+			],
+			"to": [
+				8.25,
+				8.75,
+				21.125
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.375,
+					17.75
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						12.5,
+						7.5625,
+						12.75,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						13,
+						7.5625,
+						14,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						12.75,
+						7.5625,
+						13,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						14,
+						7.5625,
+						15,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						15,
+						7.5625,
+						15.25,
+						7.8125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						15.25,
+						7.5625,
+						15.5,
+						7.8125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/yellow_butterflyfish",
+  "particle": "harbor:item/fish/yellow_butterflyfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a",
+   "from": [
+    7.5696,
+    7.5518,
+    7.9003
+   ],
+   "to": [
+    8.5696,
+    8.5518,
+    9.4003
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     7.75003,
+     7.62503,
+     7.99999
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      5.0,
+      9.0,
+      5.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      5.25,
+      9.0,
+      5.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      15.5,
+      6.0,
+      16.0,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      9.0,
+      0.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      9.5,
+      6.0,
+      9.75,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      9.75,
+      6.0,
+      10.0,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

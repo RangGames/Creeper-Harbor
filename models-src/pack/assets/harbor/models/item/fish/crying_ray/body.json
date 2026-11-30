@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/crying_ray",
+  "particle": "harbor:item/fish/crying_ray"
+ },
+ "elements": [
+  {
+   "name": "body",
+   "from": [
+    3.5,
+    7.25,
+    2.25
+   ],
+   "to": [
+    12.5,
+    9.25,
+    17.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.5,
+      7.5,
+      13.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      13.75,
+      7.5,
+      16.0,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      4.0,
+      7.5,
+      7.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.75,
+      7.5,
+      11.5,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      2.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.25,
+      0.0,
+      4.5,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

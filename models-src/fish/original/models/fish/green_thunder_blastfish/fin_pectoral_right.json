@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/green_thunder_blastfish",
+		"particle": "harbor:item/fish/green_thunder_blastfish"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_right_a",
+			"from": [
+				7.75,
+				7.25,
+				8
+			],
+			"to": [
+				8.25,
+				8.75,
+				9.625
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.25,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						1.75,
+						7.375,
+						2,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						2.25,
+						7.375,
+						2.75,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						2,
+						7.375,
+						2.25,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2.75,
+						7.375,
+						3.25,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3.25,
+						7.375,
+						3.5,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3.5,
+						7.375,
+						3.75,
+						7.625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

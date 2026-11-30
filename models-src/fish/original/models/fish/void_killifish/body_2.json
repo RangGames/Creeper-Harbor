@@ -1,0 +1,251 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/void_killifish",
+		"particle": "harbor:item/fish/void_killifish"
+	},
+	"elements": [
+		{
+			"name": "body_glow_s04_core",
+			"from": [
+				7.625,
+				7.375,
+				8
+			],
+			"to": [
+				8.375,
+				8.625,
+				9.75
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.375,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						0,
+						4.25,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4.5,
+						0,
+						5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						4.25,
+						0,
+						4.5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5,
+						0,
+						5.5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.5,
+						0,
+						5.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.75,
+						0,
+						6,
+						0.5
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_dorsal_00_glow",
+			"from": [
+				7.75,
+				8,
+				8.125
+			],
+			"to": [
+				8.25,
+				9.5,
+				8.625
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					8,
+					8.125
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						13,
+						0,
+						13.25,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						13.5,
+						0,
+						13.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						13.25,
+						0,
+						13.5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13.75,
+						0,
+						14,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						14,
+						0,
+						14.25,
+						0.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						14.25,
+						0,
+						14.5,
+						0.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_dorsal_01_glow",
+			"from": [
+				7.75,
+				8,
+				8.625
+			],
+			"to": [
+				8.25,
+				9,
+				9.125
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					8,
+					8.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						12.25,
+						1.5,
+						12.5,
+						1.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						12.75,
+						1.5,
+						13,
+						1.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						12.5,
+						1.5,
+						12.75,
+						1.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13,
+						1.5,
+						13.25,
+						1.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						13.25,
+						1.5,
+						13.5,
+						1.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						13.5,
+						1.5,
+						13.75,
+						1.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

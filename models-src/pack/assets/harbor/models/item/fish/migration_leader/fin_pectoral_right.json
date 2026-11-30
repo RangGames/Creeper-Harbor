@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/migration_leader",
+  "particle": "harbor:item/fish/migration_leader"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    6.5,
+    8.0
+   ],
+   "to": [
+    8.0,
+    10.0,
+    19.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      12.0,
+      8.5,
+      15.0,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      9.75,
+      3.0,
+      10.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

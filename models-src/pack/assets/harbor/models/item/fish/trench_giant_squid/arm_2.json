@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/trench_giant_squid",
+  "particle": "harbor:item/fish/trench_giant_squid"
+ },
+ "elements": [
+  {
+   "name": "arm_2_a",
+   "from": [
+    7.1292,
+    7.4935,
+    7.9533000000000005
+   ],
+   "to": [
+    8.6292,
+    8.993500000000001,
+    13.4533
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.75,
+      7.0,
+      5.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      5.25,
+      7.0,
+      5.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      6.5,
+      1.5,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.5,
+      6.5,
+      3.0,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      7.0,
+      2.75,
+      7.5,
+      4.25
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      7.5,
+      2.75,
+      8.0,
+      4.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

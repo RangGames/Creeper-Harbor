@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/golden_mahi",
+  "particle": "harbor:item/fish/golden_mahi"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    6.25,
+    4.125
+   ],
+   "to": [
+    9.0,
+    8.25,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      15.0,
+      14.0,
+      15.5,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      15.5,
+      14.0,
+      16.0,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      9.0,
+      14.0,
+      10.0,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.0,
+      14.0,
+      11.0,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.5,
+      12.0,
+      1.0,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.0,
+      12.0,
+      1.5,
+      14.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

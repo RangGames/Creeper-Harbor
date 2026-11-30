@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/royal_guard_armorfish",
+  "particle": "harbor:item/fish/royal_guard_armorfish"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    3.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    17.0,
+    16.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      2.25,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.25,
+      0.0,
+      4.5,
+      3.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

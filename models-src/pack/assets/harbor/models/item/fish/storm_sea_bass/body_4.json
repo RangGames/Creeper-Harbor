@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/storm_sea_bass",
+  "particle": "harbor:item/fish/storm_sea_bass"
+ },
+ "elements": [
+  {
+   "name": "body_s06",
+   "from": [
+    7.25,
+    6.75,
+    8.0
+   ],
+   "to": [
+    8.75,
+    9.25,
+    12.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.25,
+      6.0,
+      8.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.75,
+      6.0,
+      9.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      1.25,
+      6.0,
+      2.5,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.5,
+      6.0,
+      3.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      6.75,
+      3.5,
+      7.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      7.25,
+      3.5,
+      7.75,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

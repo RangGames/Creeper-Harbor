@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/gull_halfbeak",
+  "particle": "harbor:item/fish/gull_halfbeak"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a",
+   "from": [
+    7.5382,
+    7.455,
+    7.7694
+   ],
+   "to": [
+    8.5382,
+    8.455,
+    9.769400000000001
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     7.74995,
+     7.62504,
+     8.00005
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      14.0,
+      9.0,
+      14.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      14.25,
+      9.0,
+      14.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      9.5,
+      9.0,
+      10.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      10.0,
+      9.0,
+      10.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.5,
+      9.0,
+      0.75,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      0.75,
+      9.0,
+      1.0,
+      11.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/moss_catfish",
+		"particle": "harbor:item/fish/moss_catfish"
+	},
+	"elements": [
+		{
+			"name": "extra_barbel_0_0",
+			"from": [
+				8,
+				7.875,
+				5.75
+			],
+			"to": [
+				8.25,
+				8.125,
+				10.25
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					7.875,
+					5.75
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						4.75,
+						0.25,
+						4.875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						4.75,
+						1.75,
+						4.875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						4.75,
+						0.5,
+						4.875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.75,
+						4.75,
+						3,
+						4.875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3,
+						4.75,
+						3.25,
+						5.375
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3.25,
+						4.75,
+						3.5,
+						5.375
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/elytra_flyingfish",
+  "particle": "harbor:item/fish/elytra_flyingfish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.5,
+    7.25,
+    5.5
+   ],
+   "to": [
+    8.5,
+    8.25,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.0,
+      11.0,
+      8.25,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.25,
+      11.0,
+      8.5,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      6.5,
+      11.0,
+      7.25,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.25,
+      11.0,
+      8.0,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      10.5,
+      9.5,
+      10.75,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      10.75,
+      9.5,
+      11.0,
+      11.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

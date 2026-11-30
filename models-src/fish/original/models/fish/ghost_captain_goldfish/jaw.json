@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/ghost_captain_goldfish",
+		"particle": "harbor:item/fish/ghost_captain_goldfish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.375,
+				7.25,
+				5.875
+			],
+			"to": [
+				8.625,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.375,
+					7.25,
+					5.875
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						8,
+						0.5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1,
+						8,
+						1.75,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.5,
+						8,
+						1,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.75,
+						8,
+						2.5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						2.5,
+						8,
+						3,
+						8.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3,
+						8,
+						3.5,
+						8.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

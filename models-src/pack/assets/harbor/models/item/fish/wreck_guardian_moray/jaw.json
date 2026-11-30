@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/wreck_guardian_moray",
+  "particle": "harbor:item/fish/wreck_guardian_moray"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.5,
+    5.75,
+    2.75
+   ],
+   "to": [
+    9.5,
+    8.25,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      11.25,
+      0.75,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.75,
+      11.25,
+      1.5,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      4.5,
+      10.25,
+      6.0,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      6.0,
+      10.25,
+      7.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.0,
+      6.5,
+      1.75,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.75,
+      6.5,
+      2.5,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

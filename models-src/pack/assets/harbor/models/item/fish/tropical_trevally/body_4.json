@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/tropical_trevally",
+  "particle": "harbor:item/fish/tropical_trevally"
+ },
+ "elements": [
+  {
+   "name": "body_s06",
+   "from": [
+    7.25,
+    6.75,
+    7.875
+   ],
+   "to": [
+    8.75,
+    9.25,
+    12.375
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.75,
+      7.0,
+      8.25,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.25,
+      7.0,
+      8.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      14.25,
+      4.5,
+      15.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      7.0,
+      1.25,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      9.75,
+      4.5,
+      10.25,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      10.25,
+      4.5,
+      10.75,
+      7.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

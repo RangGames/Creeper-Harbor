@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/moss_catfish",
+		"particle": "harbor:item/fish/moss_catfish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.125,
+				6.75,
+				3.75
+			],
+			"to": [
+				9.875,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.125,
+					6.75,
+					3.75
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4.75,
+						4,
+						5.75,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.75,
+						4,
+						8,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.75,
+						4,
+						6.75,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						4,
+						9.25,
+						4.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.25,
+						4,
+						10.25,
+						4.625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10.25,
+						4,
+						11.25,
+						4.625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

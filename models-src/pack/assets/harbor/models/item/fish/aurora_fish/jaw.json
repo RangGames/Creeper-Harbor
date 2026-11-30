@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/aurora_fish",
+  "particle": "harbor:item/fish/aurora_fish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.5,
+    7.125,
+    5.125
+   ],
+   "to": [
+    8.5,
+    8.125,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.5,
+      9.0,
+      10.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      10.75,
+      9.0,
+      11.0,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      6.0,
+      9.0,
+      6.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      6.75,
+      9.0,
+      7.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.5,
+      7.5,
+      1.75,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.75,
+      7.5,
+      2.0,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

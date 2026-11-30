@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/golden_greed",
+  "particle": "harbor:item/fish/golden_greed"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.5,
+    7.125,
+    6.25
+   ],
+   "to": [
+    8.5,
+    8.125,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      13.5,
+      8.0,
+      13.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      13.75,
+      8.0,
+      14.0,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      11.5,
+      8.0,
+      12.0,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      12.0,
+      8.0,
+      12.5,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      3.0,
+      8.0,
+      3.25,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      3.25,
+      8.0,
+      3.5,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

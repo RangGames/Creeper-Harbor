@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/barreleye",
+		"particle": "harbor:item/fish/barreleye"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.625,
+				7.5,
+				6.5
+			],
+			"to": [
+				8.375,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.5,
+					6.5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						2.25,
+						0.25,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						2.25,
+						1,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						2.25,
+						0.5,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1,
+						2.25,
+						1.5,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						2.25,
+						1.75,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						1.75,
+						2.25,
+						2,
+						2.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

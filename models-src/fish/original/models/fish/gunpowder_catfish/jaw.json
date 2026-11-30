@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/gunpowder_catfish",
+		"particle": "harbor:item/fish/gunpowder_catfish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				5.625,
+				6.375,
+				1.375
+			],
+			"to": [
+				10.375,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					5.625,
+					6.375,
+					1.375
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.25,
+						0,
+						6.5,
+						0.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						7.75,
+						0,
+						9.5,
+						0.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6.5,
+						0,
+						7.75,
+						0.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.5,
+						0,
+						11.25,
+						0.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						11.25,
+						0,
+						12.5,
+						0.875
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.5,
+						0,
+						13.75,
+						0.875
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

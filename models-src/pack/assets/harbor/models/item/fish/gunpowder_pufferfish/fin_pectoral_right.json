@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/gunpowder_pufferfish",
+  "particle": "harbor:item/fish/gunpowder_pufferfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a",
+   "from": [
+    7.5471,
+    7.3323,
+    7.9643
+   ],
+   "to": [
+    8.5471,
+    8.8323,
+    9.9643
+   ],
+   "rotation": {
+    "angle": 45.0,
+    "axis": "y",
+    "origin": [
+     7.749970000000001,
+     7.37505,
+     8.0
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      15.0,
+      6.0,
+      15.25,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      15.25,
+      6.0,
+      15.5,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      7.0,
+      6.0,
+      7.5,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.5,
+      6.0,
+      8.0,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      15.5,
+      6.0,
+      15.75,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      15.75,
+      6.0,
+      16.0,
+      7.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

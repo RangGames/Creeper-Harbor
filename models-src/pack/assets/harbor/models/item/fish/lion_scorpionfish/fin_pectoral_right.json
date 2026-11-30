@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/lion_scorpionfish",
+  "particle": "harbor:item/fish/lion_scorpionfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    6.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    10.0,
+    16.0
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      12.5,
+      3.5,
+      14.5,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      6.0,
+      2.0,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

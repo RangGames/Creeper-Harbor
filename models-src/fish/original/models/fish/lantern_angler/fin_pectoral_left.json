@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/lantern_angler",
+		"particle": "harbor:item/fish/lantern_angler"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a",
+			"from": [
+				7.75,
+				7.125,
+				8
+			],
+			"to": [
+				8.25,
+				8.875,
+				9.875
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.125,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						8.5,
+						4.25,
+						9
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4.5,
+						8.5,
+						5,
+						9
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						4.25,
+						8.5,
+						4.5,
+						9
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5,
+						8.5,
+						5.5,
+						9
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.5,
+						8.5,
+						5.75,
+						9
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.75,
+						8.5,
+						6,
+						9
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

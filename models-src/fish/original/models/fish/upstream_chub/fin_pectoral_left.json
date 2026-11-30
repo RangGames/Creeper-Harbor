@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/upstream_chub",
+		"particle": "harbor:item/fish/upstream_chub"
+	},
+	"elements": [
+		{
+			"name": "fin_pectoral_left_a",
+			"from": [
+				7.75,
+				7.625,
+				8
+			],
+			"to": [
+				8.25,
+				8.375,
+				9.5
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						13.25,
+						1.75,
+						13.5,
+						2
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						13.75,
+						1.75,
+						14.25,
+						2
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						13.5,
+						1.75,
+						13.75,
+						2
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						14.25,
+						1.75,
+						14.75,
+						2
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						14.75,
+						1.75,
+						15,
+						2.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						15,
+						1.75,
+						15.25,
+						2.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

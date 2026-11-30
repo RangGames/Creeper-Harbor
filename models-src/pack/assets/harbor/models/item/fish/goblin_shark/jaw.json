@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/goblin_shark",
+  "particle": "harbor:item/fish/goblin_shark"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.75,
+    7.0,
+    4.75
+   ],
+   "to": [
+    9.25,
+    8.0,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      14.5,
+      7.5,
+      15.25,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      15.25,
+      7.5,
+      16.0,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      12.5,
+      7.5,
+      13.5,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      13.5,
+      7.5,
+      14.5,
+      7.75
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      13.0,
+      4.75,
+      13.75,
+      5.75
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      13.75,
+      4.75,
+      14.5,
+      5.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

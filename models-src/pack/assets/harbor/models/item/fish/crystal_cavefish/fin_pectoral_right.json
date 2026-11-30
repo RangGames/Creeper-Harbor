@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/crystal_cavefish",
+  "particle": "harbor:item/fish/crystal_cavefish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a",
+   "from": [
+    7.7054,
+    7.4341,
+    7.878
+   ],
+   "to": [
+    8.705400000000001,
+    8.4341,
+    9.378
+   ],
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     7.749960000000001,
+     7.50001,
+     7.99996
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      2.0,
+      9.0,
+      2.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      2.25,
+      9.0,
+      2.5,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      14.0,
+      7.0,
+      14.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      14.5,
+      7.0,
+      15.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      11.5,
+      7.0,
+      11.75,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      11.75,
+      7.0,
+      12.0,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

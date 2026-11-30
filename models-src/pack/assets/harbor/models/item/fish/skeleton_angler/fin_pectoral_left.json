@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/skeleton_angler",
+  "particle": "harbor:item/fish/skeleton_angler"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    11.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      14.5,
+      8.5,
+      15.5,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      10.0,
+      1.0,
+      11.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

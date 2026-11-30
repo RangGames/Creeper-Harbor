@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/rock_mandarin_perch",
+  "particle": "harbor:item/fish/rock_mandarin_perch"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.0,
+    7.0,
+    3.75
+   ],
+   "to": [
+    9.0,
+    8.0,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.25,
+      9.5,
+      1.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      1.75,
+      9.5,
+      2.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      14.0,
+      8.5,
+      15.25,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      9.5,
+      1.25,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      6.75,
+      4.5,
+      7.25,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      7.25,
+      4.5,
+      7.75,
+      7.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

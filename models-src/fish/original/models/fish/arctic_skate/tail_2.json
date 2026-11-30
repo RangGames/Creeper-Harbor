@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		512
+	],
+	"textures": {
+		"0": "harbor:item/fish/arctic_skate",
+		"particle": "harbor:item/fish/arctic_skate"
+	},
+	"elements": [
+		{
+			"name": "body_t1",
+			"from": [
+				7.625,
+				7.625,
+				8
+			],
+			"to": [
+				8.375,
+				8.375,
+				13
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						11.25,
+						7.125,
+						11.5,
+						7.15625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						11.75,
+						7.125,
+						13,
+						7.15625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						11.5,
+						7.125,
+						11.75,
+						7.15625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13,
+						7.125,
+						14.25,
+						7.15625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						14.25,
+						7.125,
+						14.5,
+						7.28125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						14.5,
+						7.125,
+						14.75,
+						7.28125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

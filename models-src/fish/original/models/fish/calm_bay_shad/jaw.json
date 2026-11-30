@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/calm_bay_shad",
+		"particle": "harbor:item/fish/calm_bay_shad"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.5,
+				6.875,
+				6.25
+			],
+			"to": [
+				8.5,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.5,
+					6.875,
+					6.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						6.5,
+						6.75,
+						6.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						7,
+						6.75,
+						7.5,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6.75,
+						6.75,
+						7,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						7.5,
+						6.75,
+						8,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8,
+						6.75,
+						8.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8.25,
+						6.75,
+						8.5,
+						7.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

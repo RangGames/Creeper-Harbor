@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/glacier_sturgeon",
+		"particle": "harbor:item/fish/glacier_sturgeon"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7,
+				7.125,
+				4.75
+			],
+			"to": [
+				9,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7,
+					7.125,
+					4.75
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.25,
+						6.8125,
+						5.75,
+						6.875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.25,
+						6.8125,
+						7.25,
+						6.875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.75,
+						6.8125,
+						6.25,
+						6.875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						7.25,
+						6.8125,
+						8.25,
+						6.875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8.25,
+						6.8125,
+						8.75,
+						7.0625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8.75,
+						6.8125,
+						9.25,
+						7.0625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

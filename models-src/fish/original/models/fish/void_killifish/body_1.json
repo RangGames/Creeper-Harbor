@@ -1,0 +1,253 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/void_killifish",
+		"particle": "harbor:item/fish/void_killifish"
+	},
+	"elements": [
+		{
+			"name": "body_glow_s03_core",
+			"from": [
+				7.625,
+				7.375,
+				8
+			],
+			"to": [
+				8.375,
+				8.75,
+				9.625
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.375,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						1.75,
+						0,
+						2,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						2.25,
+						0,
+						2.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						2,
+						0,
+						2.25,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2.75,
+						0,
+						3.25,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3.25,
+						0,
+						3.5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						3.5,
+						0,
+						3.75,
+						0.5
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_pelvic_right_glow",
+			"from": [
+				8.125,
+				6.625,
+				8.25
+			],
+			"to": [
+				8.625,
+				7.625,
+				10
+			],
+			"light_emission": 15,
+			"rotation": {
+				"x": -15,
+				"y": 0,
+				"z": -25,
+				"origin": [
+					8.153,
+					7.39572,
+					8.28575
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8.5,
+						0.75,
+						8.75,
+						1
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						9,
+						0.75,
+						9.5,
+						1
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8.75,
+						0.75,
+						9,
+						1
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.5,
+						0.75,
+						10,
+						1
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						10,
+						0.75,
+						10.25,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10.25,
+						0.75,
+						10.5,
+						1.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_pelvic_left_glow",
+			"from": [
+				7.375,
+				6.625,
+				8.25
+			],
+			"to": [
+				7.875,
+				7.625,
+				10
+			],
+			"light_emission": 15,
+			"rotation": {
+				"x": -15,
+				"y": 0,
+				"z": 25,
+				"origin": [
+					7.847,
+					7.39572,
+					8.28575
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						10.75,
+						0.75,
+						11,
+						1
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						11.25,
+						0.75,
+						11.75,
+						1
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						11,
+						0.75,
+						11.25,
+						1
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						11.75,
+						0.75,
+						12.25,
+						1
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12.25,
+						0.75,
+						12.5,
+						1.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.5,
+						0.75,
+						12.75,
+						1.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

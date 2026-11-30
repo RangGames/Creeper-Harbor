@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/dock_goby",
+  "particle": "harbor:item/fish/dock_goby"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    11.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      7.75,
+      8.0,
+      8.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.75,
+      8.0,
+      9.75,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

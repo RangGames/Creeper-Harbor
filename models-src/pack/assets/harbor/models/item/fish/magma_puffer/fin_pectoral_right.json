@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/magma_puffer",
+  "particle": "harbor:item/fish/magma_puffer"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right_a_glow",
+   "from": [
+    7.6711,
+    7.213,
+    7.9848
+   ],
+   "to": [
+    8.6711,
+    8.713,
+    9.4848
+   ],
+   "rotation": {
+    "angle": 45.0,
+    "axis": "y",
+    "origin": [
+     7.750000000000001,
+     7.37495,
+     7.99996
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0.25,
+      7.5,
+      0.5,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.5,
+      7.5,
+      0.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      7.75,
+      6.5,
+      8.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.25,
+      6.5,
+      8.75,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.75,
+      7.5,
+      1.0,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.0,
+      7.5,
+      1.25,
+      8.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ash_sky_ray",
+  "particle": "harbor:item/fish/ash_sky_ray"
+ },
+ "elements": [
+  {
+   "name": "tail_2",
+   "from": [
+    7.75,
+    8.0,
+    8.625
+   ],
+   "to": [
+    8.25,
+    8.5,
+    13.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      13.0,
+      8.5,
+      13.25,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      13.25,
+      8.5,
+      13.5,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      3.5,
+      8.5,
+      4.75,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      4.75,
+      8.5,
+      6.0,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      13.0,
+      0.0,
+      13.25,
+      2.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      13.25,
+      0.0,
+      13.5,
+      2.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

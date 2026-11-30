@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/gunpowder_catfish",
+  "particle": "harbor:item/fish/gunpowder_catfish"
+ },
+ "elements": [
+  {
+   "name": "extra_barbel_0_0l",
+   "from": [
+    7.5511,
+    7.8487,
+    5.273
+   ],
+   "to": [
+    8.0511,
+    8.348700000000001,
+    10.773
+   ],
+   "rotation": {
+    "angle": -45.0,
+    "axis": "y",
+    "origin": [
+     7.74995,
+     7.8750100000000005,
+     5.5
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      7.0,
+      13.5,
+      7.25,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.25,
+      13.5,
+      7.5,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      10.75,
+      12.5,
+      12.25,
+      13.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      12.25,
+      12.5,
+      13.75,
+      13.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      15.5,
+      0.0,
+      15.75,
+      3.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      15.75,
+      0.0,
+      16.0,
+      3.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

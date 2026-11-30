@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ice_crystal_cod",
+  "particle": "harbor:item/fish/ice_crystal_cod"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.75,
+    6.5,
+    3.5
+   ],
+   "to": [
+    9.25,
+    8.0,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3.0,
+      12.0,
+      3.75,
+      13.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      3.75,
+      12.0,
+      4.5,
+      13.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      6.5,
+      10.5,
+      7.75,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      7.75,
+      10.5,
+      9.0,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.0,
+      7.5,
+      1.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.75,
+      7.5,
+      2.5,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

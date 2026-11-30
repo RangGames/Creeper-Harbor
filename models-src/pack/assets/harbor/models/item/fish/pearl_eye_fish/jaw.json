@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/pearl_eye_fish",
+  "particle": "harbor:item/fish/pearl_eye_fish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.25,
+    6.875,
+    5.75
+   ],
+   "to": [
+    8.75,
+    8.375,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      8.0,
+      0.5,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.5,
+      8.0,
+      1.0,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      12.5,
+      6.5,
+      13.25,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      13.25,
+      6.5,
+      14.0,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      15.5,
+      4.5,
+      16.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      6.5,
+      0.5,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

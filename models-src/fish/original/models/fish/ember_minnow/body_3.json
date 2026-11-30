@@ -1,0 +1,171 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/ember_minnow",
+		"particle": "harbor:item/fish/ember_minnow"
+	},
+	"elements": [
+		{
+			"name": "body_s05_core",
+			"from": [
+				7.625,
+				7.25,
+				8
+			],
+			"to": [
+				8.375,
+				8.75,
+				10.125
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.25,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.5,
+						0,
+						5.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6,
+						0,
+						6.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.75,
+						0,
+						6,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6.75,
+						0,
+						7.5,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						7.5,
+						0,
+						7.75,
+						0.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						7.75,
+						0,
+						8,
+						0.75
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_anal_00_glow",
+			"from": [
+				7.75,
+				6.5,
+				8.25
+			],
+			"to": [
+				8.25,
+				8,
+				9.75
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					6.5,
+					8.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						1,
+						4.25,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4.5,
+						1,
+						5,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						4.25,
+						1,
+						4.5,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5,
+						1,
+						5.5,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.5,
+						1,
+						5.75,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.75,
+						1,
+						6,
+						1.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

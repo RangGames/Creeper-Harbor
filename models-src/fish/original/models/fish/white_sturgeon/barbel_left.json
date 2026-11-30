@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/white_sturgeon",
+		"particle": "harbor:item/fish/white_sturgeon"
+	},
+	"elements": [
+		{
+			"name": "extra_barbel_0_0l",
+			"from": [
+				7.75,
+				7.875,
+				7.25
+			],
+			"to": [
+				8,
+				8.125,
+				8.75
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.875,
+					7.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						2.25,
+						8.0625,
+						2.5,
+						8.125
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						2.75,
+						8.0625,
+						3.25,
+						8.125
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						2.5,
+						8.0625,
+						2.75,
+						8.125
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						3.25,
+						8.0625,
+						3.75,
+						8.125
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3.75,
+						8.0625,
+						4,
+						8.1875
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						4,
+						8.0625,
+						4.25,
+						8.1875
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

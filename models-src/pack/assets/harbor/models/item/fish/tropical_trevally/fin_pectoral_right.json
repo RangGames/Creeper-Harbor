@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/tropical_trevally",
+  "particle": "harbor:item/fish/tropical_trevally"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    7.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.0,
+    12.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      12.75,
+      7.0,
+      14.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      14.0,
+      7.0,
+      15.25,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

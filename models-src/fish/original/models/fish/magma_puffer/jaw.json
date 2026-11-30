@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/magma_puffer",
+		"particle": "harbor:item/fish/magma_puffer"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7,
+				6.75,
+				6.375
+			],
+			"to": [
+				9,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7,
+					6.75,
+					6.375
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						10.5,
+						8.25,
+						11,
+						8.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						11.5,
+						8.25,
+						12,
+						8.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						11,
+						8.25,
+						11.5,
+						8.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						12,
+						8.25,
+						12.5,
+						8.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12.5,
+						8.25,
+						13,
+						8.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						13,
+						8.25,
+						13.5,
+						8.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

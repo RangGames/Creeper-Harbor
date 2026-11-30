@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/white_sturgeon",
+  "particle": "harbor:item/fish/white_sturgeon"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    6.5,
+    8.0
+   ],
+   "to": [
+    8.0,
+    9.5,
+    16.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      13.5,
+      6.5,
+      15.75,
+      7.25
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      7.5,
+      2.25,
+      8.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

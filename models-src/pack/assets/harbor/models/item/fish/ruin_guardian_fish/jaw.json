@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ruin_guardian_fish",
+  "particle": "harbor:item/fish/ruin_guardian_fish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.5,
+    6.25,
+    6.125
+   ],
+   "to": [
+    9.5,
+    8.25,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      11.5,
+      0.75,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.75,
+      11.5,
+      1.5,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      5.0,
+      11.5,
+      5.5,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      5.5,
+      11.5,
+      6.0,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.5,
+      11.5,
+      2.25,
+      12.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.25,
+      11.5,
+      3.0,
+      12.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/breakwater_rockfish",
+		"particle": "harbor:item/fish/breakwater_rockfish"
+	},
+	"elements": [
+		{
+			"name": "body_s06_core",
+			"from": [
+				7.375,
+				6.875,
+				8
+			],
+			"to": [
+				8.625,
+				9.125,
+				10.875
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.375,
+					6.875,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						11.25,
+						4,
+						11.75,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						12.25,
+						4,
+						13,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						11.75,
+						4,
+						12.25,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13,
+						4,
+						13.75,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						13.75,
+						4,
+						14.25,
+						4.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						14.25,
+						4,
+						14.75,
+						4.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

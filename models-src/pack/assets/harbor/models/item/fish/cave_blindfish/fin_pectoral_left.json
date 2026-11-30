@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/cave_blindfish",
+  "particle": "harbor:item/fish/cave_blindfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.3533,
+    7.4225,
+    7.8681
+   ],
+   "to": [
+    8.3533,
+    8.4225,
+    9.3681
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.75003,
+     7.625,
+     7.99996
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      13.0,
+      5.0,
+      13.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      13.25,
+      5.0,
+      13.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.5,
+      5.0,
+      9.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      9.0,
+      5.0,
+      9.5,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      1.5,
+      5.0,
+      1.75,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.75,
+      5.0,
+      2.0,
+      7.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

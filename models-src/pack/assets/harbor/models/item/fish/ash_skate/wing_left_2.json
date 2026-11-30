@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/ash_skate",
+  "particle": "harbor:item/fish/ash_skate"
+ },
+ "elements": [
+  {
+   "name": "wing_left_2",
+   "from": [
+    3.125,
+    8.25,
+    2.25
+   ],
+   "to": [
+    8.625,
+    8.25,
+    16.75
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      7.5,
+      0.0,
+      9.0,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      9.0,
+      0.0,
+      10.5,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

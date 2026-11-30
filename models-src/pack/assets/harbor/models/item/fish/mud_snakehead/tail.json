@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/mud_snakehead",
+  "particle": "harbor:item/fish/mud_snakehead"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    3.75,
+    7.75
+   ],
+   "to": [
+    8.0,
+    12.25,
+    10.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      0.75,
+      4.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.75,
+      0.0,
+      1.5,
+      4.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

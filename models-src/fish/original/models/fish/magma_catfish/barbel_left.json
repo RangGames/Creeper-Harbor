@@ -1,0 +1,93 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/magma_catfish",
+		"particle": "harbor:item/fish/magma_catfish"
+	},
+	"elements": [
+		{
+			"name": "extra_barbelglow_0_0l",
+			"from": [
+				7.75,
+				7.875,
+				5.25
+			],
+			"to": [
+				8,
+				8.125,
+				10.75
+			],
+			"light_emission": 15,
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					7.875,
+					5.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						7.75,
+						7.5,
+						8,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8.25,
+						7.5,
+						9.75,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						7.5,
+						8.25,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.75,
+						7.5,
+						11.25,
+						7.625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						11.25,
+						7.5,
+						11.5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						11.5,
+						7.5,
+						11.75,
+						8.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

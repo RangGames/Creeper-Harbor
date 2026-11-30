@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/harbor_first_fish",
+		"particle": "harbor:item/fish/harbor_first_fish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.75,
+				6.625,
+				4.625
+			],
+			"to": [
+				9.25,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.75,
+					6.625,
+					4.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						7.625,
+						0.75,
+						7.875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1.5,
+						7.625,
+						2.5,
+						7.875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.75,
+						7.625,
+						1.5,
+						7.875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2.5,
+						7.625,
+						3.5,
+						7.875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						3.5,
+						7.625,
+						4.25,
+						8.125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						4.25,
+						7.625,
+						5,
+						8.125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/sandbar_wrasse",
+  "particle": "harbor:item/fish/sandbar_wrasse"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.3623,
+    7.5494,
+    7.8521
+   ],
+   "to": [
+    8.3623,
+    8.5494,
+    9.8521
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.74999,
+     7.625030000000001,
+     8.00002
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      11.0,
+      8.0,
+      11.25,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      11.25,
+      8.0,
+      11.5,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.0,
+      8.0,
+      8.5,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8.5,
+      8.0,
+      9.0,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      5.5,
+      8.0,
+      5.75,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      5.75,
+      8.0,
+      6.0,
+      10.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/ruin_guardian_fish",
+		"particle": "harbor:item/fish/ruin_guardian_fish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.625,
+				6.375,
+				6.125
+			],
+			"to": [
+				9.375,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.625,
+					6.375,
+					6.125
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						7.25,
+						9.375,
+						8,
+						9.625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8.75,
+						9.375,
+						9.25,
+						9.625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						9.375,
+						8.75,
+						9.625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.25,
+						9.375,
+						9.75,
+						9.625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.75,
+						9.375,
+						10.5,
+						9.625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10.5,
+						9.375,
+						11.25,
+						9.625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

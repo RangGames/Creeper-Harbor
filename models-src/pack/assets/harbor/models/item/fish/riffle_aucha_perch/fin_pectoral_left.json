@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/fish/riffle_aucha_perch",
+  "particle": "harbor:item/fish/riffle_aucha_perch"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.373,
+    7.1567,
+    7.831799999999999
+   ],
+   "to": [
+    8.373,
+    8.6567,
+    10.3318
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.750030000000001,
+     7.37496,
+     8.0
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      8.0,
+      9.0,
+      8.25,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.25,
+      9.0,
+      8.5,
+      11.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      12.75,
+      6.0,
+      13.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      13.5,
+      6.0,
+      14.25,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      10.75,
+      6.0,
+      11.0,
+      9.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      11.0,
+      6.0,
+      11.25,
+      9.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

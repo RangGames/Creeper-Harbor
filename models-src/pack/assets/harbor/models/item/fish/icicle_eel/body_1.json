@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/icicle_eel",
+  "particle": "harbor:item/fish/icicle_eel"
+ },
+ "elements": [
+  {
+   "name": "body_s03",
+   "from": [
+    6.75,
+    6.25,
+    7.875
+   ],
+   "to": [
+    9.25,
+    10.25,
+    11.875
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.0,
+      2.5,
+      1.75,
+      4.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      1.75,
+      2.5,
+      2.5,
+      4.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.5,
+      0.0,
+      9.5,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      9.5,
+      0.0,
+      10.5,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      2.5,
+      2.5,
+      3.25,
+      4.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      3.25,
+      2.5,
+      4.0,
+      4.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

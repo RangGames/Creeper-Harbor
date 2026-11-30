@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/soft_snailfish",
+  "particle": "harbor:item/fish/soft_snailfish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    6.75,
+    6.625,
+    6.125
+   ],
+   "to": [
+    9.25,
+    8.125,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.25,
+      7.0,
+      3.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      3.0,
+      7.0,
+      3.75,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      14.25,
+      7.0,
+      14.75,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      14.75,
+      7.0,
+      15.25,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      3.75,
+      7.0,
+      4.5,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      4.5,
+      7.0,
+      5.25,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

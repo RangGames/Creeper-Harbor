@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/ruin_grey_seabream",
+		"particle": "harbor:item/fish/ruin_grey_seabream"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.375,
+				6.75,
+				6
+			],
+			"to": [
+				8.625,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.375,
+					6.75,
+					6
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						7.75,
+						6.75,
+						8.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8.75,
+						6.75,
+						9.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8.25,
+						6.75,
+						8.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						9.25,
+						6.75,
+						9.75,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						9.75,
+						6.75,
+						10.25,
+						7.25
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						10.25,
+						6.75,
+						10.75,
+						7.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/archipelago_marlin",
+  "particle": "harbor:item/fish/archipelago_marlin"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.25,
+    6.0,
+    6.0
+   ],
+   "to": [
+    8.75,
+    8.0,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7.5,
+      13.0,
+      8.0,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.0,
+      13.0,
+      8.5,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.5,
+      13.0,
+      9.0,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      9.0,
+      13.0,
+      9.5,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      9.5,
+      13.0,
+      10.0,
+      14.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      10.0,
+      13.0,
+      10.5,
+      14.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

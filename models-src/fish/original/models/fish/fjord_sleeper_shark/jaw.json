@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/fjord_sleeper_shark",
+		"particle": "harbor:item/fish/fjord_sleeper_shark"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				6.25,
+				6.25,
+				4.25
+			],
+			"to": [
+				9.75,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					6.25,
+					6.25,
+					4.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						7.5625,
+						1,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						2,
+						7.5625,
+						3,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						1,
+						7.5625,
+						2,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						3,
+						7.5625,
+						4,
+						7.6875
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						4,
+						7.5625,
+						5,
+						7.8125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5,
+						7.5625,
+						6,
+						7.8125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

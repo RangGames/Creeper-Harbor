@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/blaze_rod_eel",
+  "particle": "harbor:item/fish/blaze_rod_eel"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    5.75,
+    7.75
+   ],
+   "to": [
+    8.0,
+    10.25,
+    11.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      4.0,
+      0.0,
+      5.0,
+      2.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      5.0,
+      0.0,
+      6.0,
+      2.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

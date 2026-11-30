@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		128
+	],
+	"textures": {
+		"0": "harbor:item/fish/trench_giant_squid",
+		"particle": "harbor:item/fish/trench_giant_squid"
+	},
+	"elements": [
+		{
+			"name": "arm_6_a",
+			"from": [
+				7.5,
+				7.5,
+				8
+			],
+			"to": [
+				8.5,
+				8.5,
+				13.25
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.5,
+					7.5,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8.5,
+						3.375,
+						8.75,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						9,
+						3.375,
+						10.5,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8.75,
+						3.375,
+						9,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						10.5,
+						3.375,
+						12,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						3.375,
+						12.25,
+						4.125
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.25,
+						3.375,
+						12.5,
+						4.125
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

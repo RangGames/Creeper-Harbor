@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "harbor:item/fish/swamp_lord_catfish",
+  "particle": "harbor:item/fish/swamp_lord_catfish"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    4.5,
+    5.875,
+    -0.375
+   ],
+   "to": [
+    11.5,
+    8.375,
+    8.125
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3.5,
+      12.0,
+      5.25,
+      12.75
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      5.25,
+      12.0,
+      7.0,
+      12.75
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      2.5,
+      11.0,
+      4.75,
+      11.75
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      4.75,
+      11.0,
+      7.0,
+      11.75
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      2.5,
+      0.0,
+      4.25,
+      2.25
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      4.25,
+      0.0,
+      6.0,
+      2.25
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

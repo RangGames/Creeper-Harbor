@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/magma_puffer",
+  "particle": "harbor:item/fish/magma_puffer"
+ },
+ "elements": [
+  {
+   "name": "fin_caudal",
+   "from": [
+    8.0,
+    6.0,
+    7.75
+   ],
+   "to": [
+    8.0,
+    10.0,
+    10.75
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      2.5,
+      4.0,
+      3.25,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      3.25,
+      4.0,
+      4.0,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

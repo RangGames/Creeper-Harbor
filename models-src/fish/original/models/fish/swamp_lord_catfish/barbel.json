@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		256
+	],
+	"textures": {
+		"0": "harbor:item/fish/swamp_lord_catfish",
+		"particle": "harbor:item/fish/swamp_lord_catfish"
+	},
+	"elements": [
+		{
+			"name": "extra_barbel_0_0",
+			"from": [
+				8,
+				7.75,
+				4
+			],
+			"to": [
+				8.5,
+				8.25,
+				12
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					7.75,
+					4
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						1.5625,
+						0.25,
+						1.625
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0.5,
+						1.5625,
+						2.5,
+						1.625
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						0.25,
+						1.5625,
+						0.5,
+						1.625
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						2.5,
+						1.5625,
+						4.5,
+						1.625
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						4.5,
+						1.5625,
+						4.75,
+						2.0625
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						4.75,
+						1.5625,
+						5,
+						2.0625
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

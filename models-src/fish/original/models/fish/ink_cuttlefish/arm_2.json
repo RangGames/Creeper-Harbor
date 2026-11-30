@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/ink_cuttlefish",
+		"particle": "harbor:item/fish/ink_cuttlefish"
+	},
+	"elements": [
+		{
+			"name": "arm_2_a",
+			"from": [
+				7.625,
+				7.625,
+				8
+			],
+			"to": [
+				8.375,
+				8.375,
+				10
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.625,
+					7.625,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						4.5,
+						8,
+						4.75,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5,
+						8,
+						5.5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						4.75,
+						8,
+						5,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5.5,
+						8,
+						6,
+						8.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						6,
+						8,
+						6.25,
+						8.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						6.25,
+						8,
+						6.5,
+						8.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

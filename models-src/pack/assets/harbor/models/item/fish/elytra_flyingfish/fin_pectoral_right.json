@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/elytra_flyingfish",
+  "particle": "harbor:item/fish/elytra_flyingfish"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_right",
+   "from": [
+    8.0,
+    6.0,
+    8.0
+   ],
+   "to": [
+    8.0,
+    10.0,
+    21.5
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      10.0,
+      0.0,
+      13.5,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      5.5,
+      3.5,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

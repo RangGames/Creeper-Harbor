@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/sunken_crown_seabream",
+  "particle": "harbor:item/fish/sunken_crown_seabream"
+ },
+ "elements": [
+  {
+   "name": "jaw",
+   "from": [
+    7.25,
+    6.875,
+    6.25
+   ],
+   "to": [
+    8.75,
+    8.375,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.25,
+      7.5,
+      8.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8.75,
+      7.5,
+      9.25,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      9.25,
+      7.5,
+      9.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      9.75,
+      7.5,
+      10.25,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      10.25,
+      7.5,
+      10.75,
+      8.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      10.75,
+      7.5,
+      11.25,
+      8.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

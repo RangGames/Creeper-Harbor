@@ -1,0 +1,170 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/firefly_sweetfish",
+		"particle": "harbor:item/fish/firefly_sweetfish"
+	},
+	"elements": [
+		{
+			"name": "body_s05_core",
+			"from": [
+				7.375,
+				7,
+				8
+			],
+			"to": [
+				8.625,
+				9.125,
+				11.375
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.375,
+					7,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8.5,
+						0,
+						9,
+						0.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						9.5,
+						0,
+						10.5,
+						0.75
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						9,
+						0,
+						9.5,
+						0.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						10.5,
+						0,
+						11.5,
+						0.75
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						11.5,
+						0,
+						12,
+						1
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12,
+						0,
+						12.5,
+						1
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "fin_anal_00",
+			"from": [
+				7.75,
+				6,
+				8.625
+			],
+			"to": [
+				8.25,
+				7.5,
+				10.625
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.75,
+					6,
+					8.625
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						3.5,
+						3,
+						3.75,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						4,
+						3,
+						4.5,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						3.75,
+						3,
+						4,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						4.5,
+						3,
+						5,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5,
+						3,
+						5.25,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.25,
+						3,
+						5.5,
+						3.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

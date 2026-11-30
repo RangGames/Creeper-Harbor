@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "harbor:item/fish/mud_snakehead",
+  "particle": "harbor:item/fish/mud_snakehead"
+ },
+ "elements": [
+  {
+   "name": "fin_pectoral_left_a",
+   "from": [
+    7.3023,
+    7.0347,
+    7.9556000000000004
+   ],
+   "to": [
+    8.3023,
+    9.0347,
+    9.9556
+   ],
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     7.75,
+     7.24999,
+     8.00003
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      2.5,
+      12.5,
+      2.75,
+      13.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      2.75,
+      12.5,
+      3.0,
+      13.5
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      15.5,
+      11.0,
+      16.0,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      12.5,
+      0.5,
+      13.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      3.0,
+      12.5,
+      3.25,
+      13.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      3.25,
+      12.5,
+      3.5,
+      13.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

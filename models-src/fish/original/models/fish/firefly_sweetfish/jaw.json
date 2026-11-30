@@ -1,0 +1,92 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		64,
+		64
+	],
+	"textures": {
+		"0": "harbor:item/fish/firefly_sweetfish",
+		"particle": "harbor:item/fish/firefly_sweetfish"
+	},
+	"elements": [
+		{
+			"name": "jaw",
+			"from": [
+				7.5,
+				7.25,
+				6.25
+			],
+			"to": [
+				8.5,
+				8,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					7.5,
+					7.25,
+					6.25
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						3.25,
+						2.25,
+						3.5,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						3.75,
+						2.25,
+						4.25,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						3.5,
+						2.25,
+						3.75,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						4.25,
+						2.25,
+						4.75,
+						2.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						4.75,
+						2.25,
+						5,
+						2.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5,
+						2.25,
+						5.25,
+						2.75
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}
