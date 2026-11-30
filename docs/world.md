@@ -34,6 +34,15 @@
   | `tournament` 주간 낚시 대회 | 순위 보상 골드 |
   | `special` | 클라이맥스 다음 날 "첫 물고기의 귀환" 등 |
 
+  - **셰이더 연출 (추가 제안):** 연출 강도 1·2인 플레이어는 이벤트 해역(지역이 없으면 어디서나)에 있는 동안 Core 공용 셰이더(`harbor:fx`)의 해상 이벤트 블록으로 이벤트를 본다 (World `sea/SeaFx`, 셰이더 `harbor:fx_sea*.glsl`). 여러 이벤트가 겹치면 진행 중 > 예고, 폭풍(해역 근처) > 유령선 > 물고기 대이동 > 특별·대회 순으로 하나만 보인다. 해역에 들어오면 몇 초에 걸쳐 차오르고, 나가거나 끝나면 3초 동안 걷힌다. 연출 강도 1은 카메라 효과·빗줄기·안개 단계를 줄인다.
+    - **예고:** 시작이 다가올수록 짙어지는 현상이 이벤트 쪽 수평선에 보인다. 폭풍: 비구름 덩어리와 번개, 꼬이는 물기둥(해역 방향). 유령선: 초록 번개와 떠다니는 유령불. 대이동: 수평선의 은빛 반짝임과 물보라. 대회: 대회 구역 쪽에서 흔들리는 금빛 탐조등. 특별: 따뜻한 빛기둥. 이 플레이어에게는 기존의 수평선 번개를 치지 않는다.
+    - **폭풍:** 해역 안에서는 화면이 어둡고 차갑게 바뀌고, 바람 따라 굴러가는 먹구름(가끔 속에서 번쩍임), 먼 비 장막, 화면 빗줄기, 큰 너울(수면 굴절·명암), 바람결 흰 물마루와 빗방울 고리, 수면 위를 낮게 날리는 물보라가 보인다. 해역 밖에서는 해역 쪽 수평선에 폭풍 벽이 보이고 `reach` 거리 안에서 점점 짙어진다. 기존 번개(개인 날씨·피격)는 그대로 치고, 같은 자리에 갈래 번개·섬광·충격파를 겹쳐 그린다.
+    - **유령선:** 초록빛으로 가라앉은 색감과 낮은 녹색 안개. 반투명 유령선(선체·돛대 3개·찢어진 돛·초록 테두리 빛·랜턴)이 플레이어 무리 주위를 `size` 반지름으로 천천히 돌고, 배를 따라 초록 안개 둑과 유령불이 움직인다. 시작할 때와 해적 웨이브마다 배에서 초록 번개가 떨어지고, 선장 웨이브와 시작 때는 임팩트 프레임이 들어간다.
+    - **물고기 대이동:** 수면 아래로 큰 물고기 떼 그림자가 한 방향으로 흘러가고, 떼 앞머리가 지나는 자리에 은빛 반짝임이 인다. 시작 때 큰 물결.
+    - **주간 낚시 대회:** `fx.zone`이 있으면 그 수면에 점선이 흐르는 금빛 경계 링과 낮은 빛 장막이 서고, 시작·종료 때 링에서 빛 벽이 솟고 빛줄기와 섬광이 터진다 (구역에서 `reach`만큼 멀어지면 옅어짐).
+    - **특별 (첫 물고기의 귀환 등):** 따뜻한 금빛 색감, 수면의 금빛 반짝임, 은은한 빛기둥과 떠오르는 빛 입자, 화면의 부드러운 보케. 시작 때 빛기둥과 반짝임.
+    - 연출 강도 0이면 이전과 같다 (예고 번개, 폭풍 개인 날씨·번개, 소리, 채팅·액션바). 셰이더는 문법만 검사했다: 색·세기·크기는 게임 안에서 맞춰야 한다.
+
 - **하우징 (`/부두`):** 하우징 월드(`harbor_homes`)에 개인 플롯을 받는다.
   - 하우징 월드는 시작할 때 없으면 만든다: `housing.server`로 정한 서버, 비우면 main 역할 서버. 칸마다 최대 플롯 크기의 풀밭 마당이 있고 사이 길은 얕은 물 위 가문비 판자다.
   - 기본 24칸이고, 평판 4등급(항구의 일원)부터 32칸.
@@ -93,7 +102,7 @@
 |---|---|---|
 | `world/regions.yml` | 지역 확장 (`regions.yml`과 같은 ID) | `order` `hourly_gold` `server` `spawn` `unlock`(`flags` `job_tier` `vehicle` `first_entry_only`) `areas` `docks`(airship·dive·pier) `stations`(shipyard·housing·decor_shop) `treasure_sites` `spot_candidates` `hidden_spots` `env` `air_pockets` `ice_area` |
 | `world/ships.yml` | 선박 | `item` `base`(boat·chest_boat) `wood` `price` `speed` `cargo` `durability` `flags`(ice_break·storm·ocean) `requires` `upgrades`(`speed` `cargo` `hull`) `starter` `decor` `decor_donor` `engine_sound` `engine_pitch` |
-| `world/events.yml` | 해상 이벤트 일정 | `type` `regions` `area` `window`(`days` `start` `end`) `chance` `min_gap_h` `duration_min` `warn_min` `requires_flag` `max_per_season` `modifiers` `fish_effects` `sounds` + 형식별 값(`storm` 등) |
+| `world/events.yml` | 해상 이벤트 일정 | `type` `regions` `area` `window`(`days` `start` `end`) `chance` `min_gap_h` `duration_min` `warn_min` `requires_flag` `max_per_season` `modifiers` `fish_effects` `sounds` `fx`(`color` `size` `reach` `zone`) + 형식별 값(`storm` 등) |
 | `world/treasure.yml` | 보물 지도 보상 | `region_mult` `tiers`(`weight` `gold` `items` `picks` `region`) `hint_chance` |
 | `world/ambience.yml` | 해역 분위기 (데이터팩 없이) | `music` `ambient` `shader`(`style` `sky_blend` `sky_tint` `fog_color` `fog_density` `fog_height` `grade_color` `grade` `water_color` `glow_color` `shafts` `mist` `glow` `particles` `blend`) `weather` `particles`(`type` `count` `radius` `height` `water` `color`) `phases`(`id` `time` `fade` `particles` `shader`(style·particles·blend 제외)) |
 | `world/housing_decor.yml` | 장식 상점 | `kind`(block·furniture·tank) `material`·`block`·`furniture`·`model` `amount` `price` `reputation_min` `category` `size`·`fish`·`tank_model`·`tank_model_size`(tank) |

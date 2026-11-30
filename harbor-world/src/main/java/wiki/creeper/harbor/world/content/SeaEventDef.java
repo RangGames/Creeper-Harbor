@@ -37,6 +37,7 @@ import wiki.creeper.harbor.world.api.SeaEventType;
  * @param startSound sound played to players in the waters at the start ('15. sound' 4.7, proposed.
  *     null = none)
  * @param loopSound sound looped while inside the storm waters (null = none)
+ * @param fx shader presentation (color, sizes, tournament zone; proposed)
  */
 public record SeaEventDef(
         HarborId id,
@@ -58,7 +59,8 @@ public record SeaEventDef(
         @Nullable Ghost ghost,
         @Nullable Tournament tournament,
         @Nullable String startSound,
-        @Nullable String loopSound) {
+        @Nullable String loopSound,
+        SeaEventFx fx) {
 
     /** Time window. If end is earlier than start, it crosses midnight. */
     public record Window(Set<DayOfWeek> days, LocalTime start, LocalTime end) {
@@ -155,7 +157,8 @@ public record SeaEventDef(
                     "storm",
                     "ghost",
                     "tournament",
-                    "sounds");
+                    "sounds",
+                    "fx");
 
     /** Last segment of the event ID (used for run IDs and modifier sources). */
     public String key() {
@@ -374,7 +377,8 @@ public record SeaEventDef(
                 ghost,
                 tournament,
                 sound(node, "start", defaultStartSound(type)),
-                sound(node, "loop", type == SeaEventType.STORM ? STORM_LOOP : null));
+                sound(node, "loop", type == SeaEventType.STORM ? STORM_LOOP : null),
+                SeaEventFx.parse(node.get("fx"), type, ctx));
     }
 
     private static @Nullable String defaultStartSound(SeaEventType type) {

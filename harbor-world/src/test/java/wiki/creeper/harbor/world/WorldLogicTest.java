@@ -33,6 +33,7 @@ import wiki.creeper.harbor.world.chart.ChartBits;
 import wiki.creeper.harbor.world.chart.ChartMask;
 import wiki.creeper.harbor.world.content.RegionExt;
 import wiki.creeper.harbor.world.content.SeaEventDef;
+import wiki.creeper.harbor.world.content.SeaEventFx;
 import wiki.creeper.harbor.world.content.ShipDef;
 import wiki.creeper.harbor.world.content.TreasureTable;
 import wiki.creeper.harbor.world.geo.Polygon;
@@ -202,7 +203,8 @@ class WorldLogicTest {
                 null,
                 null,
                 null,
-                SeaEventDef.STORM_LOOP);
+                SeaEventDef.STORM_LOOP,
+                SeaEventFx.defaults(SeaEventType.STORM));
     }
 
     @Test
