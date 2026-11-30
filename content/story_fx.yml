@@ -1,0 +1,26 @@
+# 스토리 셰이더 연출 (Harbor-Quest, 추가 제안 · 모두 제안값). 연출 세기(/낚시 설정) 0이면 셰이더 없이 기본 연출(파티클·타이틀)만 본다.
+#
+#   lighthouse   항구 등대. flag 서버 플래그(클라이맥스 '등대가 다시 켜지는 날' 뒤 Boss가 세움) 전에는 꺼질 듯 깜박이는 불빛,
+#                뒤에는 바다 위를 도는 초록 빛줄기(볼류메트릭 · 렌즈 플레어 · 지나가는 바다의 반짝임)
+#     lamp         등실 좌표 [x, y, z] (맵 확정 전 제안값)
+#     radius       등대와 이 거리 안의 플레이어에게 그린다 (블록)
+#     period_ticks 빛줄기 한 바퀴 (24000의 약수여야 끊김 없음). 모든 플레이어가 같은 각도를 본다
+#     reach        빛줄기 길이 (64~1024 블록)
+#     ignite       점등 순간: 등이 빛을 모았다 터지며 빛 껍질·빛기둥, 바다 충격파, 임팩트 프레임(impact_ticks, 0이면 끔)
+#                  플래그가 서는 순간 근처 모두에게, 클라이맥스 컷씬을 보던 사람은 컷씬의 lighthouse_ignite 신호(t 200) 때
+#   beats        장 클리어 · 진실의 조각 획득 때 화면 연출 (빛줄기 · 반짝임 · 제목이 잘 보이는 비네트)
+lighthouse:
+  world: harbor_main
+  lamp: [-10.5, 86, -60.5]
+  radius: 640
+  flag: climax_done
+  dark_color: "#6f8a4a"
+  dark_strength: 0.6
+  beam_color: "#5dffa0"
+  strength: 1.0
+  period_ticks: 240
+  reach: 384
+  ignite: {ticks: 90, radius: 28, color: "#d8ffe6", shock_radius: 120, impact_ticks: 8}
+beats:
+  chapter: {color: "#ffd36b", ticks: 80}
+  chronicle: {color: "#9fe8ff", ticks: 56}

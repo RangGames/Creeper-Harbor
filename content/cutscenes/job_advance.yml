@@ -14,3 +14,5 @@
   sounds:
     - {t: 40, sound: "harbor:ui.job_change"}   # 팩이 없으면 sounds.yml 대체 소리 (ui.toast.challenge_complete)
   end: {return: origin}
+  # 셰이더 연출 (추가 제안): 따뜻한 오후 빛, 사선 와이프 전환
+  look: {letterbox: true, grade: "#ffd9a0", grade_strength: 0.3, grain: 0.15, vignette: 0.25, transition: wipe, fade_in: 12, fade_out: 12}

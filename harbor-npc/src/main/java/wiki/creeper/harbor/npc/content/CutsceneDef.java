@@ -33,6 +33,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *   titles: [{t: 0, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.sub}]
  *   sounds: [{t: 0, sound: minecraft:weather.rain, volume: 1, pitch: 1}]
  *   end: {return: origin}    # origin or [x, y, z, yaw, pitch]
+ *   look: {grade: "#ffb070"} # shader look and fx cues: see CutsceneLook
  * }</pre>
  *
  * @param duration total length (if not given, the tick at which the last cue ends)
@@ -51,7 +52,8 @@ public record CutsceneDef(
         List<Line> lines,
         List<TitleCue> titles,
         List<SoundCue> sounds,
-        @Nullable Spot end) {
+        @Nullable Spot end,
+        CutsceneLook look) {
 
     public static final String PREFIX = "cutscene/";
 
@@ -146,7 +148,9 @@ public record CutsceneDef(
                         "lines",
                         "titles",
                         "sounds",
-                        "end"));
+                        "end",
+                        "look",
+                        "fx"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -268,6 +272,8 @@ public record CutsceneDef(
         for (Actor a : actors) {
             end = Math.max(end, a.path().getLast().t());
         }
+        CutsceneLook look = CutsceneLook.parse(node.get("look"), node.list("fx"));
+        end = Math.max(end, look.end());
         int duration = node.integer("duration", end, 1, 72_000);
         if (duration < end) {
             node.error("duration(" + duration + ")이 마지막 큐(" + end + "틱)보다 짧습니다");
@@ -299,7 +305,8 @@ public record CutsceneDef(
                 lines,
                 titles,
                 sounds,
-                endSpot);
+                endSpot,
+                look);
     }
 
     /** [{t, pos: [x, y, z(, yaw, pitch)], yaw, pitch}] — t must increase. */

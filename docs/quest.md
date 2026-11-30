@@ -64,6 +64,7 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 | `quests/main.yml` · `region.yml` · `job.yml` · `commissions.yml` | 퀘스트 | `id`(quest/…) `name` `type` `chapter` `description` `requires`(`quests` 등) `start_npc` `end_npc` `cutscene` `offer_style` `objectives`(`key` `type` `target` `count` `waypoint` `text`, 또는 축약형 `{catch: …}`) `rewards`(`gold` `exp` `items` `flags` …) |
 | `board.yml` | 게시판 규칙 | `location` `collect_npc` `daily`·`weekly`·`collect`(`offers` `pick` `mulbineul` `reputation`) `hint_fallback_gold` `gold_by_region` |
 | `chronicle.yml` | 연대기와 장 | `complete_title` `required_pieces` `recap`(`mulbineul` `reputation` `max_mulbineul`) `chapters`(`chapter` `name` `final` `region` `area` `cutscene`) |
+| `story_fx.yml` | 스토리 셰이더 연출 (추가 제안) | `lighthouse`(`world` `lamp` `radius` `flag` `dark_color` `dark_strength` `beam_color` `strength` `period_ticks` `reach` `cutscene` `ignite`(`ticks` `radius` `color` `shock_radius` `impact_ticks`)) `beats`(`chapter`·`chronicle`: `enabled` `color` `ticks`) |
 | `progress.yml` | 클라이맥스 조건 | `climax`(`donation_rate` `chapter` `min_clears` `clear_ratio`) `check_interval_minutes` `announce` |
 
 - 목표 `key`는 저장된 진행을 이어 붙이는 기준이라 바꾸지 않는다.
@@ -92,6 +93,10 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
   - 추적: `tracked`·`track`·`untrack`. `QuestView.goals`에 목표별 목표치가 있다
   - 의뢰 게시판: `board`(이번 주기 게시판, 뽑지 않았으면 비어 있음), `drawBoard`(게시판을 열 때처럼 뽑고 저장), `adminRerollBoard`(= `board reroll`). 수락은 `accept`
 - **이벤트:** `QuestAcceptedEvent`, `QuestProgressEvent`, `QuestReadyEvent`, `QuestCompletedEvent`, `QuestAbandonedEvent`, `QuestStateChangedEvent`, `ChapterCompletedEvent`, `ChroniclePieceEvent`
+- **셰이더 연출 (`present/`, 추가 제안):** 연출 세기 1 이상인 플레이어에게 공용 셰이더로 그린다.
+  - **등대:** 등대(`story_fx.yml lighthouse.lamp`)에서 `radius` 안의 플레이어에게 보인다. 서버 플래그 `climax_done` 전에는 녹슨 등이 꺼질 듯 깜박이고, 뒤에는 초록 빛줄기 두 갈래가 `period_ticks`마다 한 바퀴 돌며 바다를 쓸고 지나간다 (빛 속 먼지 결, 지나가는 수면의 반짝임과 빛 길, 비가 오면 더 짙음, 빛줄기가 나를 향할 때 렌즈 플레어). 모든 플레이어가 같은 각도를 본다.
+  - **점등:** 플래그가 서는 순간 근처 모두에게, 클라이맥스 컷씬(`lighthouse.cutscene`)을 보던 사람에게는 컷씬의 `lighthouse_ignite` 신호(t 200) 때 등이 빛을 모았다가 터진다: 빛 껍질·빛기둥, 바다 충격파, 빛줄기 폭발, 섬광, 임팩트 프레임. 그 컷씬을 보는 동안은 신호 전까지 꺼진 등대로 보인다. 연출 세기 0이면 등 자리에 파티클 폭발만.
+  - **장 클리어 · 진실의 조각:** 기존 타이틀·소리에 더해 제목 뒤로 퍼지는 빛줄기, 열리는 고리, 떠오르는 반짝임, 제목이 잘 보이게 가장자리와 제목 뒤를 살짝 어둡게 하는 비네트가 짧게 뜬다 (컷씬 중에는 생략).
 - **쓰는 것:** Npc(대화 액션 `quest:*`, 조건 `quest:state`·`quest:available`, 머리 위 표시), Jobs(전직 확인), Fishing·Collection(포획·기부·도감 목표), Season(주차 조건)
 - **선택 의존:** World(지역 진입·해도 목표), Boss(보스 목표). 있으면 이벤트를 이름으로 연결한다.
 - **Shop:** 시즌 패스 경험치 출처로 퀘스트 완료를 등록한다.

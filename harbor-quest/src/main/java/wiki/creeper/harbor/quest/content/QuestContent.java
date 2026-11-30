@@ -20,7 +20,12 @@ import wiki.creeper.harbor.common.id.QuestId;
 public final class QuestContent {
 
     public static final List<ContentType<?>> TYPES =
-            List.of(QuestDef.TYPE, BoardRules.TYPE, ChronicleDef.TYPE, ProgressRules.TYPE);
+            List.of(
+                    QuestDef.TYPE,
+                    BoardRules.TYPE,
+                    ChronicleDef.TYPE,
+                    ProgressRules.TYPE,
+                    StoryFxRules.TYPE);
 
     private QuestContent() {}
 

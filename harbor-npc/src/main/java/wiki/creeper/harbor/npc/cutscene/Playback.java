@@ -42,6 +42,7 @@ final class Playback {
     int lineIndex;
     int titleIndex;
     int soundIndex;
+    int cueIndex;
     @Nullable Component subtitle;
     int subtitleUntil;
 

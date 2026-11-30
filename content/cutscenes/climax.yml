@@ -18,3 +18,8 @@
   sounds:
     - {t: 200, sound: "minecraft:block.beacon.activate", volume: 1.0}
   end: {return: origin}
+  # 셰이더 연출 (추가 제안): 노을빛 주황-보라 색보정. t 200에 등대 점등 (섬광 + Quest의 lighthouse_ignite: 점등 폭발·충격파·임팩트 프레임)
+  look: {letterbox: true, grade: "#ffb07a", grade_strength: 0.45, grain: 0.2, vignette: 0.35, transition: fade, fade_in: 20, fade_out: 30}
+  fx:
+    - {t: 200, cue: flash, color: "#e8fff0", ticks: 18}
+    - {t: 200, cue: lighthouse_ignite}
