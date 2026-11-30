@@ -206,8 +206,15 @@ public final class FxShared {
     /** Free for the HUD owner: HUD_BASE + 33 .. HUD_SIZE - 1. */
     public static final int H_FREE = 33;
 
+    /**
+     * Update sequence: bumped whenever the header, blocks or HUD change. The cache pass keeps the
+     * previous values of a page and interpolates positions between updates (server ticks come at 20
+     * Hz, frames much faster), so moving effects glide instead of jumping every tick.
+     */
+    public static final int SEQ = HUD_BASE + HUD_SIZE;
+
     /** Highest slot + 1. */
-    public static final int SLOTS = HUD_BASE + HUD_SIZE;
+    public static final int SLOTS = SEQ + 1;
 
     /** Stale frame counter (written by the cache pass, past the slots). */
     public static final int STALE = 255;

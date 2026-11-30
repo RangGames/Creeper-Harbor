@@ -1,8 +1,9 @@
 #ifndef HARBOR_FX_BUS_GLSL
 #define HARBOR_FX_BUS_GLSL
 // Harbor boss shader bus (row 0 of the bus target). Slot numbers mirror Harbor-Boss
-// logic/FxBus.java (checked by a test). The bus target is BUS_WIDTH x 2: texel (slot, 0) = boss
-// page, (slot, 1) = shared page (fx_shared.glsl); rgb = slot << 16 | value (exports: 24 bits).
+// logic/FxBus.java (checked by a test). The bus target is BUS_WIDTH x BUS_ROWS: texel (slot, 0) = boss
+// page, (slot, 1) = shared page (fx_shared.glsl), rows 2..4 = previous values and meta (below);
+// rgb = slot << 16 | value (exports: 24 bits).
 
 const int BUS_WIDTH = 256;
 const int MAGIC_VALUE = 45301;
@@ -37,6 +38,24 @@ const int SL_ST_BOSS_HIT = 27;
 const int SL_ST_WEAK_HIT = 28;
 const int SL_COLOR_WARN = 29;
 const int SL_GRADE = 30;
+const int SL_SEQ = 31;
+const int GLOBALS = 32;
+
+// Rows of the bus target besides the live pages (written by fx_cache): the previous values of each
+// page and a meta row (arrival times, interpolation factors), so positions glide between server
+// updates instead of jumping at 20 Hz.
+const int ROW_BOSS_PREV = 2;
+const int ROW_SHARED_PREV = 3;
+const int ROW_META = 4;
+const int BUS_ROWS = 5;
+// Meta row texels: arrival time of the current / previous update (24-bit ticks * 256, mod a day),
+// then the interpolation factor of each page (r channel 0..1)
+const int META_BOSS_CUR = 0;
+const int META_BOSS_PREV = 1;
+const int META_SHARED_CUR = 2;
+const int META_SHARED_PREV = 3;
+const int META_BOSS_ALPHA = 4;
+const int META_SHARED_ALPHA = 5;
 
 const int F_FIGHT = 1;
 const int F_WEAK = 2;
@@ -99,8 +118,20 @@ int busS(sampler2D b, int slot) {
     return v >= 32768 ? v - 65536 : v;
 }
 
+int busRowS(sampler2D b, int slot, int row) {
+    vec3 c = texelFetch(b, ivec2(slot, row), 0).rgb;
+    ivec3 q = ivec3(c * 255.0 + 0.5);
+    int v = ((q.r << 16) | (q.g << 8) | q.b) & 65535;
+    return v >= 32768 ? v - 65536 : v;
+}
+
+/** Position slot (blocks). Global slots glide between the previous and current server update. */
 float busPos(sampler2D b, int slot) {
-    return float(busS(b, slot)) / UNIT;
+    float cur = float(busS(b, slot)) / UNIT;
+    if (slot >= GLOBALS) return cur;
+    float prev = float(busRowS(b, slot, ROW_BOSS_PREV)) / UNIT;
+    float a = texelFetch(b, ivec2(META_BOSS_ALPHA, ROW_META), 0).r;
+    return mix(prev, cur, a);
 }
 
 float busLen(sampler2D b, int slot) {

@@ -152,7 +152,7 @@ void storyWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
         add += lampGlow(L, s, lampSputter(s.now), 0.0) * L.strength;
         return;
     }
-    float rain = (s.flags & SH_F_RAIN) != 0 ? 1.6 : 1.0;
+    float rain = (s.flags & SH_F_RAIN) != 0 ? 1.25 : 1.0;
     vec3 toCam = normalize(s.ro - L.lamp);
     vec3 c = vec3(0.0);
     float facing = 0.0;
@@ -285,42 +285,28 @@ vec3 storyGrade(vec3 c, vec3 tint, float k) {
     return mix(c, max(toned, 0.0), k);
 }
 
-/** Lens flare of the lit lighthouse: grows when a beam faces the viewer (not occlusion tested). */
+/**
+ * Lens flare of the lit lighthouse (kept subtle): a soft core, a short anamorphic streak and a faint
+ * star that brighten only while a beam faces the viewer (not occlusion tested).
+ */
 vec3 storyFlare(sampler2D bus, Scene s, float aspect) {
     Lighthouse L = readLighthouse(bus);
     vec3 sp = sceneProject(s, L.lamp);
-    if (sp.z <= 0.0 || sp.x < -0.3 || sp.x > 1.3 || sp.y < -0.3 || sp.y > 1.3) return vec3(0.0);
+    if (sp.z <= 0.0 || sp.x < -0.2 || sp.x > 1.2 || sp.y < -0.2 || sp.y > 1.2) return vec3(0.0);
     vec3 toCam = normalize(s.ro - L.lamp);
     float facing = 0.0;
     for (int k = 0; k < 2; k++) facing = max(facing, dot(beamDir(L, s.now, k), toCam));
     float dist = length(L.lamp - s.ro);
-    float near = 1.0 / (1.0 + dist * 0.004);
-    float f = pow(clamp(facing, 0.0, 1.0), 40.0) * near;
-    float base = 0.08 * near;
+    float near = 1.0 / (1.0 + dist * 0.006);
+    float f = pow(clamp(facing, 0.0, 1.0), 60.0) * near;
+    float base = 0.03 * near;
     vec2 d = (s.uv - sp.xy) * vec2(aspect, 1.0);
     float r = length(d);
-    vec3 hot = mix(L.col, vec3(1.0), 0.7);
-    vec3 c = hot * exp(-r * 18.0) * 1.2 * (f + base);
-    // Anamorphic streak and a six point star
-    c += hot * exp(-abs(d.y) * 260.0) * exp(-abs(d.x) * 2.2) * 0.9 * (f + base * 0.5);
+    vec3 hot = mix(L.col, vec3(1.0), 0.6);
+    vec3 c = hot * exp(-r * 24.0) * 0.8 * (f + base);
+    c += hot * exp(-abs(d.y) * 320.0) * exp(-abs(d.x) * 6.0) * 0.3 * f;
     float ang = atan(d.y, d.x);
-    c += L.col * pow(abs(cos(ang * 3.0)), 60.0) * exp(-r * 6.0) * 0.5 * (f + base);
-    if (f < 0.002) return c * L.strength;
-    // Ghosts along the axis through the screen center, and a halo ring
-    vec2 axis = vec2(0.5) - sp.xy;
-    for (int g = 0; g < 4; g++) {
-        float fg = float(g);
-        float at = 0.6 + fg * 0.45;
-        float rad = 0.02 + 0.025 * fract(fg * 0.618 + 0.3);
-        vec2 gp = sp.xy + axis * at * 2.0;
-        float gr = length((s.uv - gp) * vec2(aspect, 1.0));
-        float disc = smoothstep(rad, rad * 0.7, gr) * 0.12 + exp(-pow((gr - rad) / (rad * 0.08), 2.0)) * 0.08;
-        vec3 tint = mix(L.col, vec3(0.55, 0.85, 1.0), fg / 3.0);
-        c += tint * disc * f;
-    }
-    c += L.col * exp(-pow((r - 0.22) / 0.01, 2.0)) * 0.08 * f;
-    // Veiling glare over the whole screen while a beam looks at us
-    c += L.col * f * 0.12;
+    c += L.col * pow(abs(cos(ang * 3.0)), 80.0) * exp(-r * 10.0) * 0.15 * f;
     return c * L.strength;
 }
 

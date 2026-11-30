@@ -78,6 +78,7 @@ final class BossFx {
         int intensity = 2;
         long intensityAt = Long.MIN_VALUE;
         int hit = FxBus.NEVER;
+        int seq;
         int mud = FxBus.NEVER;
         boolean post;
     }
@@ -232,7 +233,10 @@ final class BossFx {
         now[FxBus.FLAGS] = (now[FxBus.FLAGS] | (intensity << FxBus.F_INTENSITY_SHIFT)) & 0xFFFF;
         TextDisplay g = v.globals;
         int[] sent = v.sent;
+        now[FxBus.SEQ] = v.seq;
         if (g != null && (sent == null || !sameGlobals(sent, now))) {
+            v.seq = (v.seq + 1) & 0xFFFF;
+            now[FxBus.SEQ] = v.seq;
             g.text(text(now, 0, FxBus.GLOBALS));
             v.sent = now;
         }

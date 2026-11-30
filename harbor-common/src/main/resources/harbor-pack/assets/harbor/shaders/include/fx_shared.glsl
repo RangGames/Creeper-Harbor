@@ -87,7 +87,8 @@ const int SH_H_CARD_GRADE = 30;
 const int SH_H_CARD_COLOR = 31;
 const int SH_H_CARD_START = 32;
 const int SH_H_FREE = 33;
-const int SH_SLOTS = 248;
+const int SH_SEQ = 248;
+const int SH_SLOTS = 249;
 const int SH_STALE = 255;
 const int SH_K_RIPPLE = 1;
 const int SH_K_PILLAR = 2;
@@ -123,8 +124,13 @@ int shS(sampler2D b, int slot) {
     return v >= 32768 ? v - 65536 : v;
 }
 
+/** Position slot (blocks). Header and block slots glide between server updates (fx_cache rows). */
 float shPos(sampler2D b, int slot) {
-    return float(shS(b, slot)) / float(SH_UNIT);
+    float cur = float(shS(b, slot)) / float(SH_UNIT);
+    if (slot >= SH_GLOBALS) return cur;
+    float prev = float(busRowS(b, slot, ROW_SHARED_PREV)) / float(SH_UNIT);
+    float a = texelFetch(b, ivec2(META_SHARED_ALPHA, ROW_META), 0).r;
+    return mix(prev, cur, a);
 }
 
 vec3 shPos3(sampler2D b, int slot) {

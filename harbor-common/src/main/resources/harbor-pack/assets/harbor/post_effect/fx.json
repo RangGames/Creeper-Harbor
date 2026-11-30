@@ -2,11 +2,11 @@
   "targets": {
     "bus": {
       "width": 256,
-      "height": 2
+      "height": 5
     },
     "bus_prev": {
       "width": 256,
-      "height": 2,
+      "height": 5,
       "persistent": true
     },
     "scene": {},

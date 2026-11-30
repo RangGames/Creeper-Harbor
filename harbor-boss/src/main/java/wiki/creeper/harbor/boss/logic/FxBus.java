@@ -99,6 +99,13 @@ public final class FxBus {
     /** Screen color grade (0..65535 = 0..1). */
     public static final int GRADE = 30;
 
+    /**
+     * Update sequence of this viewer's globals (bumped when they change): the cache pass keeps the
+     * previous globals and interpolates positions between updates, so the boss glides at frame
+     * rate.
+     */
+    public static final int SEQ = 31;
+
     /** Number of global slots (they share one display). */
     public static final int GLOBALS = 32;
 

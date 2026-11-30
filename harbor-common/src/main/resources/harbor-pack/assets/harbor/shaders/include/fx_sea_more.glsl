@@ -125,8 +125,11 @@ void seaSpecial(Scene s, SeaBlk b, float k, inout vec3 color, inout vec3 add) {
         float fi = float(i);
         vec3 h3 = vec3(hash12(vec2(fi, 7.1)), hash12(vec2(fi, 8.3)), hash12(vec2(fi, 9.7)));
         float life = fract(s.now * (0.004 + h3.z * 0.003) + h3.x);
-        vec3 P = s.eye + vec3((h3.x - 0.5) * 24.0 + sin(s.now * 0.02 + fi) * 0.8, -1.5 + life * 7.0,
-                              (h3.y - 0.5) * 24.0 + cos(s.now * 0.017 + fi) * 0.8);
+        // World-anchored motes wrapped into a 24-block box around the camera: they stay put while
+        // the viewer moves (following the server's eye position made them drag behind)
+        vec2 world = h3.xy * 24.0 + vec2(sin(s.now * 0.02 + fi), cos(s.now * 0.017 + fi)) * 0.8;
+        vec2 rel = mod(world - s.ro.xz + 12.0, 24.0) - 12.0;
+        vec3 P = vec3(s.ro.x + rel.x, s.waterY - 1.5 + life * 7.0, s.ro.z + rel.y);
         add += mix(col, vec3(1.0), 0.4) * seaOrb(s, P, 0.05) * sin(life * PI) * 0.6 * st;
     }
 }

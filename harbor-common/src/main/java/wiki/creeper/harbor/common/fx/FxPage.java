@@ -17,13 +17,14 @@ public final class FxPage {
     public static final int[] GLOBAL_SLOTS = globalSlots();
 
     private static int[] globalSlots() {
-        int[] out = new int[FxShared.GLOBALS + FxShared.HUD_SIZE];
+        int[] out = new int[FxShared.GLOBALS + FxShared.HUD_SIZE + 1];
         for (int i = 0; i < FxShared.GLOBALS; i++) {
             out[i] = i;
         }
         for (int i = 0; i < FxShared.HUD_SIZE; i++) {
             out[FxShared.GLOBALS + i] = FxShared.HUD_BASE + i;
         }
+        out[out.length - 1] = FxShared.SEQ;
         return out;
     }
 
@@ -35,6 +36,7 @@ public final class FxPage {
     private int oy;
     private int oz;
     private int globalsVersion;
+    private int sequencedVersion = -1;
     private int effectsVersion;
 
     /** One effect row in world coordinates. */
@@ -117,6 +119,12 @@ public final class FxPage {
         put(FxShared.EYE_X, FxShared.pos(eyeX - ox));
         put(FxShared.EYE_Y, FxShared.pos(eyeY - oy));
         put(FxShared.EYE_Z, FxShared.pos(eyeZ - oz));
+        // Anything changed since the last header: a new update for the interpolation
+        if (globalsVersion != sequencedVersion) {
+            values[FxShared.SEQ] = (values[FxShared.SEQ] + 1) & 0xFFFF;
+            globalsVersion++;
+            sequencedVersion = globalsVersion;
+        }
     }
 
     // ------------------------------------------------------------------ Domain blocks
@@ -311,7 +319,8 @@ public final class FxPage {
 
     private static void checkBlock(int slot, int count) {
         boolean blocks = slot >= FxShared.AMB_BASE && slot + count <= FxShared.GLOBALS;
-        boolean hud = slot >= FxShared.HUD_BASE && slot + count <= FxShared.SLOTS;
+        boolean hud =
+                slot >= FxShared.HUD_BASE && slot + count <= FxShared.HUD_BASE + FxShared.HUD_SIZE;
         if (!blocks && !hud) {
             throw new IllegalArgumentException(
                     "domain block slots "

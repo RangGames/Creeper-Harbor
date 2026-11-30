@@ -322,7 +322,8 @@ vec3 fiLine(Scene s, FishSt f, float T) {
     vec3 right = normalize(vec3(s.vp[0][0], s.vp[1][0], s.vp[2][0]));
     vec3 up = normalize(cross(right, fwd));
     // First person: under the right hand; third person: from the player's eye
-    vec3 from = length(s.ro - s.eye) > 1.2 ? s.eye : s.ro;
+    // (the third person camera sits ~4 blocks back; the server eye lags a little when moving)
+    vec3 from = length(s.ro - s.eye) > 2.5 ? s.eye : s.ro;
     vec3 tip = from + fwd * 0.9 + right * 0.42 - up * 0.32;
     vec3 end = vec3(f.fish.x, f.bob.y, f.fish.z);
     float len = length(end - tip);
