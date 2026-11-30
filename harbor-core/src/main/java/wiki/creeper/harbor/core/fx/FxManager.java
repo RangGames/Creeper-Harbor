@@ -11,6 +11,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.WeatherType;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -171,7 +173,7 @@ public final class FxManager implements FxService, Listener {
                 }
                 continue;
             }
-            Location eye = p.getEyeLocation();
+            Location eye = cameraEye(p);
             v.page.anchor(eye.getX(), eye.getY(), eye.getZ());
             v.page.header(
                     headerFlags(p, v.intensity),
@@ -182,6 +184,20 @@ public final class FxManager implements FxService, Listener {
             attach(p, v);
             v.displays.push(plugin, p, eye, v.page);
         }
+    }
+
+    /**
+     * Where the viewer's camera is: their eyes, or the entity they spectate (cutscene cameras). The
+     * text shader only reads bus glyphs within 2 blocks of the camera.
+     */
+    static Location cameraEye(Player p) {
+        Entity target = p.getSpectatorTarget();
+        if (target != null && target.isValid() && target.getWorld().equals(p.getWorld())) {
+            return target instanceof LivingEntity living
+                    ? living.getEyeLocation()
+                    : target.getLocation();
+        }
+        return p.getEyeLocation();
     }
 
     private static int headerFlags(Player p, int intensity) {
