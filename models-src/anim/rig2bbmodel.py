@@ -6,7 +6,7 @@ part coordinate - 8 + pivot_px, the same place the item display draws it in game
 the rig's raw keyframes (degrees / model px, added on top of the rest pose, as in Blockbench);
 events go on the effects timeline.
 
-Usage: python3 rig2bbmodel.py <pack assets/harbor dir> <out dir>
+Usage: python3 rig2bbmodel.py <pack assets/harbor dir> <out dir>   (here: models-src/anim)
 """
 import base64
 import json
