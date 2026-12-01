@@ -29,6 +29,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param scale model scale factor
  * @param offsetY model height (from the block floor; the center of the item model sits at this
  *     height)
+ * @param yaw model turn within the piece (degrees about Y, proposed), for models drawn facing
+ *     sideways
  */
 public record FurnitureDef(
         HarborId id,
@@ -42,7 +44,8 @@ public record FurnitureDef(
         int light,
         int rotation,
         double scale,
-        double offsetY) {
+        double offsetY,
+        double yaw) {
 
     public static final String PREFIX = "furniture/";
 
@@ -77,7 +80,8 @@ public record FurnitureDef(
                         "light",
                         "rotation",
                         "scale",
-                        "offset_y"));
+                        "offset_y",
+                        "yaw"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -112,7 +116,8 @@ public record FurnitureDef(
                 node.integer("light", 0, 0, 15),
                 rotation,
                 range(node, "scale", 1.0, 0.1, 4.0),
-                range(node, "offset_y", 0.5, -1.0, 4.0));
+                range(node, "offset_y", 0.5, -1.0, 4.0),
+                range(node, "yaw", 0.0, -360.0, 360.0));
     }
 
     private static double range(

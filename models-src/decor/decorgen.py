@@ -12,9 +12,9 @@ by rule, never with random dots:
 - crates: frame border, diagonal boards inside, metal corners; stone: brick courses
 One texture pixel per model unit, so furniture matches the blocks around it.
 
-Overlaps: faces of different elements lying in the same plane fight. Elements whose faces share a
-plane with a larger element are shrunk by 0.01 per level on every side (the larger one stays), so
-the planes never coincide.
+Overlaps: faces of different elements lying in the same plane fight. An element whose faces share
+a plane with a larger element (rotated parts included) is made 0.02 smaller and moved 0.01 in, per
+level, on every axis (the larger one stays), so the planes never coincide.
 
 Model space: one block = 16 units, the floor at y = 0, centered on x/z 8 (furniture stands at the
 block's bottom centre; offset_y 0.5 lifts the model onto the floor). The front is +z: placed
@@ -34,6 +34,23 @@ import boatgen  # noqa: E402  (Pack: reads pack textures)
 import shipgen  # noqa: E402  (Atlas)
 
 CLEAR = (0, 0, 0, 0)
+
+# Hand-made example furniture (colours for wood, metal and paint come from it)
+EXAMPLES = os.environ.get("HARBOR_EXAMPLES", os.path.join(os.path.expanduser("~"), "Desktop", "model", "furniture"))
+
+
+def warm(r, g, b):
+    """Wood browns and oranges (red above green above blue)."""
+    return r > g > b and r - b > 40
+
+
+def steel(r, g, b):
+    """Grey and blue-grey metal (low saturation)."""
+    return max(r, g, b) - min(r, g, b) < 40 and max(r, g, b) > 40 and b >= r - 4
+
+
+def orange(r, g, b):
+    return r > 180 and 60 < g < 170 and b < 80
 
 
 # ---------------------------------------------------------------------- ramps from the pack
@@ -100,98 +117,89 @@ class Palette:
     def mat(self, kind, tex, alpha=255):
         return Mat(kind, self.ramp(tex), alpha)
 
+    def texture(self, tex):
+        return TexMat([row[:] for row in self.pack.tex(tex)[:16]])
+
+    def example(self, kind, png, keep):
+        """Ramp from an example furniture texture, using only the pixels keep(r, g, b) accepts."""
+        key = ("ex", png, keep.__name__)
+        if key not in self.cache:
+            px = boatgen.read_png(os.path.join(EXAMPLES, png + ".png"))
+            sel = [[c for c in row if c[3] > 200 and keep(*c[:3])] for row in px]
+            self.cache[key] = ramp_of(sel)
+        return Mat(kind, self.cache[key])
+
 
 # ---------------------------------------------------------------------- face painting
 
 
 def paint(m, face, w, h, long_axis):
-    """Pixels for one face of material m. face: north/south/east/west/up/down; long_axis tells
-    whether the part runs along the face's width ('w') or height ('h')."""
+    """Pixels for one face of material m, in the example furniture's plain style: a flat colour
+    with soft light from above (upper half lighter, a bright top row and a dark bottom row on
+    taller faces, top faces lighter and bottom faces darker), no outlines and few marks. long_axis
+    tells whether the part runs along the face's width ('w') or height ('h')."""
     k = m.kind
-    lift = 1 if face == "up" else -1 if face == "down" else 0
-    out = [[CLEAR] * w for _ in range(h)]
+    if k == "texture":
+        return boatgen.tile(m.px, w, h, keep=0)
     side = face not in ("up", "down")
+    out = [[CLEAR] * w for _ in range(h)]
     for y in range(h):
         for x in range(w):
-            # Outline only across sides long enough to carry it (thin parts keep their colour)
-            edge = ((x == 0 or x == w - 1) and w >= 4) or ((y == 0 or y == h - 1) and h >= 4)
-            top = side and y == 0 and h >= 3
-            low = side and h >= 3 and y >= h - max(1, h // 3)
             if k == "net":
                 on = x % 3 == 0 or y % 3 == 0
-                out[y][x] = (m.tone(3 if x % 3 == 0 and y % 3 == 0 else 2) if on else CLEAR)
+                out[y][x] = m.tone(3) if on else CLEAR
                 continue
             if k == "glass":
-                if edge:
-                    out[y][x] = m.outline
-                else:
-                    t = m.tone(4 if (x + y) % 7 == 0 and x + y < (w + h) // 2 else 2)
-                    out[y][x] = (t[0], t[1], t[2], 120)
+                frame = x == 0 or y == 0 or x == w - 1 or y == h - 1
+                t = m.tone(1 if frame else (4 if (x + y) % 6 == 0 and x + y < (w + h) // 2 else 3))
+                out[y][x] = t if frame else (t[0], t[1], t[2], 130)
                 continue
             if k == "glow":
                 cx, cy = (w - 1) / 2, (h - 1) / 2
                 d = max(abs(x - cx) / max(cx, 1), abs(y - cy) / max(cy, 1))
-                out[y][x] = m.tone(4 if d < 0.5 else 3 if d < 0.85 else 2)
+                out[y][x] = m.tone(4 if d < 0.6 else 3)
                 continue
-            if top and k not in ("rope",) and not (w >= 4 and (x == 0 or x == w - 1)):
-                out[y][x] = m.tone(4)  # bright top edge (light from above)
+            if k == "rope":
+                out[y][x] = m.tone(3 if (x + y) % 4 < 2 else 2)
                 continue
-            if edge and k != "rope":
-                out[y][x] = m.outline
-                continue
-            if k in ("wood", "bark"):
-                along = x if long_axis == "w" else y
-                across = y if long_axis == "w" else x
-                if k == "bark" and side:
-                    t = 1 + (x % 3 != 0) + (1 if (y // 4 + x) % 5 == 0 else 0)
-                elif k == "bark":
-                    ring = min(x, y, w - 1 - x, h - 1 - y)
-                    t = 3 if ring % 2 else 2
-                else:
-                    board = across // 4
-                    seam = across % 4 == 3
-                    streak = (along + board * 3) % 7 in (0, 1)
-                    t = 0 if seam else (1 if streak else (3 if across % 4 == 0 else 2))
-                t += lift - (1 if low else 0)
-            elif k == "metal":
-                t = 1 + (2 if (x == 1 or y == 1) else 0) - (1 if low else 0) + lift
-                if w >= 4 and h >= 4 and (x, y) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
-                    t = 4
-            elif k == "gold":
-                t = 2 + (2 if (x == 1 or y == 1) else 0) - (1 if low else 0) + lift
-            elif k == "cloth":
-                stitch = (y == 1 or y == h - 2 or x == 1 or x == w - 2) and (x + y) % 2 == 0 and w > 4 and h > 4
-                t = (3 if y < h // 3 else 2 if not low else 1) + lift
-                if stitch:
-                    t = min(4, t + 1)
-            elif k == "stone":
-                course = y // 4
-                joint = y % 4 == 3 or (x + (course % 2) * 4) % 8 == 7
-                t = 0 if joint else (3 if y % 4 == 0 or (x + (course % 2) * 4) % 8 == 0 else 2)
-                t += lift - (1 if low and not joint else 0)
-            elif k == "crate":
-                frame = x <= 1 or y <= 1 or x >= w - 2 or y >= h - 2
-                if frame:
-                    t = 3
-                else:
-                    t = 1 if (x + y) % 4 == 0 else (3 if (x + y) % 4 == 1 else 2)
-                t += lift
-            elif k == "rope":
-                t = 3 if (x + y) % 4 < 2 else 1
-                t += lift
+            # Light from above
+            if face == "up":
+                t = 3
+            elif face == "down":
+                t = 1
             else:
-                t = 2 + lift
+                t = 3 if y < (h + 1) // 2 else 2
+                if h >= 4 and y == 0:
+                    t = 4
+                elif h >= 4 and y == h - 1:
+                    t = 1
+            if k == "wood":
+                across = y if long_axis == "w" else x
+                span = h if long_axis == "w" else w
+                if span >= 6 and across % 4 == 3 and 0 < across < span - 1:
+                    t = max(0, t - 2)  # board seam
+            elif k == "metal":
+                if side and y == 0:
+                    t = 4
+            elif k == "crate":
+                border = x == 0 or y == 0 or x == w - 1 or y == h - 1
+                if border:
+                    t = 4 if (y == 0 and side) else 3
+                elif (x + y) % 4 < 2:
+                    t = max(1, t - 1)
             out[y][x] = m.tone(t)
-    if k == "crate":
-        # Metal corner caps
-        steel = (96, 104, 116, 255)
-        for (x, y) in ((0, 0), (1, 0), (0, 1), (w - 1, 0), (w - 2, 0), (w - 1, 1), (0, h - 1), (1, h - 1), (0, h - 2),
-                       (w - 1, h - 1), (w - 2, h - 1), (w - 1, h - 2)):
-            if 0 <= x < w and 0 <= y < h:
-                out[y][x] = steel
-    if m.alpha < 255:
-        out = [[(c[0], c[1], c[2], min(c[3], m.alpha)) for c in row] for row in out]
+    if k == "crate" and w >= 4 and h >= 4:
+        for (x, y) in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            out[y][x] = (110, 118, 128, 255)  # corner caps
     return out
+
+
+class TexMat:
+    """A material that is a pack texture tiled as it is (stone, as in the examples)."""
+
+    def __init__(self, px):
+        self.kind = "texture"
+        self.px = px
 
 
 # ---------------------------------------------------------------------- model
@@ -243,7 +251,8 @@ def shrink_overlaps(boxes):
     for rank, i in enumerate(order):
         lv = 0
         for j in order[:rank]:
-            if (boxes[i]["rot"] is None) == (boxes[j]["rot"] is None) and coplanar(boxes[i], boxes[j]):
+            # Rotated parts too: faces across a rotation axis stay in their plane (ring fronts)
+            if coplanar(boxes[i], boxes[j]):
                 lv = max(lv, level[j] + 1)
         level[i] = lv
     for i, lv in level.items():
@@ -282,30 +291,35 @@ def ring(m, name, cx, cy, z0, z1, r, t, mats):
 
 
 def mats(P):
+    ex = P.example
     return {
-        "spruce": P.mat("wood", "block/spruce_planks"),
-        "oak": P.mat("wood", "block/oak_planks"),
-        "dark": P.mat("wood", "block/dark_oak_planks"),
-        "spruce_log": P.mat("bark", "block/spruce_log"),
-        "dark_log": P.mat("bark", "block/dark_oak_log"),
+        # Woods: the examples' light box wood, their table wood and their dark bench wood
+        "oak": ex("wood", "furniture_wooden_box", warm),
+        "spruce": ex("wood", "ni_furniture_table", warm),
+        "dark": ex("wood", "furniture_wooden_bench", warm),
+        "spruce_log": ex("wood", "ni_furniture_table", warm),
+        "oak_log": ex("wood", "furniture_wooden_box", warm),
+        "dark_log": ex("wood", "furniture_wooden_bench", warm),
+        "barrel": ex("wood", "ni_furniture_table", warm),
+        "crate": ex("crate", "furniture_wooden_box", warm),
+        # Metals: the examples' benches (blue-grey) and the pack's iron
+        "steel": ex("metal", "furniture_bench", steel),
         "iron": P.mat("metal", "block/iron_bars"),
-        "steel": P.mat("metal", "block/iron_trapdoor"),
-        "anchor": P.mat("metal", "block/iron_bars"),
-        "gold": P.mat("gold", "block/gold_block"),
+        "anchor": ex("metal", "furniture_wooden_bench", steel),
+        "gold": P.mat("metal", "block/gold_block"),
+        # Cloth and paint: pack wool, the examples' cone orange
         "blue": P.mat("cloth", "block/blue_wool"),
         "red": P.mat("cloth", "block/red_wool"),
         "white": P.mat("cloth", "block/white_wool"),
-        "orange": P.mat("cloth", "block/orange_wool"),
-        "stone": P.mat("stone", "block/stone_bricks"),
-        "smooth": P.mat("metal", "block/smooth_stone"),
-        "cobble": P.mat("stone", "block/cobblestone"),
+        "orange": ex("cloth", "furniture_rubbercone", orange),
+        # Stone as the pack draws it (the examples use full stone textures too)
+        "stone": P.texture("block/stone_bricks"),
+        "smooth": P.texture("block/smooth_stone"),
+        "cobble": P.texture("block/cobblestone"),
         "glass": P.mat("glass", "block/glass"),
         "glow": P.mat("glow", "block/glowstone"),
         "rope": P.mat("rope", "block/stripped_oak_log"),
         "net": P.mat("net", "block/stripped_oak_log"),
-        "crate": P.mat("crate", "block/spruce_planks"),
-        "barrel": P.mat("wood", "block/stripped_spruce_log"),
-        "oak_log": P.mat("bark", "block/oak_log"),
     }
 
 
@@ -605,7 +619,7 @@ def build(m, out):
                 continue
             pw, ph = max(1, round(w)), max(1, round(h))
             src = b["faces"].get(face, b["mat"])
-            if isinstance(src, Mat):
+            if isinstance(src, (Mat, TexMat)):
                 axis = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2),
                         "down": (0, 2)}[face]
                 long_axis = "w" if size[axis[0]] >= size[axis[1]] else "h"

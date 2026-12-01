@@ -288,6 +288,7 @@ public final class FurnitureManager implements Listener {
         ItemStack look = look(def);
         String id = def.id().toString();
         float scale = (float) def.scale();
+        float modelYaw = (float) Math.toRadians(def.yaw());
         ItemDisplay display =
                 world.spawn(
                         base.clone().add(0, def.offsetY(), 0),
@@ -295,11 +296,13 @@ public final class FurnitureManager implements Listener {
                         e -> {
                             e.setItemStack(look);
                             e.setPersistent(true);
-                            if (scale != 1f) {
+                            if (scale != 1f || modelYaw != 0f) {
+                                // Model yaw (proposed): turns the model within the piece, for
+                                // models drawn facing sideways
                                 e.setTransformation(
                                         new Transformation(
                                                 new Vector3f(),
-                                                new AxisAngle4f(),
+                                                new AxisAngle4f(modelYaw, 0f, 1f, 0f),
                                                 new Vector3f(scale, scale, scale),
                                                 new AxisAngle4f()));
                             }

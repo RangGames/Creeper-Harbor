@@ -17,11 +17,13 @@ Generators and sources for the hand-styled item models in the resource pack.
   the server pack. `shipgen.py` (the earlier painted hulls) still provides the atlas, part and rig
   helpers.
 - `decor/` — furniture (`content/furniture/furniture.yml`, `harbor:decor/<id>`). `decorgen.py <server Harbor
-  plugin dir> <out assets/harbor>` builds every piece split into its real parts and paints each face
-  by rule in the style of the hand-made example furniture (outline, top highlight, darker lower
-  third, wood boards and grain, metal rivets, crate frames), with five-tone color ramps measured from
-  the server pack's textures; one texture pixel per model unit. Elements whose faces share a plane
-  with a larger one shrink by 0.01 per level so no faces fight. The output stays in the server pack.
+  plugin dir> <out assets/harbor>` builds the sixteen harbor pieces: real parts, each face a flat
+  colour with soft light from above (no outlines, board seams only on wide wood faces), wood and metal
+  colours from the hand-made example furniture (`HARBOR_EXAMPLES`, default `~/Desktop/model/furniture`),
+  wool and stone from the server pack. `eximport.py <example folder> <out assets/harbor>` brings the
+  example furniture in as it is (moved to stand on the floor; prints scale, height and yaw for
+  furniture.yml). Both separate coplanar faces (0.02 smaller, moved 0.01 in, per level). The output
+  stays in the server pack.
 - `anim/` — `rig2bbmodel.py` exports every rig (`rigs/fish`, `rigs/boss`) with its part models,
   texture and animations as a Blockbench project into `anim/<fish|boss>/<name>.bbmodel`.
 - `pack/assets/harbor/` — the generated output as it is in the server's resource pack
