@@ -13,6 +13,11 @@
 - {id: cosmetic/float_flame, name: "불꽃 찌", category: line_fx, grade: epic, price: 600, availability: rotation, particle: flame}
 - {id: cosmetic/catch_fx_aurora, name: "오로라 빛기둥", category: catch_fx, grade: epic, price: 900, availability: permanent, preset: catch_fx/aurora}
 - {id: cosmetic/catch_fx_heart, name: "하트 물보라", category: catch_fx, grade: rare, price: 500, availability: rotation, preset: catch_fx/heart}
+- {id: cosmetic/catch_fx_sakura, name: "벚꽃 회오리", category: catch_fx, grade: rare, price: 700, availability: permanent, preset: catch_fx/sakura, lore: "분홍 꽃잎이 소용돌이치며 피어오른다"}
+- {id: cosmetic/catch_fx_starfall, name: "별똥별", category: catch_fx, grade: epic, price: 1000, availability: permanent, preset: catch_fx/starfall, lore: "별똥별이 떨어지고 별빛이 반짝인다"}
+- {id: cosmetic/catch_fx_flame, name: "불꽃 고리", category: catch_fx, grade: epic, price: 1000, availability: rotation, preset: catch_fx/flame, lore: "물 위로 불꽃이 둥글게 타오른다"}
+- {id: cosmetic/catch_fx_thunder, name: "벼락", category: catch_fx, grade: legendary, price: 1400, availability: rotation, preset: catch_fx/thunder, lore: "낚아 올리는 순간 벼락이 세 번 내리친다"}
+- {id: cosmetic/catch_fx_galaxy, name: "은하수", category: catch_fx, grade: legendary, price: 1500, availability: permanent, preset: catch_fx/galaxy, lore: "머리 위로 소용돌이 은하가 열린다"}
 - {id: cosmetic/pet_seagull, name: "갈매기", category: pet, grade: rare, price: 900, availability: permanent, rig: rig/pet/seagull, lore: "따라다니기만 하는 친구"}
 - {id: cosmetic/boat_pirate, name: "해적선 돛", category: boat_skin, grade: epic, price: 1500, availability: rotation, rig: rig/boat/pirate_sail}
 - {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>"}

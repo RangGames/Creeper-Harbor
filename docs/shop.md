@@ -72,6 +72,7 @@
 | `/harbor shop tx <거래>` | `harbor.admin.shop.tx` | 결제 거래 조회 |
 | `/harbor shop inbox` · `inbox retry [id]` | `harbor.admin.shop.inbox` | 웹훅 수신함 보기·재처리 |
 | `/harbor shop cosmetic give\|revoke <플레이어> <코스메틱>` | `harbor.admin.shop.cosmetic` | 코스메틱 지급·회수 |
+| `/harbor catchfx <스킨> [등급]` · `off` · `list` | `harbor.admin.shop.catchfx` | 포획 연출 셰이더 스킨을 앞에서 바로 재생하고, 끌 때까지 내 포획에 그 스킨을 씀 (소유 불필요) |
 | `/harbor shop flag <플레이어> lock\|unlock\|clear_debt` | `harbor.admin.shop.flag` | 계정 잠금·해제, 미납 지우기 |
 | `/harbor shop chest stats <보물함>` | `harbor.admin.shop.chest` | 보물함 통계 |
 | `/harbor shop reconcile` · `reconcile audit` | `harbor.admin.shop.reconcile` | Tebex 결제 대조 즉시 실행, 진주 정합성 검사 즉시 실행 |
@@ -88,7 +89,7 @@
 | `shop/bundles.yml` | 묶음 | `price` `items` `account_limit` `weeks` |
 | `shop/pass_s1.yml` | 시즌 패스 | `season`(시즌당 하나) `levels` `exp_per_level` `prices` `premium_plus_levels` `exp_sources` `rewards`(`level` `track` `cosmetic`·`pearls`·`title`) |
 | `shop/chests.yml` | 보물함 확률표 | `price` `table_version` `pity` `shards` `exchange` `entries`(chest 전용 코스메틱, 등급 일치, 합계 100%) |
-| `shop/catch_fx.yml` | 포획 연출 프리셋 | `pillar_particle` `pillar_colors` `firework` `firework_colors` `splash_particle` `sound` |
+| `shop/catch_fx.yml` | 포획 연출 프리셋 | `pillar_particle` `pillar_colors` `firework` `firework_colors` `splash_particle` `sound` `shader`(셰이더 스킨: aurora · sakura · starfall · flame · thunder · tide · hearts · galaxy) |
 | `shop/festivals.yml` | 항구 축제 | `season` `goal_krw` `rewards` `contributor_title` |
 | `shop/creators.yml` | 크리에이터 코드 | `code`(겹치면 오류) `name` `share_rate` `supporter_title` |
 | `shop/shop.yml` | 수치·기능 스위치 | 아래 표 |

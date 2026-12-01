@@ -3,6 +3,7 @@ assets/harbor/post_effect/fx.json
 assets/harbor/post_effect/fx_lite.json
 assets/harbor/shaders/include/fx_ambience.glsl
 assets/harbor/shaders/include/fx_bus.glsl
+assets/harbor/shaders/include/fx_catch_skin.glsl
 assets/harbor/shaders/include/fx_common.glsl
 assets/harbor/shaders/include/fx_fishing.glsl
 assets/harbor/shaders/include/fx_generic.glsl

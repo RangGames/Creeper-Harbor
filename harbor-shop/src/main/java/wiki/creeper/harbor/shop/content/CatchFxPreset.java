@@ -6,6 +6,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentType;
 import wiki.creeper.harbor.common.content.ParseContext;
+import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.yaml.YamlNode;
 
@@ -19,6 +20,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param fireworkType firework shape (ball · ball_large · star · burst · creeper)
  * @param sound sound key (empty means the grade's default sound)
  * @param splashParticle splash particle (instead of the grade preset's particle)
+ * @param skin shader skin (Common FxShared CS_*, -1 = none): shader viewers see it instead of the
+ *     light pillar particles (proposed)
  */
 public record CatchFxPreset(
         HarborId id,
@@ -27,7 +30,8 @@ public record CatchFxPreset(
         String fireworkType,
         List<String> fireworkColors,
         @Nullable String sound,
-        String splashParticle) {
+        String splashParticle,
+        int skin) {
 
     public static final String PREFIX = "catch_fx/";
 
@@ -51,7 +55,8 @@ public record CatchFxPreset(
                         "firework",
                         "firework_colors",
                         "sound",
-                        "splash_particle"));
+                        "splash_particle",
+                        "shader"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -59,6 +64,11 @@ public record CatchFxPreset(
         String firework = node.string("firework", "ball").toLowerCase(Locale.ROOT);
         if (!FIREWORKS.contains(firework)) {
             node.error("firework는 " + FIREWORKS + " 중 하나여야 합니다: " + firework);
+        }
+        String shader = node.string("shader", "").toLowerCase(Locale.ROOT);
+        int skin = shader.isEmpty() ? -1 : FxShared.catchSkin(shader);
+        if (!shader.isEmpty() && skin < 0) {
+            node.error("shader는 " + FxShared.CATCH_SKINS + " 중 하나여야 합니다: " + shader);
         }
         List<String> pillarColors = colors(node, "pillar_colors");
         List<String> fireworkColors = colors(node, "firework_colors");
@@ -72,7 +82,8 @@ public record CatchFxPreset(
                 firework,
                 fireworkColors,
                 node.optString("sound").orElse(null),
-                node.string("splash_particle", "splash").toLowerCase(Locale.ROOT));
+                node.string("splash_particle", "splash").toLowerCase(Locale.ROOT),
+                skin);
     }
 
     private static List<String> colors(YamlNode node, String key) {

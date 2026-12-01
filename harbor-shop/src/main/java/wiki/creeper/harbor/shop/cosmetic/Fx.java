@@ -9,6 +9,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
@@ -43,17 +44,29 @@ final class Fx {
      */
     static void spawn(
             String key, @Nullable String hex, Location at, int count, double spread, int radius) {
+        spawn(key, hex, at, count, spread, radius, null);
+    }
+
+    /** As {@link #spawn}, only to {@code receivers} when given (players without the shader). */
+    static void spawn(
+            String key,
+            @Nullable String hex,
+            Location at,
+            int count,
+            double spread,
+            int radius,
+            @Nullable List<Player> receivers) {
         Particle particle = particle(key);
-        if (particle == null) {
+        if (particle == null || (receivers != null && receivers.isEmpty())) {
             return;
         }
         Class<?> data = particle.getDataType();
-        var builder =
-                particle.builder()
-                        .location(at)
-                        .count(count)
-                        .offset(spread, spread, spread)
-                        .receivers(radius, true);
+        var builder = particle.builder().location(at).count(count).offset(spread, spread, spread);
+        if (receivers != null) {
+            builder.receivers(receivers);
+        } else {
+            builder.receivers(radius, true);
+        }
         if (data == Particle.DustOptions.class) {
             builder.data(new Particle.DustOptions(color(hex == null ? "#ffffff" : hex), 1.2f));
         } else if (data != Void.class) {

@@ -1987,6 +1987,13 @@ shop:
     requirement: "<red>이 기념 스킨은 해당 어종을 직접 낚은 사람만 살 수 있습니다."
     account_limit: "<red>계정당 구매 한도를 넘었습니다."
     unknown_cosmetic: "<red>없는 코스메틱입니다."
+  catchfx:
+    list: "<gray>포획 연출 셰이더 스킨: <white><skins></white> <dark_gray>(/harbor catchfx <스킨> [등급] · off)"
+    set: "<green>포획 연출 미리보기: <white><skin></white> <gray>(<grade> 크기) · 이제 낚으면 이 스킨이 나옵니다. 끄기: /harbor catchfx off"
+    off: "<gray>포획 연출 미리보기를 껐습니다. 장착한 코스메틱으로 돌아갑니다."
+    unknown_grade: "<red>등급은 common · uncommon · rare · epic · legendary · mythic 중 하나입니다."
+    players_only: "<red>게임 안에서만 쓸 수 있습니다."
+    no_shader: "<yellow>셰이더 연출이 꺼져 있어 보이지 않습니다. <gray>/설정에서 연출 강도와 낚시 연출을 켜 주세요."
   menu:
     title: "진주 상점 · <tab> · 진주 <pearls>"
     previous: "<yellow>이전"

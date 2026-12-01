@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.common.fx;
 
+import java.util.List;
+
 /**
  * Slot table of the shared shader bus page (resource pack post effect {@code harbor:fx}, Core
  * FxService, proposed). Uses no server API.
@@ -299,6 +301,38 @@ public final class FxShared {
      * centered on the point (big moments only, a few ticks).
      */
     public static final int K_IMPACT = 10;
+
+    /**
+     * Catch effect cosmetic (Harbor-Shop catch_fx with a shader skin, proposed): style = skin
+     * ({@code CS_*}), size = radius, aux = height, color = accent.
+     */
+    public static final int K_CATCH_SKIN = 11;
+
+    // Catch effect skins (style of K_CATCH_SKIN), named by CATCH_SKINS
+    public static final int CS_AURORA = 0;
+
+    public static final int CS_SAKURA = 1;
+
+    public static final int CS_STARFALL = 2;
+
+    public static final int CS_FLAME = 3;
+
+    public static final int CS_THUNDER = 4;
+
+    public static final int CS_TIDE = 5;
+
+    public static final int CS_HEARTS = 6;
+
+    public static final int CS_GALAXY = 7;
+
+    /** Skin names in style order (shop/catch_fx.yml shader, /harbor catchfx). */
+    public static final List<String> CATCH_SKINS =
+            List.of("aurora", "sakura", "starfall", "flame", "thunder", "tide", "hearts", "galaxy");
+
+    /** Style of a skin name, -1 when unknown. */
+    public static int catchSkin(String name) {
+        return CATCH_SKINS.indexOf(name);
+    }
 
     /** Kinds each domain may define in its own include (inclusive ranges). */
     public static final int K_FISHING_FIRST = 16;

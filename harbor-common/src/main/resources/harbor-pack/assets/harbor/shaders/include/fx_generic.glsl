@@ -255,6 +255,8 @@ vec3 drawDome(ShFx f, Scene s) {
 }
 
 /** Draws one generic effect. True when it was a generic kind. */
+#include <harbor:fx_catch_skin.glsl>
+
 bool genericEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
     if (f.kind == SH_K_RIPPLE) {
         add += drawRipple(f, s);
@@ -274,6 +276,8 @@ bool genericEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
         add += drawStreaks(f, s);
     } else if (f.kind == SH_K_DOME) {
         add += drawDome(f, s);
+    } else if (f.kind == SH_K_CATCH_SKIN) {
+        add += drawCatchSkin(f, s);
     } else if (f.kind == SH_K_IMPACT) {
         // Screen effect: drawn by the overlay pass
     } else {

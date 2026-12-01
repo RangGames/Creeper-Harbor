@@ -1,4 +1,12 @@
 # 포획 연출 코스메틱 프리셋 (추가 제안, docs 20 12.4 '포획 연출'). 색·모양만 바꾸고, 빛기둥 높이·폭죽 여부는 등급 강도(shop/shop.yml catch_fx)를 쓴다.
-- {id: catch_fx/aurora, pillar_particle: dust, pillar_colors: ["#55ffcc", "#5599ff", "#cc66ff"], firework: star, firework_colors: ["#55ffcc", "#cc66ff"]}
-- {id: catch_fx/heart, pillar_particle: dust, pillar_colors: ["#ff6688"], firework: ball, splash_particle: heart}
-- {id: catch_fx/tide, pillar_particle: dust, pillar_colors: ["#3399ff", "#ffffff"], firework: burst, sound: "minecraft:entity.dolphin.splash"}
+# shader: 공용 셰이더 포획 스킨 (추가 제안). aurora · sakura · starfall · flame · thunder · tide · hearts · galaxy
+#   셰이더를 보는 사람에게는 빛기둥 파티클 대신 이 스킨을 그리고(크기는 등급에 비례), 셰이더가 없는 사람에게는 파티클을 그대로 보낸다.
+#   관리자는 /harbor catchfx <스킨> [등급]으로 소유 없이 바로 확인할 수 있다.
+- {id: catch_fx/aurora, shader: aurora, pillar_particle: dust, pillar_colors: ["#55ffcc", "#5599ff", "#cc66ff"], firework: star, firework_colors: ["#55ffcc", "#cc66ff"]}
+- {id: catch_fx/heart, shader: hearts, pillar_particle: dust, pillar_colors: ["#ff6688"], firework: ball, splash_particle: heart}
+- {id: catch_fx/tide, shader: tide, pillar_particle: dust, pillar_colors: ["#3399ff", "#ffffff"], firework: burst, sound: "minecraft:entity.dolphin.splash"}
+- {id: catch_fx/sakura, shader: sakura, pillar_particle: cherry_leaves, pillar_colors: ["#ffb7d5", "#ffffff"], firework: ball, firework_colors: ["#ffb7d5"]}
+- {id: catch_fx/starfall, shader: starfall, pillar_particle: end_rod, pillar_colors: ["#ffe9a0", "#a8c8ff"], firework: star, firework_colors: ["#ffe9a0", "#ffffff"]}
+- {id: catch_fx/flame, shader: flame, pillar_particle: flame, pillar_colors: ["#ff7a1a"], firework: burst, firework_colors: ["#ff7a1a", "#ffd166"], sound: "minecraft:item.firecharge.use"}
+- {id: catch_fx/thunder, shader: thunder, pillar_particle: electric_spark, pillar_colors: ["#a8ccff"], firework: burst, firework_colors: ["#a8ccff", "#ffffff"], sound: "minecraft:entity.lightning_bolt.thunder"}
+- {id: catch_fx/galaxy, shader: galaxy, pillar_particle: dust, pillar_colors: ["#8c5cff", "#5c8cff", "#ffffff"], firework: star, firework_colors: ["#8c5cff", "#5c8cff"]}

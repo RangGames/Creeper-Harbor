@@ -22,6 +22,7 @@ import wiki.creeper.harbor.shop.bridge.WorldShipSkins;
 import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.command.ShopCommands;
 import wiki.creeper.harbor.shop.content.ShopContent;
+import wiki.creeper.harbor.shop.cosmetic.CatchFxCommand;
 import wiki.creeper.harbor.shop.cosmetic.CatchFxPresenter;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.cosmetic.PetManager;
@@ -165,6 +166,7 @@ public final class HarborShopPlugin extends HarborModule {
                         reconciler,
                         audit);
         ctx.adminCommand(commands.adminCommand());
+        ctx.adminCommand(new CatchFxCommand(rt, catchFx).build());
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,

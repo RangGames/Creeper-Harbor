@@ -1,14 +1,26 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.fishing.api.CatchPresentationOverride;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -22,23 +34,113 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
  * (beam height, fireworks or not) uses the per-grade values as-is (shop.yml catch_fx, same values
  * as the Fishing grade presets), and follows the player's effect intensity setting (0 minimal · 1
  * normal · 2 maximum). Chat text, announcements and titles are still sent by Fishing.
+ *
+ * <p>A preset with a shader skin (catch_fx.yml shader, proposed) draws that skin on the shared
+ * shader page (Common FxShared K_CATCH_SKIN) for viewers with the fishing layer on; the light
+ * pillar particles then go only to players without it. Admins can try skins without owning them
+ * ({@link #preview}, /harbor catchfx).
  */
 public final class CatchFxPresenter implements CatchPresentationOverride, Listener {
 
     private static final int VIEW_RADIUS = 48;
 
+    /** Skin life (ticks, proposed value). */
+    private static final int SKIN_TICKS = 90;
+
+    /** Skins are drawn this far in front of the player, over the water they reeled from. */
+    private static final double SKIN_AHEAD = 3.5;
+
     private final ShopRuntime rt;
+    private final Map<UUID, Integer> previews = new HashMap<>();
 
     public CatchFxPresenter(ShopRuntime rt) {
         this.rt = rt;
     }
 
+    // ------------------------------------------------------------------ Preview
+
+    /** Makes the player's catches use this skin (-1 = back to the equipped cosmetic). */
+    public void preview(Player player, int skin) {
+        if (skin < 0) {
+            previews.remove(player.getUniqueId());
+        } else {
+            previews.put(player.getUniqueId(), skin);
+        }
+    }
+
+    /** The skin the player is trying, -1 if none. */
+    public int previewOf(Player player) {
+        return previews.getOrDefault(player.getUniqueId(), -1);
+    }
+
+    /** Plays a skin in front of the player now, sized for the grade. */
+    public void play(Player player, int skin, Grade grade) {
+        drawSkin(spotOf(player), skin, grade, 0xFFFFFF);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        previews.remove(event.getPlayer().getUniqueId());
+    }
+
+    // ------------------------------------------------------------------ Presentation
+
     @Override
     public boolean present(Player player, CatchPresentation info) {
+        int previewSkin = previewOf(player);
+        CatchFxPreset fx = preset(player);
+        if (fx == null && previewSkin < 0) {
+            return false;
+        }
+        int skin = previewSkin >= 0 ? previewSkin : fx == null ? -1 : fx.skin();
+        ShopSettings.FxStrength strength = rt.settings().fx(info.fish().grade());
+        Location at = info.at();
+        List<String> colors = fx == null ? List.of("#ffffff") : fx.pillarColors();
+        @Nullable List<Player> plain = null;
+        if (skin >= 0) {
+            drawSkin(spotOf(player), skin, info.fish().grade(), rgb(colors.getFirst()));
+            plain = plainViewers(at);
+        }
+        Fx.spawn(
+                fx == null ? "splash" : fx.splashParticle(),
+                colors.getFirst(),
+                at,
+                12,
+                0.4,
+                VIEW_RADIUS);
+        if (fx != null) {
+            // Fishing plays the reel-in and grade catch sounds. The cosmetic sound (harbor: or
+            // vanilla) is added only if present
+            HarborSounds.playAt(
+                    at, fx.sound(), HarborSounds.Options.DEFAULT.withSource(Sound.Source.PLAYER));
+        }
+        if (info.intensity() >= 1 && strength.pillarHeight() > 0) {
+            String particle = fx == null ? "dust" : fx.pillarParticle();
+            for (int i = 0; i < strength.pillarHeight() * 2; i++) {
+                Fx.spawn(
+                        particle,
+                        colors.get(i % colors.size()),
+                        at.clone().add(0, 0.5 + i * 0.5, 0),
+                        3,
+                        0.05,
+                        VIEW_RADIUS,
+                        plain);
+            }
+        }
+        if (fx != null && info.intensity() >= 2 && strength.firework()) {
+            Fx.firework(
+                    at.clone().add(0, Math.max(2, strength.pillarHeight()), 0),
+                    fx.fireworkType(),
+                    fx.fireworkColors());
+        }
+        return true;
+    }
+
+    private @Nullable CatchFxPreset preset(Player player) {
         HarborId equipped =
                 rt.profile(player.getUniqueId()).equipped().get(CosmeticDef.Category.CATCH_FX);
         if (equipped == null) {
-            return false;
+            return null;
         }
         Optional<CatchFxPreset> preset =
                 rt.cosmetic(equipped)
@@ -48,36 +150,67 @@ public final class CatchFxPresenter implements CatchPresentationOverride, Listen
                                         id == null
                                                 ? Optional.empty()
                                                 : rt.snapshot().get(CatchFxPreset.TYPE, id));
-        if (preset.isEmpty()) {
-            return false;
+        return preset.orElse(null);
+    }
+
+    /** Skin on the shared shader page of everyone nearby with the fishing layer on. */
+    private void drawSkin(Location spot, int skin, Grade grade, int rgb) {
+        int g =
+                switch (grade) {
+                    case COMMON -> 0;
+                    case UNCOMMON -> 1;
+                    case RARE -> 2;
+                    case EPIC -> 3;
+                    case LEGENDARY -> 4;
+                    case MYTHIC -> 5;
+                };
+        rt.api()
+                .fx()
+                .effect(
+                        new FxService.Effect(
+                                FxShared.K_CATCH_SKIN,
+                                skin,
+                                spot,
+                                1.2 + 0.25 * g,
+                                4.0 + 1.5 * g,
+                                0,
+                                SKIN_TICKS,
+                                rgb),
+                        VIEW_RADIUS,
+                        FxOption.FISHING);
+    }
+
+    /** Where a skin is drawn: in front of the player at their feet height. */
+    private static Location spotOf(Player player) {
+        double yaw = Math.toRadians(player.getYaw());
+        return new Location(
+                player.getWorld(),
+                player.getX() - Math.sin(yaw) * SKIN_AHEAD,
+                player.getY(),
+                player.getZ() + Math.cos(yaw) * SKIN_AHEAD);
+    }
+
+    /** Players near {@code at} who do not see the fishing shader layer. */
+    private List<Player> plainViewers(Location at) {
+        List<Player> out = new ArrayList<>();
+        World w = at.getWorld();
+        if (w == null) {
+            return out;
         }
-        CatchFxPreset fx = preset.get();
-        ShopSettings.FxStrength strength = rt.settings().fx(info.fish().grade());
-        Location at = info.at();
-        Fx.spawn(fx.splashParticle(), fx.pillarColors().getFirst(), at, 12, 0.4, VIEW_RADIUS);
-        // Fishing plays the reel-in and grade catch sounds. The cosmetic sound (harbor: or vanilla)
-        // is added only if present
-        HarborSounds.playAt(
-                at, fx.sound(), HarborSounds.Options.DEFAULT.withSource(Sound.Source.PLAYER));
-        if (info.intensity() >= 1 && strength.pillarHeight() > 0) {
-            for (int i = 0; i < strength.pillarHeight() * 2; i++) {
-                String color = fx.pillarColors().get(i % fx.pillarColors().size());
-                Fx.spawn(
-                        fx.pillarParticle(),
-                        color,
-                        at.clone().add(0, 0.5 + i * 0.5, 0),
-                        3,
-                        0.05,
-                        VIEW_RADIUS);
+        for (Player p : w.getPlayers()) {
+            double dx = p.getX() - at.getX();
+            double dy = p.getY() - at.getY();
+            double dz = p.getZ() - at.getZ();
+            if (dx * dx + dy * dy + dz * dz <= (double) VIEW_RADIUS * VIEW_RADIUS
+                    && !rt.api().fx().enabled(p, FxOption.FISHING)) {
+                out.add(p);
             }
         }
-        if (info.intensity() >= 2 && strength.firework()) {
-            Fx.firework(
-                    at.clone().add(0, Math.max(2, strength.pillarHeight()), 0),
-                    fx.fireworkType(),
-                    fx.fireworkColors());
-        }
-        return true;
+        return out;
+    }
+
+    private static int rgb(String hex) {
+        return hex.matches("#[0-9a-fA-F]{6}") ? Integer.parseInt(hex.substring(1), 16) : 0xFFFFFF;
     }
 
     /** Effect fireworks deal no damage. */

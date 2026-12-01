@@ -56,6 +56,9 @@ permissions:
   harbor.admin.shop.flag:
     description: '/harbor shop flag lock · unlock · debt clear'
     default: op
+  harbor.admin.shop.catchfx:
+    description: '/harbor catchfx <스킨> [등급] · off · list (포획 연출 셰이더 스킨 미리보기)'
+    default: op
   harbor.admin.shop.chest:
     description: '/harbor shop chest stats'
     default: op
