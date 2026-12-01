@@ -367,7 +367,7 @@ final class HookAssist {
                         .title(
                                 p,
                                 e.msg("boss.assist.pull.title"),
-                                e.msg("boss.assist.pull." + side.key()),
+                                EncounterHud.subtitle(e.msg("boss.assist.pull." + side.key())),
                                 Duration.ZERO,
                                 Duration.ofMillis(window * 50L),
                                 Duration.ofMillis(100));
@@ -535,7 +535,7 @@ final class HookAssist {
                 .title(
                         p,
                         Component.empty(),
-                        text,
+                        EncounterHud.subtitle(text),
                         Duration.ZERO,
                         Duration.ofMillis(Math.max(20, ticks) * 50L),
                         Duration.ofMillis(100));

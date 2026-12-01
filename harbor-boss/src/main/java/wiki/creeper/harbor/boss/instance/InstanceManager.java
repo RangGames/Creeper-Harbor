@@ -387,7 +387,7 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
             return;
         }
         Vec3 spawn = r.def.arena().deck().spawn();
-        var _ = p.teleportAsync(center.get().clone().add(spawn.x(), spawn.y(), spawn.z()));
+        BossItems.teleport(p, center.get().clone().add(spawn.x(), spawn.y(), spawn.z()));
         r.arrived.add(p.getUniqueId());
         send(
                 p.getUniqueId(),

@@ -80,7 +80,7 @@ final class HarpoonCombat {
                         .title(
                                 p,
                                 Component.empty(),
-                                e.msg("boss.weak.exposed"),
+                                EncounterHud.subtitle(e.msg("boss.weak.exposed")),
                                 Duration.ZERO,
                                 Duration.ofMillis(length * 50L),
                                 Duration.ofMillis(200));

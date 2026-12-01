@@ -174,6 +174,18 @@ public final class BossItems {
         return Objects.requireNonNull(entity.getLocation());
     }
 
+    /**
+     * Teleport that also works for a player riding a boat or other vehicle: Paper refuses to
+     * teleport a passenger, so a party member sitting in a boat stayed behind (outside the arena,
+     * then dropped as absent).
+     */
+    public static void teleport(Player player, Location to) {
+        if (player.isInsideVehicle()) {
+            player.leaveVehicle();
+        }
+        var _ = player.teleportAsync(to);
+    }
+
     public static Location eye(Player player) {
         return Objects.requireNonNull(player.getEyeLocation());
     }

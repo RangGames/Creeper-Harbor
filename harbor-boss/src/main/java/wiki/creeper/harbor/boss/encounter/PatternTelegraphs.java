@@ -10,6 +10,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
@@ -246,7 +247,7 @@ final class PatternTelegraphs {
                         .title(
                                 p,
                                 e.msg("boss.charge.title"),
-                                e.msg("boss.charge." + side.key()),
+                                EncounterHud.subtitle(e.msg("boss.charge." + side.key())),
                                 Duration.ZERO,
                                 Duration.ofMillis(ticks * 50L),
                                 Duration.ofMillis(100));
@@ -258,7 +259,7 @@ final class PatternTelegraphs {
                         .title(
                                 p,
                                 Component.empty(),
-                                warn,
+                                EncounterHud.subtitle(warn),
                                 Duration.ZERO,
                                 Duration.ofMillis(ticks * 50L),
                                 Duration.ofMillis(100));
@@ -346,7 +347,13 @@ final class PatternTelegraphs {
                     push = new Vector(e.random.nextDouble(-1, 1), 0, e.random.nextDouble(-1, 1));
                 }
                 push.normalize().multiply(effect.knockback()).setY(0.35);
-                p.setVelocity(push);
+                Entity vehicle = p.getVehicle();
+                if (vehicle != null) {
+                    // A passenger ignores velocity: shove the boat they ride instead
+                    vehicle.setVelocity(push.setY(Math.min(push.getY(), 0.1)));
+                } else {
+                    p.setVelocity(push);
+                }
             }
             applyDebuff(m, p, effect, now);
         }

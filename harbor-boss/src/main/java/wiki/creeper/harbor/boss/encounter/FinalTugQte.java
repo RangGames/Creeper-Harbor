@@ -191,12 +191,13 @@ final class FinalTugQte {
             line = line.append(e.msg(style, Placeholder.component("key", key)));
         }
         Component sub =
-                t.done()
-                        ? e.msg("boss.qte.wait")
-                        : e.msg(
-                                m.invertedUntil > e.mgr.now()
-                                        ? "boss.qte.hint_inverted"
-                                        : "boss.qte.hint");
+                EncounterHud.subtitle(
+                        t.done()
+                                ? e.msg("boss.qte.wait")
+                                : e.msg(
+                                        m.invertedUntil > e.mgr.now()
+                                                ? "boss.qte.hint_inverted"
+                                                : "boss.qte.hint"));
         p.showTitle(
                 Title.title(
                         line,

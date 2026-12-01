@@ -325,7 +325,12 @@ public final class Encounter {
                 m.fallenUntil = -1;
                 Player p = Bukkit.getPlayer(m.uuid);
                 if (p != null && m.present()) {
-                    var _ = p.teleportAsync(def.isWorld() ? p.getLocation() : deckSpawn());
+                    // A world boss is fought from the player's own boat: leave them aboard
+                    if (!def.isWorld()) {
+                        BossItems.teleport(p, deckSpawn());
+                    } else if (!p.isInsideVehicle()) {
+                        var _ = p.teleportAsync(p.getLocation());
+                    }
                     send(m.uuid, "boss.fall.back");
                 }
             }

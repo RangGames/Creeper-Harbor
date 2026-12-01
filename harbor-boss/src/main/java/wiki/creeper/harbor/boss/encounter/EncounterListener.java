@@ -252,15 +252,15 @@ public final class EncounterListener implements Listener {
                 .world(point.world())
                 .ifPresent(
                         w -> {
-                            var _ =
-                                    p.teleportAsync(
-                                            new Location(
-                                                    w,
-                                                    point.x(),
-                                                    point.y(),
-                                                    point.z(),
-                                                    point.yaw(),
-                                                    point.pitch()));
+                            BossItems.teleport(
+                                    p,
+                                    new Location(
+                                            w,
+                                            point.x(),
+                                            point.y(),
+                                            point.z(),
+                                            point.yaw(),
+                                            point.pitch()));
                         });
         BossProfile cleared = profile.get().withReturn(null);
         api.players().get(p.getUniqueId()).ifPresent(h -> h.set(EncounterManager.PROFILE, cleared));

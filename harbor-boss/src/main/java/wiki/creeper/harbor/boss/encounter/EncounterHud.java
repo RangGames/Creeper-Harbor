@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -173,9 +176,30 @@ final class EncounterHud {
         }
     }
 
+    /**
+     * Subtitle text readable over the sea, sky and shader effects during a fight: bold, and the dim
+     * grays lifted (the small subtitle line in gray was hard to read).
+     */
+    static Component subtitle(Component c) {
+        return lift(c).decorationIfAbsent(TextDecoration.BOLD, TextDecoration.State.TRUE);
+    }
+
+    private static Component lift(Component c) {
+        TextColor color = c.color();
+        if (NamedTextColor.DARK_GRAY.equals(color)) {
+            c = c.color(NamedTextColor.GRAY);
+        } else if (NamedTextColor.GRAY.equals(color)) {
+            c = c.color(NamedTextColor.WHITE);
+        }
+        if (c.children().isEmpty()) {
+            return c;
+        }
+        return c.children(c.children().stream().map(EncounterHud::lift).toList());
+    }
+
     void titleAll(String title, String subtitle) {
         Component t = msg(title, Placeholder.component("boss", bossName()));
-        Component s = msg(subtitle, Placeholder.component("boss", bossName()));
+        Component s = subtitle(msg(subtitle, Placeholder.component("boss", bossName())));
         for (Player p : e.def.isWorld() ? e.viewers() : e.onlinePlayers()) {
             e.mgr.api()
                     .ui()

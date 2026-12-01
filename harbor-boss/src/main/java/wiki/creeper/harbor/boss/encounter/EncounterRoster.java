@@ -114,7 +114,7 @@ final class EncounterRoster {
         if (teleport && !e.def.isWorld()) {
             Location spawn = e.deckSpawn();
             spawn.add(e.random.nextDouble(-1, 1), 0, e.random.nextDouble(-1, 1));
-            var _ = p.teleportAsync(spawn);
+            BossItems.teleport(p, spawn);
         }
         if (!e.def.isWorld()) {
             e.mgr.api()
@@ -279,10 +279,11 @@ final class EncounterRoster {
                 .title(
                         p,
                         e.msg("boss.fall.title"),
-                        e.msg(
-                                "boss.fall.subtitle",
-                                Placeholder.unparsed(
-                                        "seconds", String.valueOf(bb.fallTicks() / 20))),
+                        EncounterHud.subtitle(
+                                e.msg(
+                                        "boss.fall.subtitle",
+                                        Placeholder.unparsed(
+                                                "seconds", String.valueOf(bb.fallTicks() / 20)))),
                         Duration.ZERO,
                         Duration.ofMillis(bb.fallTicks() * 50L),
                         Duration.ofMillis(200));
