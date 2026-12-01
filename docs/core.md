@@ -75,8 +75,8 @@
 | `/harbor inventory history <플레이어>` | `harbor.admin.inventory` | 인벤토리 기록 (번호·시각·이유·서버) |
 | `/harbor inventory view <플레이어> [번호]` | `harbor.admin.inventory` | 지금 또는 기록 시점 인벤토리를 읽기 전용 창으로 |
 | `/harbor inventory restore <플레이어> <번호>` | `harbor.admin.inventory` | 기록으로 되돌림. 이 서버 접속 중이면 바로, 오프라인이면 DB, 다른 서버 접속 중이면 거부 |
-| `/harbor furniture list` · `give <대상> <가구> [개수]` | `harbor.admin.furniture` | 가구 목록·지급 |
-| `/harbor block list` · `give <대상> <블록> [개수]` | `harbor.admin.block` | 커스텀 블록 목록·지급 |
+| `/harbor furniture list` · `menu` · `give <대상> <가구> [개수]` | `harbor.admin.furniture` | 가구 목록·진열장 GUI(클릭 1개, Shift+클릭 한 묶음 수령)·지급 |
+| `/harbor block list` · `menu` · `give <대상> <블록> [개수]` | `harbor.admin.block` | 커스텀 블록 목록·진열장 GUI·지급 |
 | `/harbor rig list` · `spawn <리그>` · `play <동작> [once]` · `clear [반경]` · `stats` | `harbor.admin.rig` | 리그 시험 소환·재생·정리·부하 |
 | `/harbor fish list [지역]` · `give <대상> [지역]` · `spawn <어종> [동작]` · `showcase [지역]` · `play <동작\|special> [반경]` · `clear` | `harbor.admin.fish` | 어종 모델·애니메이션 시연 |
 | `/harbor pack` · `/harbor pack build` | `harbor.admin.pack` | 리소스팩 상태, 다시 빌드 |

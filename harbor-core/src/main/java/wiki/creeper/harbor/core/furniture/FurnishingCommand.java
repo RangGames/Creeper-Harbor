@@ -10,6 +10,9 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.MessageComponentSerializer;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -17,6 +20,7 @@ import java.util.function.Function;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -25,6 +29,7 @@ import wiki.creeper.harbor.common.content.type.FurnitureDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.PagedMenu;
 
 /**
  * Furniture and custom block admin commands (permissions harbor.admin.furniture,
@@ -32,14 +37,21 @@ import wiki.creeper.harbor.core.api.MessageService;
  *
  * <pre>
  * /harbor furniture list
+ * /harbor furniture menu
  * /harbor furniture give &lt;target&gt; &lt;furniture&gt; [amount]
  * /harbor block list
+ * /harbor block menu
  * /harbor block give &lt;target&gt; &lt;block&gt; [amount]
  * </pre>
+ *
+ * <p>{@code menu} shows every definition in a paged chest GUI: click takes one, shift-click a stack
+ * (proposed).
  */
 public final class FurnishingCommand {
 
     private static final int MAX_GIVE = 64 * 9;
+
+    private static final int MENU_ROWS = 6;
 
     private static final String FURNITURE = "furniture";
 
@@ -99,6 +111,7 @@ public final class FurnishingCommand {
     private <T> LiteralArgumentBuilder<CommandSourceStack> build(Kind<T> kind) {
         return Commands.literal(kind.literal())
                 .then(Commands.literal("list").executes(ctx -> list(ctx, kind)))
+                .then(Commands.literal("menu").executes(ctx -> menu(ctx, kind)))
                 .then(
                         Commands.literal("give")
                                 .then(
@@ -158,6 +171,59 @@ public final class FurnishingCommand {
         return all.size();
     }
 
+    private <T> int menu(CommandContext<CommandSourceStack> ctx, Kind<T> kind) {
+        if (!(ctx.getSource().getSender() instanceof Player player)) {
+            messages.send(ctx.getSource().getSender(), "furniture.admin.players_only");
+            return 0;
+        }
+        List<T> all = kind.all().get();
+        PagedMenu<T> menu =
+                new PagedMenu<>(
+                        messages.get(
+                                "furniture.admin.menu_title",
+                                Placeholder.unparsed("count", String.valueOf(all.size()))),
+                        MENU_ROWS,
+                        all,
+                        def ->
+                                new PagedMenu.Entry(
+                                        icon(kind, def),
+                                        e -> {
+                                            int amount =
+                                                    e.isShiftClick()
+                                                            ? kind.item()
+                                                                    .apply(def, 1)
+                                                                    .getMaxStackSize()
+                                                            : 1;
+                                            deliver(player, player, kind, def, amount);
+                                        }),
+                        named(Material.ARROW, "furniture.admin.menu_previous"),
+                        named(Material.ARROW, "furniture.admin.menu_next"));
+        menu.show(player, 0);
+        return all.size();
+    }
+
+    private <T> ItemStack icon(Kind<T> kind, T def) {
+        ItemStack stack = kind.item().apply(def, 1);
+        List<Component> lore = new ArrayList<>();
+        ItemLore old = stack.getData(DataComponentTypes.LORE);
+        if (old != null) {
+            lore.addAll(old.lines());
+        }
+        lore.add(
+                messages.get(
+                        "furniture.admin.menu_id",
+                        Placeholder.unparsed("id", kind.id().apply(def).toString())));
+        lore.add(messages.get("furniture.admin.menu_hint"));
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+        return stack;
+    }
+
+    private ItemStack named(Material material, String key) {
+        ItemStack stack = ItemStack.of(material);
+        stack.setData(DataComponentTypes.ITEM_NAME, messages.get(key));
+        return stack;
+    }
+
     private <T> int give(CommandContext<CommandSourceStack> ctx, Kind<T> kind, int amount)
             throws CommandSyntaxException {
         CommandSender sender = ctx.getSource().getSender();
@@ -172,9 +238,15 @@ public final class FurnishingCommand {
                     sender, "furniture.admin.unknown", Placeholder.unparsed("id", key.asString()));
             return 0;
         }
+        deliver(sender, target, kind, def.get(), amount);
+        return amount;
+    }
+
+    /** Puts the items in the target's inventory (the rest drops at their feet) and logs it. */
+    private <T> void deliver(CommandSender sender, Player target, Kind<T> kind, T def, int amount) {
         int left = amount;
         while (left > 0) {
-            ItemStack stack = kind.item().apply(def.get(), Math.min(left, 64));
+            ItemStack stack = kind.item().apply(def, Math.min(left, 64));
             left -= stack.getAmount();
             for (ItemStack rest : target.getInventory().addItem(stack).values()) {
                 target.getWorld().dropItem(target.getLocation(), rest);
@@ -184,13 +256,12 @@ public final class FurnishingCommand {
                 sender,
                 kind.literal() + ".give",
                 target.getUniqueId().toString(),
-                kind.id().apply(def.get()) + " x" + amount);
+                kind.id().apply(def) + " x" + amount);
         messages.send(
                 sender,
                 "furniture.admin.given",
                 Placeholder.unparsed("target", target.getName()),
-                Placeholder.unparsed("name", kind.name().apply(def.get())),
+                Placeholder.unparsed("name", kind.name().apply(def)),
                 Placeholder.unparsed("amount", String.valueOf(amount)));
-        return amount;
     }
 }

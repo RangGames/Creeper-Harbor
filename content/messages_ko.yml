@@ -1176,6 +1176,12 @@ furniture:
     list_line: "<gray>- <white><id></white> <name>"
     unknown: "<red>없는 ID입니다: <id> <gray>(Tab으로 목록)"
     given: "<green><target></green><gray>에게 <white><name></white> <amount>개를 주었습니다"
+    players_only: "<red>게임 안에서만 쓸 수 있습니다"
+    menu_title: "가구·블록 진열장 (<count>종)"
+    menu_id: "<dark_gray><id>"
+    menu_hint: "<yellow>클릭</yellow><gray> 1개 받기 · </gray><yellow>Shift+클릭</yellow><gray> 한 묶음 받기"
+    menu_previous: "<white>이전 페이지"
+    menu_next: "<white>다음 페이지"
 
 season:
   info:
