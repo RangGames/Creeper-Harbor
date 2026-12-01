@@ -26,7 +26,19 @@
 - {id: decor/barrel, name: 통, kind: block, material: minecraft:barrel, amount: 4, price: 200, category: furniture}
 - {id: decor/chiseled_bookshelf, name: 조각된 책장, kind: block, material: minecraft:chiseled_bookshelf, amount: 2, price: 600, category: furniture}
 - {id: decor/fishing_chair, name: 낚시 의자, kind: furniture, furniture: furniture/fishing_chair, price: 1500, category: furniture}
-- {id: decor/net_wall, name: 벽걸이 그물, kind: furniture, furniture: furniture/net_wall, price: 2000, category: furniture}
+- {id: decor/net_wall, name: 그물 걸이, kind: furniture, furniture: furniture/net_wall, price: 2000, category: furniture}
+- {id: decor/barrel_table, name: 통 탁자, kind: furniture, furniture: furniture/barrel_table, price: 1200, category: furniture}
+- {id: decor/crate_stack, name: 생선 상자 더미, kind: furniture, furniture: furniture/crate_stack, price: 1000, category: furniture}
+- {id: decor/dock_bench, name: 부두 벤치, kind: furniture, furniture: furniture/dock_bench, price: 1600, category: furniture}
+- {id: decor/rope_coil, name: 밧줄 뭉치, kind: furniture, furniture: furniture/rope_coil, price: 400, category: furniture}
+- {id: decor/mooring_post, name: 계류주, kind: furniture, furniture: furniture/mooring_post, price: 900, category: furniture}
+- {id: decor/lobster_trap, name: 장식 통발, kind: furniture, furniture: furniture/lobster_trap, price: 1200, category: furniture}
+- {id: decor/oar_rack, name: 노 거치대, kind: furniture, furniture: furniture/oar_rack, price: 1400, category: furniture}
+- {id: decor/life_ring_stand, name: 구명튜브 걸이, kind: furniture, furniture: furniture/life_ring_stand, price: 1800, category: furniture}
+- {id: decor/ship_wheel, name: 조타륜, kind: furniture, furniture: furniture/ship_wheel, price: 5000, category: furniture}
+- {id: decor/dock_lamp, name: 부두 가로등, kind: furniture, furniture: furniture/dock_lamp, price: 3000, category: light}
+- {id: decor/buoy, name: 부표, kind: furniture, furniture: furniture/buoy, price: 2500, category: light}
+- {id: decor/treasure_chest, name: 보물 상자, kind: furniture, furniture: furniture/treasure_chest, price: 12000, reputation_min: 3, category: statue}
 - {id: decor/anchor_statue, name: 닻 조각상, kind: furniture, furniture: furniture/anchor_statue, price: 8000, reputation_min: 3, category: statue}
 - {id: decor/lighthouse_model, name: 등대 모형, kind: furniture, furniture: furniture/lighthouse_model, price: 15000, reputation_min: 4, category: statue}
 - {id: decor/glass_tank, name: 유리 수조, kind: tank, material: minecraft:barrier, model: "harbor:decor/glass_tank", tank_model: "harbor:decor/glass_tank_placed", price: 3000, category: aquarium}
