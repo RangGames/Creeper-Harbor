@@ -62,10 +62,20 @@ void main() {
     storyWorld(BusSampler, s, color, add);
 
     // ------------------------------------------------ Timed effects
+    // Ship wake pieces overlap at their joints: keep the strongest per pixel, paint once below
+    float wakeCover = 0.0;
+    vec3 wakeCol = vec3(1.0);
+    bool wakeOn = sceneOpt(s, SH_O_WATER);
     for (int i = 0; i < SH_FX_MAX; i++) {
         ShFx f = fx[i];
         if (f.kind == 0) continue;
-        if (f.kind < SH_K_FISHING_FIRST) {
+        if (f.kind == SH_K_WAKE) {
+            float c = wakeOn ? drawWake(f, s) : 0.0;
+            if (c > wakeCover) {
+                wakeCover = c;
+                wakeCol = f.col;
+            }
+        } else if (f.kind < SH_K_FISHING_FIRST) {
             genericEffect(f, s, color, add);
         } else if (f.kind <= SH_K_FISHING_LAST) {
             fishingEffect(f, s, color, add);
@@ -77,6 +87,7 @@ void main() {
             storyEffect(f, s, color, add);
         }
     }
+    wakePaintCover(wakeCover, wakeCol, color);
 
     // Reduced intensity keeps the world readable: half the added light
     float strength = (s.intensity >= 2.0 ? 1.0 : 0.6) * s.fade;

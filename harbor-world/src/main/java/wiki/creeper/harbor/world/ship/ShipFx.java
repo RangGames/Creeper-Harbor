@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.world.ship;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -8,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -36,7 +38,8 @@ import wiki.creeper.harbor.world.content.WorldBalance;
  *       passengers 0.2 ahead / 0.6 behind the centre once it carries two)
  *   <li>Wake: chained {@code K_WAKE} rows on the shared shader page of nearby viewers (water
  *       option), only while their effect table has room; viewers without the shader get a light
- *       particle wake
+ *       particle wake. The bow throws water droplets (SPLASH particles) for everyone instead of a
+ *       bow wave on the water
  *   <li>Sailing gauge: the driver's shader HUD (speed in knots, compass, hull), cleared when they
  *       stop driving
  * </ul>
@@ -54,6 +57,17 @@ final class ShipFx {
 
     /** Ticks without a wake after a bump (proposed value). */
     private static final int WAKE_HOLD = 12;
+
+    /**
+     * A wake piece keeps growing this many emit periods so a late next piece leaves no gap behind
+     * the stern (mirrors WAKE_OVERRUN in the pack's fx_wake.glsl).
+     */
+    private static final double WAKE_OVERRUN = 1.5;
+
+    /** Bow spray: droplets per side per tick at full speed, and the speed for full spray. */
+    private static final int SPRAY_MAX = 4;
+
+    private static final double SPRAY_FULL_SPEED = 0.4;
 
     /** The course must be within this of the bow direction (cos) to leave a wake. */
     private static final double AHEAD = Math.cos(Math.toRadians(30));
@@ -262,6 +276,7 @@ final class ShipFx {
         if (a.ticks % 3 == 0) {
             particleWake(a, at, surface, course, length, cfg.wakeView() * 0.6);
         }
+        bowSpray(a, at, surface, course, length, beam, cfg.wakeView() * 0.6);
         if (!due) {
             return;
         }
@@ -284,7 +299,9 @@ final class ShipFx {
                         beam * 0.5,
                         speed * cfg.wakePeriod(),
                         course,
-                        cfg.wakeTicks(),
+                        // The row lives until its newest water has faded (the shader fades the
+                        // foam by the water's own age, so no piece disappears as a block)
+                        cfg.wakeTicks() + (int) Math.ceil(cfg.wakePeriod() * WAKE_OVERRUN),
                         color);
         double r2 = cfg.wakeView() * cfg.wakeView();
         FxService service = fx();
@@ -314,12 +331,6 @@ final class ShipFx {
                         at.getX() - fx * length * 0.55,
                         surface + 0.05,
                         at.getZ() - fz * length * 0.55);
-        Location bow =
-                new Location(
-                        world,
-                        at.getX() + fx * length * 0.5,
-                        surface + 0.1,
-                        at.getZ() + fz * length * 0.5);
         int foam = speed > 0.2 ? 3 : 2;
         FxService fxs = fx();
         double r2 = view * view;
@@ -331,8 +342,63 @@ final class ShipFx {
                 Location l = stern.clone().add(sx * side * 0.45, 0, sz * side * 0.45);
                 p.spawnParticle(Particle.FISHING, l, foam, 0.15, 0.0, 0.15, 0.01);
             }
-            if (speed > 0.15) {
-                p.spawnParticle(Particle.SPLASH, bow, 4, 0.3, 0.05, 0.3, 0.1);
+        }
+    }
+
+    /**
+     * Bow spray for everyone (proposed): water droplets thrown up and out from both sides of the
+     * bow, more and farther the faster the ship goes. Replaces the old bow wave drawn on the water.
+     */
+    private void bowSpray(
+            Afloat a,
+            Location at,
+            double surface,
+            double course,
+            double length,
+            double beam,
+            double view) {
+        double speed = speed(a);
+        double k = Math.clamp(speed / SPRAY_FULL_SPEED, 0.0, 1.0);
+        int count = (int) Math.round(k * SPRAY_MAX);
+        if (count <= 0) {
+            return;
+        }
+        double fx = Math.sin(course);
+        double fz = Math.cos(course);
+        double sx = -fz;
+        double sz = fx;
+        World world = a.boat.getWorld();
+        double r2 = view * view;
+        List<Player> viewers = new ArrayList<>();
+        for (Player p : world.getPlayers()) {
+            if (WorldKit.loc(p).distanceSquared(at) <= r2) {
+                viewers.add(p);
+            }
+        }
+        if (viewers.isEmpty()) {
+            return;
+        }
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        double out = 0.08 + 0.32 * k;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int i = 0; i < count; i++) {
+                // Along the forward third of the hull, at the waterline beside it
+                double along = length * (0.25 + 0.22 * rnd.nextDouble());
+                double off = beam * 0.5 + 0.05;
+                Location l =
+                        new Location(
+                                world,
+                                at.getX() + fx * along + sx * side * off,
+                                surface + 0.08,
+                                at.getZ() + fz * along + sz * side * off);
+                // Out to the side and a little forward with the ship (SPLASH: count 0 means the
+                // offsets are the velocity; it gets a small upward kick of its own)
+                double spread = out * (0.75 + 0.5 * rnd.nextDouble());
+                double vx = sx * side * spread + fx * speed * 0.5;
+                double vz = sz * side * spread + fz * speed * 0.5;
+                for (Player p : viewers) {
+                    p.spawnParticle(Particle.SPLASH, l, 0, vx, 0.0, vz, 1.0);
+                }
             }
         }
     }
