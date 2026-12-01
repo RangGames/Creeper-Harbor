@@ -134,7 +134,8 @@ final class SessionFx {
                 1.0 - game.hpRatio(),
                 state,
                 rgb,
-                game.tension() >= ctx.balance().tensionWarn());
+                game.tension() >= ctx.balance().tensionWarn(),
+                ctx.balance().tensionWarn());
     }
 
     private static int patternOf(Minigame.@Nullable Pattern p) {

@@ -181,6 +181,9 @@ public final class FxShared {
 
     public static final int H_FISH_WARN = 16;
 
+    /** Tension ratio where the gauge's danger zone starts (balance warn_tension). */
+    public static final int H_FISH_DANGER = 17;
+
     /** Player bars: health ratio, max health (half hearts), secondary gauge ratio, its kind. */
     public static final int H_PLAYER_HP = 18;
 

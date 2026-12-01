@@ -27,6 +27,7 @@ assets/harbor/shaders/post/fx_overlay.fsh
 assets/harbor/shaders/post/fx_scene.vsh
 assets/harbor/shaders/post/fx_screen.fsh
 assets/harbor/shaders/post/fx_world.fsh
+assets/harbor/textures/effect/fx_fishing_ui.png
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/minecraft/shaders/core/text.fsh

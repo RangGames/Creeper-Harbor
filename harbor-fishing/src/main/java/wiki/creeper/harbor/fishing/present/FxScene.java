@@ -31,7 +31,7 @@ public final class FxScene {
 
     private static final int HUD = FxShared.HUD_BASE;
     private static final int HUD_FISH_FIRST = FxShared.H_FISH_TENSION;
-    private static final int HUD_FISH_SIZE = FxShared.H_FISH_WARN - FxShared.H_FISH_TENSION + 1;
+    private static final int HUD_FISH_SIZE = FxShared.H_FISH_DANGER - FxShared.H_FISH_TENSION + 1;
 
     /**
      * One tick of the cast.
@@ -61,6 +61,7 @@ public final class FxScene {
      * @param progress 0 (fresh fish) .. 1 (landed)
      * @param state {@link FishingFx#hudState}
      * @param warn tension is at or past the warning level
+     * @param danger tension ratio where the danger zone starts (the warning level)
      */
     public record Gauge(
             double tension,
@@ -69,7 +70,8 @@ public final class FxScene {
             double progress,
             int state,
             int rgb,
-            boolean warn) {}
+            boolean warn,
+            double danger) {}
 
     /** What this module wrote to a viewer's page. */
     private static final class Track {
@@ -210,6 +212,7 @@ public final class FxScene {
         v.set(HUD + FxShared.H_FISH_PROGRESS, FxShared.ratio(g.progress()));
         v.set(HUD + FxShared.H_FISH_STATE, g.state());
         v.set(HUD + FxShared.H_FISH_COLOR, FxShared.rgb565(g.rgb()));
+        v.set(HUD + FxShared.H_FISH_DANGER, FxShared.ratio(g.danger()));
         if (g.warn() && !tr.warn) {
             v.stamp(HUD + FxShared.H_FISH_WARN);
         }

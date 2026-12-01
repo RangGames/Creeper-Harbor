@@ -73,6 +73,7 @@ const int SH_H_FISH_PROGRESS = 13;
 const int SH_H_FISH_STATE = 14;
 const int SH_H_FISH_COLOR = 15;
 const int SH_H_FISH_WARN = 16;
+const int SH_H_FISH_DANGER = 17;
 const int SH_H_PLAYER_HP = 18;
 const int SH_H_PLAYER_HP_MAX = 19;
 const int SH_H_PLAYER_GAUGE = 20;

@@ -292,6 +292,13 @@
           "width": 1024,
           "height": 256,
           "bilinear": true
+        },
+        {
+          "sampler_name": "FishUi",
+          "location": "harbor:fx_fishing_ui",
+          "width": 256,
+          "height": 64,
+          "bilinear": false
         }
       ],
       "output": "final2"

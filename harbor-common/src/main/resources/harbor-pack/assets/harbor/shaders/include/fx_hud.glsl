@@ -317,86 +317,117 @@ void hudPlayer(sampler2D bus, Hud u, inout vec3 color) {
 
 // ------------------------------------------------------------------ Fishing gauge (bottom center)
 
+// Pixel art sprites of the fishing gauge (textures/effect/fx_fishing_ui.png, nearest sampling),
+// drawn at the vanilla automatic GUI scale. Each sprite: atlas x, y, width, height.
+uniform sampler2D FishUiSampler;
+
+const ivec4 HUD_FU_FRAME = ivec4(0, 0, 184, 9);          // tension track inside its frame
+const ivec4 HUD_FU_SAFE = ivec4(0, 9, 182, 7);           // safe zone fill
+const ivec4 HUD_FU_DANGER = ivec4(0, 16, 182, 7);        // danger zone fill (line about to snap)
+const ivec4 HUD_FU_PROGRESS = ivec4(0, 23, 182, 5);      // progress track
+const ivec4 HUD_FU_PROGRESS_FILL = ivec4(0, 28, 182, 5);
+const ivec4 HUD_FU_HINT = ivec4(0, 33, 72, 9);           // "SHIFT REEL IN" key hint
+const ivec4 HUD_FU_NEEDLE = ivec4(72, 33, 14, 22);       // fish riding the needle
+const ivec2 HUD_FU_DIGITS = ivec2(86, 33);               // 0-9 then %, 5x5 cells, advance 6
+const int HUD_FU_TRACK = 180;                            // inner pixels of the tension track
+const float HUD_FU_DANGER_DEFAULT = 0.85;                // when the server sent no danger level
+
+/** Pixel q of a sprite (transparent outside it). */
+vec4 hudFishSprite(ivec4 s, ivec2 q) {
+    if (q.x < 0 || q.y < 0 || q.x >= s.z || q.y >= s.w) return vec4(0.0);
+    return texelFetch(FishUiSampler, s.xy + q, 0);
+}
+
+void hudFishOver(inout vec3 color, vec4 c, float a) {
+    hudOver(color, c.rgb, c.a * a);
+}
+
+/** Vanilla automatic GUI scale: the largest that leaves at least 320x240 GUI pixels. */
+int hudGuiScale(vec2 screen) {
+    int s = 1;
+    for (int i = 2; i <= 8; i++) {
+        if (screen.x < 320.0 * float(i) || screen.y < 240.0 * float(i)) break;
+        s = i;
+    }
+    return s;
+}
+
 void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
     float k = u.k;
-    float cx = u.aspect * 0.5;
-    if (u.p.y < 0.59 || u.p.y > 0.7 || abs(u.p.x - cx) > 0.36 * k) return;
+    vec2 screen = floor(vec2(u.aspect, 1.0) / u.px + 0.5);
+    float fs = float(hudGuiScale(screen));
+    ivec2 gui = ivec2(ceil(screen / fs));
+    // Layout origin = the frame's top left (GUI pixels): centered like the hotbar, the key hint
+    // ending just above the action bar line
+    ivec2 o = ivec2(gui.x / 2 - 92, gui.y - 111);
+    ivec2 q = ivec2(floor(u.p / u.px / fs)) - o;
+    if (q.x < -48 || q.x > 240 || q.y < -14 || q.y > 40) return;
     float tension = hudR(bus, SH_H_FISH_TENSION);
     float lo = hudR(bus, SH_H_FISH_SAFE_LO);
     float hi = hudR(bus, SH_H_FISH_SAFE_HI);
     float progress = hudR(bus, SH_H_FISH_PROGRESS);
+    float danger = hudR(bus, SH_H_FISH_DANGER);
+    if (danger <= 0.0) danger = HUD_FU_DANGER_DEFAULT;
     int state = hudU(bus, SH_H_FISH_STATE);
-    bool reeling = (state & 1) != 0;
-    int grade = (state >> 8) & 15;
-    vec3 gcol = hudColor(bus, SH_H_FISH_COLOR, vec3(0.4, 0.9, 1.0));
     float warnAge = hudAge(bus, SH_H_FISH_WARN, u.now);
     float warn = hudPop(warnAge, 14.0);
-    float shake = sin(warnAge * 3.3) * 0.003 * warn * k * u.glow;
-    vec3 red = vec3(1.0, 0.22, 0.18);
     float a = u.fade;
-    float slant = 0.4;
-    bool safe = tension >= lo && tension <= hi;
 
-    vec2 pc = vec2(cx + shake, 0.648);
-    vec2 ph = vec2(0.3 * k, 0.034);
-    float pd = hudPanel(color, u, pc, ph, slant, mix(gcol, red, warn), a);
-    color += red * hudHalo(abs(pd), 0.005) * warn * 0.8 * u.glow * a;
-    // Tension track with the safe zone
-    vec2 tc = vec2(cx + shake, 0.646);
-    vec2 th = vec2(0.24 * k, 0.0105);
-    vec3 tcol = safe ? mix(gcol, vec3(1.0), 0.25) : mix(vec3(1.0, 0.55, 0.25), red, smoothstep(0.0, 0.08, max(lo - tension, tension - hi)));
-    float t = hudBar(color, u, tc, th, slant, 24, tension, tension, tcol, warn * 0.5, a * 0.9);
-    float td = hudPara(u.p, tc, th, slant);
-    float inTrack = hudCover(td, u.px);
-    float zone = step(lo, t) * step(t, hi) * inTrack;
-    color += gcol * zone * 0.22 * a;
-    // Zone brackets
-    for (int i = 0; i < 2; i++) {
-        float r = i == 0 ? lo : hi;
-        hudBarMark(color, u, tc, th, slant, r, gcol, a * 0.9);
+    // Key hint
+    hudFishOver(color, hudFishSprite(HUD_FU_HINT, q - ivec2(56, 30)), a);
+    // Progress: track, fill over the inner rows, percent on the right
+    ivec2 pq = q - ivec2(1, 11);
+    vec4 pc = hudFishSprite(HUD_FU_PROGRESS, pq);
+    int filled = int(floor(progress * float(HUD_FU_TRACK) + 0.5));
+    if (pq.x >= 1 && pq.x <= HUD_FU_TRACK && pq.y >= 1 && pq.y <= 3 && pq.x <= filled) {
+        pc = hudFishSprite(HUD_FU_PROGRESS_FILL, pq);
     }
-    // Reeling: chevrons flowing along the track
-    if (reeling) {
-        vec2 q = u.p - tc;
-        q.x += q.y * slant;
-        float chev = fract((q.x + abs(q.y) * 0.8) * 60.0 / k - u.now * 0.35);
-        color += vec3(1.0) * smoothstep(0.7, 0.95, chev) * inTrack * 0.18 * a;
-    }
-    // Needle
+    hudFishOver(color, pc, a);
     {
-        vec2 q = u.p - tc;
-        q.x += q.y * slant;
-        float x = -th.x + 2.0 * th.x * tension;
-        float nd = hudBox(q, vec2(x, 0.0), vec2(u.px * 1.2, th.y * 1.9));
-        float cap = hudDiamond(q, vec2(x, -th.y * 2.4), th.y * 0.9);
-        float m = min(nd, cap);
-        vec3 ncol = safe ? vec3(1.0) : red;
-        color += ncol * hudHalo(m, u.px * 4.0) * 0.6 * u.glow * a;
-        hudOver(color, ncol, hudCover(m, u.px) * a);
+        int pct = clamp(int(floor(progress * 100.0 + 0.5)), 0, 100);
+        int digits = pct >= 100 ? 3 : pct >= 10 ? 2 : 1;
+        ivec2 tq = q - ivec2(185, 11);
+        if (tq.x >= 0 && tq.y >= 0 && tq.y < 5) {
+            int i = tq.x / 6;
+            int cx = tq.x - i * 6;
+            int glyph = -1;
+            if (i < digits) {
+                int div = i == digits - 1 ? 1 : i == digits - 2 ? 10 : 100;
+                glyph = (pct / div) % 10;
+            } else if (i == digits) {
+                glyph = 10;
+            }
+            if (glyph >= 0 && cx < 5) {
+                vec4 gc = texelFetch(FishUiSampler, HUD_FU_DIGITS + ivec2(glyph * 6 + cx, tq.y), 0);
+                hudFishOver(color, gc, a);
+            }
+        }
     }
-    // Progress: thin bar and percent
-    vec2 gc = vec2(cx + shake - 0.03 * k, 0.669);
-    vec2 gh = vec2(0.21 * k, 0.0034);
-    hudBar(color, u, gc, gh, slant, 1, progress, progress, gcol, 0.0, a);
-    float nh = 0.015 * k;
-    int pct = int(floor(progress * 100.0 + 0.5));
-    float nx = gc.x + gh.x + 0.016 * k;
-    float nd = hudNumber(u.p, vec2(nx, 0.675), nh, 0.22, pct, 1, 0);
-    nd = min(nd, hudChar(u.p, vec2(nx + hudTextWidth(hudDigits(pct), nh), 0.675), nh * 0.6, 0.22, HUD_G_PERCENT));
-    hudInk(color, u, nd, nh, 0.09, vec3(1.0), 0.4, a);
-    // Label and grade pips
-    float lh = 0.0105 * k;
-    float ld = hudLabel(u.p, vec2(tc.x - th.x + 0.01 * k, 0.628), lh, 0.22, reeling ? HUD_L_REEL : HUD_L_TENSION, 0);
-    hudInk(color, u, ld, lh, 0.08, mix(vec3(0.8, 0.88, 0.95), red, warn), 0.2, a);
-    for (int i = 0; i < 7; i++) {
-        if (i >= grade) break;
-        vec2 c2 = vec2(tc.x + th.x - 0.006 * k - float(i) * 0.013 * k, 0.624);
-        float sd = hudStar(u.p - c2, 0.0055 * k);
-        hudOver(color, gcol, hudCover(sd, u.px) * a);
-        color += gcol * hudHalo(sd, 0.002) * 0.3 * u.glow * a;
+    // Tension track: frame, then the danger and safe zones over its inner pixels
+    hudFishOver(color, hudFishSprite(HUD_FU_FRAME, q), a);
+    ivec2 zq = q - ivec2(1, 1);
+    if (zq.x >= 1 && zq.x <= HUD_FU_TRACK && zq.y >= 1 && zq.y <= 5) {
+        float r = (float(zq.x) - 0.5) / float(HUD_FU_TRACK);
+        if (r >= danger) {
+            // Blinks while the needle is in it
+            vec4 dc = hudFishSprite(HUD_FU_DANGER, zq);
+            float blink = tension >= danger ? step(0.5, fract(u.now * 0.2)) : 0.0;
+            dc.rgb = mix(dc.rgb, vec3(1.0, 0.85, 0.7), blink * 0.35 + warn * 0.4);
+            hudFishOver(color, dc, a);
+        } else if (r >= lo && r <= hi) {
+            hudFishOver(color, hudFishSprite(HUD_FU_SAFE, zq), a);
+        }
+    }
+    // Needle (stem in sprite column 7), jolting a pixel on the snap warning
+    {
+        int jolt = warn > 0.05 ? (fract(warnAge * 0.5) < 0.5 ? -1 : 1) : 0;
+        int x = 2 + int(floor(clamp(tension, 0.0, 1.0) * float(HUD_FU_TRACK - 1) + 0.5)) - 7 + jolt;
+        hudFishOver(color, hudFishSprite(HUD_FU_NEEDLE, q - ivec2(x, -12)), a);
     }
     // Pattern telegraph: arrows on the side the fish pulls (A/D), green once matched
     if ((state & 2) != 0) {
+        vec2 tc = (vec2(o) + vec2(92.0, 4.5)) * fs * u.px;
+        vec2 th = vec2(92.0, 4.5) * fs * u.px;
         int dir = (state >> 2) & 3;
         bool matched = (state & 4096) != 0;
         if (dir == 1 || dir == 2) {
@@ -406,24 +437,17 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
             float ad = 1.0;
             for (int i = 0; i < 2; i++) {
                 float ox = (th.x + 0.03 * k + float(i) * 0.016 * k) * side;
-                vec2 q = u.p - vec2(tc.x + ox, tc.y);
-                q.x *= side;
+                vec2 aq = u.p - vec2(tc.x + ox, tc.y);
+                aq.x *= side;
                 // Chevron pointing outward
                 float arm = 0.009 * k;
-                ad = min(ad, hudSegment(q, vec2(-arm * 0.6, -arm), vec2(arm * 0.4, 0.0)));
-                ad = min(ad, hudSegment(q, vec2(-arm * 0.6, arm), vec2(arm * 0.4, 0.0)));
+                ad = min(ad, hudSegment(aq, vec2(-arm * 0.6, -arm), vec2(arm * 0.4, 0.0)));
+                ad = min(ad, hudSegment(aq, vec2(-arm * 0.6, arm), vec2(arm * 0.4, 0.0)));
             }
             float w = 0.0022 * k;
             color += acol * hudHalo(ad - w, 0.004) * 0.5 * u.glow * a * blink;
             hudOver(color, acol, hudCover(ad - w, u.px) * a * blink);
         }
-    }
-    // Snap warning
-    if (warn > 0.02) {
-        float bh = 0.03 * k;
-        float blink = step(0.5, fract(warnAge * 0.25));
-        float bd = hudChar(u.p, vec2(tc.x - th.x - 0.085 * k, 0.66), bh, 0.2, HUD_G_BANG);
-        hudInk(color, u, bd, bh, 0.1, red, 1.0, a * warn * (0.5 + 0.5 * blink));
     }
 }
 
