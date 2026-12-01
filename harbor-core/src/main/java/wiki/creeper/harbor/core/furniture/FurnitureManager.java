@@ -99,6 +99,13 @@ public final class FurnitureManager implements Listener {
     /** Radius checked for other furniture in the same block. */
     private static final double OCCUPIED_RADIUS = 0.45;
 
+    /**
+     * Ticks after a placement in which the same player cannot place again (proposed value). A held
+     * right button repeats every 4 ticks, and the repeat landed on the new barrier and placed a
+     * second piece on top of the first.
+     */
+    private static final int PLACE_COOLDOWN = 6;
+
     private final Supplier<ContentSnapshot> content;
     private final MessageService messages;
     private final Ui ui;
@@ -106,6 +113,12 @@ public final class FurnitureManager implements Listener {
 
     /** Furniture (Interaction) UUID → seat entity UUID. */
     private final Map<UUID, UUID> seats = new HashMap<>();
+
+    /** Player → server tick of their last placement. */
+    private final Map<UUID, Integer> lastPlaced = new HashMap<>();
+
+    /** True while the pick-up protection check (a synthetic BlockBreakEvent) is running. */
+    private boolean checking;
 
     public FurnitureManager(
             Supplier<ContentSnapshot> content, MessageService messages, Ui ui, Tasks tasks) {
@@ -175,10 +188,25 @@ public final class FurnitureManager implements Listener {
         ItemStack hand = player.getInventory().getItemInMainHand();
         Optional<FurnitureDef> def = idOf(hand).flatMap(this::def);
         Block clicked = event.getClickedBlock();
+        // The barrier of solid furniture stands where its hitbox is and takes the click: treat it
+        // as the furniture (sneak = pick up, otherwise sit). Holding furniture without sneaking
+        // still places on top.
+        Optional<Interaction> barrierOf =
+                clicked == null ? Optional.empty() : boxOfBarrier(clicked);
+        if (barrierOf.isPresent() && (player.isSneaking() || def.isEmpty())) {
+            event.setCancelled(true);
+            use(player, barrierOf.get());
+            return;
+        }
         if (def.isEmpty() || clicked == null) {
             return;
         }
         event.setCancelled(true);
+        int now = Bukkit.getCurrentTick();
+        Integer last = lastPlaced.get(player.getUniqueId());
+        if (last != null && now - last < PLACE_COOLDOWN) {
+            return;
+        }
         Block target =
                 clicked.isReplaceable() ? clicked : clicked.getRelative(event.getBlockFace());
         float yaw = feet(player).getYaw() + 180f;
@@ -186,6 +214,10 @@ public final class FurnitureManager implements Listener {
                 place(player, hand, def.get(), clicked, target, yaw, player.getUniqueId());
         switch (result) {
             case OK -> {
+                if (lastPlaced.size() > 256) {
+                    lastPlaced.clear();
+                }
+                lastPlaced.put(player.getUniqueId(), now);
                 if (player.getGameMode() != GameMode.CREATIVE) {
                     hand.setAmount(hand.getAmount() - 1);
                 }
@@ -323,7 +355,11 @@ public final class FurnitureManager implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) {
             return;
         }
-        Player player = event.getPlayer();
+        use(event.getPlayer(), box);
+    }
+
+    /** A player's right-click on furniture (its hitbox or its barrier): sneak picks it up. */
+    void use(Player player, Interaction box) {
         HarborId id = furnitureOf(box).orElse(null);
         if (id == null
                 || !new FurnitureInteractEvent(player, box, feet(box), id, player.isSneaking())
@@ -412,13 +448,21 @@ public final class FurnitureManager implements Listener {
                 .orElse(0);
     }
 
-    private void remove(Player player, Interaction box) {
+    /** Picks the furniture up for a player (protection, owner and remove events apply). */
+    void remove(Player player, Interaction box) {
         Location base = feet(box);
         Block block = base.getBlock();
         BlockBreakEvent check = new BlockBreakEvent(block, player);
         check.setDropItems(false);
         check.setExpToDrop(0);
-        if (!check.callEvent()) {
+        boolean allowed;
+        checking = true;
+        try {
+            allowed = check.callEvent();
+        } finally {
+            checking = false;
+        }
+        if (!allowed) {
             bar(player, "furniture.no_remove");
             return;
         }
@@ -505,6 +549,35 @@ public final class FurnitureManager implements Listener {
         Block target = at.getBlock();
         return place(
                 actor, null, def.get(), target.getRelative(BlockFace.DOWN), target, yaw, owner);
+    }
+
+    /** True while the pick-up protection check runs (its BlockBreakEvent is not a real break). */
+    boolean checking() {
+        return checking;
+    }
+
+    /**
+     * Furniture whose barrier this block is: the hitbox standing in this block or up to three
+     * blocks below whose solid cells reach it.
+     */
+    Optional<Interaction> boxOfBarrier(Block block) {
+        if (block.getType() != Material.BARRIER) {
+            return Optional.empty();
+        }
+        for (int i = 0; i < 4; i++) {
+            Optional<Interaction> box = hitboxIn(block.getRelative(BlockFace.DOWN, i));
+            if (box.isPresent()) {
+                Block base = feet(box.get()).getBlock();
+                int cells =
+                        box.flatMap(FurnitureManager::furnitureOf)
+                                .flatMap(this::def)
+                                .map(FurnitureDef::solidCells)
+                                .orElse(0);
+                int up = block.getY() - base.getY();
+                return up >= 0 && up < cells ? box : Optional.empty();
+            }
+        }
+        return Optional.empty();
     }
 
     /** Hitbox of the furniture standing in this block. */
@@ -626,6 +699,11 @@ public final class FurnitureManager implements Listener {
             }
         }
         return Optional.of(new FurnitureService.Placed(id.get(), feet(box), owner, box));
+    }
+
+    /** Listener that turns breaking a furniture barrier into picking the furniture up. */
+    public Listener barrierListener() {
+        return new FurnitureBarriers(this);
     }
 
     /** Clears seats on disable (seats are not saved, but seated players are dismounted). */
