@@ -26,7 +26,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param solid whether it collides (fills barrier blocks up to the hitbox height; one block wide)
  * @param light brightness 0~15 (light block; if solid, the block right above the furniture)
  * @param rotation rotation steps (4 = 90 degrees, 8 = 45 degrees, 16 = 22.5 degrees)
- * @param scale model scale factor
+ * @param scale model scale factor (0.1~8; up to 8 so wide signs can exceed the 48-unit model range,
+ *     proposed)
  * @param offsetY model height (from the block floor; the center of the item model sits at this
  *     height)
  * @param yaw model turn within the piece (degrees about Y, proposed), for models drawn facing
@@ -115,7 +116,7 @@ public record FurnitureDef(
                 node.bool("solid", false),
                 node.integer("light", 0, 0, 15),
                 rotation,
-                range(node, "scale", 1.0, 0.1, 4.0),
+                range(node, "scale", 1.0, 0.1, 8.0),
                 range(node, "offset_y", 0.5, -1.0, 4.0),
                 range(node, "yaw", 0.0, -360.0, 360.0));
     }
