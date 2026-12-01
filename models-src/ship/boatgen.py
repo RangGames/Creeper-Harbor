@@ -408,9 +408,10 @@ def trawler(pack):
     walled(h, -3, -2, 3, 7, -18, -17, ring, name="ring_l")
     walled(h, 2, 3, 3, 7, -18, -17, ring, name="ring_r")
     m = Hull(s, "mast", (0, -3, 6), parent="hull")
-    m.pole("mast", 0, -3, 30, 6, 2, B)
+    # The mast runs up past the flag so the flag flies from it, the light on top
+    m.pole("mast", 0, -3, 37, 6, 2, B)
     m.pole("yard", 22, -7, 7, 6, 1, B, along="x")
-    masthead(m, pack, 0, 30, 6)
+    masthead(m, pack, 0, 37, 6)
     sail = Hull(s, "sail", (0, 27, 6), parent="mast")
     # Fore-and-aft sail behind the mast, above the crate, boom under it
     cloth = opaque(pack.block("white_wool"))
@@ -452,10 +453,10 @@ def icebreaker(pack):
     walled(h, 6, 8, -3, 0, 12, 14, iron, name="bollard_r")
     chest(h, B, 0, -3, 4)
     m = Hull(s, "mast", (0, 10, -11), parent="hull")
-    m.pole("mast", 0, 10, 30, -11, 2, B)
+    m.pole("mast", 0, 10, 36, -11, 2, B)
     walled(m, -5, 5, 24, 25, -11.5, -10.5, iron, name="radar")
     m.pole("crosstree", 20, -5, 5, -11, 1, B, along="x")
-    masthead(m, pack, 0, 30, -11)
+    masthead(m, pack, 0, 36, -11)
     f = Hull(s, "flag", (0, 36, -11), parent="mast")
     flag(f, pack, 0, 32, 36, -17, -12, "red", "white")
     s.length, s.beam = L * TEXEL, W * TEXEL
