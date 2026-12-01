@@ -22,6 +22,9 @@ final class FinalTugQte {
     /** Input judgment tolerance ±2 ticks ('8. System details' 3.3). */
     private static final int INPUT_TOLERANCE = 2;
 
+    /** Ticks after each judgment in which a wrong or late key is not judged (about 200 ms). */
+    private static final int INPUT_GRACE = 4;
+
     private final Encounter e;
     private long qteGapUntil = -1;
     private long qteRoundEnd = -1;
@@ -115,6 +118,7 @@ final class FinalTugQte {
                         .orElse(BossDef.Qte.DEFAULT);
         int inputs = q.inputs() > 0 ? q.inputs() : e.bb.qteInputs();
         int window = q.windowTicks() > 0 ? q.windowTicks() : e.bb.qteWindowTicks();
+        int grace = INPUT_GRACE + (e.latencySlow ? e.bb.latencyExtraTicks() : 0);
         int eligible = 0;
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
@@ -123,7 +127,8 @@ final class FinalTugQte {
                 continue;
             }
             Qte.Track t =
-                    new Qte.Track(Qte.sequence(e.random, inputs), window, INPUT_TOLERANCE, now);
+                    new Qte.Track(
+                            Qte.sequence(e.random, inputs), window, INPUT_TOLERANCE, grace, now);
             t.setInverted(m.invertedUntil > now);
             m.track = t;
             eligible++;

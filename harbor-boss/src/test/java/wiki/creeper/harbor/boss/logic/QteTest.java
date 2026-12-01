@@ -38,6 +38,7 @@ class QteTest {
                         List.of(Qte.Key.FORWARD, Qte.Key.LEFT, Qte.Key.JUMP, Qte.Key.SNEAK),
                         20,
                         2,
+                        4,
                         0);
         assertTrue(t.press(Set.of(Qte.Key.FORWARD), 5)); // success
         assertTrue(t.press(Set.of(Qte.Key.RIGHT), 10)); // another key → failure
@@ -53,8 +54,30 @@ class QteTest {
     }
 
     @Test
+    void wrongKeyRightAfterJudgmentIsIgnored() {
+        Qte.Track t = new Qte.Track(List.of(Qte.Key.LEFT, Qte.Key.RIGHT), 20, 2, 4, 0);
+        assertTrue(t.press(Set.of(Qte.Key.LEFT), 5));
+        assertFalse(t.press(Set.of(Qte.Key.FORWARD), 7)); // rolled-over key within grace
+        assertEquals(1, t.index());
+        assertTrue(t.press(Set.of(Qte.Key.RIGHT), 8));
+        assertEquals(List.of(true, true), t.results());
+    }
+
+    @Test
+    void latePressCreditsTheTimedOutInput() {
+        Qte.Track t = new Qte.Track(List.of(Qte.Key.LEFT, Qte.Key.RIGHT), 20, 2, 4, 0);
+        t.tick(23); // LEFT timed out
+        assertEquals(List.of(false), t.results());
+        assertTrue(t.press(Set.of(Qte.Key.LEFT), 25)); // arrived late: credited, RIGHT still open
+        assertEquals(List.of(true), t.results());
+        assertEquals(1, t.index());
+        assertTrue(t.press(Set.of(Qte.Key.RIGHT), 30));
+        assertEquals(2, t.successes());
+    }
+
+    @Test
     void invertedFlipsDirection() {
-        Qte.Track t = new Qte.Track(List.of(Qte.Key.LEFT, Qte.Key.JUMP), 20, 2, 0);
+        Qte.Track t = new Qte.Track(List.of(Qte.Key.LEFT, Qte.Key.JUMP), 20, 2, 4, 0);
         t.setInverted(true);
         t.press(Set.of(Qte.Key.RIGHT), 1);
         t.press(Set.of(Qte.Key.JUMP), 2);
@@ -64,12 +87,12 @@ class QteTest {
     @Test
     void roundRateExcludesFallenPlayers() {
         Qte.Track good =
-                new Qte.Track(List.of(Qte.Key.FORWARD, Qte.Key.LEFT, Qte.Key.JUMP), 20, 2, 0);
+                new Qte.Track(List.of(Qte.Key.FORWARD, Qte.Key.LEFT, Qte.Key.JUMP), 20, 2, 4, 0);
         good.press(Set.of(Qte.Key.FORWARD), 1);
         good.press(Set.of(Qte.Key.LEFT), 2);
         good.press(Set.of(Qte.Key.JUMP), 3);
         Qte.Track fallen =
-                new Qte.Track(List.of(Qte.Key.FORWARD, Qte.Key.LEFT, Qte.Key.JUMP), 20, 2, 0);
+                new Qte.Track(List.of(Qte.Key.FORWARD, Qte.Key.LEFT, Qte.Key.JUMP), 20, 2, 4, 0);
         assertEquals(0.5, Qte.rate(List.of(good, fallen)), 1e-9);
         assertFalse(Qte.allDone(List.of(good, fallen)));
         fallen.setExcluded(true);

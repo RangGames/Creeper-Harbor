@@ -104,26 +104,36 @@ public final class Qte {
      * <p>Each input has a time limit window (± tolerance ticks of slack, '8. System details' 3.3).
      * Pressing the right key succeeds, pressing another key fails, and running out of time fails
      * and moves on to the next input.
+     *
+     * <p>For a few grace ticks after each judgment a wrong key is ignored instead of failing the
+     * next input: it is almost always a press that arrived late (ping) or a finger rolling onto the
+     * next key, and judging it made one press look like two. A late press of the key that just
+     * timed out is credited to that input instead.
      */
     public static final class Track {
 
         private final List<Key> keys;
         private final int window;
         private final int tolerance;
+        private final int grace;
         private int index;
         private int successes;
         private long deadline;
         private boolean inverted;
         private boolean excluded;
+        private long judgedAt = Long.MIN_VALUE / 2;
+        private boolean lastTimedOut;
         private final List<Boolean> results = new ArrayList<>();
 
-        public Track(List<Key> keys, int windowTicks, int toleranceTicks, long now) {
+        public Track(
+                List<Key> keys, int windowTicks, int toleranceTicks, int graceTicks, long now) {
             if (keys.isEmpty()) {
                 throw new IllegalArgumentException("입력이 없습니다");
             }
             this.keys = List.copyOf(keys);
             this.window = Math.max(1, windowTicks);
             this.tolerance = Math.max(0, toleranceTicks);
+            this.grace = Math.max(0, graceTicks);
             this.deadline = now + window;
         }
 
@@ -150,30 +160,49 @@ public final class Qte {
          * @return true if one input was judged
          */
         public boolean press(Set<Key> newlyPressed, long now) {
-            if (done() || newlyPressed.isEmpty()) {
+            if (newlyPressed.isEmpty()) {
                 return false;
             }
-            Key expected = inverted ? keys.get(index).inverted() : keys.get(index);
-            boolean ok = newlyPressed.contains(expected);
+            boolean inGrace = now - judgedAt < grace;
+            if (inGrace && lastTimedOut && newlyPressed.contains(expected(index - 1))) {
+                // Late press of the input that just timed out: credit it, leave the next one open
+                results.set(results.size() - 1, true);
+                successes++;
+                lastTimedOut = false;
+                return true;
+            }
+            if (done()) {
+                return false;
+            }
+            boolean ok = newlyPressed.contains(expected(index));
+            if (!ok && inGrace) {
+                return false;
+            }
             if (ok) {
                 successes++;
             }
             results.add(ok);
-            advance(now);
+            advance(now, false);
             return true;
+        }
+
+        private Key expected(int i) {
+            return inverted ? keys.get(i).inverted() : keys.get(i);
         }
 
         /** Timeout judgment. */
         public void tick(long now) {
             if (!done() && now > deadline + tolerance) {
                 results.add(false);
-                advance(now);
+                advance(now, true);
             }
         }
 
-        private void advance(long now) {
+        private void advance(long now, boolean timedOut) {
             index++;
             deadline = now + window;
+            judgedAt = now;
+            lastTimedOut = timedOut;
         }
 
         public boolean done() {
