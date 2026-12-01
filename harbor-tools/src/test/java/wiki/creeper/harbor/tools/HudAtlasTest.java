@@ -55,18 +55,28 @@ class HudAtlasTest {
         }
     }
 
+    /**
+     * The HUD now draws pixel art from the UI atlas (fx_ui.png, fx_hud_pixel.glsl): both post
+     * effects bind it unfiltered at its real size.
+     */
     @Test
-    void postEffectDeclaresTheAtlasSize() throws IOException {
-        String json =
-                Files.readString(
-                        PACK.resolve("assets/harbor/post_effect/fx.json"), StandardCharsets.UTF_8);
-        Matcher m =
-                Pattern.compile(
-                                "\"location\": \"harbor:fx_hud\",\\s*\"width\": (\\d+),\\s*\"height\": (\\d+)")
-                        .matcher(json);
-        assertTrue(m.find(), "fx.json Hud sampler");
-        assertEquals(HudAtlas.WIDTH, Integer.parseInt(m.group(1)));
-        assertEquals(HudAtlas.HEIGHT, Integer.parseInt(m.group(2)));
+    void postEffectsDeclareTheUiAtlas() throws IOException {
+        BufferedImage ui =
+                ImageIO.read(PACK.resolve("assets/harbor/textures/effect/fx_ui.png").toFile());
+        assertNotNull(ui);
+        for (String name : new String[] {"fx.json", "fx_lite.json"}) {
+            String json =
+                    Files.readString(
+                            PACK.resolve("assets/harbor/post_effect/" + name),
+                            StandardCharsets.UTF_8);
+            Matcher m =
+                    Pattern.compile(
+                                    "\"sampler_name\": \"Ui\",\\s*\"location\": \"harbor:fx_ui\",\\s*\"width\": (\\d+),\\s*\"height\": (\\d+),\\s*\"bilinear\": false")
+                            .matcher(json);
+            assertTrue(m.find(), name + " Ui sampler");
+            assertEquals(ui.getWidth(), Integer.parseInt(m.group(1)), name);
+            assertEquals(ui.getHeight(), Integer.parseInt(m.group(2)), name);
+        }
     }
 
     @Test

@@ -182,15 +182,8 @@
           "bilinear": true
         },
         {
-          "sampler_name": "Hud",
-          "location": "harbor:fx_hud",
-          "width": 1024,
-          "height": 256,
-          "bilinear": true
-        },
-        {
-          "sampler_name": "FishUi",
-          "location": "harbor:fx_fishing_ui",
+          "sampler_name": "Ui",
+          "location": "harbor:fx_ui",
           "width": 256,
           "height": 64,
           "bilinear": false

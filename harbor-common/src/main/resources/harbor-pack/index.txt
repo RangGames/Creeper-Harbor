@@ -10,7 +10,9 @@ assets/harbor/shaders/include/fx_common.glsl
 assets/harbor/shaders/include/fx_fishing.glsl
 assets/harbor/shaders/include/fx_generic.glsl
 assets/harbor/shaders/include/fx_hud.glsl
+assets/harbor/shaders/include/fx_hud_card.glsl
 assets/harbor/shaders/include/fx_hud_kit.glsl
+assets/harbor/shaders/include/fx_hud_pixel.glsl
 assets/harbor/shaders/include/fx_hud_ship.glsl
 assets/harbor/shaders/include/fx_scene.glsl
 assets/harbor/shaders/include/fx_sea.glsl
@@ -27,9 +29,9 @@ assets/harbor/shaders/post/fx_overlay.fsh
 assets/harbor/shaders/post/fx_scene.vsh
 assets/harbor/shaders/post/fx_screen.fsh
 assets/harbor/shaders/post/fx_world.fsh
-assets/harbor/textures/effect/fx_fishing_ui.png
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
+assets/harbor/textures/effect/fx_ui.png
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
 assets/minecraft/textures/entity/boat/pale_oak.png
