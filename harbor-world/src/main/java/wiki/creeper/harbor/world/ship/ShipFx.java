@@ -167,13 +167,32 @@ final class ShipFx {
         }
         double ratio = Math.clamp(speed(a) / top, 0.0, 1.0);
         double bob = Math.sin(a.ticks * (storm ? 0.32 : 0.09)) * (storm ? 2.5 : 0.6);
-        rig.setHeading(at.getYaw(), (float) (-cfg.pitch() * ratio + bob));
-        // Put the hull back on the boat centre: the decoration seat moves with the seat layout
+        // Turn through the part transforms (interpolated by the client), aimed a little ahead by
+        // the turn rate so the model keeps up with the boat the driver's client already turned
+        float yaw = at.getYaw();
+        if (Double.isNaN(a.lastYaw)) {
+            a.lastYaw = yaw;
+        }
+        double dYaw = Math.IEEEremainder(yaw - a.lastYaw, 360);
+        a.lastYaw = yaw;
+        a.yawRate += (dYaw - a.yawRate) * 0.5;
+        float lead = (float) (a.yawRate * cfg.turnLead());
+        rig.turnTo(yaw + lead, (float) (-cfg.pitch() * ratio + bob), cfg.turnTicks());
+        // Put the hull back on the boat centre (the decoration seat moves with the seat layout)
+        // and its waterline on the water (the seat height depends on the boat, not the model)
         double along = seatOffset(a, rig.root());
-        if (along != a.appliedOffset) {
+        Double surface = surface(at);
+        if (surface != null) {
+            double want = surface - WorldKit.loc(rig.root()).getY() - cfg.waterline();
+            want = Math.clamp(want, -1.0, 1.5);
+            a.lift = Double.isNaN(a.lift) ? want : a.lift + (want - a.lift) * 0.25;
+        }
+        double lift = Double.isNaN(a.lift) ? 0 : a.lift;
+        if (along != a.appliedOffset || Math.abs(lift - a.appliedLift) > 0.01) {
             a.appliedOffset = along;
+            a.appliedLift = lift;
             // Rig space faces -Z: moving the model by -along toward the bow is +along on z
-            rig.setOffset(0, 0, along);
+            rig.setOffset(0, lift, along);
         }
         String anim = rig.animation();
         if (storm && !"storm".equals(anim)) {

@@ -135,6 +135,11 @@ public record WorldBalance(Balance b) {
      * @param topSpeed vanilla boat top speed on water (blocks/tick), the gauge's full scale × ship
      *     speed
      * @param pitch bow lift at top speed (degrees)
+     * @param turnTicks client interpolation of the decoration's heading (ticks)
+     * @param turnLead the heading is sent this many ticks of turning ahead (keeps up with the
+     *     driver's client, which turns the boat at once)
+     * @param waterline height of the hull models' waterline in rig space (blocks); the rig is
+     *     lifted so it sits on the measured water surface
      * @param hideBoat hide the vanilla boat under a decorated hull (pale oak boat, transparent in
      *     the Harbor pack)
      */
@@ -147,6 +152,9 @@ public record WorldBalance(Balance b) {
             int wakeColor,
             double topSpeed,
             double pitch,
+            int turnTicks,
+            double turnLead,
+            double waterline,
             boolean hideBoat) {}
 
     public ShipFx shipFx() {
@@ -166,6 +174,9 @@ public record WorldBalance(Balance b) {
                 rgb,
                 b.number("world.ship.fx.top_speed", 0.36),
                 b.number("world.ship.fx.pitch", 2.5),
+                Math.clamp(b.integer("world.ship.fx.turn_ticks", 2), 1, 10),
+                b.number("world.ship.fx.turn_lead", 2.0),
+                b.number("world.ship.fx.waterline", -0.2),
                 b.integer("world.ship.fx.hide_boat", 1) != 0);
     }
 

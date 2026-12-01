@@ -19,7 +19,7 @@
   - 조선소(시설 8블록 안)에서 구매·업그레이드(속도·적재·선체 3갈래 × 3단계)·수리를 한다. 수리 키트도 쓸 수 있다.
   - 시즌 첫 접속 때 나룻배를 받는다.
   - 폭풍 해역에서는 내구도가 깎이고 번개를 맞는다. 내구도가 0이 되면 난파한다.
-  - **선박 모델과 항해 연출 (추가 제안):** 배마다 선체·돛대·돛·깃발 모델(`rigs/ships.yml`, 모델은 `models-src/ship/shipgen.py`)이 보트에 타고, 그 밑의 바닐라 보트는 pale_oak 보트로 띄워 Harbor 팩이 투명하게 그린다 (장식이 안 뜨거나 선박 스킨이면 `wood` 보트 그대로). 장식은 보트 방향을 따라 돌고, 속도에 따라 뱃머리를 들며, 폭풍 해역에서는 `storm` 동작으로 크게 구른다. 보트 좌석 배치(혼자면 가운데, 둘이면 앞 0.2·뒤 0.6)가 바뀌면 리그를 보트 가운데로 되돌린다(`RigInstance.setOffset`). 화물선(chest_boat)은 장식이 하나뿐인 좌석을 차지하므로 선원이 우클릭하면 강제로 태운다(웅크리고 우클릭은 바닐라대로 화물).
+  - **선박 모델과 항해 연출 (추가 제안):** 배마다 선체·돛대·돛·깃발 모델(`rigs/ships.yml`, 모델은 `models-src/ship/shipgen.py`)이 보트에 타고, 그 밑의 바닐라 보트는 pale_oak 보트로 띄워 Harbor 팩이 투명하게 그린다 (장식이 안 뜨거나 선박 스킨이면 `wood` 보트 그대로). 장식은 보트 방향을 따라 돌고, 속도에 따라 뱃머리를 들며, 폭풍 해역에서는 `storm` 동작으로 크게 구른다. 보트 좌석 배치(혼자면 가운데, 둘이면 앞 0.2·뒤 0.6)가 바뀌면 리그를 보트 가운데로 되돌린다(`RigInstance.setOffset`). 방향은 엔티티 회전(1.4° 단위로 끊기고 탑승 중 보간 없음) 대신 부품 변환에 넣어 클라이언트가 부드럽게 보간하고(`RigInstance.turnTo`), 회전 속도로 `turn_lead`틱 앞을 보내 운전자 화면의 보트를 따라간다. 높이는 매 틱 실제 수면과 리그 원점 높이를 재서 모델 흘수선(`waterline`)을 수면에 맞춘다. 화물선(chest_boat)은 장식이 하나뿐인 좌석을 차지하므로 선원이 우클릭하면 강제로 태운다(웅크리고 우클릭은 바닐라대로 화물).
     - **항적 (셰이더, `물 반사·물결빛` 설정):** 달리는 배 뒤로 일정 틱마다 항적 조각(`FxShared.K_WAKE`, `harbor:fx_wake.glsl`)을 근처 사람에게 보낸다. 조각이 이어져 배가 지나간 길을 따라 휘는 V자 물결(켈빈 각), 가운데 프로펠러 거품, 안쪽 가로 물결이 생기고 시간이 지나며 퍼지고 흐려진다. 가장 새 조각은 선체 옆 물밀림과 뱃머리 물보라도 그린다. 거품은 물빛을 따라 칠하므로 밤에 빛나지 않는다. 보는 사람의 효과 표에 빈 줄이 `wake_room`개 이상일 때만 넣어 다른 연출(보물 빛기둥 등)을 밀어내지 않는다. 셰이더가 없는 사람에게는 고물 거품·뱃머리 물보라 파티클.
     - **항해 계기판 (셰이더 HUD, `셰이더 UI` 설정):** 운전 중 화면 오른쪽 아래에 나침반 띠(N·E·S·W), 속도(노트, 소수 한 자리)와 그 배 최고 속도까지 차는 막대, 선체 막대(25% 아래 깜박임, 맞으면 번쩍임)가 나온다. 폭풍 해역이면 테두리가 회색으로 바뀐다. HUD 슬롯 `H_SHIP_*`(HUD 40~44), 위젯 `W_SHIP`.
     - 속도는 위치 변화로 잰다(운전자 클라이언트가 보트를 움직여 서버 쪽 속도는 믿을 수 없음). 수치는 `balance.yml` `world.ship.fx`.
@@ -122,7 +122,7 @@
 | `region` | `safe_distance` `push_speed` `dialog_cooldown_s` |
 | `chart` | `step_count` `steps` `step_gold_ratio` `complete_mulbineul` |
 | `treasure` | `fuzz` `exact_within` `claim_radius` `dig_seconds` |
-| `ship` | `starter` `summon_water_radius` `summon_cooldown_s` `upgrade_cost` `repair_kit_ratio` `repair_kit_seconds` `ice_restore_s` `vanilla_accel` `fx`(`wake_period` `wake_ticks` `wake_min_speed` `wake_view` `wake_room` `wake_color` `top_speed` `pitch` `hide_boat`, 제안값) |
+| `ship` | `starter` `summon_water_radius` `summon_cooldown_s` `upgrade_cost` `repair_kit_ratio` `repair_kit_seconds` `ice_restore_s` `vanilla_accel` `fx`(`wake_period` `wake_ticks` `wake_min_speed` `wake_view` `wake_room` `wake_color` `top_speed` `pitch` `turn_ticks` `turn_lead` `waterline` `hide_boat`, 제안값) |
 | `env` | `cold` `oxygen` `heat` |
 | `spot` | `radius` `move_min_s` `move_max_s` `particle_radius` `radar_radius` `bite_wait` `rare_weight` `modifier_s` |
 | `airship` | `interval_s` `capacity` `speed` `altitude` `board_radius` |

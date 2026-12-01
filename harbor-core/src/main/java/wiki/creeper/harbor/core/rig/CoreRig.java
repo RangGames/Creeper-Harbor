@@ -18,8 +18,6 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Transformation;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.id.RigId;
@@ -39,14 +37,6 @@ import wiki.creeper.harbor.core.api.RigInstance;
  */
 final class CoreRig implements RigInstance {
 
-    private static final Quaternionf NO_ROTATION = new Quaternionf();
-    private static final Quaternionf ITEM_FLIP =
-            new Quaternionf(
-                    (float) Quat.ITEM_FLIP.x(),
-                    (float) Quat.ITEM_FLIP.y(),
-                    (float) Quat.ITEM_FLIP.z(),
-                    (float) Quat.ITEM_FLIP.w());
-
     private final RigManager manager;
     private final UUID id;
     private final BakedRig baked;
@@ -64,7 +54,7 @@ final class CoreRig implements RigInstance {
     private float entityYaw;
     private float entityPitch;
     private int moveTicks;
-    private Vec3 offset = Vec3.ZERO;
+    private final RigFrame frame = new RigFrame();
     private boolean dormant = true;
     private boolean valid = true;
 
@@ -100,22 +90,9 @@ final class CoreRig implements RigInstance {
         this.entityPitch = heading[1];
     }
 
-    // ------------------------------------------------------------------ Transform helpers
-
-    /**
-     * Rig-origin transform → Display transform. Pre-multiplies the instance scale, and item parts
-     * correct the flip with the right rotation.
-     */
+    /** Rig-origin transform → Display transform (see {@link RigFrame#toBukkit}). */
     static Transformation toBukkit(Xform pose, double scale, boolean flip) {
-        Xform x = scale == 1.0 ? pose : Xform.uniform(scale).then(pose);
-        Vec3 t = x.translation();
-        Quat q = x.rotation();
-        Vec3 s = x.scale();
-        return new Transformation(
-                new Vector3f((float) t.x(), (float) t.y(), (float) t.z()),
-                new Quaternionf((float) q.x(), (float) q.y(), (float) q.z(), (float) q.w()),
-                new Vector3f((float) s.x(), (float) s.y(), (float) s.z()),
-                flip ? new Quaternionf(ITEM_FLIP) : new Quaternionf(NO_ROTATION));
+        return RigFrame.toBukkit(pose, scale, flip);
     }
 
     BakedRig baked() {
@@ -169,7 +146,16 @@ final class CoreRig implements RigInstance {
             dormant = false;
             playback.resync();
         }
-        playback.update(now, this::send);
+        if (frame.turning()) {
+            // Heading rides in the part transforms: aim every part where it will be in turnTicks
+            playback.update(now, (part, target, duration) -> {});
+            int ahead = frame.turnTicks();
+            for (int i = 0; i < parts.length; i++) {
+                send(i, playback.pose(i, now + ahead), ahead);
+            }
+        } else {
+            playback.update(now, this::send);
+        }
         return true;
     }
 
@@ -178,19 +164,33 @@ final class CoreRig implements RigInstance {
         BakedRig.PartRef ref = baked.parts().get(part);
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(duration);
-        Xform shifted =
-                new Xform(target.translation().add(offset), target.rotation(), target.scale());
-        d.setTransformation(toBukkit(shifted, scale, ref.part().flip()));
+        d.setTransformation(toBukkit(frame.apply(target), scale, ref.part().flip()));
+    }
+
+    @Override
+    public void turnTo(float newYaw, float newPitch, int ticks) {
+        RigManager.requireMain();
+        if (!valid) {
+            return;
+        }
+        if (!frame.turning()) {
+            // Freeze the entity rotation at heading 0; from now on the transforms turn the model
+            setHeading(0, 0);
+        }
+        yaw = newYaw;
+        pitch = newPitch;
+        float[] h = RigSampler.entityHeading(baked.def(), newYaw, newPitch);
+        frame.turn(
+                Quat.entity(entityYaw, entityPitch).conjugate().mul(Quat.entity(h[0], h[1])),
+                ticks);
     }
 
     @Override
     public void setOffset(double x, double y, double z) {
         RigManager.requireMain();
-        Vec3 next = new Vec3(x, y, z);
-        if (!valid || next.sub(offset).length() < 1.0e-4) {
+        if (!valid || !frame.offset(new Vec3(x, y, z))) {
             return;
         }
-        offset = next;
         long now = manager.now();
         for (int i = 0; i < parts.length; i++) {
             send(i, playback.pose(i, now), 0);
