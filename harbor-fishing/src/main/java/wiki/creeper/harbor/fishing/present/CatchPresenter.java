@@ -54,7 +54,6 @@ public final class CatchPresenter {
     private static final double NEARBY_RADIUS = 32;
     private static final int PILLAR_TICKS = 40;
     private static final String FLOP = "flop";
-    private static final int FLOP_TICKS = 30;
     private static final double FLOP_VIEW_RADIUS = 16;
 
     /** Vanilla sounds not in the table (sounds.yml) play in the player category. */
@@ -315,7 +314,7 @@ public final class CatchPresenter {
                 }
             }
             if (stage.has("flop") && presets.shows(intensity, "flop")) {
-                flop(player, fish, sizeCm);
+                flop(player, fish, sizeCm, spot);
             }
         }
         String size = String.format(Locale.ROOT, "%.1f", sizeCm);
@@ -359,12 +358,13 @@ public final class CatchPresenter {
     }
 
     /**
-     * Flopping in the hand ("4. Fishing presentation & boss fights" chapter 1, common~advanced "the
-     * fish jumps up onto your hand"). If the species rig rig/fish/<name> has a flop animation, it
-     * is spawned in front of the player (at hand height), played for FLOP_TICKS and removed.
-     * Skipped if there is no rig or animation. Visible only to the player and nearby players.
+     * The fish comes to your hand and flops ("4. Fishing presentation & boss fights" chapter 1,
+     * common~advanced "the fish jumps up onto your hand"). If the species rig rig/fish/<name> has a
+     * flop animation, it is spawned at the bobber, flies along an arc into the angler's hand while
+     * wriggling and flops there ({@link CatchFlight}), then is removed. Skipped if there is no rig
+     * or animation. Visible only to the player and nearby players.
      */
-    private void flop(Player player, FishDef fish, double sizeCm) {
+    private void flop(Player player, FishDef fish, double sizeCm, Location spot) {
         RigService rigs = api.rigs();
         // The species rig follows the model name (FishDef.model). Otherwise the old rule (species
         // ID name)
@@ -378,20 +378,21 @@ public final class CatchPresenter {
         }
         // Scale to the caught size (resource pack guide: scale = size (m) ÷ model length)
         double scale = FishRigs.fitScale(def.get(), sizeCm / 100.0);
-        Location eye = player.getEyeLocation();
-        Vector dir = eye.getDirection().setY(0);
-        if (dir.lengthSquared() < 1e-6) {
-            dir = new Vector(0, 0, 1);
-        }
-        dir.normalize();
-        Location at = eye.clone().add(dir.multiply(0.6)).add(0, -0.45, 0);
-        at.setYaw(eye.getYaw() + 90f); // Lay the body on its side for display
+        // Leaves the water at the bobber, facing the angler
+        Location at = spot.clone().add(0, 0.1, 0);
+        Vector toward = Locs.of(player).toVector().subtract(at.toVector()).setY(0);
+        at.setYaw(
+                toward.lengthSquared() < 1e-6
+                        ? Locs.of(player).getYaw()
+                        : (float) Math.toDegrees(Math.atan2(-toward.getX(), toward.getZ())));
         at.setPitch(0);
+        Location hand = CatchFlight.hand(player);
         List<Player> viewers = new ArrayList<>();
         viewers.add(player);
         for (Player other : player.getWorld().getPlayers()) {
             if (!other.equals(player)
-                    && Locs.of(other).distanceSquared(at) <= FLOP_VIEW_RADIUS * FLOP_VIEW_RADIUS) {
+                    && Locs.of(other).distanceSquared(hand)
+                            <= FLOP_VIEW_RADIUS * FLOP_VIEW_RADIUS) {
                 viewers.add(other);
             }
         }
@@ -404,7 +405,7 @@ public final class CatchPresenter {
                                     .withAnimation(FLOP)
                                     .withScale(scale)
                                     .withMoveTicks(0));
-            var _ = tasks.later(FLOP_TICKS, instance::remove);
+            CatchFlight.start(tasks, instance, player, at);
         } catch (IllegalArgumentException | IllegalStateException e) {
             // Skip if the rig cannot be spawned
         }

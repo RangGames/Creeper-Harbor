@@ -98,7 +98,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `fishing/presets.yml` | 등급별 연출 프리셋. `sounds`(던짐·착수·챔질·감기 반복·텐션 경고·줄 끊김 등 단계 소리), `cast_trail`·`hook_swing`·`rod_bend_steps`, 등급별 `shadow_rig`·`shadow_scale`·`glow`·`mark`·`mark_color`·`measure`·`wait`, `bite`·`catch`의 `flags`(darkness title shake pillar firework dialog nearby flop, 셰이더 sky impact streaks halo rainbow)와 `sound`, `shader`(card_ticks shadow_length view_radius). `intensity`로 생략할 수 있는 항목에 trail mark tape ambience rod_bend가 추가됨 |
+| `fishing/presets.yml` | 등급별 연출 프리셋. `sounds`(던짐·착수·챔질·감기 반복·텐션 경고·줄 끊김 등 단계 소리), `cast_trail`·`hook_swing`·`rod_bend_steps`, 등급별 `shadow_rig`·`shadow_scale`·`glow`·`mark`·`mark_color`·`measure`·`wait`, `bite`·`catch`의 `flags`(darkness title shake pillar firework dialog nearby flop, 셰이더 sky impact streaks halo rainbow. `flop`: 어종 리그가 찌에서 물 밖으로 나와 곡선을 그리며 낚은 사람 손으로 날아온 뒤(거리에 따라 8~18틱, 진행 방향으로 머리를 두고 파닥임, 손이 움직이면 따라감) 손에서 30틱 파닥이고 사라진다, `present/CatchFlight`)와 `sound`, `shader`(card_ticks shadow_length view_radius). `intensity`로 생략할 수 있는 항목에 trail mark tape ambience rod_bend가 추가됨 |
 | `fishing/sea_events.yml` | 해상 이벤트의 낚시 효과 기준표. `id` `region` `duration_min` `fish_effects`(`type: mythic`의 `fish` `chance` `cap`, `type: species_weight`의 `fish` `mult`) |
 | `fishing/junk.yml` | 잡템 표 |
 | `fishing/food.yml` | 요리 버프 규칙 |
