@@ -83,4 +83,4 @@
 - {id: furniture/wooden_sign_right, name: 나무 표지판 (오른쪽), model: "harbor:decor/wooden_sign_right", width: 1.85, height: 0.92, solid: true, scale: 1.25, offset_y: 0.624}
 - {id: furniture/wooden_wall_menu_black, name: 벽걸이 메뉴판 (검정), model: "harbor:decor/wooden_wall_menu_black", width: 0.82, height: 1.76, rotation: 4, scale: 0.938, offset_y: 0.468}
 - {id: furniture/wooden_wall_menu_white, name: 벽걸이 메뉴판 (흰색), model: "harbor:decor/wooden_wall_menu_white", width: 0.82, height: 1.76, rotation: 4, scale: 0.938, offset_y: 0.468}
-- {id: furniture/logo_harbor, name: 크리퍼랜드 로고, model: "harbor:decor/logo_harbor", width: 4, height: 2.34, solid: true, rotation: 4, scale: 1.667, offset_y: 0.833, yaw: 180}
+- {id: furniture/logo_harbor, name: 크리퍼랜드 로고, model: "harbor:decor/logo_harbor", width: 4, height: 4, solid: true, rotation: 4, scale: 3, offset_y: 1.5, yaw: 180}
