@@ -37,8 +37,28 @@
       patterns: [mud_spit, mud_barrage, swamp_dive, tail_sweep]
       weak_interval: 12
       weak_seconds: 4
-      # 체력 50%: 늪의 분노. 늪 해일이 섞이고 패턴이 빨라진다 (추가 제안)
-      enrage: {hp_below: 0.5, patterns: [swamp_surge], pattern_gap: 3.5, weak_interval: 10}
+      # 체력 단계 (추가 제안). 단계에 들어서면 pause초 동안 공격을 멈추고 포효·제목·채팅 알림(messages boss.stage.<message>).
+      # patterns는 더하고 remove는 뺀다 (둘 다 = 교체). pattern_gap·weak_interval·fx는 그 단계부터 바뀐다. 제안값
+      stages:
+        # 70%: 늪이 끓어오른다. 진흙 포격이 네 발짜리 연속 포격으로 바뀌고 패턴 간격이 줄어든다
+        - hp_below: 0.7
+          patterns: [mud_volley]
+          remove: [mud_barrage]
+          pattern_gap: 4
+          weak_interval: 11
+          pause: 3
+          message: swamp_boil
+          fx: {primary: "#7FD94A", warning: "#FF8A3D", grade: 0.45}
+        # 40%: 늪이 범람한다. 늪 해일이 섞이고 진흙 뿌리기는 빠진다. 분노 상태, 안개가 짙고 화면이 어두워진다
+        - hp_below: 0.4
+          patterns: [swamp_surge]
+          remove: [mud_spit]
+          pattern_gap: 3.5
+          weak_interval: 10
+          pause: 4
+          message: swamp_flood
+          enraged: true
+          fx: {primary: "#2FAF7A", secondary: "#6FBF5E", warning: "#FF4A2A", mist: true, grade: 0.65}
     - id: final_tug
       enter: {hp_below: 0.2}
       qte: {rounds: 3, inputs: 4, window_seconds: 1.0, pass: 0.6}
@@ -51,6 +71,8 @@
       cooldown: 6
       weight: 3
       fx: {telegraph: mud, impact: mud, color: "#9C6B2E"}
+      # 반격 (추가 제안): 예고 중에 머리(약점)를 작살로 맞히면 뱉기가 끊기고 2.5초 그로기
+      counter: {by: harpoon_weak, groggy: 2.5, hits: 1, message: spit_choke}
     - id: mud_barrage
       name: "<#8b6b3a>진흙 포격"
       animation: mud_spit
@@ -60,6 +82,18 @@
       cooldown: 10
       weight: 2
       fx: {telegraph: mud, impact: mud, color: "#B07A3A", impact_seconds: 0.6}
+      # 반격 (추가 제안): 세 발을 쏘는 동안 머리를 두 번 맞히면 포격이 끊기고 3초 그로기
+      counter: {by: harpoon_weak, groggy: 3, hits: 2, message: spit_choke}
+    - id: mud_volley              # 70% 단계 전용: 진흙 포격의 빠른 판 (추가 제안)
+      name: "<#a0522d>진흙 연속 포격"
+      animation: mud_spit
+      telegraph: {shape: circle, size: 2.5, at: member, ticks: 22}
+      repeat: {count: 4, interval: 0.45}
+      effect: {hull_damage: 2, knockback: 0.6}
+      cooldown: 9
+      weight: 3
+      fx: {telegraph: mud, impact: mud, color: "#C4743A", impact_seconds: 0.5}
+      counter: {by: harpoon_weak, groggy: 3, hits: 2, message: spit_choke}
     - id: swamp_dive
       name: "<dark_green>늪 바닥 잠수"
       animation: dive
@@ -68,6 +102,8 @@
       cooldown: 14
       weight: 2
       expose_weak: 5            # 솟구친 뒤 숨을 고른다: 피하고 나면 약점이 5초 열린다 (추가 제안)
+      # 반격 (추가 제안): 예고 시간의 70% 동안 들고 있는 줄이 모두 초록 구간이면 솟구치지 못하고 4초 그로기
+      counter: {by: anchors_hold, groggy: 4, hold: 0.7, message: dive_pinned}
       fx: {telegraph: water, impact: wave, color: "#4FE3C1", impact_seconds: 1.2}
     - id: tail_sweep
       name: "<green>꼬리 휩쓸기"
@@ -78,7 +114,9 @@
       weight: 2
       charge: true              # 선장이 조타륜에서 반대 방향을 입력하면 피한다
       fx: {telegraph: slash, impact: slash, color: "#B8FF5A", impact_seconds: 0.5}
-    - id: swamp_surge             # 분노 전용 (counter enrage)
+      # 반격 (추가 제안): 선장이 피하면 헛친 꼬리째 진흙 둑에 처박혀 4초 그로기
+      counter: {by: captain_dodge, groggy: 4, message: mud_bank}
+    - id: swamp_surge             # 40% 단계 전용 (counter stages)
       name: "<dark_green>늪 해일"
       animation: dive
       telegraph: {shape: line, size: 5, length: 24, at: boss, ticks: 40}
@@ -88,6 +126,8 @@
       charge: true              # 예고가 길다: 선장이 피하거나 갑판 가장자리로
       expose_weak: 4
       fx: {telegraph: water, impact: wave, color: "#3BD6A8", impact_seconds: 1.5}
+      # 반격 (추가 제안): 선장이 피하면 해일째 진흙 둑에 처박혀 5초 그로기 (못 피하면 지금처럼 배가 맞고 약점 4초)
+      counter: {by: captain_dodge, groggy: 5, message: mud_bank}
   fish: fish/swamp_catfish
   loot:
     drops:

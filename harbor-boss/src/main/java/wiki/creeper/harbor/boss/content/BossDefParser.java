@@ -6,13 +6,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.boss.content.BossDef.Anchor;
 import wiki.creeper.harbor.boss.content.BossDef.Arena;
 import wiki.creeper.harbor.boss.content.BossDef.ArenaMode;
-import wiki.creeper.harbor.boss.content.BossDef.Debuff;
 import wiki.creeper.harbor.boss.content.BossDef.Deck;
 import wiki.creeper.harbor.boss.content.BossDef.Drop;
-import wiki.creeper.harbor.boss.content.BossDef.Effect;
 import wiki.creeper.harbor.boss.content.BossDef.Goal;
 import wiki.creeper.harbor.boss.content.BossDef.Hp;
 import wiki.creeper.harbor.boss.content.BossDef.Hull;
@@ -21,13 +18,9 @@ import wiki.creeper.harbor.boss.content.BossDef.Part;
 import wiki.creeper.harbor.boss.content.BossDef.PartyRule;
 import wiki.creeper.harbor.boss.content.BossDef.PatternDef;
 import wiki.creeper.harbor.boss.content.BossDef.PhaseDef;
-import wiki.creeper.harbor.boss.content.BossDef.PhaseKind;
 import wiki.creeper.harbor.boss.content.BossDef.Presentation;
-import wiki.creeper.harbor.boss.content.BossDef.Qte;
-import wiki.creeper.harbor.boss.content.BossDef.Shape;
 import wiki.creeper.harbor.boss.content.BossDef.Slot;
 import wiki.creeper.harbor.boss.content.BossDef.Summon;
-import wiki.creeper.harbor.boss.content.BossDef.Telegraph;
 import wiki.creeper.harbor.common.content.ParseContext;
 import wiki.creeper.harbor.common.id.BossId;
 import wiki.creeper.harbor.common.id.FishId;
@@ -102,8 +95,9 @@ final class BossDefParser {
         }
         List<Part> parts = parseParts(node);
         Hull hull = parseHull(node);
-        List<PatternDef> patterns = parsePatterns(node);
-        List<PhaseDef> phases = parsePhases(node, patterns);
+        List<PatternDef> patterns = BossPatternParser.parsePatterns(node);
+        BossDef.FxTheme fx = parseTheme(node);
+        List<PhaseDef> phases = BossPhaseParser.parsePhases(node, patterns, fx);
         FishId fish = null;
         Optional<YamlNode> fishNode = node.get("fish");
         if (fishNode.isPresent()) {
@@ -117,7 +111,6 @@ final class BossDefParser {
         Loot loot = parseLoot(node, ctx);
         Summon summon = parseSummon(node, ctx);
         Presentation presentation = parsePresentation(node, ctx);
-        BossDef.FxTheme fx = parseTheme(node);
         if (arena.mode() == ArenaMode.WORLD && type != BossType.WORLD) {
             node.error("arena.mode: world는 type: world 보스만 쓸 수 있습니다");
         }
@@ -150,12 +143,13 @@ final class BossDefParser {
 
     /** Boss shader theme ({@code fx:}, proposed). */
     private static BossDef.FxTheme parseTheme(YamlNode node) {
-        Optional<YamlNode> f = node.get("fx");
-        BossDef.FxTheme d = BossDef.FxTheme.DEFAULT;
-        if (f.isEmpty()) {
-            return d;
-        }
-        YamlNode fn = f.get();
+        return node.get("fx")
+                .map(f -> theme(f, BossDef.FxTheme.DEFAULT))
+                .orElse(BossDef.FxTheme.DEFAULT);
+    }
+
+    /** A theme block; unset fields keep {@code d} (also a counter stage's {@code fx:}). */
+    static BossDef.FxTheme theme(YamlNode fn, BossDef.FxTheme d) {
         fn.allowOnly(Set.of("primary", "secondary", "warning", "mist", "aura", "grade"));
         double grade = fn.number("grade", d.grade());
         if (grade < 0 || grade > 1) {
@@ -312,250 +306,6 @@ final class BossDefParser {
         return new Hull(
                 hull.integer("max", 100, 1, 100_000),
                 hull.integer("repair_per_action", 10, 1, 100_000));
-    }
-
-    private static List<PatternDef> parsePatterns(YamlNode node) {
-        List<PatternDef> patterns = new ArrayList<>();
-        Set<String> ids = new HashSet<>();
-        for (YamlNode p : node.list("patterns")) {
-            p.allowOnly(
-                    Set.of(
-                            "id",
-                            "name",
-                            "animation",
-                            "telegraph",
-                            "effect",
-                            "cooldown",
-                            "weight",
-                            "charge",
-                            "repeat",
-                            "expose_weak",
-                            "fx"));
-            String id = p.string("id");
-            if (!ids.add(id)) {
-                p.error("패턴 ID가 겹칩니다: " + id);
-            }
-            Telegraph telegraph = new Telegraph(Shape.CIRCLE, 3, 0, 0, 0, 0, Anchor.MEMBER);
-            Optional<YamlNode> t = p.require("telegraph");
-            if (t.isPresent()) {
-                YamlNode tn = t.get();
-                tn.allowOnly(Set.of("shape", "size", "length", "angle", "inner", "ticks", "at"));
-                Shape shape = tn.enumValue("shape", Shape.class).orElse(Shape.CIRCLE);
-                double size = tn.number("size");
-                if (size <= 0 || size > 64) {
-                    tn.error("size는 0~64여야 합니다");
-                }
-                double length = tn.number("length", shape == Shape.LINE ? 12 : 0);
-                double angle = tn.number("angle", shape == Shape.CONE ? 60 : 0);
-                double inner = tn.number("inner", shape == Shape.RING ? size / 2 : 0);
-                if (shape == Shape.RING && inner >= size) {
-                    tn.error("ring의 inner는 size보다 작아야 합니다");
-                }
-                if (shape == Shape.CONE && (angle <= 0 || angle > 360)) {
-                    tn.error("cone angle은 0~360도여야 합니다");
-                }
-                Anchor at =
-                        tn.get("at")
-                                .flatMap(n -> n.asEnum(Anchor.class))
-                                .orElse(
-                                        shape == Shape.LINE || shape == Shape.CONE
-                                                ? Anchor.BOSS
-                                                : Anchor.MEMBER);
-                telegraph =
-                        new Telegraph(
-                                shape,
-                                size,
-                                length,
-                                angle,
-                                inner,
-                                tn.integer("ticks", 0, 0, 200),
-                                at);
-            }
-            Effect effect = new Effect(0, 0, Debuff.NONE, 0, 0);
-            Optional<YamlNode> e = p.get("effect");
-            if (e.isPresent()) {
-                YamlNode en = e.get();
-                en.allowOnly(
-                        Set.of("hull_damage", "knockback", "debuff", "debuff_seconds", "tension"));
-                Debuff debuff =
-                        en.get("debuff").flatMap(n -> n.asEnum(Debuff.class)).orElse(Debuff.NONE);
-                double tension = en.number("tension", 0);
-                if (tension < -1 || tension > 1) {
-                    en.error("tension은 −1~1이어야 합니다");
-                }
-                effect =
-                        new Effect(
-                                en.integer("hull_damage", 0, 0, 100_000),
-                                en.number("knockback", 0),
-                                debuff,
-                                (int) Math.round(en.number("debuff_seconds", 3) * 20),
-                                tension);
-            }
-            int repeat = 1;
-            int repeatInterval = 0;
-            Optional<YamlNode> r = p.get("repeat");
-            if (r.isPresent()) {
-                YamlNode rn = r.get();
-                rn.allowOnly(Set.of("count", "interval"));
-                repeat = rn.integer("count", 1, 1, 12);
-                repeatInterval = (int) Math.round(rn.number("interval", 0.5) * 20);
-                if (repeat > 1 && repeatInterval < 1) {
-                    rn.error("repeat.interval은 0보다 커야 합니다");
-                    repeatInterval = 1;
-                }
-            }
-            double exposeWeak = p.number("expose_weak", 0);
-            if (exposeWeak < 0 || exposeWeak > 30) {
-                p.error("expose_weak는 0~30초여야 합니다");
-                exposeWeak = 0;
-            }
-            patterns.add(
-                    new PatternDef(
-                            id,
-                            p.string("name", id),
-                            p.optString("animation").orElse(null),
-                            telegraph,
-                            effect,
-                            (int) Math.round(p.number("cooldown", 6) * 20),
-                            p.integer("weight", 1, 1, 1000),
-                            p.bool("charge", false),
-                            repeat,
-                            repeatInterval,
-                            (int) Math.round(exposeWeak * 20),
-                            parsePatternFx(p)));
-        }
-        return List.copyOf(patterns);
-    }
-
-    /** Pattern shader presentation ({@code fx:}, proposed). */
-    private static BossDef.PatternFx parsePatternFx(YamlNode p) {
-        Optional<YamlNode> f = p.get("fx");
-        BossDef.PatternFx d = BossDef.PatternFx.DEFAULT;
-        if (f.isEmpty()) {
-            return d;
-        }
-        YamlNode fn = f.get();
-        fn.allowOnly(Set.of("telegraph", "impact", "color", "impact_seconds"));
-        double seconds = fn.number("impact_seconds", d.impactTicks() / 20.0);
-        if (seconds < 0 || seconds > 10) {
-            fn.error("impact_seconds는 0~10초여야 합니다");
-            seconds = d.impactTicks() / 20.0;
-        }
-        return new BossDef.PatternFx(
-                fn.get("telegraph")
-                        .flatMap(n -> n.asEnum(BossDef.TelegraphStyle.class))
-                        .orElse(d.telegraph()),
-                fn.get("impact")
-                        .flatMap(n -> n.asEnum(BossDef.ImpactStyle.class))
-                        .orElse(d.impact()),
-                color(fn, "color", -1),
-                (int) Math.round(seconds * 20));
-    }
-
-    private static List<PhaseDef> parsePhases(YamlNode node, List<PatternDef> patterns) {
-        Set<String> patternIds = new HashSet<>();
-        patterns.forEach(p -> patternIds.add(p.id()));
-        Set<String> used = new HashSet<>();
-        List<PhaseDef> phases = new ArrayList<>();
-        for (YamlNode p : node.list("phases")) {
-            p.allowOnly(
-                    Set.of(
-                            "id",
-                            "enter",
-                            "patterns",
-                            "pattern_gap",
-                            "weak_interval",
-                            "weak_seconds",
-                            "hook_seconds",
-                            "qte",
-                            "enrage"));
-            PhaseKind kind = p.enumValue("id", PhaseKind.class).orElse(PhaseKind.COUNTER);
-            double hpBelow = 0;
-            Optional<YamlNode> enter = p.get("enter");
-            if (enter.isPresent()) {
-                enter.get().allowOnly(Set.of("hp_below"));
-                hpBelow = enter.get().number("hp_below", 0);
-                if (hpBelow < 0 || hpBelow >= 1) {
-                    enter.get().error("hp_below는 0~1 사이여야 합니다");
-                }
-            }
-            List<String> ids = p.strings("patterns");
-            for (int i = 0; i < ids.size(); i++) {
-                String id = ids.get(i);
-                if (!patternIds.contains(id)) {
-                    p.list("patterns").get(i).error("patterns에 없는 패턴입니다: " + id);
-                }
-                used.add(id);
-            }
-            Qte qte = Qte.DEFAULT;
-            Optional<YamlNode> q = p.get("qte");
-            if (q.isPresent()) {
-                YamlNode qn = q.get();
-                qn.allowOnly(Set.of("rounds", "inputs", "window_seconds", "pass"));
-                double pass = qn.number("pass", 0);
-                if (pass < 0 || pass > 1) {
-                    qn.error("pass는 0~1이어야 합니다");
-                }
-                qte =
-                        new Qte(
-                                qn.integer("rounds", 0, 0, 9),
-                                qn.integer("inputs", 0, 0, 12),
-                                (int) Math.round(qn.number("window_seconds", 0) * 20),
-                                pass);
-            }
-            BossDef.Enrage enrage = null;
-            Optional<YamlNode> en = p.get("enrage");
-            if (en.isPresent()) {
-                YamlNode n = en.get();
-                n.allowOnly(Set.of("hp_below", "patterns", "pattern_gap", "weak_interval"));
-                if (kind != PhaseKind.COUNTER) {
-                    n.error("enrage는 counter 페이즈에만 씁니다");
-                }
-                double below = n.number("hp_below", 0.5);
-                if (below <= 0 || below >= 1) {
-                    n.error("enrage.hp_below는 0~1 사이여야 합니다");
-                }
-                List<String> extra = n.strings("patterns");
-                for (int i = 0; i < extra.size(); i++) {
-                    if (!patternIds.contains(extra.get(i))) {
-                        n.list("patterns").get(i).error("patterns에 없는 패턴입니다: " + extra.get(i));
-                    }
-                    used.add(extra.get(i));
-                }
-                enrage =
-                        new BossDef.Enrage(
-                                below,
-                                extra,
-                                (int) Math.round(n.number("pattern_gap", 0) * 20),
-                                (int) Math.round(n.number("weak_interval", 0) * 20));
-            }
-            phases.add(
-                    new PhaseDef(
-                            kind,
-                            hpBelow,
-                            List.copyOf(ids),
-                            (int) Math.round(p.number("pattern_gap", 0) * 20),
-                            (int) Math.round(p.number("weak_interval", 0) * 20),
-                            (int) Math.round(p.number("weak_seconds", 0) * 20),
-                            (int) Math.round(p.number("hook_seconds", 0) * 20),
-                            qte,
-                            enrage));
-        }
-        List<PhaseKind> order = phases.stream().map(PhaseDef::kind).toList();
-        if (!order.equals(List.of(PhaseKind.HOOK, PhaseKind.COUNTER, PhaseKind.FINAL_TUG))) {
-            node.error("phases는 hook, counter, final_tug 순서로 하나씩 있어야 합니다: " + order);
-        } else if (phases.get(2).hpBelow() <= 0) {
-            node.error("final_tug에는 enter.hp_below가 있어야 합니다");
-        } else if (phases.get(1).enrage() != null
-                && phases.get(1).enrage().hpBelow() <= phases.get(2).hpBelow()) {
-            node.error("counter enrage.hp_below는 final_tug enter.hp_below보다 커야 합니다");
-        }
-        for (PatternDef pattern : patterns) {
-            if (!used.contains(pattern.id())) {
-                node.error("어느 페이즈에서도 쓰지 않는 패턴입니다: " + pattern.id());
-            }
-        }
-        return List.copyOf(phases);
     }
 
     private static Loot parseLoot(YamlNode node, ParseContext ctx) {

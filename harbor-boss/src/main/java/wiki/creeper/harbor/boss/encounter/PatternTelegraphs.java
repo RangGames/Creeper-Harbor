@@ -42,10 +42,13 @@ final class PatternTelegraphs {
     private record Pending(BossDef.PatternDef pattern, long at) {}
 
     private final List<Pending> pending = new ArrayList<>();
-    private boolean enraged;
+
+    /** Counter-phase HP stages (pool, gap, weak interval, theme). */
+    final CounterStages stages;
 
     PatternTelegraphs(Encounter e) {
         this.e = e;
+        this.stages = new CounterStages(e);
     }
 
     /** Delays the next pattern until after this tick. */
@@ -63,30 +66,31 @@ final class PatternTelegraphs {
         }
     }
 
-    /** Whether the counter phase's enraged stage has begun. */
+    /** Whether an entered counter stage is enraged (shader and HUD flag). */
     boolean enraged() {
-        return enraged;
+        return stages.enraged();
+    }
+
+    /** Enters counter stages HP has reached ({@link CounterStages}). */
+    void checkStages(long now) {
+        stages.check(now);
+    }
+
+    /** Telegraphs up now. */
+    List<Telegraph> active() {
+        return List.copyOf(telegraphs);
     }
 
     /**
-     * Enters the enraged stage when HP falls to counter enrage.hp_below (proposed): title, roar,
-     * shader flash, and a short breather before the next pattern.
+     * Drops every telegraph and queued volley shot without resolving them (the boss was staggered).
      */
-    void checkEnrage(long now) {
-        if (enraged) {
-            return;
+    void cancelAll() {
+        for (Telegraph t : telegraphs) {
+            e.fx.cancelled(t);
+            t.remove();
         }
-        BossDef.Enrage en =
-                e.def.phase(BossDef.PhaseKind.COUNTER).map(BossDef.PhaseDef::enrage).orElse(null);
-        if (en == null || e.fight.hpRatio() > en.hpBelow()) {
-            return;
-        }
-        enraged = true;
-        e.hud.titleAll("boss.phase.enrage.title", "boss.phase.enrage.subtitle");
-        e.bossRig.roar();
-        e.fx.phase();
-        e.fx.shake(0.8);
-        scheduler.delay(now + 40);
+        telegraphs.clear();
+        pending.clear();
     }
 
     /** Whether a telegraph is up (the HUD holds back role hints so the warning stays visible). */
@@ -100,26 +104,20 @@ final class PatternTelegraphs {
 
     void run(long now, BossDef.PhaseKind kind) {
         BossDef.PhaseDef phase = e.def.phase(kind).orElse(null);
-        if (phase == null || phase.patterns().isEmpty()) {
+        boolean counter = kind == BossDef.PhaseKind.COUNTER;
+        if (phase == null || (counter && e.stagger.holding(now))) {
             return;
         }
         List<BossDef.PatternDef> candidates = new ArrayList<>();
-        for (String pid : phase.patterns()) {
+        for (String pid : counter ? stages.pool() : phase.patterns()) {
             e.def.pattern(pid).ifPresent(candidates::add);
         }
         int gap =
-                phase.patternGapTicks() > 0
-                        ? phase.patternGapTicks()
-                        : e.bb.patternGapTicks(e.def.type());
-        BossDef.Enrage en = phase.enrage();
-        if (enraged && kind == BossDef.PhaseKind.COUNTER && en != null) {
-            for (String pid : en.patterns()) {
-                e.def.pattern(pid).filter(p -> !candidates.contains(p)).ifPresent(candidates::add);
-            }
-            if (en.patternGapTicks() > 0) {
-                gap = en.patternGapTicks();
-            }
-        }
+                counter
+                        ? stages.gapTicks()
+                        : phase.patternGapTicks() > 0
+                                ? phase.patternGapTicks()
+                                : e.bb.patternGapTicks(e.def.type());
         // A volley still firing keeps the next pattern back until its last shot is laid
         if (!pending.isEmpty()) {
             return;
@@ -225,6 +223,7 @@ final class PatternTelegraphs {
         if (!first) {
             return;
         }
+        e.stagger.patternStarted(pattern);
         for (int i = 1; i < pattern.repeat(); i++) {
             pending.add(new Pending(pattern, now + (long) i * pattern.repeatIntervalTicks()));
         }
@@ -234,6 +233,7 @@ final class PatternTelegraphs {
             r.playOnce(anim, null);
         }
         Component name = MiniMessage.miniMessage().deserialize(pattern.name());
+        Component warn = e.stagger.warn(pattern, name);
         UUID helm = e.stations.helm();
         for (Member m : present) {
             Player p = Bukkit.getPlayer(m.uuid);
@@ -258,16 +258,12 @@ final class PatternTelegraphs {
                         .title(
                                 p,
                                 Component.empty(),
-                                e.msg("boss.pattern.warn", Placeholder.component("pattern", name)),
+                                warn,
                                 Duration.ZERO,
                                 Duration.ofMillis(ticks * 50L),
                                 Duration.ofMillis(100));
             } else {
-                e.mgr.api()
-                        .ui()
-                        .actionBar(
-                                p,
-                                e.msg("boss.pattern.warn", Placeholder.component("pattern", name)));
+                e.mgr.api().ui().actionBar(p, warn);
             }
         }
     }
@@ -284,10 +280,19 @@ final class PatternTelegraphs {
         // A copy: resolving can end the encounter, which clears the list (clear()), or start
         // another telegraph
         for (Telegraph t : List.copyOf(telegraphs)) {
+            // A stagger cancels the others mid-loop
+            if (!telegraphs.contains(t)) {
+                continue;
+            }
+            e.stagger.sample(t);
             if (now >= t.end) {
                 telegraphs.remove(t);
-                resolve(t, now);
-                e.fx.resolved(t);
+                if (e.stagger.countered(t, now)) {
+                    e.fx.cancelled(t);
+                } else {
+                    resolve(t, now);
+                    e.fx.resolved(t);
+                }
                 t.remove();
                 if (e.finished()) {
                     return;
@@ -296,7 +301,8 @@ final class PatternTelegraphs {
                 t.particles(now, viewers);
             }
         }
-        e.bossRig.tickMove(now, !telegraphs.isEmpty());
+        // Groggy: it stops swimming and faces the deck like during a telegraph
+        e.bossRig.tickMove(now, !telegraphs.isEmpty() || e.stagger.groggy());
     }
 
     /**
@@ -423,6 +429,7 @@ final class PatternTelegraphs {
         }
         telegraphs.clear();
         pending.clear();
+        e.stagger.clear();
     }
 
     /**

@@ -126,4 +126,13 @@ final class WorldBossTracker {
             e.mgr.bind(c.player(), e);
         }
     }
+
+    /** Active time per participant (ticks, for world boss resume). */
+    Map<UUID, Long> activeTicks() {
+        Map<UUID, Long> out = new HashMap<>();
+        for (Member m : e.members.values()) {
+            out.put(m.uuid, m.activeTicks);
+        }
+        return out;
+    }
 }

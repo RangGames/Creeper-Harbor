@@ -245,6 +245,31 @@ public record BossBalance(Balance balance) {
         return balance.number("boss.counter.safe_speedup", 1.5);
     }
 
+    /** Armor part multiplier while the boss is groggy (proposed value: armor gives way). */
+    public double groggyArmorMult() {
+        return balance.number("boss.counter.groggy_armor", 1.0);
+    }
+
+    /** Wait after a groggy window ends before the next pattern (ticks, proposed value). */
+    public int groggyRecoverTicks() {
+        return (int) Math.round(balance.number("boss.counter.groggy_recover_seconds", 1.5) * 20);
+    }
+
+    /** Harpoon weakpoint hits that interrupt a harpoon_weak pattern (proposed value). */
+    public int interruptHits() {
+        return Math.max(1, balance.integer("boss.counter.interrupt_hits", 1));
+    }
+
+    /** Share of a telegraph the anchors must hold for anchors_hold (proposed value). */
+    public double anchorHold() {
+        return balance.number("boss.counter.anchor_hold", 0.6);
+    }
+
+    /** Attack pause when a counter stage begins (ticks, proposed value). */
+    public int stagePauseTicks() {
+        return (int) Math.round(balance.number("boss.counter.stage_pause_seconds", 3) * 20);
+    }
+
     // ------------------------------------------------------------------ Damage
 
     public double weakMult() {

@@ -19,6 +19,7 @@ import wiki.creeper.harbor.common.content.ContentLoader;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.CoreContent;
+import wiki.creeper.harbor.common.content.type.Messages;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.common.util.ValidationError;
@@ -73,11 +74,22 @@ class BossContentTest {
                 assertEquals(2000, gnome.hp().base(), 1e-9);
                 assertEquals(0.2, gnome.finalTugBelow(), 1e-9);
                 assertTrue(gnome.partByBone("head").orElseThrow().weakpoint());
-                BossDef.Enrage enrage =
-                        gnome.phase(BossDef.PhaseKind.COUNTER).orElseThrow().enrage();
-                assertEquals(0.5, enrage.hpBelow(), 1e-9);
-                assertEquals(List.of("swamp_surge"), enrage.patterns());
-                assertEquals(70, enrage.patternGapTicks());
+                List<BossDef.Stage> stages =
+                        gnome.phase(BossDef.PhaseKind.COUNTER).orElseThrow().stages();
+                assertEquals(2, stages.size());
+                assertEquals(0.7, stages.get(0).hpBelow(), 1e-9);
+                assertEquals(List.of("mud_barrage"), stages.get(0).remove());
+                assertEquals(0.4, stages.get(1).hpBelow(), 1e-9);
+                assertEquals(List.of("swamp_surge"), stages.get(1).patterns());
+                assertEquals(70, stages.get(1).patternGapTicks());
+                assertTrue(stages.get(1).enraged());
+                BossDef.Counter dive = gnome.pattern("swamp_dive").orElseThrow().counter();
+                assertEquals(BossDef.CounterBy.ANCHORS_HOLD, dive.by());
+                assertEquals(80, dive.groggyTicks());
+                for (BossDef.PatternDef p : gnome.patterns()) {
+                    assertTrue(p.counter() != null, () -> "반격 없는 패턴: " + p.id());
+                }
+                assertMessages(snapshot.single(Messages.TYPE), gnome);
                 BossDef.PatternDef barrage = gnome.pattern("mud_barrage").orElseThrow();
                 assertEquals(3, barrage.repeat());
                 assertEquals(12, barrage.repeatIntervalTicks());
@@ -105,6 +117,71 @@ class BossContentTest {
                 assertEquals(10, bb.worldMinParticipants());
             }
         }
+    }
+
+    /** Every message key a boss's counters and stages use exists. */
+    private static void assertMessages(Messages messages, BossDef boss) {
+        List<String> keys = new java.util.ArrayList<>();
+        for (BossDef.PatternDef p : boss.patterns()) {
+            BossDef.Counter c = p.counter();
+            if (c != null) {
+                String m = c.message();
+                keys.add("boss.groggy." + (m != null ? m : c.by().key()));
+                keys.add("boss.counter_hint." + c.by().key());
+            }
+        }
+        for (BossDef.Stage s : boss.phase(BossDef.PhaseKind.COUNTER).orElseThrow().stages()) {
+            String m = s.message();
+            String group = m == null ? "boss.phase.enrage" : "boss.stage." + m;
+            keys.add(group + ".title");
+            keys.add(group + ".subtitle");
+            keys.add(group + ".chat");
+        }
+        for (String key : keys) {
+            assertTrue(messages.get(key).isPresent(), () -> "messages_ko.yml에 없는 키: " + key);
+        }
+    }
+
+    @Test
+    void parserChecksCountersAndStages() {
+        String yaml =
+                """
+                - id: boss/bad
+                  name: 나쁜 보스
+                  type: intro
+                  region: region/harbor
+                  arena: {mode: field, world: harbor_main, slots: [{center: [0, 62, 0], radius: 16}]}
+                  hp: {base: 100}
+                  rig: rig/boss/gnome
+                  parts: [{id: head, bone: head}]
+                  phases:
+                    - {id: hook}
+                    - id: counter
+                      patterns: [a]
+                      enrage: {hp_below: 0.5}
+                      stages: [{hp_below: 0.4, patterns: [b]}, {hp_below: 0.6, remove: [zzz]}]
+                    - {id: final_tug, enter: {hp_below: 0.7}}
+                  patterns:
+                    - {id: a, telegraph: {shape: circle, size: 2}, counter: {by: captain_dodge, groggy: 3}}
+                    - {id: b, telegraph: {shape: circle, size: 2}, counter: {by: anchors_hold, groggy: 99, hits: 2}}
+                """;
+        ValidationErrors errors = new ValidationErrors();
+        var node =
+                wiki.creeper.harbor.common.yaml.YamlNode.parse(
+                                "bosses/bad.yml", new StringReader(yaml), errors)
+                        .orElseThrow();
+        var ctx = new wiki.creeper.harbor.common.content.ParseContext();
+        for (var entry : node.asList()) {
+            BossDef.TYPE.parser().parse(entry, ctx);
+        }
+        String all = errors.list().toString();
+        assertTrue(all.contains("charge: true"), all);
+        assertTrue(all.contains("groggy"), all);
+        assertTrue(all.contains("counter.hits"), all);
+        assertTrue(all.contains("enrage는 stages"), all);
+        assertTrue(all.contains("큰 것부터"), all);
+        assertTrue(all.contains("zzz"), all);
+        assertTrue(all.contains("final_tug enter.hp_below보다"), all);
     }
 
     @Test

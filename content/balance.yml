@@ -455,6 +455,12 @@ boss:
     weak_interval_seconds: 12                   # 약점 노출 주기
     weak_seconds: 4
     safe_speedup: 1.5                           # 앵커 안전 구간 유지 시 약점 노출 간격 단축
+    # 반격 → 그로기 (패턴 counter:, 추가 제안, 모두 제안값)
+    groggy_armor: 1.0                           # 그로기 중 armor 부위 배율 (단단한 부위도 일반 피해)
+    groggy_recover_seconds: 1.5                 # 그로기가 끝난 뒤 다음 패턴까지
+    interrupt_hits: 1                           # harpoon_weak: 예고 중 약점 적중 몇 번에 끊기는지 (hits가 없을 때)
+    anchor_hold: 0.6                            # anchors_hold: 예고 시간 중 이만큼 모든 줄이 안전 구간이면 성공 (hold가 없을 때)
+    stage_pause_seconds: 3                      # 체력 단계(stages) 전환 때 공격을 멈추는 시간 (pause가 없을 때)
   damage:
     weak: 3.0                                   # 부위 배율 (약점 노출 3.0, 일반 1.0, armor 0.2)
     normal: 1.0

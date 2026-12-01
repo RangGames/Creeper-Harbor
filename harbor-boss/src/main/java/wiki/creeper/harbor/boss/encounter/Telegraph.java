@@ -47,6 +47,10 @@ final class Telegraph {
     final Qte.@Nullable Key chargeSide;
 
     boolean evaded;
+
+    /** anchors_hold counter: telegraph ticks every raised anchor line held the safe band. */
+    int heldTicks;
+
     private final List<BlockDisplay> displays = new ArrayList<>();
 
     Telegraph(

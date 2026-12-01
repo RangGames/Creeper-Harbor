@@ -50,14 +50,8 @@ final class HarpoonCombat {
     void tickWeak(long now, boolean anchorSafe) {
         var bb = e.bb;
         BossDef.PhaseDef counter = e.def.phase(BossDef.PhaseKind.COUNTER).orElseThrow();
-        int interval =
-                counter.weakIntervalTicks() > 0
-                        ? counter.weakIntervalTicks()
-                        : bb.weakIntervalTicks();
-        BossDef.Enrage enrage = counter.enrage();
-        if (e.patterns.enraged() && enrage != null && enrage.weakIntervalTicks() > 0) {
-            interval = enrage.weakIntervalTicks();
-        }
+        // The phase's interval, or the one a counter stage set
+        int interval = e.patterns.stages.weakIntervalTicks();
         int length = counter.weakTicks() > 0 ? counter.weakTicks() : bb.weakTicks();
         if (weakExposed) {
             if (now >= weakUntil) {
@@ -194,7 +188,8 @@ final class HarpoonCombat {
             partMult = bb.weakMult() * (1 + BossItems.stat(harpoon, BossItems.STAT_WEAK_BONUS, 0));
             weak = true;
         } else if (part != null && part.armor()) {
-            partMult = bb.armorMult();
+            // A groggy boss's armor gives way (proposed)
+            partMult = e.stagger.groggy() ? bb.groggyArmorMult() : bb.armorMult();
         } else {
             partMult = bb.normalMult();
         }
@@ -231,6 +226,8 @@ final class HarpoonCombat {
             // hear it too
             HarborSounds.playAt(fx, HARPOON_HIT, HarborSounds.Options.DEFAULT, List.of(p));
         }
+        // A weakpoint hit during a wind-up may interrupt it (counter → groggy, proposed)
+        e.stagger.harpoonHit(p, m, part, mgr.now());
         e.handle(out);
     }
 }

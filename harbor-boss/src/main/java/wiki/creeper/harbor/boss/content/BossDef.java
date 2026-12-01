@@ -182,7 +182,8 @@ public record BossDef(
      * @param weakTicks weak point exposure duration (counter, 0 means the default)
      * @param hookTicks safe-zone hold time to fill the hook gauge from 0 to 100% (hook, 0 means the
      *     default)
-     * @param enrage counter only: enraged stage below an HP ratio (proposed), null for none
+     * @param stages counter only: HP-threshold stages in order of falling HP (proposed), empty for
+     *     none
      */
     public record PhaseDef(
             PhaseKind kind,
@@ -193,7 +194,11 @@ public record BossDef(
             int weakTicks,
             int hookTicks,
             Qte qte,
-            @Nullable Enrage enrage) {
+            List<Stage> stages) {
+
+        public PhaseDef {
+            stages = List.copyOf(stages);
+        }
 
         public PhaseDef(
                 PhaseKind kind,
@@ -213,23 +218,47 @@ public record BossDef(
                     weakTicks,
                     hookTicks,
                     qte,
-                    null);
+                    List.of());
         }
     }
 
     /**
-     * Enraged stage of the counter phase (proposed): once HP falls to hpBelow the boss roars, the
-     * extra patterns join the pool and the gap and weak interval may change. It lasts until the
-     * final tug-of-war (a failed tug that restores HP above the line does not calm it).
+     * One HP-threshold stage of the counter phase (proposed; replaces the old single enrage block).
+     * Once HP falls to hpBelow the boss stops attacking for a short pause, roars and announces the
+     * stage, then fights with the changed pool. Stages stack in order: each one edits the pool left
+     * by the previous one, and the last non-zero gap, weak interval and fx theme win. Entered
+     * stages stay entered (a failed tug that restores HP above the line does not undo them).
+     *
+     * <pre>
+     * stages:
+     *   - {hp_below: 0.7, patterns: [mud_volley], remove: [mud_barrage], pattern_gap: 4, message: swamp_boil}
+     *   - {hp_below: 0.4, patterns: [swamp_surge], enraged: true, fx: {grade: 0.6}}
+     * </pre>
      *
      * @param patterns pattern IDs added to the counter pool
-     * @param patternGapTicks gap between patterns while enraged (0 = the phase's gap)
-     * @param weakIntervalTicks weak point interval while enraged (0 = the phase's interval)
+     * @param remove pattern IDs taken out of the pool (add + remove = replace)
+     * @param patternGapTicks gap between patterns from this stage (0 = keep)
+     * @param weakIntervalTicks weak point interval from this stage (0 = keep)
+     * @param pauseTicks no new pattern for this long after the stage begins (−1 = balance.yml
+     *     boss.counter.stage_pause_seconds)
+     * @param message message key group under {@code boss.stage.} with title, subtitle and chat
+     *     (null = {@code boss.phase.enrage})
+     * @param enraged sets the shader and HUD enraged flag
+     * @param fx shader theme from this stage (null = keep), unset fields keep the boss theme
      */
-    public record Enrage(
-            double hpBelow, List<String> patterns, int patternGapTicks, int weakIntervalTicks) {
-        public Enrage {
+    public record Stage(
+            double hpBelow,
+            List<String> patterns,
+            List<String> remove,
+            int patternGapTicks,
+            int weakIntervalTicks,
+            int pauseTicks,
+            @Nullable String message,
+            boolean enraged,
+            @Nullable FxTheme fx) {
+        public Stage {
             patterns = List.copyOf(patterns);
+            remove = List.copyOf(remove);
         }
     }
 
@@ -321,6 +350,7 @@ public record BossDef(
      * @param exposeWeakTicks weak point exposed this long after the pattern resolves (proposed, 0 =
      *     not). A pattern that leaves the boss open rewards dodging it
      * @param fx shader presentation (resource pack, proposed)
+     * @param counter how players counter it into a groggy window (proposed, null = no counter)
      */
     public record PatternDef(
             String id,
@@ -334,7 +364,8 @@ public record BossDef(
             int repeat,
             int repeatIntervalTicks,
             int exposeWeakTicks,
-            PatternFx fx) {
+            PatternFx fx,
+            @Nullable Counter counter) {
 
         public PatternDef(
                 String id,
@@ -357,9 +388,50 @@ public record BossDef(
                     1,
                     0,
                     0,
-                    PatternFx.DEFAULT);
+                    PatternFx.DEFAULT,
+                    null);
         }
     }
+
+    /** What players do to counter a pattern (proposed). Only counts in the counter phase. */
+    public enum CounterBy implements Keyed {
+        /** Charge pattern dodged by the captain at the helm. */
+        CAPTAIN_DODGE,
+        /**
+         * Anchors keep every raised line in the tension safe band for {@code hold} of the telegraph
+         * time (and at least one line is up).
+         */
+        ANCHORS_HOLD,
+        /**
+         * Harpoon hits on a weakpoint part while the pattern is winding up (any of its telegraphs
+         * is up). Interrupts the pattern: its telegraphs and remaining volley shots are cancelled.
+         */
+        HARPOON_WEAK;
+
+        @Override
+        public String key() {
+            return Keyed.keyOf(this);
+        }
+    }
+
+    /**
+     * Counter of a pattern (proposed). A countered pattern does no damage and the boss goes groggy:
+     * no new patterns, weak point open for the whole window, armor parts take the balance.yml
+     * boss.counter.groggy_armor multiplier, and it stops swimming.
+     *
+     * <pre>
+     * counter: {by: harpoon_weak, groggy: 2.5, hits: 1, message: spit_choke}
+     * </pre>
+     *
+     * @param groggyTicks length of the groggy window
+     * @param hits harpoon_weak: hits needed (0 = balance.yml boss.counter.interrupt_hits)
+     * @param hold anchors_hold: share of the telegraph time to hold (0 = balance.yml
+     *     boss.counter.anchor_hold)
+     * @param message message key under {@code boss.groggy.} for the chat line (null = the {@code
+     *     by} key)
+     */
+    public record Counter(
+            CounterBy by, int groggyTicks, int hits, double hold, @Nullable String message) {}
 
     /** Look of a telegraph decal drawn by the boss shader (proposed). */
     public enum TelegraphStyle implements Keyed {

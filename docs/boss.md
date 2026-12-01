@@ -25,7 +25,8 @@
   2. 등장 연출
   3. **걸기**(hook): 텐션 안전 구간을 유지해 게이지를 채운다
   4. **반격**(counter): 약점 노출 주기마다 부위 피해가 3배. 갑옷 부위는 0.2배
-     - **분노**(`enrage`, 추가 제안): 체력이 `hp_below` 아래로 내려가면 "분노!" 제목·포효·화면 연출과 함께 분노 전용 패턴이 섞이고, 패턴 간격·약점 주기가 바뀐다. 최후의 줄다리기까지 이어진다 (줄다리기에 실패해 체력이 회복돼도 가라앉지 않는다).
+     - **체력 단계**(`stages`, 추가 제안, 예전 `enrage`를 대신함): 체력이 단계의 `hp_below` 아래로 내려가면 `pause`초 동안 새 패턴을 내지 않고 포효·제목·채팅 알림(`boss.stage.<message>`, 없으면 `boss.phase.enrage`)·화면 연출을 한다. 그 뒤로는 `patterns`를 더하고 `remove`를 뺀 패턴 묶음에서 고르고, `pattern_gap`·`weak_interval`·`fx`(셰이더 색·안개·색보정)가 바뀐다. 단계는 차례로 쌓이며 `enraged: true`면 분노 표시(셰이더·HUD)가 켜진다. 들어선 단계는 줄다리기 실패로 체력이 회복돼도 되돌아가지 않는다.
+     - **반격 → 그로기**(패턴 `counter`, 추가 제안): 반격 단계에서 패턴을 받아치면 그 패턴은 피해 없이 취소되고 보스가 `groggy`초 동안 그로기가 된다. 그로기 중에는 새 패턴이 없고(끝난 뒤 `boss.counter.groggy_recover_seconds` 더 쉼), 약점이 그동안 계속 열리고, armor 부위도 `boss.counter.groggy_armor` 배율(1.0)로 맞으며, 보스가 헤엄을 멈추고 갑판을 본다. `by`: `captain_dodge`(charge 패턴을 선장이 피함), `anchors_hold`(예고 시간의 `hold` 비율 동안 들고 있는 줄이 모두 안전 구간), `harpoon_weak`(예고 중에 약점 부위를 작살로 `hits`번 맞힘, 맞히는 즉시 끊김). 반격할 수 있는 패턴은 경고에 반격 방법이 붙는다. 실패하면 예전처럼 처리된다.
   5. **최후의 줄다리기**(final_tug): 체력 20% 아래에서 QTE
 
   패턴은 예고 모양(line·circle·cone·ring)으로 갑판 바닥 위에 미리 보여 준다. `repeat`가 있는 패턴은 같은 예고를 간격을 두고 여러 번 깐다 (연사: 매번 대상을 다시 고르므로 `at: member`면 움직이는 사람을 따라간다. 연사가 끝날 때까지 다음 패턴은 나오지 않는다). `expose_weak`가 있는 패턴은 끝난 뒤 약점이 그 시간 동안 열린다 (반격 단계만, 이미 열려 있으면 늘어난다): 큰 공격을 피하면 반격 기회가 온다. 핑이 150ms 이상인 파티원이 있으면 예고가 0.2초 늘어난다. 앵커는 액션바를 텐션 게이지가 쓰고 있어 패턴 경고를 부제목으로 받는다. 예고 중에는 역할 안내 액션바를 띄우지 않는다.
@@ -108,8 +109,8 @@
 | `hp` | `base` (인원 보정은 유형 표) |
 | `rig` · `parts` | 보스 리그와 부위 (`bone` `weakpoint` `armor`) |
 | `hull` | 선체 `max` `repair_per_action` |
-| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `enrage`(counter만: `hp_below` `patterns` `pattern_gap` `weak_interval`) |
-| `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `fx`(`telegraph`: danger·mud·water·slash·storm, `impact`: none·shock·mud·wave·slash·bolt, `color` "#rrggbb", `impact_seconds`) |
+| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `stages`(counter만, 체력 큰 순: `hp_below` `patterns` `remove` `pattern_gap` `weak_interval` `pause` `message` `enraged` `fx`) |
+| `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `counter`(`by`: captain_dodge·anchors_hold·harpoon_weak, `groggy`(초) `hits` `hold` `message`) `fx`(`telegraph`: danger·mud·water·slash·storm, `impact`: none·shock·mud·wave·slash·bolt, `color` "#rrggbb", `impact_seconds`) |
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |
 

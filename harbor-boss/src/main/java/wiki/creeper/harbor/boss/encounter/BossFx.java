@@ -144,7 +144,8 @@ final class BossFx {
         bus.set(FxBus.BOSS_Z, FxBus.pos(boss.getZ() - oz));
         bus.set(FxBus.BOSS_SIZE, FxBus.len(e.bossRig.radius()));
         bus.set(FxBus.BOSS_YAW, FxBus.angle(Math.toRadians(-boss.getYaw())));
-        BossDef.FxTheme theme = e.def.fx();
+        // The boss theme, or the one a counter stage switched to (proposed)
+        BossDef.FxTheme theme = e.patterns.stages.theme();
         int flags = 0;
         var state = e.fight.state();
         if (state.fighting()) {
@@ -367,6 +368,16 @@ final class BossFx {
             fx.v[FxBus.FX_COLOR] = FxBus.rgb565(color(t.pattern));
             fx.impact = true;
             fx.until = gt + pf.impactTicks() + 2;
+        }
+        changed();
+    }
+
+    /** A telegraph was cancelled (the boss was staggered): its decal goes, no impact. */
+    void cancelled(Telegraph t) {
+        for (int i = 0; i < effects.length; i++) {
+            if (effects[i] != null && effects[i].owner == t) {
+                effects[i] = null;
+            }
         }
         changed();
     }

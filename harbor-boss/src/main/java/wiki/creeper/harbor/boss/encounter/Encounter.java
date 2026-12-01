@@ -44,7 +44,8 @@ import wiki.creeper.harbor.fishing.api.TensionSession;
  * detection, pattern telegraphs, anchor tension, QTE and UI are driven through the server API by
  * collaborators in the same package ({@link BossRig}, {@link HarpoonCombat}, {@link
  * PatternTelegraphs}, {@link AnchorLines}, {@link FinalTugQte}, {@link DeckStations}, {@link
- * EncounterRoster}, {@link WorldBossTracker}, {@link EncounterHud}). Main thread only.
+ * EncounterRoster}, {@link WorldBossTracker}, {@link EncounterHud}, {@link BossStagger}). Main
+ * thread only.
  */
 public final class Encounter {
 
@@ -89,6 +90,7 @@ public final class Encounter {
     final AnchorLines anchors = new AnchorLines(this);
     final HarpoonCombat combat = new HarpoonCombat(this);
     final PatternTelegraphs patterns = new PatternTelegraphs(this);
+    final BossStagger stagger = new BossStagger(this);
     final FinalTugQte qte = new FinalTugQte(this);
     final WorldBossTracker worldBoss = new WorldBossTracker(this);
     final EncounterRoster roster = new EncounterRoster(this);
@@ -342,7 +344,7 @@ public final class Encounter {
                 patterns.update(now);
             }
             case Fight.Counter _ -> {
-                patterns.checkEnrage(now);
+                patterns.checkStages(now);
                 patterns.run(now, BossDef.PhaseKind.COUNTER);
                 patterns.update(now);
                 combat.tickWeak(now, safe > 0);
@@ -469,11 +471,7 @@ public final class Encounter {
      * Contribution does not have it).
      */
     public Map<UUID, Long> activeTicks() {
-        Map<UUID, Long> out = new HashMap<>();
-        for (Member m : members.values()) {
-            out.put(m.uuid, m.activeTicks);
-        }
-        return out;
+        return worldBoss.activeTicks();
     }
 
     // ------------------------------------------------------------------ End
