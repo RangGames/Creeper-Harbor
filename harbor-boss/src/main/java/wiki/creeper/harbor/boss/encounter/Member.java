@@ -38,6 +38,9 @@ final class Member {
      */
     @Nullable String ip;
 
+    /** Came in with a remembered or party role (kept by fillAnchors like a choice). */
+    boolean preset;
+
     // State
     /** Tick when being outside the arena or disconnected started (−1 if present). */
     long absentSince = -1;

@@ -96,7 +96,7 @@ final class EncounterRoster {
                 if (have >= need) {
                     break;
                 }
-                boolean candidate = pass == 0 ? !m.chose : true;
+                boolean candidate = pass == 0 ? !m.chose && !m.preset : true;
                 if (candidate && m.role != BossRole.ANCHOR && m.present()) {
                     m.role = BossRole.ANCHOR;
                     have++;

@@ -126,10 +126,14 @@ final class MinigameRunner {
         TensionSessionImpl session =
                 new TensionSessionImpl(uuid, game, spec, () -> closeTension(player));
         session.baseYaw = loc(player).getYaw();
+        // Shown on the first tick only when the shader HUD does not draw the gauge: a second
+        // vanilla bar would cover the shader UI (the Boss encounter has its own bar)
         session.bar =
-                api.ui()
-                        .showBossBar(
-                                player, spec.title(), 1f, MinigameDisplay.barColor(spec.grade()));
+                BossBar.bossBar(
+                        spec.title(),
+                        1f,
+                        MinigameDisplay.barColor(spec.grade()),
+                        BossBar.Overlay.PROGRESS);
         tensions.put(uuid, session);
         display.lockMovement(player, true);
         // No help text here: the caller explains its own controls once (Boss anchor guide).
@@ -143,9 +147,10 @@ final class MinigameRunner {
             return;
         }
         BossBar bar = t.bar;
-        if (bar != null) {
+        if (bar != null && t.barShown) {
             api.ui().hideBossBar(player, bar);
         }
+        t.barShown = false;
         if (t.borderWarn) {
             api.worldBorders().clear(player, WorldBorderService.Priority.FISHING_TENSION);
         }
@@ -260,6 +265,8 @@ final class MinigameRunner {
                 display.lockMovement(player, false);
                 t.reel = display.reelSound(player, false, t.reel);
             }
+            // The line goes slack instead of holding the tension it had
+            t.game().relax();
             if (t.game().ticks() % 2 == 0 || player.getTicksLived() % 10 == 0) {
                 api.ui().actionBar(player, api.messages().get("fishing.tension.paused"));
             }
@@ -292,6 +299,14 @@ final class MinigameRunner {
             BossBar bar = t.bar;
             if (bar != null) {
                 bar.progress((float) game.hpRatio());
+                if (hud == t.barShown) {
+                    if (hud) {
+                        api.ui().hideBossBar(player, bar);
+                    } else {
+                        player.showBossBar(bar);
+                    }
+                    t.barShown = !hud;
+                }
             }
         }
         if (result != null) {

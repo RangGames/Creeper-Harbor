@@ -286,6 +286,16 @@ public final class Minigame {
         return result;
     }
 
+    /**
+     * Line left alone (rod lowered in an external session): tension eases off at the release rate
+     * without the fish moving or patterns running.
+     */
+    public void relax() {
+        if (result == null) {
+            tension = Math.clamp(tension - spec.releaseRate(), 0, 1.2);
+        }
+    }
+
     /** External force (boss pattern): adds tension. */
     public void addTension(double delta) {
         if (result == null) {

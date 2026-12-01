@@ -148,7 +148,9 @@ public final class Encounter {
                             p.getName(),
                             preset == null ? recommended(p) : preset,
                             true);
-            m.chose = preset != null;
+            // A remembered or party role is only the default: the Dialog still asks. Counting it
+            // as chosen launched at once when everyone had one, skipping the Dialog
+            m.preset = preset != null;
             m.rememberIp(p);
             members.put(p.getUniqueId(), m);
         }
@@ -302,7 +304,8 @@ public final class Encounter {
         int safe = 0;
         for (Member m : members.values()) {
             TensionSession s = m.session;
-            if (s != null && s.isActive()) {
+            // A lowered rod does not hold the line: the hook gauge decays when nobody holds it
+            if (s != null && s.isActive() && !s.paused()) {
                 active++;
                 if (anchors.inSafe(s)) {
                     safe++;

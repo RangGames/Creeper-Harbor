@@ -23,6 +23,10 @@ final class TensionSessionImpl implements TensionSession {
     private final List<Consumer<MinigameResult>> listeners = new ArrayList<>();
     private final Runnable onClosed;
     @Nullable BossBar bar;
+
+    /** The vanilla bar is on screen (hidden while the shader HUD draws the gauge). */
+    boolean barShown;
+
     boolean borderWarn;
     float baseYaw;
 
