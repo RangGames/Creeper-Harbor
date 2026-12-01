@@ -1,9 +1,7 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.sound.Sound;
@@ -14,11 +12,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborSounds;
@@ -77,9 +75,14 @@ public final class CatchFxPresenter
      */
     public static final int NONE = -2;
 
-    private final Map<UUID, Integer> previews = new HashMap<>();
-    private final Map<UUID, Integer> castPreviews = new HashMap<>();
-    private final Map<UUID, Integer> cardPreviews = new HashMap<>();
+    /**
+     * Skins being tried are permanent player flags (value = skin), so they survive restarts,
+     * reconnects and server moves (proposed flag names).
+     */
+    private static final String CATCH_FLAG = "shop/catchfx/catch";
+
+    private static final String CAST_FLAG = "shop/catchfx/cast";
+    private static final String CARD_FLAG = "shop/catchfx/card";
 
     public CatchFxPresenter(ShopRuntime rt) {
         this.rt = rt;
@@ -92,16 +95,12 @@ public final class CatchFxPresenter
      * default).
      */
     public void preview(Player player, int skin) {
-        if (skin == -1) {
-            previews.remove(player.getUniqueId());
-        } else {
-            previews.put(player.getUniqueId(), skin);
-        }
+        store(player, CATCH_FLAG, skin);
     }
 
     /** The skin the player is trying, -1 if none. */
     public int previewOf(Player player) {
-        return previews.getOrDefault(player.getUniqueId(), -1);
+        return stored(player, CATCH_FLAG);
     }
 
     /** Plays a skin in front of the player now, sized for the grade. */
@@ -114,16 +113,12 @@ public final class CatchFxPresenter
      * default).
      */
     public void previewCast(Player player, int skin) {
-        if (skin == -1) {
-            castPreviews.remove(player.getUniqueId());
-        } else {
-            castPreviews.put(player.getUniqueId(), skin);
-        }
+        store(player, CAST_FLAG, skin);
     }
 
     /** The landing skin the player is trying, -1 if none. */
     public int castPreviewOf(Player player) {
-        return castPreviews.getOrDefault(player.getUniqueId(), -1);
+        return stored(player, CAST_FLAG);
     }
 
     /** Plays a landing skin in front of the player now. */
@@ -166,16 +161,12 @@ public final class CatchFxPresenter
      * = default).
      */
     public void previewCard(Player player, int skin) {
-        if (skin == -1) {
-            cardPreviews.remove(player.getUniqueId());
-        } else {
-            cardPreviews.put(player.getUniqueId(), skin);
-        }
+        store(player, CARD_FLAG, skin);
     }
 
     /** The number skin the player is trying, -1 if none. */
     public int cardPreviewOf(Player player) {
-        return cardPreviews.getOrDefault(player.getUniqueId(), -1);
+        return stored(player, CARD_FLAG);
     }
 
     @Override
@@ -235,11 +226,28 @@ public final class CatchFxPresenter
                                 });
     }
 
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        cardPreviews.remove(event.getPlayer().getUniqueId());
-        previews.remove(event.getPlayer().getUniqueId());
-        castPreviews.remove(event.getPlayer().getUniqueId());
+    private void store(Player player, String flag, int skin) {
+        var flags = rt.api().flags();
+        UUID uuid = player.getUniqueId();
+        if (skin == -1) {
+            if (flags.hasPlayer(uuid, flag)) {
+                var _ = flags.unsetPlayer(uuid, flag);
+            }
+        } else {
+            var _ = flags.setPlayer(uuid, FlagService.Scope.PERM, flag, String.valueOf(skin));
+        }
+    }
+
+    private int stored(Player player, String flag) {
+        Optional<String> value = rt.api().flags().playerValue(player.getUniqueId(), flag);
+        if (value.isEmpty()) {
+            return -1;
+        }
+        try {
+            return Integer.parseInt(value.get());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     // ------------------------------------------------------------------ Presentation
