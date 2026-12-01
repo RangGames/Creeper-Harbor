@@ -32,6 +32,15 @@ final class Afloat {
     double wakeDir;
     int lastDurability = -1;
     double appliedOffset = Double.NaN;
+    double lastYaw = Double.NaN;
+
+    /** Smoothed yaw change per tick (degrees). */
+    double yawRate;
+
+    /** Height that puts the hull's waterline on the water (blocks, NaN until measured). */
+    double lift = Double.NaN;
+
+    double appliedLift = Double.NaN;
 
     Afloat(ShipRepository.Row row, Boat boat, @Nullable RigInstance rig, boolean follow) {
         this.row = row;

@@ -76,6 +76,17 @@ public interface RigInstance {
     float pitch();
 
     /**
+     * Turns the model smoothly (proposed): the heading goes into the part transforms, which the
+     * client interpolates over {@code ticks}, instead of the entity rotation (sent in 1.4 degree
+     * steps and not interpolated while riding). Call every tick with the new heading; once used,
+     * the entity rotation stays at heading 0 and every part is updated each tick. For rigs riding a
+     * turning vehicle (World ship decorations).
+     */
+    default void turnTo(float yaw, float pitch, int ticks) {
+        setHeading(yaw, pitch);
+    }
+
+    /**
      * Shifts every part by a fixed offset in rig space (blocks, same axes as the bone pivots,
      * proposed). For a rig riding a vehicle whose seat moves with the passenger count (World ship
      * decorations), so the model stays on the vehicle. Applied at once (no interpolation).
