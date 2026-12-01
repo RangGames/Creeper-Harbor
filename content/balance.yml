@@ -436,6 +436,15 @@ boss:
     decay_per_second: 0.05                      # 앵커 후보가 없으면 초당 5%
     reopen_ticks: 40
     anchor_grace_seconds: 5                     # 앵커 교대 유예 (텐션 고정)
+    # 걸기 단계 협동 기본값 (추가 제안, 모두 제안값). 보스 hook 페이즈에 assist가 있을 때만 켜지고, 보스가 적은 값이 우선.
+    # interval을 0으로 하면 그 일만 끈다. 줄을 잡지 않은 파티원이 없으면 진흙 덩이를, 조타륜에 사람이 없으면 끌기를 하지 않는다 (혼자 앵커면 보통 걸기)
+    assist:
+      credit_seconds: 2                         # 도운 1번 = 텐션 유지 기여 2초 (보상 점수)
+      snag: {interval: 6, window: 4.5, tension: 0.25, gauge: 0.02, clicks: 2, distance: 4.5, max: 2, block: minecraft:muddy_mangrove_roots}
+      # snag: 진흙 덩이 간격·치울 시간(초) · 못 치우면 그 줄 텐션 + · 치우면 걸기 + · 우클릭 횟수(작살은 한 방) · 앵커에서 보스 쪽 거리 · 동시 최대
+      harpoon: {gauge: 0.04, cooldown: 2}       # 걸기 중 작살 명중 = 걸기 +4% (사람마다 2초 간격). 앵커가 줄을 잡고 있을 때만
+      pull: {interval: 7, window: 2.5, relief: 0.12, jolt: 0.15, gauge: 0.04}
+      # pull: 끌기 간격·입력 시간(초) · 성공 시 모든 줄 텐션 − · 실패 시 텐션 + · 성공 시 걸기 +
   move:                                         # 보스가 경기장 지점 주변 수면을 헤엄쳐 다님 (추가 제안, 제안값)
     radius: 7                                   # 보스 지점에서 이 반경 안
     speed: 1.2                                  # 초당 블록 (0이면 제자리)

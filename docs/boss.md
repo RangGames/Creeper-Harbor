@@ -24,6 +24,7 @@
   1. 파티 대기(30초, 역할 선택)
   2. 등장 연출
   3. **걸기**(hook): 텐션 안전 구간을 유지해 게이지를 채운다
+     - **협동**(`assist`, 추가 제안): hook 페이즈에 `assist`가 있으면 앵커 말고도 할 일이 생긴다. 보스가 앵커 줄 위로 진흙 덩이를 던지면 누구나 우클릭(기본 2번)하거나 작살을 맞혀 치운다 (못 치우면 그 줄 텐션이 튄다). 작살을 보스에 맞히면 걸기 게이지가 조금 오르고, 보스가 배를 한쪽으로 끌면 조타륜의 선장이 같은 쪽(A·D)을 눌러 모든 줄을 느슨하게 한다 (놓치면 텐션이 튄다). 도움은 앵커가 줄을 잡고 있을 때만 게이지에 들어가고, 1번마다 텐션 유지 기여로 쳐 준다. 줄을 잡지 않은 사람이 없으면 진흙 덩이를, 조타륜에 사람이 없으면 끌기를 하지 않으므로 혼자 앵커면 보통 걸기다. 기본값은 balance.yml `boss.hook.assist`.
   4. **반격**(counter): 약점 노출 주기마다 부위 피해가 3배. 갑옷 부위는 0.2배
      - **체력 단계**(`stages`, 추가 제안, 예전 `enrage`를 대신함): 체력이 단계의 `hp_below` 아래로 내려가면 `pause`초 동안 새 패턴을 내지 않고 포효·제목·채팅 알림(`boss.stage.<message>`, 없으면 `boss.phase.enrage`)·화면 연출을 한다. 그 뒤로는 `patterns`를 더하고 `remove`를 뺀 패턴 묶음에서 고르고, `pattern_gap`·`weak_interval`·`fx`(셰이더 색·안개·색보정)가 바뀐다. 단계는 차례로 쌓이며 `enraged: true`면 분노 표시(셰이더·HUD)가 켜진다. 들어선 단계는 줄다리기 실패로 체력이 회복돼도 되돌아가지 않는다.
      - **반격 → 그로기**(패턴 `counter`, 추가 제안): 반격 단계에서 패턴을 받아치면 그 패턴은 피해 없이 취소되고 보스가 `groggy`초 동안 그로기가 된다. 그로기 중에는 새 패턴이 없고(끝난 뒤 `boss.counter.groggy_recover_seconds` 더 쉼), 약점이 그동안 계속 열리고, armor 부위도 `boss.counter.groggy_armor` 배율(1.0)로 맞으며, 보스가 헤엄을 멈추고 갑판을 본다. `by`: `captain_dodge`(charge 패턴을 선장이 피함), `anchors_hold`(예고 시간의 `hold` 비율 동안 들고 있는 줄이 모두 안전 구간), `harpoon_weak`(예고 중에 약점 부위를 작살로 `hits`번 맞힘, 맞히는 즉시 끊김). 반격할 수 있는 패턴은 경고에 반격 방법이 붙는다. 실패하면 예전처럼 처리된다.
@@ -109,7 +110,7 @@
 | `hp` | `base` (인원 보정은 유형 표) |
 | `rig` · `parts` | 보스 리그와 부위 (`bone` `weakpoint` `armor`) |
 | `hull` | 선체 `max` `repair_per_action` |
-| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `stages`(counter만, 체력 큰 순: `hp_below` `patterns` `remove` `pattern_gap` `weak_interval` `pause` `message` `enraged` `fx`) |
+| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `stages`(counter만, 체력 큰 순: `hp_below` `patterns` `remove` `pattern_gap` `weak_interval` `pause` `message` `enraged` `fx`) `assist`(hook만, 추가 제안: `credit_seconds`, `snag`{`interval` `window` `tension` `gauge` `clicks` `distance` `max` `block` `animation`}, `harpoon`{`gauge` `cooldown`}, `pull`{`interval` `window` `relief` `jolt` `gauge`}. 비운 값은 balance, `interval: 0`이면 그 일만 끔) |
 | `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `counter`(`by`: captain_dodge·anchors_hold·harpoon_weak, `groggy`(초) `hits` `hold` `message`) `fx`(`telegraph`: danger·mud·water·slash·storm, `impact`: none·shock·mud·wave·slash·bolt, `color` "#rrggbb", `impact_seconds`) |
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |

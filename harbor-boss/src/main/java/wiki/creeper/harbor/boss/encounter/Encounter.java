@@ -55,7 +55,8 @@ public final class Encounter {
     /** Click target (helm, damaged spot). */
     enum ClickKind {
         WHEEL,
-        REPAIR
+        REPAIR,
+        SNAG
     }
 
     public final UUID id;
@@ -97,6 +98,7 @@ public final class Encounter {
     final PhaseTransitions transitions = new PhaseTransitions(this);
     final DeckGround ground = new DeckGround(this);
     final BossFx fx = new BossFx(this);
+    final HookAssist assist = new HookAssist(this);
 
     private boolean launched;
     boolean launching;
@@ -338,6 +340,7 @@ public final class Encounter {
         if (finished) {
             return;
         }
+        assist.tick(now);
         switch (fight.phase()) {
             case Fight.Hook _ -> {
                 patterns.run(now, BossDef.PhaseKind.HOOK);
@@ -421,6 +424,7 @@ public final class Encounter {
         }
         if (m.uuid.equals(stations.helm())) {
             patterns.steer(p, m, pressed);
+            assist.steer(p, m, pressed);
         }
         qte.press(p, m, pressed, now);
     }
@@ -476,12 +480,11 @@ public final class Encounter {
 
     // ------------------------------------------------------------------ End
 
-    /**
-     * Removes the rig, Interactions, telegraphs, boss bars, tension, boundary and chunk tickets.
-     */
+    /** Removes the rig, Interactions, telegraphs, snags, boss bars, tension and chunk tickets. */
     void cleanup() {
         finished = true;
         patterns.clear();
+        assist.clear();
         fx.close();
         bossRig.remove();
         stations.remove();
@@ -541,10 +544,7 @@ public final class Encounter {
         return patterns.entityCount();
     }
 
-    /**
-     * Who sees markers, the rig and Interactions (party members; for world bosses, players within
-     * the radius).
-     */
+    /** Who sees markers and the rig (party members; world bosses: players within the radius). */
     List<Player> viewers() {
         if (!def.isWorld()) {
             return onlinePlayers();

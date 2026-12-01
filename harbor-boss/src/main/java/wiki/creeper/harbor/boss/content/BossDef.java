@@ -184,6 +184,7 @@ public record BossDef(
      *     default)
      * @param stages counter only: HP-threshold stages in order of falling HP (proposed), empty for
      *     none
+     * @param assist hook only: crew duties of the hook phase (proposed), null for none
      */
     public record PhaseDef(
             PhaseKind kind,
@@ -194,10 +195,34 @@ public record BossDef(
             int weakTicks,
             int hookTicks,
             Qte qte,
-            List<Stage> stages) {
+            List<Stage> stages,
+            @Nullable HookAssistDef assist) {
 
         public PhaseDef {
             stages = List.copyOf(stages);
+        }
+
+        public PhaseDef(
+                PhaseKind kind,
+                double hpBelow,
+                List<String> patterns,
+                int patternGapTicks,
+                int weakIntervalTicks,
+                int weakTicks,
+                int hookTicks,
+                Qte qte,
+                List<Stage> stages) {
+            this(
+                    kind,
+                    hpBelow,
+                    patterns,
+                    patternGapTicks,
+                    weakIntervalTicks,
+                    weakTicks,
+                    hookTicks,
+                    qte,
+                    stages,
+                    null);
         }
 
         public PhaseDef(

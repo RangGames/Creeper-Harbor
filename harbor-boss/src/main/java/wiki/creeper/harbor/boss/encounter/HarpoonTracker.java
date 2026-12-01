@@ -142,7 +142,18 @@ final class HarpoonTracker {
                     bestBone = box.getValue();
                 }
             }
+            // Hook phase snags on the water (proposed): a nearer snag takes the harpoon
+            HookAssist.SnagHit snag = e.assist.snagHit(h.prev, now);
             h.prev = now;
+            if (snag != null && snag.t() < bestT) {
+                it.remove();
+                trident.remove();
+                if (recoverable(h)) {
+                    giveBack(thrower, h.stack);
+                }
+                e.assist.harpoonSnag(thrower, snag.id());
+                continue;
+            }
             if (bestBone == null) {
                 if (trident.isInBlock()) {
                     it.remove();

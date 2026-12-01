@@ -2357,6 +2357,34 @@ boss:
     captain: "<gold>선장: 조타륜을 우클릭해 잡으세요"
     mechanic: "<yellow>정비사: 연기 나는 지점을 수리하세요 <gray>(<hull>/<max>)"
     quartermaster: "<green>보급관: 버프 요리를 먹어 파티를 돕습니다"
+  # 걸기 단계 협동 (추가 제안)
+  assist:
+    snag:
+      thrown: "<#c8873a>⚠ 진흙 덩이가 <white><player></white>의 줄에 걸렸다! <yellow>우클릭</yellow>이나 작살로 치우세요 <gray>(<seconds>초)"
+      thrown_anchor: "<#c8873a>진흙 덩이가 줄에 걸렸다! <gray>동료가 치울 때까지 버티세요"
+      progress: "<#c8873a>진흙 덩이를 걷어내는 중… <white><left></white>번 더"
+      cleared: "<green><player>님이 진흙 덩이를 치웠다! <gray>걸기 +<gain>%"
+      snapped: "<red>진흙 덩이가 <player>의 줄을 확 잡아당겼다!"
+      snapped_anchor: "<red>줄이 확 당겨졌다! <gray>텐션을 다시 맞추세요"
+      snapped_other: "<red>다른 줄이 진흙 덩이에 당겨졌다!"
+    harpoon:
+      hit: "<aqua>작살 명중! <gray>보스가 움찔 · 걸기 +<gain>%"
+      no_line: "<gray>앵커가 줄을 잡고 있어야 작살이 먹힙니다."
+      cooldown: "<gray>보스가 아직 움찔하는 중… 잠시 뒤 다시"
+    pull:
+      title: "<gold>보스가 배를 끈다!"
+      left: "<yellow>왼쪽으로 끈다 → A를 눌러 따라가세요"
+      right: "<yellow>오른쪽으로 끈다 → D를 눌러 따라가세요"
+      warn: "<gold>보스가 배를 끌고 간다! <gray>선장이 키를 돌려야 합니다"
+      ok: "<green><player>님이 키를 돌려 따라붙었다! <gray>줄이 느슨해짐 · 걸기 +<gain>%"
+      wrong: "<red>반대 방향입니다!"
+      missed: "<red>배가 끌려가 줄이 팽팽해졌다!"
+    hint:
+      harpooner: "<red>작살수: 보스를 맞혀 걸기를 돕고, 진흙 덩이가 오면 작살로 치우세요"
+      captain: "<gold>선장: 조타륜을 우클릭해 잡으세요 <gray>(보스가 끌면 같은 쪽으로)"
+      captain_helm: "<gold>선장: 보스가 배를 끌면 같은 쪽(A·D)으로 키를 돌리세요"
+      mechanic: "<yellow>정비사: 진흙 덩이를 우클릭해 걷어내고 연기 나는 곳을 수리하세요 <gray>(<hull>/<max>)"
+      quartermaster: "<green>보급관: 진흙 덩이가 오면 우클릭해 걷어내세요"
   qte:
     key:
       forward: "W"
