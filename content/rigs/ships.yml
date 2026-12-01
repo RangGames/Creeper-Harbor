@@ -1,7 +1,7 @@
 # 선박 장식 리그 (docs 20 8.4 '장식'). 선체·돛대·돛·깃발을 Display 묶음으로 만들어 보트에 태운다 (추가 제안).
 # 모델은 models-src/ship/boatgen.py가 서버 리소스팩의 바닐라 보트(entity/boat/<나무>)를 늘려 만든다 (harbor:rig/ship/<배>/<뼈>). 뼈 pivot·scale은 생성기 출력과 같아야 한다.
 # 원점 = 보트 가운데의 장식 좌석 높이. 좌석 배치가 바뀌면 World ShipFx가 리그를 보트 가운데로 되돌린다 (RigInstance.setOffset).
-# 장식이 뜨면 바닐라 보트는 pale_oak 보트(Harbor 팩에서 투명)로 띄워 선체 모델이 대신한다. BM 선박 스킨은 decor 대신 Shop이 태운다.
+# 장식이 뜨면 바닐라 보트는 대나무 뗏목(Harbor 팩에서 투명, 물 마스크 없음)으로 띄워 선체 모델이 대신한다. BM 선박 스킨은 decor 대신 Shop이 태운다.
 # 동작: sail (깃발·돛 펄럭임, 기본), storm (폭풍 해역: 선체가 크게 구르고 깃발이 거세게 펄럭임, ShipFx가 바꿈)
 
 - id: rig/ship/rowboat

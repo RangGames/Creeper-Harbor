@@ -58,9 +58,10 @@ import wiki.creeper.harbor.world.region.RegionManager;
  *       speed upgrade × boat_speed stat × storm
  *   <li>Decoration: the decoration root rides the boat (a chest boat too: the crew is seated by
  *       force, {@link ShipNavigator#onInteract}); when a player boards, it dismounts and remounts
- *       to keep the order. With a decoration the vanilla boat is a pale oak boat the Harbor pack
- *       draws transparent, so the hull model replaces it. Heading, bow lift, seat shift, the wake
- *       and the sailing gauge are {@link ShipFx}
+ *       to keep the order. With a decoration the vanilla boat is a bamboo raft the Harbor pack
+ *       draws transparent (no water mask, crew seated at the hull floor), so the hull model
+ *       replaces it. Heading, bow lift, seat shift, the wake and the sailing gauge are {@link
+ *       ShipFx}
  *   <li>Storm: in storm waters, durability −damage × boat_damage every 5 seconds and speed ×0.7
  *       (none with storm sailing rank 1). Only the ocean explorer (storm) may enter storm waters.
  *       At durability 0 passengers are dismounted and the ship becomes WRECKED

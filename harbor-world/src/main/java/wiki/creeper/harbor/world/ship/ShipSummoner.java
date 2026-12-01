@@ -174,11 +174,13 @@ final class ShipSummoner {
     }
 
     /**
-     * The pale oak boat of the same kind: the Harbor pack draws it transparent, so the decorated
-     * hull model stands in for the vanilla boat.
+     * The bamboo raft of the same kind: the Harbor pack draws it transparent, so the decorated hull
+     * model stands in for the vanilla boat. A raft, not a boat: a boat also draws a water mask
+     * (vanilla hull sized) that cuts a see-through hole into the larger hull model, and it seats
+     * its crew 0.3125 lower than a raft, below the hull floor once the hull sits on the water.
      */
     private static EntityType hiddenType(ShipDef def) {
-        return def.chest() ? EntityType.PALE_OAK_CHEST_BOAT : EntityType.PALE_OAK_BOAT;
+        return def.chest() ? EntityType.BAMBOO_CHEST_RAFT : EntityType.BAMBOO_RAFT;
     }
 
     /**

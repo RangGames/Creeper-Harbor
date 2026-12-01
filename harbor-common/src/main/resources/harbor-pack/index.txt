@@ -35,7 +35,7 @@ assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
-assets/minecraft/textures/entity/boat/pale_oak.png
-assets/minecraft/textures/entity/chest_boat/pale_oak.png
+assets/minecraft/textures/entity/boat/bamboo.png
+assets/minecraft/textures/entity/chest_boat/bamboo.png
 assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png
 assets/minecraft/textures/gui/sprites/boss_bar/pink_progress.png
