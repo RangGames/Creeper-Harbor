@@ -45,6 +45,12 @@ events:
   boss.verdant_bolt.roar: {source: hostile, volume: 4.0, fallback: "minecraft:entity.lightning_bolt.thunder"}
   boss.harpoon_throw: {source: player}                             # 바닐라 삼지창 던지기 소리가 이미 남
   boss.harpoon_hit: {source: player, fallback: "minecraft:entity.player.attack.crit"}
+  # 작살 타격감 (추가 제안): 피치는 콤보마다 코드가 곱함
+  boss.hit_flesh: {source: player, fallback: "minecraft:entity.player.attack.strong"}
+  boss.hit_armor: {source: player, volume: 0.8, fallback: "minecraft:block.anvil.land", fallback_volume: 0.3, fallback_pitch: 1.9}
+  boss.combo_rank: {source: player, fallback: "minecraft:entity.player.levelup"}
+  boss.big_impact: {source: hostile, volume: 1.5, fallback: "minecraft:entity.generic.explode", fallback_pitch: 0.8}
+  boss.stagger: {source: hostile, volume: 2.0, fallback: "minecraft:entity.ravager.stunned"}
 
   # 4.4 선박 · 이동
   ship.engine_loop: {source: neutral, loop: 80}                    # 4.0초. 원양 탐사선·나룻배는 ships.yml engine_pitch로 피치만 바꿈

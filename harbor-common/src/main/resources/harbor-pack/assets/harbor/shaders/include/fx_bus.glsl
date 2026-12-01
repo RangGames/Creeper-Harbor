@@ -98,6 +98,27 @@ const int I_WAVE = 3;
 const int I_SLASH = 4;
 const int I_BOLT = 5;
 
+// Harpoon hit points and stagger (HitFeedback, proposed): two hit points written in turn
+const int IMPACT_BASE = 112;
+const int IMPACT_STRIDE = 6;
+const int IMPACT_MAX = 2;
+const int IM_X = 0;
+const int IM_Y = 1;
+const int IM_Z = 2;
+const int IM_START = 3;
+const int IM_KIND = 4;
+const int IM_DIR = 5;
+const int HIT_NORMAL = 1;
+const int HIT_WEAK = 2;
+const int HIT_ARMOR = 3;
+const int HIT_BIG = 4;
+const int SL_ST_STAGGER = 124;
+const int SHARED_END = 125;
+// Per viewer: their combo reached a new rank (stamp) and that rank
+const int SL_ST_COMBO = 125;
+const int SL_COMBO_TIER = 126;
+const int EFFECTS_END = 127;
+
 const int EXPORT_BASE = 128;
 const int EXPORT_COUNT = 22;
 /** Frames since the bus was last seen on screen (written by fx_cache, r channel). */

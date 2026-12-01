@@ -5,17 +5,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.content.BossDef;
+import wiki.creeper.harbor.boss.content.BossFeel;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.common.content.type.ItemDef;
-import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.RigHit;
 import wiki.creeper.harbor.core.api.RigInstance;
 
@@ -24,9 +21,6 @@ import wiki.creeper.harbor.core.api.RigInstance;
  * counter phase. Main thread only.
  */
 final class HarpoonCombat {
-
-    // Shared boss fight sounds ('15. Sound' 4.3, 4.4)
-    private static final String HARPOON_HIT = "harbor:boss.harpoon_hit";
 
     private final Encounter e;
     private double weakTimer;
@@ -208,29 +202,14 @@ final class HarpoonCombat {
         m.activity(mgr.now());
         e.worldBoss.activity(m.uuid, mgr.now());
         e.anchors.mirror();
-        mgr.api()
-                .ui()
-                .actionBar(
-                        p,
-                        e.msg(
-                                weak
-                                        ? "boss.hit.weak"
-                                        : part != null && part.armor()
-                                                ? "boss.hit.armor"
-                                                : "boss.hit.normal",
-                                Placeholder.unparsed("damage", String.valueOf(Math.round(dealt)))));
-        Location fx = BossItems.loc(p);
-        RigInstance r = e.bossRig.instance();
-        if (r != null) {
-            fx = r.location();
-        }
-        e.world.spawnParticle(weak ? Particle.CRIT : Particle.SPLASH, fx, 12, 0.6, 0.6, 0.6, 0.1);
-        e.fx.bossHit(weak);
-        if (weak) {
-            // Weak point hit (shared): played at the hit spot so harpooners who threw from afar
-            // hear it too
-            HarborSounds.playAt(fx, HARPOON_HIT, HarborSounds.Options.DEFAULT, List.of(p));
-        }
+        // Hit feedback: action bar, sounds, hit-stop, flinch, shakes, damage number
+        e.fx.feedback.hit(
+                p,
+                bone,
+                weak
+                        ? BossFeel.Kind.WEAK
+                        : part != null && part.armor() ? BossFeel.Kind.ARMOR : BossFeel.Kind.NORMAL,
+                dealt);
         e.handle(out);
     }
 }

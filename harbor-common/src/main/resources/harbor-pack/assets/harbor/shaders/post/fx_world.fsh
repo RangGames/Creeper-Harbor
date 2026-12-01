@@ -6,6 +6,7 @@
 #include <harbor:fx_shared.glsl>
 #include <harbor:fx_common.glsl>
 #include <harbor:fx_volume.glsl>
+#include <harbor:fx_boss_hit.glsl>
 
 // World-space boss effects. The scene position of every pixel is rebuilt from the depth buffer and
 // the camera matrices the bus carries, so effects sit in the real world: telegraph decals and
@@ -706,6 +707,8 @@ void main() {
         color = mix(base, vol, volA * fade);
     }
     color += glow * fade;
+    // Harpoon hit points: flash, streaks and sparks where the harpoon landed
+    color += bossHitWorld(BusSampler, ro, rd, tScene, now, primary, float((flags >> F_INTENSITY_SHIFT) & 3)) * fade;
 
     // ------------------------------------------------ Low mist over the water
     if (has(F_MIST)) {

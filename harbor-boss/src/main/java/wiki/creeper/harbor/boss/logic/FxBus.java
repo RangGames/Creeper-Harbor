@@ -172,6 +172,50 @@ public final class FxBus {
     public static final int I_SLASH = 4;
     public static final int I_BOLT = 5;
 
+    // ------------------------------------------------------------------ Hit feedback (proposed)
+
+    /**
+     * Harpoon hit points (two, written in turn so quick hits overlap): sent with the effects, the
+     * shader draws a flash and sparks there.
+     */
+    public static final int IMPACT_BASE = 112;
+
+    public static final int IMPACT_STRIDE = 6;
+    public static final int IMPACT_MAX = 2;
+
+    /** Offsets in one hit point: position (1/32 block, relative to the origin). */
+    public static final int IM_X = 0;
+
+    public static final int IM_Y = 1;
+    public static final int IM_Z = 2;
+    public static final int IM_START = 3;
+
+    /** Hit kind (bits 0-3, {@code HIT_*}) and power 0..255 (bits 8-15). */
+    public static final int IM_KIND = 4;
+
+    /** Horizontal direction the hit travelled (angle like {@link #BOSS_YAW}). */
+    public static final int IM_DIR = 5;
+
+    public static final int HIT_NORMAL = 1;
+    public static final int HIT_WEAK = 2;
+    public static final int HIT_ARMOR = 3;
+    public static final int HIT_BIG = 4;
+
+    /** Heavy stagger (groggy start): impact frame and a long flash (stamp, shared). */
+    public static final int ST_STAGGER = 124;
+
+    /** End of the slots every viewer shares (effects, hit points, stagger). */
+    public static final int SHARED_END = 125;
+
+    /** This viewer's combo reached a new rank (stamp, per viewer). */
+    public static final int ST_COMBO = 125;
+
+    /** That rank (1 D … 6 SS, per viewer). */
+    public static final int COMBO_TIER = 126;
+
+    /** End of the slots the effects display carries before the camera export. */
+    public static final int EFFECTS_END = 127;
+
     // ------------------------------------------------------------------ Camera export
 
     /** Slots the vertex shader fills: view-projection (16), camera block (3), camera offset (3). */
@@ -182,7 +226,7 @@ public final class FxBus {
     /** Highest slot + 1. */
     public static final int SLOTS = EXPORT_BASE + EXPORT_COUNT;
 
-    private final int[] values = new int[FX_BASE + FX_STRIDE * FX_MAX];
+    private final int[] values = new int[EFFECTS_END];
 
     public FxBus() {
         Arrays.fill(values, 0);
@@ -192,6 +236,11 @@ public final class FxBus {
         }
         values[ST_BOSS_HIT] = NEVER;
         values[ST_WEAK_HIT] = NEVER;
+        for (int i = 0; i < IMPACT_MAX; i++) {
+            values[IMPACT_BASE + i * IMPACT_STRIDE + IM_START] = NEVER;
+        }
+        values[ST_STAGGER] = NEVER;
+        values[ST_COMBO] = NEVER;
     }
 
     /** Sets a 16-bit slot. */
@@ -209,7 +258,7 @@ public final class FxBus {
         values[slot + 1] = value & 0xFFFF;
     }
 
-    /** Copy of all slots (0 .. FX_BASE + effects). */
+    /** Copy of all slots (0 .. {@link #EFFECTS_END}). */
     public int[] snapshot() {
         return values.clone();
     }

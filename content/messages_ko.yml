@@ -2292,6 +2292,11 @@ boss:
     weak: "<gold>약점 적중! <white>-<damage>"
     normal: "<white>적중 -<damage>"
     armor: "<gray>단단한 부위… -<damage>"
+    combo: " <yellow><count> 콤보"
+    number:                                   # 맞은 자리에 떠오르는 피해 숫자 (추가 제안)
+      normal: "<white><damage>"
+      weak: "<gold><bold><damage>!"
+      armor: "<gray><damage>"
     not_hooked: "<gray>아직 보스가 걸리지 않았습니다."
     tug: "<gray>줄다리기 중에는 작살이 통하지 않습니다. 화면의 키를 누르세요!"
   pattern:

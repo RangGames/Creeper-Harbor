@@ -55,6 +55,9 @@ final class BossFx {
     /** Shader HUD (boss bar, combo, result card) on the shared page. */
     final BossHud hud;
 
+    /** Harpoon hit feedback (hit-stop, flinch, shakes, combo flash, damage numbers). */
+    final HitFeedback feedback;
+
     private final FxBus bus = new FxBus();
     private final Effect[] effects = new Effect[FxBus.FX_MAX];
     private int version;
@@ -76,6 +79,7 @@ final class BossFx {
         @Nullable TextDisplay effects;
         int @Nullable [] sent;
         int sentVersion = -1;
+        int sentPersonal = -1;
         int intensity = 2;
         long intensityAt = Long.MIN_VALUE;
         int hit = FxBus.NEVER;
@@ -87,6 +91,7 @@ final class BossFx {
     BossFx(Encounter e) {
         this.e = e;
         this.hud = new BossHud(e);
+        this.feedback = new HitFeedback(e, this);
     }
 
     // ------------------------------------------------------------------ Tick
@@ -106,6 +111,7 @@ final class BossFx {
         }
         updateGlobals();
         hud.tick();
+        feedback.tick(now);
         Set<UUID> seen = new HashSet<>();
         for (Player p : e.viewers()) {
             seen.add(p.getUniqueId());
@@ -119,7 +125,7 @@ final class BossFx {
                 continue;
             }
             attach(p, v);
-            push(v);
+            push(p, v, gt);
         }
         for (var it = viewers.entrySet().iterator(); it.hasNext(); ) {
             var entry = it.next();
@@ -226,10 +232,11 @@ final class BossFx {
         return made;
     }
 
-    private void push(Viewer v) {
+    private void push(Player p, Viewer v, long gt) {
         int[] now = bus.snapshot();
         now[FxBus.ST_HIT] = v.hit;
         now[FxBus.ST_MUD] = v.mud;
+        feedback.personalize(p.getUniqueId(), now, gt);
         int intensity = Math.clamp(v.intensity, 0, 2);
         now[FxBus.FLAGS] = (now[FxBus.FLAGS] | (intensity << FxBus.F_INTENSITY_SHIFT)) & 0xFFFF;
         TextDisplay g = v.globals;
@@ -242,9 +249,11 @@ final class BossFx {
             v.sent = now;
         }
         TextDisplay fx = v.effects;
-        if (fx != null && v.sentVersion != version) {
-            fx.text(effectText());
+        int personal = feedback.personalKey(p.getUniqueId());
+        if (fx != null && (v.sentVersion != version || v.sentPersonal != personal)) {
+            fx.text(feedback.withPersonal(p.getUniqueId(), effectText()));
             v.sentVersion = version;
+            v.sentPersonal = personal;
         }
     }
 
@@ -271,7 +280,7 @@ final class BossFx {
         }
         int[] all = bus.snapshot();
         TextComponent.Builder b = Component.text().font(FONT);
-        appendGlyphs(b, all, FxBus.FX_BASE, FxBus.FX_BASE + FxBus.FX_STRIDE * FxBus.FX_MAX);
+        appendGlyphs(b, all, FxBus.FX_BASE, FxBus.SHARED_END);
         for (int s = FxBus.EXPORT_BASE; s < FxBus.SLOTS; s++) {
             b.append(Component.text(GLYPH, TextColor.color(FxBus.glyph(s, 0))));
         }
@@ -512,9 +521,21 @@ final class BossFx {
         }
     }
 
+    /** Sets a shared effect slot (hit points, HitFeedback) and resends the effects. */
+    void slot(int slot, int value) {
+        bus.set(slot, value);
+        changed();
+    }
+
+    /** Heavy stagger flash and impact frame for everyone (HitFeedback.groggyStart). */
+    void stagger() {
+        slot(FxBus.ST_STAGGER, FxBus.stamp(e.world.getGameTime()));
+    }
+
     /** Removes all bus displays and post effects (encounter end). */
     void close() {
         hud.close();
+        feedback.close();
         closed = true;
         for (var entry : new ArrayList<>(viewers.entrySet())) {
             detach(Bukkit.getPlayer(entry.getKey()), entry.getValue());
@@ -524,7 +545,7 @@ final class BossFx {
 
     /** Bus displays alive (debug, entity budget). */
     int entityCount() {
-        int n = 0;
+        int n = feedback.entityCount();
         for (Viewer v : viewers.values()) {
             n += (v.globals != null ? 1 : 0) + (v.effects != null ? 1 : 0);
         }

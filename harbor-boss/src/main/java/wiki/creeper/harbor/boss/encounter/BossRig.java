@@ -83,7 +83,11 @@ final class BossRig {
     void tickMove(long now, boolean telegraphing) {
         RigInstance r = rig;
         var bb = e.bb;
-        if (r == null || !r.isValid() || bb.moveSpeed() <= 0 || now % MOVE_PERIOD != 0) {
+        if (r == null
+                || !r.isValid()
+                || bb.moveSpeed() <= 0
+                || now % MOVE_PERIOD != 0
+                || e.fx.feedback.holding()) {
             return;
         }
         Location cur = r.location();
