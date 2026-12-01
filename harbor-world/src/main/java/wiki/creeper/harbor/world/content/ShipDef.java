@@ -30,6 +30,8 @@ import wiki.creeper.harbor.world.api.UpgradePath;
  *     means no sound
  * @param enginePitch sailing sound pitch (the ocean explorer and the rowboat share a sound with a
  *     different pitch)
+ * @param length hull length in blocks (wake, bow wave and the stern point, proposed)
+ * @param beam hull width in blocks (wake width, proposed)
  */
 public record ShipDef(
         HarborId id,
@@ -48,7 +50,9 @@ public record ShipDef(
         @Nullable RigId decorDonor,
         Map<UpgradePath, List<Double>> upgrades,
         String engineSound,
-        double enginePitch) {
+        double enginePitch,
+        double length,
+        double beam) {
 
     public static final String ENGINE_LOOP = "harbor:ship.engine_loop";
     public static final String ICEBREAKER_LOOP = "harbor:ship.icebreaker_loop";
@@ -97,7 +101,9 @@ public record ShipDef(
                     "decor_donor",
                     "upgrades",
                     "engine_sound",
-                    "engine_pitch");
+                    "engine_pitch",
+                    "length",
+                    "beam");
 
     public boolean has(ShipFlag flag) {
         return flags.contains(flag);
@@ -205,7 +211,9 @@ public record ShipDef(
                 rig(node, "decor_donor", ctx),
                 Map.copyOf(upgrades),
                 engineSound(node, flags),
-                enginePitch(node));
+                enginePitch(node),
+                node.number("length", 2.2),
+                node.number("beam", 1.4));
     }
 
     private static String engineSound(YamlNode node, Set<ShipFlag> flags) {

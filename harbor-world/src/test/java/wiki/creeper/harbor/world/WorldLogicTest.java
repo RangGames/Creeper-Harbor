@@ -343,7 +343,9 @@ class WorldLogicTest {
                                 UpgradePath.HULL,
                                 List.of(0.15, 0.30, 0.50)),
                         ShipDef.ENGINE_LOOP,
-                        1.0);
+                        1.0,
+                        4.0,
+                        1.9);
         Map<UpgradePath, Integer> none = Map.of();
         Map<UpgradePath, Integer> maxed =
                 Map.of(UpgradePath.SPEED, 3, UpgradePath.CARGO, 3, UpgradePath.HULL, 2);

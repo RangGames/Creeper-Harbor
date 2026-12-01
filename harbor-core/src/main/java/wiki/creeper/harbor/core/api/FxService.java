@@ -79,6 +79,14 @@ public interface FxService {
         void effect(Effect effect);
 
         /**
+         * Free rows of this viewer's effect table (proposed). Streams of short effects (ship wakes)
+         * check it so they never push out another module's long effect.
+         */
+        default int effectRoom() {
+            return FxShared.FX_MAX;
+        }
+
+        /**
          * Turns HUD widget bits ({@code FxShared.W_*}) on or off without touching the bits other
          * modules own (the widget slot is shared by every HUD producer).
          */

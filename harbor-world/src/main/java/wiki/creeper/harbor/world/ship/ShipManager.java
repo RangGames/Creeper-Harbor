@@ -18,6 +18,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -55,9 +56,11 @@ import wiki.creeper.harbor.world.region.RegionManager;
  *   <li>Speed: while the driver presses forward, adds forward acceleration × (multiplier − 1) each
  *       tick (periodic speed correction, Phase 1 verification item). Multiplier = ship speed ×
  *       speed upgrade × boat_speed stat × storm
- *   <li>Decoration: on a regular boat the decoration root rides in the second passenger seat; when
- *       a player boards, it dismounts and remounts to keep the order. A chest boat (1 seat) follows
- *       every tick
+ *   <li>Decoration: the decoration root rides the boat (a chest boat too: the crew is seated by
+ *       force, {@link ShipNavigator#onInteract}); when a player boards, it dismounts and remounts
+ *       to keep the order. With a decoration the vanilla boat is a pale oak boat the Harbor pack
+ *       draws transparent, so the hull model replaces it. Heading, bow lift, seat shift, the wake
+ *       and the sailing gauge are {@link ShipFx}
  *   <li>Storm: in storm waters, durability −damage × boat_damage every 5 seconds and speed ×0.7
  *       (none with storm sailing rank 1). Only the ocean explorer (storm) may enter storm waters.
  *       At durability 0 passengers are dismounted and the ship becomes WRECKED
@@ -120,6 +123,7 @@ public final class ShipManager implements ShipService, Listener {
             saves.add(fleet.recall(a, ShipState.STORED));
         }
         navigator.restoreAll();
+        navigator.clearFx();
         try {
             CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new))
                     .get(3, TimeUnit.SECONDS);
@@ -333,6 +337,12 @@ public final class ShipManager implements ShipService, Listener {
     @EventHandler(ignoreCancelled = true)
     public void onVehicleMove(VehicleMoveEvent event) {
         navigator.onVehicleMove(event);
+    }
+
+    /** Boarding a ship whose free seat holds its decoration. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInteractShip(PlayerInteractEntityEvent event) {
+        navigator.onInteract(event);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

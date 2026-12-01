@@ -122,6 +122,53 @@ public record WorldBalance(Balance b) {
         return b.string("world.ship.starter").orElse("harbor:ship/rowboat");
     }
 
+    /**
+     * Sailing presentation (Harbor-World ShipFx, all proposed values): wake rows, the sailing gauge
+     * and the decoration's motion.
+     *
+     * @param wakePeriod ticks per wake piece (a new piece also starts on a sharp turn)
+     * @param wakeTicks how long the water keeps the foam
+     * @param wakeMinSpeed slowest speed (blocks/tick) that leaves a wake
+     * @param wakeView viewers within this many blocks see the wake
+     * @param wakeRoom only add a piece while the viewer's effect table has this many free rows
+     * @param wakeColor foam color
+     * @param topSpeed vanilla boat top speed on water (blocks/tick), the gauge's full scale × ship
+     *     speed
+     * @param pitch bow lift at top speed (degrees)
+     * @param hideBoat hide the vanilla boat under a decorated hull (pale oak boat, transparent in
+     *     the Harbor pack)
+     */
+    public record ShipFx(
+            int wakePeriod,
+            int wakeTicks,
+            double wakeMinSpeed,
+            double wakeView,
+            int wakeRoom,
+            int wakeColor,
+            double topSpeed,
+            double pitch,
+            boolean hideBoat) {}
+
+    public ShipFx shipFx() {
+        String color = b.string("world.ship.fx.wake_color").orElse("#eaf6ff");
+        int rgb;
+        try {
+            rgb = Integer.parseInt(color.replace("#", ""), 16);
+        } catch (NumberFormatException e) {
+            rgb = 0xEAF6FF;
+        }
+        return new ShipFx(
+                Math.clamp(b.integer("world.ship.fx.wake_period", 6), 2, 40),
+                Math.clamp(b.integer("world.ship.fx.wake_ticks", 44), 10, 400),
+                b.number("world.ship.fx.wake_min_speed", 0.06),
+                b.number("world.ship.fx.wake_view", 48),
+                Math.clamp(b.integer("world.ship.fx.wake_room", 4), 1, 16),
+                rgb,
+                b.number("world.ship.fx.top_speed", 0.36),
+                b.number("world.ship.fx.pitch", 2.5),
+                b.integer("world.ship.fx.hide_boat", 1) != 0);
+    }
+
     // ---------------------------------------------------------------- environment
     public double coldOutdoor() {
         return b.number("world.env.cold.outdoor", 1);

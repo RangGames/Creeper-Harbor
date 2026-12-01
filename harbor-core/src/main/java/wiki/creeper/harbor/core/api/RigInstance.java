@@ -76,6 +76,13 @@ public interface RigInstance {
     float pitch();
 
     /**
+     * Shifts every part by a fixed offset in rig space (blocks, same axes as the bone pivots,
+     * proposed). For a rig riding a vehicle whose seat moves with the passenger count (World ship
+     * decorations), so the model stays on the vehicle. Applied at once (no interpolation).
+     */
+    default void setOffset(double x, double y, double z) {}
+
+    /**
      * Mounts the rig on the root entity (Wildlife brain, World boat decoration). From then on its
      * position follows the vehicle.
      */

@@ -13,7 +13,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Boat;
-import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
@@ -125,21 +124,29 @@ final class ShipSummoner {
             type = def.get().chest() ? EntityType.OAK_CHEST_BOAT : EntityType.OAK_BOAT;
         }
         World world = water.getWorld();
-        if (world == null || !(world.spawnEntity(water, type) instanceof Boat boat)) {
+        RigId decor = decorId(player, def.get());
+        boolean hide = decor != null && kit.balance().shipFx().hideBoat();
+        Boat boat = spawnBoat(world, water, hide ? hiddenType(def.get()) : type, row.shipId());
+        if (boat == null) {
             kit.send(player, "world.ship.no_water");
             return false;
         }
-        boat.setPersistent(false);
-        boat.getPersistentDataContainer()
-                .set(kit.key("ship"), PersistentDataType.LONG, row.shipId());
-        RigInstance rig = spawnDecor(player, def.get(), boat);
-        boolean follow = boat instanceof ChestBoat;
-        if (rig != null && !follow) {
+        RigInstance rig = decor == null ? null : spawnDecor(decor, boat);
+        if (rig == null && hide) {
+            // The hull model did not come up: show the vanilla boat after all
+            boat.remove();
+            boat = spawnBoat(world, water, type, row.shipId());
+            if (boat == null) {
+                kit.send(player, "world.ship.no_water");
+                return false;
+            }
+        }
+        if (rig != null) {
             rig.mount(boat);
         }
         Afloat a =
                 new Afloat(
-                        row.withDurability(row.durability(), ShipState.AFLOAT), boat, rig, follow);
+                        row.withDurability(row.durability(), ShipState.AFLOAT), boat, rig, false);
         fleet.launch(a);
         fleet.replace(a.row);
         long id = row.shipId();
@@ -156,10 +163,32 @@ final class ShipSummoner {
         return true;
     }
 
-    private @Nullable RigInstance spawnDecor(Player owner, ShipDef def, Boat boat) {
+    private @Nullable Boat spawnBoat(
+            @Nullable World world, Location at, EntityType type, long shipId) {
+        if (world == null || !(world.spawnEntity(at, type) instanceof Boat boat)) {
+            return null;
+        }
+        boat.setPersistent(false);
+        boat.getPersistentDataContainer().set(kit.key("ship"), PersistentDataType.LONG, shipId);
+        return boat;
+    }
+
+    /**
+     * The pale oak boat of the same kind: the Harbor pack draws it transparent, so the decorated
+     * hull model stands in for the vanilla boat.
+     */
+    private static EntityType hiddenType(ShipDef def) {
+        return def.chest() ? EntityType.PALE_OAK_CHEST_BOAT : EntityType.PALE_OAK_BOAT;
+    }
+
+    /**
+     * The decoration rig of this launch (the donor fleet variant when it applies), or null with a
+     * ship skin (Shop mounts it on boarding) or when the rig is not loaded.
+     */
+    private @Nullable RigId decorId(Player owner, ShipDef def) {
         ShipSkinProvider skins = Bukkit.getServicesManager().load(ShipSkinProvider.class);
         if (skins != null && skins.hasBoatSkin(owner.getUniqueId())) {
-            return null; // Ship skins are mounted by Shop on boarding
+            return null;
         }
         RigId rigId = def.decor();
         RigId donor = def.decorDonor();
@@ -169,6 +198,10 @@ final class ShipSummoner {
         if (rigId == null || !kit.api().rigs().ids().contains(rigId)) {
             return null;
         }
+        return rigId;
+    }
+
+    private @Nullable RigInstance spawnDecor(RigId rigId, Boat boat) {
         try {
             return kit.api()
                     .rigs()

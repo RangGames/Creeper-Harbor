@@ -423,5 +423,10 @@ public final class FxManager implements FxService, Listener {
         public int get(int slot) {
             return slot >= 0 && slot < FxShared.SLOTS ? v.page.get(slot) : 0;
         }
+
+        @Override
+        public int effectRoom() {
+            return FxShared.FX_MAX - v.page.effectCount();
+        }
     }
 }

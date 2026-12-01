@@ -133,7 +133,7 @@ public final class FxShared {
      */
     public static final int HUD_BASE = 208;
 
-    public static final int HUD_SIZE = 40;
+    public static final int HUD_SIZE = 45;
 
     /** HUD widget bits (slot HUD_BASE + H_WIDGETS): which widgets are shown. */
     public static final int H_WIDGETS = 0;
@@ -143,6 +143,9 @@ public final class FxShared {
     public static final int W_PLAYER = 1 << 2;
     public static final int W_COMBO = 1 << 3;
     public static final int W_CARD = 1 << 4;
+
+    /** Sailing gauge (Harbor-World ships, proposed): speed, compass and hull. */
+    public static final int W_SHIP = 1 << 5;
 
     /** Boss bar (Harbor-Boss): HP ratio, HP a moment ago (damage trail), shield ratio. */
     public static final int H_BOSS_HP = 1;
@@ -205,8 +208,28 @@ public final class FxShared {
     public static final int H_CARD_COLOR = 31;
     public static final int H_CARD_START = 32;
 
-    /** Free for the HUD owner: HUD_BASE + 33 .. HUD_SIZE - 1. */
+    /** Free for the HUD owner: HUD_BASE + 33 .. 39. */
     public static final int H_FREE = 33;
+
+    /**
+     * Sailing gauge (Harbor-World, proposed): speed in 1/100 knot, heading ({@link #angle}: 0 = +Z,
+     * toward +X), hull ratio, state bits (SHIP_*), and the stamp of the last hull hit.
+     */
+    public static final int H_SHIP_SPEED = 40;
+
+    public static final int H_SHIP_HEADING = 41;
+    public static final int H_SHIP_HULL = 42;
+    public static final int H_SHIP_STATE = 43;
+    public static final int H_SHIP_HIT = 44;
+
+    /** H_SHIP_STATE: in a storm, boost (forward held), wrecked soon (hull under 25%). */
+    public static final int SHIP_STORM = 1;
+
+    public static final int SHIP_DRIVING = 1 << 1;
+    public static final int SHIP_LOW = 1 << 2;
+
+    /** H_SHIP_STATE bits 8-15: top speed of the ship in knots (the gauge's full scale). */
+    public static final int SHIP_MAX_SHIFT = 8;
 
     /**
      * Update sequence: bumped whenever the header, blocks or HUD change. The cache pass keeps the
@@ -380,6 +403,14 @@ public final class FxShared {
         int i = CARD_SKINS.indexOf(name);
         return i < 0 ? -1 : i + 1;
     }
+
+    /**
+     * Ship wake segment (Harbor-World, proposed): flat foam on the water from the stern point p
+     * along dir, growing to aux blocks over style ticks (the emit period) while the ship sails on,
+     * then opening into a V (Kelvin arms) and fading over the row's ticks. size = half beam. The
+     * newest segment also draws the bow wave and hull side wash. Segments chain end to end.
+     */
+    public static final int K_WAKE = 13;
 
     /** Kinds each domain may define in its own include (inclusive ranges). */
     public static final int K_FISHING_FIRST = 16;
