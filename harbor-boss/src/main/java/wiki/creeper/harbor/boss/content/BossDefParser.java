@@ -468,7 +468,8 @@ final class BossDefParser {
                             "weak_seconds",
                             "hook_seconds",
                             "qte",
-                            "enrage"));
+                            "enrage",
+                            "assist"));
             PhaseKind kind = p.enumValue("id", PhaseKind.class).orElse(PhaseKind.COUNTER);
             double hpBelow = 0;
             Optional<YamlNode> enter = p.get("enter");
@@ -529,6 +530,10 @@ final class BossDefParser {
                                 (int) Math.round(n.number("pattern_gap", 0) * 20),
                                 (int) Math.round(n.number("weak_interval", 0) * 20));
             }
+            HookAssistDef assist = p.get("assist").map(HookAssistDef::parse).orElse(null);
+            if (assist != null && kind != PhaseKind.HOOK) {
+                p.error("assist는 hook 페이즈에만 씁니다");
+            }
             phases.add(
                     new PhaseDef(
                             kind,
@@ -539,7 +544,8 @@ final class BossDefParser {
                             (int) Math.round(p.number("weak_seconds", 0) * 20),
                             (int) Math.round(p.number("hook_seconds", 0) * 20),
                             qte,
-                            enrage));
+                            enrage,
+                            assist));
         }
         List<PhaseKind> order = phases.stream().map(PhaseDef::kind).toList();
         if (!order.equals(List.of(PhaseKind.HOOK, PhaseKind.COUNTER, PhaseKind.FINAL_TUG))) {

@@ -24,6 +24,7 @@
   1. 파티 대기(30초, 역할 선택)
   2. 등장 연출
   3. **걸기**(hook): 텐션 안전 구간을 유지해 게이지를 채운다
+     - **협동**(`assist`, 추가 제안): hook 페이즈에 `assist`가 있으면 앵커 말고도 할 일이 생긴다. 보스가 앵커 줄 위로 진흙 덩이를 던지면 누구나 우클릭(기본 2번)하거나 작살을 맞혀 치운다 (못 치우면 그 줄 텐션이 튄다). 작살을 보스에 맞히면 걸기 게이지가 조금 오르고, 보스가 배를 한쪽으로 끌면 조타륜의 선장이 같은 쪽(A·D)을 눌러 모든 줄을 느슨하게 한다 (놓치면 텐션이 튄다). 도움은 앵커가 줄을 잡고 있을 때만 게이지에 들어가고, 1번마다 텐션 유지 기여로 쳐 준다. 줄을 잡지 않은 사람이 없으면 진흙 덩이를, 조타륜에 사람이 없으면 끌기를 하지 않으므로 혼자 앵커면 보통 걸기다. 기본값은 balance.yml `boss.hook.assist`.
   4. **반격**(counter): 약점 노출 주기마다 부위 피해가 3배. 갑옷 부위는 0.2배
      - **분노**(`enrage`, 추가 제안): 체력이 `hp_below` 아래로 내려가면 "분노!" 제목·포효·화면 연출과 함께 분노 전용 패턴이 섞이고, 패턴 간격·약점 주기가 바뀐다. 최후의 줄다리기까지 이어진다 (줄다리기에 실패해 체력이 회복돼도 가라앉지 않는다).
   5. **최후의 줄다리기**(final_tug): 체력 20% 아래에서 QTE
@@ -108,7 +109,7 @@
 | `hp` | `base` (인원 보정은 유형 표) |
 | `rig` · `parts` | 보스 리그와 부위 (`bone` `weakpoint` `armor`) |
 | `hull` | 선체 `max` `repair_per_action` |
-| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `enrage`(counter만: `hp_below` `patterns` `pattern_gap` `weak_interval`) |
+| `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `enrage`(counter만: `hp_below` `patterns` `pattern_gap` `weak_interval`) `assist`(hook만, 추가 제안: `credit_seconds`, `snag`{`interval` `window` `tension` `gauge` `clicks` `distance` `max` `block` `animation`}, `harpoon`{`gauge` `cooldown`}, `pull`{`interval` `window` `relief` `jolt` `gauge`}. 비운 값은 balance, `interval: 0`이면 그 일만 끔) |
 | `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `fx`(`telegraph`: danger·mud·water·slash·storm, `impact`: none·shock·mud·wave·slash·bolt, `color` "#rrggbb", `impact_seconds`) |
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |

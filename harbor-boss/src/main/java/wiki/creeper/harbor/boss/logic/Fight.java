@@ -116,6 +116,9 @@ public final class Fight {
     private double hookGauge;
     private boolean recovered;
 
+    /** An anchor held a line on the last hook tick (crew help only counts then, proposed). */
+    private boolean lineHeld;
+
     public Fight(Rules rules, double maxHp, int hullMax) {
         if (maxHp <= 0 || hullMax <= 0) {
             throw new IllegalArgumentException("maxHp, hullMax > 0");
@@ -209,6 +212,7 @@ public final class Fight {
     }
 
     private void tickHook(Inputs in, List<Transition> out) {
+        lineHeld = in.anchorsActive() > 0;
         if (in.anchorsInSafe() > 0) {
             hookGauge += 1.0 / Math.max(1, rules.hookTicks());
         } else if (in.anchorsActive() == 0 && !in.anchorGrace()) {
@@ -264,6 +268,24 @@ public final class Fight {
         int before = hull;
         hull = Math.min(hullMax, hull + amount);
         return hull - before;
+    }
+
+    /**
+     * Hook gauge bonus from the crew during the hook phase (harpoon hits, cleared snags, steering;
+     * proposed). Counts only while an anchor holds a line, so helpers alone cannot hook the boss.
+     *
+     * @return gauge actually added (0 outside the hook phase or with no line held)
+     */
+    public double assistHook(double amount, List<Transition> out) {
+        if (!(phase instanceof Hook) || amount <= 0 || !lineHeld) {
+            return 0;
+        }
+        double before = hookGauge;
+        hookGauge = Math.min(1.0, hookGauge + amount);
+        if (hookGauge >= 1.0) {
+            move(out, new Counter(), "hooked");
+        }
+        return hookGauge - before;
     }
 
     /** An anchor line snapped (resets the hook gauge to at most cap). */

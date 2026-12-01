@@ -171,6 +171,7 @@ final class DeckStations {
                 e.send(m.uuid, "boss.wheel.taken");
             }
             case REPAIR -> repair(p, m, index);
+            case SNAG -> e.assist.click(p, m, index);
         }
     }
 

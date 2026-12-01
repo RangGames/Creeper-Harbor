@@ -33,6 +33,14 @@
     - id: hook
       hook_seconds: 15
       patterns: [mud_spit]
+      # 걸기 단계 협동 (추가 제안): 앵커 말고 모두에게 할 일. 비운 값은 balance.yml boss.hook.assist
+      # · 진흙 덩이: 앵커 줄 위로 던진다. 우클릭(2번)이나 작살로 치우지 않으면 그 줄 텐션이 튄다
+      # · 작살: 보스를 맞히면 움찔해 걸기 게이지가 조금 오른다
+      # · 끌기: 보스가 배를 한쪽으로 끈다. 조타륜의 선장이 같은 쪽(A·D)을 누르면 줄이 느슨해진다
+      assist:
+        snag: {interval: 5, window: 4.5, tension: 0.25, block: minecraft:muddy_mangrove_roots, animation: mud_spit}   # 제안값
+        harpoon: {gauge: 0.04, cooldown: 2}                    # 제안값
+        pull: {interval: 6, window: 2.5, relief: 0.12, jolt: 0.15}   # 제안값
     - id: counter
       patterns: [mud_spit, mud_barrage, swamp_dive, tail_sweep]
       weak_interval: 12

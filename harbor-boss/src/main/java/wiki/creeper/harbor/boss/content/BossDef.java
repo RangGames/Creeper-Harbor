@@ -183,6 +183,7 @@ public record BossDef(
      * @param hookTicks safe-zone hold time to fill the hook gauge from 0 to 100% (hook, 0 means the
      *     default)
      * @param enrage counter only: enraged stage below an HP ratio (proposed), null for none
+     * @param assist hook only: crew duties of the hook phase (proposed), null for none
      */
     public record PhaseDef(
             PhaseKind kind,
@@ -193,7 +194,31 @@ public record BossDef(
             int weakTicks,
             int hookTicks,
             Qte qte,
-            @Nullable Enrage enrage) {
+            @Nullable Enrage enrage,
+            @Nullable HookAssistDef assist) {
+
+        public PhaseDef(
+                PhaseKind kind,
+                double hpBelow,
+                List<String> patterns,
+                int patternGapTicks,
+                int weakIntervalTicks,
+                int weakTicks,
+                int hookTicks,
+                Qte qte,
+                @Nullable Enrage enrage) {
+            this(
+                    kind,
+                    hpBelow,
+                    patterns,
+                    patternGapTicks,
+                    weakIntervalTicks,
+                    weakTicks,
+                    hookTicks,
+                    qte,
+                    enrage,
+                    null);
+        }
 
         public PhaseDef(
                 PhaseKind kind,

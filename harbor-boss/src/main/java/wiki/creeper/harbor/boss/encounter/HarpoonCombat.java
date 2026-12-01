@@ -176,6 +176,10 @@ final class HarpoonCombat {
         if (!m.present() || m.fallen(mgr.now())) {
             return;
         }
+        // Hook phase crew duty (proposed): a hit makes the boss flinch and helps the hook gauge
+        if (e.fight.state() == EncounterState.HOOK && e.assist.harpoonHit(p, m)) {
+            return;
+        }
         if (e.fight.state() != EncounterState.COUNTER) {
             mgr.api()
                     .ui()
