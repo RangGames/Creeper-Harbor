@@ -242,7 +242,7 @@ session:
 # 로비 배경음 (로비 서버만, 추가 제안). 로비에 있는 동안 곡이 끝날 때마다 다시 낸다 (팩의 곡 길이, 없으면 sounds.yml loop).
 # 접속할 때와 리소스팩을 다 받았을 때 처음부터 다시 낸다. 비우면 끔
 lobby:
-  music: "harbor:music.harbor"
+  music: "harbor:music.lobby"
 
 # 채팅 머리 (추가 제안, OGminso/ChatHeadFont 방식). 채팅 줄 <head>에 보낸 사람 얼굴 8×8을 그린다.
 # 폰트는 자동 빌드 리소스팩에 들어간다 (harbor:chat_head_4 ~ _16). 자동 빌드 팩이 없으면 그리지 않는다
