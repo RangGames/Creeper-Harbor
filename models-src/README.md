@@ -17,10 +17,10 @@ Generators and sources for the hand-styled item models in the resource pack.
   the server pack. `shipgen.py` (the earlier painted hulls) still provides the atlas, part and rig
   helpers.
 - `decor/` — furniture (`content/furniture/furniture.yml`, `harbor:decor/<id>`). `decorgen.py <server Harbor
-  plugin dir> <out assets/harbor>` builds the sixteen harbor pieces: real parts, each face a flat
-  colour with soft light from above (no outlines, board seams only on wide wood faces), wood and metal
-  colours from the hand-made example furniture (`HARBOR_EXAMPLES`, default `~/Desktop/model/furniture`),
-  wool and stone from the server pack. `eximport.py <example folder> <out assets/harbor>` brings the
+  plugin dir> <out assets/harbor>` builds the sixteen harbor pieces like the ship models: the server
+  pack's own textures (planks, logs with end rings, wool, stone, iron, barrel, chest, boat paddle)
+  sampled in model coordinates like blocks, grain along each part's long side, with the example
+  furniture's build and light from above laid over them (no outlines); rope and net drawn by rule. `eximport.py <example folder> <out assets/harbor>` brings the
   example furniture in as it is (moved to stand on the floor; prints scale, height and yaw for
   furniture.yml). Both separate coplanar faces (0.02 smaller, moved 0.01 in, per level). The output
   stays in the server pack.
