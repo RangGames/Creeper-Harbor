@@ -234,8 +234,8 @@ vec3 ctWaves(int style, vec2 q, float R, float w, float prog, float now) {
 }
 
 /**
- * Themed version of the rings that keep running around a waiting or biting bobber (fx_fishing
- * fiRings: same period, reach and count), for casters with a landing skin.
+ * Themed version of the rings that keep running around a waiting or biting bobber and the fought
+ * fish (fx_fishing fiRings: same period, reach and count), for casters with a landing skin.
  */
 vec3 ctIdleRings(int style, vec2 q, float now, float period, float maxR, int count, float px) {
     float d = length(q);

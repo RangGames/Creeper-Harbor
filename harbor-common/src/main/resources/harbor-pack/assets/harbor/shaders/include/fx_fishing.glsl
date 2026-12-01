@@ -314,8 +314,14 @@ void fiChurn(Scene s, FishSt f, float T, inout vec3 color, inout vec3 add) {
         foam *= smoothstep(R * 0.2, R * 0.6, d);
     }
     color = mix(color, vec3(0.86, 0.94, 1.0), clamp(foam, 0.0, 1.0) * 0.75);
-    float rings = fiRings(length(q), s.now, mix(18.0, 8.0, T), R * 1.6, 3, s.px);
-    add += vec3(0.7, 0.85, 1.0) * rings * 0.22 * agit;
+    float period = mix(18.0, 8.0, T);
+    if (f.skin >= 0) {
+        // The caster's landing skin keeps theming the rings through the fight
+        add += ctIdleRings(f.skin, q, s.now, period, R * 1.6, 3, s.px) * 0.5 * agit;
+    } else {
+        float rings = fiRings(length(q), s.now, period, R * 1.6, 3, s.px);
+        add += vec3(0.7, 0.85, 1.0) * rings * 0.22 * agit;
+    }
     // Telegraph: the water bulges with the grade color just before a pattern
     if (f.telegraph) {
         add += f.col * fall * (0.5 + 0.5 * sin(s.now * 1.2)) * 0.18;
