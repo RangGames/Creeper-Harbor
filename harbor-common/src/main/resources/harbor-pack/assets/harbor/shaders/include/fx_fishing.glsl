@@ -257,7 +257,21 @@ void fiStorm(Scene s, FishSt f, float m, inout vec3 color, inout vec3 add) {
     }
 }
 
-/** Fish shadow under the surface (soft body + tail), grade rim with the skill, V wake. */
+/** Soft ellipse (as soft as the shadow body) centered at c, radii r, turned by ang radians. */
+float fiSoftEllipse(vec2 v, vec2 c, vec2 r, float ang) {
+    vec2 d = v - c;
+    float ca = cos(ang);
+    float sa = sin(ang);
+    d = vec2(d.x * ca + d.y * sa, -d.x * sa + d.y * ca);
+    return 1.0 - smoothstep(0.6, 1.2, length(d / r));
+}
+
+/**
+ * Fish shadow under the surface, grade rim with the skill, V wake. The body tapers into a narrow
+ * tail stalk; the tail fin is a soft forked fan (stalk, base and two lobes with a notch between)
+ * that swings about the stalk a little behind the body wave. All parts share the body's blurry
+ * edge, so nothing reads as a hard triangle under water.
+ */
 void fiShadow(Scene s, FishSt f, float appear, bool wake, inout vec3 color, inout vec3 add) {
     vec2 q = s.wp.xz - f.fish.xz;
     float L = f.len;
@@ -266,12 +280,25 @@ void fiShadow(Scene s, FishSt f, float appear, bool wake, inout vec3 color, inou
     float W = L * 0.24;
     float behind = smoothstep(0.1 * L, -0.5 * L, lc.x);
     float wig = sin(lc.x / L * 6.0 - s.now * 0.4) * W * 0.35 * behind;
-    float e = length(vec2((lc.x - 0.05 * L) / (L * 0.46), (lc.y + wig) / W));
+    float taper = 1.0 - 0.45 * smoothstep(0.0, -0.42 * L, lc.x);
+    float e = length(vec2((lc.x - 0.05 * L) / (L * 0.46), (lc.y + wig) / (W * taper)));
     float body = 1.0 - smoothstep(0.55, 1.15, e);
-    // Forked tail fin
-    float tx = (-lc.x - 0.42 * L) / (0.2 * L);
-    float tail = step(0.0, tx) * step(tx, 1.0) * (1.0 - smoothstep(tx * 0.9 * W, tx * 0.9 * W + 0.08, abs(lc.y + wig * 1.4)));
-    float dark = max(body, tail * 0.8) * appear;
+    // Tail fin in its own frame: pivot on the stalk, swinging behind the body wave
+    float tail = 0.0;
+    float px = -0.4 * L;
+    if (lc.x < px + 0.15 * L && lc.x > px - 0.45 * L) {
+        float phase = px / L * 6.0 - s.now * 0.4;
+        float ang = 0.32 * sin(phase - 0.9);
+        vec2 v = vec2(lc.x - px, lc.y + sin(phase) * W * 0.35);
+        float ca = cos(ang);
+        float sa = sin(ang);
+        v = vec2(v.x * ca - v.y * sa, v.x * sa + v.y * ca);
+        tail = fiSoftEllipse(v, vec2(0.03, 0.0) * L, vec2(0.12, 0.05) * L, 0.0);
+        tail = max(tail, fiSoftEllipse(v, vec2(-0.07, 0.0) * L, vec2(0.07, 0.075) * L, 0.0));
+        tail = max(tail, fiSoftEllipse(v, vec2(-0.13, 0.06) * L, vec2(0.13, 0.05) * L, -0.45));
+        tail = max(tail, fiSoftEllipse(v, vec2(-0.13, -0.06) * L, vec2(0.13, 0.05) * L, 0.45));
+    }
+    float dark = max(body, tail * 0.85) * appear;
     color = mix(color, color * vec3(0.28, 0.36, 0.46), dark * 0.6);
     if (f.tint) {
         float pulse = 0.7 + 0.3 * sin(s.now * 0.18);
