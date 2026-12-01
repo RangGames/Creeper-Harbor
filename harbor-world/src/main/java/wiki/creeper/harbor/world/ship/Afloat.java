@@ -29,6 +29,9 @@ final class Afloat {
     /** Ticks since the current wake piece started (-1 = none). */
     int wakeAge = -1;
 
+    /** Ticks left without a wake after a bump. */
+    int wakeHold;
+
     double wakeDir;
     int lastDurability = -1;
     double appliedOffset = Double.NaN;

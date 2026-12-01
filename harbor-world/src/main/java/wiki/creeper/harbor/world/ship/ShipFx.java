@@ -52,6 +52,12 @@ final class ShipFx {
     /** A sharper turn than this (radians) starts a new wake piece early (proposed value). */
     private static final double TURN = Math.toRadians(12);
 
+    /** Ticks without a wake after a bump (proposed value). */
+    private static final int WAKE_HOLD = 12;
+
+    /** The course must be within this of the bow direction (cos) to leave a wake. */
+    private static final double AHEAD = Math.cos(Math.toRadians(30));
+
     /** Speed smoothing per tick (0..1, larger follows faster). */
     private static final double SMOOTH = 0.35;
 
@@ -150,8 +156,15 @@ final class ShipFx {
             a.wakeAge = -1;
             return;
         }
+        double before = speed(a);
         a.vx += (dx - a.vx) * SMOOTH;
         a.vz += (dz - a.vz) * SMOOTH;
+        // A bump (block, entity, another boat): the boat stops or bounces in one tick. Hold the
+        // wake for a moment so no piece starts backward or sideways off the bounce
+        if (before > 0.08 && Math.hypot(dx, dz) < before * 0.4) {
+            a.wakeHold = WAKE_HOLD;
+            a.wakeAge = -1;
+        }
     }
 
     static double speed(Afloat a) {
@@ -228,7 +241,15 @@ final class ShipFx {
             a.wakeAge++;
         }
         Double surface = surface(at);
-        if (speed < cfg.wakeMinSpeed() || surface == null) {
+        if (a.wakeHold > 0) {
+            a.wakeHold--;
+        }
+        // Only sailing ahead leaves a wake: not drifting sideways or backing off after a bump.
+        // Hysteresis on the speed so it does not flicker on and off near the threshold.
+        double yaw = Math.toRadians(at.getYaw());
+        double ahead = speed < 1e-6 ? 0 : (-Math.sin(yaw) * a.vx + Math.cos(yaw) * a.vz) / speed;
+        double min = a.wakeAge >= 0 ? cfg.wakeMinSpeed() : cfg.wakeMinSpeed() * 1.5;
+        if (speed < min || surface == null || a.wakeHold > 0 || ahead < AHEAD) {
             a.wakeAge = -1;
             return;
         }

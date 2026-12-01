@@ -69,18 +69,20 @@ float drawWake(ShFx f, Scene s) {
         float hullW = wakeHullHalf(hu, beam, hullLen);
         if (hu > -0.05 && hu < hullLen && av < hullW * 0.96) return 0.0;  // under the hull
         float along = clamp(hu / hullLen, 0.0, 1.0);
-        if (hu > -0.3 && hu < hullLen + beam) {
+        // The bow wave and side wash need way on: a slow or stopping boat makes none
+        float way = smoothstep(0.12, 0.3, speed);
+        if (way > 0.0 && hu > -0.3 && hu < hullLen + beam) {
             // Water pushed aside: a band hugging the hull, thicker toward the bow
             float off = av - hullW - 0.1 - 0.18 * along;
             float band = exp(-pow(off / (0.09 + 0.1 * along + s.px), 2.0));
-            c += band * smoothstep(0.25, 0.65, n + 0.3) * mix(0.55, 1.0, along) * step(hu, hullLen);
+            c += band * smoothstep(0.25, 0.65, n + 0.3) * mix(0.55, 1.0, along) * step(hu, hullLen) * way;
             // Bow crest: a crescent of white water just ahead of the stem
             vec2 b = vec2(hu - hullLen + 0.1, v);
             float d = length(b);
             float front = smoothstep(-0.35, 0.25, b.x / max(d, 1e-3));
             float crest = exp(-pow((d - beam * 0.45 - 0.12) / (0.11 + s.px), 2.0));
             float spray = smoothstep(0.35, 0.8, vnoise2(vec2(atan(b.y, b.x) * 6.0, s.now * 0.25)));
-            c += crest * front * (0.75 + 0.5 * spray);
+            c += crest * front * (0.75 + 0.5 * spray) * way;
         }
     }
     return clamp(c * sp, 0.0, 1.0) * (1.0 - smoothstep(0.8, 1.0, f.prog));
