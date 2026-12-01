@@ -22,8 +22,11 @@ Generators and sources for the hand-styled item models in the resource pack.
   sampled in model coordinates like blocks, grain along each part's long side, with the example
   furniture's build and light from above laid over them (no outlines); rope and net drawn by rule. `eximport.py <example folder> <out assets/harbor>` brings the
   example furniture in as it is (moved to stand on the floor; prints scale, height and yaw for
-  furniture.yml). Both separate coplanar faces (0.02 smaller, moved 0.01 in, per level). The output
-  stays in the server pack.
+  furniture.yml). Both separate coplanar faces (0.02 smaller, moved 0.01 in, per level).
+  `bbimport.py <model.bbmodel> <out assets/harbor> <id> <width> <depth>` turns a Blockbench free
+  model (embedded textures, group rotations, inside-out outline boxes) into furniture of a given
+  width in blocks, keeping its proportions; it prints scale, offset_y and height. The output stays
+  in the server pack.
 - `anim/` — `rig2bbmodel.py` exports every rig (`rigs/fish`, `rigs/boss`) with its part models,
   texture and animations as a Blockbench project into `anim/<fish|boss>/<name>.bbmodel`.
 - `pack/assets/harbor/` — the generated output as it is in the server's resource pack
