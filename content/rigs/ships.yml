@@ -1,19 +1,17 @@
-# 선박 장식 리그 (docs 20 8.4 '장식'). 선체·돛·깃발을 Display 묶음으로 만들어 보트의 두 번째 승객 자리에 태운다.
-# BM 선박 스킨은 decor 리그만 바꾼다 (world/ships.yml decor, 선단 후원자는 decor_donor). item_model 키는 리소스팩 자리 (예시).
-# 동작: sail (깃발·돛 펄럭임, 기본), storm (폭풍 중 크게 흔들림)
+# 선박 장식 리그 (docs 20 8.4 '장식'). 선체·돛대·돛·깃발을 Display 묶음으로 만들어 보트에 태운다 (추가 제안).
+# 모델은 models-src/ship/shipgen.py가 만든다 (harbor:rig/ship/<배>/<뼈>). 뼈 pivot·scale은 생성기 출력과 같아야 한다.
+# 원점 = 보트 가운데의 장식 좌석 높이. 좌석 배치가 바뀌면 World ShipFx가 리그를 보트 가운데로 되돌린다 (RigInstance.setOffset).
+# 장식이 뜨면 바닐라 보트는 pale_oak 보트(Harbor 팩에서 투명)로 띄워 선체 모델이 대신한다. BM 선박 스킨은 decor 대신 Shop이 태운다.
+# 동작: sail (깃발·돛 펄럭임, 기본), storm (폭풍 해역: 선체가 크게 구르고 깃발이 거세게 펄럭임, ShipFx가 바꿈)
 
 - id: rig/ship/rowboat
-  length: 0.9
+  length: 2.25
   forward: -z
-  view_range: 3.0
+  view_range: 4.0
   default_animation: sail
   bones:
-    - name: hull
-      part: {item_model: "harbor:rig/ship/rowboat/hull"}
-    - name: flag
-      parent: hull
-      pivot: [0, 0.5, 0.5]
-      part: {item_model: "harbor:rig/ship/rowboat/flag", scale: 0.4}
+    - {name: hull, part: {item_model: "harbor:rig/ship/rowboat/hull"}}
+    - {name: flag, parent: hull, pivot: [0, 0.95, 1.02], part: {item_model: "harbor:rig/ship/rowboat/flag"}}
   animations:
     sail:
       length: 40
@@ -42,25 +40,15 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/harbor_trawler
-  length: 1.1
+  length: 3
   forward: -z
-  view_range: 3.0
+  view_range: 4.0
   default_animation: sail
   bones:
-    - name: hull
-      part: {item_model: "harbor:rig/ship/harbor_trawler/hull"}
-    - name: mast
-      parent: hull
-      pivot: [0, 0.4, -0.2]
-      part: {item_model: "harbor:rig/ship/harbor_trawler/mast"}
-    - name: sail
-      parent: mast
-      pivot: [0, 1.0, 0]
-      part: {item_model: "harbor:rig/ship/harbor_trawler/sail"}
-    - name: flag
-      parent: mast
-      pivot: [0, 1.9, 0]
-      part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 0.6}
+    - {name: hull, part: {item_model: "harbor:rig/ship/harbor_trawler/hull", scale: 1.25}}
+    - {name: mast, parent: hull, pivot: [0, -0.16, -0.95], part: {item_model: "harbor:rig/ship/harbor_trawler/mast", scale: 1.5}}
+    - {name: sail, parent: mast, pivot: [0, 1.61, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 1.5}}
+    - {name: flag, parent: mast, pivot: [0, 2.21, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 1.5}}
   animations:
     sail:
       length: 40
@@ -72,10 +60,10 @@
             - {t: 20, v: [0, 12, 0], ease: ease_in_out}
             - {t: 40, v: [0, -12, 0]}
         sail:
-          scale:
-            - {t: 0, v: [1, 1, 1], ease: ease_in_out}
-            - {t: 20, v: [1, 1, 1.06], ease: ease_in_out}
-            - {t: 40, v: [1, 1, 1]}
+          rotation:
+            - {t: 0, v: [0, -4, 0], ease: ease_in_out}
+            - {t: 20, v: [0, 4, 0], ease: ease_in_out}
+            - {t: 40, v: [0, -4, 0]}
     storm:
       length: 20
       mode: loop
@@ -92,27 +80,21 @@
             - {t: 10, v: [0, -30, 0]}
             - {t: 15, v: [0, 30, 0]}
             - {t: 20, v: [0, -30, 0]}
+        sail:
+          rotation:
+            - {t: 0, v: [6, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [-4, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [6, 0, 0]}
 
 - id: rig/ship/icebreaker
-  length: 1.3
+  length: 3.25
   forward: -z
-  view_range: 3.0
+  view_range: 4.0
   default_animation: sail
   bones:
-    - name: hull
-      part: {item_model: "harbor:rig/ship/icebreaker/hull"}
-    - name: mast
-      parent: hull
-      pivot: [0, 0.4, -0.2]
-      part: {item_model: "harbor:rig/ship/icebreaker/mast"}
-    - name: sail
-      parent: mast
-      pivot: [0, 1.0, 0]
-      part: {item_model: "harbor:rig/ship/icebreaker/sail"}
-    - name: flag
-      parent: mast
-      pivot: [0, 1.9, 0]
-      part: {item_model: "harbor:rig/ship/icebreaker/flag", scale: 0.6}
+    - {name: hull, part: {item_model: "harbor:rig/ship/icebreaker/hull", scale: 1.375}}
+    - {name: mast, parent: hull, pivot: [0, 0.8, 1], part: {item_model: "harbor:rig/ship/icebreaker/mast", scale: 1.5}}
+    - {name: flag, parent: mast, pivot: [0, 1.3, -0.1], part: {item_model: "harbor:rig/ship/icebreaker/flag", scale: 1.5}}
   animations:
     sail:
       length: 40
@@ -123,11 +105,6 @@
             - {t: 0, v: [0, -12, 0], ease: ease_in_out}
             - {t: 20, v: [0, 12, 0], ease: ease_in_out}
             - {t: 40, v: [0, -12, 0]}
-        sail:
-          scale:
-            - {t: 0, v: [1, 1, 1], ease: ease_in_out}
-            - {t: 20, v: [1, 1, 1.06], ease: ease_in_out}
-            - {t: 40, v: [1, 1, 1]}
     storm:
       length: 20
       mode: loop
@@ -146,25 +123,15 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/ocean_explorer
-  length: 1.6
+  length: 4
   forward: -z
-  view_range: 3.0
+  view_range: 4.0
   default_animation: sail
   bones:
-    - name: hull
-      part: {item_model: "harbor:rig/ship/ocean_explorer/hull"}
-    - name: mast
-      parent: hull
-      pivot: [0, 0.4, -0.2]
-      part: {item_model: "harbor:rig/ship/ocean_explorer/mast"}
-    - name: sail
-      parent: mast
-      pivot: [0, 1.0, 0]
-      part: {item_model: "harbor:rig/ship/ocean_explorer/sail"}
-    - name: flag
-      parent: mast
-      pivot: [0, 1.9, 0]
-      part: {item_model: "harbor:rig/ship/ocean_explorer/flag", scale: 0.6}
+    - {name: hull, part: {item_model: "harbor:rig/ship/ocean_explorer/hull", scale: 1.625}}
+    - {name: mast, parent: hull, pivot: [0, 1.2, -0.25], part: {item_model: "harbor:rig/ship/ocean_explorer/mast", scale: 2}}
+    - {name: sail, parent: mast, pivot: [0, 0.92, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/sail", scale: 2}}
+    - {name: flag, parent: mast, pivot: [0, 1.8, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/flag", scale: 2}}
   animations:
     sail:
       length: 40
@@ -176,10 +143,10 @@
             - {t: 20, v: [0, 12, 0], ease: ease_in_out}
             - {t: 40, v: [0, -12, 0]}
         sail:
-          scale:
-            - {t: 0, v: [1, 1, 1], ease: ease_in_out}
-            - {t: 20, v: [1, 1, 1.06], ease: ease_in_out}
-            - {t: 40, v: [1, 1, 1]}
+          rotation:
+            - {t: 0, v: [-1, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [3, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [-1, 0, 0]}
     storm:
       length: 20
       mode: loop
@@ -196,3 +163,8 @@
             - {t: 10, v: [0, -30, 0]}
             - {t: 15, v: [0, 30, 0]}
             - {t: 20, v: [0, -30, 0]}
+        sail:
+          rotation:
+            - {t: 0, v: [6, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [-4, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [6, 0, 0]}

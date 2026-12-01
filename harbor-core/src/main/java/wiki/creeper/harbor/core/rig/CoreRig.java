@@ -64,6 +64,7 @@ final class CoreRig implements RigInstance {
     private float entityYaw;
     private float entityPitch;
     private int moveTicks;
+    private Vec3 offset = Vec3.ZERO;
     private boolean dormant = true;
     private boolean valid = true;
 
@@ -177,7 +178,23 @@ final class CoreRig implements RigInstance {
         BakedRig.PartRef ref = baked.parts().get(part);
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(duration);
-        d.setTransformation(toBukkit(target, scale, ref.part().flip()));
+        Xform shifted =
+                new Xform(target.translation().add(offset), target.rotation(), target.scale());
+        d.setTransformation(toBukkit(shifted, scale, ref.part().flip()));
+    }
+
+    @Override
+    public void setOffset(double x, double y, double z) {
+        RigManager.requireMain();
+        Vec3 next = new Vec3(x, y, z);
+        if (!valid || next.sub(offset).length() < 1.0e-4) {
+            return;
+        }
+        offset = next;
+        long now = manager.now();
+        for (int i = 0; i < parts.length; i++) {
+            send(i, playback.pose(i, now), 0);
+        }
     }
 
     void updateHitboxes(long now) {

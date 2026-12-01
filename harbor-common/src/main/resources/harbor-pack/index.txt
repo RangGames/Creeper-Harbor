@@ -11,6 +11,7 @@ assets/harbor/shaders/include/fx_fishing.glsl
 assets/harbor/shaders/include/fx_generic.glsl
 assets/harbor/shaders/include/fx_hud.glsl
 assets/harbor/shaders/include/fx_hud_kit.glsl
+assets/harbor/shaders/include/fx_hud_ship.glsl
 assets/harbor/shaders/include/fx_scene.glsl
 assets/harbor/shaders/include/fx_sea.glsl
 assets/harbor/shaders/include/fx_sea_draw.glsl
@@ -18,6 +19,7 @@ assets/harbor/shaders/include/fx_sea_more.glsl
 assets/harbor/shaders/include/fx_shared.glsl
 assets/harbor/shaders/include/fx_story.glsl
 assets/harbor/shaders/include/fx_volume.glsl
+assets/harbor/shaders/include/fx_wake.glsl
 assets/harbor/shaders/post/fx_bright.fsh
 assets/harbor/shaders/post/fx_cache.fsh
 assets/harbor/shaders/post/fx_layers.fsh
@@ -29,5 +31,7 @@ assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
+assets/minecraft/textures/entity/boat/pale_oak.png
+assets/minecraft/textures/entity/chest_boat/pale_oak.png
 assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png
 assets/minecraft/textures/gui/sprites/boss_bar/pink_progress.png

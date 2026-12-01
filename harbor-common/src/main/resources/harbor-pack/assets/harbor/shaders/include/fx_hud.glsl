@@ -585,6 +585,9 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     }
 }
 
+// Sailing gauge (needs the slot readers above)
+#include <harbor:fx_hud_ship.glsl>
+
 /** Draws the HUD over the finished frame. */
 void hudScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     float px = max(fwidth(s.uv.y), 1e-5);
@@ -604,5 +607,6 @@ void hudScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     if ((widgets & SH_W_FISHING) != 0) hudFishing(bus, u, color);
     if ((widgets & SH_W_COMBO) != 0) hudCombo(bus, u, color);
     if ((widgets & SH_W_CARD) != 0) hudCard(bus, u, color);
+    if ((widgets & SH_W_SHIP) != 0) hudShip(bus, u, color);
 }
 #endif

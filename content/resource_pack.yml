@@ -1630,6 +1630,19 @@ models:
   - harbor:fish/yellow_butterflyfish/head
   - harbor:fish/yellow_butterflyfish/jaw
   - harbor:fish/yellow_butterflyfish/tail
+  - harbor:rig/ship/harbor_trawler/flag
+  - harbor:rig/ship/harbor_trawler/hull
+  - harbor:rig/ship/harbor_trawler/mast
+  - harbor:rig/ship/harbor_trawler/sail
+  - harbor:rig/ship/icebreaker/flag
+  - harbor:rig/ship/icebreaker/hull
+  - harbor:rig/ship/icebreaker/mast
+  - harbor:rig/ship/ocean_explorer/flag
+  - harbor:rig/ship/ocean_explorer/hull
+  - harbor:rig/ship/ocean_explorer/mast
+  - harbor:rig/ship/ocean_explorer/sail
+  - harbor:rig/ship/rowboat/flag
+  - harbor:rig/ship/rowboat/hull
 sounds:
   - harbor:ambient.coral
   - harbor:ambient.fjord

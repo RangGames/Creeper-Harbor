@@ -17,6 +17,22 @@ final class Afloat {
     /** Looping sailing sound (only while moving under control, '15. sound' 4.4). */
     HarborSounds.Loop engine = HarborSounds.Loop.NONE;
 
+    // Sailing presentation state (ShipFx)
+    double lastX = Double.NaN;
+    double lastZ;
+
+    /** Smoothed horizontal velocity (blocks/tick), from position deltas. */
+    double vx;
+
+    double vz;
+
+    /** Ticks since the current wake piece started (-1 = none). */
+    int wakeAge = -1;
+
+    double wakeDir;
+    int lastDurability = -1;
+    double appliedOffset = Double.NaN;
+
     Afloat(ShipRepository.Row row, Boat boat, @Nullable RigInstance rig, boolean follow) {
         this.row = row;
         this.boat = boat;

@@ -14,8 +14,10 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Boat;
+import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.util.Vector;
@@ -53,6 +55,7 @@ final class ShipNavigator {
     private final WorldKit kit;
     private final RegionManager regions;
     private final ShipFleet fleet;
+    private final ShipFx fx;
     private @Nullable SeaEventService seaEvents;
     private final Deque<Melt> melted = new ArrayDeque<>();
 
@@ -60,6 +63,12 @@ final class ShipNavigator {
         this.kit = kit;
         this.regions = regions;
         this.fleet = fleet;
+        this.fx = new ShipFx(kit, fleet);
+    }
+
+    /** Plugin shutdown: turns the sailing gauges off. */
+    void clearFx() {
+        fx.clearAll();
     }
 
     void seaEvents(SeaEventService service) {
@@ -118,39 +127,38 @@ final class ShipNavigator {
                 rig.moveTo(at, 1);
                 rig.setHeading(at.getYaw(), 0);
             }
-            List<Entity> passengers = a.boat.getPassengers();
-            if (passengers.isEmpty() || !(passengers.getFirst() instanceof Player driver)) {
+            boolean inStorm = storm(WorldKit.loc(a.boat)).isPresent();
+            Player driver = helm(a);
+            boolean forward = driver != null && driver.getCurrentInput().isForward();
+            double mult =
+                    driver != null
+                            ? speed(driver, a)
+                            : fleet.def(a.row.type())
+                                    .map(d -> ShipMath.baseSpeed(d, a.row.upgrades()))
+                                    .orElse(1.0);
+            if (driver == null) {
                 engineSound(a, false);
-                continue;
-            }
-            if (!crew(a, driver)) {
-                // The owner got off and a remaining passenger moved into the driver's seat: nobody
-                // may drive
-                // someone else's boat
-                a.boat.removePassenger(driver);
-                kit.actionBar(driver, "world.ship.not_crew");
-                engineSound(a, false);
-                continue;
-            }
-            Vector velocity = a.boat.getVelocity();
-            engineSound(a, Math.hypot(velocity.getX(), velocity.getZ()) >= ENGINE_MIN_SPEED);
-            if (driver.getCurrentInput().isForward()) {
-                double mult = speed(driver, a);
-                double impulse = ShipMath.impulse(accel, mult);
-                Vector v = a.boat.getVelocity();
-                double h = Math.hypot(v.getX(), v.getZ());
-                if (Math.abs(impulse) > 1e-4 && (impulse > 0 || h > Math.abs(impulse))) {
-                    Location at = WorldKit.loc(a.boat);
-                    Vector forward = at.getDirection().setY(0);
-                    if (forward.lengthSquared() > 1e-6) {
-                        a.boat.setVelocity(v.add(forward.normalize().multiply(impulse)));
+            } else {
+                engineSound(a, ShipFx.speed(a) >= ENGINE_MIN_SPEED);
+                if (forward) {
+                    double impulse = ShipMath.impulse(accel, mult);
+                    Vector v = a.boat.getVelocity();
+                    double h = Math.hypot(v.getX(), v.getZ());
+                    if (Math.abs(impulse) > 1e-4 && (impulse > 0 || h > Math.abs(impulse))) {
+                        Location at = WorldKit.loc(a.boat);
+                        Vector ahead = at.getDirection().setY(0);
+                        if (ahead.lengthSquared() > 1e-6) {
+                            a.boat.setVelocity(v.add(ahead.normalize().multiply(impulse)));
+                        }
                     }
                 }
+                if (a.ticks % 2 == 0) {
+                    breakIce(a);
+                }
             }
-            if (a.ticks % 2 == 0) {
-                breakIce(a);
-            }
+            fx.tick(a, driver, forward, mult, inStorm);
         }
+        fx.endTick();
         long now = System.currentTimeMillis();
         while (!melted.isEmpty() && melted.peek().restoreAt() <= now) {
             Melt m = melted.poll();
@@ -161,6 +169,24 @@ final class ShipNavigator {
                 melted.add(new Melt(m.at(), m.type(), now + 5_000));
             }
         }
+    }
+
+    /**
+     * The crew member at the helm (first passenger), or null. Someone else who slid into the
+     * driver's seat after the owner got off is put off the boat: nobody may drive someone else's
+     * boat.
+     */
+    private @Nullable Player helm(Afloat a) {
+        List<Entity> passengers = a.boat.getPassengers();
+        if (passengers.isEmpty() || !(passengers.getFirst() instanceof Player driver)) {
+            return null;
+        }
+        if (!crew(a, driver)) {
+            a.boat.removePassenger(driver);
+            kit.actionBar(driver, "world.ship.not_crew");
+            return null;
+        }
+        return driver;
     }
 
     /**
@@ -340,6 +366,36 @@ final class ShipNavigator {
             event.setCancelled(true);
             kit.actionBar(player, "world.ship.not_crew");
         }
+    }
+
+    /**
+     * Boarding a ship whose only free seat is taken by its decoration (a chest boat seats one): the
+     * crew is seated by force, then {@link #onEnter} moves the decoration behind them. Sneaking
+     * keeps the vanilla action (a chest boat opens its cargo).
+     */
+    void onInteract(PlayerInteractEntityEvent event) {
+        Long id = fleet.shipIdOf(event.getRightClicked().getUniqueId());
+        Player player = event.getPlayer();
+        if (id == null || player.isSneaking() || player.getVehicle() != null) {
+            return;
+        }
+        Afloat a = fleet.afloat(id);
+        RigInstance rig = a == null ? null : a.rig;
+        if (a == null || rig == null) {
+            return;
+        }
+        List<Entity> passengers = a.boat.getPassengers();
+        int seats = a.boat instanceof ChestBoat ? 1 : 2;
+        long riders = passengers.stream().filter(e -> !e.equals(rig.root())).count();
+        if (passengers.size() < seats || riders >= seats) {
+            return; // vanilla boarding works, or the boat is really full
+        }
+        event.setCancelled(true);
+        if (passengers.stream().noneMatch(e -> e instanceof Player) && !crew(a, player)) {
+            kit.actionBar(player, "world.ship.not_crew");
+            return;
+        }
+        var _ = a.boat.addPassenger(player);
     }
 
     void onEnter(VehicleEnterEvent event) {
