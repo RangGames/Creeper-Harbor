@@ -257,20 +257,21 @@ void fiStorm(Scene s, FishSt f, float m, inout vec3 color, inout vec3 add) {
     }
 }
 
-/** Soft ellipse (as soft as the shadow body) centered at c, radii r, turned by ang radians. */
-float fiSoftEllipse(vec2 v, vec2 c, vec2 r, float ang) {
+/** Approximate distance (blocks, negative inside) to an ellipse at c, radii r, turned by ang. */
+float fiEllipseDist(vec2 v, vec2 c, vec2 r, float ang) {
     vec2 d = v - c;
     float ca = cos(ang);
     float sa = sin(ang);
     d = vec2(d.x * ca + d.y * sa, -d.x * sa + d.y * ca);
-    return 1.0 - smoothstep(0.6, 1.2, length(d / r));
+    return (length(d / r) - 1.0) * min(r.x, r.y);
 }
 
 /**
  * Fish shadow under the surface, grade rim with the skill, V wake. The body tapers into a narrow
  * tail stalk; the tail fin is a soft forked fan (stalk, base and two lobes with a notch between)
- * that swings about the stalk a little behind the body wave. All parts share the body's blurry
- * edge, so nothing reads as a hard triangle under water.
+ * that swings about the stalk a little behind the body wave. The fin parts are merged into one
+ * distance and blurred once with the body's own edge width (at its narrow rear), so the tail fades
+ * like the body and the fish reads as one shadow.
  */
 void fiShadow(Scene s, FishSt f, float appear, bool wake, inout vec3 color, inout vec3 add) {
     vec2 q = s.wp.xz - f.fish.xz;
@@ -286,19 +287,22 @@ void fiShadow(Scene s, FishSt f, float appear, bool wake, inout vec3 color, inou
     // Tail fin in its own frame: pivot on the stalk, swinging behind the body wave
     float tail = 0.0;
     float px = -0.4 * L;
-    if (lc.x < px + 0.15 * L && lc.x > px - 0.45 * L) {
+    if (lc.x < px + 0.25 * L && lc.x > px - 0.6 * L) {
         float phase = px / L * 6.0 - s.now * 0.4;
         float ang = 0.32 * sin(phase - 0.9);
         vec2 v = vec2(lc.x - px, lc.y + sin(phase) * W * 0.35);
         float ca = cos(ang);
         float sa = sin(ang);
         v = vec2(v.x * ca - v.y * sa, v.x * sa + v.y * ca);
-        tail = fiSoftEllipse(v, vec2(0.03, 0.0) * L, vec2(0.12, 0.05) * L, 0.0);
-        tail = max(tail, fiSoftEllipse(v, vec2(-0.07, 0.0) * L, vec2(0.07, 0.075) * L, 0.0));
-        tail = max(tail, fiSoftEllipse(v, vec2(-0.13, 0.06) * L, vec2(0.13, 0.05) * L, -0.45));
-        tail = max(tail, fiSoftEllipse(v, vec2(-0.13, -0.06) * L, vec2(0.13, 0.05) * L, 0.45));
+        float d = fiEllipseDist(v, vec2(0.03, 0.0) * L, vec2(0.12, 0.05) * L, 0.0);
+        d = min(d, fiEllipseDist(v, vec2(-0.07, 0.0) * L, vec2(0.07, 0.075) * L, 0.0));
+        d = min(d, fiEllipseDist(v, vec2(-0.13, 0.06) * L, vec2(0.13, 0.05) * L, -0.45));
+        d = min(d, fiEllipseDist(v, vec2(-0.13, -0.06) * L, vec2(0.13, 0.05) * L, 0.45));
+        // The body's edge blur (0.6 of its half width) where it narrows into the stalk
+        float blur = 0.6 * W * 0.55;
+        tail = 1.0 - smoothstep(-blur * 0.45, blur * 0.55, d);
     }
-    float dark = max(body, tail * 0.85) * appear;
+    float dark = max(body, tail * 0.9) * appear;
     color = mix(color, color * vec3(0.28, 0.36, 0.46), dark * 0.6);
     if (f.tint) {
         float pulse = 0.7 + 0.3 * sin(s.now * 0.18);
