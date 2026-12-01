@@ -1,17 +1,18 @@
-"""Flatfish (flounders) rebuilt with as few seams as possible.
+"""Flatfish (flounders) after the user's example (Desktop/model/photo/Flounder-Photoroom.webp).
 
-The fish lies on its blind side (+Y is the eyed side). Shape:
-- one spine box per body bone, all the same width and thickness, so neighbouring bones meet
-  flush (no steps between segments)
-- the disc (body edge + the dorsal/anal fin fringe all around) is one zero-thickness plane per
-  bone at mid height, cut from a single smooth outline, so the silhouette runs on across bones
-- a fanned caudal plane on the tail bone, a small jaw box on the snout
-- two eyes on top of the head (black top, pale socket sides) like a real flounder
-- pectoral fins: a small rounded plane in each fin bone's own frame (the rig rotates them)
+The fish lies on its blind side (+Y is the eyed side). Shape, like the example:
+- one flat slab: a box per body bone, all the same width and thickness so neighbouring bones
+  meet flush; only the tail stalk bone is narrower
+- the dorsal and anal fins are a fringe of fin rays all around the slab: one zero-thickness plane
+  per bone at mid height, cut from one smooth outline (rays alternate pale and brown like the
+  example) and drawn only outside the slab, so nothing overlaps
+- a fanned, striped caudal plane on the tail bone; a small jaw box under the snout
+- two 1x1 black eyes painted on top of the head; the pectoral fin a pale strip raised over the
+  top (its own bone, rotated by the rig), the blind side's under the belly
 
-Painting is in world coordinates, so patterns continue over bone joints: sandy hue-shifted
-ramp with the fishstyle blotches, a hand-laid list of dark-rimmed spots, fin-ray stripes on the
-fringe (dark at the root, light at the edge), cream blind side.
+Painting (world coordinates, so it runs on over bone joints): olive-brown top with hand-laid
+light/dark mottling (fishstyle blotches) and orange-brown 2x2 spots, plain sides, cream blind
+side; fin rays alternate pale and pinkish brown with a lighter tip; colors from the example.
 
 The rig and its animations stay as they are: parts are offset copies with the old parts'
 offsets (pivots at z 2, 5.75, 9.5, 13.25, 16.5 in the full model's frame).
@@ -29,135 +30,128 @@ sys.path.insert(0, os.path.join(HERE, "style"))
 import fishconv as fc  # noqa: E402
 import fishnew as fn  # noqa: E402
 import png_util  # noqa: E402
-from fishstyle import blotch, ramp  # noqa: E402
+from fishstyle import blotch, hexc  # noqa: E402
 
 FACES = fc.FACES
 TEX_WIDTH = 64
 FLATFISH = ["sand_flounder"]
-CX, CY = 8.0, 8.25   # CY: disc height (the spine ridge rises 0.25 above it)
-SPINE = 2.0          # spine box half width
-Y0, Y1 = 7.5, 8.5    # spine box thickness
-# Bone z spans in the full model's frame (0.5 grid, at or next to the rig pivots)
-SPANS = {"head": (-2.5, 2.0), "body_1": (2.0, 5.5), "body_2": (5.5, 9.5),
+CX, CY = 8.0, 8.0
+Y0, Y1 = 7.5, 8.5                 # slab thickness
+SLAB, STALK_HALF = 4.5, 3.0       # slab half widths: body, tail stalk (body_4)
+# Bone z spans of the slab in the full model's frame (0.5 grid, at or next to the rig pivots)
+SPANS = {"head": (-1.5, 2.0), "body_1": (2.0, 5.5), "body_2": (5.5, 9.5),
          "body_3": (9.5, 13.5), "body_4": (13.5, 16.5)}
-NOSE, STALK, TAIL_END = -3.5, 16.5, 19.5
-FRINGE = 1.5
-# Dark-rimmed spots on the eyed side (x, z centres), laid by hand
-SPOTS = [(4.5, 3.5), (11.5, 4.5), (5.0, 10.0), (11.0, 11.0), (8.0, 7.0), (6.5, 14.0), (10.0, 0.5)]
-EYES = [(6.5, -1.5), (8.0, 0.0)]   # 1x1 eye boxes (x0, z0) on top of the head
+STALK, TAIL_END = 16.5, 20.0
+FIN_FRONT, FIN_BACK = -1.5, 16.0
+
+# Colors from the example photo
+BODY = [hexc("#6c5a36"), hexc("#7e663c"), hexc("#846c42"), hexc("#8a7848")]
+SPOT = [hexc("#724212"), hexc("#7e5418")]
+PALE, PALE_TIP = hexc("#a2967e"), hexc("#aca58e")
+BROWN, BROWN_TIP = hexc("#8a6648"), hexc("#987a5c")
+ROOT = hexc("#725436")
+# Orange-brown 2x2 spots (top-left pixel x, z), laid by hand away from the eyes
+SPOTS = [(5, 1), (10, 3), (6, 6), (9, 8), (4, 10), (10, 11), (7, 13)]
+EYES = [(9, -1), (10, 1)]         # 1x1 painted eyes (pixel x, z) on the head's top
+
+
+def slab_half(z):
+    if z < SPANS["head"][0] or z > STALK:
+        return 0.0
+    if z > SPANS["body_4"][0]:
+        return STALK_HALF
+    return SLAB - 1 if z < SPANS["head"][0] + 1 else SLAB
 
 
 def outline(z):
-    """Half width of the disc at z (smooth oval: blunt rounded head, long taper to the stalk)."""
-    if z < NOSE or z > STALK:
+    """Fin-tip half width at z: an oval around the slab, wrapping in onto the tail stalk."""
+    if z < FIN_FRONT or z > FIN_BACK:
         return 0.0
-    if z <= 6.0:
-        t = (z - 6.0) / (6.0 - NOSE)
-        return 6.5 * max(0.0, 1 - t * t) ** 0.55
-    t = (z - 6.0) / (STALK - 6.0)
-    return 2.0 + 4.5 * max(0.0, 1 - t * t) ** 0.7
+    t = (z - 6.5) / 9.0
+    o = SLAB + 3.5 * math.sqrt(max(0.0, 1 - t * t)) ** 0.7
+    return min(o, STALK_HALF + (FIN_BACK - z) * 1.3)
 
 
 def tail_outline(z):
-    """Half width of the caudal fan: widens from the stalk, rounded end."""
+    """Caudal fan: widens from the stalk, rounded end."""
     if z < STALK or z > TAIL_END:
         return 0.0
     s = (z - STALK) / (TAIL_END - STALK)
-    w = 2.0 + 1.2 * math.sin(min(1.0, s * 1.3) * math.pi / 2)
-    if s > 0.75:
-        w *= math.sqrt(max(0.0, 1 - ((s - 0.75) / 0.25) ** 2))
+    w = 2.0 + 1.5 * math.sin(min(1.0, s * 1.4) * math.pi / 2)
+    if s > 0.7:
+        w *= math.sqrt(max(0.0, 1 - ((s - 0.7) / 0.3) ** 2))
     return w
 
 
-def in_disc(x, z):
-    return abs(x - CX) <= outline(z)
+def fin_ray(x, z):
+    """(color) of the fringe at a pixel centre, or None outside the fin."""
+    d = abs(x - CX)
+    zi = math.floor(z)
+    half = slab_half(z)
+    reach = outline(z)
+    if half == 0 or d <= half or d > reach:
+        return None
+    pale = zi % 2 == 0
+    tip = d > reach - 1
+    if pale:
+        return PALE_TIP if tip else PALE
+    return BROWN_TIP if tip else BROWN
 
 
-def in_tail(x, z):
-    return abs(x - CX) <= tail_outline(z)
+def tail_ray(x, z):
+    d = abs(x - CX)
+    xi = math.floor(x)
+    reach = tail_outline(z) - (0.5 if xi % 2 else 0)
+    if d > reach:
+        return None
+    if z < STALK + 1:
+        return ROOT
+    tip = not (tail_outline(z + 1) - (0.5 if xi % 2 else 0) >= d)
+    if xi % 2 == 0:
+        return PALE_TIP if tip else PALE
+    return BROWN_TIP if tip else BROWN
 
 
 # ---------------------------------------------------------------- Painting
 
 def make_painters(col):
-    tones = ramp(col["base"])
-    fin = ramp(col["fin"])
-    mark = ramp(col["mark"] or tones[0])
     belly, belly_shade = col["belly"], col["belly_shade"]
 
-    def spot(x, z):
-        for sx, sz in SPOTS:
-            d = max(abs(x - sx), abs(z - sz))
-            if d < 0.75:
-                return "core"
-            if d < 1.25:
-                return "rim"
-        return None
-
-    def top(x, z, lift=0):
-        """Eyed-side colour at a world point (x, z)."""
+    def top(x, z):
         xi, zi = math.floor(x), math.floor(z)
-        fringe = abs(x - CX) > outline(z) - FRINGE and abs(x - CX) > SPINE
-        if fringe:
-            rim = not in_disc(x + (1 if x > CX else -1), z)
-            if rim:
-                return fin[3]
-            # Fin rays: stripes across the fringe, every other row a step darker
-            return fin[1 if zi % 2 else 2] if not lift else fin[2]
-        s = spot(x, z)
-        if s == "core":
-            return mark[0]
-        if s == "rim":
-            return tones[2]
-        return tones[max(0, min(3, 1 + lift + blotch(xi, zi)))]
+        if (xi, zi) in EYES:
+            return fn.BLACK
+        for sx, sz in SPOTS:
+            if sx <= xi <= sx + 1 and sz <= zi <= sz + 1:
+                return SPOT[1]
+        return BODY[2 + blotch(xi, zi)]
 
     def bottom(x, z):
         return belly_shade if blotch(math.floor(x), math.floor(z)) < 0 else belly
 
-    def spine(p, face, u, v, w, h):
+    def slab(p, face, u, v, w, h):
         a, b = fn.world(p, face, u, v, w, h)
         if face == "up":
             return top(a, b)
         if face == "down":
             return bottom(a, b)
-        # Sides: upper pixel row in the body colour, lower in the blind side's
-        return tones[1] if v == 0 else belly_shade
+        return BODY[1]
 
-    def disc(p, face, x, z):
-        mask = in_tail if p["bone"] == "tail" else in_disc
-        if not mask(x, z):
-            return None
-        if face == "down":
-            edge = not mask(x + (1 if x > CX else -1), z)
-            return belly_shade if edge else bottom(x, z)
-        if p["bone"] == "tail":
-            s = (z - STALK) / (TAIL_END - STALK)
-            edge = not in_tail(x, z + 1) or not in_tail(x + (1 if x > CX else -1), z)
-            if edge:
-                return fin[3]
-            return fin[0 if s < 0.25 else (1 if math.floor(x) % 2 else 2)]
-        return top(x, z)
-
-    def eye(p, face, u, v, w, h):
-        return fn.BLACK if face == "up" else (236, 230, 216)
+    def fin(p, face, x, z):
+        c = tail_ray(x, z) if p["bone"] == "tail" else fin_ray(x, z)
+        return c
 
     def jaw(p, face, u, v, w, h):
-        a, b = fn.world(p, face, u, v, w, h)
-        if face == "down":
-            return belly
-        if face == "north":
-            return tones[0] if v == 0 else belly_shade
-        return tones[2] if face == "up" else (tones[1] if v == 0 else belly_shade)
+        return belly if face == "down" else BODY[0]
 
     def pectoral(p, face, x, z):
-        # Rounded fan in the bone's own frame: root at z 8, tip toward +z
-        s = (z - p["from"][2]) / (p["to"][2] - p["from"][2])
-        half = 0.75 * math.sin(min(1.0, 0.35 + s) * math.pi / 2) * (1 if s < 0.8 else 0.6)
-        if abs(x - (p["from"][0] + p["to"][0]) / 2) > half + 0.01:
+        # 1-wide pale strip, brown root, light tip (in the bone's own frame: root at low z)
+        if abs(x - (p["from"][0] + p["to"][0]) / 2) > 0.5:
             return None
-        return fin[0] if s < 0.34 else (fin[1] if s < 0.67 else fin[3])
+        s = z - p["from"][2]
+        return BROWN if s < 1 else (PALE if s < p["to"][2] - p["from"][2] - 1 else PALE_TIP)
 
-    return {"spine": spine, "disc": disc, "eye": eye, "jaw": jaw, "pectoral": pectoral}
+    return {"slab": slab, "fin": fin, "jaw": jaw, "pectoral": pectoral}
 
 
 # ---------------------------------------------------------------- Parts
@@ -174,24 +168,29 @@ def build(painters):
                       "paint": paint, "frame": frame, "rot": rot})
 
     for bone, (z0, z1) in SPANS.items():
-        box("spine_" + bone, bone, [CX - SPINE, Y0, z0], [CX + SPINE, Y1, z1], painters["spine"])
-        zs = [z0 + 0.05 * i * (z1 - z0) for i in range(21)]
+        half = slab_half((z0 + z1) / 2)
         if bone == "head":
-            zs.append(NOSE)
-            z0 = NOSE
-        half = math.ceil(max(outline(z) for z in zs) * 2) / 2
-        plane("disc_" + bone, bone, [CX - half, CY, z0], [CX + half, CY, z1], painters["disc"])
-    plane("caudal", "tail", [CX - 3.5, CY, STALK], [CX + 3.5, CY, TAIL_END], painters["disc"])
-    for i, (ex, ez) in enumerate(EYES):
-        box(f"eye_{i}", "head", [ex, Y1, ez], [ex + 1, Y1 + 0.5, ez + 1], painters["eye"])
-    box("jaw", "jaw", [CX - 0.5, Y0, -3.5], [CX + 1.5, Y1, -2.5], painters["jaw"])
-    # Pectoral fins: in their own bone frame (as the old parts), and tilted copies for the
-    # full model only (hand / GUI view)
+            # Rounded snout: the first row a pixel narrower on each side
+            box("snout", bone, [CX - half + 1, Y0, z0], [CX + half - 1, Y1, z0 + 1], painters["slab"])
+            box("body_" + bone, bone, [CX - half, Y0, z0 + 1], [CX + half, Y1, z1], painters["slab"])
+        else:
+            box("body_" + bone, bone, [CX - half, Y0, z0], [CX + half, Y1, z1], painters["slab"])
+        fz0 = FIN_FRONT if bone == "head" else z0
+        zs = [fz0 + 0.05 * i * (z1 - fz0) for i in range(21)]
+        # Whole pixels out from the slab edge, so the fin pixels line up with the slab
+        reach = half + math.ceil(max(outline(z) for z in zs) - half)
+        if reach > half and fz0 < min(z1, FIN_BACK):
+            plane("fins_" + bone, bone, [CX - reach, CY, fz0], [CX + reach, CY, min(z1, math.ceil(FIN_BACK))],
+                  painters["fin"])
+    plane("caudal", "tail", [CX - 3.5, CY, STALK], [CX + 3.5, CY, TAIL_END], painters["fin"])
+    box("jaw", "jaw", [8.5, Y0, -2.5], [11.5, CY, -1.5], painters["jaw"])
+    # Pectoral fins: in their own bone frame (as the old parts); tilted copies for the full
+    # model only (hand / GUI view)
     for side, y, ang in (("right", Y1 + 0.25, -22.5), ("left", Y0 - 0.25, 22.5)):
         b = "fin_pectoral_" + side
-        plane(b, b, [7.0, 8.0, 8.0], [8.5, 8.0, 11.0], painters["pectoral"], frame="own")
-        plane(b, None, [7.0, y, 2.5], [8.5, y, 5.5], painters["pectoral"], frame="display",
-              rot={"angle": ang, "axis": "x", "origin": [7.75, y, 2.5]})
+        plane(b, b, [7.0, 8.0, 8.0], [8.0, 8.0, 11.0], painters["pectoral"], frame="own")
+        plane(b, None, [7.0, y, 2.5], [8.0, y, 5.5], painters["pectoral"], frame="display",
+              rot={"angle": ang, "axis": "x", "origin": [7.5, y, 2.5]})
     return parts
 
 
