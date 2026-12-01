@@ -12,7 +12,8 @@ atlas keeps its mipmaps.
 Inverted cubes (from > to on an axis, Blockbench's inside-out boxes used for black outlines behind
 letters) do not exist in item models: each of their faces becomes a plane at the face's stored
 coordinate, still facing its own direction, with its texture mirrored along the inverted axes. The
-same picture as in Blockbench.
+same picture as in Blockbench. Faces whose uv points outside their texture are dropped (the game
+would sample the neighbouring atlas sprite).
 
 The element layout is kept as drawn: hand-made models layer decals on
 coplanar faces on purpose (the logo's letter plates sit on black blocks), so no faces are moved.
@@ -204,6 +205,8 @@ def main(path, out, ident, width_blocks, depth_blocks):
                     uv = [uv[2], uv[1], uv[0], uv[3]]
                 if inv[va]:
                     uv = [uv[0], uv[3], uv[2], uv[1]]
+            if min(uv) < -1e-6 or max(uv) > 16 + 1e-6:
+                continue  # points outside its texture (the game would show another sprite)
             face = {"uv": uv, "texture": f"#{ti}"}
             if fd.get("rotation"):
                 face["rotation"] = fd["rotation"]

@@ -7,7 +7,8 @@ model is shifted to stand on the floor, centred on x/z 8 (kept inside the -16..3
 the furniture entry carries the scale, the height (offset_y) and the turn (yaw).
 
 Textures are copied to textures/item/decor/ex/ (with their .mcmeta animations); faces whose
-texture is missing from the folder are dropped. Faces of different elements lying in the same
+texture is missing from the folder are dropped, and uv regions that run past the texture are
+shifted back inside it (the game would show the neighbouring atlas sprite). Faces of different elements lying in the same
 plane are separated the way decorgen does (0.02 smaller, moved 0.01, per level).
 
 Usage: python3 eximport.py <example folder> <out assets/harbor dir> > entries.json
@@ -26,6 +27,19 @@ def bounds(els):
     lo = [min(e["from"][i] for e in els) for i in range(3)]
     hi = [max(e["to"][i] for e in els) for i in range(3)]
     return lo, hi
+
+
+def inside(uv):
+    """Shifts a face's uv region back into 0..16 on each axis (flips kept)."""
+    uv = list(uv)
+    for i, j in ((0, 2), (1, 3)):
+        lo, hi = min(uv[i], uv[j]), max(uv[i], uv[j])
+        shift = 16 - hi if hi > 16 else -lo if lo < 0 else 0
+        if hi - lo > 16:
+            shift = -lo  # wider than the texture: no shift fits, start at 0
+        uv[i] += shift
+        uv[j] += shift
+    return uv
 
 
 def main(src, out):
@@ -63,6 +77,11 @@ def main(src, out):
                 e["faces"] = faces
                 kept.append(e)
         els = kept
+        # UVs must stay inside the texture (0..16): outside it the game samples whatever lies
+        # next to the sprite in the atlas. Regions that run over are shifted back inside.
+        for e in els:
+            for fd in e["faces"].values():
+                fd["uv"] = inside(fd["uv"])
         # Size and turn from the head view (fixed view for the few without one)
         disp = m.get("display", {})
         head = disp.get("head") or {}
