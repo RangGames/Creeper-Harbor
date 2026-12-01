@@ -23,8 +23,8 @@
   durability: 60
   starter: true          # 시즌 첫 접속 때 지급 (튜토리얼)
   decor: rig/ship/rowboat
-  length: 2.25          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
-  beam: 1.375
+  length: 2.1875          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
+  beam: 1.5625
   engine_pitch: 1.25       # 작은 배 (제안값)
 
 - id: ship/harbor_trawler
@@ -37,8 +37,8 @@
   cargo: 9
   durability: 100
   decor: rig/ship/harbor_trawler
-  length: 3          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
-  beam: 1.625
+  length: 2.9688          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
+  beam: 1.7188
   upgrades:
     speed: [0.05, 0.10, 0.15]
     cargo: [9, 18, 27]
@@ -56,8 +56,8 @@
   flags: [ice_break]
   requires: {flags: [story/ch4_done]}       # 메인 4장 완료 후
   decor: rig/ship/icebreaker
-  length: 3.25          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
-  beam: 1.75
+  length: 3.2812          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
+  beam: 1.875
   upgrades:
     speed: [0.05, 0.10, 0.15]
     cargo: [9, 18, 27]
@@ -75,8 +75,8 @@
   flags: [storm, ocean]
   requires: {level: 50, job_tier: 2}        # D3: 2차 전직 후 계열 무관
   decor: rig/ship/ocean_explorer
-  length: 4          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
-  beam: 1.9
+  length: 4.0625          # 선체 길이·폭 (블록, 항적·뱃머리 물결, 제안값)
+  beam: 2.0312
   engine_pitch: 0.8        # 큰 배 (제안값)
   upgrades:
     speed: [0.05, 0.10, 0.15]

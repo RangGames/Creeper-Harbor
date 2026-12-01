@@ -1,17 +1,17 @@
 # 선박 장식 리그 (docs 20 8.4 '장식'). 선체·돛대·돛·깃발을 Display 묶음으로 만들어 보트에 태운다 (추가 제안).
-# 모델은 models-src/ship/shipgen.py가 만든다 (harbor:rig/ship/<배>/<뼈>). 뼈 pivot·scale은 생성기 출력과 같아야 한다.
+# 모델은 models-src/ship/boatgen.py가 서버 리소스팩의 바닐라 보트(entity/boat/<나무>)를 늘려 만든다 (harbor:rig/ship/<배>/<뼈>). 뼈 pivot·scale은 생성기 출력과 같아야 한다.
 # 원점 = 보트 가운데의 장식 좌석 높이. 좌석 배치가 바뀌면 World ShipFx가 리그를 보트 가운데로 되돌린다 (RigInstance.setOffset).
 # 장식이 뜨면 바닐라 보트는 pale_oak 보트(Harbor 팩에서 투명)로 띄워 선체 모델이 대신한다. BM 선박 스킨은 decor 대신 Shop이 태운다.
 # 동작: sail (깃발·돛 펄럭임, 기본), storm (폭풍 해역: 선체가 크게 구르고 깃발이 거세게 펄럭임, ShipFx가 바꿈)
 
 - id: rig/ship/rowboat
-  length: 2.25
+  length: 2.1875
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
-    - {name: hull, part: {item_model: "harbor:rig/ship/rowboat/hull"}}
-    - {name: flag, parent: hull, pivot: [0, 0.95, 1.02], part: {item_model: "harbor:rig/ship/rowboat/flag"}}
+    - {name: hull, part: {item_model: "harbor:rig/ship/rowboat/hull", scale: 2.5}}
+    - {name: flag, parent: hull, pivot: [0, 1.25, 1.0156], part: {item_model: "harbor:rig/ship/rowboat/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
@@ -40,15 +40,15 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/harbor_trawler
-  length: 3
+  length: 2.9688
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
-    - {name: hull, part: {item_model: "harbor:rig/ship/harbor_trawler/hull", scale: 1.25}}
-    - {name: mast, parent: hull, pivot: [0, -0.16, -0.95], part: {item_model: "harbor:rig/ship/harbor_trawler/mast", scale: 1.5}}
-    - {name: sail, parent: mast, pivot: [0, 1.61, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 1.5}}
-    - {name: flag, parent: mast, pivot: [0, 2.21, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 1.5}}
+    - {name: hull, part: {item_model: "harbor:rig/ship/harbor_trawler/hull", scale: 2.5}}
+    - {name: mast, parent: hull, pivot: [0, -0.2344, -0.4688], part: {item_model: "harbor:rig/ship/harbor_trawler/mast", scale: 2.5}}
+    - {name: sail, parent: mast, pivot: [0, 2.3438, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 2.5}}
+    - {name: flag, parent: mast, pivot: [0, 3.125, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
@@ -87,14 +87,14 @@
             - {t: 20, v: [6, 0, 0]}
 
 - id: rig/ship/icebreaker
-  length: 3.25
+  length: 3.2812
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
-    - {name: hull, part: {item_model: "harbor:rig/ship/icebreaker/hull", scale: 1.375}}
-    - {name: mast, parent: hull, pivot: [0, 0.8, 1], part: {item_model: "harbor:rig/ship/icebreaker/mast", scale: 1.5}}
-    - {name: flag, parent: mast, pivot: [0, 1.3, -0.1], part: {item_model: "harbor:rig/ship/icebreaker/flag", scale: 1.5}}
+    - {name: hull, part: {item_model: "harbor:rig/ship/icebreaker/hull", scale: 2.5}}
+    - {name: mast, parent: hull, pivot: [0, 0.7812, 0.8594], part: {item_model: "harbor:rig/ship/icebreaker/mast", scale: 2.5}}
+    - {name: flag, parent: mast, pivot: [0, 2.0312, 0], part: {item_model: "harbor:rig/ship/icebreaker/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
@@ -123,15 +123,15 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/ocean_explorer
-  length: 4
+  length: 4.0625
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
-    - {name: hull, part: {item_model: "harbor:rig/ship/ocean_explorer/hull", scale: 1.625}}
-    - {name: mast, parent: hull, pivot: [0, 1.2, -0.25], part: {item_model: "harbor:rig/ship/ocean_explorer/mast", scale: 2}}
-    - {name: sail, parent: mast, pivot: [0, 0.92, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/sail", scale: 2}}
-    - {name: flag, parent: mast, pivot: [0, 1.8, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/flag", scale: 2}}
+    - {name: hull, part: {item_model: "harbor:rig/ship/ocean_explorer/hull", scale: 2.5}}
+    - {name: mast, parent: hull, pivot: [0, -0.2344, -0.1562], part: {item_model: "harbor:rig/ship/ocean_explorer/mast", scale: 2.5}}
+    - {name: sail, parent: mast, pivot: [0, 2.5781, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/sail", scale: 2.5}}
+    - {name: flag, parent: mast, pivot: [0, 3.3594, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
