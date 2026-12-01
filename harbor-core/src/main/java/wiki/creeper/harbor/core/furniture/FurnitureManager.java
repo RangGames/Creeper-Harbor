@@ -117,6 +117,14 @@ public final class FurnitureManager implements Listener {
     /** Player → server tick of their last placement. */
     private final Map<UUID, Integer> lastPlaced = new HashMap<>();
 
+    /**
+     * Player → server tick of their last pick-up, or of the last placement it held back since
+     * (proposed). The held right button repeats every 4 ticks, and once the piece is gone the
+     * repeat lands on the block behind it and placed the furniture in hand. Placement stays off
+     * until the button has been released for {@link #PLACE_COOLDOWN} ticks.
+     */
+    private final Map<UUID, Integer> lastPickedUp = new HashMap<>();
+
     /** True while the pick-up protection check (a synthetic BlockBreakEvent) is running. */
     private boolean checking;
 
@@ -206,6 +214,15 @@ public final class FurnitureManager implements Listener {
         Integer last = lastPlaced.get(player.getUniqueId());
         if (last != null && now - last < PLACE_COOLDOWN) {
             return;
+        }
+        Integer picked = lastPickedUp.get(player.getUniqueId());
+        if (picked != null) {
+            if (now - picked < PLACE_COOLDOWN) {
+                // Still the click (or held button) that picked furniture up: wait for release
+                lastPickedUp.put(player.getUniqueId(), now);
+                return;
+            }
+            lastPickedUp.remove(player.getUniqueId());
         }
         Block target =
                 clicked.isReplaceable() ? clicked : clicked.getRelative(event.getBlockFace());
@@ -488,6 +505,10 @@ public final class FurnitureManager implements Listener {
             return;
         }
         despawn(box, id);
+        if (lastPickedUp.size() > 256) {
+            lastPickedUp.clear();
+        }
+        lastPickedUp.put(player.getUniqueId(), Bukkit.getCurrentTick());
         if (removing.returnItem()) {
             for (ItemStack left : player.getInventory().addItem(item).values()) {
                 player.getWorld().dropItem(feet(player), left);
