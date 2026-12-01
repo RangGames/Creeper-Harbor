@@ -283,9 +283,19 @@ void uiFillPx(inout vec3 color, ivec2 iq, int ih, UiPal p, float a) {
     hudOver(color, c, a);
 }
 
+/** Segment cell of the small gauges: 5 px of fill and a 1 px gap, the same in every gauge. */
+const int UI_CELL = 6;
+
+/** Outer width of a segmented gauge with uniform cells (UI_CELL) and its black outline. */
+int uiSegWidth(int segs) {
+    return segs * UI_CELL - 1 + 2;
+}
+
 /**
  * Bar in the progress bar style: black outline, translucent navy track (teal first row), the fill
- * (value), the damage trail (value .. trail, warm white) and 1 px segment gaps.
+ * (value), the damage trail (value .. trail, warm white) and 1 px segment gaps. Segments are whole
+ * cells of (inner width + 1) / segs pixels, so every cell is the same width (size bars with
+ * {@link #uiSegWidth}).
  */
 void uiBar(inout vec3 color, ivec2 q, ivec2 size, float value, float trail, UiPal p, int segs, float a) {
     if (!uiIn(q, size)) return;
@@ -303,8 +313,11 @@ void uiBar(inout vec3 color, ivec2 q, ivec2 size, float value, float trail, UiPa
     } else if (iq.x < tn) {
         uiFillPx(color, iq, is.y, uiWarm(), a);
     }
-    if (segs > 1 && iq.x > 0 && (iq.x * segs) / is.x != ((iq.x - 1) * segs) / is.x) {
-        hudOver(color, UI_BLACK, 0.5 * a);
+    if (segs > 1) {
+        int stride = max((is.x + 1) / segs, 2);
+        if ((iq.x + 1) % stride == 0 && iq.x < segs * stride - 1) {
+            hudOver(color, UI_BLACK, 0.5 * a);
+        }
     }
 }
 

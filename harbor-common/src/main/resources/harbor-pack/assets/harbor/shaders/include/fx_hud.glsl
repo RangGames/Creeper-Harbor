@@ -69,14 +69,18 @@ vec3 hudColor(sampler2D b, int h, vec3 fallback) {
 // phase pips, ENRAGED / WEAK POINT chips and the timer; HULL (left) and HEAT (right); tug rounds.
 void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
     Px x = uiSetup(u);
-    ivec2 o = ivec2(x.gui.x / 2 - 92, 11);
-    ivec2 q = x.g - o;
-    if (q.x < -6 || q.x > 216 || q.y < -2 || q.y > 36) return;
-    float hp = hudR(bus, SH_H_BOSS_HP);
-    float shield = hudR(bus, SH_H_BOSS_SHIELD);
     int state = hudU(bus, SH_H_BOSS_STATE);
     int segs = state & 255;
     if (segs == 0) segs = 10;
+    // Whole, equal cells: the inner width is segs cells of about 180 px in total
+    int cell = clamp(181 / segs, 3, 60);
+    int iw = segs * cell - 1;
+    int fw = iw + 4;
+    ivec2 o = ivec2(x.gui.x / 2 - fw / 2, 11);
+    ivec2 q = x.g - o;
+    if (q.x < -6 || q.x > fw + 32 || q.y < -2 || q.y > 36) return;
+    float hp = hudR(bus, SH_H_BOSS_HP);
+    float shield = hudR(bus, SH_H_BOSS_SHIELD);
     int phase = (state >> 8) & 15;
     bool enraged = (state & HUD_STATE_ENRAGED) != 0;
     bool weak = (state & HUD_STATE_WEAK) != 0;
@@ -96,21 +100,21 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
     // HP frame, jolting on hits
     ivec2 f = q - ivec2(uiJolt(flash, hitAge), 0);
     float rage = enraged ? 0.55 + 0.35 * pulse : 0.0;
-    uiPanel(color, f, ivec2(184, 9), mix(UI_WHITE, uiRed().hi, rage), mix(UI_ICE, uiRed().mid, rage), a);
+    uiPanel(color, f, ivec2(fw, 9), mix(UI_WHITE, uiRed().hi, rage), mix(UI_ICE, uiRed().mid, rage), a);
     ivec2 iq = f - ivec2(2, 2);
-    if (uiIn(iq, ivec2(180, 5))) {
-        int n = int(floor(hp * 180.0 + 0.5));
-        int tn = int(floor(trail * 180.0 + 0.5));
+    if (uiIn(iq, ivec2(iw, 5))) {
+        int n = int(floor(hp * float(iw) + 0.5));
+        int tn = int(floor(trail * float(iw) + 0.5));
         if (iq.x < n) {
             uiFillPx(color, iq, 5, uiFlash(pal, flash), a);
         } else if (iq.x < tn) {
             uiFillPx(color, iq, 5, uiWarm(), a);
         }
-        if (segs > 1 && iq.x > 0 && (iq.x * segs) / 180 != ((iq.x - 1) * segs) / 180) {
+        if (segs > 1 && (iq.x + 1) % cell == 0) {
             hudOver(color, UI_BLACK, 0.45 * a);
         }
         // Shield (boss not hooked yet): hatched glass over the bar
-        int sn = int(floor(shield * 180.0 + 0.5));
+        int sn = int(floor(shield * float(iw) + 0.5));
         int walk = int(floor(u.now * 0.5));
         if (iq.x < sn && ((iq.x + iq.y + walk) & 3) < 2) {
             hudOver(color, UI_ICE, 0.6 * a);
@@ -119,7 +123,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
     // Threshold mark: a white column through the bar and a notch under the frame
     float mark = hudR(bus, HUD_H_BOSS_MARK);
     if (mark > 0.001 && mark < 0.999) {
-        int mx = 2 + int(floor(mark * 180.0));
+        int mx = 2 + int(floor(mark * float(iw)));
         if ((f.x == mx && f.y >= 1 && f.y <= 7) || (f.y == 9 && abs(f.x - mx) <= 1) || (f.y == 10 && f.x == mx)) {
             hudOver(color, UI_WHITE, 0.95 * a);
         }
@@ -128,8 +132,8 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
     int pct = int(ceil(hp * 100.0 - 0.001));
     if (hp > 0.0 && pct == 0) pct = 1;
     vec3 ink = mix(UI_WHITE, pal.hi, flash);
-    uiNumber(color, f - ivec2(187, 2), pct, 1, 1, ink, a);
-    uiChar(color, f - ivec2(187 + uiNumberWidth(pct, 1) + 1, 2), HUD_G_PERCENT, 1, ink, a);
+    uiNumber(color, f - ivec2(fw + 3, 2), pct, 1, 1, ink, a);
+    uiChar(color, f - ivec2(fw + 3 + uiNumberWidth(pct, 1) + 1, 2), HUD_G_PERCENT, 1, ink, a);
 
     // Row 2: phase pips, chips, timer
     for (int i = 0; i < 3; i++) {
@@ -150,7 +154,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
         int rem = secs - mins * 60;
         vec3 tcol = secs <= 30 ? mix(UI_WHITE, uiRed().hi, pulse) : UI_ICE;
         int w = uiNumberWidth(mins, 1) + 3 + 11;
-        ivec2 t = q - ivec2(184 - w, 12);
+        ivec2 t = q - ivec2(fw - w, 12);
         uiNumber(color, t, mins, 1, 1, tcol, a);
         uiChar(color, t - ivec2(uiNumberWidth(mins, 1) + 1, 0), HUD_G_COLON, 1, tcol, a);
         uiNumber(color, t - ivec2(uiNumberWidth(mins, 1) + 3, 0), rem, 2, 1, tcol, a);
@@ -162,14 +166,15 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
         bool danger = hull < 0.3;
         float hb = danger ? 0.6 + 0.4 * blink : 1.0;
         uiLabel(color, q - ivec2(0, 22), HUD_L_HULL, 1, danger ? uiRed().hi : UI_ICE, a);
-        uiBar(color, q - ivec2(26, 22), ivec2(58, 5), hull, hull, danger ? uiRed() : uiBlue(), 8, a * hb);
+        uiBar(color, q - ivec2(26, 22), ivec2(uiSegWidth(8), 5), hull, hull, danger ? uiRed() : uiBlue(), 8, a * hb);
     }
     if (phase == HUD_PHASE_TUG) {
         float heat = hudR(bus, SH_H_BOSS_HEAT);
         UiPal hot = uiMix(uiGold(), uiRed(), smoothstep(0.6, 0.95, heat));
         float flick = heat > 0.85 ? 0.75 + 0.25 * step(0.5, fract(u.now * 0.4)) : 1.0;
-        uiBar(color, q - ivec2(122, 22), ivec2(62, 5), heat, heat, hot, 12, a * flick);
-        uiLabel(color, q - ivec2(119 - uiLabelWidth(HUD_L_HEAT), 22), HUD_L_HEAT, 1, hot.hi, a);
+        int hw = uiSegWidth(12);
+        uiBar(color, q - ivec2(fw - hw, 22), ivec2(hw, 5), heat, heat, hot, 12, a * flick);
+        uiLabel(color, q - ivec2(fw - hw - 3 - uiLabelWidth(HUD_L_HEAT), 22), HUD_L_HEAT, 1, hot.hi, a);
         // Round pips under the heat bar, right aligned: wins (gold) then losses (red)
         int tug = hudU(bus, HUD_H_BOSS_TUG);
         int won = tug & 15;
@@ -183,7 +188,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
             bool on = isWin ? i < won : (i - need) < lost;
             UiPal pp = isWin ? uiGold() : uiRed();
             if (!on) pp = uiDim();
-            uiDiamond(color, q - ivec2(184 - 3 - (total - 1 - i) * 7, 32), 2, pp, a);
+            uiDiamond(color, q - ivec2(fw - 3 - (total - 1 - i) * 7, 32), 2, pp, a);
         }
     }
 }
@@ -241,12 +246,17 @@ void hudCombo(sampler2D bus, Hud u, inout vec3 color) {
 void hudPlayer(sampler2D bus, Hud u, inout vec3 color) {
     Px x = uiSetup(u);
     int kind = hudU(bus, SH_H_PLAYER_GAUGE_KIND);
-    ivec2 size = ivec2(144, kind > 0 ? 22 : 13);
+    int maxHp = max(hudU(bus, SH_H_PLAYER_HP_MAX), 2);
+    int segs = clamp(maxHp / 2, 4, 20);
+    // Bars of equal cells: the panel widens with the longer bar, numbers right of it
+    int hpW = uiSegWidth(segs);
+    int gW = kind > 0 ? uiSegWidth(10) : 0;
+    int numX = 47 + max(hpW, gW) + 3;
+    ivec2 size = ivec2(numX + 17 + 5, kind > 0 ? 22 : 13);
     ivec2 o = ivec2(6, x.gui.y / 2 - 14);
     ivec2 q = x.g - o;
     if (q.x < -2 || q.x > size.x + 2 || q.y < 0 || q.y > size.y) return;
     float hp = hudR(bus, SH_H_PLAYER_HP);
-    int maxHp = max(hudU(bus, SH_H_PLAYER_HP_MAX), 2);
     float hitAge = hudAge(bus, SH_H_PLAYER_HIT, u.now);
     float flash = hudPop(hitAge, 8.0);
     float pulse = 0.5 + 0.5 * sin(u.now * 0.6);
@@ -258,10 +268,9 @@ void hudPlayer(sampler2D bus, Hud u, inout vec3 color) {
     uiPanelPlain(color, q, size, a);
     // HP row
     uiLabel(color, q - ivec2(5, 4), HUD_L_HP, 1, low ? uiRed().hi : uiGreen().hi, a);
-    int segs = clamp(maxHp / 2, 4, 20);
-    uiBar(color, q - ivec2(47, 4), ivec2(72, 5), hp, hp, pal, segs, a);
+    uiBar(color, q - ivec2(47, 4), ivec2(hpW, 5), hp, hp, pal, segs, a);
     int cur = int(floor(hp * float(maxHp) + 0.5));
-    uiNumber(color, q - ivec2(122, 4), cur, 1, 1, UI_WHITE, a);
+    uiNumber(color, q - ivec2(numX, 4), cur, 1, 1, UI_WHITE, a);
     // Secondary gauge row: oxygen, cold, heat or stamina
     if (kind > 0) {
         float g = hudR(bus, SH_H_PLAYER_GAUGE);
@@ -272,8 +281,8 @@ void hudPlayer(sampler2D bus, Hud u, inout vec3 color) {
         UiPal gp = g < 0.25 ? uiRed() : kp;
         float warn = g < 0.25 ? 0.6 + 0.4 * pulse : 1.0;
         uiLabel(color, q - ivec2(5, 13), label, 1, gc, a);
-        uiBar(color, q - ivec2(47, 13), ivec2(72, 5), g, g, gp, 10, a * warn);
-        uiNumber(color, q - ivec2(122, 13), int(floor(g * 100.0 + 0.5)), 1, 1, UI_ICE, a);
+        uiBar(color, q - ivec2(47, 13), ivec2(gW, 5), g, g, gp, 10, a * warn);
+        uiNumber(color, q - ivec2(numX, 13), int(floor(g * 100.0 + 0.5)), 1, 1, UI_ICE, a);
     }
 }
 
