@@ -11,6 +11,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -34,6 +35,7 @@ import wiki.creeper.harbor.core.api.RigOptions;
 import wiki.creeper.harbor.core.api.RigService;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.Locs;
+import wiki.creeper.harbor.fishing.api.CastSkinProvider;
 import wiki.creeper.harbor.fishing.api.CatchPresentationOverride;
 import wiki.creeper.harbor.fishing.content.FishingPresets;
 
@@ -94,10 +96,14 @@ public final class CatchPresenter {
         }
     }
 
-    /** Bobber landing: landing sound and splash (shader crown, or particles without shader). */
-    public void land(Location at, String step) {
+    /**
+     * Bobber landing: landing sound and splash (shader crown, or particles without shader). The
+     * caster's landing cosmetic ({@link CastSkinProvider}) replaces the shader rings.
+     */
+    public void land(Player caster, Location at, String step) {
         step(at, step);
-        moments.land(at);
+        CastSkinProvider skins = Bukkit.getServicesManager().load(CastSkinProvider.class);
+        moments.land(at, skins == null ? -1 : skins.castSkin(caster));
         for (Player p : plainViewers(at)) {
             bobber.land(p, at);
         }

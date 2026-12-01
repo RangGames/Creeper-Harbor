@@ -7,6 +7,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentType;
 import wiki.creeper.harbor.common.content.ParseContext;
+import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RigId;
@@ -32,6 +33,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param glyph chat icon / title frame glyph (resource pack font character; text is shown if empty)
  * @param particle bobber / fishing line effect particle (line_fx, vanilla particle key)
  * @param particleColor particle color (#rrggbb, dust types only)
+ * @param castSkin bobber landing shader skin of a line_fx (Common FxShared CT_*, -1 = none,
+ *     proposed)
  */
 public record CosmeticDef(
         HarborId id,
@@ -50,7 +53,8 @@ public record CosmeticDef(
         @Nullable String glyph,
         @Nullable String particle,
         @Nullable String particleColor,
-        boolean giftable) {
+        boolean giftable,
+        int castSkin) {
 
     /** Category ('11. Data design' 2.8). The equip slot equals the category (one per category). */
     public enum Category implements Keyed {
@@ -122,6 +126,7 @@ public record CosmeticDef(
                     "glyph",
                     "particle",
                     "particle_color",
+                    "shader",
                     "giftable",
                     "tradeable");
 
@@ -201,12 +206,25 @@ public record CosmeticDef(
         if (particleColor != null && !particleColor.matches("#[0-9a-fA-F]{6}")) {
             node.error("particle_color는 #rrggbb 형식이어야 합니다: " + particleColor);
         }
+        String shader = node.string("shader", "").toLowerCase(Locale.ROOT);
+        int castSkin = shader.isEmpty() ? -1 : FxShared.castSkin(shader);
+        if (!shader.isEmpty() && (castSkin < 0 || category != Category.LINE_FX)) {
+            node.error(
+                    "shader는 찌·낚싯줄 효과(line_fx)에만 쓰며 "
+                            + FxShared.CAST_SKINS
+                            + " 중 하나여야 합니다: "
+                            + shader);
+        }
         switch (category) {
             case ROD_SKIN -> require(node, model, "낚싯대 스킨은 model(item_model)이 있어야 합니다");
             case CATCH_FX -> require(node, preset, "포획 연출은 preset이 있어야 합니다");
             case PET, BOAT_SKIN -> require(node, rig, "펫·선박 스킨은 rig가 있어야 합니다");
             case NAME_COLOR -> require(node, color, "이름 색은 color가 있어야 합니다");
-            case LINE_FX -> require(node, particle, "찌·낚싯줄 효과는 particle이 있어야 합니다");
+            case LINE_FX -> {
+                if (particle == null && castSkin < 0) {
+                    node.error("찌·낚싯줄 효과는 particle이나 shader가 있어야 합니다");
+                }
+            }
             default -> {}
         }
         return new CosmeticDef(
@@ -226,7 +244,8 @@ public record CosmeticDef(
                 node.optString("glyph").orElse(null),
                 particle,
                 particleColor,
-                node.bool("giftable", price > 0));
+                node.bool("giftable", price > 0),
+                castSkin);
     }
 
     private static void require(YamlNode node, @Nullable Object value, String message) {

@@ -297,6 +297,19 @@ void hudInk(inout vec3 color, Hud u, float d, float h, float weight, vec3 fill, 
     hudOver(color, fill, edge * a);
 }
 
+/**
+ * Ink without the dark rim: for big numbers on a panel, where the rim read as a drop shadow behind
+ * the digits.
+ */
+void hudInkClean(inout vec3 color, Hud u, float d, float h, float weight, vec3 fill, float glow, float a) {
+    if (d > h) return;
+    float w = h * weight;
+    float edge = hudCover(d - w, u.px);
+    float reach = 1.0 - smoothstep(0.45, 0.9, d / (hudCell(h) * HUD_RANGE));
+    color += fill * glow * u.glow * 0.2 * hudHalo(d - w, h * 0.06) * reach * a;
+    hudOver(color, fill, edge * a);
+}
+
 // ------------------------------------------------------------------ Panels and bars
 
 /**
@@ -405,10 +418,13 @@ void hudChip(inout vec3 color, Hud u, vec2 o, float h, int label, vec3 col, floa
     vec2 c = vec2(o.x + w, o.y);
     float d = hudPara(u.p, c, vec2(w, h * 0.95), 0.45);
     if (d > h * 2.0) return;
-    color += col * hudHalo(d, h * 0.6) * 0.35 * u.glow * a;
-    hudOver(color, col * 0.85, hudCover(d, u.px) * a);
+    // Dark glass with a colored rim and colored letters: a solid fill in the accent color showed as
+    // a blank white box for white accents (common grade)
+    color += col * hudHalo(d, h * 0.6) * 0.2 * u.glow * a;
+    hudOver(color, mix(vec3(0.03, 0.04, 0.07), col, 0.18), hudCover(d, u.px) * 0.85 * a);
+    hudOver(color, col, hudCover(abs(d) - u.px * 0.6, u.px) * a);
     float t = hudLabel(u.p, vec2(c.x, o.y + h * 0.5), h, 0.2, label, 1);
-    hudInk(color, u, t, h, 0.075, vec3(0.02, 0.02, 0.04), 0.0, a);
+    hudInkClean(color, u, t, h, 0.075, mix(col, vec3(1.0), 0.35), 0.5, a);
 }
 
 /** Rank letter(s): 1 D, 2 C, 3 B, 4 A, 5 S, 6 SS. */

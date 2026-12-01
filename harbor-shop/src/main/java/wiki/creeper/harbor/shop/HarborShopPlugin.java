@@ -12,6 +12,7 @@ import wiki.creeper.harbor.common.yaml.YamlDefaults;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
+import wiki.creeper.harbor.fishing.api.CastSkinProvider;
 import wiki.creeper.harbor.fishing.api.FishingService;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.shop.api.CosmeticService;
@@ -175,6 +176,7 @@ public final class HarborShopPlugin extends HarborModule {
         var services = getServer().getServicesManager();
         services.register(PearlService.class, pearls, this, ServicePriority.Normal);
         services.register(CosmeticService.class, cosmetics, this, ServicePriority.Normal);
+        services.register(CastSkinProvider.class, catchFx, this, ServicePriority.Normal);
         services.register(DonorService.class, donors, this, ServicePriority.Normal);
         services.register(SeasonPassService.class, passes, this, ServicePriority.Normal);
         // Collection aquarium theme ownership check (Collection cannot depend on Shop, so it asks

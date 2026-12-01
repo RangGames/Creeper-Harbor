@@ -334,6 +334,29 @@ public final class FxShared {
         return CATCH_SKINS.indexOf(name);
     }
 
+    /**
+     * Bobber landing cosmetic (Harbor-Shop line_fx with a shader skin, proposed): a flat figure on
+     * the water at the bobber, style = skin ({@code CT_*}), size = radius.
+     */
+    public static final int K_CAST_SKIN = 12;
+
+    // Bobber landing skins (style of K_CAST_SKIN), named by CAST_SKINS
+    public static final int CT_LOTUS = 0;
+    public static final int CT_RUNE = 1;
+    public static final int CT_STAR = 2;
+    public static final int CT_HEART = 3;
+    public static final int CT_NEON = 4;
+    public static final int CT_FROST = 5;
+
+    /** Landing skin names in style order (cosmetics.yml line_fx shader, /harbor catchfx). */
+    public static final List<String> CAST_SKINS =
+            List.of("lotus", "rune", "star", "heart", "neon", "frost");
+
+    /** Style of a landing skin name, -1 when unknown. */
+    public static int castSkin(String name) {
+        return CAST_SKINS.indexOf(name);
+    }
+
     /** Kinds each domain may define in its own include (inclusive ranges). */
     public static final int K_FISHING_FIRST = 16;
 

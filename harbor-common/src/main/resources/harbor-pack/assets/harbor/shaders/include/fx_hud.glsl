@@ -474,7 +474,7 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     float nw = 0.075;
     float track = 1.15;
     if (boss) {
-        hudInk(color, u, hudNumberTracked(u.p, no, nh, 0.24, shown, 1, 0, track), nh, nw, nink, 1.0, a);
+        hudInkClean(color, u, hudNumberTracked(u.p, no, nh, 0.24, shown, 1, 0, track), nh, nw, nink, 1.0, a);
     } else {
         int whole = shown / 10;
         float nd = hudNumberTracked(u.p, no, nh, 0.24, whole, 1, 0, track);
@@ -483,12 +483,12 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
         nd = min(nd, hudChar(u.p, vec2(x1 - hudAdvance(sh2) * 0.1, no.y), sh2, 0.24, HUD_G_DOT));
         x1 += hudAdvance(sh2) * 0.75;
         nd = min(nd, hudNumber(u.p, vec2(x1, no.y), sh2, 0.24, shown - whole * 10, 1, 0));
-        hudInk(color, u, nd, nh, nw, nink, 1.0, a);
+        hudInkClean(color, u, nd, nh, nw, nink, 1.0, a);
         float uh = nh * 0.36;
         x1 += hudAdvance(sh2) + 0.004 * k;
         float ud = min(hudChar(u.p, vec2(x1, no.y), uh, 0.24, HUD_G_A + 2),
                 hudChar(u.p, vec2(x1 + hudAdvance(uh), no.y), uh, 0.24, HUD_G_A + 12));
-        hudInk(color, u, ud, uh, 0.09, col, 0.4, a);
+        hudInkClean(color, u, ud, uh, 0.09, col, 0.4, a);
         // First catch of the species: extra NEW chip next to the kind label
         if ((gradeRaw & HUD_CARD_FIRST) != 0) {
             float blink = 0.75 + 0.25 * step(0.5, fract(u.now * 0.2));

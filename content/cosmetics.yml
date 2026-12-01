@@ -11,6 +11,12 @@
 - {id: cosmetic/rod_starlight, name: "별빛 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: rotation, model: "harbor:cosmetic/rod/starlight"}
 - {id: cosmetic/line_rainbow, name: "무지개 줄", category: line_fx, grade: rare, price: 400, availability: permanent, particle: dust, particle_color: "#ff77ff"}
 - {id: cosmetic/float_flame, name: "불꽃 찌", category: line_fx, grade: epic, price: 600, availability: rotation, particle: flame}
+- {id: cosmetic/cast_lotus, name: "연꽃 착수", category: line_fx, grade: rare, price: 400, availability: permanent, shader: lotus, lore: "찌가 닿은 물 위로 연꽃이 핀다"}
+- {id: cosmetic/cast_rune, name: "마법진 착수", category: line_fx, grade: epic, price: 700, availability: permanent, shader: rune, lore: "찌 아래로 마법진이 그려진다"}
+- {id: cosmetic/cast_star, name: "별 고리 착수", category: line_fx, grade: rare, price: 400, availability: rotation, shader: star, lore: "물 위에 별이 돌며 반짝인다"}
+- {id: cosmetic/cast_heart, name: "하트 물결", category: line_fx, grade: rare, price: 400, availability: rotation, shader: heart, lore: "하트 모양 물결이 두 번 퍼진다"}
+- {id: cosmetic/cast_neon, name: "네온 동심원", category: line_fx, grade: epic, price: 600, availability: permanent, shader: neon, lore: "색이 바뀌는 고리가 차례로 퍼진다"}
+- {id: cosmetic/cast_frost, name: "서리꽃 착수", category: line_fx, grade: epic, price: 600, availability: rotation, shader: frost, lore: "물 위에 눈꽃 결정이 맺힌다"}
 - {id: cosmetic/catch_fx_aurora, name: "오로라 빛기둥", category: catch_fx, grade: epic, price: 900, availability: permanent, preset: catch_fx/aurora}
 - {id: cosmetic/catch_fx_heart, name: "하트 물보라", category: catch_fx, grade: rare, price: 500, availability: rotation, preset: catch_fx/heart}
 - {id: cosmetic/catch_fx_sakura, name: "벚꽃 회오리", category: catch_fx, grade: rare, price: 700, availability: permanent, preset: catch_fx/sakura, lore: "분홍 꽃잎이 소용돌이치며 피어오른다"}

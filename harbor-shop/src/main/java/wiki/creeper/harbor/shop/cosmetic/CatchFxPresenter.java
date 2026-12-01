@@ -22,6 +22,7 @@ import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.fishing.api.CastSkinProvider;
 import wiki.creeper.harbor.fishing.api.CatchPresentationOverride;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.content.CatchFxPreset;
@@ -39,8 +40,12 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
  * shader page (Common FxShared K_CATCH_SKIN) for viewers with the fishing layer on; the light
  * pillar particles then go only to players without it. Admins can try skins without owning them
  * ({@link #preview}, /harbor catchfx).
+ *
+ * <p>It is also the bobber landing skin provider (Fishing CastSkinProvider): the shader skin of the
+ * equipped line_fx, or the one an admin is trying ({@link #previewCast}).
  */
-public final class CatchFxPresenter implements CatchPresentationOverride, Listener {
+public final class CatchFxPresenter
+        implements CatchPresentationOverride, CastSkinProvider, Listener {
 
     private static final int VIEW_RADIUS = 48;
 
@@ -51,7 +56,14 @@ public final class CatchFxPresenter implements CatchPresentationOverride, Listen
     private static final double SKIN_AHEAD = 3.5;
 
     private final ShopRuntime rt;
+
+    /** Landing skin radius (blocks) and life (ticks), as Fishing draws it (proposed values). */
+    private static final double CAST_RADIUS = 1.6;
+
+    private static final int CAST_TICKS = 44;
+
     private final Map<UUID, Integer> previews = new HashMap<>();
+    private final Map<UUID, Integer> castPreviews = new HashMap<>();
 
     public CatchFxPresenter(ShopRuntime rt) {
         this.rt = rt;
@@ -78,9 +90,56 @@ public final class CatchFxPresenter implements CatchPresentationOverride, Listen
         drawSkin(spotOf(player), skin, grade, 0xFFFFFF);
     }
 
+    /** Makes the player's bobber landings use this skin (-1 = back to the equipped line_fx). */
+    public void previewCast(Player player, int skin) {
+        if (skin < 0) {
+            castPreviews.remove(player.getUniqueId());
+        } else {
+            castPreviews.put(player.getUniqueId(), skin);
+        }
+    }
+
+    /** The landing skin the player is trying, -1 if none. */
+    public int castPreviewOf(Player player) {
+        return castPreviews.getOrDefault(player.getUniqueId(), -1);
+    }
+
+    /** Plays a landing skin in front of the player now. */
+    public void playCast(Player player, int skin) {
+        rt.api()
+                .fx()
+                .effect(
+                        new FxService.Effect(
+                                FxShared.K_CAST_SKIN,
+                                skin,
+                                spotOf(player),
+                                CAST_RADIUS,
+                                0,
+                                0,
+                                CAST_TICKS,
+                                0xFFFFFF),
+                        VIEW_RADIUS,
+                        FxOption.FISHING);
+    }
+
+    @Override
+    public int castSkin(Player player) {
+        int preview = castPreviewOf(player);
+        if (preview >= 0) {
+            return preview;
+        }
+        HarborId equipped =
+                rt.profile(player.getUniqueId()).equipped().get(CosmeticDef.Category.LINE_FX);
+        if (equipped == null) {
+            return -1;
+        }
+        return rt.cosmetic(equipped).map(CosmeticDef::castSkin).orElse(-1);
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         previews.remove(event.getPlayer().getUniqueId());
+        castPreviews.remove(event.getPlayer().getUniqueId());
     }
 
     // ------------------------------------------------------------------ Presentation

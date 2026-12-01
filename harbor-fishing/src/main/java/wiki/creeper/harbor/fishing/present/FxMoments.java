@@ -83,8 +83,13 @@ final class FxMoments {
 
     // ------------------------------------------------------------------ Cast · bite · hook
 
-    /** Bobber landing: small crown and rings. */
-    void land(Location at) {
+    /** Landing cosmetic radius (blocks, proposed value) and life (ticks). */
+    private static final double CAST_SKIN_RADIUS = 1.6;
+
+    private static final int CAST_SKIN_TICKS = 44;
+
+    /** Bobber landing: small crown and rings, or the caster's landing skin (-1 = none). */
+    void land(Location at, int skin) {
         double r = radius() * 0.6;
         around(
                 new Effect(
@@ -97,7 +102,21 @@ final class FxMoments {
                         LANDING_TICKS,
                         WATER),
                 r);
-        around(new Effect(FxShared.K_RIPPLE, 0, at, 2.2, 2, 0, 40, WATER), r);
+        if (skin >= 0) {
+            around(
+                    new Effect(
+                            FxShared.K_CAST_SKIN,
+                            skin,
+                            at,
+                            CAST_SKIN_RADIUS,
+                            0,
+                            0,
+                            CAST_SKIN_TICKS,
+                            WHITE),
+                    r);
+        } else {
+            around(new Effect(FxShared.K_RIPPLE, 0, at, 2.2, 2, 0, 40, WATER), r);
+        }
     }
 
     /** Bite burst at the bobber: grade colored crown, shock ring and rings. */

@@ -181,7 +181,7 @@ final class CastHandler {
     /** Bobber landing: spawn roll and waiting presentation (docs 20 3.4 CAST → WAITING). */
     private void land(Player player, FishingSession s, FishHook hook) {
         Location at = loc(hook);
-        presenter.land(at, MinigameDisplay.landStep(at));
+        presenter.land(player, at, MinigameDisplay.landStep(at));
         Optional<RegionKeyResolver.RegionKey> key = ctx.regionKey(at);
         if (key.isEmpty()) {
             hook.remove();
