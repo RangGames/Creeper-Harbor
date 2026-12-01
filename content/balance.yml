@@ -500,6 +500,15 @@ boss:
   hud:                                          # 셰이더 HUD 콤보·랭크 (추가 제안, 제안값)
     combo_seconds: 5                            # 작살 명중 사이가 이보다 길면 콤보가 끊김
     rank_hits: {d: 1, c: 4, b: 8, a: 14, s: 22, ss: 35}   # 랭크별 필요 연속 명중 수
+  feel:                                         # 작살 타격감 (추가 제안, 모두 제안값). 늪지의 주인(리그 2.5배, 약 7블록) 기준으로 맞춤
+    hit_stop_ticks: {normal: 2, weak: 4, armor: 1, big: 6, groggy: 12, max: 8, gap: 4}   # 맞는 순간 보스 리그가 멈추는 틱. 연타로 늘어나도 max까지, 풀린 뒤 gap 틱은 다시 멈추지 않음 (그로기는 max 무시)
+    flinch_blocks: {normal: 0.22, weak: 0.38, armor: 0.05, big: 0.8, groggy: 1.0, max: 1.2}   # 맞힌 사람 반대쪽으로 밀리는 거리. 피해 ÷ harpoon_base의 제곱근(0.5~2배)을 곱함
+    flinch_degrees: {normal: 4, weak: 9, armor: 1.5, big: 6, groggy_pitch: 14}   # 맞은 쪽 반대로 몸을 트는 각도, 그로기는 고개를 젖히는 각도
+    flinch_return_ticks: 4                      # 멈춤이 풀린 뒤 제자리로 돌아오는 보간 틱
+    shake: {normal: 0.12, weak: 0.32, armor: 0.05, big: 0.6, groggy: 0.85, combo: 0.22}   # 화면 흔들림 (0~1). 타격은 맞힌 사람만, big·groggy는 모두
+    combo_pitch: {base: 0.9, step: 0.04, max: 1.5}   # 연속 명중마다 타격음 피치가 step씩 오름
+    combo_milestone_rank: 2                     # 이 랭크(1 D, 2 C … 6 SS)부터 랭크가 오를 때 큰 소리 + 화면 가장자리 번쩍임
+    numbers: {seconds: 1.0, rise: 1.1, others: true, max: 24}   # 피해 숫자: 떠 있는 시간, 떠오르는 높이, 같이 싸우는 사람에게도 작게 보임, 동시 표시 상한
   loot:
     over_limit_gold_ratio: 0.2                  # 주간 횟수 초과 클리어 = 클리어 골드의 20%
     quartermaster_bonus: 0.1                    # 보급관 전리품 보너스 (드롭 확률 +, 추가 제안)

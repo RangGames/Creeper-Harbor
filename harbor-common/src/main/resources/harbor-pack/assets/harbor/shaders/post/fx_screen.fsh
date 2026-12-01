@@ -5,6 +5,7 @@
 #include <harbor:fx_bus.glsl>
 #include <harbor:fx_common.glsl>
 #include <harbor:fx_shared.glsl>
+#include <harbor:fx_boss_hit.glsl>
 
 // Screen-space boss effects: bloom and light shafts from the boss, shake, hit flashes, mud on the
 // screen, weak point bursts, phase shock waves, the final tug-of-war tunnel and the color grade. Presentation intensity 1
@@ -101,6 +102,8 @@ void main() {
     float weakHitAge = busAge(BusSampler, SL_ST_WEAK_HIT, now);
     float punch = exp(-weakHitAge / 3.0) * step(weakHitAge, 20.0) * camScale;
     uv = 0.5 + (uv - 0.5) * (1.0 - punch * 0.03);
+    // Heavy stagger (groggy start): a harder zoom punch
+    uv = 0.5 + (uv - 0.5) * (1.0 - bossStaggerPunch(BusSampler, now) * 0.06 * camScale);
 
     // ------------------------------------------------ Final tug: radial blur toward the center
     float tugAmt = tug ? (0.25 + 0.75 * heat) : 0.0;
@@ -198,6 +201,8 @@ void main() {
     color += vec3(1.0, 0.95, 0.8) * punch * 0.12;
     // Phase change: flash in the theme color
     color += primary * wave * 0.25 * fade + primary * exp(-phaseAge / 3.0) * step(phaseAge, 20.0) * 0.08 * fade;
+    // Heavy stagger flash and this viewer's combo rank flash
+    color = bossHitScreen(BusSampler, color, now, rad, fade, camScale, intensity >= 2.0 && (opts & SH_O_IMPACT) != 0, primary);
     // Ship badly damaged: slow red pulse at the edges
     float hull = busRatio(BusSampler, SL_HULL);
     if ((flags & F_FIGHT) != 0 && hull < 0.3) {

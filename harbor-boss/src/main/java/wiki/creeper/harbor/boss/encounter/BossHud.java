@@ -57,6 +57,11 @@ final class BossHud {
                 id, u -> new Viewer(new ComboMeter(e.bb.hudComboTicks(), e.bb.hudRankHits())));
     }
 
+    /** A member's harpoon combo (HitFeedback reads its count and rank changes). */
+    ComboMeter combo(UUID player) {
+        return viewer(player).combo;
+    }
+
     /** Whether the member sees the shader boss bar (their vanilla bar goes invisible). */
     boolean shows(UUID player) {
         Viewer v = viewers.get(player);

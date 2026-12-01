@@ -216,8 +216,8 @@ final class BossStagger {
      */
     private void onStagger() {
         e.hud.titleAll("boss.groggy.title", "boss.groggy.subtitle");
-        e.fx.phase();
-        e.fx.shake(0.5);
+        // Heavy stagger: long hit-stop, recoil with the head up, stagger flash and shake
+        e.fx.feedback.groggyStart();
     }
 
     /** The groggy window ended. */
