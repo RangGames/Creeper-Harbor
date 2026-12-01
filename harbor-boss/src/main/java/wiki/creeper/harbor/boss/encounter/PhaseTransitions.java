@@ -1,9 +1,7 @@
 package wiki.creeper.harbor.boss.encounter;
 
-import net.kyori.adventure.sound.Sound;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.logic.Fight;
-import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.RigInstance;
 
 /**
@@ -14,9 +12,11 @@ import wiki.creeper.harbor.core.api.RigInstance;
 final class PhaseTransitions {
 
     private final Encounter e;
+    private final BossMusic music;
 
     PhaseTransitions(Encounter e) {
         this.e = e;
+        this.music = new BossMusic(e);
     }
 
     void onTransition(Fight.Transition t) {
@@ -76,11 +76,9 @@ final class PhaseTransitions {
     private void onIntro() {
         e.bossRig.spawn();
         e.stations.spawnInteractions();
-        // Boss theme: Core HarborSounds skips keys missing from the pack (no fallback sound)
-        HarborSounds.play(
-                e.onlinePlayers(),
-                e.def.presentation().music(),
-                HarborSounds.Options.DEFAULT.withSource(Sound.Source.RECORD));
+        // Boss theme for the whole fight (looped, stops when the fight ends). Core HarborSounds
+        // skips keys missing from the pack (no fallback sound)
+        music.start();
         e.bossRig.roar();
         e.hud.titleAll("boss.phase.intro.title", "boss.phase.intro.subtitle");
         e.mgr.chunkHold(e, true);

@@ -43,6 +43,12 @@ events:
   boss.void_nebula.roar: {source: hostile, volume: 3.0, fallback: "minecraft:entity.ender_dragon.growl", fallback_pitch: 1.2}
   boss.trench_lord.roar: {source: hostile, volume: 4.0, fallback: "minecraft:entity.warden.roar"}
   boss.verdant_bolt.roar: {source: hostile, volume: 4.0, fallback: "minecraft:entity.lightning_bolt.thunder"}
+  # 보스 테마 (bosses/*.yml presentation.music, 추가 제안). 싸움 내내 음악 채널로 반복하고 그동안 해역 배경음은 쉰다.
+  # loop = 곡 길이(틱). 팩이 곡 길이를 알려 주면 그 값을 쓴다
+  boss.swamp_catfish: {source: music, loop: 2770}
+  boss.wreck_moray: {source: music, loop: 2990}
+  boss.trench_lord: {source: music, loop: 3188}
+  boss.green_thunder_fish: {source: music, loop: 3154}
   boss.harpoon_throw: {source: player}                             # 바닐라 삼지창 던지기 소리가 이미 남
   boss.harpoon_hit: {source: player, fallback: "minecraft:entity.player.attack.crit"}
   # 작살 타격감 (추가 제안): 피치는 콤보마다 코드가 곱함

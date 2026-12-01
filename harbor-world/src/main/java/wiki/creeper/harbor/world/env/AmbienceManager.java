@@ -29,6 +29,7 @@ import wiki.creeper.harbor.common.content.type.SoundTable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.ActivePack;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.api.MusicHold;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.content.AmbienceDef;
 import wiki.creeper.harbor.world.content.AmbienceShader;
@@ -161,6 +162,28 @@ public final class AmbienceManager implements Listener {
 
     /** Region music (cuts vanilla music on each restart) and the ambient loop. */
     private void sounds(Player player, State state, AmbienceDef def, boolean entered) {
+        if (MusicHold.held(player.getUniqueId())) {
+            // Another module plays its own music (Boss theme): step aside without cutting it.
+            // The region track restarts from the top once the hold is gone
+            state.music = null;
+            state.musicTicks = 0;
+        } else {
+            regionMusic(player, state, def);
+        }
+        String ambient = def.ambient();
+        if (entered || !Objects.equals(ambient, state.ambient)) {
+            state.ambientLoop.stop();
+            state.ambient = ambient;
+            state.ambientLoop =
+                    HarborSounds.loop(
+                            kit.tasks(),
+                            player,
+                            ambient,
+                            HarborSounds.Options.DEFAULT.withSource(Sound.Source.AMBIENT));
+        }
+    }
+
+    private void regionMusic(Player player, State state, AmbienceDef def) {
         String music = def.music();
         if (!Objects.equals(music, state.music)) {
             if (state.music != null) {
@@ -176,17 +199,6 @@ public final class AmbienceManager implements Listener {
                 HarborSounds.play(player, music, HarborSounds.Options.DEFAULT.withSource(MUSIC));
                 state.musicTicks = loopTicks(music);
             }
-        }
-        String ambient = def.ambient();
-        if (entered || !Objects.equals(ambient, state.ambient)) {
-            state.ambientLoop.stop();
-            state.ambient = ambient;
-            state.ambientLoop =
-                    HarborSounds.loop(
-                            kit.tasks(),
-                            player,
-                            ambient,
-                            HarborSounds.Options.DEFAULT.withSource(Sound.Source.AMBIENT));
         }
     }
 

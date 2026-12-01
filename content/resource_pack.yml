@@ -1640,14 +1640,18 @@ sounds:
   - harbor:ambient.void_sea
   - harbor:boss.fire_carp.roar
   - harbor:boss.gnome.roar
+  - harbor:boss.green_thunder_fish
   - harbor:boss.harpoon_hit
   - harbor:boss.harpoon_throw
   - harbor:boss.moray.roar
+  - harbor:boss.swamp_catfish
+  - harbor:boss.trench_lord
   - harbor:boss.trench_lord.roar
   - harbor:boss.trench_squid.roar
   - harbor:boss.verdant_bolt.roar
   - harbor:boss.void_nebula.roar
   - harbor:boss.white_sturgeon.roar
+  - harbor:boss.wreck_moray
   - harbor:catch.common
   - harbor:catch.legendary
   - harbor:catch.legendary_bite
