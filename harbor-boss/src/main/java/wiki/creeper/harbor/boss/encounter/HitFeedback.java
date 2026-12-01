@@ -58,8 +58,9 @@ final class HitFeedback {
 
     private final Encounter e;
     private final BossFx fx;
-    private final BossFeel feel;
-    private final DamageNumbers numbers;
+    // Built on first use: the encounter's balance is not set yet when this is constructed
+    private @Nullable BossFeel feelCache;
+    private @Nullable DamageNumbers numbersCache;
     private final Map<UUID, Personal> personal = new HashMap<>();
     private int nextImpact;
 
@@ -85,8 +86,24 @@ final class HitFeedback {
     HitFeedback(Encounter e, BossFx fx) {
         this.e = e;
         this.fx = fx;
-        this.feel = new BossFeel(e.bb.balance());
-        this.numbers = new DamageNumbers(e, feel);
+    }
+
+    private BossFeel feel() {
+        BossFeel f = feelCache;
+        if (f == null) {
+            f = new BossFeel(e.bb.balance());
+            feelCache = f;
+        }
+        return f;
+    }
+
+    private DamageNumbers damageNumbers() {
+        DamageNumbers n = numbersCache;
+        if (n == null) {
+            n = new DamageNumbers(e, feel());
+            numbersCache = n;
+        }
+        return n;
     }
 
     // ------------------------------------------------------------------ Harpoon hits
@@ -107,19 +124,19 @@ final class HitFeedback {
 
         impact(at, dir, kind, scale / 2);
         freeze(
-                feel.hitStopTicks(kind),
-                Math.min(feel.flinchMaxBlocks(), feel.flinchBlocks(kind) * scale),
-                feel.flinchDegrees(kind),
+                feel().hitStopTicks(kind),
+                Math.min(feel().flinchMaxBlocks(), feel().flinchBlocks(kind) * scale),
+                feel().flinchDegrees(kind),
                 0,
                 dir,
                 false);
         fx.bossHit(kind == BossFeel.Kind.WEAK);
-        shakeFor(p.getUniqueId(), feel.shake(kind), gt);
+        shakeFor(p.getUniqueId(), feel().shake(kind), gt);
 
         ComboMeter combo = fx.hud.combo(p.getUniqueId());
         int count = Math.max(1, combo.count());
         sounds(p, at, kind, count);
-        if (combo.rankAt() == gt && combo.rank() >= feel.comboMilestoneRank()) {
+        if (combo.rankAt() == gt && combo.rank() >= feel().comboMilestoneRank()) {
             milestone(p, combo.rank(), gt);
         }
         particles(at, kind);
@@ -149,7 +166,8 @@ final class HitFeedback {
         float pitch =
                 (float)
                         Math.min(
-                                feel.pitchMax(), feel.pitchBase() + feel.pitchStep() * (count - 1));
+                                feel().pitchMax(),
+                                feel().pitchBase() + feel().pitchStep() * (count - 1));
         String key = kind == BossFeel.Kind.ARMOR ? HIT_ARMOR : HIT_FLESH;
         HarborSounds.Options own = HarborSounds.Options.DEFAULT.withPitch(pitch);
         HarborSounds.play(p, key, own);
@@ -172,7 +190,7 @@ final class HitFeedback {
         Personal me = personal(p.getUniqueId());
         me.comboStamp = FxBus.stamp(gt);
         me.comboTier = rank;
-        shakeFor(p.getUniqueId(), feel.comboShake(), gt);
+        shakeFor(p.getUniqueId(), feel().comboShake(), gt);
     }
 
     private void particles(Location at, BossFeel.Kind kind) {
@@ -221,11 +239,11 @@ final class HitFeedback {
                     default -> 1.0f;
                 };
         long now = e.mgr.now();
-        numbers.spawn(at, text, size, List.of(p), now);
-        if (feel.numbersForOthers()) {
+        damageNumbers().spawn(at, text, size, List.of(p), now);
+        if (feel().numbersForOthers()) {
             List<Player> others = new ArrayList<>(e.viewers());
             others.remove(p);
-            numbers.spawn(at, text, size * 0.6f, others, now);
+            damageNumbers().spawn(at, text, size * 0.6f, others, now);
         }
     }
 
@@ -241,14 +259,14 @@ final class HitFeedback {
         Vector away = awayFromDeck();
         impact(at, away, BossFeel.Kind.BIG, pw);
         freeze(
-                (int) Math.round(feel.hitStopTicks(BossFeel.Kind.BIG) * (0.5 + pw / 2)),
-                feel.flinchBlocks(BossFeel.Kind.BIG) * pw,
-                feel.flinchDegrees(BossFeel.Kind.BIG) * pw,
+                (int) Math.round(feel().hitStopTicks(BossFeel.Kind.BIG) * (0.5 + pw / 2)),
+                feel().flinchBlocks(BossFeel.Kind.BIG) * pw,
+                feel().flinchDegrees(BossFeel.Kind.BIG) * pw,
                 0,
                 away,
                 false);
         fx.bossHit(true);
-        fx.shake(feel.shake(BossFeel.Kind.BIG) * pw);
+        fx.shake(feel().shake(BossFeel.Kind.BIG) * pw);
         HarborSounds.playAt(
                 at,
                 BIG_IMPACT,
@@ -269,15 +287,15 @@ final class HitFeedback {
         Location body = e.bossRig.location().add(0, 1.0, 0);
         bigImpact(body, 1.0);
         freeze(
-                feel.hitStopTicks(BossFeel.Kind.GROGGY),
-                feel.flinchBlocks(BossFeel.Kind.GROGGY),
-                feel.flinchDegrees(BossFeel.Kind.GROGGY),
-                feel.staggerPitch(),
+                feel().hitStopTicks(BossFeel.Kind.GROGGY),
+                feel().flinchBlocks(BossFeel.Kind.GROGGY),
+                feel().flinchDegrees(BossFeel.Kind.GROGGY),
+                feel().staggerPitch(),
                 awayFromDeck(),
                 true);
         fx.roar();
         fx.stagger();
-        fx.shake(feel.shake(BossFeel.Kind.GROGGY));
+        fx.shake(feel().shake(BossFeel.Kind.GROGGY));
         HarborSounds.playAt(
                 body,
                 STAGGER,
@@ -329,7 +347,7 @@ final class HitFeedback {
             if (held != null) {
                 release(now);
             }
-            if (!force && now - releasedAt < feel.hitStopGapTicks()) {
+            if (!force && now - releasedAt < feel().hitStopGapTicks()) {
                 return;
             }
             held = r;
@@ -343,7 +361,7 @@ final class HitFeedback {
         }
         long want = now + ticks;
         if (!force) {
-            want = Math.min(want, holdStart + feel.hitStopMaxTicks());
+            want = Math.min(want, holdStart + feel().hitStopMaxTicks());
         }
         holdUntil = Math.max(holdUntil, want);
         Location h = home;
@@ -379,7 +397,7 @@ final class HitFeedback {
         }
         r.setSpeed(heldSpeed);
         if (h != null) {
-            r.moveTo(h, feel.flinchReturnTicks());
+            r.moveTo(h, feel().flinchReturnTicks());
         }
         r.setHeading(homeYaw, homePitch);
     }
@@ -452,17 +470,17 @@ final class HitFeedback {
         if (held != null && now >= holdUntil) {
             release(now);
         }
-        numbers.tick(now);
+        damageNumbers().tick(now);
     }
 
     /** Encounter end: lets the rig go and removes every damage number. */
     void close() {
         release(e.mgr.now());
-        numbers.close();
+        damageNumbers().close();
         personal.clear();
     }
 
     int entityCount() {
-        return numbers.entityCount();
+        return damageNumbers().entityCount();
     }
 }
