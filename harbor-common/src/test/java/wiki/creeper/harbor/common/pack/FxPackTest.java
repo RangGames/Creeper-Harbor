@@ -162,6 +162,64 @@ class FxPackTest {
         }
     }
 
+    /**
+     * Every sampler a pass's shaders declare (through their includes) is bound by the pass, and the
+     * pass binds nothing else. The client refuses the whole post chain otherwise ("Unable to find
+     * shader defined uniform"), the pack fails to load and the player is disconnected.
+     */
+    @Test
+    void passesBindExactlyTheSamplersTheirShadersDeclare() {
+        Map<String, byte[]> files = FxPack.files();
+        for (String name : new String[] {"fx", "fx_lite"}) {
+            JsonObject post =
+                    JsonParser.parseString(
+                                    text(files, "assets/harbor/post_effect/" + name + ".json"))
+                            .getAsJsonObject();
+            for (JsonElement pass : post.getAsJsonArray("passes")) {
+                JsonObject p = pass.getAsJsonObject();
+                String frag = p.get("fragment_shader").getAsString();
+                String vert = p.get("vertex_shader").getAsString();
+                if (!frag.startsWith("harbor:")) {
+                    continue;
+                }
+                Set<String> declared = new TreeSet<>();
+                samplers(
+                        files,
+                        "assets/harbor/shaders/" + frag.substring(7) + ".fsh",
+                        declared,
+                        new TreeSet<>());
+                if (vert.startsWith("harbor:")) {
+                    samplers(
+                            files,
+                            "assets/harbor/shaders/" + vert.substring(7) + ".vsh",
+                            declared,
+                            new TreeSet<>());
+                }
+                Set<String> bound = new TreeSet<>();
+                for (JsonElement in : p.getAsJsonArray("inputs")) {
+                    bound.add(in.getAsJsonObject().get("sampler_name").getAsString() + "Sampler");
+                }
+                assertEquals(declared, bound, name + ".json " + frag);
+            }
+        }
+    }
+
+    private static void samplers(
+            Map<String, byte[]> files, String path, Set<String> out, Set<String> seen) {
+        if (!seen.add(path)) {
+            return;
+        }
+        String src = text(files, path);
+        Matcher s = Pattern.compile("(?m)^\\s*uniform\\s+sampler2D\\s+(\\w+)\\s*;").matcher(src);
+        while (s.find()) {
+            out.add(s.group(1));
+        }
+        Matcher m = Pattern.compile("#include <harbor:([^>]+)>").matcher(src);
+        while (m.find()) {
+            samplers(files, "assets/harbor/shaders/include/" + m.group(1), out, seen);
+        }
+    }
+
     @Test
     void textShadersCarryTheBus() {
         Map<String, byte[]> files = FxPack.files();
