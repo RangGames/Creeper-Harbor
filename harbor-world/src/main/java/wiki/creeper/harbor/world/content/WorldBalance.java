@@ -176,7 +176,7 @@ public record WorldBalance(Balance b) {
                 b.number("world.ship.fx.pitch", 2.5),
                 Math.clamp(b.integer("world.ship.fx.turn_ticks", 2), 1, 10),
                 b.number("world.ship.fx.turn_lead", 2.0),
-                b.number("world.ship.fx.waterline", -0.36),
+                b.number("world.ship.fx.waterline", -0.24),
                 b.integer("world.ship.fx.hide_boat", 1) != 0);
     }
 
