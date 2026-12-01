@@ -119,6 +119,24 @@ const int SL_ST_COMBO = 125;
 const int SL_COMBO_TIER = 126;
 const int EFFECTS_END = 127;
 
+// Per viewer prompt in place of a subtitle (Harbor-Boss BossPrompts, proposed)
+const int PROMPT_BASE = 160;
+const int PR_KIND = 160;
+const int PR_START = 161;
+const int PR_TICKS = 162;
+const int PR_KEYS = 163;
+const int PR_STATE = 164;
+const int PR_JUDGED = 165;
+const int PROMPT_END = 166;
+const int P_NONE = 0;
+const int P_QTE = 1;
+const int P_DODGE = 2;
+const int P_PULL = 3;
+const int P_WARN = 4;
+const int P_WEAK = 5;
+const int P_SNAG = 6;
+const int P_FALL = 7;
+
 const int EXPORT_BASE = 128;
 const int EXPORT_COUNT = 22;
 /** Frames since the bus was last seen on screen (written by fx_cache, r channel). */

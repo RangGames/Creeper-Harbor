@@ -58,6 +58,9 @@ final class BossFx {
     /** Harpoon hit feedback (hit-stop, flinch, shakes, combo flash, damage numbers). */
     final HitFeedback feedback;
 
+    /** Shader HUD prompts in place of subtitles (proposed). */
+    final BossPrompts prompts;
+
     private final FxBus bus = new FxBus();
     private final Effect[] effects = new Effect[FxBus.FX_MAX];
     private int version;
@@ -92,6 +95,7 @@ final class BossFx {
         this.e = e;
         this.hud = new BossHud(e);
         this.feedback = new HitFeedback(e, this);
+        this.prompts = new BossPrompts(e);
     }
 
     // ------------------------------------------------------------------ Tick
@@ -250,9 +254,10 @@ final class BossFx {
             v.sent = now;
         }
         TextDisplay fx = v.effects;
-        int personal = feedback.personalKey(p.getUniqueId());
+        UUID id = p.getUniqueId();
+        int personal = feedback.personalKey(id) * 31 + prompts.key(id);
         if (fx != null && (v.sentVersion != version || v.sentPersonal != personal)) {
-            fx.text(feedback.withPersonal(p.getUniqueId(), effectText()));
+            fx.text(prompts.append(id, feedback.withPersonal(id, effectText())));
             v.sentVersion = version;
             v.sentPersonal = personal;
         }
@@ -545,6 +550,7 @@ final class BossFx {
 
     /** Removes all bus displays and post effects (encounter end). */
     void close() {
+        prompts.clearAll();
         hud.close();
         feedback.close();
         closed = true;

@@ -22,6 +22,7 @@ import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.content.HookAssistDef;
 import wiki.creeper.harbor.boss.logic.Fight;
+import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.HookDuties;
 import wiki.creeper.harbor.boss.logic.Qte;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -171,7 +172,7 @@ final class HookAssist {
             }
             if (m.uuid.equals(anchor.uuid)) {
                 // The anchor gauge redraws the action bar, so the anchor reads it as a subtitle
-                subtitle(p, e.msg("boss.assist.snag.thrown_anchor"), s.end - now);
+                subtitle(p, e.msg("boss.assist.snag.thrown_anchor"), s.end - now, 0);
             } else {
                 e.mgr.api().ui().actionBar(p, snagMessage(s, now));
             }
@@ -224,7 +225,8 @@ final class HookAssist {
                         o.uuid.equals(s.anchor)
                                 ? e.msg("boss.assist.snag.snapped_anchor")
                                 : e.msg("boss.assist.snag.snapped_other"),
-                        30);
+                        30,
+                        o.uuid.equals(s.anchor) ? 1 : 2);
             } else {
                 e.mgr.api().ui().actionBar(p, bar);
             }
@@ -298,6 +300,7 @@ final class HookAssist {
 
     private void remove(Snag s) {
         snags.remove(s.id);
+        e.fx.prompts.clear(s.anchor, FxBus.P_SNAG);
         Interaction hit = s.hitbox();
         e.mgr.unbindClick(hit);
         s.remove();
@@ -359,6 +362,10 @@ final class HookAssist {
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p == null || !m.present() || m.session != null) {
+                continue;
+            }
+            if (m.uuid.equals(helm)
+                    && e.fx.prompts.show(p, FxBus.P_PULL, PatternTelegraphs.keyArg(side), window)) {
                 continue;
             }
             if (m.uuid.equals(helm)) {
@@ -432,6 +439,7 @@ final class HookAssist {
             return;
         }
         pull = null;
+        e.fx.prompts.judge(m.uuid, FxBus.P_PULL, pressed.contains(side));
         if (pressed.contains(side)) {
             HookDuties.Rules r = d.rules();
             for (TensionSession s : holdingSessions()) {
@@ -529,7 +537,11 @@ final class HookAssist {
         e.worldBoss.activity(m.uuid, now);
     }
 
-    private void subtitle(Player p, Component text, long ticks) {
+    /** Mud prompt on the shader HUD, or the subtitle without it (argument: FxBus.P_SNAG). */
+    private void subtitle(Player p, Component text, long ticks, int snag) {
+        if (e.fx.prompts.show(p, FxBus.P_SNAG, snag, ticks)) {
+            return;
+        }
         e.mgr.api()
                 .ui()
                 .title(

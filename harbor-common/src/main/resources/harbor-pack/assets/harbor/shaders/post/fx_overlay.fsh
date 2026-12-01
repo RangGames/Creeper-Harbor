@@ -11,6 +11,7 @@
 #include <harbor:fx_fishing.glsl>
 #include <harbor:fx_story.glsl>
 #include <harbor:fx_hud.glsl>
+#include <harbor:fx_boss_prompt.glsl>
 
 // Shared screen layers (last pass): bloom when no boss page draws it, the domains' screen effects
 // and impact frames (SH_K_IMPACT: a few ticks of high contrast monochrome with radial speed lines
@@ -69,5 +70,6 @@ void main() {
         }
     }
     hudScreen(BusSampler, s, aspect, color);
+    bossPrompt(BusSampler, s, aspect, color);
     fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

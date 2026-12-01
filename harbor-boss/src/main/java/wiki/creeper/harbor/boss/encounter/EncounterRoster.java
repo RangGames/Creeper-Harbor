@@ -13,6 +13,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.api.EncounterState;
+import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Qte;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -274,6 +275,17 @@ final class EncounterRoster {
         p.addPotionEffect(
                 new PotionEffect(
                         PotionEffectType.BLINDNESS, bb.fallTicks(), 0, false, false, false));
+        if (!e.fx.prompts.show(p, FxBus.P_FALL, 0, bb.fallTicks())) {
+            fallTitle(p);
+        }
+        Qte.Track track = m.track;
+        if (track != null) {
+            track.setExcluded(true);
+        }
+    }
+
+    private void fallTitle(Player p) {
+        var bb = e.bb;
         e.mgr.api()
                 .ui()
                 .title(
@@ -287,9 +299,5 @@ final class EncounterRoster {
                         Duration.ZERO,
                         Duration.ofMillis(bb.fallTicks() * 50L),
                         Duration.ofMillis(200));
-        Qte.Track track = m.track;
-        if (track != null) {
-            track.setExcluded(true);
-        }
     }
 }

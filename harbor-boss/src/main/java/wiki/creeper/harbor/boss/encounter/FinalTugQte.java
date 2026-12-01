@@ -11,6 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.logic.Fight;
+import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Qte;
 
 /**
@@ -99,6 +100,7 @@ final class FinalTugQte {
             qteRunning = false;
             for (Member m : e.members.values()) {
                 m.track = null;
+                e.fx.prompts.clear(m.uuid, FxBus.P_QTE);
             }
             if (ok) {
                 e.fx.phase();
@@ -164,6 +166,7 @@ final class FinalTugQte {
         qteGapUntil = -1;
         for (Member m : e.members.values()) {
             m.track = null;
+            e.fx.prompts.clear(m.uuid, FxBus.P_QTE);
             Player p = Bukkit.getPlayer(m.uuid);
             if (p != null) {
                 p.clearTitle();
@@ -178,6 +181,9 @@ final class FinalTugQte {
     private void show(Player p, Member m) {
         Qte.Track t = m.track;
         if (t == null) {
+            return;
+        }
+        if (e.fx.prompts.qte(p, t, m.invertedUntil > e.mgr.now(), e.mgr.now())) {
             return;
         }
         List<Boolean> results = t.results();

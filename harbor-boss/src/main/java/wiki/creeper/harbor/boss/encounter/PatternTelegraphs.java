@@ -19,6 +19,7 @@ import org.bukkit.util.Vector;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.logic.Fight;
+import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Geometry;
 import wiki.creeper.harbor.boss.logic.PatternScheduler;
 import wiki.creeper.harbor.boss.logic.Qte;
@@ -241,6 +242,17 @@ final class PatternTelegraphs {
             if (p == null) {
                 continue;
             }
+            if (side != null
+                    && m.uuid.equals(helm)
+                    && e.fx.prompts.show(p, FxBus.P_DODGE, keyArg(side.inverted()), ticks)) {
+                continue;
+            }
+            if (m.session != null
+                    && !(side != null && m.uuid.equals(helm))
+                    && e.fx.prompts.show(
+                            p, FxBus.P_WARN, e.stagger.counterable(pattern) ? 1 : 0, ticks)) {
+                continue;
+            }
             if (side != null && m.uuid.equals(helm)) {
                 e.mgr.api()
                         .ui()
@@ -439,6 +451,11 @@ final class PatternTelegraphs {
         e.stagger.clear();
     }
 
+    /** Prompt argument of a side key: 1 A (left), 2 D (right). */
+    static int keyArg(Qte.Key key) {
+        return key == Qte.Key.LEFT ? 1 : 2;
+    }
+
     /**
      * Input from the captain at the helm: pressing opposite to the charge dodges it (within 4
      * blocks of the helm).
@@ -457,8 +474,10 @@ final class PatternTelegraphs {
             Qte.Key opposite = side.inverted();
             if (pressed.contains(opposite)) {
                 t.evaded = true;
+                e.fx.prompts.judge(m.uuid, FxBus.P_DODGE, true);
                 e.mgr.api().ui().actionBar(p, e.msg("boss.charge.ok"));
             } else if (pressed.contains(side)) {
+                e.fx.prompts.judge(m.uuid, FxBus.P_DODGE, false);
                 e.mgr.api().ui().actionBar(p, e.msg("boss.charge.wrong"));
             }
         }

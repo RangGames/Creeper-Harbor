@@ -12,6 +12,7 @@ import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.content.BossFeel;
 import wiki.creeper.harbor.boss.logic.Fight;
+import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.core.api.RigHit;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -74,7 +75,7 @@ final class HarpoonCombat {
         e.fx.weakOpened();
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
-            if (p != null && m.present()) {
+            if (p != null && m.present() && !e.fx.prompts.show(p, FxBus.P_WEAK, 0, length)) {
                 e.mgr.api()
                         .ui()
                         .title(

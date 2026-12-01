@@ -162,6 +162,11 @@ final class BossStagger {
         }
     }
 
+    /** Whether this pattern can be countered right now (the warning shows how). */
+    boolean counterable(BossDef.PatternDef pattern) {
+        return pattern.counter() != null && counting();
+    }
+
     /** Warning line for a pattern: adds how to counter it in the counter phase. */
     Component warn(BossDef.PatternDef pattern, Component name) {
         BossDef.Counter c = pattern.counter();

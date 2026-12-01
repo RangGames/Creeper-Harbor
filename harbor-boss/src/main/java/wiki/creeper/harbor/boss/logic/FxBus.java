@@ -216,6 +216,55 @@ public final class FxBus {
     /** End of the slots the effects display carries before the camera export. */
     public static final int EFFECTS_END = 127;
 
+    // ------------------------------------------------------------------ Prompts (proposed)
+
+    /**
+     * Per viewer prompt drawn by the overlay pass in place of a subtitle (QTE keys, dodge and pull
+     * keys, danger, weak point, mud, fall). Past the camera export, carried by the effects display
+     * like the combo slots.
+     */
+    public static final int PROMPT_BASE = 160;
+
+    /** Kind (bits 0-3, {@code P_*}) and its argument (bits 4-15). */
+    public static final int PR_KIND = 160;
+
+    /** Stamp the prompt (or the current QTE input) started, and how many ticks it lasts. */
+    public static final int PR_START = 161;
+
+    public static final int PR_TICKS = 162;
+
+    /** QTE keys: 3 bits each from bit 0 (1 W, 2 S, 3 A, 4 D, 5 space, 6 shift), up to 5. */
+    public static final int PR_KEYS = 163;
+
+    /**
+     * QTE: current index (bits 0-2), key count (3-5), controls inverted (6), success of each judged
+     * input (bits 8-12). Dodge and pull: 1 done right, 2 wrong key.
+     */
+    public static final int PR_STATE = 164;
+
+    /** Stamp of the last judgment (pop). */
+    public static final int PR_JUDGED = 165;
+
+    public static final int PROMPT_END = 166;
+
+    public static final int P_NONE = 0;
+    public static final int P_QTE = 1;
+
+    /** Captain dodging a charge, and following a pull: argument = key (1 A, 2 D). */
+    public static final int P_DODGE = 2;
+
+    public static final int P_PULL = 3;
+
+    /** Pattern telegraph for a player holding a line: argument bit 0 = counterable. */
+    public static final int P_WARN = 4;
+
+    public static final int P_WEAK = 5;
+
+    /** Mud on the line: argument 0 on your line, 1 your line snapped, 2 another line snapped. */
+    public static final int P_SNAG = 6;
+
+    public static final int P_FALL = 7;
+
     // ------------------------------------------------------------------ Camera export
 
     /** Slots the vertex shader fills: view-projection (16), camera block (3), camera offset (3). */
