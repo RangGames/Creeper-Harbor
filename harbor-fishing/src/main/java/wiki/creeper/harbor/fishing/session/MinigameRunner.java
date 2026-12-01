@@ -267,6 +267,13 @@ final class MinigameRunner {
             }
             // The line goes slack instead of holding the tension it had
             t.game().relax();
+            // Keep the shader HUD gauge in step with the slackening line
+            var _ =
+                    fx.tension(
+                            player,
+                            t.game(),
+                            new Minigame.Input(false, false, false),
+                            t.spec().grade());
             if (t.game().ticks() % 2 == 0 || player.getTicksLived() % 10 == 0) {
                 api.ui().actionBar(player, api.messages().get("fishing.tension.paused"));
             }
