@@ -125,6 +125,7 @@ final class MenuSupport {
             case ROD_SKIN -> "minecraft:fishing_rod";
             case LINE_FX -> "minecraft:string";
             case CATCH_FX -> "minecraft:firework_rocket";
+            case CARD_FX -> "minecraft:map";
             case BOAT_SKIN -> "minecraft:oak_boat";
             case PET -> "minecraft:egg";
             case TITLE_FRAME, NAME_COLOR -> "minecraft:name_tag";

@@ -357,6 +357,30 @@ public final class FxShared {
         return CAST_SKINS.indexOf(name);
     }
 
+    /**
+     * Result card number skin (Harbor-Shop card_fx, proposed): bits of H_CARD_GRADE of a fishing
+     * card from this shift ({@code CD_*}, 0 = the plain digits).
+     */
+    public static final int CARD_SKIN_SHIFT = 9;
+
+    public static final int CARD_SKIN_MASK = 15;
+    public static final int CD_GOLD = 1;
+    public static final int CD_RAINBOW = 2;
+    public static final int CD_NEON = 3;
+    public static final int CD_FIRE = 4;
+    public static final int CD_ICE = 5;
+    public static final int CD_GALAXY = 6;
+
+    /** Number skin names in style order from 1 (cosmetics.yml card_fx shader, /harbor catchfx). */
+    public static final List<String> CARD_SKINS =
+            List.of("gold", "rainbow", "neon", "fire", "ice", "galaxy");
+
+    /** Style (1..) of a number skin name, -1 when unknown. */
+    public static int cardSkin(String name) {
+        int i = CARD_SKINS.indexOf(name);
+        return i < 0 ? -1 : i + 1;
+    }
+
     /** Kinds each domain may define in its own include (inclusive ranges). */
     public static final int K_FISHING_FIRST = 16;
 

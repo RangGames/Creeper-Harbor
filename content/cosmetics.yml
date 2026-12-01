@@ -1,5 +1,5 @@
 # BM 코스메틱 ('11. 데이터 설계' 2.8, '6. BM 기획' 3.3, docs 20 12.3). 모두 비성능·계정 영구 소유·거래 불가 (tradeable 없음).
-# category: rod_skin · line_fx · catch_fx · boat_skin · pet · title_frame · name_color · chat_icon · emote · outfit · aquarium_theme · housing_deco
+# category: rod_skin · line_fx · catch_fx · card_fx · boat_skin · pet · title_frame · name_color · chat_icon · emote · outfit · aquarium_theme · housing_deco
 # availability: permanent(상시) · rotation(주간 로테이션, shop/rotation.yml) · season(그 시즌만) · pass · chest · donor · free
 # season: 시즌 번호 (season/seasons.yml 기준 1 = CBT, 2 = 정식 시즌 1)
 # grade는 표시 등급(희소도와 무관). price는 진주 (가격대는 '6. BM 기획' 3.3 표 안에서 제안값).
@@ -24,6 +24,12 @@
 - {id: cosmetic/catch_fx_flame, name: "불꽃 고리", category: catch_fx, grade: epic, price: 1000, availability: rotation, preset: catch_fx/flame, lore: "물 위로 불꽃이 둥글게 타오른다"}
 - {id: cosmetic/catch_fx_thunder, name: "벼락", category: catch_fx, grade: legendary, price: 1400, availability: rotation, preset: catch_fx/thunder, lore: "낚아 올리는 순간 벼락이 세 번 내리친다"}
 - {id: cosmetic/catch_fx_galaxy, name: "은하수", category: catch_fx, grade: legendary, price: 1500, availability: permanent, preset: catch_fx/galaxy, lore: "머리 위로 소용돌이 은하가 열린다"}
+- {id: cosmetic/card_gold, name: "금박 숫자", category: card_fx, grade: rare, price: 300, availability: permanent, shader: gold, lore: "결과 카드의 cm 숫자가 금박으로 빛난다"}
+- {id: cosmetic/card_rainbow, name: "무지개 숫자", category: card_fx, grade: epic, price: 500, availability: permanent, shader: rainbow, lore: "결과 카드의 cm 숫자가 무지개색으로 흐른다"}
+- {id: cosmetic/card_neon, name: "네온 숫자", category: card_fx, grade: epic, price: 500, availability: rotation, shader: neon, lore: "결과 카드의 cm 숫자가 네온사인처럼 깜빡인다"}
+- {id: cosmetic/card_fire, name: "불꽃 숫자", category: card_fx, grade: epic, price: 500, availability: rotation, shader: fire, lore: "결과 카드의 cm 숫자가 불타오른다"}
+- {id: cosmetic/card_ice, name: "얼음 숫자", category: card_fx, grade: rare, price: 300, availability: permanent, shader: ice, lore: "결과 카드의 cm 숫자에 서리가 반짝인다"}
+- {id: cosmetic/card_galaxy, name: "은하 숫자", category: card_fx, grade: legendary, price: 800, availability: permanent, shader: galaxy, lore: "결과 카드의 cm 숫자 속에 별이 흐른다"}
 - {id: cosmetic/pet_seagull, name: "갈매기", category: pet, grade: rare, price: 900, availability: permanent, rig: rig/pet/seagull, lore: "따라다니기만 하는 친구"}
 - {id: cosmetic/boat_pirate, name: "해적선 돛", category: boat_skin, grade: epic, price: 1500, availability: rotation, rig: rig/boat/pirate_sail}
 - {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>"}

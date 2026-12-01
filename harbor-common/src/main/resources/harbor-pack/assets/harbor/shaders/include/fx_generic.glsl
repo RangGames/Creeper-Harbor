@@ -44,9 +44,12 @@ float lifeFade(ShFx f, float inTicks) {
 
 // ------------------------------------------------------------------ Refraction
 
+vec2 castSkinRefract(ShFx f, Scene s);
+
 /** View bending of ripples and shocks (added to the screen uv before the scene is sampled). */
 vec2 genericRefract(ShFx f, Scene s) {
     if (s.sky) return vec2(0.0);
+    if (f.kind == SH_K_CAST_SKIN) return castSkinRefract(f, s);
     if (f.kind == SH_K_RIPPLE || f.kind == SH_K_SHOCK) {
         if (abs(s.wp.y - f.p.y) > 1.2) return vec2(0.0);
         vec2 q = s.wp.xz - f.p.xz;

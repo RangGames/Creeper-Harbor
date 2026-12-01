@@ -429,6 +429,61 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
 
 // ------------------------------------------------------------------ Result card (center right)
 
+/**
+ * Card number skin (H_CARD_GRADE bits from SH_CARD_SKIN_SHIFT, Harbor-Shop card_fx): the digits'
+ * fill and glow. o = the number's baseline origin, h = its cap height.
+ */
+void hudCardSkinInk(inout vec3 color, Hud u, float d, float h, float weight, int skin, vec2 o, float a) {
+    if (d > h) return;
+    float w = h * weight;
+    float edge = hudCover(d - w, u.px);
+    float reach = 1.0 - smoothstep(0.45, 0.9, d / (hudCell(h) * HUD_RANGE));
+    float v = clamp((o.y - u.p.y) / h, 0.0, 1.0);
+    float x = (u.p.x - o.x) / h;
+    vec3 fill;
+    vec3 glowCol;
+    float glow = 0.35;
+    float spread = h * 0.1;
+    if (skin == SH_CD_GOLD) {
+        fill = mix(vec3(0.72, 0.42, 0.08), vec3(1.0, 0.93, 0.6), v);
+        float band = exp(-pow((x + v * 0.5 - (fract(u.now * 0.01) * 8.0 - 1.5)) / 0.22, 2.0));
+        fill += vec3(1.0, 0.95, 0.8) * band * 0.7;
+        glowCol = vec3(1.0, 0.75, 0.3);
+    } else if (skin == SH_CD_RAINBOW) {
+        fill = 0.55 + 0.45 * cos(TAU * (x * 0.22 - u.now * 0.012 + vec3(0.0, 0.33, 0.67)));
+        glowCol = fill;
+    } else if (skin == SH_CD_NEON) {
+        float core = hudCover(d - w * 0.45, u.px);
+        float flicker = 0.85 + 0.15 * step(0.3, hash12(vec2(floor(u.now * 0.5), 3.0)));
+        fill = mix(vec3(0.2, 0.95, 1.0), vec3(1.0), core) * flicker;
+        glowCol = mix(vec3(0.2, 0.9, 1.0), vec3(1.0, 0.3, 0.9), 0.5 + 0.5 * sin(u.now * 0.05));
+        glow = 0.9 * flicker;
+        spread = h * 0.25;
+    } else if (skin == SH_CD_FIRE) {
+        float n = vnoise2(vec2(x * 3.0, v * 2.5 - u.now * 0.15));
+        float heat = clamp(1.0 - v + (n - 0.5) * 0.6, 0.0, 1.0);
+        fill = mix(vec3(1.0, 0.95, 0.55), vec3(1.0, 0.45, 0.08), smoothstep(0.2, 0.6, 1.0 - heat));
+        fill = mix(fill, vec3(0.7, 0.08, 0.02), smoothstep(0.6, 1.0, 1.0 - heat));
+        glowCol = vec3(1.0, 0.45, 0.1);
+        glow = 0.6;
+        spread = h * 0.18;
+    } else if (skin == SH_CD_ICE) {
+        fill = mix(vec3(0.5, 0.78, 1.0), vec3(0.95, 0.99, 1.0), v);
+        vec2 cell = floor(vec2(x, v) * 7.0);
+        float glint = step(0.93, hash12(cell + floor(u.now * 0.15)));
+        fill = mix(fill, vec3(1.0), glint * 0.8);
+        glowCol = vec3(0.6, 0.85, 1.0);
+    } else {
+        fill = mix(vec3(0.32, 0.18, 0.78), vec3(0.35, 0.62, 1.0), clamp(v + 0.25 * sin(x * 2.0 + u.now * 0.03), 0.0, 1.0));
+        vec2 sc = vec2(x, v) * 12.0 + vec2(u.now * 0.02, 0.0);
+        float star = step(0.9, hash12(floor(sc))) * smoothstep(0.35, 0.0, length(fract(sc) - 0.5));
+        fill += vec3(1.0) * star;
+        glowCol = vec3(0.6, 0.4, 1.0);
+    }
+    color += glowCol * glow * u.glow * hudHalo(d - w, spread) * reach * a;
+    hudOver(color, fill, edge * a);
+}
+
 void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     float k = u.k;
     if (u.p.y < 0.4 || u.p.y > 0.6 || u.p.x < u.aspect - 0.6 * k) return;
@@ -483,7 +538,12 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
         nd = min(nd, hudChar(u.p, vec2(x1 - hudAdvance(sh2) * 0.1, no.y), sh2, 0.24, HUD_G_DOT));
         x1 += hudAdvance(sh2) * 0.75;
         nd = min(nd, hudNumber(u.p, vec2(x1, no.y), sh2, 0.24, shown - whole * 10, 1, 0));
-        hudInkClean(color, u, nd, nh, nw, nink, 1.0, a);
+        int skin = (gradeRaw >> SH_CARD_SKIN_SHIFT) & SH_CARD_SKIN_MASK;
+        if (skin > 0) {
+            hudCardSkinInk(color, u, nd, nh, nw, skin, no, a);
+        } else {
+            hudInkClean(color, u, nd, nh, nw, nink, 1.0, a);
+        }
         float uh = nh * 0.36;
         x1 += hudAdvance(sh2) + 0.004 * k;
         float ud = min(hudChar(u.p, vec2(x1, no.y), uh, 0.24, HUD_G_A + 2),
@@ -512,6 +572,9 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
             if (i >= slots) break;
             float sAge = age - 12.0 - float(i) * 3.0;
             float s = i < grade ? hudEaseBack(sAge / 6.0) : 1.0;
+            // Not popped in yet: at scale 0 the star's distance is 0 everywhere and the whole
+            // card area was painted in the star color (a white box for common catches)
+            if (s < 0.02) continue;
             vec2 sc = vec2(c.x + h.x - 0.03 * k - float(slots - 1 - i) * 0.024 * k, c.y + 0.012);
             float sd = hudStar((u.p - sc) / max(s, 0.01), 0.0095 * k) * s;
             bool on = i < grade;

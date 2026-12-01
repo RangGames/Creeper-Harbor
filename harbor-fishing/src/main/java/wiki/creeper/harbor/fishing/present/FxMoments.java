@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -22,6 +23,7 @@ import wiki.creeper.harbor.core.api.FxService.Effect;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.Locs;
+import wiki.creeper.harbor.fishing.api.CardSkinProvider;
 import wiki.creeper.harbor.fishing.content.FishingPresets;
 
 /**
@@ -86,7 +88,7 @@ final class FxMoments {
     /** Landing cosmetic radius (blocks, proposed value) and life (ticks). */
     private static final double CAST_SKIN_RADIUS = 1.6;
 
-    private static final int CAST_SKIN_TICKS = 44;
+    private static final int CAST_SKIN_TICKS = 56;
 
     /** Bobber landing: small crown and rings, or the caster's landing skin (-1 = none). */
     void land(Location at, int skin) {
@@ -268,9 +270,14 @@ final class FxMoments {
         int hud = FxShared.HUD_BASE;
         v.set(hud + FxShared.H_CARD_KIND, FishingFx.FC_KIND_CATCH);
         v.set(hud + FxShared.H_CARD_VALUE, FishingFx.cardSize(sizeCm));
+        CardSkinProvider skins = Bukkit.getServicesManager().load(CardSkinProvider.class);
         v.set(
                 hud + FxShared.H_CARD_GRADE,
-                FishingFx.cardGrade(fish.grade(), quality.stars(), first));
+                FishingFx.cardGrade(
+                        fish.grade(),
+                        quality.stars(),
+                        first,
+                        skins == null ? 0 : skins.cardSkin(player)));
         v.set(
                 hud + FxShared.H_CARD_COLOR,
                 FxShared.rgb565(FishingFx.rgb(presets().of(fish.grade()).markColor())));

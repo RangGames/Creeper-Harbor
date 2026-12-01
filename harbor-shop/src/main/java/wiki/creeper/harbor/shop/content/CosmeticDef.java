@@ -33,8 +33,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param glyph chat icon / title frame glyph (resource pack font character; text is shown if empty)
  * @param particle bobber / fishing line effect particle (line_fx, vanilla particle key)
  * @param particleColor particle color (#rrggbb, dust types only)
- * @param castSkin bobber landing shader skin of a line_fx (Common FxShared CT_*, -1 = none,
- *     proposed)
+ * @param skin shader skin: bobber landing skin of a line_fx (Common FxShared CT_*) or number skin
+ *     of a card_fx (CD_*), -1 = none (proposed)
  */
 public record CosmeticDef(
         HarborId id,
@@ -54,13 +54,15 @@ public record CosmeticDef(
         @Nullable String particle,
         @Nullable String particleColor,
         boolean giftable,
-        int castSkin) {
+        int skin) {
 
     /** Category ('11. Data design' 2.8). The equip slot equals the category (one per category). */
     public enum Category implements Keyed {
         ROD_SKIN,
         LINE_FX,
         CATCH_FX,
+        /** Catch card number skin (proposed). */
+        CARD_FX,
         BOAT_SKIN,
         PET,
         TITLE_FRAME,
@@ -207,13 +209,23 @@ public record CosmeticDef(
             node.error("particle_color는 #rrggbb 형식이어야 합니다: " + particleColor);
         }
         String shader = node.string("shader", "").toLowerCase(Locale.ROOT);
-        int castSkin = shader.isEmpty() ? -1 : FxShared.castSkin(shader);
-        if (!shader.isEmpty() && (castSkin < 0 || category != Category.LINE_FX)) {
-            node.error(
-                    "shader는 찌·낚싯줄 효과(line_fx)에만 쓰며 "
-                            + FxShared.CAST_SKINS
-                            + " 중 하나여야 합니다: "
-                            + shader);
+        int skin = -1;
+        if (!shader.isEmpty()) {
+            if (category == Category.LINE_FX) {
+                skin = FxShared.castSkin(shader);
+                if (skin < 0) {
+                    node.error(
+                            "line_fx의 shader는 " + FxShared.CAST_SKINS + " 중 하나여야 합니다: " + shader);
+                }
+            } else if (category == Category.CARD_FX) {
+                skin = FxShared.cardSkin(shader);
+                if (skin < 0) {
+                    node.error(
+                            "card_fx의 shader는 " + FxShared.CARD_SKINS + " 중 하나여야 합니다: " + shader);
+                }
+            } else {
+                node.error("shader는 line_fx·card_fx에만 씁니다");
+            }
         }
         switch (category) {
             case ROD_SKIN -> require(node, model, "낚싯대 스킨은 model(item_model)이 있어야 합니다");
@@ -221,8 +233,13 @@ public record CosmeticDef(
             case PET, BOAT_SKIN -> require(node, rig, "펫·선박 스킨은 rig가 있어야 합니다");
             case NAME_COLOR -> require(node, color, "이름 색은 color가 있어야 합니다");
             case LINE_FX -> {
-                if (particle == null && castSkin < 0) {
+                if (particle == null && skin < 0) {
                     node.error("찌·낚싯줄 효과는 particle이나 shader가 있어야 합니다");
+                }
+            }
+            case CARD_FX -> {
+                if (skin < 0) {
+                    node.error("숫자 스킨(card_fx)은 shader가 있어야 합니다");
                 }
             }
             default -> {}
@@ -245,7 +262,7 @@ public record CosmeticDef(
                 particle,
                 particleColor,
                 node.bool("giftable", price > 0),
-                castSkin);
+                skin);
     }
 
     private static void require(YamlNode node, @Nullable Object value, String message) {

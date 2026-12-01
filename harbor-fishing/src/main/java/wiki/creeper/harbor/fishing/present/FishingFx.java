@@ -210,7 +210,13 @@ public final class FishingFx {
 
     /** Result card grade slot value. */
     public static int cardGrade(Grade grade, int stars, boolean first) {
+        return cardGrade(grade, stars, first, 0);
+    }
+
+    /** Result card grade slot value with a number skin (Common FxShared CD_*, 0 = none). */
+    public static int cardGrade(Grade grade, int stars, boolean first, int skin) {
         int v = (gradeCode(grade) & 0xF) | ((stars & 0xF) << FC_STARS_SHIFT);
+        v |= (skin & FxShared.CARD_SKIN_MASK) << FxShared.CARD_SKIN_SHIFT;
         return first ? v | FC_FIRST : v;
     }
 

@@ -47,6 +47,16 @@ public final class CatchFxCommand {
                                                             return b.buildFuture();
                                                         })
                                                 .executes(this::cast)))
+                .then(
+                        Commands.literal("card")
+                                .then(
+                                        Commands.argument("card", StringArgumentType.word())
+                                                .suggests(
+                                                        (c, b) -> {
+                                                            FxShared.CARD_SKINS.forEach(b::suggest);
+                                                            return b.buildFuture();
+                                                        })
+                                                .executes(this::card)))
                 .then(Commands.literal("off").executes(this::off))
                 .then(
                         Commands.argument("skin", StringArgumentType.word())
@@ -83,7 +93,25 @@ public final class CatchFxCommand {
                         ctx.getSource().getSender(),
                         "shop.catchfx.list",
                         Placeholder.unparsed("skins", String.join(", ", FxShared.CATCH_SKINS)),
-                        Placeholder.unparsed("casts", String.join(", ", FxShared.CAST_SKINS)));
+                        Placeholder.unparsed("casts", String.join(", ", FxShared.CAST_SKINS)),
+                        Placeholder.unparsed("cards", String.join(", ", FxShared.CARD_SKINS)));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int card(CommandContext<CommandSourceStack> ctx) {
+        if (!(ctx.getSource().getSender() instanceof Player p)) {
+            rt.api().messages().send(ctx.getSource().getSender(), "shop.catchfx.players_only");
+            return 0;
+        }
+        String name = StringArgumentType.getString(ctx, "card").toLowerCase(Locale.ROOT);
+        int skin = FxShared.cardSkin(name);
+        if (skin < 0) {
+            list(ctx);
+            return 0;
+        }
+        presenter.previewCard(p, skin);
+        presenter.playCard(p, skin);
+        rt.api().messages().send(p, "shop.catchfx.set_card", Placeholder.unparsed("skin", name));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -114,6 +142,7 @@ public final class CatchFxCommand {
         }
         presenter.preview(p, -1);
         presenter.previewCast(p, -1);
+        presenter.previewCard(p, -1);
         rt.api().messages().send(p, "shop.catchfx.off");
         return Command.SINGLE_SUCCESS;
     }

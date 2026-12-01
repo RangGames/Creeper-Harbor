@@ -72,7 +72,7 @@
 | `/harbor shop tx <거래>` | `harbor.admin.shop.tx` | 결제 거래 조회 |
 | `/harbor shop inbox` · `inbox retry [id]` | `harbor.admin.shop.inbox` | 웹훅 수신함 보기·재처리 |
 | `/harbor shop cosmetic give\|revoke <플레이어> <코스메틱>` | `harbor.admin.shop.cosmetic` | 코스메틱 지급·회수 |
-| `/harbor catchfx` (GUI) · `<스킨> [등급]` · `cast <스킨>` · `off` · `list` | `harbor.admin.shop.catchfx` | 포획·찌 착수 연출 셰이더 스킨을 앞에서 바로 재생하고, 끌 때까지 내 포획·착수에 그 스킨을 씀 (소유 불필요) |
+| `/harbor catchfx` (GUI) · `<스킨> [등급]` · `cast <스킨>` · `card <스킨>` · `off` · `list` | `harbor.admin.shop.catchfx` | 포획·찌 착수 연출과 cm 숫자 스킨을 바로 재생(숫자는 예시 카드)하고, 끌 때까지 내 낚시에 그 스킨을 씀 (소유 불필요) |
 | `/harbor shop flag <플레이어> lock\|unlock\|clear_debt` | `harbor.admin.shop.flag` | 계정 잠금·해제, 미납 지우기 |
 | `/harbor shop chest stats <보물함>` | `harbor.admin.shop.chest` | 보물함 통계 |
 | `/harbor shop reconcile` · `reconcile audit` | `harbor.admin.shop.reconcile` | Tebex 결제 대조 즉시 실행, 진주 정합성 검사 즉시 실행 |

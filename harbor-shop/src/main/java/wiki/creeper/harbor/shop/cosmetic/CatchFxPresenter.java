@@ -22,6 +22,7 @@ import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.fishing.api.CardSkinProvider;
 import wiki.creeper.harbor.fishing.api.CastSkinProvider;
 import wiki.creeper.harbor.fishing.api.CatchPresentationOverride;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -45,7 +46,7 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
  * equipped line_fx, or the one an admin is trying ({@link #previewCast}).
  */
 public final class CatchFxPresenter
-        implements CatchPresentationOverride, CastSkinProvider, Listener {
+        implements CatchPresentationOverride, CastSkinProvider, CardSkinProvider, Listener {
 
     private static final int VIEW_RADIUS = 48;
 
@@ -60,10 +61,19 @@ public final class CatchFxPresenter
     /** Landing skin radius (blocks) and life (ticks), as Fishing draws it (proposed values). */
     private static final double CAST_RADIUS = 1.6;
 
-    private static final int CAST_TICKS = 44;
+    private static final int CAST_TICKS = 56;
+
+    /** Sample catch shown by the number skin preview: 123.4 cm, legendary, three stars. */
+    private static final int SAMPLE_MM = 1234;
+
+    private static final int SAMPLE_GRADE = 4;
+    private static final int SAMPLE_STARS = 3;
+    private static final int SAMPLE_COLOR = 0xFFAA00;
+    private static final int CARD_TICKS = 100;
 
     private final Map<UUID, Integer> previews = new HashMap<>();
     private final Map<UUID, Integer> castPreviews = new HashMap<>();
+    private final Map<UUID, Integer> cardPreviews = new HashMap<>();
 
     public CatchFxPresenter(ShopRuntime rt) {
         this.rt = rt;
@@ -133,11 +143,80 @@ public final class CatchFxPresenter
         if (equipped == null) {
             return -1;
         }
-        return rt.cosmetic(equipped).map(CosmeticDef::castSkin).orElse(-1);
+        return rt.cosmetic(equipped).map(CosmeticDef::skin).orElse(-1);
+    }
+
+    /** Makes the player's catch cards use this number skin (-1 = back to the equipped card_fx). */
+    public void previewCard(Player player, int skin) {
+        if (skin < 0) {
+            cardPreviews.remove(player.getUniqueId());
+        } else {
+            cardPreviews.put(player.getUniqueId(), skin);
+        }
+    }
+
+    /** The number skin the player is trying, -1 if none. */
+    public int cardPreviewOf(Player player) {
+        return cardPreviews.getOrDefault(player.getUniqueId(), -1);
+    }
+
+    @Override
+    public int cardSkin(Player player) {
+        int preview = cardPreviewOf(player);
+        if (preview >= 0) {
+            return preview;
+        }
+        HarborId equipped =
+                rt.profile(player.getUniqueId()).equipped().get(CosmeticDef.Category.CARD_FX);
+        if (equipped == null) {
+            return 0;
+        }
+        return Math.max(0, rt.cosmetic(equipped).map(CosmeticDef::skin).orElse(0));
+    }
+
+    /**
+     * Shows a sample catch card (123.4 cm) with this number skin on the player's HUD for a few
+     * seconds, the way Fishing shows a real one.
+     */
+    public void playCard(Player player, int skin) {
+        FxService.View v = rt.api().fx().view(player, FxOption.HUD);
+        if (v == null) {
+            return;
+        }
+        int hud = FxShared.HUD_BASE;
+        v.set(hud + FxShared.H_CARD_KIND, 1);
+        v.set(hud + FxShared.H_CARD_VALUE, SAMPLE_MM);
+        v.set(
+                hud + FxShared.H_CARD_GRADE,
+                SAMPLE_GRADE
+                        | (SAMPLE_STARS << 4)
+                        | ((skin & FxShared.CARD_SKIN_MASK) << FxShared.CARD_SKIN_SHIFT));
+        v.set(hud + FxShared.H_CARD_COLOR, FxShared.rgb565(SAMPLE_COLOR));
+        v.stamp(hud + FxShared.H_CARD_START);
+        int start = v.get(hud + FxShared.H_CARD_START);
+        int widgets = hud + FxShared.H_WIDGETS;
+        v.set(widgets, v.get(widgets) | FxShared.W_CARD);
+        var _ =
+                rt.tasks()
+                        .later(
+                                CARD_TICKS,
+                                () -> {
+                                    if (!player.isOnline()) {
+                                        return;
+                                    }
+                                    FxService.View now = rt.api().fx().view(player, FxOption.HUD);
+                                    // Only if no newer card (a real catch) replaced the sample
+                                    if (now != null
+                                            && now.get(hud + FxShared.H_CARD_START) == start) {
+                                        now.clear(hud + FxShared.H_CARD_KIND, 5);
+                                        now.set(widgets, now.get(widgets) & ~FxShared.W_CARD);
+                                    }
+                                });
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        cardPreviews.remove(event.getPlayer().getUniqueId());
         previews.remove(event.getPlayer().getUniqueId());
         castPreviews.remove(event.getPlayer().getUniqueId());
     }
