@@ -71,6 +71,12 @@ public final class CatchFxPresenter
     private static final int SAMPLE_COLOR = 0xFFAA00;
     private static final int CARD_TICKS = 100;
 
+    /**
+     * Preview value: show the default presentation even if a cosmetic is equipped (skin released).
+     * -1 (no preview) follows the equipped cosmetic.
+     */
+    public static final int NONE = -2;
+
     private final Map<UUID, Integer> previews = new HashMap<>();
     private final Map<UUID, Integer> castPreviews = new HashMap<>();
     private final Map<UUID, Integer> cardPreviews = new HashMap<>();
@@ -81,9 +87,12 @@ public final class CatchFxPresenter
 
     // ------------------------------------------------------------------ Preview
 
-    /** Makes the player's catches use this skin (-1 = back to the equipped cosmetic). */
+    /**
+     * Makes the player's catches use this skin (-1 = back to the equipped cosmetic, NONE =
+     * default).
+     */
     public void preview(Player player, int skin) {
-        if (skin < 0) {
+        if (skin == -1) {
             previews.remove(player.getUniqueId());
         } else {
             previews.put(player.getUniqueId(), skin);
@@ -100,9 +109,12 @@ public final class CatchFxPresenter
         drawSkin(spotOf(player), skin, grade, 0xFFFFFF);
     }
 
-    /** Makes the player's bobber landings use this skin (-1 = back to the equipped line_fx). */
+    /**
+     * Makes the player's bobber landings use this skin (-1 = back to the equipped line_fx, NONE =
+     * default).
+     */
     public void previewCast(Player player, int skin) {
-        if (skin < 0) {
+        if (skin == -1) {
             castPreviews.remove(player.getUniqueId());
         } else {
             castPreviews.put(player.getUniqueId(), skin);
@@ -135,6 +147,9 @@ public final class CatchFxPresenter
     @Override
     public int castSkin(Player player) {
         int preview = castPreviewOf(player);
+        if (preview == NONE) {
+            return -1;
+        }
         if (preview >= 0) {
             return preview;
         }
@@ -146,9 +161,12 @@ public final class CatchFxPresenter
         return rt.cosmetic(equipped).map(CosmeticDef::skin).orElse(-1);
     }
 
-    /** Makes the player's catch cards use this number skin (-1 = back to the equipped card_fx). */
+    /**
+     * Makes the player's catch cards use this number skin (-1 = back to the equipped card_fx, NONE
+     * = default).
+     */
     public void previewCard(Player player, int skin) {
-        if (skin < 0) {
+        if (skin == -1) {
             cardPreviews.remove(player.getUniqueId());
         } else {
             cardPreviews.put(player.getUniqueId(), skin);
@@ -163,6 +181,9 @@ public final class CatchFxPresenter
     @Override
     public int cardSkin(Player player) {
         int preview = cardPreviewOf(player);
+        if (preview == NONE) {
+            return 0;
+        }
         if (preview >= 0) {
             return preview;
         }
@@ -226,6 +247,9 @@ public final class CatchFxPresenter
     @Override
     public boolean present(Player player, CatchPresentation info) {
         int previewSkin = previewOf(player);
+        if (previewSkin == NONE) {
+            return false;
+        }
         CatchFxPreset fx = preset(player);
         if (fx == null && previewSkin < 0) {
             return false;

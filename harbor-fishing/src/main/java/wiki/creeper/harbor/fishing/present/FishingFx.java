@@ -56,6 +56,14 @@ public final class FishingFx {
     /** A fish pattern is about to start. */
     public static final int FI_TELEGRAPH = 1 << 13;
 
+    /**
+     * The caster's landing skin + 1 (0 = none, proposed) in the spare state bits: bit 7 holds the
+     * low bit, bits 14-15 the rest (the bobber rings take the skin's theme).
+     */
+    public static final int FI_SKIN_LOW = 1 << 7;
+
+    public static final int FI_SKIN_HIGH_SHIFT = 14;
+
     /** Shape length unit: 1/16 block. */
     public static final int FI_LEN_UNIT = 16;
 
@@ -172,6 +180,15 @@ public final class FishingFx {
             v |= FI_TELEGRAPH;
         }
         return v;
+    }
+
+    /** State bits of a landing skin (Common FxShared CT_*, -1 = none). */
+    public static int skinBits(int skin) {
+        if (skin < 0 || skin > 6) {
+            return 0;
+        }
+        int v = skin + 1;
+        return ((v & 1) != 0 ? FI_SKIN_LOW : 0) | ((v >> 1) << FI_SKIN_HIGH_SHIFT);
     }
 
     /** Shape slot value: heading (radians, 0 = +Z toward +X) and length in blocks. */

@@ -30,6 +30,9 @@ const int FI_PATTERN_MASK = 7;
 const int FI_REELING = 2048;
 const int FI_SKY = 4096;          // legendary bite: dark sky and the ripple wave
 const int FI_TELEGRAPH = 8192;    // a pattern is about to start
+// Caster's landing skin + 1 (0 = none) in the spare bits: bit 7 = low bit, bits 14-15 = the rest
+const int FI_SKIN_LOW = 128;
+const int FI_SKIN_HIGH_SHIFT = 14;
 const int FI_LEN_UNIT = 16;       // shape low byte in 1/16 block
 
 const int FI_PAT_NONE = 0;
@@ -86,6 +89,7 @@ struct FishSt {
     float len;
     vec3 col;
     float age;
+    int skin;      // landing skin style (SH_CT_*), -1 = none
 };
 
 bool fiRead(sampler2D bus, Scene s, out FishSt f) {
@@ -100,6 +104,7 @@ bool fiRead(sampler2D bus, Scene s, out FishSt f) {
     f.reeling = (st & FI_REELING) != 0;
     f.sky = (st & FI_SKY) != 0;
     f.telegraph = (st & FI_TELEGRAPH) != 0;
+    f.skin = (((st >> FI_SKIN_HIGH_SHIFT) & 3) << 1 | ((st & FI_SKIN_LOW) != 0 ? 1 : 0)) - 1;
     f.bob = shPos3(bus, SH_FISH_BASE + FI_BOBBER);
     f.fish = shPos3(bus, SH_FISH_BASE + FI_FISH);
     int shape = shU(bus, SH_FISH_BASE + FI_SHAPE);
@@ -378,12 +383,20 @@ void fishingWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
             color = mix(color, color * vec3(0.22, 0.2, 0.34), pool * 0.6);
             add += f.col * pow(vnoise2(s.wp.xz * 2.5 + s.now * 0.03), 8.0) * pool * 0.6;
         }
-        float rings = fiRings(db, s.now, 46.0, 2.4, 3, s.px);
-        add += vec3(0.75, 0.88, 1.0) * rings * 0.16;
+        if (f.skin >= 0) {
+            add += ctIdleRings(f.skin, qb, s.now, 46.0, 2.4, 3, s.px) * 0.35;
+        } else {
+            float rings = fiRings(db, s.now, 46.0, 2.4, 3, s.px);
+            add += vec3(0.75, 0.88, 1.0) * rings * 0.16;
+        }
         fiShadow(s, f, smoothstep(0.0, 50.0, f.age) * 0.85, true, color, add);
     } else if (f.phase == FI_PHASE_BITE) {
-        float rings = fiRings(db, s.now, 11.0, 1.8, 4, s.px);
-        add += mix(vec3(0.8, 0.9, 1.0), f.col, 0.5) * rings * 0.4;
+        if (f.skin >= 0) {
+            add += ctIdleRings(f.skin, qb, s.now, 11.0, 1.8, 4, s.px) * 0.6;
+        } else {
+            float rings = fiRings(db, s.now, 11.0, 1.8, 4, s.px);
+            add += mix(vec3(0.8, 0.9, 1.0), f.col, 0.5) * rings * 0.4;
+        }
         // Grade light from below the bobber, pulsing with the tugs
         float pulse = 0.6 + 0.4 * sin(s.now * 0.9);
         add += f.col * exp(-db * db / 1.6) * 0.45 * pulse;

@@ -178,51 +178,74 @@ float ctWaveDist(int style, vec2 q, float Rw, float now) {
 }
 
 /** The three themed waves running out from the figure. */
-vec3 ctWaves(int style, vec2 q, float R, float w, float prog, float now) {
+/** One themed wave ring of radius Rw (k = its index, t = its progress 0..1, fade = brightness). */
+vec3 ctRing(int style, vec2 q, float Rw, float w, float t, float fade, float now, int k) {
     float d = length(q);
     float a = atan(q.x, q.y);
+    float ww = w * (1.0 + 2.0 * t);
+    float dist = ctWaveDist(style, q, Rw, now);
+    float line = ctLine(dist, ww);
+    float soft = ctLine(dist, ww * 4.0) * 0.18;
+    vec3 c = vec3(0.0);
+    vec3 hue;
+    if (style == SH_CT_LOTUS) {
+        hue = mix(vec3(1.0, 0.55, 0.75), vec3(1.0, 0.9, 0.95), float(k) * 0.4);
+    } else if (style == SH_CT_RUNE) {
+        float dash = step(fract(a / TAU * 24.0 + float(k) * 0.5 + now * 0.01 * (k == 1 ? -1.0 : 1.0)), 0.6);
+        line *= dash;
+        line += ctLine(d - Rw * 0.94, ww * 0.6) * 0.5;
+        hue = vec3(0.4, 0.9, 1.0);
+    } else if (style == SH_CT_STAR) {
+        hue = vec3(1.0, 0.85, 0.4);
+        for (int j = 0; j < 8; j++) {
+            float ang = float(j) * TAU / 8.0 + float(k) * 0.4 + t * 1.5;
+            vec2 sp = vec2(sin(ang), cos(ang)) * Rw;
+            c += vec3(1.0, 0.95, 0.8) * exp(-length(q - sp) / (w * 2.2)) * fade * 1.2;
+        }
+    } else if (style == SH_CT_HEART) {
+        hue = vec3(1.0, 0.4, 0.6);
+        for (int j = 0; j < 6; j++) {
+            float ang = float(j) * TAU / 6.0 + float(k) * 0.5;
+            vec2 hp = q - vec2(sin(ang), cos(ang)) * Rw;
+            float hs = 0.16 + 0.06 * t;
+            float h = skHeart(vec2(hp.x, -hp.y) / hs + vec2(0.0, 0.55)) * hs;
+            c += vec3(1.0, 0.45, 0.65) * smoothstep(w, -w, h) * fade * 0.9;
+        }
+    } else if (style == SH_CT_NEON) {
+        hue = ctHue(a / TAU + float(k) * 0.33 + now * 0.012) * 1.2;
+        line += ctLine(d - Rw * 0.96, ww * 0.5) * 0.6;
+    } else {
+        hue = vec3(0.75, 0.92, 1.0);
+        float tick = step(0.85, fract(a / TAU * 36.0)) * ctLine(d - Rw, ww * 3.0);
+        line += tick * 0.8;
+    }
+    return c + hue * (line + soft) * fade;
+}
+
+/** The three themed waves running out from the figure. */
+vec3 ctWaves(int style, vec2 q, float R, float w, float prog, float now) {
     vec3 c = vec3(0.0);
     for (int k = 0; k < 3; k++) {
         float t = ctWaveT(prog, k);
         if (t <= 0.0 || t >= 1.0) continue;
-        float Rw = ctWaveR(R, t);
-        float fade = (1.0 - t) * (1.0 - t);
-        float ww = w * (1.0 + 2.0 * t);
-        float line = ctLine(ctWaveDist(style, q, Rw, now), ww);
-        float soft = ctLine(ctWaveDist(style, q, Rw, now), ww * 4.0) * 0.18;
-        vec3 hue;
-        if (style == SH_CT_LOTUS) {
-            hue = mix(vec3(1.0, 0.55, 0.75), vec3(1.0, 0.9, 0.95), float(k) * 0.4);
-        } else if (style == SH_CT_RUNE) {
-            float dash = step(fract(a / TAU * 24.0 + float(k) * 0.5 + now * 0.01 * (k == 1 ? -1.0 : 1.0)), 0.6);
-            line *= dash;
-            line += ctLine(d - Rw * 0.94, ww * 0.6) * 0.5;
-            hue = vec3(0.4, 0.9, 1.0);
-        } else if (style == SH_CT_STAR) {
-            hue = vec3(1.0, 0.85, 0.4);
-            for (int j = 0; j < 8; j++) {
-                float ang = float(j) * TAU / 8.0 + float(k) * 0.4 + t * 1.5;
-                vec2 sp = vec2(sin(ang), cos(ang)) * Rw;
-                c += vec3(1.0, 0.95, 0.8) * exp(-length(q - sp) / (w * 2.2)) * fade * 1.2;
-            }
-        } else if (style == SH_CT_HEART) {
-            hue = vec3(1.0, 0.4, 0.6);
-            for (int j = 0; j < 6; j++) {
-                float ang = float(j) * TAU / 6.0 + float(k) * 0.5;
-                vec2 hp = q - vec2(sin(ang), cos(ang)) * Rw;
-                float hs = 0.16 + 0.06 * t;
-                float h = skHeart(vec2(hp.x, -hp.y) / hs + vec2(0.0, 0.55)) * hs;
-                c += vec3(1.0, 0.45, 0.65) * smoothstep(w, -w, h) * fade * 0.9;
-            }
-        } else if (style == SH_CT_NEON) {
-            hue = ctHue(a / TAU + float(k) * 0.33 + now * 0.012) * 1.2;
-            line += ctLine(d - Rw * 0.96, ww * 0.5) * 0.6;
-        } else {
-            hue = vec3(0.75, 0.92, 1.0);
-            float tick = step(0.85, fract(a / TAU * 36.0)) * ctLine(d - Rw, ww * 3.0);
-            line += tick * 0.8;
-        }
-        c += hue * (line + soft) * fade;
+        c += ctRing(style, q, ctWaveR(R, t), w, t, (1.0 - t) * (1.0 - t), now, k);
+    }
+    return c;
+}
+
+/**
+ * Themed version of the rings that keep running around a waiting or biting bobber (fx_fishing
+ * fiRings: same period, reach and count), for casters with a landing skin.
+ */
+vec3 ctIdleRings(int style, vec2 q, float now, float period, float maxR, int count, float px) {
+    float d = length(q);
+    if (d > maxR + 0.6) return vec3(0.0);
+    vec3 c = vec3(0.0);
+    for (int k = 0; k < 4; k++) {
+        if (k >= count) break;
+        float ph = fract(now / period + float(k) / float(count));
+        float fade = (1.0 - ph) * (1.0 - ph) * smoothstep(0.0, 0.08, ph);
+        c += ctRing(style, q, max(ph * maxR, 0.05), 0.03 + px, ph, fade, now, k);
     }
     return c;
 }

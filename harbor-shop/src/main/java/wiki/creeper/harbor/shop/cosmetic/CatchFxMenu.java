@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.IntConsumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -23,21 +22,40 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.shop.ShopRuntime;
 
 /**
- * /harbor catchfx screen (proposed). Rows: status, catch effect skins, the catch effect size (one
- * button per fish grade), bobber landing skins, catch card number skins, and the off buttons. A
- * click plays the skin in front of the admin (or shows a sample card) and makes their own fishing
- * use it, without owning the cosmetic. Main thread only.
+ * /harbor catchfx screen (proposed). Three tabs on the top row (catch effect, bobber landing, catch
+ * card number); the open tab shows its skins spread over the middle rows, the bottom row has
+ * "default (release the skin)", a help item and "reset to my cosmetics". A skin click plays it (or
+ * shows a sample card) and applies it to the admin's own fishing, without owning it. Catch skins:
+ * left click plays at the big fish (legendary) size, right click at the small fish (common) size.
+ * Main thread only.
  */
 public final class CatchFxMenu {
 
-    private static final int SLOT_STATUS = 4;
-    private static final int CATCH_ROW = 9;
-    private static final int SIZE_ROW = 18;
-    private static final int CAST_ROW = 27;
-    private static final int CARD_ROW = 36;
-    private static final int SLOT_CATCH_OFF = 47;
-    private static final int SLOT_CAST_OFF = 49;
-    private static final int SLOT_CARD_OFF = 51;
+    private static final int TAB_CATCH = 0;
+    private static final int TAB_CAST = 1;
+    private static final int TAB_CARD = 2;
+
+    private static final int[] TAB_SLOTS = {2, 4, 6};
+    private static final int SLOT_STATUS = 8;
+    private static final int SLOT_NONE = 46;
+    private static final int SLOT_HELP = 49;
+    private static final int SLOT_RESET = 52;
+
+    /** Skin slots: eight over two rows, or six. */
+    private static final int[] SLOTS_8 = {19, 21, 23, 25, 28, 30, 32, 34};
+
+    private static final int[] SLOTS_6 = {20, 22, 24, 29, 31, 33};
+
+    private static final List<Material> TAB_ICONS =
+            List.of(Material.FISHING_ROD, Material.LILY_PAD, Material.FILLED_MAP);
+
+    private static final List<Material> TAB_PANES =
+            List.of(
+                    Material.ORANGE_STAINED_GLASS_PANE,
+                    Material.LIGHT_BLUE_STAINED_GLASS_PANE,
+                    Material.MAGENTA_STAINED_GLASS_PANE);
+
+    private static final List<String> TABS = List.of("catch", "cast", "card");
 
     private static final List<Material> CATCH_ICONS =
             List.of(
@@ -68,18 +86,9 @@ public final class CatchFxMenu {
                     Material.PACKED_ICE,
                     Material.AMETHYST_SHARD);
 
-    private static final List<Material> GRADE_ICONS =
-            List.of(
-                    Material.WHITE_DYE,
-                    Material.LIME_DYE,
-                    Material.LIGHT_BLUE_DYE,
-                    Material.PURPLE_DYE,
-                    Material.ORANGE_DYE,
-                    Material.RED_DYE);
-
     private final ShopRuntime rt;
     private final CatchFxPresenter presenter;
-    private final Map<UUID, Grade> grades = new HashMap<>();
+    private final Map<UUID, Integer> tabs = new HashMap<>();
 
     public CatchFxMenu(ShopRuntime rt, CatchFxPresenter presenter) {
         this.rt = rt;
@@ -90,232 +99,221 @@ public final class CatchFxMenu {
         return rt.api().messages();
     }
 
-    /** Fish grade whose size the catch skins play at (legendary until changed). */
-    public Grade grade(Player player) {
-        return grades.getOrDefault(player.getUniqueId(), Grade.LEGENDARY);
-    }
-
     public void open(Player player) {
-        Menu menu = new Menu(msg().get("shop.catchfx.gui.title"), 6);
-        int catchSel = presenter.previewOf(player);
-        int castSel = presenter.castPreviewOf(player);
-        int cardSel = presenter.cardPreviewOf(player);
-        Grade grade = grade(player);
+        int tab = tabs.getOrDefault(player.getUniqueId(), TAB_CATCH);
+        String key = TABS.get(tab);
+        Menu menu =
+                new Menu(
+                        msg().get(
+                                        "shop.catchfx.gui.title",
+                                        Placeholder.component(
+                                                "tab", msg().get("shop.catchfx.gui.tab." + key))),
+                        6);
 
-        menu.button(SLOT_STATUS, status(catchSel, castSel, cardSel, grade), null);
-
-        header(
-                menu,
-                CATCH_ROW,
-                Material.FISHING_ROD,
-                "shop.catchfx.gui.catch_header",
-                "shop.catchfx.gui.catch_desc");
-        row(
-                menu,
-                CATCH_ROW + 1,
-                FxShared.CATCH_SKINS,
-                CATCH_ICONS,
-                "shop.catchfx.skin.",
-                "shop.catchfx.gui.click_catch",
-                catchSel,
-                0,
-                skin -> {
-                    presenter.preview(player, skin);
-                    presenter.play(player, skin, grade(player));
-                    after(player);
-                });
-
-        header(
-                menu,
-                SIZE_ROW,
-                Material.SPYGLASS,
-                "shop.catchfx.gui.size_header",
-                "shop.catchfx.gui.size_desc");
-        Grade[] all = Grade.values();
-        for (int i = 0; i < all.length; i++) {
-            Grade g = all[i];
-            Component name =
-                    msg().get(
-                                    "shop.catchfx.gui.size_button",
-                                    Placeholder.component(
-                                            "grade", msg().get("shop.catchfx.grade." + g.key())));
-            List<Component> lore = new ArrayList<>();
-            lore.add(
-                    msg().get(
-                                    g == grade
-                                            ? "shop.catchfx.gui.selected"
-                                            : "shop.catchfx.gui.size_click"));
+        for (int i = 0; i < TABS.size(); i++) {
+            int t = i;
+            boolean on = t == tab;
+            String k = TABS.get(i);
             menu.button(
-                    SIZE_ROW + 2 + i,
-                    icon(GRADE_ICONS.get(i), name, lore, g == grade),
+                    TAB_SLOTS[i],
+                    icon(
+                            TAB_ICONS.get(i),
+                            msg().get(
+                                            on
+                                                    ? "shop.catchfx.gui.tab_on"
+                                                    : "shop.catchfx.gui.tab_off",
+                                            Placeholder.component(
+                                                    "name",
+                                                    msg().get("shop.catchfx.gui.tab." + k))),
+                            List.of(
+                                    msg().get("shop.catchfx.gui.desc." + k),
+                                    Component.empty(),
+                                    msg().get(
+                                                    on
+                                                            ? "shop.catchfx.gui.tab_open"
+                                                            : "shop.catchfx.gui.tab_click")),
+                            on),
                     e -> {
-                        grades.put(player.getUniqueId(), g);
-                        int skin = presenter.previewOf(player);
-                        if (skin >= 0) {
-                            presenter.play(player, skin, g);
-                        }
+                        tabs.put(player.getUniqueId(), t);
                         open(player);
                     });
         }
+        menu.button(SLOT_STATUS, status(player), null);
 
-        header(
-                menu,
-                CAST_ROW,
-                Material.STRING,
-                "shop.catchfx.gui.cast_header",
-                "shop.catchfx.gui.cast_desc");
-        row(
-                menu,
-                CAST_ROW + 1,
-                FxShared.CAST_SKINS,
-                CAST_ICONS,
-                "shop.catchfx.cast.",
-                "shop.catchfx.gui.click_cast",
-                castSel,
-                0,
-                skin -> {
-                    presenter.previewCast(player, skin);
-                    presenter.playCast(player, skin);
-                    after(player);
-                });
-
-        header(
-                menu,
-                CARD_ROW,
-                Material.MAP,
-                "shop.catchfx.gui.card_header",
-                "shop.catchfx.gui.card_desc");
-        row(
-                menu,
-                CARD_ROW + 1,
-                FxShared.CARD_SKINS,
-                CARD_ICONS,
-                "shop.catchfx.card.",
-                "shop.catchfx.gui.click_card",
-                cardSel,
-                1,
-                skin -> {
-                    presenter.previewCard(player, skin);
-                    presenter.playCard(player, skin);
-                    after(player);
-                });
-
-        menu.button(
-                SLOT_CATCH_OFF,
-                icon(Material.BARRIER, msg().get("shop.catchfx.gui.catch_off"), List.of(), false),
-                e -> {
-                    presenter.preview(player, -1);
-                    open(player);
-                });
-        menu.button(
-                SLOT_CAST_OFF,
-                icon(Material.BARRIER, msg().get("shop.catchfx.gui.cast_off"), List.of(), false),
-                e -> {
-                    presenter.previewCast(player, -1);
-                    open(player);
-                });
-        menu.button(
-                SLOT_CARD_OFF,
-                icon(Material.BARRIER, msg().get("shop.catchfx.gui.card_off"), List.of(), false),
-                e -> {
-                    presenter.previewCard(player, -1);
-                    open(player);
-                });
-
-        ItemStack pane =
-                icon(Material.GRAY_STAINED_GLASS_PANE, Component.text(" "), List.of(), false);
-        pane.setData(
-                DataComponentTypes.TOOLTIP_DISPLAY,
-                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
-        for (int slot = 0; slot < menu.size(); slot++) {
-            if (menu.getInventory().getItem(slot) == null) {
-                menu.button(slot, pane, null);
-            }
+        ItemStack accent = pane(TAB_PANES.get(tab));
+        for (int slot = 9; slot < 18; slot++) {
+            menu.button(slot, accent, null);
         }
-        menu.open(player);
-    }
+        for (int slot = 36; slot < 45; slot++) {
+            menu.button(slot, accent, null);
+        }
 
-    /** One row of skin buttons; style = index + base (number skins start at 1). */
-    private void row(
-            Menu menu,
-            int first,
-            List<String> names,
-            List<Material> icons,
-            String namePrefix,
-            String clickKey,
-            int selected,
-            int base,
-            IntConsumer onClick) {
-        for (int i = 0; i < names.size(); i++) {
+        int selected = selected(player, tab);
+        List<String> names =
+                tab == TAB_CATCH
+                        ? FxShared.CATCH_SKINS
+                        : tab == TAB_CAST ? FxShared.CAST_SKINS : FxShared.CARD_SKINS;
+        List<Material> icons =
+                tab == TAB_CATCH ? CATCH_ICONS : tab == TAB_CAST ? CAST_ICONS : CARD_ICONS;
+        int[] slots = names.size() > 6 ? SLOTS_8 : SLOTS_6;
+        int base = tab == TAB_CARD ? 1 : 0;
+        for (int i = 0; i < names.size() && i < slots.length; i++) {
             int skin = i + base;
             String name = names.get(i);
             boolean on = skin == selected;
             List<Component> lore = new ArrayList<>();
             lore.add(msg().get("shop.catchfx.gui.id", Placeholder.unparsed("id", name)));
-            lore.add(msg().get(on ? "shop.catchfx.gui.selected" : clickKey));
+            lore.add(Component.empty());
+            if (on) {
+                lore.add(msg().get("shop.catchfx.gui.selected"));
+            }
+            lore.add(msg().get("shop.catchfx.gui.click." + key));
+            if (tab == TAB_CATCH) {
+                lore.add(msg().get("shop.catchfx.gui.click.catch_small"));
+                lore.add(msg().get("shop.catchfx.gui.size_note"));
+            }
             menu.button(
-                    first + i,
-                    icon(icons.get(i % icons.size()), msg().get(namePrefix + name), lore, on),
-                    e -> onClick.accept(skin));
+                    slots[i],
+                    icon(
+                            icons.get(i % icons.size()),
+                            msg().get("shop.catchfx." + skinKey(tab) + "." + name),
+                            lore,
+                            on),
+                    e -> {
+                        if (tab == TAB_CATCH) {
+                            presenter.preview(player, skin);
+                            presenter.play(
+                                    player,
+                                    skin,
+                                    e.isRightClick() ? Grade.COMMON : Grade.LEGENDARY);
+                        } else if (tab == TAB_CAST) {
+                            presenter.previewCast(player, skin);
+                            presenter.playCast(player, skin);
+                        } else {
+                            presenter.previewCard(player, skin);
+                            presenter.playCard(player, skin);
+                        }
+                        warnShader(player);
+                        open(player);
+                    });
         }
-    }
 
-    private void header(Menu menu, int slot, Material material, String nameKey, String descKey) {
+        boolean none = selected == CatchFxPresenter.NONE;
         menu.button(
-                slot, icon(material, msg().get(nameKey), List.of(msg().get(descKey)), false), null);
+                SLOT_NONE,
+                icon(
+                        Material.GLASS_BOTTLE,
+                        msg().get("shop.catchfx.gui.none_button"),
+                        List.of(
+                                msg().get("shop.catchfx.gui.none_desc." + key),
+                                Component.empty(),
+                                msg().get(
+                                                none
+                                                        ? "shop.catchfx.gui.selected"
+                                                        : "shop.catchfx.gui.none_click")),
+                        none),
+                e -> {
+                    if (tab == TAB_CATCH) {
+                        presenter.preview(player, CatchFxPresenter.NONE);
+                    } else if (tab == TAB_CAST) {
+                        presenter.previewCast(player, CatchFxPresenter.NONE);
+                    } else {
+                        presenter.previewCard(player, CatchFxPresenter.NONE);
+                    }
+                    open(player);
+                });
+        menu.button(
+                SLOT_HELP,
+                icon(
+                        Material.BOOK,
+                        msg().get("shop.catchfx.gui.help_title"),
+                        List.of(
+                                msg().get("shop.catchfx.gui.help_1"),
+                                msg().get("shop.catchfx.gui.help_2"),
+                                msg().get("shop.catchfx.gui.help_3")),
+                        false),
+                null);
+        menu.button(
+                SLOT_RESET,
+                icon(
+                        Material.BARRIER,
+                        msg().get("shop.catchfx.gui.reset_button"),
+                        List.of(msg().get("shop.catchfx.gui.reset_desc")),
+                        false),
+                e -> {
+                    presenter.preview(player, -1);
+                    presenter.previewCast(player, -1);
+                    presenter.previewCard(player, -1);
+                    msg().send(player, "shop.catchfx.off");
+                    open(player);
+                });
+
+        ItemStack filler = pane(Material.BLACK_STAINED_GLASS_PANE);
+        for (int slot = 0; slot < menu.size(); slot++) {
+            if (menu.getInventory().getItem(slot) == null) {
+                menu.button(slot, filler, null);
+            }
+        }
+        menu.open(player);
     }
 
-    private ItemStack status(int catchSel, int castSel, int cardSel, Grade grade) {
-        Component none = msg().get("shop.catchfx.gui.none");
+    private static String skinKey(int tab) {
+        return tab == TAB_CATCH ? "skin" : tab == TAB_CAST ? "cast" : "card";
+    }
+
+    private int selected(Player player, int tab) {
+        return tab == TAB_CATCH
+                ? presenter.previewOf(player)
+                : tab == TAB_CAST
+                        ? presenter.castPreviewOf(player)
+                        : presenter.cardPreviewOf(player);
+    }
+
+    /** What the admin sees now: per kind the skin, "default" or "my cosmetic". */
+    private ItemStack status(Player player) {
         List<Component> lore = new ArrayList<>();
-        lore.add(
-                msg().get(
-                                "shop.catchfx.gui.status_catch",
-                                Placeholder.component(
-                                        "name",
-                                        catchSel < 0
-                                                ? none
-                                                : msg().get(
-                                                                "shop.catchfx.skin."
-                                                                        + FxShared.CATCH_SKINS.get(
-                                                                                catchSel)))));
-        lore.add(
-                msg().get(
-                                "shop.catchfx.gui.status_size",
-                                Placeholder.component(
-                                        "grade", msg().get("shop.catchfx.grade." + grade.key()))));
-        lore.add(
-                msg().get(
-                                "shop.catchfx.gui.status_cast",
-                                Placeholder.component(
-                                        "name",
-                                        castSel < 0
-                                                ? none
-                                                : msg().get(
-                                                                "shop.catchfx.cast."
-                                                                        + FxShared.CAST_SKINS.get(
-                                                                                castSel)))));
-        lore.add(
-                msg().get(
-                                "shop.catchfx.gui.status_card",
-                                Placeholder.component(
-                                        "name",
-                                        cardSel < 1
-                                                ? none
-                                                : msg().get(
-                                                                "shop.catchfx.card."
-                                                                        + FxShared.CARD_SKINS.get(
-                                                                                cardSel - 1)))));
-        lore.add(Component.empty());
-        lore.add(msg().get("shop.catchfx.gui.status_hint"));
-        return icon(Material.BOOK, msg().get("shop.catchfx.gui.status_title"), lore, false);
+        for (int tab = 0; tab < TABS.size(); tab++) {
+            int sel = selected(player, tab);
+            Component value;
+            if (sel == CatchFxPresenter.NONE) {
+                value = msg().get("shop.catchfx.gui.state_none");
+            } else if (sel < (tab == TAB_CARD ? 1 : 0)) {
+                value = msg().get("shop.catchfx.gui.state_equipped");
+            } else {
+                List<String> names =
+                        tab == TAB_CATCH
+                                ? FxShared.CATCH_SKINS
+                                : tab == TAB_CAST ? FxShared.CAST_SKINS : FxShared.CARD_SKINS;
+                value =
+                        msg().get(
+                                        "shop.catchfx."
+                                                + skinKey(tab)
+                                                + "."
+                                                + names.get(sel - (tab == TAB_CARD ? 1 : 0)));
+            }
+            lore.add(
+                    msg().get(
+                                    "shop.catchfx.gui.state_line",
+                                    Placeholder.component(
+                                            "kind",
+                                            msg().get("shop.catchfx.gui.tab." + TABS.get(tab))),
+                                    Placeholder.component("value", value)));
+        }
+        return icon(Material.SPYGLASS, msg().get("shop.catchfx.gui.status_title"), lore, false);
     }
 
-    private void after(Player player) {
+    private void warnShader(Player player) {
         if (!rt.api().fx().enabled(player, FxOption.FISHING)) {
             msg().send(player, "shop.catchfx.no_shader");
         }
-        open(player);
+    }
+
+    private static ItemStack pane(Material material) {
+        ItemStack stack = ItemStack.of(material);
+        stack.setData(
+                DataComponentTypes.TOOLTIP_DISPLAY,
+                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
+        return stack;
     }
 
     private static ItemStack icon(

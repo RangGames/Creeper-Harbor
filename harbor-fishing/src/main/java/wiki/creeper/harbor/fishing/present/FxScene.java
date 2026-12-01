@@ -10,6 +10,7 @@ import static wiki.creeper.harbor.fishing.present.FishingFx.FI_STATE;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,7 @@ import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.fishing.api.CastSkinProvider;
 
 /**
  * Per viewer state of the fishing block and the HUD fishing gauge on the shared shader page: what
@@ -101,7 +103,8 @@ public final class FxScene {
         }
         Track tr = tracks.computeIfAbsent(player.getUniqueId(), u -> new Track());
         if (v != null) {
-            block(v, tr, st);
+            CastSkinProvider skins = Bukkit.getServicesManager().load(CastSkinProvider.class);
+            block(v, tr, st, skins == null ? -1 : skins.castSkin(player));
         } else {
             tr.block = false;
         }
@@ -117,7 +120,7 @@ public final class FxScene {
         return true;
     }
 
-    private static void block(FxService.View v, Track tr, SceneState st) {
+    private static void block(FxService.View v, Track tr, SceneState st, int skin) {
         int base = FxShared.FISH_BASE;
         if (!tr.block || tr.phase != st.phase()) {
             v.stamp(base + FI_STAMP);
@@ -133,13 +136,14 @@ public final class FxScene {
         v.set(
                 base + FI_STATE,
                 FishingFx.state(
-                        st.phase(),
-                        st.grade(),
-                        st.tint(),
-                        st.pattern(),
-                        st.reeling(),
-                        st.sky(),
-                        st.telegraph()));
+                                st.phase(),
+                                st.grade(),
+                                st.tint(),
+                                st.pattern(),
+                                st.reeling(),
+                                st.sky(),
+                                st.telegraph())
+                        | FishingFx.skinBits(skin));
     }
 
     /**

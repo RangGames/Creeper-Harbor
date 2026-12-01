@@ -116,6 +116,9 @@ public final class PackManager {
         }
     }
 
+    /** A failed startup build (no watcher) is tried again after this (ticks, proposed value). */
+    private static final long STARTUP_RETRY_TICKS = 1200;
+
     /** Check interval in case a notification was missed (1 minute, proposed value). */
     private static final long POLL_TICKS = 20L * 60;
 
@@ -202,7 +205,27 @@ public final class PackManager {
                 log.info("리소스팩 변경 감시: 에셋 폴더와 합칠 팩이 바뀌면 자동으로 다시 빌드합니다");
                 var _ = tasks.timer(WATCH_TICKS, WATCH_TICKS, this::watchTick);
             } else {
-                var _ = build().thenAccept(this::logOutcome);
+                // A plugin may still be writing its pack to merge right at startup (ModelEngine):
+                // a failed first build is tried once more after it settles
+                var _ =
+                        build().thenAccept(
+                                        outcome -> {
+                                            logOutcome(outcome);
+                                            if (outcome instanceof Outcome.Failed) {
+                                                log.info(
+                                                        "리소스팩 빌드를 {}초 뒤 한 번 더 시도합니다",
+                                                        STARTUP_RETRY_TICKS / 20);
+                                                var _ =
+                                                        tasks.later(
+                                                                STARTUP_RETRY_TICKS,
+                                                                () -> {
+                                                                    var _ =
+                                                                            build().thenAccept(
+                                                                                            this
+                                                                                                    ::logOutcome);
+                                                                });
+                                            }
+                                        });
             }
         }
     }
@@ -431,7 +454,11 @@ public final class PackManager {
             bus.publish(PublishedPack.CHANNEL, new PublishedPack.Changed(pack.sha1()));
             return new Outcome.Uploaded(pack, built.files());
         } catch (IOException | RuntimeException e) {
-            return new Outcome.Failed(String.valueOf(e.getMessage()));
+            // Exceptions such as EOFException carry no message: name the type and keep the trace
+            log.warn("리소스팩 빌드 중 예외", e);
+            String message = e.getMessage();
+            return new Outcome.Failed(
+                    e.getClass().getSimpleName() + (message == null ? "" : ": " + message));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Outcome.Failed("중단됨");
