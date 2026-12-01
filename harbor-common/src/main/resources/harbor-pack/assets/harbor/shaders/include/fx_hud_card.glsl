@@ -56,26 +56,28 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     if (q.x < -2 || q.x > size.x + 2 || q.y < -10 || q.y > size.y + 2) return;
     vec3 col = hudColor(bus, SH_H_CARD_COLOR, vec3(0.4, 0.9, 1.0));
     bool boss = kind == HUD_CARD_BOSS || kind == HUD_CARD_FAIL;
-    if (kind == HUD_CARD_FAIL) col = vec3(0.85, 0.3, 0.28);
+    // Grade color snapped to the nearest pack bar color (failures are red)
+    UiPal cpal = kind == HUD_CARD_FAIL ? uiRed() : uiTone(col);
+    col = cpal.mid;
     float a = x.a * (1.0 - slideOut * 0.6);
-    uiPanel(color, q, size, UI_WHITE, mix(UI_ICE, col, 0.35), a);
+    uiPanel(color, q, size, UI_WHITE, mix(UI_ICE, cpal.mid, 0.35), a);
     // Shine sweep across the card on entry
     float sweep = (age - 6.0) / 14.0;
     if (sweep > 0.0 && sweep < 1.0 && uiIn(q - 2, size - 4)) {
         float band = abs(float(q.x + q.y) - mix(-20.0, float(size.x + size.y), sweep));
-        hudOver(color, mix(col, UI_WHITE, 0.7), step(band, 2.5) * 0.35 * a);
+        hudOver(color, mix(cpal.hi, UI_WHITE, 0.7), step(band, 2.5) * 0.35 * a);
     }
     // Kind chip above the frame
     int label = kind == HUD_CARD_CATCH ? HUD_L_CATCH : kind == HUD_CARD_RECORD ? HUD_L_NEW_RECORD
             : kind == HUD_CARD_NEW ? HUD_L_NEW : kind == HUD_CARD_BOSS ? HUD_L_BOSS_CLEAR
             : kind == HUD_CARD_FAIL ? HUD_L_FAILED : HUD_L_RESULT;
-    uiChip(color, q - ivec2(3, -9), label, mix(col, UI_WHITE, 0.35), a);
+    uiChip(color, q - ivec2(3, -9), label, cpal.hi, a);
     // Main number, counting up
     int value = hudU(bus, SH_H_CARD_VALUE);
     int gradeRaw = hudU(bus, SH_H_CARD_GRADE);
     float countUp = hudEaseOut((age - 4.0) / 16.0);
     int shown = int(floor(float(value) * countUp + 0.5));
-    vec3 ink = mix(UI_WHITE, col, 0.15);
+    vec3 ink = mix(UI_WHITE, cpal.hi, 0.15);
     // Boss cards: rank in bits 0-3; fishing cards: stars in bits 4-7 (grade in 0-3)
     int grade = boss ? gradeRaw & 15 : (gradeRaw >> 4) & 15;
     if (boss) {
@@ -107,7 +109,7 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     // Unit
     ivec2 cm = q - ivec2(x2 + 12, n0.y + 10);
     float ucov = max(uiGlyphAt(cm, HUD_G_A + 2, 1), uiGlyphAt(cm - ivec2(6, 0), HUD_G_A + 12, 1));
-    hudOver(color, col, ucov * a);
+    hudOver(color, cpal.hi, ucov * a);
     // First catch of the species: NEW chip at the right, over the frame
     if ((gradeRaw & HUD_CARD_FIRST) != 0) {
         float blink = 0.7 + 0.3 * step(0.5, fract(u.now * 0.2));
@@ -121,8 +123,8 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
         if (sq.x < 0 || sq.x > 8 || sq.y < 0 || sq.y > 8) continue;
         bool on = i < grade;
         float sAge = age - 12.0 - float(i) * 3.0;
-        UiPal sp = uiTone(vec3(0.16, 0.2, 0.3));
-        if (on && sAge >= 0.0) sp = uiFlash(uiTone(mix(col, uiGold().mid, 0.45)), hudPop(sAge, 6.0));
+        UiPal sp = uiDim();
+        if (on && sAge >= 0.0) sp = uiFlash(uiGold(), hudPop(sAge, 6.0));
         uiStar(color, sq, sp, a);
     }
 }

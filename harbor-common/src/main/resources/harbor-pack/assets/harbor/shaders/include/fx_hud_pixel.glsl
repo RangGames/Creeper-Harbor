@@ -46,26 +46,68 @@ struct UiPal {
     vec3 lo;
 };
 
+/** Green: the safe zone sprite and the pack's green / experience bars. */
 UiPal uiGreen() {
     return UiPal(vec3(143.0, 255.0, 31.0) / 255.0, vec3(71.0, 208.0, 9.0) / 255.0, vec3(0.0, 133.0, 66.0) / 255.0);
 }
 
+/** Red: the danger zone sprite (the pack's red boss bar shares the middle tone). */
 UiPal uiRed() {
     return UiPal(vec3(248.0, 110.0, 25.0) / 255.0, vec3(217.0, 51.0, 22.0) / 255.0, vec3(163.0, 16.0, 29.0) / 255.0);
 }
 
+/** Yellow: the pack's yellow boss bar. */
 UiPal uiGold() {
-    return UiPal(vec3(255.0, 236.0, 120.0) / 255.0, vec3(255.0, 190.0, 40.0) / 255.0, vec3(200.0, 110.0, 20.0) / 255.0);
+    return UiPal(vec3(255.0, 228.0, 92.0) / 255.0, vec3(245.0, 190.0, 37.0) / 255.0, vec3(163.0, 86.0, 8.0) / 255.0);
+}
+
+/** Cyan: the pack's blue boss bar. */
+UiPal uiBlue() {
+    return UiPal(vec3(143.0, 243.0, 255.0) / 255.0, vec3(37.0, 205.0, 227.0) / 255.0, vec3(8.0, 99.0, 148.0) / 255.0);
+}
+
+/** Purple: the pack's purple boss bar. */
+UiPal uiPurple() {
+    return UiPal(vec3(199.0, 125.0, 255.0) / 255.0, vec3(144.0, 16.0, 218.0) / 255.0, vec3(68.0, 9.0, 145.0) / 255.0);
+}
+
+/** Pink: the pack's pink boss bar. */
+UiPal uiPink() {
+    return UiPal(vec3(255.0, 159.0, 210.0) / 255.0, vec3(225.0, 94.0, 166.0) / 255.0, vec3(126.0, 8.0, 148.0) / 255.0);
+}
+
+/** Gray: the pack's white boss bar. */
+UiPal uiGray() {
+    return UiPal(vec3(242.0, 242.0, 242.0) / 255.0, vec3(187.0, 187.0, 187.0) / 255.0, vec3(111.0, 111.0, 111.0) / 255.0);
+}
+
+/** Unlit pips and stars: the pack's boss bar background. */
+UiPal uiDim() {
+    return UiPal(vec3(71.0, 71.0, 71.0) / 255.0, vec3(52.0, 52.0, 52.0) / 255.0, vec3(31.0, 31.0, 31.0) / 255.0);
 }
 
 /** Damage trail: warm white. */
 UiPal uiWarm() {
-    return UiPal(vec3(1.0, 0.98, 0.92), vec3(1.0, 0.88, 0.7), vec3(0.84, 0.62, 0.43));
+    return UiPal(vec3(255.0, 250.0, 240.0) / 255.0, vec3(255.0, 226.0, 184.0) / 255.0, vec3(196.0, 154.0, 108.0) / 255.0);
 }
 
-/** Palette from one base color (a grade or theme color). */
+/**
+ * Palette of a base color (a grade, rank or theme color from content): the pack bar family whose
+ * hue is nearest, so every HUD color comes from the resource pack's own bars. Greys go to gray.
+ */
 UiPal uiTone(vec3 c) {
-    return UiPal(min(c * 1.15 + 0.14, vec3(1.0)), c, c * 0.6);
+    float hi = max(c.r, max(c.g, c.b));
+    float lo = min(c.r, min(c.g, c.b));
+    if (hi - lo < 0.15) return uiGray();
+    float d = hi - lo;
+    float h = hi == c.r ? mod((c.g - c.b) / d, 6.0) : hi == c.g ? (c.b - c.r) / d + 2.0 : (c.r - c.g) / d + 4.0;
+    h *= 60.0;
+    if (h < 20.0 || h >= 345.0) return uiRed();
+    if (h < 70.0) return uiGold();
+    if (h < 165.0) return uiGreen();
+    if (h < 255.0) return uiBlue();
+    if (h < 300.0) return uiPurple();
+    return uiPink();
 }
 
 UiPal uiFlash(UiPal p, float f) {
@@ -84,14 +126,18 @@ struct Px {
     float a;    // page freshness
 };
 
-/** Vanilla automatic GUI scale: the largest that leaves at least 320x240 GUI pixels. */
+/**
+ * HUD pixel size: half the vanilla automatic GUI scale (the largest leaving 320x240 GUI pixels),
+ * rounded up. The full automatic scale drew everything twice too large for players on the usual
+ * GUI scale (2 at 1080p); the shader cannot read the player's own setting.
+ */
 int uiScale(vec2 screen) {
     int s = 1;
     for (int i = 2; i <= 8; i++) {
         if (screen.x < 320.0 * float(i) || screen.y < 240.0 * float(i)) break;
         s = i;
     }
-    return s;
+    return max(1, (s + 1) / 2);
 }
 
 Px uiSetup(Hud u) {

@@ -196,12 +196,13 @@ int hudRankGlyph(int rank) {
     return HUD_G_A + 18;
 }
 
+/** Rank colors: the middle tones of the pack's boss bars (gray, green, blue, purple, yellow, pink). */
 vec3 hudRankColor(int rank) {
-    if (rank <= 1) return vec3(0.55, 0.62, 0.75);
-    if (rank == 2) return vec3(0.35, 0.95, 0.55);
-    if (rank == 3) return vec3(0.3, 0.75, 1.0);
-    if (rank == 4) return vec3(0.75, 0.45, 1.0);
-    if (rank == 5) return vec3(1.0, 0.78, 0.25);
-    return vec3(1.0, 0.45, 0.7);
+    if (rank <= 1) return vec3(187.0, 187.0, 187.0) / 255.0;
+    if (rank == 2) return vec3(71.0, 208.0, 9.0) / 255.0;
+    if (rank == 3) return vec3(37.0, 205.0, 227.0) / 255.0;
+    if (rank == 4) return vec3(144.0, 16.0, 218.0) / 255.0;
+    if (rank == 5) return vec3(245.0, 190.0, 37.0) / 255.0;
+    return vec3(225.0, 94.0, 166.0) / 255.0;
 }
 #endif

@@ -113,7 +113,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
         int sn = int(floor(shield * 180.0 + 0.5));
         int walk = int(floor(u.now * 0.5));
         if (iq.x < sn && ((iq.x + iq.y + walk) & 3) < 2) {
-            hudOver(color, vec3(0.7, 0.92, 1.0), 0.6 * a);
+            hudOver(color, UI_ICE, 0.6 * a);
         }
     }
     // Threshold mark: a white column through the bar and a notch under the frame
@@ -133,7 +133,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
 
     // Row 2: phase pips, chips, timer
     for (int i = 0; i < 3; i++) {
-        UiPal dp = i < phase ? (i == phase - 1 ? uiFlash(pal, 0.25 * pulse) : pal) : uiTone(vec3(0.22, 0.27, 0.36));
+        UiPal dp = i < phase ? (i == phase - 1 ? uiFlash(pal, 0.25 * pulse) : pal) : uiDim();
         uiDiamond(color, q - ivec2(3 + i * 8, 14), 3, dp, a);
     }
     int chipX = 26;
@@ -162,7 +162,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
         bool danger = hull < 0.3;
         float hb = danger ? 0.6 + 0.4 * blink : 1.0;
         uiLabel(color, q - ivec2(0, 22), HUD_L_HULL, 1, danger ? uiRed().hi : UI_ICE, a);
-        uiBar(color, q - ivec2(26, 22), ivec2(58, 5), hull, hull, danger ? uiRed() : uiTone(vec3(0.35, 0.8, 0.95)), 8, a * hb);
+        uiBar(color, q - ivec2(26, 22), ivec2(58, 5), hull, hull, danger ? uiRed() : uiBlue(), 8, a * hb);
     }
     if (phase == HUD_PHASE_TUG) {
         float heat = hudR(bus, SH_H_BOSS_HEAT);
@@ -182,7 +182,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
             bool isWin = i < need;
             bool on = isWin ? i < won : (i - need) < lost;
             UiPal pp = isWin ? uiGold() : uiRed();
-            if (!on) pp = uiTone(pp.lo * 0.35);
+            if (!on) pp = uiDim();
             uiDiamond(color, q - ivec2(184 - 3 - (total - 1 - i) * 7, 32), 2, pp, a);
         }
     }
@@ -204,7 +204,9 @@ void hudCombo(sampler2D bus, Hud u, inout vec3 color) {
     if (q.x < -140 || q.x > 12 || q.y < -14 || q.y > 46) return;
     float a = x.a * (1.0 - smoothstep(window, window + 12.0, age));
     int rank = hudU(bus, SH_H_COMBO_RANK);
-    vec3 col = hudColor(bus, SH_H_COMBO_COLOR, hudRankColor(rank));
+    // Snapped to the nearest pack bar color: badge rim, label and timer share one family
+    UiPal cp = uiTone(hudColor(bus, SH_H_COMBO_COLOR, hudRankColor(rank)));
+    vec3 col = cp.mid;
     float pop = hudPop(age, 8.0);
     float rankPop = hudPop(hudAge(bus, HUD_H_COMBO_RANK_AT, u.now), 14.0);
     // Badge on the right
@@ -215,12 +217,12 @@ void hudCombo(sampler2D bus, Hud u, inout vec3 color) {
     int m = pop > 0.45 ? 4 : 3;
     int right = -32;
     ivec2 c = q - ivec2(right - uiNumberWidth(count, 1) * m, 20 - 5 * m);
-    vec3 ink = mix(mix(UI_WHITE, col, 0.25), UI_WHITE, pop * 0.8);
+    vec3 ink = mix(mix(UI_WHITE, cp.hi, 0.25), UI_WHITE, pop * 0.8);
     uiNumber(color, c, count, 1, m, ink, a);
     // Label and the combo timer under it (drains until the combo drops)
-    uiLabel(color, q - ivec2(right - uiLabelWidth(HUD_L_COMBO), 23), HUD_L_COMBO, 1, col, a);
+    uiLabel(color, q - ivec2(right - uiLabelWidth(HUD_L_COMBO), 23), HUD_L_COMBO, 1, cp.hi, a);
     float left = clamp(1.0 - age / window, 0.0, 1.0);
-    uiBar(color, q - ivec2(right - 52, 30), ivec2(52, 3), left, left, uiTone(col), 1, a);
+    uiBar(color, q - ivec2(right - 52, 30), ivec2(52, 3), left, left, cp, 1, a);
     // Last hit damage: rises and fades
     int dmg = hudU(bus, HUD_H_COMBO_DAMAGE);
     if (dmg > 0 && age < 30.0) {
@@ -265,9 +267,9 @@ void hudPlayer(sampler2D bus, Hud u, inout vec3 color) {
         float g = hudR(bus, SH_H_PLAYER_GAUGE);
         int label = kind == HUD_GAUGE_OXYGEN ? HUD_L_O2 : kind == HUD_GAUGE_COLD ? HUD_L_COLD
                 : kind == HUD_GAUGE_HEAT ? HUD_L_HEAT : HUD_L_STAMINA;
-        vec3 gc = kind == HUD_GAUGE_OXYGEN ? vec3(0.45, 0.8, 1.0) : kind == HUD_GAUGE_COLD
-                ? vec3(0.7, 0.9, 1.0) : kind == HUD_GAUGE_HEAT ? vec3(1.0, 0.6, 0.25) : vec3(1.0, 0.9, 0.4);
-        UiPal gp = g < 0.25 ? uiRed() : uiTone(gc * 0.85);
+        UiPal kp = kind == HUD_GAUGE_OXYGEN ? uiBlue() : kind == HUD_GAUGE_COLD ? uiGray() : uiGold();
+        vec3 gc = kp.hi;
+        UiPal gp = g < 0.25 ? uiRed() : kp;
         float warn = g < 0.25 ? 0.6 + 0.4 * pulse : 1.0;
         uiLabel(color, q - ivec2(5, 13), label, 1, gc, a);
         uiBar(color, q - ivec2(47, 13), ivec2(72, 5), g, g, gp, 10, a * warn);
@@ -283,7 +285,6 @@ const int HUD_FU_TRACK = 180;                // inner pixels of the tension trac
 const float HUD_FU_DANGER_DEFAULT = 0.85;    // when the server sent no danger level
 
 void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
-    float k = u.k;
     Px x = uiSetup(u);
     // Layout origin = the frame's top left
     ivec2 o = ivec2(x.gui.x / 2 - 92, x.gui.y - 111);
@@ -322,7 +323,7 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
             // Blinks while the needle is in it
             vec4 dc = uiSprite(UI_DANGER, zq);
             float blink = tension >= danger ? step(0.5, fract(u.now * 0.2)) : 0.0;
-            dc.rgb = mix(dc.rgb, vec3(1.0, 0.85, 0.7), blink * 0.35 + warn * 0.4);
+            dc.rgb = mix(dc.rgb, uiGold().hi, blink * 0.35 + warn * 0.4);
             uiOver(color, dc, a);
         } else if (r >= lo && r <= hi) {
             uiOver(color, uiSprite(UI_SAFE, zq), a);
@@ -333,26 +334,28 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
     uiOver(color, uiSprite(UI_NEEDLE, q - ivec2(nx, -12)), a);
     // Pattern telegraph: arrows on the side the fish pulls (A/D), green once matched
     if ((state & 2) != 0) {
+        // Sized in GUI pixels so the chevrons scale with the gauge
         vec2 tc = uiToHud(u, vec2(o) + vec2(92.0, 4.5));
         vec2 th = uiToHud(u, vec2(92.0, 4.5));
+        float gu = uiToHud(u, vec2(1.0)).x;
         int dir = (state >> 2) & 3;
         bool matched = (state & 4096) != 0;
         if (dir == 1 || dir == 2) {
             float side = dir == 1 ? -1.0 : 1.0;
-            vec3 acol = matched ? vec3(0.4, 1.0, 0.55) : vec3(1.0, 0.85, 0.3);
+            vec3 acol = matched ? uiGreen().hi : uiGold().hi;
             float blink = matched ? 1.0 : 0.55 + 0.45 * step(0.5, fract(u.now * 0.25));
             float ad = 1.0;
             for (int i = 0; i < 2; i++) {
-                float ox = (th.x + 0.03 * k + float(i) * 0.016 * k) * side;
+                float ox = (th.x + (8.0 + float(i) * 4.3) * gu) * side;
                 vec2 aq = u.p - vec2(tc.x + ox, tc.y);
                 aq.x *= side;
                 // Chevron pointing outward
-                float arm = 0.009 * k;
+                float arm = 2.4 * gu;
                 ad = min(ad, hudSegment(aq, vec2(-arm * 0.6, -arm), vec2(arm * 0.4, 0.0)));
                 ad = min(ad, hudSegment(aq, vec2(-arm * 0.6, arm), vec2(arm * 0.4, 0.0)));
             }
-            float w = 0.0022 * k;
-            color += acol * hudHalo(ad - w, 0.004) * 0.5 * u.glow * a * blink;
+            float w = 0.6 * gu;
+            color += acol * hudHalo(ad - w, 1.1 * gu) * 0.5 * u.glow * a * blink;
             hudOver(color, acol, hudCover(ad - w, u.px) * a * blink);
         }
     }

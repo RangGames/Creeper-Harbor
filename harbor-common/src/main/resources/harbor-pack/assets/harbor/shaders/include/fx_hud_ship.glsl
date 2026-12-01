@@ -61,8 +61,8 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     float hitAge = hudAge(bus, SH_H_SHIP_HIT, u.now);
     float hit = hudPop(hitAge, 10.0);
     float pulse = 0.5 + 0.5 * sin(u.now * 0.6);
-    vec3 sea = vec3(0.35, 0.85, 1.0);
-    vec3 accent = storm ? vec3(0.75, 0.8, 1.0) : sea;
+    UiPal sea = uiBlue();
+    vec3 accent = storm ? uiGray().hi : sea.hi;
     float a = x.a;
     q.x -= uiJolt(hit, hitAge);
     uiPanel(color, q, size, UI_WHITE, mix(UI_ICE, uiRed().mid, hit), a);
@@ -72,7 +72,7 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     // Speed: 2x number with one decimal, KN, and a bar that fills to the ship's top speed
     int whole = int(floor(knots + 0.05));
     int tenth = int(floor(fract(knots + 0.05) * 10.0));
-    vec3 speedCol = driving ? mix(UI_WHITE, sea, 0.25) : UI_ICE;
+    vec3 speedCol = driving ? mix(UI_WHITE, sea.hi, 0.25) : UI_ICE;
     ivec2 s0 = ivec2(6, 17);
     int w = uiNumberWidth(whole, 1) * 2;
     uiNumber(color, q - s0, whole, 1, 2, speedCol, a);
@@ -81,7 +81,7 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     ivec2 kn = q - ivec2(s0.x + w + 6 + 11 + 3, s0.y + 5);
     hudOver(color, accent, max(uiGlyphAt(kn, hudLetter(10), 1), uiGlyphAt(kn - ivec2(6, 0), hudLetter(13), 1)) * a);
     float ratio = clamp(knots / top, 0.0, 1.0);
-    UiPal sp = uiTone(driving ? sea : sea * 0.7);
+    UiPal sp = driving ? sea : uiMix(sea, uiDim(), 0.4);
     uiBar(color, q - ivec2(60, 20), ivec2(46, 5), ratio, ratio, sp, 12, a);
     // Hull bar with its label
     UiPal hp = low ? uiMix(uiRed(), uiFlash(uiRed(), 1.0), 0.3 * pulse) : uiGreen();
