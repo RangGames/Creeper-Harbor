@@ -5,35 +5,24 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.util.Transformation;
-import org.bukkit.util.Vector;
-import org.joml.AxisAngle4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
-import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.api.event.CosmeticEquipEvent;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
@@ -41,26 +30,16 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
 
 /**
  * Emotes (cosmetic emote, proposed). {@code /이모트} plays the equipped emote ({@code /이모트 <이름>} an
- * owned one), Shift+F (swap hands while sneaking, shop.yml emote.quick_key) the equipped one.
- * Motions are built from what a vanilla client shows: arm swings, particles, sounds and a temporary
- * item display (big_catch lifts the held Harbor fish, else shop.yml emote.fish_model). One emote at
- * a time per player, with a cooldown. Main thread only.
+ * owned one), Shift+F (swap hands while sneaking, shop.yml emote.quick_key) the equipped one. The
+ * motions themselves are in {@link EmoteMotions}. One emote at a time per player, with a cooldown;
+ * damage, death and quitting end it, and sit/nap also end when the player stands up or moves. Main
+ * thread only.
  */
 public final class EmoteManager implements Listener {
 
-    private static final int WAVE_TICKS = 30;
-    private static final int CATCH_TICKS = 50;
-    private static final int CHEER_TICKS = 30;
-
-    private static final class Running {
-        @Nullable BukkitTask task;
-        @Nullable ItemDisplay prop;
-        int tick;
-    }
-
     private final ShopRuntime rt;
     private final Map<UUID, Long> lastUse = new HashMap<>();
-    private final Map<UUID, Running> running = new HashMap<>();
+    private final Map<UUID, EmoteRun> running = new HashMap<>();
 
     public EmoteManager(ShopRuntime rt) {
         this.rt = rt;
@@ -191,16 +170,62 @@ public final class EmoteManager implements Listener {
         end(event.getPlayer().getUniqueId());
     }
 
+    // ------------------------------------------------------------------ cancelling
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            end(player.getUniqueId());
+        }
+    }
+
+    /** shiver keeps the player fully frozen for the shake; it must not hurt. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onFreeze(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FREEZE
+                || !(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        EmoteRun run = running.get(player.getUniqueId());
+        if (run != null && run.motion.equals("shiver")) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** sit: Shift (or anything else) taking the player off the seat stands them up. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        EmoteRun run = running.get(player.getUniqueId());
+        @Nullable ItemDisplay seat = run == null ? null : run.seat;
+        if (seat != null && seat.equals(event.getDismounted())) {
+            end(player.getUniqueId());
+        }
+    }
+
     // ------------------------------------------------------------------ playback
 
-    /** Plays an emote (checks the cooldown; replaces nothing while one is running). */
+    /**
+     * Plays an emote (checks the cooldown; replaces nothing while one is running). Playing again
+     * while sitting or napping ends that instead.
+     */
     public void play(Player player, CosmeticDef def) {
         String motion = def.emote();
         if (motion == null) {
             return;
         }
         UUID uuid = player.getUniqueId();
-        if (running.containsKey(uuid)) {
+        EmoteRun current = running.get(uuid);
+        if (current != null) {
+            if (current.held()) {
+                end(uuid);
+            }
+            return;
+        }
+        if (!EmoteMotions.canStart(player, motion)) {
+            rt.api().messages().send(player, "shop.emote.need_ground");
             return;
         }
         long now = System.currentTimeMillis();
@@ -217,16 +242,32 @@ public final class EmoteManager implements Listener {
             return;
         }
         lastUse.put(uuid, now);
-        Running run = new Running();
+        ShopSettings.Emote cfg = rt.settings().emote();
+        EmoteRun run =
+                new EmoteRun(
+                        player,
+                        motion,
+                        EmoteMotions.where(player),
+                        EmoteMotions.length(motion, cfg));
         running.put(uuid, run);
-        int length =
-                switch (motion) {
-                    case "big_catch" -> CATCH_TICKS;
-                    case "cheer" -> CHEER_TICKS;
-                    default -> WAVE_TICKS;
-                };
-        if (motion.equals("big_catch")) {
-            run.prop = spawnProp(player, rt.settings().emote());
+        switch (motion) {
+            case "big_catch" -> run.prop = EmoteMotions.spawnFish(player, cfg);
+            case "think" -> {
+                run.mark =
+                        EmoteMotions.spawnMark(
+                                player,
+                                rt.api().messages().get("shop.emote.mark_think"),
+                                player.getHeight() + 0.45);
+                run.markNext = rt.api().messages().get("shop.emote.mark_idea");
+            }
+            case "nap" -> {
+                run.mark =
+                        EmoteMotions.spawnMark(
+                                player, rt.api().messages().get("shop.emote.mark_nap"), 1.0);
+                rt.api().messages().send(player, "shop.emote.nap_hint");
+            }
+            case "sit" -> rt.api().messages().send(player, "shop.emote.sit_hint");
+            default -> {}
         }
         run.task =
                 rt.tasks()
@@ -234,21 +275,19 @@ public final class EmoteManager implements Listener {
                                 0,
                                 1,
                                 () -> {
-                                    if (!player.isOnline() || run.tick >= length) {
+                                    if (!player.isOnline()
+                                            || player.isDead()
+                                            || run.tick >= run.length
+                                            || !EmoteMotions.tick(run)) {
                                         end(uuid);
                                         return;
-                                    }
-                                    switch (motion) {
-                                        case "big_catch" -> bigCatch(player, run);
-                                        case "cheer" -> cheer(player, run.tick);
-                                        default -> wave(player, run.tick);
                                     }
                                     run.tick++;
                                 });
     }
 
     private void end(UUID uuid) {
-        Running run = running.remove(uuid);
+        EmoteRun run = running.remove(uuid);
         if (run == null) {
             return;
         }
@@ -260,128 +299,15 @@ public final class EmoteManager implements Listener {
         if (prop != null && prop.isValid()) {
             prop.remove();
         }
-    }
-
-    /** A point in front of the player, offset to their right and up (blocks). */
-    private static Location ahead(Player player, double forward, double right, double up) {
-        Location eye = player.getEyeLocation();
-        Vector dir = eye.getDirection().setY(0);
-        if (dir.lengthSquared() < 1.0e-6) {
-            dir = new Vector(0, 0, 1);
+        TextDisplay mark = run.mark;
+        if (mark != null && mark.isValid()) {
+            mark.remove();
         }
-        dir.normalize();
-        Vector side = new Vector(-dir.getZ(), 0, dir.getX());
-        return eye.add(dir.multiply(forward)).add(side.multiply(right)).add(0, up, 0);
-    }
-
-    private static void wave(Player player, int t) {
-        if (t % 6 == 0 && t <= 18) {
-            if ((t / 6) % 2 == 0) {
-                player.swingMainHand();
-            } else {
-                player.swingOffHand();
-            }
+        ItemDisplay seat = run.seat;
+        if (seat != null && seat.isValid()) {
+            // Ejects the player onto the seat's spot (the dismount comes back here as a no-op).
+            seat.remove();
         }
-        if (t % 3 == 0) {
-            double sweep = Math.sin(t * 0.35) * 0.5;
-            player.getWorld()
-                    .spawnParticle(
-                            Particle.SPLASH, ahead(player, 0.5, sweep, 0.4), 6, 0.1, 0.1, 0.1, 0.0);
-        }
-        if (t == 0 || t == 12) {
-            player.getWorld()
-                    .playSound(
-                            where(player),
-                            Sound.BLOCK_NOTE_BLOCK_CHIME,
-                            0.8f,
-                            t == 0 ? 1.2f : 1.5f);
-        }
-        if (t == 6) {
-            player.getWorld().playSound(where(player), Sound.ENTITY_PLAYER_SPLASH, 0.4f, 1.6f);
-        }
-    }
-
-    private static void cheer(Player player, int t) {
-        if (t % 8 == 0 && t <= 16) {
-            player.swingMainHand();
-            player.swingOffHand();
-        }
-        if (t % 4 == 0) {
-            Location top = where(player).add(0, player.getHeight() + 0.4, 0);
-            player.getWorld().spawnParticle(Particle.FIREWORK, top, 4, 0.3, 0.2, 0.3, 0.02);
-        }
-        if (t == 0) {
-            player.getWorld().playSound(where(player), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.4f);
-        }
-        if (t == 10) {
-            player.getWorld()
-                    .playSound(where(player), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 0.7f, 1.2f);
-        }
-    }
-
-    private ItemDisplay spawnProp(Player player, ShopSettings.Emote cfg) {
-        ItemStack held = player.getInventory().getItemInMainHand();
-        @Nullable Key heldModel =
-                held.isEmpty() ? null : held.getData(DataComponentTypes.ITEM_MODEL);
-        ItemStack fish;
-        if (heldModel != null
-                && heldModel.namespace().equals("harbor")
-                && heldModel.value().startsWith("fish/")) {
-            fish = held.asOne();
-        } else {
-            fish = new ItemStack(Material.COD);
-            ItemModels.apply(fish, cfg.fishModel());
-        }
-        Location at = where(player).add(0, player.getHeight() + 0.2, 0);
-        return player.getWorld()
-                .spawn(
-                        at,
-                        ItemDisplay.class,
-                        d -> {
-                            d.setPersistent(false);
-                            d.setItemStack(fish);
-                            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-                            d.setBillboard(Display.Billboard.FIXED);
-                            d.setTeleportDuration(1);
-                            d.setInterpolationDuration(1);
-                        });
-    }
-
-    private static void bigCatch(Player player, Running run) {
-        int t = run.tick;
-        ItemDisplay prop = run.prop;
-        if (prop != null && prop.isValid()) {
-            double lift = t < 10 ? 0.2 + 0.7 * t / 10.0 : 0.9 + 0.05 * Math.sin(t * 0.5);
-            Location at = where(player).add(0, player.getHeight() + lift, 0);
-            at.setYaw(where(player).getYaw() + 90);
-            at.setPitch(0);
-            prop.teleport(at);
-            float wiggle = t < 10 ? 0f : (float) (0.35 * Math.sin(t * 0.8));
-            prop.setInterpolationDelay(0);
-            prop.setTransformation(
-                    new Transformation(
-                            new Vector3f(),
-                            new Quaternionf(new AxisAngle4f(wiggle, 0, 0, 1)),
-                            new Vector3f(1.2f, 1.2f, 1.2f),
-                            new Quaternionf()));
-        }
-        if (t == 0 || t == 10) {
-            player.swingMainHand();
-            player.swingOffHand();
-        }
-        if (t == 0) {
-            player.getWorld().playSound(where(player), Sound.ENTITY_PLAYER_SPLASH, 0.7f, 1.2f);
-        }
-        if (t == 10) {
-            Location top = where(player).add(0, player.getHeight() + 0.9, 0);
-            player.getWorld().spawnParticle(Particle.SPLASH, top, 30, 0.4, 0.2, 0.4, 0.0);
-            player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, top, 8, 0.5, 0.3, 0.5, 0.0);
-            player.getWorld().playSound(where(player), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.6f);
-        }
-    }
-
-    /** The player's location (never null for an online player). */
-    private static Location where(Player player) {
-        return java.util.Objects.requireNonNull(player.getLocation());
+        EmoteMotions.restore(run);
     }
 }

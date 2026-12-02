@@ -5,7 +5,9 @@
 # grade는 표시 등급(희소도와 무관). price는 진주 (가격대는 '6. BM 기획' 3.3 표 안에서 제안값).
 # model은 리소스팩 item_model 키 (assets/harbor/items/).
 # chat_icon·title_frame: glyph(글자·글리프, MiniMessage 가능) + 선택 color(여는 색 태그). 채팅 줄의 <chat_icon>·<title>에 들어간다 (추가 제안)
-# emote: emote = wave(손 흔들기) · big_catch(대어 들어올리기) · cheer(환호). /이모트 또는 Shift+F로 장착한 이모트를 쓴다 (추가 제안)
+# emote: emote = wave(손 흔들기) · big_catch(대어 들어올리기) · cheer(환호) · clap(박수) · dance(항구 춤) · heart(하트) · think(곰곰이)
+#        · shiver(덜덜, 언 몸 떨림) · sit(그 자리에 앉기, 웅크리면 일어남) · nap(드러눕기, 움직이면 깸).
+#        /이모트 또는 Shift+F로 장착한 이모트를 쓴다 (추가 제안)
 # hat: model(머리 위에 그 모델) 또는 equipment. 옷과 따로 장착한다 (추가 제안)
 # handheld: model(item_model). 실제 왼손이 비어 있을 때만 다른 사람에게 왼손에 든 모습으로 보인다 (추가 제안)
 # backpack·balloon: model(item_model). 등 뒤에 붙어 다니는 장식·머리 위에 줄로 매단 풍선 (추가 제안)
@@ -42,6 +44,12 @@
 - {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>"}
 - {id: cosmetic/chat_anchor, name: "닻 채팅 아이콘", category: chat_icon, grade: common, price: 150, availability: permanent, glyph: "⚓"}
 - {id: cosmetic/emote_big_catch, name: "대어 들어올리기", category: emote, grade: rare, price: 500, availability: rotation, emote: big_catch, lore: "든 물고기를 머리 위로 번쩍 들어 올린다"}
+- {id: cosmetic/emote_clap, name: "박수", category: emote, grade: common, price: 150, availability: permanent, emote: clap, lore: "짝짝짝! 남의 대어에 보내는 박수"}
+- {id: cosmetic/emote_think, name: "곰곰이", category: emote, grade: common, price: 150, availability: permanent, emote: think, lore: "머리 위 물음표가 느낌표로 바뀐다"}
+- {id: cosmetic/emote_sit, name: "부두에 걸터앉기", category: emote, grade: common, price: 250, availability: permanent, emote: sit, lore: "그 자리에 앉아 바다를 본다. 웅크리면 일어난다"}
+- {id: cosmetic/emote_heart, name: "사랑의 하트", category: emote, grade: rare, price: 400, availability: permanent, emote: heart, lore: "허공에 분홍 하트를 그린다"}
+- {id: cosmetic/emote_nap, name: "꾸벅 낮잠", category: emote, grade: rare, price: 450, availability: permanent, emote: nap, lore: "그대로 드러누워 코를 곤다. 움직이면 깬다"}
+- {id: cosmetic/emote_dance, name: "항구 춤", category: emote, grade: epic, price: 800, availability: permanent, emote: dance, lore: "뱃노래에 맞춰 들썩들썩"}
 - {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", lore: "비 오는 날 항구의 단골 차림"}
 - {id: cosmetic/backpack_tackle, name: "낚시 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/tackle", lore: "그물과 찌를 매단 어부의 캔버스 가방"}
 - {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}
@@ -55,6 +63,7 @@
 
 # ---- 시즌 한정 (시즌 1 동안만)
 - {id: cosmetic/s1_rod_lighthouse, name: "등대지기 낚싯대", category: rod_skin, grade: epic, price: 1100, availability: season, season: 2, model: "harbor:cosmetic/rod/s1_lighthouse"}
+- {id: cosmetic/s1_emote_shiver, name: "덜덜 바닷바람", category: emote, grade: rare, price: 500, availability: season, season: 2, emote: shiver, lore: "겨울 바닷바람에 온몸이 덜덜 떨린다"}
 
 # ---- 전설 어종 기념 스킨: 그 어종을 직접 잡은 사람만 구매 ('6. BM 기획' 3.3). 샘플은 1구역 신화 어종 (전설 어종이 추가되면 바꾼다)
 - {id: cosmetic/rod_memorial_ghost_captain, name: "유령 선장의 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: permanent, model: "harbor:cosmetic/rod/memorial_ghost_captain", requires: {fish_caught: fish/ghost_captain_goldfish}}

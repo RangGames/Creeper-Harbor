@@ -65,7 +65,18 @@ public record CosmeticDef(
         @Nullable String equipment) {
 
     /** Emote motions played by Shop's EmoteManager (proposed). */
-    public static final Set<String> EMOTES = Set.of("wave", "big_catch", "cheer");
+    public static final Set<String> EMOTES =
+            Set.of(
+                    "wave",
+                    "big_catch",
+                    "cheer",
+                    "clap",
+                    "dance",
+                    "heart",
+                    "think",
+                    "shiver",
+                    "sit",
+                    "nap");
 
     /** Body slot an outfit is shown on (proposed). */
     public enum Wear implements Keyed {

@@ -132,8 +132,15 @@ public record ShopSettings(
      * @param cooldownSeconds seconds between two emotes of one player
      * @param quickKey whether Shift+F (swap hands while sneaking) plays the equipped emote
      * @param fishModel item model lifted by big_catch when the player holds no Harbor fish
+     * @param sitMaxSeconds longest sit before the player stands up on their own
+     * @param napMaxSeconds longest nap before the player wakes up on their own
      */
-    public record Emote(int cooldownSeconds, boolean quickKey, String fishModel) {}
+    public record Emote(
+            int cooldownSeconds,
+            boolean quickKey,
+            String fishModel,
+            int sitMaxSeconds,
+            int napMaxSeconds) {}
 
     /**
      * Back decorations and balloons (proposed values, blocks and degrees).
@@ -366,7 +373,9 @@ public record ShopSettings(
                 new Emote(
                         emote.integer("cooldown_seconds", 5, 0, 600),
                         emote.bool("quick_key", true),
-                        emote.string("fish_model", "harbor:fish/harbor_mackerel")),
+                        emote.string("fish_model", "harbor:fish/harbor_mackerel"),
+                        emote.integer("sit_max_seconds", 300, 5, 3600),
+                        emote.integer("nap_max_seconds", 15, 3, 120)),
                 new Accessory(
                         acc.number("backpack_back", 0.28),
                         acc.number("backpack_height", 1.05),
