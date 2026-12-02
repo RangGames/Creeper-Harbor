@@ -44,7 +44,9 @@ public record ShopSettings(
         Map<String, HarborId> collectionRewards,
         Emote emote,
         Accessory accessory,
-        Wardrobe wardrobe) {
+        Wardrobe wardrobe,
+        Dye dye,
+        NameTag nameTag) {
 
     /** Feature switches. */
     public record Features(
@@ -169,6 +171,27 @@ public record ShopSettings(
     public record Wardrobe(int previewSeconds, double distance, int turnSeconds) {}
 
     /**
+     * Dye menu (proposed): extra colors offered after the 16 dye colors.
+     *
+     * @param presets 0xRRGGBB colors (at most 9, one menu row)
+     */
+    public record Dye(List<Integer> presets) {
+        public Dye {
+            presets = List.copyOf(presets);
+        }
+    }
+
+    /**
+     * Name tag over the head (proposed). The vanilla tag shows only the account name, so a
+     * client-only text display riding the player shows the colored display name instead (a player
+     * with a passenger has no vanilla tag).
+     *
+     * @param enabled whether to show it (false leaves the vanilla tag)
+     * @param height how far above the top of the hitbox the text's bottom sits (blocks)
+     */
+    public record NameTag(boolean enabled, double height) {}
+
+    /**
      * Catch effect grade intensity (pillar height 0 means none, fireworks or not). Matches the
      * pillar/firework flags of Fishing's grade presets.
      */
@@ -208,7 +231,9 @@ public record ShopSettings(
                         "collection_rewards",
                         "emote",
                         "accessory",
-                        "wardrobe"));
+                        "wardrobe",
+                        "dye",
+                        "name_tag"));
         YamlNode f = node.get("features").orElse(node);
         Features features =
                 new Features(
@@ -284,6 +309,20 @@ public record ShopSettings(
         YamlNode emote = node.get("emote").orElse(node);
         YamlNode acc = node.get("accessory").orElse(node);
         YamlNode wr = node.get("wardrobe").orElse(node);
+        YamlNode dyeNode = node.get("dye").orElse(node);
+        YamlNode tag = node.get("name_tag").orElse(node);
+        List<Integer> presets = new java.util.ArrayList<>();
+        for (YamlNode color : dyeNode.list("presets")) {
+            String hex = color.asString();
+            if (hex.matches("#[0-9a-fA-F]{6}")) {
+                presets.add(Integer.parseInt(hex.substring(1), 16));
+            } else {
+                color.error("dye.presets는 #rrggbb 형식이어야 합니다: " + hex);
+            }
+        }
+        if (presets.size() > 9) {
+            dyeNode.error("dye.presets는 9개까지입니다 (메뉴 한 줄)");
+        }
         Map<Grade, FxStrength> fx = new EnumMap<>(Grade.class);
         node.get("catch_fx")
                 .ifPresent(
@@ -380,6 +419,10 @@ public record ShopSettings(
                 new Wardrobe(
                         wr.integer("preview_seconds", 15, 3, 120),
                         Math.min(6, Math.max(1.5, wr.number("distance", 2.5))),
-                        wr.integer("turn_seconds", 8, 2, 60)));
+                        wr.integer("turn_seconds", 8, 2, 60)),
+                new Dye(presets.size() > 9 ? presets.subList(0, 9) : presets),
+                new NameTag(
+                        tag.bool("enabled", true),
+                        Math.min(2, Math.max(0, tag.number("height", 0.28)))));
     }
 }

@@ -11,6 +11,9 @@
 # backpack·balloon: model(item_model). 등 뒤에 붙어 다니는 장식·머리 위에 줄로 매단 풍선 (추가 제안)
 # outfit: slot(head·chest·legs·feet) + equipment(assets/harbor/equipment/<이름>.json, 갑옷 층으로 그림) 또는 머리는 model(머리 위에 그 모델).
 #         다른 사람에게만 보이는 겉모습이다. 실제 갑옷·능력치는 그대로 (추가 제안)
+# dyeable: true면 보관함에서 Shift+클릭으로 염색할 수 있다 (옷·모자·손 치장·등 장식·풍선만, 무료, 추가 제안).
+#         고른 색은 minecraft:dyed_color로 보내므로 에셋이 염색용이어야 한다: equipment 층에 "dyeable", 또는 item_model에
+#         minecraft:dye 틴트 + 염색할 면에 tintindex (회색으로 칠함). 예: 노란 비옷(models-src/outfit), 밀짚모자 띠(models-src/cosmetic)
 
 # ---- 상시·로테이션 (진주 상점)
 - {id: cosmetic/rod_coral, name: "산호 낚싯대", category: rod_skin, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/rod/coral", lore: "분홍빛 산호가 감긴 낚싯대 외형"}
@@ -42,11 +45,11 @@
 - {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>"}
 - {id: cosmetic/chat_anchor, name: "닻 채팅 아이콘", category: chat_icon, grade: common, price: 150, availability: permanent, glyph: "⚓"}
 - {id: cosmetic/emote_big_catch, name: "대어 들어올리기", category: emote, grade: rare, price: 500, availability: rotation, emote: big_catch, lore: "든 물고기를 머리 위로 번쩍 들어 올린다"}
-- {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", lore: "비 오는 날 항구의 단골 차림"}
+- {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", dyeable: true, lore: "비 오는 날 항구의 단골 차림"}
 - {id: cosmetic/backpack_tackle, name: "낚시 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/tackle", lore: "그물과 찌를 매단 어부의 캔버스 가방"}
 - {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}
 - {id: cosmetic/hat_captain, name: "선장 모자", category: hat, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/hat/captain", lore: "금빛 닻 배지를 단 남색 선장 모자"}
-- {id: cosmetic/hat_straw, name: "밀짚모자", category: hat, grade: rare, price: 500, availability: permanent, model: "harbor:cosmetic/hat/straw", lore: "햇볕 쨍한 부두의 필수품"}
+- {id: cosmetic/hat_straw, name: "밀짚모자", category: hat, grade: rare, price: 500, availability: permanent, model: "harbor:cosmetic/hat/straw", dyeable: true, lore: "햇볕 쨍한 부두의 필수품"}
 - {id: cosmetic/handheld_lantern, name: "항구 등불", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/lantern", lore: "왼손이 비어 있을 때 다른 사람에게 보인다"}
 - {id: cosmetic/handheld_umbrella, name: "노란 우산", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/umbrella", lore: "노란 비옷과 잘 어울리는 우산"}
 - {id: cosmetic/backpack_turtle, name: "거북 등껍질", category: backpack, grade: epic, price: 1000, availability: permanent, model: "harbor:cosmetic/backpack/turtle_shell", lore: "느긋한 바다거북의 등딱지"}

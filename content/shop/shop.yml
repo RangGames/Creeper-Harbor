@@ -75,6 +75,13 @@ wardrobe:                # 옷장 미리보기 (추가 제안, 제안값). 상�
   distance: 2.5          # 내 앞 몇 블록에 세울지
   turn_seconds: 8        # 한 바퀴 도는 데 걸리는 시간
 
+dye:                     # 치장 염색 (추가 제안). 보관함에서 dyeable 치장을 Shift+클릭하면 염료 16색 + 아래 색 중에서 고른다 (무료)
+  presets: ["#ffd83a", "#ff7eb6", "#7fe3ff", "#9b6bff", "#2ee6a6", "#f4f1e8", "#1b2a4a"]   # #rrggbb, 9개까지 (메뉴 한 줄)
+
+name_tag:                # 머리 위 이름표 (추가 제안). 이름 색·닉네임이 보이도록 바닐라 이름표 대신 글자 디스플레이를 태운다
+  enabled: true          # false면 바닐라 이름표 (계정 이름, 색 없음)
+  height: 0.28           # 히트박스 꼭대기에서 글자 아랫면까지 (블록, 바닐라 이름표와 비슷한 높이)
+
 catch_fx:                # 포획 연출 등급 강도 (Fishing fishing/presets.yml의 pillar·firework 플래그와 맞춘다)
   common: {pillar: 0, firework: false}
   uncommon: {pillar: 0, firework: false}

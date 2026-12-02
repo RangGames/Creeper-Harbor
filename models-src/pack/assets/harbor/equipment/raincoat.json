@@ -2,7 +2,13 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "harbor:raincoat"
+        "texture": "harbor:raincoat",
+        "dyeable": {
+          "color_when_undyed": 16766810
+        }
+      },
+      {
+        "texture": "harbor:raincoat_overlay"
       }
     ]
   }

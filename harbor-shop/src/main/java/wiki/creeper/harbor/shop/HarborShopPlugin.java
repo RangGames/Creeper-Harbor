@@ -24,11 +24,14 @@ import wiki.creeper.harbor.shop.content.ShopContent;
 import wiki.creeper.harbor.shop.cosmetic.AccessoryManager;
 import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
+import wiki.creeper.harbor.shop.cosmetic.DyeManager;
 import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
+import wiki.creeper.harbor.shop.cosmetic.NameTagManager;
 import wiki.creeper.harbor.shop.cosmetic.OutfitManager;
 import wiki.creeper.harbor.shop.cosmetic.PetManager;
 import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
+import wiki.creeper.harbor.shop.data.CosmeticDyes;
 import wiki.creeper.harbor.shop.donor.DonorManager;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
 import wiki.creeper.harbor.shop.order.ShopOrders;
@@ -59,6 +62,7 @@ public final class HarborShopPlugin extends HarborModule {
     private @Nullable EmoteManager emotes;
     private @Nullable AccessoryManager accessories;
     private @Nullable WardrobePreview previews;
+    private @Nullable NameTagManager nameTags;
 
     @Override
     public String moduleId() {
@@ -72,6 +76,7 @@ public final class HarborShopPlugin extends HarborModule {
         ShopContent.TYPES.forEach(ctx::contentType);
         ShopContent.registerChecks(ctx::contentCheck);
         ctx.playerComponent(ShopRuntime.COMPONENT);
+        ctx.playerComponent(CosmeticDyes.COMPONENT);
         saveDefaultConfig();
         // Fill in config entries added in a new version (server values and comments are kept)
         try (java.io.InputStream in = getResource("config.yml")) {
@@ -97,10 +102,11 @@ public final class HarborShopPlugin extends HarborModule {
         ShopOrders orders = new ShopOrders(rt, pearls, cosmetics, donors);
         PetManager petManager = new PetManager(this, rt, cosmetics);
         pets = petManager;
-        OutfitManager outfits = new OutfitManager(rt, cosmetics);
+        DyeManager dyes = new DyeManager(rt);
+        OutfitManager outfits = new OutfitManager(rt, cosmetics, dyes);
         EmoteManager emoteManager = new EmoteManager(rt);
         emotes = emoteManager;
-        AccessoryManager accessoryManager = new AccessoryManager(this, rt, cosmetics);
+        AccessoryManager accessoryManager = new AccessoryManager(this, rt, cosmetics, dyes);
         accessories = accessoryManager;
         ShopListener listener = new ShopListener(rt, pearls, cosmetics, donors, passes, festivals);
 
@@ -139,6 +145,9 @@ public final class HarborShopPlugin extends HarborModule {
         ctx.listen(outfits);
         ctx.listen(emoteManager);
         ctx.listen(accessoryManager);
+        NameTagManager nameTagManager = new NameTagManager(rt, cosmetics);
+        nameTags = nameTagManager;
+        ctx.listen(nameTagManager);
         new ChatDecor(rt).register(this);
         ctx.listen(listener);
         SeasonServices.hooks().register(this, new PassSeasonHook(rt, pearls));
@@ -149,6 +158,7 @@ public final class HarborShopPlugin extends HarborModule {
         festivals.start();
         petManager.start();
         accessoryManager.start();
+        nameTagManager.start();
         audit.schedule();
 
         boolean webhookEnabled = config.getBoolean("webhook.enabled", false);
@@ -161,10 +171,11 @@ public final class HarborShopPlugin extends HarborModule {
         }
 
         ShopMenus menus = new ShopMenus(rt, orders, cosmetics, passes, chests);
-        WardrobePreview preview = new WardrobePreview(this, rt);
+        WardrobePreview preview = new WardrobePreview(this, rt, dyes);
         previews = preview;
         ctx.listen(preview);
         menus.setPreview(preview);
+        menus.setDyes(dyes);
         ShopCommands commands =
                 new ShopCommands(
                         rt,
@@ -264,6 +275,10 @@ public final class HarborShopPlugin extends HarborModule {
         AccessoryManager a = accessories;
         if (a != null) {
             a.stop();
+        }
+        NameTagManager n = nameTags;
+        if (n != null) {
+            n.stop();
         }
         WardrobePreview w = previews;
         if (w != null) {

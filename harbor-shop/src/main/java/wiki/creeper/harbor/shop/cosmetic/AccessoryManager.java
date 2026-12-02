@@ -1,6 +1,13 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
+import static wiki.creeper.harbor.shop.cosmetic.AccessoryGeometry.backpackShape;
+import static wiki.creeper.harbor.shop.cosmetic.AccessoryGeometry.balloonPose;
+import static wiki.creeper.harbor.shop.cosmetic.AccessoryGeometry.forward;
+import static wiki.creeper.harbor.shop.cosmetic.AccessoryGeometry.where;
+import static wiki.creeper.harbor.shop.cosmetic.AccessoryGeometry.wrap;
+
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
+import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +17,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -54,6 +62,7 @@ public final class AccessoryManager implements Listener {
 
     private static final class Worn {
         @Nullable HarborId backpackId;
+        @Nullable Color backpackDye;
 
         /** Client-only backpack riding the wearer, and who has been sent it. */
         @Nullable RiderDisplay backpack;
@@ -69,6 +78,7 @@ public final class AccessoryManager implements Listener {
         @Nullable UUID wearer;
 
         @Nullable HarborId balloonId;
+        @Nullable Color balloonDye;
         @Nullable ItemDisplay balloon;
         @Nullable BlockDisplay string;
         @Nullable Vector balloonPos;
@@ -85,16 +95,6 @@ public final class AccessoryManager implements Listener {
         final Set<UUID> hiddenFromWearer = new HashSet<>();
     }
 
-    /*
-     * Player model geometry (vanilla, blocks): neck height standing, crouching and lying (swimming
-     * or gliding, measured along the body from the hitbox center), and the crouch forward tilt.
-     */
-    private static final double NECK_STANDING = 1.40;
-    private static final double NECK_CROUCHING = 1.20;
-    private static final double NECK_LYING = 0.45;
-    private static final double LYING_FORWARD = 0.40;
-    private static final double CROUCH_TILT = Math.toDegrees(0.5);
-
     /**
      * Head turn speed (degrees per tick) above which the wearer's own backpack hides for a moment.
      */
@@ -102,24 +102,22 @@ public final class AccessoryManager implements Listener {
 
     private static final long SPIN_HIDE_TICKS = 8;
 
-    /** Balloon lean: radians per block of drift in one tick, and the most it leans. */
-    private static final double BALLOON_LEAN_PER_BLOCK = 4.0;
-
-    private static final double MAX_BALLOON_LEAN = 0.5;
-
     /** How far the head may turn away from the body before the body follows (vanilla). */
     private static final float MAX_HEAD_TURN = 50f;
 
     private final Plugin plugin;
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
+    private final DyeManager dyes;
     private final Map<UUID, Worn> worn = new HashMap<>();
     private long tick;
 
-    public AccessoryManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
+    public AccessoryManager(
+            Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics, DyeManager dyes) {
         this.plugin = plugin;
         this.rt = rt;
         this.cosmetics = cosmetics;
+        this.dyes = dyes;
     }
 
     public void start() {
@@ -136,6 +134,15 @@ public final class AccessoryManager implements Listener {
         Worn w = worn.remove(event.getPlayer().getUniqueId());
         if (w != null) {
             clear(w);
+        }
+        RiderDisplay.forget(event.getPlayer().getUniqueId());
+    }
+
+    /** A viewer's client dropped the wearer: drop its client-only riders (backpack, name tag). */
+    @EventHandler
+    public void onUntrack(PlayerUntrackEntityEvent event) {
+        if (event.getEntity() instanceof Player wearer) {
+            RiderDisplay.untracked(event.getPlayer(), wearer.getUniqueId());
         }
     }
 
@@ -201,18 +208,18 @@ public final class AccessoryManager implements Listener {
             def = null;
         }
         HarborId id = def == null ? null : def.id();
-        if (!Objects.equals(id, w.backpackId)) {
+        Color dye = def == null ? null : dyes.color(player.getUniqueId(), def);
+        if (!Objects.equals(id, w.backpackId) || !Objects.equals(dye, w.backpackDye)) {
             dropBackpack(w);
             w.backpackId = id;
+            w.backpackDye = dye;
         }
         if (def == null) {
             return;
         }
         RiderDisplay rider = w.backpack;
         if (rider == null) {
-            ItemStack stack = new ItemStack(Material.PAPER);
-            ItemModels.apply(stack, def.model());
-            rider = new RiderDisplay(where(player), stack, cfg.followTicks());
+            rider = RiderDisplay.item(where(player), look(def, dye), cfg.followTicks());
             w.backpack = rider;
         }
         // Everyone tracking the wearer sees the shared copy
@@ -226,10 +233,10 @@ public final class AccessoryManager implements Listener {
             }
         }
         w.backpackViewers.retainAll(want);
-        Transformation shape = backpackShape(player, w, pose, cfg);
+        Transformation shape = backpackShape(player, w.body, pose, cfg);
         rider.transform(shape);
         rider.flush(viewers);
-        updateOwnBackpack(player, w, def, shape, cfg);
+        updateOwnBackpack(player, w, def, dye, shape, cfg);
     }
 
     /**
@@ -241,6 +248,7 @@ public final class AccessoryManager implements Listener {
             Player player,
             Worn w,
             CosmeticDef def,
+            @Nullable Color dye,
             Transformation shape,
             ShopSettings.Accessory cfg) {
         if (!cfg.showOwnBackpack() || cosmetics.hiddenFromSelf(player.getUniqueId())) {
@@ -254,9 +262,7 @@ public final class AccessoryManager implements Listener {
         }
         RiderDisplay own = w.backpackOwn;
         if (own == null) {
-            ItemStack stack = new ItemStack(Material.PAPER);
-            ItemModels.apply(stack, def.model());
-            own = new RiderDisplay(where(player), stack, 1);
+            own = RiderDisplay.item(where(player), look(def, dye), 1);
             w.backpackOwn = own;
             w.ownShown = false;
         }
@@ -301,31 +307,6 @@ public final class AccessoryManager implements Listener {
         w.ownShown = false;
     }
 
-    /**
-     * The backpack's transformation, measured from where clients seat a passenger on the player
-     * (the top of their hitbox for the current pose), in world axes since the display's own
-     * rotation stays 0.
-     */
-    private static Transformation backpackShape(
-            Player player, Worn w, Pose pose, ShopSettings.Accessory cfg) {
-        Location at = backpackAt(player, w, pose, cfg);
-        Location seat = where(player).add(0, player.getHeight(), 0);
-        Quaternionf turn =
-                new Quaternionf()
-                        .rotationYXZ(
-                                (float) Math.toRadians(-at.getYaw()),
-                                (float) Math.toRadians(at.getPitch()),
-                                0f);
-        return new Transformation(
-                new Vector3f(
-                        (float) (at.getX() - seat.getX()),
-                        (float) (at.getY() - seat.getY()),
-                        (float) (at.getZ() - seat.getZ())),
-                turn,
-                new Vector3f(1, 1, 1),
-                new Quaternionf());
-    }
-
     /** A viewer (re)started tracking someone: send them the backpack again. */
     @EventHandler
     public void onTrack(PlayerTrackEntityEvent event) {
@@ -353,7 +334,8 @@ public final class AccessoryManager implements Listener {
     }
 
     /**
-     * Real passengers changed: the server's passengers packet dropped the backpack, mount again.
+     * Real passengers changed: the server's passengers packet dropped the client-only riders
+     * (backpack, name tag), mount them again.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMount(EntityMountEvent event) {
@@ -374,56 +356,10 @@ public final class AccessoryManager implements Listener {
                         .later(
                                 1,
                                 () -> {
-                                    Worn w = worn.get(wearer.getUniqueId());
-                                    RiderDisplay rider = w == null ? null : w.backpack;
-                                    if (w == null || rider == null || !wearer.isOnline()) {
-                                        return;
-                                    }
-                                    for (UUID uuid : w.backpackViewers) {
-                                        Player viewer = Bukkit.getPlayer(uuid);
-                                        if (viewer != null) {
-                                            rider.remount(viewer, wearer);
-                                        }
-                                    }
-                                    RiderDisplay own = w.backpackOwn;
-                                    if (own != null && w.ownShown) {
-                                        own.remount(wearer, wearer);
+                                    if (wearer.isOnline()) {
+                                        RiderDisplay.remountAll(wearer);
                                     }
                                 });
-    }
-
-    /**
-     * Where the backpack sits: hung from the neck and tilted with the body the way the player model
-     * is drawn (upright, crouching forward, or lying while swimming and gliding).
-     */
-    private static Location backpackAt(
-            Player player, Worn w, Pose pose, ShopSettings.Accessory cfg) {
-        float yaw = w.body;
-        Vector forward = forward(yaw);
-        double neck = NECK_STANDING;
-        double neckForward = 0;
-        double tilt = 0;
-        switch (pose) {
-            case SNEAKING -> {
-                neck = NECK_CROUCHING;
-                tilt = CROUCH_TILT;
-            }
-            case SWIMMING, FALL_FLYING, SPIN_ATTACK -> {
-                neck = NECK_LYING;
-                neckForward = LYING_FORWARD;
-                tilt = 90;
-            }
-            default -> {}
-        }
-        double below = NECK_STANDING - cfg.backpackHeight();
-        double behind = cfg.backpackBack();
-        double t = Math.toRadians(tilt);
-        double alongForward = neckForward - below * Math.sin(t) - behind * Math.cos(t);
-        double up = neck - below * Math.cos(t) + behind * Math.sin(t);
-        Location at = where(player).add(forward.multiply(alongForward)).add(0, up, 0);
-        at.setYaw(yaw + cfg.backpackYaw());
-        at.setPitch((float) tilt);
-        return at;
     }
 
     // ------------------------------------------------------------------ balloon
@@ -431,19 +367,21 @@ public final class AccessoryManager implements Listener {
     private void updateBalloon(
             Player player, Worn w, @Nullable CosmeticDef def, ShopSettings.Accessory cfg) {
         HarborId id = def == null ? null : def.id();
+        Color dye = def == null ? null : dyes.color(player.getUniqueId(), def);
         ItemDisplay display = w.balloon;
         boolean moved =
                 display != null
                         && (!display.isValid()
                                 || !display.getWorld().equals(player.getWorld())
                                 || display.getLocation().distanceSquared(where(player)) > 256);
-        if (!Objects.equals(id, w.balloonId) || moved) {
+        if (!Objects.equals(id, w.balloonId) || !Objects.equals(dye, w.balloonDye) || moved) {
             remove(display);
             remove(w.string);
             w.balloon = null;
             w.string = null;
             w.balloonPos = null;
             w.balloonId = id;
+            w.balloonDye = dye;
             display = null;
         }
         if (def == null) {
@@ -472,7 +410,7 @@ public final class AccessoryManager implements Listener {
         Location at = shown.toLocation(player.getWorld(), 0, 0);
         Transformation pose = balloonPose(yaw, drift);
         if (display == null) {
-            ItemDisplay spawned = spawnItem(at, def, cfg.followTicks());
+            ItemDisplay spawned = spawnItem(at, def, dye, cfg.followTicks());
             spawned.setInterpolationDuration(cfg.followTicks());
             spawned.setTransformation(pose);
             w.balloon = spawned;
@@ -567,41 +505,16 @@ public final class AccessoryManager implements Listener {
         w.body = wrap(w.body);
     }
 
-    /** Balloon rotation: facing the body yaw, leaning back against its drift (world axes). */
-    private static Transformation balloonPose(float yaw, Vector drift) {
-        Quaternionf lean = new Quaternionf();
-        double speed = Math.hypot(drift.getX(), drift.getZ());
-        if (speed > 1.0e-4) {
-            float angle = (float) -Math.min(MAX_BALLOON_LEAN, speed * BALLOON_LEAN_PER_BLOCK);
-            Vector3f axis =
-                    new Vector3f((float) drift.getZ(), 0, (float) -drift.getX()).normalize();
-            lean.rotateAxis(angle, axis);
-        }
-        Quaternionf face = new Quaternionf().rotateY((float) Math.toRadians(-yaw));
-        return new Transformation(new Vector3f(), lean, new Vector3f(1, 1, 1), face);
-    }
-
-    /** Degrees wrapped to [-180, 180). */
-    private static float wrap(float degrees) {
-        float d = degrees % 360f;
-        if (d >= 180f) {
-            d -= 360f;
-        }
-        if (d < -180f) {
-            d += 360f;
-        }
-        return d;
-    }
-
-    /** Horizontal facing of a yaw (Minecraft: yaw 0 faces +Z). */
-    private static Vector forward(float yaw) {
-        double rad = Math.toRadians(yaw);
-        return new Vector(-Math.sin(rad), 0, Math.cos(rad));
-    }
-
-    static ItemDisplay spawnItem(Location at, CosmeticDef def, int smooth) {
+    /** The item a backpack or balloon display shows (its model, with the dye color if any). */
+    static ItemStack look(CosmeticDef def, @Nullable Color dye) {
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemModels.apply(stack, def.model());
+        DyeManager.tint(stack, dye);
+        return stack;
+    }
+
+    static ItemDisplay spawnItem(Location at, CosmeticDef def, @Nullable Color dye, int smooth) {
+        ItemStack stack = look(def, dye);
         return at.getWorld()
                 .spawn(
                         at,
@@ -625,10 +538,5 @@ public final class AccessoryManager implements Listener {
         dropBackpack(w);
         remove(w.balloon);
         remove(w.string);
-    }
-
-    /** The player's location (never null for an online player). */
-    private static Location where(Player player) {
-        return java.util.Objects.requireNonNull(player.getLocation());
     }
 }

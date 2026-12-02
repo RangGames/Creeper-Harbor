@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
@@ -82,11 +83,13 @@ public final class WardrobePreview implements Listener {
 
     private final Plugin plugin;
     private final ShopRuntime rt;
+    private final DyeManager dyes;
     private final Map<UUID, Showing> showing = new HashMap<>();
 
-    public WardrobePreview(Plugin plugin, ShopRuntime rt) {
+    public WardrobePreview(Plugin plugin, ShopRuntime rt, DyeManager dyes) {
         this.plugin = plugin;
         this.rt = rt;
+        this.dyes = dyes;
     }
 
     /** Whether a cosmetic can be tried on the mannequin. */
@@ -100,6 +103,14 @@ public final class WardrobePreview implements Listener {
 
     /** Shows the mannequin wearing {@code def} (over the viewer's equipped cosmetics). */
     public void show(Player viewer, CosmeticDef def) {
+        show(viewer, def, null);
+    }
+
+    /**
+     * Shows the mannequin wearing {@code def}, dyed {@code candidate} instead of the viewer's saved
+     * color when given (trying a color in the dye menu). Every look carries the viewer's colors.
+     */
+    public void show(Player viewer, CosmeticDef def, @Nullable Color candidate) {
         if (!previewable(def)) {
             return;
         }
@@ -114,6 +125,16 @@ public final class WardrobePreview implements Listener {
             }
         }
         look.put(def.category(), def);
+        Map<CosmeticDef.Category, Color> colors = new EnumMap<>(CosmeticDef.Category.class);
+        for (CosmeticDef d : look.values()) {
+            Color color =
+                    d.id().equals(def.id()) && candidate != null && d.dyeable()
+                            ? candidate
+                            : dyes.color(viewer.getUniqueId(), d);
+            if (color != null) {
+                colors.put(d.category(), color);
+            }
+        }
 
         Location eye = where(viewer);
         Vector dir = eye.getDirection().setY(0);
@@ -148,18 +169,18 @@ public final class WardrobePreview implements Listener {
                                                             "shop.preview.label",
                                                             Placeholder.unparsed(
                                                                     "name", def.name())));
-                                    dress(m.getEquipment(), look);
+                                    dress(m.getEquipment(), look, colors);
                                 });
         viewer.showEntity(plugin, body);
         Showing s = new Showing(body);
         s.yaw = yaw;
         CosmeticDef backpack = look.get(CosmeticDef.Category.BACKPACK);
         if (backpack != null && backpack.model() != null) {
-            s.backpack = prop(viewer, s, backpack, at);
+            s.backpack = prop(viewer, s, backpack, colors.get(backpack.category()), at);
         }
         CosmeticDef balloon = look.get(CosmeticDef.Category.BALLOON);
         if (balloon != null && balloon.model() != null) {
-            s.balloon = prop(viewer, s, balloon, at);
+            s.balloon = prop(viewer, s, balloon, colors.get(balloon.category()), at);
         }
         showing.put(viewer.getUniqueId(), s);
         placeProps(s, rt.settings().accessory());
@@ -194,11 +215,16 @@ public final class WardrobePreview implements Listener {
                         Placeholder.unparsed("seconds", String.valueOf(cfg.previewSeconds())));
     }
 
-    private static void dress(EntityEquipment eq, Map<CosmeticDef.Category, CosmeticDef> look) {
+    private static void dress(
+            EntityEquipment eq,
+            Map<CosmeticDef.Category, CosmeticDef> look,
+            Map<CosmeticDef.Category, Color> colors) {
         for (CosmeticDef def : look.values()) {
             CosmeticDef.Wear wear = def.wear();
             if (wear != null) {
-                eq.setItem(OutfitManager.slot(wear), OutfitManager.look(def, wear));
+                eq.setItem(
+                        OutfitManager.slot(wear),
+                        OutfitManager.look(def, wear, colors.get(def.category())));
             }
         }
         CosmeticDef rod = look.get(CosmeticDef.Category.ROD_SKIN);
@@ -210,8 +236,9 @@ public final class WardrobePreview implements Listener {
         }
     }
 
-    private ItemDisplay prop(Player viewer, Showing s, CosmeticDef def, Location at) {
-        ItemDisplay display = AccessoryManager.spawnItem(at, def, 1);
+    private ItemDisplay prop(
+            Player viewer, Showing s, CosmeticDef def, @Nullable Color dye, Location at) {
+        ItemDisplay display = AccessoryManager.spawnItem(at, def, dye, 1);
         display.setVisibleByDefault(false);
         viewer.showEntity(plugin, display);
         s.props.add(display);

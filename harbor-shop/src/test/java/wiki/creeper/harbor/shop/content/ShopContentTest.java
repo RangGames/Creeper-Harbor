@@ -98,6 +98,27 @@ class ShopContentTest {
     }
 
     @Test
+    void onlyWornCosmeticsAreDyeable() {
+        ValidationErrors errors = new ValidationErrors();
+        CosmeticDef hat =
+                CosmeticDef.parse(
+                        node(
+                                "{id: cosmetic/h, name: H, category: hat, grade: rare,"
+                                        + " availability: free, model: \"harbor:x\", dyeable: true}",
+                                errors),
+                        new ParseContext());
+        assertTrue(errors.isEmpty(), errors.format());
+        assertTrue(hat.dyeable());
+        CosmeticDef.parse(
+                node(
+                        "{id: cosmetic/n, name: N, category: name_color, grade: rare,"
+                                + " availability: free, color: \"<red>\", dyeable: true}",
+                        errors),
+                new ParseContext());
+        assertTrue(errors.format().contains("dyeable"), errors.format());
+    }
+
+    @Test
     void pearlProductsHaveNoBonus() {
         ValidationErrors errors = new ValidationErrors();
         ProductDef.parse(
