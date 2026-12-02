@@ -13,7 +13,6 @@ import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Pose;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
@@ -123,7 +122,7 @@ final class EmoteMotions {
     static void restore(EmoteRun run) {
         Player p = run.player;
         switch (run.motion) {
-            case "nap" -> p.setPose(Pose.STANDING, false);
+            case "nap" -> NapPose.clear(p);
             case "dance" -> p.setSneaking(p.getCurrentInput().isSneak());
             case "shiver" -> {
                 p.lockFreezeTicks(false);
@@ -492,8 +491,11 @@ final class EmoteMotions {
             return false;
         }
         if (t == 0) {
-            player.setPose(Pose.SLEEPING, true);
             sound(player, Sound.BLOCK_WOOL_STEP, 0.7f, 0.7f);
+        }
+        if (t % 20 == 0) {
+            // Client-only lying pose; resent each second so players who come into view see it too
+            NapPose.show(player);
         }
         TextDisplay mark = run.mark;
         if (mark != null && mark.isValid()) {
