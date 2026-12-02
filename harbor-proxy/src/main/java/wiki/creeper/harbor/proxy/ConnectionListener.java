@@ -288,13 +288,24 @@ final class ConnectionListener {
             return null; // limbo itself stopped: disconnect as usual
         }
         if (from.equals(config.lobby())) {
-            if (limbo.enabled() && limbo.isShutdown(reason)) {
-                limbo.lobbyWentDown();
-                event.setResult(
-                        KickedFromServerEvent.RedirectPlayer.create(
-                                limbo.prepare(player), text.get("limbo.moved")));
+            if (!limbo.enabled()) {
+                return null;
             }
-            return null;
+            if (limbo.isShutdown(reason)) {
+                limbo.lobbyWentDown();
+                redirectToLimbo(event);
+                return null;
+            }
+            // Other kicks: only a crashed lobby (no longer answering) sends players to limbo
+            return EventTask.resumeWhenComplete(
+                    limbo.reachable(event.getServer())
+                            .thenAccept(
+                                    alive -> {
+                                        if (!alive) {
+                                            limbo.lobbyWentDown();
+                                            redirectToLimbo(event);
+                                        }
+                                    }));
         }
         Optional<RegisteredServer> lobby = proxy.getServer(config.lobby());
         queue.grantGrace(player.getUniqueId());
@@ -307,17 +318,27 @@ final class ConnectionListener {
             return null;
         }
         // Velocity disconnects if the redirect fails (no second kick event), so make sure the lobby
-        // answers before sending the player there; otherwise wait in limbo
+        // answers before sending the player there; otherwise wait in limbo. If the main server
+        // crashed (not a shutdown kick and it no longer answers), its session lock stays until the
+        // TTL runs out and the lobby would refuse the player as busy: wait in limbo, which retries
+        // the lobby until the lock is gone (the data is the last save; nothing is read early)
+        boolean shutdown = limbo.isShutdown(reason);
         return EventTask.resumeWhenComplete(
                 limbo.lobbyReachable()
-                        .thenAccept(
-                                ok -> {
-                                    if (ok) {
+                        .thenCombine(
+                                shutdown
+                                        ? CompletableFuture.completedFuture(true)
+                                        : limbo.reachable(event.getServer()),
+                                (lobbyOk, fromAlive) -> {
+                                    if (lobbyOk && (shutdown || fromAlive)) {
                                         redirectToLobby(event, lobby);
                                     } else {
-                                        limbo.lobbyWentDown();
+                                        if (!lobbyOk) {
+                                            limbo.lobbyWentDown();
+                                        }
                                         redirectToLimbo(event);
                                     }
+                                    return null;
                                 }));
     }
 

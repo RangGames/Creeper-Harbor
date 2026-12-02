@@ -111,11 +111,12 @@ final class LimboService {
      */
     CompletableFuture<Boolean> lobbyReachable() {
         Optional<RegisteredServer> lobby = proxy.getServer(config.lobby());
-        if (lobby.isEmpty()) {
-            return CompletableFuture.completedFuture(false);
-        }
-        return lobby.get()
-                .ping()
+        return lobby.isEmpty() ? CompletableFuture.completedFuture(false) : reachable(lobby.get());
+    }
+
+    /** Whether a backend answers a ping (a crashed server does not). */
+    CompletableFuture<Boolean> reachable(RegisteredServer server) {
+        return server.ping()
                 .orTimeout(PING_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
                 .handle((ping, error) -> error == null);
     }
