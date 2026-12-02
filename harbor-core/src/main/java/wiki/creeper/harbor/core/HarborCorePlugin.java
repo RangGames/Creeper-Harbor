@@ -371,6 +371,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         pm.registerEvents(rigManager, this);
         pm.registerEvents(furnitureManager, this);
         pm.registerEvents(furnitureManager.barrierListener(), this);
+        pm.registerEvents(furnitureManager.seatListener(), this);
+        furnitureManager.syncLoaded();
         pm.registerEvents(customBlocks, this);
         BlockBreakSpeed breakSpeed = new BlockBreakSpeed(customBlocks);
         breakSpeeds = breakSpeed;

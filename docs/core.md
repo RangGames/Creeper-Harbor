@@ -140,7 +140,7 @@
 | `sounds.yml` | 소리 이벤트 표 | `source` `volume` `pitch` `loop` `fallback` |
 | `help.yml` | `/도움말` 목록 | `sections[].commands[]`: `command` `text` `run` |
 | `quick_menu.yml` | 빠른 메뉴 (클라이언트 '빠른 작업' 키, 기본 G). 부트스트랩이 Dialog `harbor:quick_menu`로 등록하고 `minecraft:quick_actions` 태그에 넣는다 (데이터팩 없음). 서버를 다시 켜야 반영 | `title` `columns` `buttons[]`: `label` `tooltip` `command` `width` |
-| `furniture/furniture.yml` | 가구 | `model` `base_item` `width` `height` `seat` `solid` `light` `rotation` `scale` `offset_y` |
+| `furniture/furniture.yml` | 가구 | `model` `base_item` `width` `height` `seat` `seats` `seat_spacing` `lie` `solid` `light` `glow` `rotation` `scale` `offset_y` `yaw` |
 | `furniture/blocks.yml` | 커스텀 블록 (노트블록 상태) | `state`(1~399, 바꾸지 않음) `texture`/`top`·`side`/`model`/`textures` `rotation` `hardness` `tool` `tier` `drops` `silk_touch` `exp` |
 
 ### 아이템 데이터 컴포넌트 (`components:`)

@@ -4,6 +4,10 @@
 #   base_item  모델이 없을 때 보일 바닐라 아이템 (기본 minecraft:paper)
 #   width · height  클릭 판정 크기 (블록, 기본 1)
 #   seat       앉는 높이 (블록 바닥 기준, 발 위치). 적으면 우클릭으로 앉는다
+#   seats      나란히 앉는 자리 수 1~4 (기본 1). 앞에서 봤을 때 좌우로 펼쳐지고, 누른 사람과 가장 가까운 빈자리에 앉는다 (추가 제안)
+#   seat_spacing  자리 사이 간격 (블록, 기본 0.9) (추가 제안)
+#   lie        침대: front · back = 머리가 놓이는 쪽 (앞 = 놓은 사람 쪽). 우클릭하면 눕고 seat는 매트리스 윗면 높이 (추가 제안)
+#   glow       true면 모델이 주변 빛과 상관없이 늘 밝다 (밤에도 밝은 간판·로고) (추가 제안)
 #   solid      true면 부딪힌다 (height만큼 방벽 블록을 채운다, 한 칸 너비)
 #   light      밝기 0~15 (빛 블록. solid면 가구 바로 위 칸)
 #   rotation   회전 단계 4 · 8 · 16 (기본 8 = 45도)
@@ -32,8 +36,8 @@
 - {id: furniture/lobster_trap, name: 장식 통발, model: "harbor:decor/lobster_trap", height: 0.6, solid: true}
 
 # 손으로 만든 예시 가구 (models-src/decor/eximport.py가 모델을 옮겨 넣고 아래 크기·높이·회전을 계산한다)
-- {id: furniture/bed, name: 침대, model: "harbor:decor/bed", width: 2.85, height: 1.44, solid: true, scale: 1.25, offset_y: 0.624}
-- {id: furniture/bench, name: 공원 벤치, model: "harbor:decor/bench", width: 2.79, height: 1.41, seat: 0.5, solid: true, scale: 1.131, offset_y: 0.565, yaw: -90}
+- {id: furniture/bed, name: 침대, model: "harbor:decor/bed", width: 2.85, height: 1.44, seat: 0.9, lie: front, solid: true, scale: 1.25, offset_y: 0.624}
+- {id: furniture/bench, name: 공원 벤치, model: "harbor:decor/bench", width: 2.79, height: 1.41, seat: 0.5, seats: 3, seat_spacing: 0.85, solid: true, scale: 1.131, offset_y: 0.565, yaw: -90}
 - {id: furniture/book, name: 책, model: "harbor:decor/book", width: 0.94, height: 0.53, scale: 0.938, offset_y: 0.469}
 - {id: furniture/buysellshop, name: 매매 상점 간판, model: "harbor:decor/buysellshop", width: 3.06, height: 0.94, solid: true, rotation: 4, scale: 2, offset_y: 1}
 - {id: furniture/cashshop, name: 캐시 상점 간판, model: "harbor:decor/cashshop", width: 4, height: 2.34, solid: true, rotation: 4, scale: 2, offset_y: 0.999}
@@ -75,7 +79,7 @@
 - {id: furniture/vending_machine, name: 자판기, model: "harbor:decor/vending_machine", width: 2, height: 3, solid: true, offset_y: 1.5}
 - {id: furniture/wall_clock, name: 괘종시계, model: "harbor:decor/wall_clock", width: 1.31, height: 2.57, solid: true, rotation: 4, scale: 1.875, offset_y: 0.938}
 - {id: furniture/weaponshop, name: 무기 상점, model: "harbor:decor/weaponshop", width: 4, height: 2.5, solid: true, rotation: 4, scale: 2, offset_y: 1}
-- {id: furniture/wooden_bench, name: 나무 벤치, model: "harbor:decor/wooden_bench", width: 3.11, height: 1.44, seat: 0.5, solid: true, scale: 1.131, offset_y: 0.566, yaw: -90}
+- {id: furniture/wooden_bench, name: 나무 벤치, model: "harbor:decor/wooden_bench", width: 3.11, height: 1.44, seat: 0.5, seats: 3, seat_spacing: 0.95, solid: true, scale: 1.131, offset_y: 0.566, yaw: -90}
 - {id: furniture/wooden_box, name: 나무 상자, model: "harbor:decor/wooden_box", solid: true}
 - {id: furniture/wooden_menu_black, name: 입간판 (검정), model: "harbor:decor/wooden_menu_black", width: 1.49, height: 1.64, solid: true, scale: 0.938, offset_y: 0.469, yaw: -90}
 - {id: furniture/wooden_menu_white, name: 입간판 (흰색), model: "harbor:decor/wooden_menu_white", width: 1.49, height: 1.64, solid: true, scale: 0.938, offset_y: 0.469, yaw: -90}
@@ -83,4 +87,4 @@
 - {id: furniture/wooden_sign_right, name: 나무 표지판 (오른쪽), model: "harbor:decor/wooden_sign_right", width: 1.85, height: 0.92, solid: true, scale: 1.25, offset_y: 0.624}
 - {id: furniture/wooden_wall_menu_black, name: 벽걸이 메뉴판 (검정), model: "harbor:decor/wooden_wall_menu_black", width: 0.82, height: 1.76, rotation: 4, scale: 0.938, offset_y: 0.468}
 - {id: furniture/wooden_wall_menu_white, name: 벽걸이 메뉴판 (흰색), model: "harbor:decor/wooden_wall_menu_white", width: 0.82, height: 1.76, rotation: 4, scale: 0.938, offset_y: 0.468}
-- {id: furniture/logo_harbor, name: 크리퍼랜드 로고, model: "harbor:decor/logo_harbor", width: 4, height: 4, solid: true, rotation: 4, scale: 4.333, offset_y: 2.167, yaw: 180}
+- {id: furniture/logo_harbor, name: 크리퍼랜드 로고, model: "harbor:decor/logo_harbor", width: 4, height: 4, solid: true, rotation: 4, scale: 4.333, offset_y: 2.167, yaw: 180, glow: true}

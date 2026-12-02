@@ -1167,6 +1167,7 @@ furniture:
   block_name: "<white><name>"
   lore: "<gray>블록을 우클릭해 설치 · 설치 후 <white>웅크리고 우클릭</white>으로 회수"
   lore_seat: "<gray>블록을 우클릭해 설치 · 우클릭으로 앉기 · <white>웅크리고 우클릭</white>으로 회수"
+  lore_bed: "<gray>블록을 우클릭해 설치 · 우클릭으로 눕기 · <white>웅크리고 우클릭</white>으로 회수"
   no_space: "<red>가구를 놓을 자리가 부족합니다"
   occupied: "<red>이미 다른 가구가 있습니다"
   no_place: "<red>여기에는 가구를 놓을 수 없습니다"

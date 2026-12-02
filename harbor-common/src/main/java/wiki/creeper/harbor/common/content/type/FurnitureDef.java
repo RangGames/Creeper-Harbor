@@ -32,6 +32,12 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *     height)
  * @param yaw model turn within the piece (degrees about Y, proposed), for models drawn facing
  *     sideways
+ * @param seats number of seats side by side (1~4, proposed), spread across the piece (left to right
+ *     as seen from the front) so several players can share a long bench or a double bed
+ * @param seatSpacing distance between neighbouring seats (blocks, proposed)
+ * @param lie where the head points when lying (proposed): null = sit, otherwise the piece is a bed
+ *     and {@code seat} is the height of the mattress top
+ * @param glow whether the model ignores world light (full brightness at night, proposed)
  */
 public record FurnitureDef(
         HarborId id,
@@ -46,7 +52,19 @@ public record FurnitureDef(
         int rotation,
         double scale,
         double offsetY,
-        double yaw) {
+        double yaw,
+        int seats,
+        double seatSpacing,
+        @Nullable Lie lie,
+        boolean glow) {
+
+    /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
+    public enum Lie {
+        /** Head toward the front (the side that faced the placer). */
+        FRONT,
+        /** Head toward the back. */
+        BACK
+    }
 
     public static final String PREFIX = "furniture/";
 
@@ -82,7 +100,11 @@ public record FurnitureDef(
                         "rotation",
                         "scale",
                         "offset_y",
-                        "yaw"));
+                        "yaw",
+                        "seats",
+                        "seat_spacing",
+                        "lie",
+                        "glow"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -101,6 +123,18 @@ public record FurnitureDef(
         if (node.has("seat")) {
             seat = range(node, "seat", 0.5, -0.5, 3.0);
         }
+        Lie lie = null;
+        if (node.has("lie")) {
+            String raw = node.string("lie");
+            switch (raw) {
+                case "front" -> lie = Lie.FRONT;
+                case "back" -> lie = Lie.BACK;
+                default -> node.error("lie는 front · back 중 하나여야 합니다: '" + raw + "'");
+            }
+            if (seat == null) {
+                node.error("lie를 쓰려면 seat(매트리스 높이)도 적어야 합니다");
+            }
+        }
         int rotation = node.integer("rotation", 8);
         if (!ROTATIONS.contains(rotation)) {
             node.error("rotation은 4 · 8 · 16 중 하나여야 합니다: " + rotation);
@@ -118,7 +152,11 @@ public record FurnitureDef(
                 rotation,
                 range(node, "scale", 1.0, 0.1, 8.0),
                 range(node, "offset_y", 0.5, -1.0, 4.0),
-                range(node, "yaw", 0.0, -360.0, 360.0));
+                range(node, "yaw", 0.0, -360.0, 360.0),
+                node.integer("seats", 1, 1, 4),
+                range(node, "seat_spacing", 0.9, 0.3, 2.0),
+                lie,
+                node.bool("glow", false));
     }
 
     private static double range(

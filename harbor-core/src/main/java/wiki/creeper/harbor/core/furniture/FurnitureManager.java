@@ -22,6 +22,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Levelled;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
@@ -32,9 +33,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -54,8 +55,6 @@ import wiki.creeper.harbor.core.api.Ui;
 import wiki.creeper.harbor.core.api.event.FurnitureInteractEvent;
 import wiki.creeper.harbor.core.api.event.FurniturePlaceEvent;
 import wiki.creeper.harbor.core.api.event.FurnitureRemoveEvent;
-import wiki.creeper.harbor.core.api.event.FurnitureSitEvent;
-import wiki.creeper.harbor.core.api.event.FurnitureStandEvent;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
@@ -65,8 +64,7 @@ import wiki.creeper.harbor.core.task.Tasks;
  * <ul>
  *   <li>Place: right-click a block holding a furniture item. Protection is checked with a
  *       BlockPlaceEvent for that block (housing, WorldGuard, etc. block it as usual)
- *   <li>Sit: right-click furniture that has a seat. The player rides an invisible seat entity (not
- *       saved), which is removed on dismount
+ *   <li>Sit or lie: right-click furniture that has a seat ({@link FurnitureSeats})
  *   <li>Pick up: sneak + right-click. Protection is checked with a BlockBreakEvent for that block,
  *       and only the placer or holders of {@value #MANAGE} can pick it up (for housing, plot build
  *       permission, {@link FurnitureRemoveEvent#setAllowed}). The item used for placement is
@@ -88,10 +86,10 @@ public final class FurnitureManager implements Listener {
     private static final NamespacedKey ITEM = new NamespacedKey("harbor", "furniture_item");
 
     @SuppressWarnings("deprecation")
-    private static final NamespacedKey SEAT = new NamespacedKey("harbor", "furniture_seat");
-
-    @SuppressWarnings("deprecation")
     private static final NamespacedKey OWNER = new NamespacedKey("harbor", "furniture_owner");
+
+    /** Light of glowing furniture models: full block and sky light whatever the world light. */
+    private static final Display.Brightness GLOW = new Display.Brightness(15, 15);
 
     /** Permission to pick up furniture placed by others. */
     static final String MANAGE = "harbor.furniture.manage";
@@ -109,10 +107,9 @@ public final class FurnitureManager implements Listener {
     private final Supplier<ContentSnapshot> content;
     private final MessageService messages;
     private final Ui ui;
-    private final Tasks tasks;
 
-    /** Furniture (Interaction) UUID → seat entity UUID. */
-    private final Map<UUID, UUID> seats = new HashMap<>();
+    /** Sitting and lying. */
+    private final FurnitureSeats seats;
 
     /** Player → server tick of their last placement. */
     private final Map<UUID, Integer> lastPlaced = new HashMap<>();
@@ -133,7 +130,7 @@ public final class FurnitureManager implements Listener {
         this.content = content;
         this.messages = messages;
         this.ui = ui;
-        this.tasks = tasks;
+        this.seats = new FurnitureSeats(this::def, (p, key) -> bar(p, key), tasks);
     }
 
     private void bar(Player player, String key, TagResolver... resolvers) {
@@ -160,9 +157,11 @@ public final class FurnitureManager implements Listener {
                 io.papermc.paper.datacomponent.item.ItemLore.lore(
                         List.of(
                                 messages.get(
-                                        def.seat() != null
-                                                ? "furniture.lore_seat"
-                                                : "furniture.lore"))));
+                                        def.seat() == null
+                                                ? "furniture.lore"
+                                                : def.lie() != null
+                                                        ? "furniture.lore_bed"
+                                                        : "furniture.lore_seat"))));
         String id = def.id().toString();
         stack.editPersistentDataContainer(pdc -> pdc.set(ID, PersistentDataType.STRING, id));
         return stack;
@@ -313,6 +312,9 @@ public final class FurnitureManager implements Listener {
                         e -> {
                             e.setItemStack(look);
                             e.setPersistent(true);
+                            if (def.glow()) {
+                                e.setBrightness(GLOW);
+                            }
                             if (scale != 1f || modelYaw != 0f) {
                                 // Model yaw (proposed): turns the model within the piece, for
                                 // models drawn facing sideways
@@ -390,82 +392,8 @@ public final class FurnitureManager implements Listener {
         if (player.isSneaking()) {
             remove(player, box);
         } else if (def.isPresent() && def.get().seat() != null) {
-            sit(player, box, def.get());
+            seats.sit(player, box, def.get());
         }
-    }
-
-    private void sit(Player player, Interaction box, FurnitureDef def) {
-        if (player.isInsideVehicle()) {
-            return;
-        }
-        UUID seatId = seats.get(box.getUniqueId());
-        Entity existing = seatId == null ? null : Bukkit.getEntity(seatId);
-        if (existing != null && existing.isValid() && !existing.getPassengers().isEmpty()) {
-            bar(player, "furniture.seat_taken");
-            return;
-        }
-        if (!new FurnitureSitEvent(player, feet(box), def.id()).callEvent()) {
-            return;
-        }
-        if (existing != null) {
-            existing.remove();
-        }
-        Double height = def.seat();
-        Location at = feet(box).add(0, height == null ? 0 : height, 0);
-        at.setYaw(feet(box).getYaw());
-        String boxId = box.getUniqueId().toString();
-        ItemDisplay seat =
-                box.getWorld()
-                        .spawn(
-                                at,
-                                ItemDisplay.class,
-                                e -> {
-                                    e.setPersistent(false);
-                                    e.getPersistentDataContainer()
-                                            .set(SEAT, PersistentDataType.STRING, boxId);
-                                });
-        seats.put(box.getUniqueId(), seat.getUniqueId());
-        seat.addPassenger(player);
-    }
-
-    /**
-     * On dismount, removes the seat and lifts the player above the furniture (so they don't get
-     * stuck in barriers).
-     */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDismount(EntityDismountEvent event) {
-        Entity seat = event.getDismounted();
-        String boxId = seat.getPersistentDataContainer().get(SEAT, PersistentDataType.STRING);
-        if (boxId == null) {
-            return;
-        }
-        seats.values().remove(seat.getUniqueId());
-        Location seatAt = feet(seat);
-        if (event.getEntity() instanceof Player standing) {
-            HarborId id = entity(boxId).flatMap(FurnitureManager::furnitureOf).orElse(null);
-            Bukkit.getPluginManager().callEvent(new FurnitureStandEvent(standing, seatAt, id));
-        }
-        tasks.sync(
-                () -> {
-                    seat.remove();
-                    if (event.getEntity() instanceof Player player && player.isOnline()) {
-                        Location up = feet(player);
-                        up.setY(
-                                Math.max(
-                                        up.getY(), Math.floor(seatAt.getY()) + standHeight(boxId)));
-                        var _ = player.teleportAsync(up);
-                    }
-                });
-    }
-
-    /** Stand-up height: above the barrier for solid furniture, otherwise the same spot. */
-    private double standHeight(String boxId) {
-        return entity(boxId)
-                .filter(Interaction.class::isInstance)
-                .flatMap(FurnitureManager::furnitureOf)
-                .flatMap(this::def)
-                .map(FurnitureDef::solidCells)
-                .orElse(0);
     }
 
     /** Picks the furniture up for a player (protection, owner and remove events apply). */
@@ -536,14 +464,7 @@ public final class FurnitureManager implements Listener {
         Optional<FurnitureDef> def = def(id);
         String displayId = box.getPersistentDataContainer().get(DISPLAY, PersistentDataType.STRING);
         entity(displayId).ifPresent(Entity::remove);
-        UUID seatId = seats.remove(box.getUniqueId());
-        if (seatId != null) {
-            Entity seat = Bukkit.getEntity(seatId);
-            if (seat != null) {
-                seat.eject();
-                seat.remove();
-            }
-        }
+        seats.clear(box.getUniqueId());
         int solid = def.map(FurnitureDef::solidCells).orElse(0);
         for (int i = 0; i < Math.max(solid, 1); i++) {
             Block cell = block.getRelative(BlockFace.UP, i);
@@ -632,7 +553,9 @@ public final class FurnitureManager implements Listener {
         if (entity instanceof Interaction box && isFurniture(box)) {
             return placed(box);
         }
-        String seatOf = entity.getPersistentDataContainer().get(SEAT, PersistentDataType.STRING);
+        String seatOf =
+                entity.getPersistentDataContainer()
+                        .get(FurnitureSeats.SEAT, PersistentDataType.STRING);
         if (seatOf != null) {
             return entity(seatOf)
                     .filter(Interaction.class::isInstance)
@@ -730,16 +653,45 @@ public final class FurnitureManager implements Listener {
         return new FurnitureBarriers(this);
     }
 
+    /** Listener for seats (dismount, suffocation, lying players leaving). */
+    public Listener seatListener() {
+        return seats;
+    }
+
     /** Clears seats on disable (seats are not saved, but seated players are dismounted). */
     public void shutdown() {
-        for (UUID seatId : List.copyOf(seats.values())) {
-            Entity seat = Bukkit.getEntity(seatId);
-            if (seat != null) {
-                seat.eject();
-                seat.remove();
-            }
+        seats.shutdown();
+    }
+
+    /**
+     * Brings loaded furniture models in line with their definition's glow (placed before glow was
+     * set, or glow changed since). Runs on chunk entity load and once at startup.
+     */
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        event.getEntities().forEach(this::syncGlow);
+    }
+
+    /** {@link #onEntitiesLoad} for entities already loaded when the plugin enables. */
+    public void syncLoaded() {
+        for (World world : Bukkit.getWorlds()) {
+            world.getEntitiesByClass(ItemDisplay.class).forEach(this::syncGlow);
         }
-        seats.clear();
+    }
+
+    private void syncGlow(Entity entity) {
+        if (!(entity instanceof ItemDisplay display) || !isFurniture(display)) {
+            return;
+        }
+        boolean glow =
+                furnitureOf(display).flatMap(this::def).map(FurnitureDef::glow).orElse(false);
+        if (glow) {
+            if (!GLOW.equals(display.getBrightness())) {
+                display.setBrightness(GLOW);
+            }
+        } else if (GLOW.equals(display.getBrightness())) {
+            display.setBrightness(null);
+        }
     }
 
     // ------------------------------------------------------------------ Helpers
@@ -748,7 +700,7 @@ public final class FurnitureManager implements Listener {
         return e.getPersistentDataContainer().has(ID, PersistentDataType.STRING);
     }
 
-    private static Optional<HarborId> furnitureOf(Entity e) {
+    static Optional<HarborId> furnitureOf(Entity e) {
         String raw = e.getPersistentDataContainer().get(ID, PersistentDataType.STRING);
         return raw == null ? Optional.empty() : HarborId.tryParse(raw);
     }

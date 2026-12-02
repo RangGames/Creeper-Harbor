@@ -100,11 +100,29 @@ class FurnishingDefsTest {
                         new ParseContext());
         assertNull(lamp.seat());
         assertEquals(0, lamp.solidCells());
+        assertEquals(1, lamp.seats());
+        assertNull(lamp.lie());
+        assertFalse(lamp.glow());
+        FurnitureDef bed =
+                FurnitureDef.parse(
+                        node(
+                                "{id: furniture/bed, name: 침대, model: \"harbor:f/bed\", seat: 0.9, seats: 2, seat_spacing: 1.2, lie: back, glow: true}",
+                                errors),
+                        new ParseContext());
+        assertEquals(FurnitureDef.Lie.BACK, bed.lie());
+        assertEquals(2, bed.seats());
+        assertEquals(1.2, bed.seatSpacing());
+        assertTrue(bed.glow());
         assertTrue(errors.isEmpty(), errors.format());
         FurnitureDef.parse(
                 node("{id: furniture/x, name: X, model: \"harbor:f/x\", rotation: 5}", errors),
                 new ParseContext());
         assertEquals(1, errors.size());
+        // lie needs a mattress height, and only front or back
+        FurnitureDef.parse(
+                node("{id: furniture/y, name: Y, model: \"harbor:f/y\", lie: side}", errors),
+                new ParseContext());
+        assertEquals(3, errors.size(), errors.format());
     }
 
     @Test
