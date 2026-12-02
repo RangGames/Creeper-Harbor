@@ -28,6 +28,7 @@ import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.OutfitManager;
 import wiki.creeper.harbor.shop.cosmetic.PetManager;
+import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.donor.DonorManager;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
 import wiki.creeper.harbor.shop.order.ShopOrders;
@@ -57,6 +58,7 @@ public final class HarborShopPlugin extends HarborModule {
     private @Nullable PetManager pets;
     private @Nullable EmoteManager emotes;
     private @Nullable AccessoryManager accessories;
+    private @Nullable WardrobePreview previews;
 
     @Override
     public String moduleId() {
@@ -98,7 +100,7 @@ public final class HarborShopPlugin extends HarborModule {
         OutfitManager outfits = new OutfitManager(rt, cosmetics);
         EmoteManager emoteManager = new EmoteManager(rt);
         emotes = emoteManager;
-        AccessoryManager accessoryManager = new AccessoryManager(rt, cosmetics);
+        AccessoryManager accessoryManager = new AccessoryManager(this, rt, cosmetics);
         accessories = accessoryManager;
         ShopListener listener = new ShopListener(rt, pearls, cosmetics, donors, passes, festivals);
 
@@ -159,6 +161,10 @@ public final class HarborShopPlugin extends HarborModule {
         }
 
         ShopMenus menus = new ShopMenus(rt, orders, cosmetics, passes, chests);
+        WardrobePreview preview = new WardrobePreview(this, rt);
+        previews = preview;
+        ctx.listen(preview);
+        menus.setPreview(preview);
         ShopCommands commands =
                 new ShopCommands(
                         rt,
@@ -253,6 +259,10 @@ public final class HarborShopPlugin extends HarborModule {
         AccessoryManager a = accessories;
         if (a != null) {
             a.stop();
+        }
+        WardrobePreview w = previews;
+        if (w != null) {
+            w.stop();
         }
         getServer().getServicesManager().unregisterAll(this);
     }

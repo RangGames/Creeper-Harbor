@@ -43,7 +43,8 @@ public record ShopSettings(
         Map<Grade, FxStrength> catchFx,
         Map<String, HarborId> collectionRewards,
         Emote emote,
-        Accessory accessory) {
+        Accessory accessory,
+        Wardrobe wardrobe) {
 
     /** Feature switches. */
     public record Features(
@@ -135,6 +136,12 @@ public record ShopSettings(
             int followTicks) {}
 
     /**
+     * Wardrobe preview (proposed values): how long the preview mannequin stays, how far in front of
+     * the player it stands (blocks), and how many seconds one full turn takes.
+     */
+    public record Wardrobe(int previewSeconds, double distance, int turnSeconds) {}
+
+    /**
      * Catch effect grade intensity (pillar height 0 means none, fireworks or not). Matches the
      * pillar/firework flags of Fishing's grade presets.
      */
@@ -173,7 +180,8 @@ public record ShopSettings(
                         "catch_fx",
                         "collection_rewards",
                         "emote",
-                        "accessory"));
+                        "accessory",
+                        "wardrobe"));
         YamlNode f = node.get("features").orElse(node);
         Features features =
                 new Features(
@@ -248,6 +256,7 @@ public record ShopSettings(
         YamlNode pet = node.get("pet").orElse(node);
         YamlNode emote = node.get("emote").orElse(node);
         YamlNode acc = node.get("accessory").orElse(node);
+        YamlNode wr = node.get("wardrobe").orElse(node);
         Map<Grade, FxStrength> fx = new EnumMap<>(Grade.class);
         node.get("catch_fx")
                 .ifPresent(
@@ -330,6 +339,10 @@ public record ShopSettings(
                         acc.number("balloon_height", 2.6),
                         acc.number("balloon_side", 0.6),
                         Math.min(1, Math.max(0.01, acc.number("balloon_follow", 0.2))),
-                        acc.integer("follow_ticks", 3, 1, 20)));
+                        acc.integer("follow_ticks", 3, 1, 20)),
+                new Wardrobe(
+                        wr.integer("preview_seconds", 15, 3, 120),
+                        Math.min(6, Math.max(1.5, wr.number("distance", 2.5))),
+                        wr.integer("turn_seconds", 8, 2, 60)));
     }
 }

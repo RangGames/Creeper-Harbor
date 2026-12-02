@@ -337,6 +337,17 @@ def build(rig, groups, packs, tex_w=64):
     return {g: len(m["elements"]) for g, m in models.items()}, (tex_w, th)
 
 
+def select_item(item):
+    """Item definition for harbor:cosmetic/<item>: the flat icon in GUI slots (shop menus,
+    inventory; models/item/cosmetic/<item>_icon, made by cosmeticicons.py), the 3D model
+    everywhere else (head, hands, fixed ItemDisplays, ground)."""
+    base = "harbor:item/cosmetic/" + item
+    return {"model": {"type": "minecraft:select", "property": "minecraft:display_context",
+                      "cases": [{"when": "gui",
+                                 "model": {"type": "minecraft:model", "model": base + "_icon"}}],
+                      "fallback": {"type": "minecraft:model", "model": base}}}
+
+
 def put(pack, rel, data):
     path = os.path.join(pack, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)

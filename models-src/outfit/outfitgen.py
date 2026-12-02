@@ -195,7 +195,12 @@ def write(dest):
     for sub in ("items/cosmetic/outfit", "models/item/cosmetic/outfit",
                 "textures/item/cosmetic/outfit"):
         os.makedirs(os.path.join(dest, sub), exist_ok=True)
-    json.dump({"model": {"type": "minecraft:model", "model": "harbor:item/cosmetic/outfit/starter_hat"}},
+    # GUI slots show the flat icon (models-src/cosmetic/cosmeticicons.py), the head the 3D hat
+    base = "harbor:item/cosmetic/outfit/starter_hat"
+    json.dump({"model": {"type": "minecraft:select", "property": "minecraft:display_context",
+                         "cases": [{"when": "gui",
+                                    "model": {"type": "minecraft:model", "model": base + "_icon"}}],
+                         "fallback": {"type": "minecraft:model", "model": base}}},
               open(os.path.join(dest, "items/cosmetic/outfit/starter_hat.json"), "w"), indent=2)
     json.dump(model, open(os.path.join(dest, "models/item/cosmetic/outfit/starter_hat.json"), "w"),
               indent=1)

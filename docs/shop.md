@@ -27,7 +27,9 @@
   - **옷 · 모자:** 다른 사람에게만 보이는 겉모습이다 (HMCCosmetics의 갑옷 칸처럼, 코드는 새로 작성). 보고 있는 사람에게 장비 패킷(`sendEquipmentChange`)으로 옷 아이템을 보낸다. 실제 갑옷·능력치는 그대로이고, 갑옷이 바뀌거나 새로 보이게 되면 다시 보낸다. 옷은 `slot`(head·chest·legs·feet) + `equipment`(팩 `assets/<ns>/equipment/<이름>.json`, 갑옷 층으로 그림), 모자는 `model`(머리 위에 그 모델)을 쓴다. 모자와 옷은 따로 장착한다.
   - **손 치장:** 실제 왼손이 비어 있을 때만 다른 사람에게 왼손에 든 모습(`model`)으로 보인다 (HMCCosmetics의 왼손 칸). 방패·지도 같은 실제 왼손 아이템을 가리지 않는다.
   - **내 치장 숨기기:** `/치장숨기기` 또는 보관함의 눈 버튼. 옷·모자·손 치장·등 장식·풍선·펫·선박 장식을 숨긴다 (낚싯대 스킨·연출·채팅 꾸밈은 그대로). Core 영구 플레이어 플래그 `shop/cosmetics_hidden`이라 서버를 옮겨도 유지된다.
-  - **등 장식 · 풍선:** 아이템 디스플레이가 따라다닌다. 등 장식은 몸 방향에 맞춰 등 뒤에, 풍선은 오른쪽 어깨 위로 느리게 따라오며 흔들리고 손에서 실(늘인 블록 디스플레이)로 이어진다. 탑승물(passenger)로 붙이지 않아 텔레포트를 막지 않는다. 관전 모드·투명·펫 숨김 조건(보스전 등)에서는 숨긴다.
+  - **옷장 미리보기:** 상점·보관함에서 옷·모자·손 치장·등 장식·풍선·낚싯대 스킨을 우클릭하면, 내 스킨을 입힌 마네킹(26.x Mannequin)이 내 앞에 나에게만 보인다 (HMCCosmetics 옷장 대신). 지금 장착한 치장 위에 고른 것을 실제로 입혀 천천히 돌며, `wardrobe.preview_seconds`가 지나거나 멀어지면 사라진다. 옷·모자·손 치장은 본인 화면에 안 보이므로 자기 모습을 보는 방법이기도 하다.
+  - **메뉴 아이콘:** 치장 아이템 정의는 `minecraft:display_context` 선택으로 메뉴 칸(`gui`)에서는 32×32 아이콘(`<id>_icon`), 머리·손·디스플레이에서는 3D 모델을 쓴다 (`models-src/cosmetic/cosmeticicons.py`).
+  - **등 장식 · 풍선:** 아이템 디스플레이가 따라다닌다. 등 장식은 클라이언트가 몸통을 그리는 규칙대로 계산한 몸 방향(고개를 50° 넘게 돌리거나 걸을 때만 따라 돎)과 자세(웅크리기는 목을 축으로 앞으로 기울임, 수영·활공은 눕힘, 잠자기는 숨김)에 맞춰 등 뒤에 붙는다. 본인용 사본을 따로 두어 본인 화면에서는 지연 없이(핑만큼 앞으로) 보이고, 다른 사람에게는 플레이어 움직임과 같은 3틱 보간으로 보인다. 플레이어에 태우지(passenger) 않는 것은 Paper가 탑승물이 있는 플레이어의 다른 월드 텔레포트를 막기 때문이다. 풍선은 끌려오는 쪽 반대로 기운다. 풍선은 오른쪽 어깨 위로 느리게 따라오며 흔들리고 손에서 실(늘인 블록 디스플레이)로 이어진다. 관전 모드·투명·펫 숨김 조건(보스전 등)에서는 숨긴다.
   - **이모트:** `/이모트`(장착한 것) · `/이모트 <이름>`(가진 것) · 웅크린 채 F(장착한 것, `emote.quick_key`). 동작은 `wave`(손 흔들기·물보라) · `big_catch`(든 Harbor 물고기를, 없으면 `emote.fish_model`을 머리 위로 들어 올림) · `cheer`(환호·폭죽 입자). 한 번에 하나, `emote.cooldown_seconds` 쿨다운.
 - **시즌 패스 「항해 일지」 (`/패스`):** 50단계, 무료·프리미엄·프리미엄+(즉시 10단계) 트랙이 있다.
   - 경험치는 포획(등급별), 일일·주간 의뢰, 해도 1%, 보스 클리어에서 얻는다.
@@ -122,7 +124,8 @@
 | `catch_fx` | 등급별 빛기둥 높이·폭죽 여부 |
 | `collection_rewards` | 도감 이정표 키 → 코스메틱 |
 | `emote` | `cooldown_seconds` `quick_key` `fish_model` |
-| `accessory` | `backpack_back` `backpack_height` `backpack_yaw` `balloon_height` `balloon_side` `balloon_follow` |
+| `accessory` | `backpack_back` `backpack_height` `backpack_yaw` `balloon_height` `balloon_side` `balloon_follow` `follow_ticks` |
+| `wardrobe` | `preview_seconds` `distance` `turn_seconds` |
 
 ### `plugins/Harbor-Shop/config.yml` (서버별, 비밀키 포함이라 커밋하지 않음)
 

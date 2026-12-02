@@ -12,6 +12,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -26,6 +27,7 @@ import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.content.BundleDef;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
+import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.data.ShopProfile;
 import wiki.creeper.harbor.shop.order.ShopOrders;
 import wiki.creeper.harbor.shop.pass.PassManager;
@@ -53,6 +55,7 @@ public final class ShopMenus {
     private final MenuSupport ui;
     private final PassMenu passMenu;
     private final ChestMenu chestMenu;
+    private @Nullable WardrobePreview preview;
 
     public ShopMenus(
             ShopRuntime rt,
@@ -66,6 +69,21 @@ public final class ShopMenus {
         this.ui = new MenuSupport(rt);
         this.passMenu = new PassMenu(rt, passes, ui);
         this.chestMenu = new ChestMenu(rt, chests, ui);
+    }
+
+    /** Right-click preview on the mannequin (set by the plugin). */
+    public void setPreview(WardrobePreview preview) {
+        this.preview = preview;
+    }
+
+    /** Right-click on a previewable cosmetic: try it on the mannequin. true if handled. */
+    private boolean tryPreview(Player player, CosmeticDef def, InventoryClickEvent e) {
+        WardrobePreview p = preview;
+        if (p == null || !e.isRightClick() || !WardrobePreview.previewable(def)) {
+            return false;
+        }
+        p.show(player, def);
+        return true;
     }
 
     private MessageService msg() {
@@ -197,6 +215,9 @@ public final class ShopMenus {
         return new PagedMenu.Entry(
                 icon,
                 e -> {
+                    if (tryPreview(player, def, e)) {
+                        return;
+                    }
                     if (owned) {
                         msg().send(player, "shop.error.owned");
                         return;
@@ -243,6 +264,9 @@ public final class ShopMenus {
                             return new PagedMenu.Entry(
                                     icon,
                                     e -> {
+                                        if (tryPreview(player, def, e)) {
+                                            return;
+                                        }
                                         if (equipped) {
                                             cosmetics.unequip(player, def.category());
                                         } else {

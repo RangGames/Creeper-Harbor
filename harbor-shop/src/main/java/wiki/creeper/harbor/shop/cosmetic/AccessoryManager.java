@@ -13,10 +13,12 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Pose;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -42,7 +44,13 @@ public final class AccessoryManager implements Listener {
 
     private static final class Worn {
         @Nullable HarborId backpackId;
+
+        /** Backpack seen by everyone else (hidden from the wearer). */
         @Nullable ItemDisplay backpack;
+
+        /** The wearer's own copy: tighter smoothing and moved ahead by their latency. */
+        @Nullable ItemDisplay backpackOwn;
+
         @Nullable HarborId balloonId;
         @Nullable ItemDisplay balloon;
         @Nullable BlockDisplay string;
@@ -52,19 +60,44 @@ public final class AccessoryManager implements Listener {
         float body;
 
         double lastX;
+        double lastY;
         double lastZ;
+
+        /** Movement over the last tick (blocks). */
+        Vector velocity = new Vector();
+
         boolean tracked;
     }
+
+    /*
+     * Player model geometry (vanilla, blocks): neck height standing, crouching and lying (swimming
+     * or gliding, measured along the body from the hitbox center), and the crouch forward tilt.
+     */
+    private static final double NECK_STANDING = 1.40;
+    private static final double NECK_CROUCHING = 1.20;
+    private static final double NECK_LYING = 0.45;
+    private static final double LYING_FORWARD = 0.40;
+    private static final double CROUCH_TILT = Math.toDegrees(0.5);
+
+    /** Most ticks the wearer's own copy is moved ahead to cover their latency. */
+    private static final double MAX_LEAD_TICKS = 6;
+
+    /** Balloon lean: radians per block of drift in one tick, and the most it leans. */
+    private static final double BALLOON_LEAN_PER_BLOCK = 4.0;
+
+    private static final double MAX_BALLOON_LEAN = 0.5;
 
     /** How far the head may turn away from the body before the body follows (vanilla). */
     private static final float MAX_HEAD_TURN = 50f;
 
+    private final Plugin plugin;
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
     private final Map<UUID, Worn> worn = new HashMap<>();
     private long tick;
 
-    public AccessoryManager(ShopRuntime rt, CosmeticManager cosmetics) {
+    public AccessoryManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
+        this.plugin = plugin;
         this.rt = rt;
         this.cosmetics = cosmetics;
     }
@@ -116,31 +149,85 @@ public final class AccessoryManager implements Listener {
 
     private void updateBackpack(
             Player player, Worn w, @Nullable CosmeticDef def, ShopSettings.Accessory cfg) {
+        Pose pose = player.getPose();
+        if (pose == Pose.SLEEPING || pose == Pose.DYING) {
+            def = null;
+        }
         HarborId id = def == null ? null : def.id();
-        ItemDisplay display = w.backpack;
-        if (!Objects.equals(id, w.backpackId)
-                || (display != null
-                        && (!display.isValid() || !display.getWorld().equals(player.getWorld())))) {
-            remove(display);
+        boolean stale =
+                !Objects.equals(id, w.backpackId)
+                        || invalid(w.backpack, player)
+                        || invalid(w.backpackOwn, player);
+        if (stale) {
+            remove(w.backpack);
+            remove(w.backpackOwn);
             w.backpack = null;
+            w.backpackOwn = null;
             w.backpackId = id;
-            display = null;
         }
         if (def == null) {
             return;
         }
+        Location at = backpackAt(player, w, pose, cfg);
+        ItemDisplay others = w.backpack;
+        if (others == null) {
+            others = spawnItem(at, def, cfg.followTicks());
+            player.hideEntity(plugin, others);
+            w.backpack = others;
+        } else {
+            others.teleport(at);
+        }
+        // The wearer's client draws them without delay and ahead of the server by their latency
+        double lead = Math.min(MAX_LEAD_TICKS, player.getPing() / 50.0);
+        Location own = at.clone().add(w.velocity.clone().multiply(lead));
+        ItemDisplay mine = w.backpackOwn;
+        if (mine == null) {
+            mine = spawnItem(own, def, 1);
+            mine.setVisibleByDefault(false);
+            player.showEntity(plugin, mine);
+            w.backpackOwn = mine;
+        } else {
+            mine.teleport(own);
+        }
+    }
+
+    /**
+     * Where the backpack sits: hung from the neck and tilted with the body the way the player model
+     * is drawn (upright, crouching forward, or lying while swimming and gliding).
+     */
+    private static Location backpackAt(
+            Player player, Worn w, Pose pose, ShopSettings.Accessory cfg) {
         float yaw = w.body;
         Vector forward = forward(yaw);
-        double height = cfg.backpackHeight() - (player.isSneaking() ? 0.25 : 0);
-        Location at =
-                where(player).add(forward.clone().multiply(-cfg.backpackBack())).add(0, height, 0);
-        at.setYaw(yaw + cfg.backpackYaw());
-        at.setPitch(player.isSneaking() ? 25 : 0);
-        if (display == null) {
-            w.backpack = spawnItem(at, def);
-            return;
+        double neck = NECK_STANDING;
+        double neckForward = 0;
+        double tilt = 0;
+        switch (pose) {
+            case SNEAKING -> {
+                neck = NECK_CROUCHING;
+                tilt = CROUCH_TILT;
+            }
+            case SWIMMING, FALL_FLYING, SPIN_ATTACK -> {
+                neck = NECK_LYING;
+                neckForward = LYING_FORWARD;
+                tilt = 90;
+            }
+            default -> {}
         }
-        display.teleport(at);
+        double below = NECK_STANDING - cfg.backpackHeight();
+        double behind = cfg.backpackBack();
+        double t = Math.toRadians(tilt);
+        double alongForward = neckForward - below * Math.sin(t) - behind * Math.cos(t);
+        double up = neck - below * Math.cos(t) + behind * Math.sin(t);
+        Location at = where(player).add(forward.multiply(alongForward)).add(0, up, 0);
+        at.setYaw(yaw + cfg.backpackYaw());
+        at.setPitch((float) tilt);
+        return at;
+    }
+
+    private static boolean invalid(@Nullable Entity display, Player player) {
+        return display != null
+                && (!display.isValid() || !display.getWorld().equals(player.getWorld()));
     }
 
     // ------------------------------------------------------------------ balloon
@@ -175,18 +262,28 @@ public final class AccessoryManager implements Listener {
                         .add(right.clone().multiply(cfg.balloonSide()))
                         .add(forward.clone().multiply(-0.3))
                         .add(new Vector(0, cfg.balloonHeight(), 0));
-        Vector pos = w.balloonPos;
-        pos =
-                pos == null
+        Vector before = w.balloonPos;
+        Vector pos =
+                before == null
                         ? target
-                        : pos.add(target.clone().subtract(pos).multiply(cfg.balloonFollow()));
+                        : before.clone()
+                                .add(target.clone().subtract(before).multiply(cfg.balloonFollow()));
+        Vector drift = before == null ? new Vector() : pos.clone().subtract(before);
         w.balloonPos = pos;
         Vector shown = pos.clone().add(new Vector(0, 0.08 * Math.sin(tick / 10.0), 0));
-        Location at = shown.toLocation(player.getWorld(), yaw, 0);
+        // Entity rotation stays 0 so the transformation works in world axes: face the body yaw,
+        // and lean the top back against the way it drifts, like a balloon dragged on a string
+        Location at = shown.toLocation(player.getWorld(), 0, 0);
+        Transformation pose = balloonPose(yaw, drift);
         if (display == null) {
-            w.balloon = spawnItem(at, def);
+            ItemDisplay spawned = spawnItem(at, def, cfg.followTicks());
+            spawned.setInterpolationDuration(cfg.followTicks());
+            spawned.setTransformation(pose);
+            w.balloon = spawned;
         } else {
             display.teleport(at);
+            display.setInterpolationDelay(0);
+            display.setTransformation(pose);
         }
         // String: from the right hand to the knot under the balloon
         Vector hand =
@@ -248,14 +345,18 @@ public final class AccessoryManager implements Listener {
         if (!w.tracked) {
             w.body = head;
             w.lastX = loc.getX();
+            w.lastY = loc.getY();
             w.lastZ = loc.getZ();
             w.tracked = true;
             return;
         }
         double dx = loc.getX() - w.lastX;
+        double dy = loc.getY() - w.lastY;
         double dz = loc.getZ() - w.lastZ;
         w.lastX = loc.getX();
+        w.lastY = loc.getY();
         w.lastZ = loc.getZ();
+        w.velocity = dx * dx + dy * dy + dz * dz > 4 ? new Vector() : new Vector(dx, dy, dz);
         float target = w.body;
         if (dx * dx + dz * dz > 0.0025) {
             float walk = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
@@ -272,6 +373,20 @@ public final class AccessoryManager implements Listener {
             w.body += turn - Math.signum(turn) * MAX_HEAD_TURN;
         }
         w.body = wrap(w.body);
+    }
+
+    /** Balloon rotation: facing the body yaw, leaning back against its drift (world axes). */
+    private static Transformation balloonPose(float yaw, Vector drift) {
+        Quaternionf lean = new Quaternionf();
+        double speed = Math.hypot(drift.getX(), drift.getZ());
+        if (speed > 1.0e-4) {
+            float angle = (float) -Math.min(MAX_BALLOON_LEAN, speed * BALLOON_LEAN_PER_BLOCK);
+            Vector3f axis =
+                    new Vector3f((float) drift.getZ(), 0, (float) -drift.getX()).normalize();
+            lean.rotateAxis(angle, axis);
+        }
+        Quaternionf face = new Quaternionf().rotateY((float) Math.toRadians(-yaw));
+        return new Transformation(new Vector3f(), lean, new Vector3f(1, 1, 1), face);
     }
 
     /** Degrees wrapped to [-180, 180). */
@@ -292,8 +407,7 @@ public final class AccessoryManager implements Listener {
         return new Vector(-Math.sin(rad), 0, Math.cos(rad));
     }
 
-    private ItemDisplay spawnItem(Location at, CosmeticDef def) {
-        int smooth = rt.settings().accessory().followTicks();
+    static ItemDisplay spawnItem(Location at, CosmeticDef def, int smooth) {
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemModels.apply(stack, def.model());
         return at.getWorld()
@@ -317,6 +431,7 @@ public final class AccessoryManager implements Listener {
 
     private static void clear(Worn w) {
         remove(w.backpack);
+        remove(w.backpackOwn);
         remove(w.balloon);
         remove(w.string);
     }

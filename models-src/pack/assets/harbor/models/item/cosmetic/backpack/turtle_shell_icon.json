@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "harbor:item/cosmetic/backpack/turtle_shell_icon"
+ }
+}

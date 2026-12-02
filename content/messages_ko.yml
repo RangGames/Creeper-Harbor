@@ -2086,6 +2086,7 @@ shop:
     owned: "<green>보유 중"
     requirement: "<red>구매 조건: 해당 어종을 직접 낚아야 함"
     gift_hint: "<dark_gray>/선물 <플레이어> <코스메틱>으로 선물할 수 있습니다"
+    preview_hint: "<aqua>우클릭: 마네킹으로 미리보기"
     account_limit: "<gray>계정당 <limit>회"
     bundle_name: "<gold><name>"
   category:
@@ -2123,6 +2124,9 @@ shop:
     title_clear: "<gray>칭호 해제"
     hide: "<gray>내 치장 숨기기 <dark_gray>(옷·모자·손·등·풍선·펫이 안 보임)"
     show: "<yellow>내 치장 다시 보이기"
+  preview:               # 옷장 미리보기 (추가 제안)
+    label: "<aqua><name></aqua> <gray>미리보기"
+    start: "<aqua><name></aqua><gray> 미리보기: 앞에 선 마네킹이 <white><seconds></white>초 동안 보입니다. 멀리 가면 사라집니다."
   cosmetics:             # 내 치장 숨기기 (추가 제안)
     hidden: "<gray>내 치장을 숨겼습니다. <white>/치장숨기기</white>로 다시 보이게 할 수 있습니다."
     shown: "<green>내 치장이 다시 보입니다."

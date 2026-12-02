@@ -22,6 +22,7 @@ import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
+import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.pearl.PearlManager;
 
 /**
@@ -112,6 +113,9 @@ final class MenuSupport {
         lore.addAll(lines(def.lore(), line1, line2));
         if (line3 != null) {
             lore.add(line3);
+        }
+        if (WardrobePreview.previewable(def)) {
+            lore.add(msg().get("shop.menu.preview_hint"));
         }
         return icon(
                 def.model() != null ? "minecraft:paper" : defaultIcon(def.category()),

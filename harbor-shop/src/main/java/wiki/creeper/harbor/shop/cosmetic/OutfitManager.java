@@ -75,7 +75,7 @@ public final class OutfitManager implements Listener {
         };
     }
 
-    private ItemStack look(CosmeticDef def, CosmeticDef.Wear wear) {
+    static ItemStack look(CosmeticDef def, CosmeticDef.Wear wear) {
         ItemStack stack =
                 new ItemStack(
                         switch (wear) {

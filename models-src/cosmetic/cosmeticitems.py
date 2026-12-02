@@ -208,7 +208,8 @@ def balloon():
 
 # ---------------------------------------------------------------- Output
 
-def build(item, parts, display, packs, tex_w=64):
+def compile_parts(item, parts, tex_w=64):
+    """Texture atlas and model elements for the parts: (elements, tex_w, tex_h, rgba rows)."""
     pics = []
     for i, p in enumerate(parts):
         size = [p["to"][k] - p["from"][k] for k in range(3)]
@@ -250,13 +251,17 @@ def build(item, parts, display, packs, tex_w=64):
         if p.get("rot"):
             e["rotation"] = p["rot"]
         els.append(e)
+    return els, tex_w, th, canvas_px
+
+
+def build(item, parts, display, packs, tex_w=64):
+    els, tex_w, th, canvas_px = compile_parts(item, parts, tex_w)
     tex = "harbor:item/cosmetic/" + item
     model = {"texture_size": [tex_w, th], "textures": {"0": tex, "particle": tex},
              "elements": els, "display": display, "gui_light": "front"}
     png = cr.png_bytes(tex_w, th, canvas_px)
     for pack in packs:
-        cr.put(pack, f"items/cosmetic/{item}.json",
-               {"model": {"type": "minecraft:model", "model": f"harbor:item/cosmetic/{item}"}})
+        cr.put(pack, f"items/cosmetic/{item}.json", cr.select_item(item))
         cr.put(pack, f"models/item/cosmetic/{item}.json", model)
         path = os.path.join(pack, "textures", "item", "cosmetic", item + ".png")
         os.makedirs(os.path.dirname(path), exist_ok=True)
