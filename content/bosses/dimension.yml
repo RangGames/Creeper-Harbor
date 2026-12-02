@@ -1,0 +1,279 @@
+# 차원 보스 ('4. 낚시 연출 & 보스전' 2.3, '7. 밸런스 기획' 9장: 기준 5인, 인원당 +45%, 12분, 주간 2회, 전설의 미끼 15%).
+# hp.base·좌표·패턴 수치는 모두 제안값 (Phase 3 테스트에서 제한 시간의 60~70%로 맞춘다). 경기장은 네더·엔드 월드의 필드 슬롯이고,
+# 갑판 좌표에 설 바닥이 없으면 임시 갑판(boss.deck.auto)을 깐다. 맵이 정해지면 슬롯 중심의 높이를 그 바다(용암·공허 섬) 높이에 맞춘다.
+# 리그는 어종 모델 부품을 그대로 쓰고 보스 동작만 더했다 (rigs/boss/*.yml).
+
+# 불꽃왕 잉어 (용암 호수, 4~6인): 용암 기둥 분출, 화염 비늘 발사
+- id: boss/flame_king_carp
+  name: "<#FF8A2B>불꽃왕 잉어"
+  type: dimension
+  goal: capture
+  region: region/lava_lake
+  arena:
+    mode: field
+    world: harbor_nether
+    slots:
+      - {center: [0, 32, 300], radius: 24}       # 네더 용암 바다 높이(31) 바로 위 (제안값)
+      - {center: [-320, 32, -220], radius: 24}
+    deck:
+      spawn: [0, 1, 0]
+      boss: [0, -0.5, -14]
+      wheel: [0, 1, 3]
+      repair: [[-2, 1, 0], [2, 1, 0], [-2, 1, 2], [2, 1, 2], [0, 1, -2]]
+  party: {min: 4, max: 6, base: 5}
+  hp: {base: 5200}              # 제안값
+  rig: rig/boss/flame_king_carp
+  rig_scale: 3.0                # 길이 약 7블록 (제안값)
+  parts:
+    - {id: head, bone: head, weakpoint: true}
+    - {id: body, bone: body_2}
+    - {id: tail, bone: tail, armor: true}
+  hull: {max: 160, repair_per_action: 48}
+  # 셰이더 테마 (추가 제안): 타오르는 불빛, 열기 아지랑이 (용암 예고 데칼이 일렁인다), 붉은 색보정
+  fx: {primary: "#FF8A2B", secondary: "#FFD36B", warning: "#FF3B1F", mist: false, aura: true, grade: 0.5}
+  phases:
+    - id: hook
+      hook_seconds: 22
+      patterns: [lava_geyser]
+      assist:
+        snag: {interval: 6, window: 4.5, tension: 0.25, block: minecraft:magma_block, animation: spit}   # 용암 덩이 (제안값)
+        harpoon: {gauge: 0.03, cooldown: 2}
+        pull: {interval: 6, window: 2.5, relief: 0.12, jolt: 0.18}
+    - id: counter
+      patterns: [lava_geyser, flame_scales, magma_dive, molten_charge]
+      weak_interval: 12
+      weak_seconds: 3
+      stages:
+        # 60%: 호수가 끓어오른다. 불비가 섞이고 패턴 간격이 줄어든다
+        - hp_below: 0.6
+          patterns: [flame_rain]
+          pattern_gap: 3.5
+          weak_interval: 11
+          pause: 3
+          message: lava_boil
+          fx: {primary: "#FF6A1A", secondary: "#FFE08A", warning: "#FF2A10", grade: 0.6}
+        # 30%: 대분화. 화염 비늘 대신 갑판을 둘러싸는 대분화, 분노
+        - hp_below: 0.3
+          patterns: [inferno]
+          remove: [flame_scales]
+          pattern_gap: 3
+          weak_interval: 10
+          pause: 4
+          message: inferno
+          enraged: true
+          fx: {primary: "#FF4A10", secondary: "#FFB347", warning: "#FF1A00", grade: 0.8}
+    - id: final_tug
+      enter: {hp_below: 0.2}
+      qte: {rounds: 3, inputs: 5}
+  patterns:
+    - id: lava_geyser
+      name: "<#FF8A2B>용암 기둥 분출"
+      animation: spit
+      telegraph: {shape: circle, size: 3.5, at: member, ticks: 26}
+      repeat: {count: 3, interval: 0.8}   # 세 번 연속으로 솟는다. 매번 그 순간의 위치를 노린다
+      effect: {hull_damage: 7, knockback: 1.2}
+      cooldown: 10
+      weight: 3
+      fx: {telegraph: lava, impact: erupt, color: "#FF7A1A", impact_seconds: 1.6}
+      # 반격 (추가 제안): 분출하는 동안 머리를 두 번 맞히면 아가미가 막혀 3초 그로기
+      counter: {by: harpoon_weak, groggy: 3, hits: 2, message: gill_burn}
+    - id: flame_scales
+      name: "<#FFB347>화염 비늘 발사"
+      animation: spit
+      telegraph: {shape: cone, size: 14, angle: 50, at: boss, ticks: 20}
+      repeat: {count: 3, interval: 0.5}
+      effect: {hull_damage: 5, knockback: 0.4}
+      cooldown: 9
+      weight: 3
+      fx: {telegraph: lava, impact: slash, color: "#FFB347", impact_seconds: 0.5}
+    - id: magma_dive
+      name: "<#FF5A1A>용암 잠수"
+      animation: magma_dive
+      telegraph: {shape: ring, size: 10, inner: 3, at: deck, ticks: 36}
+      effect: {hull_damage: 12, knockback: 1.0, tension: 0.15}
+      cooldown: 15
+      weight: 2
+      expose_weak: 5            # 솟구친 뒤 숨을 고른다
+      fx: {telegraph: lava, impact: erupt, color: "#FF5A1A", impact_seconds: 1.8}
+      counter: {by: anchors_hold, groggy: 4, hold: 0.7, message: magma_pinned}
+    - id: molten_charge
+      name: "<#FF3B1F>용암 돌진"
+      animation: charge
+      telegraph: {shape: line, size: 5, length: 22, at: boss}
+      effect: {hull_damage: 20, knockback: 1.3}
+      cooldown: 12
+      weight: 2
+      charge: true
+      fx: {telegraph: lava, impact: slash, color: "#FF3B1F", impact_seconds: 0.7}
+      # 반격 (추가 제안): 선장이 피하면 현무암 벽에 처박혀 4.5초 그로기
+      counter: {by: captain_dodge, groggy: 4.5, message: basalt_crash}
+    - id: flame_rain                # 60% 단계 전용 (추가 제안)
+      name: "<#FFD36B>불비"
+      animation: roar
+      telegraph: {shape: circle, size: 2.5, at: member, ticks: 20}
+      repeat: {count: 5, interval: 0.4}
+      effect: {hull_damage: 3, knockback: 0.4}
+      cooldown: 11
+      weight: 3
+      fx: {telegraph: lava, impact: erupt, color: "#FFD36B", impact_seconds: 0.9}
+    - id: inferno                   # 30% 단계 전용 (추가 제안)
+      name: "<red>대분화"
+      animation: roar
+      telegraph: {shape: ring, size: 14, inner: 5, at: deck, ticks: 40}
+      effect: {hull_damage: 16, knockback: 1.1, tension: 0.2}
+      cooldown: 16
+      weight: 3
+      expose_weak: 5
+      fx: {telegraph: lava, impact: erupt, color: "#FF4A10", impact_seconds: 2.0}
+      counter: {by: anchors_hold, groggy: 5, hold: 0.7, message: magma_pinned}
+  fish: fish/flame_king_carp
+  loot:
+    drops:
+      - {item: item/material/boss_scale, chance: 1.0, count: [2, 3]}
+      - {item: item/bait/legendary, chance: 0.15, count: 1}          # 전설의 미끼 15% ('7. 밸런스 기획' 9장)
+    top_bonus:
+      - {item: item/material/boss_scale, count: 1}
+    participation: {item: item/material/boss_scale, count: 1}
+    # 용암 내열 낚싯대 외형('4. 낚시 연출 & 보스전' 2.3)은 치장(Shop) 지급이 필요해 아직 넣지 않았다 (기획 필요)
+  summon: {item: item/boss/summon_flame_king_carp, cooldown: 300}
+  presentation:
+    intro: surface
+    roar: "harbor:boss.fire_carp.roar"        # '15. 사운드' 4.3
+    announce: true
+
+# 공허 성운어 (공허의 바다, 4~6인): 중력 반전(공중 부양), 성운 폭발(조작 반전).
+# ID는 void_nebula여야 한다: 처치 플래그 boss_clear/void_nebula를 용비늘어 출현 조건이 읽는다 (fish/void_sea.yml).
+- id: boss/void_nebula
+  name: "<#C9A6FF>공허 성운어"
+  type: dimension
+  goal: capture
+  region: region/void_sea
+  arena:
+    mode: field
+    world: harbor_end
+    slots:
+      - {center: [0, 62, 260], radius: 24}       # 제안값
+      - {center: [-260, 62, -200], radius: 24}
+    deck:
+      spawn: [0, 1, 0]
+      boss: [0, 0, -14]
+      wheel: [0, 1, 3]
+      repair: [[-2, 1, 0], [2, 1, 0], [-2, 1, 2], [2, 1, 2], [0, 1, -2]]
+  party: {min: 4, max: 6, base: 5}
+  hp: {base: 5600}              # 제안값
+  rig: rig/boss/void_nebula
+  rig_scale: 3.4                # 길이 약 8.5블록 (제안값)
+  parts:
+    - {id: head, bone: head, weakpoint: true}
+    - {id: body, bone: body_2}
+    - {id: tail, bone: tail, armor: true}
+  hull: {max: 160, repair_per_action: 48}
+  # 셰이더 테마 (추가 제안): 성운빛 오로라, 별빛 포자, 보랏빛 색보정
+  fx: {primary: "#B48CFF", secondary: "#FF7BEA", warning: "#8A5CFF", mist: true, aura: true, grade: 0.55}
+  phases:
+    - id: hook
+      hook_seconds: 22
+      patterns: [gravity_flip]
+      assist:
+        snag: {interval: 6, window: 4.5, tension: 0.25, block: minecraft:crying_obsidian, animation: pulse}   # 별 부스러기 (제안값)
+        harpoon: {gauge: 0.03, cooldown: 2}
+        pull: {interval: 6, window: 2.5, relief: 0.12, jolt: 0.18}
+    - id: counter
+      patterns: [gravity_flip, nebula_burst, starfall, void_rush]
+      weak_interval: 12
+      weak_seconds: 3
+      stages:
+        # 60%: 별의 조류. 갑판 한가운데 중력 우물이 섞인다
+        - hp_below: 0.6
+          patterns: [gravity_well]
+          pattern_gap: 3.5
+          weak_interval: 11
+          pause: 3
+          message: star_tide
+          fx: {primary: "#9F7BFF", secondary: "#FF9BF0", warning: "#7A3CFF", mist: true, grade: 0.65}
+        # 30%: 붕괴. 별똥별 대신 갑판 전체의 특이점, 분노
+        - hp_below: 0.3
+          patterns: [singularity]
+          remove: [starfall]
+          pattern_gap: 3
+          weak_interval: 10
+          pause: 4
+          message: collapse
+          enraged: true
+          fx: {primary: "#E07BFF", secondary: "#7BE0FF", warning: "#FF3BD0", mist: true, grade: 0.85}
+    - id: final_tug
+      enter: {hp_below: 0.2}
+      qte: {rounds: 3, inputs: 5}
+  patterns:
+    - id: gravity_flip
+      name: "<#C9A6FF>중력 반전"
+      animation: pulse
+      telegraph: {shape: circle, size: 4.5, at: member, ticks: 30}
+      effect: {hull_damage: 6, debuff: levitate, debuff_seconds: 2}
+      cooldown: 9
+      weight: 3
+      fx: {telegraph: void, impact: nebula, color: "#B48CFF", impact_seconds: 1.4}
+      # 반격 (추가 제안): 예고 중에 머리를 작살로 맞히면 끊기고 3초 그로기
+      counter: {by: harpoon_weak, groggy: 3, hits: 1, message: star_pierce}
+    - id: nebula_burst
+      name: "<#FF7BEA>성운 폭발"
+      animation: pulse
+      telegraph: {shape: ring, size: 11, inner: 3.5, at: deck, ticks: 36}
+      effect: {hull_damage: 10, knockback: 0.8, debuff: invert, debuff_seconds: 5}   # 조작 반전: 조타·줄다리기 입력이 뒤집힌다
+      cooldown: 15
+      weight: 2
+      expose_weak: 4
+      fx: {telegraph: void, impact: nebula, color: "#FF7BEA", impact_seconds: 1.6}
+    - id: starfall
+      name: "<#9FD8FF>별똥별"
+      animation: roar
+      telegraph: {shape: circle, size: 2.5, at: member, ticks: 22}
+      repeat: {count: 4, interval: 0.5}
+      effect: {hull_damage: 4, knockback: 0.4}
+      cooldown: 10
+      weight: 3
+      fx: {telegraph: storm, impact: bolt, color: "#9FD8FF", impact_seconds: 0.6}
+    - id: void_rush
+      name: "<#8A5CFF>공허 돌진"
+      animation: rush
+      telegraph: {shape: line, size: 5, length: 22, at: boss}
+      effect: {hull_damage: 18, knockback: 1.2}
+      cooldown: 12
+      weight: 2
+      charge: true
+      fx: {telegraph: void, impact: slash, color: "#8A5CFF", impact_seconds: 0.7}
+      # 반격 (추가 제안): 선장이 피하면 공허 틈새로 미끄러져 4초 그로기
+      counter: {by: captain_dodge, groggy: 4, message: void_slip}
+    - id: gravity_well              # 60% 단계 전용 (추가 제안)
+      name: "<#9F7BFF>중력 우물"
+      animation: pulse
+      telegraph: {shape: circle, size: 7, at: deck, ticks: 34}
+      effect: {hull_damage: 8, debuff: levitate, debuff_seconds: 3, tension: 0.2}
+      cooldown: 14
+      weight: 3
+      fx: {telegraph: void, impact: nebula, color: "#9F7BFF", impact_seconds: 1.6}
+      counter: {by: anchors_hold, groggy: 4, hold: 0.7, message: well_held}
+    - id: singularity               # 30% 단계 전용 (추가 제안)
+      name: "<light_purple>특이점"
+      animation: roar
+      telegraph: {shape: ring, size: 15, inner: 5, at: deck, ticks: 44}
+      effect: {hull_damage: 14, knockback: 1.0, debuff: invert, debuff_seconds: 6, tension: 0.2}
+      cooldown: 16
+      weight: 3
+      expose_weak: 5
+      fx: {telegraph: void, impact: nebula, color: "#E07BFF", impact_seconds: 2.0}
+      counter: {by: anchors_hold, groggy: 5, hold: 0.7, message: well_held}
+  fish: fish/void_nebula_fish
+  loot:
+    drops:
+      - {item: item/material/boss_scale, chance: 1.0, count: [2, 3]}
+      - {item: item/bait/legendary, chance: 0.15, count: 1}          # 전설의 미끼 15% ('7. 밸런스 기획' 9장)
+    top_bonus:
+      - {item: item/material/boss_scale, count: 1}
+    participation: {item: item/material/boss_scale, count: 1}
+    # 공허 낚싯대 외형('4. 낚시 연출 & 보스전' 2.3)은 치장(Shop) 지급이 필요해 아직 넣지 않았다 (기획 필요)
+  summon: {item: item/boss/summon_void_nebula, cooldown: 300}
+  presentation:
+    intro: materialize
+    roar: "harbor:boss.void_nebula.roar"      # '15. 사운드' 4.3
+    announce: true

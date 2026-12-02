@@ -7,6 +7,7 @@
 #include <harbor:fx_common.glsl>
 #include <harbor:fx_volume.glsl>
 #include <harbor:fx_boss_hit.glsl>
+#include <harbor:fx_boss_styles.glsl>
 
 // World-space boss effects. The scene position of every pixel is rebuilt from the depth buffer and
 // the camera matrices the bus carries, so effects sit in the real world: telegraph decals and
@@ -70,6 +71,7 @@ float shapeSd(int shape, vec2 q, float size, float aux, vec2 dir, out float t) {
 
 /** Surface pattern of a telegraph style (0..1), animated. */
 float stylePattern(int style, vec2 w, vec2 q, vec2 dir, float t) {
+    if (bsTelegraph(style)) return bsStylePattern(style, w, q, now);
     if (style == T_MUD) {
         vec2 c = worley(w * 1.4 + vec2(0.0, now * 0.012));
         float pop = 0.5 + 0.5 * sin(now * 0.35 + c.y * 60.0);
@@ -120,12 +122,13 @@ vec4 telegraphDecal(int style, int shape, vec3 col, vec2 q, vec2 w, float size, 
     vec3 c = col;
     if (style == T_MUD) c = mix(col, vec3(0.42, 0.27, 0.1), 0.45);
     if (style == T_WATER) c = mix(col, vec3(0.55, 0.95, 1.0), 0.35);
+    if (bsTelegraph(style)) c = bsStyleTint(style, col);
     float fill = inside * (0.12 + 0.38 * charged * pat + 0.75 * front);
     float glow = edge * (1.0 + 0.9 * blink) + halo * 0.25;
     // Fade in over the first ticks so a decal never pops
     float appear = smoothstep(0.0, 4.0, age);
     vec3 light = c * (glow * 0.85 + fill * 0.8) * appear * (1.0 + 0.4 * blink);
-    return vec4(light, inside * 0.35 * appear);
+    return vec4(light, min(inside * 0.35 + bsStyleDarken(style, inside, charged), 0.85) * appear);
 }
 
 /** Impact effect: additive light (rgb) and darkening (a). */
@@ -138,6 +141,7 @@ vec4 impact(int style, int shape, vec3 col, vec2 q, vec2 w, float size, float au
     float r = length(q);
     float inside = smoothstep(0.05, -0.05, d);
     float k = 1.0 - p;
+    if (bsImpactStyle(style)) return bsImpact(style, col, q, w, size, d, r, p, now);
     if (style == I_MUD) {
         float ragged = d + (fbm2(w * 1.8) - 0.5) * 1.1;
         float stain = smoothstep(0.1, -0.1, ragged) * (1.0 - smoothstep(0.55, 1.0, p));
@@ -218,6 +222,8 @@ Fx readFx(int i) {
 float volumeSd(Fx f, vec3 p, float prog) {
     vec2 q = p.xz - f.c;
     float y = p.y - f.fy;
+    float themed = bsVolumeSd(f.style, f.shape, q, y, f.size, f.aux, f.dir, prog, f.seed);
+    if (themed < 1.0e2) return themed;
     if (f.style == I_WAVE && f.shape == K_LINE) {
         // A wall of water rolling along the line
         float along = dot(q, f.dir);
@@ -267,11 +273,12 @@ vec4 marchVolume(Fx f, vec3 ro, vec3 rd, float tScene, vec3 primary, inout float
     if (prog >= 1.0) return vec4(0.0);
     bool wave = f.style == I_WAVE;
     bool mud = f.style == I_MUD && f.shape != K_LINE;
-    if (!wave && !mud) return vec4(0.0);
+    bool themed = f.style == I_ERUPT || (f.style == I_SHATTER && f.shape != K_LINE);
+    if (!wave && !mud && !themed) return vec4(0.0);
     float reach = f.shape == K_LINE ? max(f.aux, f.size) + 2.0 : f.size * 1.3 + 1.5;
     vec2 cc = f.shape == K_LINE ? f.c + f.dir * f.aux * 0.5 : f.c;
     vec2 tc = rayCylinder(ro, rd, cc, f.shape == K_LINE ? f.aux * 0.5 + f.size + 2.0 : reach);
-    vec2 ts = raySlab(ro, rd, f.fy - 0.5, f.fy + 4.0);
+    vec2 ts = raySlab(ro, rd, f.fy - 0.5, f.fy + (themed ? bsVolumeTop(f.style) : 4.0));
     float t0 = max(max(tc.x, ts.x), 0.0);
     float t1 = min(min(tc.y, ts.y), tScene);
     if (t1 <= t0) return vec4(0.0);
@@ -292,7 +299,11 @@ vec4 marchVolume(Fx f, vec3 ro, vec3 rd, float tScene, vec3 primary, inout float
             float top = smoothstep(0.55, 1.0, (p.y - f.fy) / 3.0) + vnoise3(p * 3.0 + now * 0.1) * 0.35;
             vec3 c;
             float alpha;
-            if (mud) {
+            if (themed) {
+                vec4 sh = bsVolumeShade(f.style, p, n, rd, f.fy, prog, now);
+                c = sh.rgb;
+                alpha = sh.a;
+            } else if (mud) {
                 c = vec3(0.24, 0.15, 0.06) * (0.45 + 0.55 * diff) + spec * 0.25 + primary * fres * 0.15;
                 alpha = 0.95;
             } else {
@@ -493,6 +504,8 @@ void main() {
     bool enraged = has(F_ENRAGED);
     vec3 auraCol = weak ? mix(vec3(1.0, 0.78, 0.25), primary, 0.2) : (enraged ? mix(primary, vec3(1.0, 0.35, 0.2), 0.35) : primary);
     bool surface = !sky && n.y > 0.45;
+    // Presentation 1 draws fewer themed particles
+    bool lite = ((flags >> F_INTENSITY_SHIFT) & 3) < 2;
 
     Fx fx[FX_MAX];
     for (int i = 0; i < FX_MAX; i++) fx[i] = readFx(i);
@@ -518,6 +531,7 @@ void main() {
             } else if (f.style == T_WATER && d < 0.0) {
                 refr += (vec2(vnoise2(wp.xz * 1.3 + now * 0.05), vnoise2(wp.xz * 1.3 - now * 0.04)) - 0.5) * 0.008;
             }
+            refr += bsRefract(f.kind == K_IMPACT, f.style, q, d, f.size, prog, wp.xz, now);
         }
         refr /= max(tScene * 0.08, 1.0);
         if (dot(refr, refr) > 0.0) color = texture(InSampler, texCoord + refr).rgb;
@@ -551,7 +565,8 @@ void main() {
         add += aur * curtainS * band * band * rays * (enraged ? 0.06 : 0.11);
         if (enraged) {
             float cloud = fbm2(rd.xz / max(rd.y, 0.05) * 0.6 + now * 0.0008);
-            color = mix(color, vec3(0.12, 0.15, 0.13) * (0.7 + cloud * 0.6), smoothstep(0.0, 0.3, rd.y) * 0.55 * fade);
+            vec3 cloudCol = mix(vec3(0.12, 0.15, 0.13), primary * 0.22, 0.45);
+            color = mix(color, cloudCol * (0.7 + cloud * 0.6), smoothstep(0.0, 0.3, rd.y) * 0.55 * fade);
         }
     }
 
@@ -566,7 +581,9 @@ void main() {
                 vec4 r = impact(f.style, f.shape, f.col, q, wp.xz, f.size, f.aux, f.dir, f.age, f.ticks, px);
                 float reach = exp(-dot(q, q) / max(f.size * f.size * 2.0, 1.0));
                 float k = 1.0 - clamp(f.age / f.ticks, 0.0, 1.0);
-                add += (surface ? r.rgb : vec3(0.0)) + color * f.col * reach * k * k * 0.9;
+                // The arena-wide stage surge only tints the scene lightly
+                float tint = f.style == I_SURGE ? 0.3 : 0.9;
+                add += (surface ? r.rgb : vec3(0.0)) + color * f.col * reach * k * k * tint;
                 darken = max(darken, surface ? r.a : 0.0);
             } else if (surface) {
                 vec4 r = telegraphDecal(f.style, f.shape, f.col, q, wp.xz, f.size, f.aux, f.dir, f.age, f.ticks, px);
@@ -676,7 +693,9 @@ void main() {
             vec4 s = spray(f, ro, rd, tScene);
             glow += s.rgb * 0.8;
             volA = max(volA, s.a * 0.6);
+            glow += bsGlow3D(true, f.style, f.shape, f.c, f.fy, f.size, f.aux, f.dir, f.age, f.ticks, f.col, f.seed, ro, rd, tScene, now, lite);
         } else {
+            glow += bsGlow3D(false, f.style, f.shape, f.c, f.fy, f.size, f.aux, f.dir, f.age, f.ticks, f.col, f.seed, ro, rd, tScene, now, lite);
             glow += curtain(f, ro, rd, tScene);
             if (f.style == T_MUD) {
                 vec4 m = mudShot(f, ro, rd, tScene, mouth, auraCol, tHit);
@@ -699,6 +718,9 @@ void main() {
             float ring = smoothstep(r * 0.35, 0.0, abs(rp.x - r * 0.7)) + smoothstep(r * 0.4, 0.0, rp.x) * 0.3;
             glow += mix(vec3(0.8, 1.0, 0.95), auraCol, 0.4) * ring * 0.25;
         }
+    }
+    if (fight && !has(F_TUG) && !has(F_HOOK)) {
+        glow += bsLowHp(ro, rd, tHit, bossP, bossR, auraCol, busRatio(BusSampler, SL_HP), now, lite);
     }
     if (volA > 0.0) {
         // Water refracts what is behind it

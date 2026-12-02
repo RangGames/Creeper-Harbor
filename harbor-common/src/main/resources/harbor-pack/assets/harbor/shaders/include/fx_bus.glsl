@@ -91,12 +91,21 @@ const int T_MUD = 1;
 const int T_WATER = 2;
 const int T_SLASH = 3;
 const int T_STORM = 4;
+const int T_FROST = 5;
+const int T_INK = 6;
+const int T_LAVA = 7;
+const int T_VOID = 8;
 
 const int I_SHOCK = 1;
 const int I_MUD = 2;
 const int I_WAVE = 3;
 const int I_SLASH = 4;
 const int I_BOLT = 5;
+const int I_SHATTER = 6;
+const int I_INK = 7;
+const int I_ERUPT = 8;
+const int I_NEBULA = 9;
+const int I_SURGE = 10;
 
 // Harpoon hit points and stagger (HitFeedback, proposed): two hit points written in turn
 const int IMPACT_BASE = 112;

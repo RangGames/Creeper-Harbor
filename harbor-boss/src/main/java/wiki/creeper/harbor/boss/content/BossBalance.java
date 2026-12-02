@@ -270,6 +270,11 @@ public record BossBalance(Balance balance) {
         return (int) Math.round(balance.number("boss.counter.stage_pause_seconds", 3) * 20);
     }
 
+    /** How long the shader surge plays when a counter stage is entered (proposed value). */
+    public int stageSurgeTicks() {
+        return (int) Math.round(balance.number("boss.counter.stage_surge_seconds", 2.5) * 20);
+    }
+
     // ------------------------------------------------------------------ Damage
 
     public double weakMult() {

@@ -33,6 +33,7 @@ class BossContentTest {
                     "bosses/",
                     "rigs/boss_sea.yml",
                     "rigs/boss.yml",
+                    "rigs/boss/",
                     "items/boss.yml",
                     "fish/boss.yml");
 
@@ -111,6 +112,37 @@ class BossContentTest {
                         snapshot.get(BossDef.TYPE, HarborId.parse("boss/trench_lord_story"))
                                 .orElseThrow();
                 assertTrue(story.story());
+                // Phase 3 bosses (proposed content): every stage and counter message exists and
+                // each uses the themed shader looks
+                for (String id :
+                        List.of(
+                                "boss/white_sturgeon",
+                                "boss/trench_giant_squid",
+                                "boss/flame_king_carp",
+                                "boss/void_nebula")) {
+                    BossDef b = snapshot.get(BossDef.TYPE, HarborId.parse(id)).orElseThrow();
+                    assertMessages(snapshot.single(Messages.TYPE), b);
+                    assertEquals(
+                            2,
+                            b.phase(BossDef.PhaseKind.COUNTER).orElseThrow().stages().size(),
+                            id);
+                    assertTrue(b.summon() != null, id);
+                }
+                BossDef carp =
+                        snapshot.get(BossDef.TYPE, HarborId.parse("boss/flame_king_carp"))
+                                .orElseThrow();
+                assertEquals(BossType.DIMENSION, carp.type());
+                assertEquals(
+                        BossDef.ImpactStyle.ERUPT,
+                        carp.pattern("lava_geyser").orElseThrow().fx().impact());
+                assertEquals(
+                        BossDef.TelegraphStyle.FROST,
+                        snapshot.get(BossDef.TYPE, HarborId.parse("boss/white_sturgeon"))
+                                .orElseThrow()
+                                .pattern("ice_break")
+                                .orElseThrow()
+                                .fx()
+                                .telegraph());
                 BossBalance bb = new BossBalance(snapshot.single(Balance.TYPE));
                 assertEquals(5, bb.weeklyLimit(BossType.INTRO));
                 assertEquals(1200, bb.timeLimitSeconds(BossType.RAID));

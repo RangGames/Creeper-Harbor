@@ -162,6 +162,46 @@
     - {item: item/bait/shrimp, count: 10}
   unlock: {visited: region/coral_isles}
 
+- id: recipe/summon_white_sturgeon
+  result: item/boss/summon_white_sturgeon
+  station: workshop
+  category: bait
+  gold: 5000
+  ingredients:
+    - {match: {grade_min: rare, region: region/frost_fjord}, count: 3}
+    - {item: item/bait/shrimp, count: 10}
+  unlock: {visited: region/frost_fjord}
+
+- id: recipe/summon_trench_giant_squid
+  result: item/boss/summon_trench_giant_squid
+  station: workshop
+  category: bait
+  gold: 5000
+  ingredients:
+    - {match: {grade_min: rare, region: region/ash_trench}, count: 3}
+    - {item: item/bait/shrimp, count: 10}
+  unlock: {visited: region/ash_trench}
+
+- id: recipe/summon_flame_king_carp
+  result: item/boss/summon_flame_king_carp
+  station: workshop
+  category: bait
+  gold: 5000
+  ingredients:
+    - {match: {grade_min: rare, region: region/lava_lake}, count: 3}
+    - {item: item/bait/shrimp, count: 10}
+  unlock: {visited: region/lava_lake}
+
+- id: recipe/summon_void_nebula
+  result: item/boss/summon_void_nebula
+  station: workshop
+  category: bait
+  gold: 5000
+  ingredients:
+    - {match: {grade_min: rare, region: region/void_sea}, count: 3}
+    - {item: item/bait/shrimp, count: 10}
+  unlock: {visited: region/void_sea}
+
 - id: recipe/legendary_bait
   result: item/bait/legendary
   station: workshop

@@ -25,6 +25,8 @@
     - {id: body, bone: body}
     - {id: tail, bone: tail_2, armor: true}
   hull: {max: 120, repair_per_action: 36}
+  # 셰이더 테마 (추가 제안): 산호빛 청록, 보물빛 금색
+  fx: {primary: "#4FE3C1", secondary: "#FFD36B", warning: "#FF4A6A", mist: false, aura: true, grade: 0.35}
   phases:
     - id: hook
       hook_seconds: 18
@@ -44,6 +46,7 @@
       cooldown: 10
       weight: 3
       charge: true
+      fx: {telegraph: slash, impact: slash, color: "#FF5577", impact_seconds: 0.6}
     - id: wreck_hide
       name: "<gray>잔해 사이 숨기"
       animation: hide
@@ -51,12 +54,14 @@
       effect: {hull_damage: 8, debuff: slow, debuff_seconds: 3, tension: 0.1}
       cooldown: 8
       weight: 2
+      fx: {telegraph: water, impact: wave, color: "#4FE3C1", impact_seconds: 1.0}
     - id: tail_lash
       name: "<aqua>꼬리 후려치기"
       telegraph: {shape: cone, size: 9, angle: 70, at: boss}
       effect: {hull_damage: 12, knockback: 0.9}
       cooldown: 9
       weight: 2
+      fx: {telegraph: slash, impact: slash, color: "#7FFFD4", impact_seconds: 0.5}
   fish: fish/wreck_moray
   loot:
     drops:
@@ -71,4 +76,278 @@
     intro: hide
     music: "harbor:boss.wreck_moray"
     roar: "harbor:boss.moray.roar"        # '15. 사운드' 4.3 (추가 제안)
+    announce: true
+
+# ---- Phase 3 해역 보스 ('4. 낚시 연출 & 보스전' 2.3, '7. 밸런스 기획' 9장). hp.base·좌표·패턴 수치는 모두 제안값 (Phase 3 테스트에서 제한 시간의 60~70%로 맞춘다).
+# 리그는 어종 모델 부품을 그대로 쓰고 보스 동작만 더했다 (rigs/boss/*.yml).
+
+# 백색 철갑상어 (서리 협만, 2~4인): 얼음판 깨기(발판 붕괴), 눈보라 호출
+- id: boss/white_sturgeon
+  name: "<#DFF6FF>백색 철갑상어"
+  type: sea
+  goal: capture
+  region: region/frost_fjord
+  arena:
+    mode: field
+    world: harbor_main
+    slots:
+      - {center: [0, 62, -2500], radius: 22}
+      - {center: [260, 62, -2250], radius: 22}
+    deck:
+      spawn: [0, 1, 0]
+      boss: [0, -0.5, -13]
+      wheel: [0, 1, 3]
+      repair: [[-2, 1, 0], [2, 1, 0], [-2, 1, 2], [2, 1, 2]]
+  party: {min: 2, max: 4, base: 3}
+  hp: {base: 3200}              # 제안값
+  rig: rig/boss/white_sturgeon
+  rig_scale: 3.0                # 길이 약 8블록 (제안값)
+  parts:
+    - {id: head, bone: head, weakpoint: true}
+    - {id: body, bone: body_2}
+    - {id: tail, bone: tail, armor: true}   # 철갑 비늘 판
+  hull: {max: 120, repair_per_action: 36}
+  # 셰이더 테마 (추가 제안): 얼음빛 오로라, 흰 물안개, 차가운 색보정
+  fx: {primary: "#9FE7FF", secondary: "#FFFFFF", warning: "#5FB8FF", mist: true, aura: true, grade: 0.4}
+  phases:
+    - id: hook
+      hook_seconds: 18
+      patterns: [ice_break]
+      assist:
+        snag: {interval: 6, window: 4.5, tension: 0.25, block: minecraft:packed_ice, animation: ice_slam}   # 얼음 덩이를 줄 위로 (제안값)
+        harpoon: {gauge: 0.035, cooldown: 2}
+        pull: {interval: 7, window: 2.5, relief: 0.12, jolt: 0.15}
+    - id: counter
+      patterns: [ice_break, blizzard_call, armor_ram, tail_crash]
+      weak_interval: 11
+      weak_seconds: 3.5
+      stages:
+        # 60%: 협만이 얼어붙는다. 얼음 조각 비가 섞이고 패턴 간격이 줄어든다
+        - hp_below: 0.6
+          patterns: [glacier_rain]
+          pattern_gap: 4
+          weak_interval: 10
+          pause: 3
+          message: fjord_freeze
+          fx: {primary: "#7FD8FF", warning: "#4FA0FF", grade: 0.5}
+        # 30%: 화이트아웃. 꼬리 내려치기 대신 시야를 덮는 대눈보라, 분노
+        - hp_below: 0.3
+          patterns: [whiteout]
+          remove: [tail_crash]
+          pattern_gap: 3.5
+          weak_interval: 9
+          pause: 4
+          message: whiteout
+          enraged: true
+          fx: {primary: "#E8FBFF", secondary: "#9FE7FF", warning: "#3F8CFF", mist: true, grade: 0.7}
+    - id: final_tug
+      enter: {hp_below: 0.2}
+  patterns:
+    - id: ice_break
+      name: "<#BFF4FF>얼음판 깨기"
+      animation: ice_slam
+      telegraph: {shape: circle, size: 4, at: member, ticks: 30}
+      effect: {hull_damage: 10, knockback: 0.7, debuff: slow, debuff_seconds: 3}   # 발판 붕괴는 넉백·감속으로 대신 (블록은 깨지 않음, 추가 제안)
+      cooldown: 8
+      weight: 3
+      fx: {telegraph: frost, impact: shatter, color: "#BFF4FF", impact_seconds: 1.1}
+      # 반격 (추가 제안): 예고 시간의 70% 동안 줄을 모두 초록 구간에 두면 얼음 밑으로 들어가지 못하고 3.5초 그로기
+      counter: {by: anchors_hold, groggy: 3.5, hold: 0.7, message: ice_pinned}
+    - id: blizzard_call
+      name: "<white>눈보라 호출"
+      animation: howl
+      telegraph: {shape: ring, size: 11, inner: 3, at: deck, ticks: 40}
+      effect: {hull_damage: 10, knockback: 0.6, debuff: slow, debuff_seconds: 4, tension: 0.15}
+      cooldown: 15
+      weight: 2
+      expose_weak: 4            # 포효한 뒤 숨을 고른다
+      fx: {telegraph: frost, impact: shock, color: "#E8FBFF", impact_seconds: 1.4}
+    - id: armor_ram
+      name: "<#9FE7FF>철갑 돌진"
+      animation: ram
+      telegraph: {shape: line, size: 5, length: 20, at: boss}
+      effect: {hull_damage: 18, knockback: 1.3}
+      cooldown: 11
+      weight: 3
+      charge: true
+      fx: {telegraph: slash, impact: slash, color: "#9FE7FF", impact_seconds: 0.6}
+      # 반격 (추가 제안): 선장이 피하면 빙벽에 처박혀 4초 그로기
+      counter: {by: captain_dodge, groggy: 4, message: ice_wall}
+    - id: tail_crash
+      name: "<aqua>꼬리 내려치기"
+      animation: tail_whip
+      telegraph: {shape: cone, size: 9, angle: 80, at: boss}
+      effect: {hull_damage: 12, knockback: 1.0}
+      cooldown: 9
+      weight: 2
+      fx: {telegraph: frost, impact: shatter, color: "#7FD8FF", impact_seconds: 0.9}
+    - id: glacier_rain              # 60% 단계 전용: 얼음 조각 비 (추가 제안)
+      name: "<#BFF4FF>얼음 조각 비"
+      animation: howl
+      telegraph: {shape: circle, size: 2.5, at: member, ticks: 22}
+      repeat: {count: 4, interval: 0.5}
+      effect: {hull_damage: 3, knockback: 0.4}
+      cooldown: 10
+      weight: 3
+      fx: {telegraph: frost, impact: shatter, color: "#DFF6FF", impact_seconds: 0.7}
+      # 반격 (추가 제안): 쏟아지는 동안 머리를 두 번 맞히면 끊기고 3초 그로기
+      counter: {by: harpoon_weak, groggy: 3, hits: 2, message: frost_choke}
+    - id: whiteout                  # 30% 단계 전용: 대눈보라 (추가 제안)
+      name: "<white>화이트아웃"
+      animation: howl
+      telegraph: {shape: ring, size: 14, inner: 4, at: deck, ticks: 44}
+      effect: {hull_damage: 14, knockback: 0.8, debuff: blind, debuff_seconds: 2, tension: 0.2}
+      cooldown: 16
+      weight: 3
+      expose_weak: 5
+      fx: {telegraph: frost, impact: shatter, color: "#FFFFFF", impact_seconds: 1.6}
+      counter: {by: anchors_hold, groggy: 4.5, hold: 0.7, message: ice_pinned}
+  fish: fish/white_sturgeon
+  loot:
+    drops:
+      - {item: item/material/boss_scale, chance: 1.0, count: [1, 2]}
+      - {item: item/tool/treasure_map, chance: 0.3, count: 1}        # 보물 지도 30% ('7. 밸런스 기획' 9장 해역)
+    top_bonus:
+      - {item: item/material/boss_scale, count: 1}
+    participation: {item: item/material/boss_scale, count: 1}
+    # 방한 외투 외형('4. 낚시 연출 & 보스전' 2.3)은 치장(Shop) 지급이 필요해 아직 넣지 않았다 (기획 필요: 보스 전리품으로 치장 지급)
+  summon: {item: item/boss/summon_white_sturgeon, cooldown: 300}
+  presentation:
+    intro: breach
+    roar: "harbor:boss.white_sturgeon.roar"   # '15. 사운드' 4.3
+    announce: true
+
+# 해구 대왕오징어 (잿빛 해구, 3~5인): 촉수로 배 붙잡기(촉수 파괴 필요), 먹물(실명)
+- id: boss/trench_giant_squid
+  name: "<#FF6B8A>해구 대왕오징어"
+  type: sea
+  goal: capture
+  region: region/ash_trench
+  arena:
+    mode: field
+    world: harbor_main
+    slots:
+      - {center: [-2500, 62, -350], radius: 24}
+      - {center: [-2900, 62, 350], radius: 24}
+    deck:
+      spawn: [0, 1, 0]
+      boss: [0, -0.8, -14]
+      wheel: [0, 1, 3]
+      repair: [[-2, 1, 0], [2, 1, 0], [-2, 1, 2], [2, 1, 2]]
+  party: {min: 3, max: 5, base: 3}
+  hp: {base: 3600}              # 제안값
+  rig: rig/boss/trench_giant_squid
+  rig_scale: 3.2                # 다리까지 약 8블록 (제안값)
+  parts:
+    - {id: head, bone: head, weakpoint: true}            # 눈
+    - {id: mantle, bone: mantle, armor: true}            # 단단한 외투막
+    - {id: tentacle_left, bone: tent_left_tip, weakpoint: true}    # 촉수: 붙잡기 때 작살로 끊는다
+    - {id: tentacle_right, bone: tent_right_tip, weakpoint: true}
+  hull: {max: 140, repair_per_action: 42}
+  # 셰이더 테마 (추가 제안): 심해의 붉은 발광, 짙은 물안개
+  fx: {primary: "#FF5C7A", secondary: "#7A4DFF", warning: "#FF3B5C", mist: true, aura: true, grade: 0.5}
+  phases:
+    - id: hook
+      hook_seconds: 20
+      patterns: [ink_cloud]
+      assist:
+        snag: {interval: 5, window: 4.5, tension: 0.25, block: minecraft:black_concrete_powder, animation: arm_slam}   # 촉수 끝 먹물 덩이 (제안값)
+        harpoon: {gauge: 0.03, cooldown: 2}
+        pull: {interval: 6, window: 2.5, relief: 0.12, jolt: 0.2}
+    - id: counter
+      patterns: [tentacle_grab, ink_cloud, arm_slam, abyss_pull]
+      weak_interval: 12
+      weak_seconds: 3.5
+      stages:
+        # 55%: 심해가 어두워진다. 먹물 폭풍이 섞인다
+        - hp_below: 0.55
+          patterns: [ink_storm]
+          pattern_gap: 4
+          weak_interval: 11
+          pause: 3
+          message: deep_dark
+          fx: {primary: "#FF3B6A", secondary: "#4A2BCC", warning: "#FF2B4C", mist: true, grade: 0.65}
+        # 25%: 광란. 다리 내리치기 대신 두 번 연속 붙잡기, 분노
+        - hp_below: 0.25
+          patterns: [tentacle_frenzy]
+          remove: [arm_slam]
+          pattern_gap: 3.5
+          weak_interval: 10
+          pause: 4
+          message: kraken_rage
+          enraged: true
+          fx: {primary: "#FF2050", secondary: "#B02BFF", warning: "#FF1030", mist: true, grade: 0.8}
+    - id: final_tug
+      enter: {hp_below: 0.2}
+      qte: {rounds: 3, inputs: 5}
+  patterns:
+    - id: tentacle_grab
+      name: "<#FF6B8A>촉수로 배 붙잡기"
+      animation: grab
+      telegraph: {shape: line, size: 4, length: 18, at: boss, ticks: 50}   # 예고가 길다: 그동안 촉수를 끊는다
+      effect: {hull_damage: 25, knockback: 0.8, tension: 0.25}
+      cooldown: 14
+      weight: 3
+      fx: {telegraph: ink, impact: slash, color: "#FF4D6D", impact_seconds: 0.8}
+      # 반격 (추가 제안): 예고 중에 촉수(약점)를 작살로 세 번 맞히면 끊겨 나가 4초 그로기
+      counter: {by: harpoon_weak, groggy: 4, hits: 3, message: tentacle_cut}
+    - id: ink_cloud
+      name: "<dark_purple>먹물"
+      animation: ink
+      telegraph: {shape: circle, size: 5, at: member, ticks: 28}
+      effect: {hull_damage: 6, debuff: darkness, debuff_seconds: 3}
+      cooldown: 9
+      weight: 3
+      fx: {telegraph: ink, impact: ink, color: "#5A2B7A", impact_seconds: 2.5}
+    - id: arm_slam
+      name: "<#FF8FA3>다리 내리치기"
+      animation: arm_slam
+      telegraph: {shape: circle, size: 3, at: member, ticks: 24}
+      repeat: {count: 3, interval: 0.7}
+      effect: {hull_damage: 5, knockback: 0.7}
+      cooldown: 10
+      weight: 2
+      fx: {telegraph: water, impact: wave, color: "#FF7A90", impact_seconds: 0.9}
+    - id: abyss_pull
+      name: "<#7A4DFF>심해 끌어당김"
+      animation: pull
+      telegraph: {shape: ring, size: 12, inner: 4, at: deck, ticks: 36}
+      effect: {hull_damage: 12, knockback: 1.0, tension: 0.25}
+      cooldown: 15
+      weight: 2
+      expose_weak: 4
+      fx: {telegraph: ink, impact: wave, color: "#7A4DFF", impact_seconds: 1.3}
+      # 반격 (추가 제안): 예고 시간의 70% 동안 줄을 모두 초록 구간에 두면 끌려가지 않고 4초 그로기
+      counter: {by: anchors_hold, groggy: 4, hold: 0.7, message: pull_held}
+    - id: ink_storm                 # 55% 단계 전용 (추가 제안)
+      name: "<dark_purple>먹물 폭풍"
+      animation: ink
+      telegraph: {shape: circle, size: 3.5, at: member, ticks: 24}
+      repeat: {count: 3, interval: 0.6}
+      effect: {hull_damage: 4, debuff: darkness, debuff_seconds: 2}
+      cooldown: 12
+      weight: 3
+      fx: {telegraph: ink, impact: ink, color: "#3A1B5A", impact_seconds: 2.0}
+    - id: tentacle_frenzy           # 25% 단계 전용 (추가 제안)
+      name: "<red>촉수 광란"
+      animation: grab
+      telegraph: {shape: line, size: 5, length: 20, at: boss, ticks: 34}   # 두 번 연속 (같은 방향, 피한 뒤 다시)
+      repeat: {count: 2, interval: 1.2}
+      effect: {hull_damage: 14, knockback: 1.1, tension: 0.2}
+      cooldown: 14
+      weight: 3
+      fx: {telegraph: ink, impact: slash, color: "#FF2050", impact_seconds: 0.7}
+      counter: {by: harpoon_weak, groggy: 4.5, hits: 3, message: tentacle_cut}
+  fish: fish/trench_giant_squid
+  loot:
+    drops:
+      - {item: item/material/boss_scale, chance: 1.0, count: [2, 3]}   # 심해 기어 릴·고래잡이 작살 재료
+      - {item: item/tool/treasure_map, chance: 0.3, count: 1}
+    top_bonus:
+      - {item: item/material/boss_scale, count: 1}
+    participation: {item: item/material/boss_scale, count: 1}
+  summon: {item: item/boss/summon_trench_giant_squid, cooldown: 300}
+  presentation:
+    intro: rise
+    roar: "harbor:boss.trench_squid.roar"     # '15. 사운드' 4.3
     announce: true

@@ -24,6 +24,8 @@
     - {id: body, bone: body}
     - {id: tail, bone: tail, armor: true}
   hull: {max: 1000, repair_per_action: 100}   # 고정 갑판이 없어 배 내구도 피해를 쓰지 않는다
+  # 셰이더 테마 (추가 제안): 초록 번개빛
+  fx: {primary: "#55FF55", secondary: "#C8FF7A", warning: "#B8FF3A", mist: true, aura: true, grade: 0.45}
   phases:
     - id: hook
       hook_seconds: 30
@@ -42,6 +44,7 @@
       effect: {knockback: 1.3}
       cooldown: 4
       weight: 3
+      fx: {telegraph: storm, impact: shock, color: "#55FF55", impact_seconds: 0.9}
     - id: thunder_strike
       name: "<yellow>뇌우 낙뢰"
       animation: strike
@@ -49,6 +52,7 @@
       effect: {knockback: 0.6, debuff: darkness, debuff_seconds: 2}
       cooldown: 3
       weight: 2
+      fx: {telegraph: storm, impact: bolt, color: "#FFF27A", impact_seconds: 0.7}
   fish: fish/green_thunder_fish  # release_only
   loot:
     drops:

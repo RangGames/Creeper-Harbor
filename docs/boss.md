@@ -14,7 +14,12 @@
   | `raid` 레이드 | 40% | 20분 | 1 | 3000 |
   | `world` 월드 | – | 30분 | 1 | 2000 |
 
-  콘텐츠에 있는 보스: 늪지의 주인 '그놈'(intro), 난파선 수호 곰치(sea), 해구의 군주(sea, 스토리), 군주의 분노(raid), 녹빛 폭뢰어(world, 클라이맥스).
+  콘텐츠에 있는 보스: 늪지의 주인 '그놈'(intro), 난파선 수호 곰치(sea), 백색 철갑상어(sea), 해구 대왕오징어(sea), 불꽃왕 잉어(dimension), 공허 성운어(dimension), 해구의 군주(sea, 스토리), 군주의 분노(raid), 녹빛 폭뢰어(world, 클라이맥스).
+- **Phase 3 보스 4종 (추가 제안, 수치·좌표는 제안값):** 모두 체력 단계 2개(두 번째는 분노)·반격 패턴·소환 미끼(`item/boss/summon_<이름>`, 제작 레시피는 그 지역 희귀 어종 3 + 새우 미끼 10 + 5,000G)가 있다. 리그(`rigs/boss/*.yml`)는 어종 모델 부품과 어종 리그의 idle·swim 동작을 그대로 쓰고 보스 동작만 키프레임으로 더했다.
+  - 백색 철갑상어 (서리 협만, 2~4인): 얼음판 깨기(줄 버티기로 반격), 눈보라 호출, 철갑 돌진(선장 회피), 꼬리 내려치기. 60% 얼음 조각 비, 30% 화이트아웃(분노). 발판 붕괴는 블록을 깨지 않고 넉백·감속으로 대신한다.
+  - 해구 대왕오징어 (잿빛 해구, 3~5인): 촉수로 배 붙잡기(예고 50틱 동안 촉수 끝(약점)을 작살로 3번 맞히면 끊김), 먹물(어둠), 다리 내리치기, 심해 끌어당김. 55% 먹물 폭풍, 25% 촉수 광란(분노). 다리 쪽이 갑판을 본다(`forward: +z`).
+  - 불꽃왕 잉어 (용암 호수·네더, 4~6인): 용암 기둥 분출(3연속), 화염 비늘 발사, 용암 잠수, 용암 돌진. 60% 불비, 30% 대분화(분노). 전설의 미끼 15%.
+  - 공허 성운어 (공허의 바다·엔드, 4~6인, ID `boss/void_nebula`: 처치 플래그를 용비늘어가 읽음): 중력 반전(공중 부양), 성운 폭발(조작 반전), 별똥별, 공허 돌진. 60% 중력 우물, 30% 특이점(분노). 전설의 미끼 15%.
 - **경기장:**
   - `field`: 본 서버 필드의 칸(slot)에서 연다.
   - `instance`: 인스턴스 서버의 경기장 칸에 배정받아 파티가 옮겨 간다.
@@ -78,6 +83,10 @@
     - **피해 숫자:** 맞은 자리에 텍스트 디스플레이가 튀어나와 떠오르며 흐려지고 1초 뒤 지워진다 (맞힌 사람 크게, 같이 싸우는 사람은 작게, `boss.hit.number.*`). 저장되지 않는 엔티티이고 동시 `max`개를 넘으면 오래된 것부터, 전투가 끝나면 모두 지운다.
     - **훅 (다른 기능이 부를 것):** `HitFeedback.bigImpact(Location, power 0~1)` 큰 타격(큰 섬광·긴 멈춤·모두 흔들림·충격음), `HitFeedback.groggyStart()` 그로기 시작(큰 타격 + 강제 12틱 멈춤·크게 밀리며 고개 젖힘·포효 고리(소리 없음)·스태거 화면 번쩍임과 줌 펀치, 임팩트 프레임 옵션이 켜져 있으면 몇 틱 흑백 고대비 `ST_STAGGER`(124)·기절 소리). 그로기 동안의 자세·애니메이션은 부른 쪽이 맡는다. 접근: `e.fx.feedback`.
     - **설정:** 흔들림·번쩍임은 `/설정` "화면 흔들림·색수차", 스태거 흑백은 "임팩트 프레임"을 따른다. 소리는 `sounds.yml` `boss.hit_flesh`·`hit_armor`·`combo_rank`·`big_impact`·`stagger` (팩 소리가 없으면 바닐라 대체음).
+  - **테마 예고·착탄 (추가 제안, `fx_boss_styles.glsl`):** 예고 `frost`(가장자리에서 서리가 번지고 얼음 금이 빛나며 눈발이 날림), `ink`(먹물이 소용돌이치며 바닥을 검게 덮음), `lava`(녹은 금이 빛나고 열기 아지랑이로 화면이 일렁이며 불티가 오름), `void`(성운이 소용돌이치고 별이 가운데로 빨려 들어감). 착탄 `shatter`(금이 번쩍이며 얼음 가시 왕관이 솟음, 3D), `ink`(먹물 얼룩이 천천히 걷힘), `erupt`(용암 기둥이 솟았다 떨어지고 빛나는 웅덩이가 식으며 불티가 튐, 3D), `nebula`(빛 고리가 가운데로 좁혀 들며 화면이 빨려 들었다가 별빛 고리로 터짐).
+  - **단계 전환 파동 (추가 제안):** 걸기 성공(반격 시작)·체력 단계 진입·최후의 줄다리기 시작 때 보스 자리에 빛기둥이 서고 새 테마 색의 빛 벽이 경기장 전체로 굴러 나간다 (효과 표 한 칸, `I_SURGE`, 길이 balance.yml `boss.counter.stage_surge_seconds`). 분노 때 먹구름은 보스 테마 색을 띤다.
+  - **빈사 (추가 제안):** 반격 단계에서 체력(진정 보스는 분노 게이지) 35% 아래면 보스 빛이 심장처럼 두 번씩 뛰고(낮을수록 빠름) 몸에서 테마 색 빛 알갱이가 피어오른다. 연출 세기 1이면 알갱이 수가 절반이다.
+  - 난파선 수호 곰치·해구의 군주·녹빛 폭뢰어에도 셰이더 테마(`fx`)와 패턴별 `fx`를 붙였다.
   - **주의:** 셰이더는 문법 검사(glslang)만 했고 실제 클라이언트 화면은 확인하지 않았다. 효과 위치·세기는 게임에서 보며 조정해야 한다.
 - **월드 보스 하늘 연출:** 75·50·25% 단계(`WorldBossProgressEvent`)마다 경기장 `boss.world.sky_radius` 안 플레이어에게 개인 비, 노을(50%)·밤(25%) 개인 시간, 피해 없는 번개 연출, 25%에는 초록 빛기둥을 보여 주고 월드 보스가 끝나면 되돌린다 (`encounter/WorldBossSky`, 연출 수치는 제안).
 
@@ -119,11 +128,11 @@
 | `rig` · `parts` | 보스 리그와 부위 (`bone` `weakpoint` `armor`) |
 | `hull` | 선체 `max` `repair_per_action` |
 | `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `stages`(counter만, 체력 큰 순: `hp_below` `patterns` `remove` `pattern_gap` `weak_interval` `pause` `message` `enraged` `fx`) `assist`(hook만, 추가 제안: `credit_seconds`, `snag`{`interval` `window` `tension` `gauge` `clicks` `distance` `max` `block` `animation`}, `harpoon`{`gauge` `cooldown`}, `pull`{`interval` `window` `relief` `jolt` `gauge`}. 비운 값은 balance, `interval: 0`이면 그 일만 끔) |
-| `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `counter`(`by`: captain_dodge·anchors_hold·harpoon_weak, `groggy`(초) `hits` `hold` `message`) `fx`(`telegraph`: danger·mud·water·slash·storm, `impact`: none·shock·mud·wave·slash·bolt, `color` "#rrggbb", `impact_seconds`) |
+| `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `counter`(`by`: captain_dodge·anchors_hold·harpoon_weak, `groggy`(초) `hits` `hold` `message`) `fx`(`telegraph`: danger·mud·water·slash·storm·frost·ink·lava·void, `impact`: none·shock·mud·wave·slash·bolt·shatter·ink·erupt·nebula, `color` "#rrggbb", `impact_seconds`) |
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |
 
-보스 리그는 `rigs/boss.yml`·`rigs/boss_sea.yml`에 있다. 리그의 뼈 이름과 부위가 맞는지 검사한다.
+보스 리그는 `rigs/boss_sea.yml`·`rigs/boss/*.yml`에 있다. 리그의 뼈 이름과 부위가 맞는지 검사한다.
 
 ## 설정 값
 
@@ -162,6 +171,7 @@
 
 ## 주의 사항
 
-- Phase 3 보스 4종과 해저 유적 던전은 아직 콘텐츠에 없다.
+- 해저 유적 던전은 아직 콘텐츠에 없다. Phase 3 보스 4종의 치장 보상(방한 외투·용암 내열 낚싯대·공허 낚싯대 외형)은 보스 전리품에서 치장을 주는 방법이 없어 넣지 않았다(기획 필요). 네 보스의 테마 곡(`presentation.music`)은 팩에 곡이 없어 비워 두었다.
+- 네더(용암 호수)·엔드(공허의 바다) 경기장 좌표는 맵이 없어 제안값이다. 용암 위 갑판에서 떨어지면 용암에 빠진다: 실제 맵에서 갑판·경계를 확인해야 한다.
 - Interaction 히트박스 크기(부위 판정)는 실제 서버에서 확인하지 않았다.
 - 유형 표는 기획 문서 값이고, 나머지 수치와 경기장 좌표는 제안값이다.

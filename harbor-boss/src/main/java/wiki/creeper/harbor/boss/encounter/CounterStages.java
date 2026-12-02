@@ -57,6 +57,8 @@ final class CounterStages {
         e.bossRig.roar();
         e.fx.phase();
         e.fx.shake(0.8);
+        // The new theme (if the stage has one) washes over the arena from the boss
+        e.fx.stageSurge(track().theme().primary(), e.bb.stageSurgeTicks());
         int pause = s.pauseTicks() >= 0 ? s.pauseTicks() : e.bb.stagePauseTicks();
         e.patterns.delay(now + pause);
     }

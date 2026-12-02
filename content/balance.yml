@@ -470,6 +470,7 @@ boss:
     interrupt_hits: 1                           # harpoon_weak: 예고 중 약점 적중 몇 번에 끊기는지 (hits가 없을 때)
     anchor_hold: 0.6                            # anchors_hold: 예고 시간 중 이만큼 모든 줄이 안전 구간이면 성공 (hold가 없을 때)
     stage_pause_seconds: 3                      # 체력 단계(stages) 전환 때 공격을 멈추는 시간 (pause가 없을 때)
+    stage_surge_seconds: 2.5                    # 체력 단계 전환 때 보스에서 경기장 전체로 퍼지는 셰이더 파동 길이 (추가 제안, 제안값)
   damage:
     weak: 3.0                                   # 부위 배율 (약점 노출 3.0, 일반 1.0, armor 0.2)
     normal: 1.0

@@ -2421,23 +2421,66 @@ boss:
       title: "<red>늪이 범람한다!"
       subtitle: "<gray><boss>이(가) 분노해 늪 전체를 뒤흔듭니다"
       chat: "<red>[보스전]</red> <boss><red>이(가) 분노했습니다! <gray>안개가 짙어지고 <yellow>늪 해일</yellow>이 몰려옵니다. 선장은 조타륜을!"
+    fjord_freeze:
+      title: "<#7FD8FF>협만이 얼어붙는다"
+      subtitle: "<gray>하늘에서 얼음 조각이 쏟아집니다"
+      chat: "<aqua>[보스전]</aqua> <boss><gray>이(가) 꼬리로 얼음을 내리치자 협만이 얼어붙습니다. <yellow>얼음 조각 비</yellow>: 머리를 두 번 맞혀 끊으세요!"
+    whiteout:
+      title: "<white>화이트아웃!"
+      subtitle: "<gray><boss>이(가) 분노해 눈보라를 불러냅니다"
+      chat: "<red>[보스전]</red> <boss><red>이(가) 분노했습니다! <gray>눈보라가 시야를 덮습니다. <yellow>화이트아웃</yellow> 때 앵커는 줄을 초록 구간에!"
+    deep_dark:
+      title: "<#FF3B6A>심해가 어두워진다"
+      subtitle: "<gray>먹물이 폭풍처럼 쏟아집니다"
+      chat: "<dark_purple>[보스전]</dark_purple> <boss><gray>이(가) 먹물을 뿜어 바다를 검게 물들입니다. <yellow>먹물 폭풍</yellow>을 피해 움직이세요!"
+    kraken_rage:
+      title: "<red>촉수 광란!"
+      subtitle: "<gray><boss>이(가) 분노해 촉수를 휘두릅니다"
+      chat: "<red>[보스전]</red> <boss><red>이(가) 분노했습니다! <yellow>촉수 광란</yellow>: 촉수를 작살로 세 번 맞혀 끊으세요!"
+    lava_boil:
+      title: "<#FF6A1A>용암 호수가 끓어오른다"
+      subtitle: "<gray>하늘에서 불비가 쏟아집니다"
+      chat: "<gold>[보스전]</gold> <boss><gray>이(가) 몸을 뒤틀자 용암이 끓어오릅니다. <yellow>불비</yellow>를 피해 계속 움직이세요!"
+    inferno:
+      title: "<red>대분화!"
+      subtitle: "<gray><boss>이(가) 분노해 호수 전체를 터뜨립니다"
+      chat: "<red>[보스전]</red> <boss><red>이(가) 분노했습니다! <yellow>대분화</yellow> 때 앵커는 줄을 초록 구간에, 나머지는 안쪽 원으로!"
+    star_tide:
+      title: "<#9F7BFF>별의 조류"
+      subtitle: "<gray>갑판 한가운데 중력 우물이 열립니다"
+      chat: "<light_purple>[보스전]</light_purple> <boss><gray>이(가) 별빛을 끌어모읍니다. <yellow>중력 우물</yellow> 때 앵커는 줄을 버티세요!"
+    collapse:
+      title: "<light_purple>공허가 무너진다!"
+      subtitle: "<gray><boss>이(가) 분노해 특이점을 엽니다"
+      chat: "<red>[보스전]</red> <boss><red>이(가) 분노했습니다! <yellow>특이점</yellow>에 휘말리면 조작이 뒤집힙니다. 안쪽 원으로!"
   # 반격 → 그로기 (패턴 counter:, 추가 제안). 채팅 문구는 counter.message 또는 by 키
   groggy:
     title: "<gold>그로기!"
     subtitle: "<yellow>약점이 활짝 열렸다! 지금 작살을!"
     end: "<gray><boss>이(가) 정신을 차렸습니다"
-    progress: "<yellow>끊기 <count>/<need> <gray>· 한 번 더 머리를!"
+    progress: "<yellow>끊기 <count>/<need> <gray>· 한 번 더 약점을!"
     captain_dodge: "<gold>[반격]</gold> <green><player>의 조타로 <pattern><green>을(를) 흘려 냈다! <boss><gray>이(가) <seconds>초 동안 비틀거립니다"
     anchors_hold: "<gold>[반격]</gold> <aqua>앵커들이 줄을 버텼다! <boss><gray>이(가) <seconds>초 동안 허우적댑니다"
     harpoon_weak: "<gold>[반격]</gold> <gold><player>의 작살이 <pattern><gold>을(를) 끊었다! <boss><gray>이(가) <seconds>초 동안 움찔합니다"
     mud_bank: "<gold>[반격]</gold> <green><player>의 조타로 <pattern><green>을(를) 피했다! <boss><gray>이(가) 진흙 둑에 처박혀 <seconds>초 동안 버둥댑니다"
     dive_pinned: "<gold>[반격]</gold> <aqua>앵커들이 줄을 버텼다! <boss><gray>이(가) 솟구치지 못하고 <seconds>초 동안 진흙 속에서 허우적댑니다"
     spit_choke: "<gold>[반격]</gold> <gold><player>의 작살이 머리에 꽂혔다! <boss><gray>이(가) 진흙에 사레가 들려 <seconds>초 동안 캑캑댑니다"
+    ice_pinned: "<gold>[반격]</gold> <aqua>앵커들이 줄을 버텼다! <boss><gray>이(가) 얼음 밑으로 파고들지 못하고 <seconds>초 동안 허우적댑니다"
+    ice_wall: "<gold>[반격]</gold> <green><player>의 조타로 <pattern><green>을(를) 피했다! <boss><gray>이(가) 빙벽에 처박혀 <seconds>초 동안 비틀거립니다"
+    frost_choke: "<gold>[반격]</gold> <gold><player>의 작살이 머리에 꽂혔다! <boss><gray>이(가) 얼음 조각을 쏟다 말고 <seconds>초 동안 움찔합니다"
+    tentacle_cut: "<gold>[반격]</gold> <gold><player>의 작살이 촉수를 끊었다! <boss><gray>이(가) <seconds>초 동안 몸부림칩니다"
+    pull_held: "<gold>[반격]</gold> <aqua>앵커들이 줄을 버텼다! <boss><gray>이(가) 배를 끌어가지 못하고 <seconds>초 동안 허우적댑니다"
+    gill_burn: "<gold>[반격]</gold> <gold><player>의 작살이 머리에 꽂혔다! <boss><gray>이(가) 아가미가 막혀 <seconds>초 동안 캑캑댑니다"
+    magma_pinned: "<gold>[반격]</gold> <aqua>앵커들이 줄을 버텼다! <boss><gray>이(가) 용암 속으로 파고들지 못하고 <seconds>초 동안 버둥댑니다"
+    basalt_crash: "<gold>[반격]</gold> <green><player>의 조타로 <pattern><green>을(를) 피했다! <boss><gray>이(가) 현무암에 처박혀 <seconds>초 동안 비틀거립니다"
+    star_pierce: "<gold>[반격]</gold> <gold><player>의 작살이 별빛을 꿰뚫었다! <boss><gray>이(가) <seconds>초 동안 흩어졌다 모입니다"
+    void_slip: "<gold>[반격]</gold> <green><player>의 조타로 <pattern><green>을(를) 피했다! <boss><gray>이(가) 공허 틈새로 미끄러져 <seconds>초 동안 비틀거립니다"
+    well_held: "<gold>[반격]</gold> <aqua>앵커들이 줄을 버텼다! <boss><gray>이(가) 중력을 놓치고 <seconds>초 동안 허우적댑니다"
   # 패턴 경고 옆 반격 방법 (추가 제안)
   counter_hint:
     captain_dodge: "<yellow>선장: 반대로 조타!"
     anchors_hold: "<aqua>앵커: 줄을 초록 구간에!"
-    harpoon_weak: "<gold>작살: 머리를 맞혀 끊기!"
+    harpoon_weak: "<gold>작살: 약점을 맞혀 끊기!"
   bar:
     hook: "<boss> <gray>· 걸기 <white><gauge>%</white> · 배 <hull>/<max> · <time>"
     fight: "<boss> <gray>· 체력 <white><hp>%</white> · 배 <hull>/<max> · <time>"

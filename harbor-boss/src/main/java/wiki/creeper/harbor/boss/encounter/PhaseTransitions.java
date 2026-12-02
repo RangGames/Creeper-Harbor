@@ -43,6 +43,8 @@ final class PhaseTransitions {
                     }
                 } else {
                     e.hud.titleAll("boss.phase.counter.title", "boss.phase.counter.subtitle");
+                    // Hooked: the fight opens with a surge of the boss color (proposed)
+                    e.fx.stageSurge(e.patterns.stages.theme().primary(), e.bb.stageSurgeTicks());
                 }
                 e.bossRig.roar();
                 e.combat.resetWeakTimer();
@@ -58,6 +60,7 @@ final class PhaseTransitions {
                 } else {
                     e.hud.titleAll("boss.phase.tug.title", "boss.phase.tug.subtitle");
                     e.bossRig.roar();
+                    e.fx.stageSurge(e.patterns.stages.theme().secondary(), e.bb.stageSurgeTicks());
                 }
                 e.patterns.clear();
                 e.combat.setWeak(false);
