@@ -57,6 +57,7 @@ accessory:               # 등 장식·풍선 (추가 제안, 제안값. 단위 
   balloon_height: 2.6    # 발에서 풍선까지
   balloon_side: 0.6      # 오른쪽으로
   balloon_follow: 0.2    # 매 틱 남은 거리의 이만큼 따라간다 (작을수록 늦게 흔들리며 따라옴)
+  follow_ticks: 3        # 등 장식·풍선 이동을 이 틱 동안 부드럽게 (3 = 다른 플레이어 움직임을 클라이언트가 부드럽게 하는 길이)
 
 catch_fx:                # 포획 연출 등급 강도 (Fishing fishing/presets.yml의 pillar·firework 플래그와 맞춘다)
   common: {pillar: 0, firework: false}

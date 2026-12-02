@@ -122,6 +122,8 @@ public record ShopSettings(
      * @param balloonHeight height of the balloon above the feet
      * @param balloonSide distance of the balloon to the player's right
      * @param balloonFollow share of the remaining distance the balloon moves each tick (0..1)
+     * @param followTicks teleport smoothing of back decorations and balloons (ticks; 3 matches how
+     *     clients smooth other players' movement)
      */
     public record Accessory(
             double backpackBack,
@@ -129,7 +131,8 @@ public record ShopSettings(
             float backpackYaw,
             double balloonHeight,
             double balloonSide,
-            double balloonFollow) {}
+            double balloonFollow,
+            int followTicks) {}
 
     /**
      * Catch effect grade intensity (pillar height 0 means none, fireworks or not). Matches the
@@ -326,6 +329,7 @@ public record ShopSettings(
                         (float) acc.number("backpack_yaw", 0),
                         acc.number("balloon_height", 2.6),
                         acc.number("balloon_side", 0.6),
-                        Math.min(1, Math.max(0.01, acc.number("balloon_follow", 0.2)))));
+                        Math.min(1, Math.max(0.01, acc.number("balloon_follow", 0.2))),
+                        acc.integer("follow_ticks", 3, 1, 20)));
     }
 }

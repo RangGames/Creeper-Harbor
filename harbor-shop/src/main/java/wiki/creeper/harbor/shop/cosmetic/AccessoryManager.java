@@ -47,7 +47,17 @@ public final class AccessoryManager implements Listener {
         @Nullable ItemDisplay balloon;
         @Nullable BlockDisplay string;
         @Nullable Vector balloonPos;
+
+        /** Body yaw as a client draws it for this player (see {@link #trackBody}). */
+        float body;
+
+        double lastX;
+        double lastZ;
+        boolean tracked;
     }
+
+    /** How far the head may turn away from the body before the body follows (vanilla). */
+    private static final float MAX_HEAD_TURN = 50f;
 
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
@@ -81,6 +91,7 @@ public final class AccessoryManager implements Listener {
         ShopSettings.Accessory cfg = rt.settings().accessory();
         for (Player player : Bukkit.getOnlinePlayers()) {
             Worn w = worn.computeIfAbsent(player.getUniqueId(), k -> new Worn());
+            trackBody(player, w);
             boolean hidden =
                     player.getGameMode() == GameMode.SPECTATOR
                             || player.isInvisible()
@@ -118,7 +129,7 @@ public final class AccessoryManager implements Listener {
         if (def == null) {
             return;
         }
-        float yaw = player.getBodyYaw();
+        float yaw = w.body;
         Vector forward = forward(yaw);
         double height = cfg.backpackHeight() - (player.isSneaking() ? 0.25 : 0);
         Location at =
@@ -155,7 +166,7 @@ public final class AccessoryManager implements Listener {
         if (def == null) {
             return;
         }
-        float yaw = player.getBodyYaw();
+        float yaw = w.body;
         Vector forward = forward(yaw);
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
         Vector feet = where(player).toVector();
@@ -224,13 +235,65 @@ public final class AccessoryManager implements Listener {
 
     // ------------------------------------------------------------------ helpers
 
+    /**
+     * Body yaw the way the client computes it for a player it draws (LivingEntity body turn):
+     * walking turns the body toward the walking direction (backwards walking keeps it facing
+     * forward), and otherwise the body only follows the head once the head is turned more than 50
+     * degrees away from it. The server's own body yaw follows the head almost directly, so a
+     * backpack using it would swing with every head movement.
+     */
+    private static void trackBody(Player player, Worn w) {
+        Location loc = where(player);
+        float head = loc.getYaw();
+        if (!w.tracked) {
+            w.body = head;
+            w.lastX = loc.getX();
+            w.lastZ = loc.getZ();
+            w.tracked = true;
+            return;
+        }
+        double dx = loc.getX() - w.lastX;
+        double dz = loc.getZ() - w.lastZ;
+        w.lastX = loc.getX();
+        w.lastZ = loc.getZ();
+        float target = w.body;
+        if (dx * dx + dz * dz > 0.0025) {
+            float walk = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
+            float off = Math.abs(wrap(head - walk));
+            target = off > 95f && off < 265f ? walk - 180f : walk;
+        }
+        if (dx * dx + dz * dz > 64) {
+            w.body = head; // teleported: start over
+            return;
+        }
+        w.body += wrap(target - w.body) * 0.3f;
+        float turn = wrap(head - w.body);
+        if (Math.abs(turn) > MAX_HEAD_TURN) {
+            w.body += turn - Math.signum(turn) * MAX_HEAD_TURN;
+        }
+        w.body = wrap(w.body);
+    }
+
+    /** Degrees wrapped to [-180, 180). */
+    private static float wrap(float degrees) {
+        float d = degrees % 360f;
+        if (d >= 180f) {
+            d -= 360f;
+        }
+        if (d < -180f) {
+            d += 360f;
+        }
+        return d;
+    }
+
     /** Horizontal facing of a yaw (Minecraft: yaw 0 faces +Z). */
     private static Vector forward(float yaw) {
         double rad = Math.toRadians(yaw);
         return new Vector(-Math.sin(rad), 0, Math.cos(rad));
     }
 
-    private static ItemDisplay spawnItem(Location at, CosmeticDef def) {
+    private ItemDisplay spawnItem(Location at, CosmeticDef def) {
+        int smooth = rt.settings().accessory().followTicks();
         ItemStack stack = new ItemStack(Material.PAPER);
         ItemModels.apply(stack, def.model());
         return at.getWorld()
@@ -242,7 +305,7 @@ public final class AccessoryManager implements Listener {
                             d.setItemStack(stack);
                             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                             d.setBillboard(Display.Billboard.FIXED);
-                            d.setTeleportDuration(1);
+                            d.setTeleportDuration(smooth);
                         });
     }
 
