@@ -28,6 +28,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -79,6 +80,9 @@ public final class AccessoryManager implements Listener {
         double lastZ;
 
         boolean tracked;
+
+        /** Balloon and string entity IDs hidden from the wearer (self-only hide, proposed). */
+        final Set<UUID> hiddenFromWearer = new HashSet<>();
     }
 
     /*
@@ -106,12 +110,14 @@ public final class AccessoryManager implements Listener {
     /** How far the head may turn away from the body before the body follows (vanilla). */
     private static final float MAX_HEAD_TURN = 50f;
 
+    private final Plugin plugin;
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
     private final Map<UUID, Worn> worn = new HashMap<>();
     private long tick;
 
-    public AccessoryManager(ShopRuntime rt, CosmeticManager cosmetics) {
+    public AccessoryManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
+        this.plugin = plugin;
         this.rt = rt;
         this.cosmetics = cosmetics;
     }
@@ -157,12 +163,33 @@ public final class AccessoryManager implements Listener {
                     cfg);
             updateBalloon(
                     player, w, hidden ? null : equipped(player, CosmeticDef.Category.BALLOON), cfg);
+            hideBalloonFromWearer(player, w, cosmetics.hiddenFromSelf(player.getUniqueId()));
         }
     }
 
     private @Nullable CosmeticDef equipped(Player player, CosmeticDef.Category slot) {
         HarborId id = rt.profile(player.getUniqueId()).equipped().get(slot);
         return id == null ? null : rt.cosmetic(id).filter(d -> d.model() != null).orElse(null);
+    }
+
+    /**
+     * The balloon is a real entity everyone sees; with a self-only hide the wearer's client is told
+     * to hide it (and the string).
+     */
+    private void hideBalloonFromWearer(Player player, Worn w, boolean hide) {
+        Set<UUID> current = new HashSet<>();
+        for (Entity e : new Entity[] {w.balloon, w.string}) {
+            if (e == null) {
+                continue;
+            }
+            current.add(e.getUniqueId());
+            if (hide && w.hiddenFromWearer.add(e.getUniqueId())) {
+                player.hideEntity(plugin, e);
+            } else if (!hide && w.hiddenFromWearer.remove(e.getUniqueId())) {
+                player.showEntity(plugin, e);
+            }
+        }
+        w.hiddenFromWearer.retainAll(current);
     }
 
     // ------------------------------------------------------------------ backpack
@@ -216,7 +243,7 @@ public final class AccessoryManager implements Listener {
             CosmeticDef def,
             Transformation shape,
             ShopSettings.Accessory cfg) {
-        if (!cfg.showOwnBackpack()) {
+        if (!cfg.showOwnBackpack() || cosmetics.hiddenFromSelf(player.getUniqueId())) {
             RiderDisplay own = w.backpackOwn;
             if (own != null && w.ownShown) {
                 own.hide(player);

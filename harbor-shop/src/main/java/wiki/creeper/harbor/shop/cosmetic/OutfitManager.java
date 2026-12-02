@@ -10,18 +10,23 @@ import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryCreativeEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
@@ -39,13 +44,18 @@ import wiki.creeper.harbor.shop.content.CosmeticDef;
  * and stats stay unchanged. The server re-sends real equipment when the wearer's equipment changes
  * or a viewer starts tracking them, so the fake item is sent again one tick later. The wearer also
  * sees their own looks (accessory.show_own_outfit; they show in their armor slots too, like
- * HMCCosmetics), sent again after inventory clicks and closes, which resync those slots. Main
- * thread only.
+ * HMCCosmetics), sent again after inventory clicks and closes, which resync those slots, unless
+ * they hide their cosmetics from themselves ({@link CosmeticManager#HIDDEN_SELF_FLAG}). In creative
+ * mode the client sends its inventory back, so a look item coming back is swapped for the real item
+ * of that slot (or dropped) and never becomes real. Main thread only.
  */
 public final class OutfitManager implements Listener {
 
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
+
+    /** Marks fake look items so a creative client sending them back is caught. */
+    private static final NamespacedKey LOOK_KEY = new NamespacedKey("harbor", "shop_look");
 
     public OutfitManager(ShopRuntime rt, CosmeticManager cosmetics) {
         this.rt = rt;
@@ -103,6 +113,8 @@ public final class OutfitManager implements Listener {
         if (model != null) {
             ItemModels.apply(stack, model);
         }
+        stack.editPersistentDataContainer(
+                pdc -> pdc.set(LOOK_KEY, PersistentDataType.BYTE, (byte) 1));
         return stack;
     }
 
@@ -136,15 +148,50 @@ public final class OutfitManager implements Listener {
     }
 
     /**
-     * Whether the wearer's own client gets their looks (like HMCCosmetics). Never in creative or
-     * spectator mode: a creative client sends its inventory back, which would make the fake items
-     * real.
+     * Whether the wearer's own client gets their looks (like HMCCosmetics). Not in spectator mode,
+     * nor while they hide their cosmetics from themselves. Creative mode is fine: look items sent
+     * back by a creative client are caught in {@link #onCreative}.
      */
     private boolean showsOwn(Player wearer) {
-        GameMode mode = wearer.getGameMode();
         return rt.settings().accessory().showOwnOutfit()
-                && mode != GameMode.CREATIVE
-                && mode != GameMode.SPECTATOR;
+                && wearer.getGameMode() != GameMode.SPECTATOR
+                && !cosmetics.hiddenFromSelf(wearer.getUniqueId());
+    }
+
+    private static boolean isLook(@Nullable ItemStack stack) {
+        return stack != null
+                && !stack.isEmpty()
+                && stack.getPersistentDataContainer().has(LOOK_KEY, PersistentDataType.BYTE);
+    }
+
+    /** Inventory-menu slot number of the creative packet → body slot (null for other slots). */
+    private static @Nullable EquipmentSlot creativeSlot(int raw) {
+        return switch (raw) {
+            case 5 -> EquipmentSlot.HEAD;
+            case 6 -> EquipmentSlot.CHEST;
+            case 7 -> EquipmentSlot.LEGS;
+            case 8 -> EquipmentSlot.FEET;
+            case 45 -> EquipmentSlot.OFF_HAND;
+            default -> null;
+        };
+    }
+
+    /**
+     * A creative client writes its slots back, including the fake looks we sent it. Keep the real
+     * item in a body slot (the client keeps showing the look), and never let a look item land in
+     * any other slot or be dropped.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCreative(InventoryCreativeEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || !isLook(event.getCursor())) {
+            return;
+        }
+        EquipmentSlot slot = creativeSlot(event.getRawSlot());
+        if (slot == null) {
+            event.setResult(Event.Result.DENY);
+            return;
+        }
+        event.setCursor(player.getEquipment().getItem(slot).clone());
     }
 
     /** Sends the wearer their own looks again a little later (after the server resynced slots). */
@@ -155,6 +202,9 @@ public final class OutfitManager implements Listener {
     /** Inventory screens resync the armor slots from the server: send the looks again. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInventoryClick(InventoryClickEvent event) {
+        if (event instanceof InventoryCreativeEvent) {
+            return; // the creative client already shows the looks (see onCreative)
+        }
         if (event.getWhoClicked() instanceof Player p) {
             refreshOwnLater(p, 1);
         }
@@ -243,7 +293,8 @@ public final class OutfitManager implements Listener {
     /** Hiding or showing one's own cosmetics: restore real items or send the looks again. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onFlag(PlayerFlagChangedEvent event) {
-        if (!event.flag().equals(CosmeticManager.HIDDEN_FLAG)) {
+        if (!event.flag().equals(CosmeticManager.HIDDEN_FLAG)
+                && !event.flag().equals(CosmeticManager.HIDDEN_SELF_FLAG)) {
             return;
         }
         Player wearer = Bukkit.getPlayer(event.player());

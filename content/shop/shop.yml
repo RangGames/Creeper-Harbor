@@ -44,6 +44,14 @@ pet:                     # docs 20 12.6
   follow_distance: 1.6
   update_ticks: 4
   max_parts: 20
+  # 따라다니기·상호작용 (추가 제안, 제안값)
+  teleport_distance: 16  # 주인과 이보다 멀어지면 옆으로 순간이동
+  move_speed: 0.22       # 걷는 속도 (블록/틱, 멀리 떨어지면 더 빨라짐)
+  hover_height: 0.4      # 땅에서 띄우는 높이 (물 위에서는 수면에 뜸)
+  perch_forward: 0.9     # 배를 타면 뱃머리 쪽으로 이만큼 앞에 앉음
+  perch_height: 0.55     # 배 위 앉는 높이
+  pet_cooldown_ticks: 20 # 쓰다듬기 간격
+  pet_sound: "minecraft:entity.allay.item_given"
 
 emote:                   # 이모트 (추가 제안, 제안값)
   cooldown_seconds: 5    # 한 사람이 이모트를 다시 쓸 수 있을 때까지

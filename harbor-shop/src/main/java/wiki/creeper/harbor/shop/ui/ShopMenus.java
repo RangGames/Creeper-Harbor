@@ -4,12 +4,16 @@ import static wiki.creeper.harbor.shop.ui.MenuSupport.named;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -17,6 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.season.api.OwnedTitle;
 import wiki.creeper.harbor.season.api.SeasonServices;
@@ -27,6 +32,7 @@ import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.content.BundleDef;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
+import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.data.ShopProfile;
 import wiki.creeper.harbor.shop.order.ShopOrders;
@@ -232,21 +238,129 @@ public final class ShopMenus {
 
     // ------------------------------------------------------------------ wardrobe
 
+    /**
+     * /보관함: a hub with one icon per owned cosmetic type (proposed), then that type's list. A null
+     * filter opens the hub.
+     */
     public void openWardrobe(Player player, CosmeticDef.@Nullable Category filter) {
+        if (filter == null) {
+            openWardrobeHub(player);
+        } else {
+            openWardrobeList(player, filter, 0);
+        }
+    }
+
+    private List<CosmeticDef> ownedCosmetics(UUID uuid) {
+        return rt.profile(uuid).owned().stream()
+                .map(rt::cosmetic)
+                .flatMap(Optional::stream)
+                .sorted(
+                        Comparator.comparing(CosmeticDef::category)
+                                .thenComparing(CosmeticDef::grade, Comparator.reverseOrder())
+                                .thenComparing(CosmeticDef::name)
+                                .thenComparing(c -> c.id()))
+                .toList();
+    }
+
+    /** Owned cosmetics grouped by type, with the count and the equipped one per type. */
+    private void openWardrobeHub(Player player) {
+        UUID uuid = player.getUniqueId();
+        ShopProfile profile = rt.profile(uuid);
+        Map<CosmeticDef.Category, List<CosmeticDef>> byType =
+                new EnumMap<>(CosmeticDef.Category.class);
+        for (CosmeticDef def : ownedCosmetics(uuid)) {
+            byType.computeIfAbsent(def.category(), k -> new ArrayList<>()).add(def);
+        }
+        int rows = Math.min(6, Math.max(2, (byType.size() + 8) / 9 + 1));
+        Menu menu = new Menu(msg().get("shop.wardrobe.hub_title"), rows);
+        int slot = 0;
+        for (var entry : byType.entrySet()) {
+            if (slot >= menu.size() - 9) {
+                break;
+            }
+            CosmeticDef.Category category = entry.getKey();
+            List<Component> lore = new ArrayList<>();
+            lore.add(
+                    msg().get(
+                                    "shop.wardrobe.category_count",
+                                    Placeholder.unparsed(
+                                            "count", String.valueOf(entry.getValue().size()))));
+            HarborId equippedId = profile.equipped().get(category);
+            CosmeticDef equipped = equippedId == null ? null : rt.cosmetic(equippedId).orElse(null);
+            if (equipped != null) {
+                lore.add(
+                        msg().get(
+                                        "shop.wardrobe.category_equipped",
+                                        Placeholder.unparsed("name", equipped.name())));
+            }
+            lore.add(msg().get("shop.wardrobe.category_hint"));
+            Component name =
+                    Component.text(
+                            PlainTextComponentSerializer.plainText()
+                                    .serialize(msg().get("shop.category." + category.key())),
+                            NamedTextColor.YELLOW);
+            menu.button(
+                    slot++,
+                    ui.categoryIcon(category, name, lore),
+                    e -> openWardrobeList(player, category, 0));
+        }
+        int nav = menu.size() - 9;
+        menu.button(
+                nav + 2,
+                named(Material.CHEST, msg().get("shop.wardrobe.all")),
+                e -> openWardrobeList(player, null, 0));
+        menu.button(
+                nav + 4,
+                named(Material.NAME_TAG, msg().get("shop.wardrobe.titles")),
+                e -> openTitles(player));
+        CosmeticManager.HideMode mode = cosmetics.hideMode(uuid);
+        Component modeName =
+                msg().get("shop.wardrobe.hide_mode_" + mode.name().toLowerCase(Locale.ROOT));
+        menu.button(
+                nav + 6,
+                MenuSupport.icon(
+                        switch (mode) {
+                            case SHOWN -> "minecraft:ender_eye";
+                            case SELF -> "minecraft:spyglass";
+                            case ALL -> "minecraft:ender_pearl";
+                        },
+                        null,
+                        msg().get(
+                                        "shop.wardrobe.hide_mode",
+                                        Placeholder.component("mode", modeName)),
+                        List.of(msg().get("shop.wardrobe.hide_mode_hint"))),
+                e -> {
+                    CosmeticManager.HideMode next = mode.next();
+                    cosmetics.setHideMode(player, next);
+                    msg().send(player, HideCommand.messageKey(next));
+                    openWardrobeHub(player);
+                });
+        menu.open(player);
+    }
+
+    /** One type's cosmetics (all types when null), best grade first. */
+    private void openWardrobeList(Player player, CosmeticDef.@Nullable Category filter, int page) {
         UUID uuid = player.getUniqueId();
         ShopProfile profile = rt.profile(uuid);
         List<CosmeticDef> owned =
-                profile.owned().stream()
-                        .map(rt::cosmetic)
-                        .flatMap(Optional::stream)
+                ownedCosmetics(uuid).stream()
                         .filter(c -> filter == null || c.category() == filter)
-                        .sorted(
-                                Comparator.comparing(CosmeticDef::category)
-                                        .thenComparing(c -> c.id()))
                         .toList();
+        Component title =
+                filter == null
+                        ? msg().get("shop.wardrobe.title")
+                        : Component.text(
+                                PlainTextComponentSerializer.plainText()
+                                                .serialize(msg().get("shop.wardrobe.title"))
+                                        + " · "
+                                        + PlainTextComponentSerializer.plainText()
+                                                .serialize(
+                                                        msg().get(
+                                                                        "shop.category."
+                                                                                + filter.key())));
         PagedMenu<CosmeticDef> menu =
                 new PagedMenu<>(
-                        msg().get("shop.wardrobe.title"),
+                        title,
                         6,
                         owned,
                         def -> {
@@ -272,28 +386,31 @@ public final class ShopMenus {
                                         } else {
                                             cosmetics.equip(player, def.id());
                                         }
-                                        openWardrobe(player, filter);
+                                        openWardrobeList(player, filter, page);
                                     });
                         },
                         named(Material.ARROW, msg().get("shop.menu.previous")),
                         named(Material.ARROW, msg().get("shop.menu.next")));
-        menu.show(player, 0);
+        menu.show(player, page);
+        // Page buttons reopen through here so the extra buttons survive a page turn
+        int shown = menu.page();
         int nav = menu.size() - 9;
+        if (shown > 0) {
+            menu.button(
+                    nav,
+                    named(Material.ARROW, msg().get("shop.menu.previous")),
+                    e -> openWardrobeList(player, filter, shown - 1));
+        }
+        if (shown < menu.pageCount() - 1) {
+            menu.button(
+                    nav + 8,
+                    named(Material.ARROW, msg().get("shop.menu.next")),
+                    e -> openWardrobeList(player, filter, shown + 1));
+        }
         menu.button(
                 nav + 4,
-                named(Material.NAME_TAG, msg().get("shop.wardrobe.titles")),
-                e -> openTitles(player));
-        boolean hidden = cosmetics.hidden(uuid);
-        menu.button(
-                nav + 6,
-                named(
-                        hidden ? Material.ENDER_PEARL : Material.ENDER_EYE,
-                        msg().get(hidden ? "shop.wardrobe.show" : "shop.wardrobe.hide")),
-                e -> {
-                    cosmetics.setHidden(player, !hidden);
-                    msg().send(player, hidden ? "shop.cosmetics.shown" : "shop.cosmetics.hidden");
-                    openWardrobe(player, filter);
-                });
+                named(Material.OAK_DOOR, msg().get("shop.wardrobe.back")),
+                e -> openWardrobeHub(player));
     }
 
     /** Title slot (same equipped value as the Season TitleService, docs 20 11.5). */

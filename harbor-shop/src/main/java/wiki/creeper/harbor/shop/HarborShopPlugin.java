@@ -95,12 +95,12 @@ public final class HarborShopPlugin extends HarborModule {
         ChestManager chests = new ChestManager(rt, pearls, cosmetics);
         FestivalManager festivals = new FestivalManager(rt, cosmetics);
         ShopOrders orders = new ShopOrders(rt, pearls, cosmetics, donors);
-        PetManager petManager = new PetManager(rt, cosmetics);
+        PetManager petManager = new PetManager(this, rt, cosmetics);
         pets = petManager;
         OutfitManager outfits = new OutfitManager(rt, cosmetics);
         EmoteManager emoteManager = new EmoteManager(rt);
         emotes = emoteManager;
-        AccessoryManager accessoryManager = new AccessoryManager(rt, cosmetics);
+        AccessoryManager accessoryManager = new AccessoryManager(this, rt, cosmetics);
         accessories = accessoryManager;
         ShopListener listener = new ShopListener(rt, pearls, cosmetics, donors, passes, festivals);
 

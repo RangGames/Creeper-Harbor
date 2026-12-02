@@ -1,28 +1,38 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.entity.Boat;
-import org.bukkit.entity.FishHook;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.vehicle.VehicleDestroyEvent;
-import org.bukkit.event.vehicle.VehicleEnterEvent;
-import org.bukkit.event.vehicle.VehicleExitEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RigId;
+import wiki.creeper.harbor.common.rig.RigDef;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -32,46 +42,100 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
 import wiki.creeper.harbor.shop.util.Locs;
 
 /**
- * Companion pets, ship decorations and bobber effects (docs 20 12.4 'pet and ship skins', 12.6). A
- * pet is one Core rig per player, visible only to players within 32 blocks (updates skipped
- * beyond), and removed under hide conditions (boss arena, etc.). A ship decoration mounts the rig
- * on the boat when the player boards and shows it to everyone. Bobber effects spawn particles while
- * the bobber is in water. Main thread only.
+ * Companion pets (docs 20 12.4 'pet and ship skins', 12.6; ship decorations and bobber effects are
+ * in {@link ShipDecorations}). A pet is one Core rig per player, visible only to players within 32
+ * blocks of it (not the owner while they hide their cosmetics from themselves), and removed under
+ * hide conditions (boss arena, etc.). Main thread only.
+ *
+ * <p>Pets move like MCPets pets (proposed): the pet keeps its own position and walks after the
+ * owner only once they get farther than the follow distance, so turning the camera does not swing
+ * it around. It floats on the water surface, sits on the bow while the owner rides a boat, and
+ * jumps next to the owner when left far behind. Right click pets it (hearts, sound, a hop and the
+ * rig's {@code happy} animation if it has one); the owner's sneak + right click toggles stay /
+ * follow. Rigs may also have {@code walk}, {@code swim} and {@code sit} animations; missing ones
+ * fall back to the default animation.
  */
 public final class PetManager implements Listener {
 
+    private static final int HOP_TICKS = 4;
+    private static final int HAPPY_TICKS = 16;
+
+    private enum Mode {
+        GROUND,
+        WATER,
+        PERCH
+    }
+
+    private static final class Pet {
+        final RigInstance rig;
+        final Interaction hitbox;
+        final @Nullable String idleAnimation;
+        final Set<UUID> hitboxShown = new HashSet<>();
+        List<Player> viewers = List.of();
+        Location pos;
+        Mode mode = Mode.GROUND;
+        boolean moving;
+        boolean staying;
+        @Nullable String animation;
+        @Nullable Location vehicleLast;
+        long holdUntil = -1;
+        long happyUntil = -1;
+        long lastPetted = Long.MIN_VALUE / 2;
+
+        Pet(RigInstance rig, Interaction hitbox, @Nullable String idleAnimation, Location pos) {
+            this.rig = rig;
+            this.hitbox = hitbox;
+            this.idleAnimation = idleAnimation;
+            this.pos = pos;
+        }
+    }
+
+    private final Plugin plugin;
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
-    private final Map<UUID, RigInstance> pets = new HashMap<>();
-    private final Map<UUID, RigInstance> boats = new HashMap<>();
+    private final Map<UUID, Pet> pets = new HashMap<>();
+
+    /** Pet hitbox (Interaction) UUID → owner UUID. */
+    private final Map<UUID, UUID> hitboxOwners = new HashMap<>();
+
+    private final ShipDecorations ships;
     private long tick;
 
-    public PetManager(ShopRuntime rt, CosmeticManager cosmetics) {
+    public PetManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
+        this.plugin = plugin;
         this.rt = rt;
         this.cosmetics = cosmetics;
+        this.ships = new ShipDecorations(rt, cosmetics);
     }
 
     public void start() {
         var _ = rt.tasks().timer(20, 1, this::tick);
+        plugin.getServer().getPluginManager().registerEvents(ships, plugin);
     }
 
     public void stop() {
-        pets.values().forEach(RigInstance::remove);
-        boats.values().forEach(RigInstance::remove);
-        pets.clear();
-        boats.clear();
+        for (UUID owner : List.copyOf(pets.keySet())) {
+            despawn(owner);
+        }
+        ships.stop();
     }
 
     private void tick() {
         tick++;
         ShopSettings.Pet cfg = rt.settings().pet();
-        if (tick % cfg.updateTicks() == 0) {
-            for (Player player : Bukkit.getOnlinePlayers()) {
+        boolean full = tick % cfg.updateTicks() == 0;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (full) {
                 updatePet(player, cfg);
+            }
+            Pet pet = pets.get(player.getUniqueId());
+            Entity vehicle = player.getVehicle();
+            if (pet != null && vehicle != null) {
+                perch(pet, vehicle, cfg);
             }
         }
         if (tick % 4 == 0) {
-            lineFx();
+            ships.lineFx();
         }
     }
 
@@ -86,140 +150,389 @@ public final class PetManager implements Listener {
         UUID uuid = player.getUniqueId();
         CosmeticDef def = equippedDef(player, CosmeticDef.Category.PET);
         RigId rig = def == null ? null : def.rig();
-        RigInstance pet = pets.get(uuid);
+        Pet pet = pets.get(uuid);
         boolean hide =
                 rig == null
                         || player.isDead()
                         || player.getGameMode() == GameMode.SPECTATOR
                         || cosmetics.suppressed(player);
         if (hide || rig == null) {
-            if (pet != null) {
-                pet.remove();
-                pets.remove(uuid);
-            }
+            despawn(uuid);
             return;
         }
         if (pet != null
-                && (!pet.isValid()
-                        || !pet.rig().equals(rig)
-                        || !pet.location().getWorld().equals(player.getWorld()))) {
-            pet.remove();
-            pets.remove(uuid);
+                && (!pet.rig.isValid()
+                        || !pet.hitbox.isValid()
+                        || !pet.rig.rig().equals(rig)
+                        || !pet.pos.getWorld().equals(player.getWorld()))) {
+            despawn(uuid);
             pet = null;
         }
-        Location target = followPoint(player, cfg.followDistance());
         if (pet == null) {
-            try {
-                pet =
-                        rt.api()
-                                .rigs()
-                                .spawn(rig, target, RigOptions.privateTo(viewers(player, cfg)));
-            } catch (IllegalArgumentException e) {
-                rt.log().warn("펫 리그가 없습니다: {}", rig);
-                return;
-            }
-            if (pet.entities().size() > cfg.maxParts()) {
-                rt.log().warn("펫 리그 부품이 {}개를 넘습니다: {}", cfg.maxParts(), rig);
-                pet.remove();
-                return;
-            }
-            pets.put(uuid, pet);
+            spawn(player, rig, cfg);
             return;
         }
-        List<Player> viewers = viewers(player, cfg);
+        pet.viewers = viewers(player, pet.pos, cfg);
         if (tick % 20 == 0) {
-            pet.setViewers(viewers);
+            pet.rig.setViewers(pet.viewers);
         }
-        if (viewers.isEmpty()) {
-            return; // Skip movement if nobody can see it (LOD)
-        }
-        if (pet.location().distanceSquared(target) > 0.04) {
-            pet.moveTo(target);
-            pet.setHeading(Locs.of(player).getYaw(), 0);
+        syncHitbox(pet);
+        if (player.getVehicle() == null) {
+            pet.vehicleLast = null;
+            follow(player, pet, cfg);
         }
     }
 
-    private static Location followPoint(Player player, double distance) {
-        Location base = Locs.of(player);
-        Vector back = base.getDirection().setY(0);
-        if (back.lengthSquared() < 1e-6) {
-            back = new Vector(0, 0, 1);
+    private void spawn(Player player, RigId rig, ShopSettings.Pet cfg) {
+        Entity vehicle = player.getVehicle();
+        Location at = vehicle != null ? perchPoint(vehicle, cfg) : besideOwner(player, cfg);
+        List<Player> viewers = viewers(player, at, cfg);
+        RigInstance instance;
+        try {
+            instance = rt.api().rigs().spawn(rig, at, RigOptions.privateTo(viewers));
+        } catch (IllegalArgumentException e) {
+            rt.log().warn("펫 리그가 없습니다: {}", rig);
+            return;
         }
-        back.normalize().multiply(-distance);
-        Vector side = new Vector(-back.getZ(), 0, back.getX()).normalize().multiply(0.6);
-        Location at = base.clone().add(back).add(side).add(0, 0.4, 0);
-        at.setYaw(base.getYaw());
+        if (instance.entities().size() > cfg.maxParts()) {
+            rt.log().warn("펫 리그 부품이 {}개를 넘습니다: {}", cfg.maxParts(), rig);
+            instance.remove();
+            return;
+        }
+        RigDef def = rt.api().rigs().definition(rig).orElse(null);
+        double length = def == null || def.length() <= 0 ? 0.5 : def.length();
+        Interaction hitbox =
+                at.getWorld()
+                        .spawn(
+                                hitboxAt(at),
+                                Interaction.class,
+                                i -> {
+                                    i.setPersistent(false);
+                                    i.setVisibleByDefault(false);
+                                    i.setInteractionWidth((float) Math.max(0.5, length * 1.2));
+                                    i.setInteractionHeight(0.7f);
+                                    i.setResponsive(true);
+                                });
+        Pet pet = new Pet(instance, hitbox, def == null ? null : def.defaultAnimation(), at);
+        pet.viewers = viewers;
+        pets.put(player.getUniqueId(), pet);
+        hitboxOwners.put(hitbox.getUniqueId(), player.getUniqueId());
+        syncHitbox(pet);
+    }
+
+    private void despawn(UUID owner) {
+        Pet pet = pets.remove(owner);
+        if (pet == null) {
+            return;
+        }
+        pet.rig.remove();
+        hitboxOwners.remove(pet.hitbox.getUniqueId());
+        pet.hitbox.remove();
+    }
+
+    /**
+     * Walks after the owner (MCPets style): stays put inside the follow distance, catches up faster
+     * the farther behind it is, and jumps next to the owner when too far.
+     */
+    private void follow(Player player, Pet pet, ShopSettings.Pet cfg) {
+        if (tick < pet.holdUntil) {
+            return; // mid-hop
+        }
+        Location owner = Locs.of(player);
+        Location p = pet.pos;
+        double dx = owner.getX() - p.getX();
+        double dz = owner.getZ() - p.getZ();
+        double dist = Math.hypot(dx, dz);
+        double dy = Math.abs(owner.getY() - p.getY());
+        if (pet.staying && (dist > cfg.teleportDistance() * 3 || pet.viewers.isEmpty())) {
+            if (dist > cfg.teleportDistance() * 3) {
+                pet.staying = false; // left behind for good: come back
+            } else {
+                return;
+            }
+        }
+        if (pet.mode == Mode.PERCH || (!pet.staying && (dist > cfg.teleportDistance() || dy > 8))) {
+            // Just got off a boat or left far behind: appear next to the owner.
+            Location at =
+                    pet.mode == Mode.PERCH ? landing(player, pet, cfg) : besideOwner(player, cfg);
+            pet.moving = false;
+            place(pet, at, at.getYaw(), 0, false);
+            return;
+        }
+        double x = p.getX();
+        double z = p.getZ();
+        float yaw = pet.rig.yaw();
+        if (!pet.staying) {
+            double gap = dist - cfg.followDistance();
+            pet.moving = pet.moving ? gap > 0.15 : gap > 1.0;
+            if (pet.moving) {
+                double perTick = cfg.moveSpeed() * Math.min(4.0, 1.0 + Math.max(0, gap - 2) * 0.35);
+                double step = Math.min(gap, perTick * cfg.updateTicks());
+                x += dx / dist * step;
+                z += dz / dist * step;
+                yaw = PetTerrain.turn(yaw, PetTerrain.yawOf(dx, dz), 60);
+            } else if (dist > 0.3) {
+                float toOwner = PetTerrain.yawOf(dx, dz);
+                if (Math.abs(PetTerrain.wrap(toOwner - yaw)) > 25) {
+                    yaw = PetTerrain.turn(yaw, toOwner, 20); // idle: slowly looks at the owner
+                }
+            }
+        } else {
+            pet.moving = false;
+        }
+        Location at = new Location(p.getWorld(), x, p.getY(), z);
+        place(pet, at, yaw, Math.max(owner.getY(), p.getY()), true);
+    }
+
+    /** Puts the pet on the ground or water surface at {@code at}'s x/z and moves it there. */
+    private void place(Pet pet, Location at, float yaw, double refY, boolean useRef) {
+        ShopSettings.Pet cfg = rt.settings().pet();
+        double[] surface =
+                PetTerrain.surface(at.getWorld(), at.getX(), at.getZ(), useRef ? refY : at.getY());
+        boolean water = surface[1] > 0;
+        double y =
+                water
+                        ? surface[0] - 0.05 + Math.sin(tick * 0.12) * 0.04
+                        : surface[0] + cfg.hoverHeight();
+        Location dest = new Location(at.getWorld(), at.getX(), y, at.getZ(), yaw, 0);
+        pet.mode = water ? Mode.WATER : Mode.GROUND;
+        boolean snap =
+                !at.getWorld().equals(pet.pos.getWorld())
+                        || dest.distanceSquared(pet.pos) > 16 * 16;
+        if (snap || dest.distanceSquared(pet.pos) > 0.0004) {
+            pet.rig.moveTo(dest, snap ? 0 : cfg.updateTicks());
+        }
+        pet.rig.setHeading(yaw, 0);
+        pet.pos = dest;
+        var _ = pet.hitbox.teleport(hitboxAt(dest));
+        animate(pet, pet.moving ? "walk" : water ? "swim" : null);
+    }
+
+    /**
+     * Owner rides a boat (or any vehicle): the pet sits on the bow and moves with it every tick.
+     */
+    private void perch(Pet pet, Entity vehicle, ShopSettings.Pet cfg) {
+        Location v = Locs.of(vehicle);
+        Location last = pet.vehicleLast;
+        Vector velocity =
+                last == null || !last.getWorld().equals(v.getWorld())
+                        ? new Vector()
+                        : v.toVector().subtract(last.toVector());
+        if (velocity.lengthSquared() > 4) {
+            velocity = new Vector(); // teleported
+        }
+        pet.vehicleLast = v.clone();
+        Location at = perchPoint(vehicle, cfg).add(velocity.multiply(2)); // lead: hides the lag
+        boolean boarding = pet.mode != Mode.PERCH; // hops onto the boat over a few ticks
+        boolean snap = at.distanceSquared(pet.pos) > (boarding ? 64 : 9);
+        pet.mode = Mode.PERCH;
+        pet.moving = false;
+        pet.staying = false;
+        pet.rig.moveTo(at, snap ? 0 : boarding ? 4 : 2);
+        pet.rig.setHeading(PetTerrain.turn(pet.rig.yaw(), v.getYaw(), 30), 0);
+        pet.pos = at;
+        var _ = pet.hitbox.teleport(hitboxAt(at));
+        animate(pet, "sit");
+    }
+
+    private static Location perchPoint(Entity vehicle, ShopSettings.Pet cfg) {
+        Location v = Locs.of(vehicle);
+        Vector forward = PetTerrain.yawVector(v.getYaw()).multiply(cfg.perchForward());
+        Location at = v.clone().add(forward).add(0, cfg.perchHeight(), 0);
         at.setPitch(0);
         return at;
     }
 
-    private static List<Player> viewers(Player owner, ShopSettings.Pet cfg) {
+    /** Where the pet lands after the owner gets off a vehicle: beside them, toward the old seat. */
+    private Location landing(Player player, Pet pet, ShopSettings.Pet cfg) {
+        Location owner = Locs.of(player);
+        Vector toPet = pet.pos.toVector().subtract(owner.toVector()).setY(0);
+        if (toPet.lengthSquared() < 1e-4) {
+            return besideOwner(player, cfg);
+        }
+        toPet.normalize().multiply(cfg.followDistance());
+        Location at = owner.clone().add(toPet);
+        at.setYaw(PetTerrain.yawOf(-toPet.getX(), -toPet.getZ()));
+        return at;
+    }
+
+    /** Behind the owner's body, a little to the side (spawn and catch-up point). */
+    private static Location besideOwner(Player player, ShopSettings.Pet cfg) {
+        Location base = Locs.of(player);
+        float bodyYaw = player.getBodyYaw();
+        Vector back = PetTerrain.yawVector(bodyYaw).multiply(-cfg.followDistance());
+        Vector side = new Vector(-back.getZ(), 0, back.getX()).normalize().multiply(0.6);
+        Location at = base.clone().add(back).add(side);
+        at.setYaw(bodyYaw);
+        at.setPitch(0);
+        return at;
+    }
+
+    private static Location hitboxAt(Location pet) {
+        return pet.clone().add(0, -0.35, 0);
+    }
+
+    /** Plays the wanted animation, or the rig's default when the rig doesn't have it. */
+    private void animate(Pet pet, @Nullable String wanted) {
+        if (tick < pet.happyUntil) {
+            return;
+        }
+        String name = wanted;
+        if (name != null && !name.equals(pet.animation) && !pet.rig.play(name)) {
+            name = null;
+        }
+        if (name == null) {
+            name = pet.idleAnimation;
+            if (name == null) {
+                if (pet.animation != null || pet.rig.animation() != null) {
+                    pet.rig.stop();
+                }
+            } else if (!name.equals(pet.animation)) {
+                var _ = pet.rig.play(name);
+            }
+        }
+        pet.animation = name;
+    }
+
+    /** Players near the pet; not the owner while they hide their cosmetics from themselves. */
+    private List<Player> viewers(Player owner, Location at, ShopSettings.Pet cfg) {
         double max = (double) cfg.viewDistance() * cfg.viewDistance();
+        boolean selfHidden = cosmetics.hiddenFromSelf(owner.getUniqueId());
         List<Player> list = new ArrayList<>();
-        for (Player p : owner.getWorld().getPlayers()) {
-            if (Locs.of(p).distanceSquared(Locs.of(owner)) <= max) {
+        for (Player p : at.getWorld().getPlayers()) {
+            if (selfHidden && p.equals(owner)) {
+                continue;
+            }
+            if (Locs.of(p).distanceSquared(at) <= max) {
                 list.add(p);
             }
         }
         return list;
     }
 
-    // ------------------------------------------------------------------ ship decorations
+    /**
+     * Shows the click hitbox to viewers, except while they hold a fishing rod: an Interaction in
+     * front of the crosshair would eat the cast.
+     */
+    private void syncHitbox(Pet pet) {
+        Set<UUID> want = new HashSet<>();
+        for (Player p : pet.viewers) {
+            if (!holdsRod(p)) {
+                want.add(p.getUniqueId());
+                if (pet.hitboxShown.add(p.getUniqueId())) {
+                    p.showEntity(plugin, pet.hitbox);
+                }
+            }
+        }
+        for (UUID id : List.copyOf(pet.hitboxShown)) {
+            if (!want.contains(id)) {
+                pet.hitboxShown.remove(id);
+                Player p = Bukkit.getPlayer(id);
+                if (p != null) {
+                    p.hideEntity(plugin, pet.hitbox);
+                }
+            }
+        }
+    }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onEnter(VehicleEnterEvent event) {
-        if (!(event.getVehicle() instanceof Boat boat)
-                || !(event.getEntered() instanceof Player player)
-                || boats.containsKey(boat.getUniqueId())) {
+    private static boolean holdsRod(Player player) {
+        var inv = player.getInventory();
+        return inv.getItemInMainHand().getType() == Material.FISHING_ROD
+                || inv.getItemInOffHand().getType() == Material.FISHING_ROD;
+    }
+
+    // ------------------------------------------------------------------ interaction
+
+    private @Nullable UUID petOwner(Entity entity) {
+        return entity instanceof Interaction ? hitboxOwners.get(entity.getUniqueId()) : null;
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onInteract(PlayerInteractEntityEvent event) {
+        UUID owner = petOwner(event.getRightClicked());
+        if (owner == null) {
             return;
         }
-        CosmeticDef def = equippedDef(player, CosmeticDef.Category.BOAT_SKIN);
-        RigId rigId = def == null ? null : def.rig();
-        if (rigId == null || cosmetics.suppressed(player)) {
+        event.setCancelled(true);
+        if (event.getHand() == EquipmentSlot.HAND) {
+            interact(event.getPlayer(), owner);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onInteractAt(PlayerInteractAtEntityEvent event) {
+        if (petOwner(event.getRightClicked()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onAttack(PrePlayerAttackEntityEvent event) {
+        if (petOwner(event.getAttacked()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Bobbers and arrows pass through pet hitboxes. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onProjectile(ProjectileHitEvent event) {
+        Entity hit = event.getHitEntity();
+        if (hit != null && petOwner(hit) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    private void interact(Player clicker, UUID owner) {
+        Pet pet = pets.get(owner);
+        if (pet == null) {
             return;
         }
-        try {
-            RigInstance rig = rt.api().rigs().spawn(rigId, Locs.of(boat));
-            rig.mount(boat);
-            boats.put(boat.getUniqueId(), rig);
-        } catch (IllegalArgumentException e) {
-            rt.log().warn("선박 장식 리그가 없습니다: {}", rigId);
+        ShopSettings.Pet cfg = rt.settings().pet();
+        if (clicker.getUniqueId().equals(owner) && clicker.isSneaking()) {
+            pet.staying = !pet.staying;
+            pet.moving = false;
+            clicker.sendActionBar(
+                    rt.api().messages().get(pet.staying ? "shop.pet.stay" : "shop.pet.follow"));
+            clicker.playSound(
+                    Locs.of(clicker),
+                    Sound.UI_BUTTON_CLICK,
+                    SoundCategory.PLAYERS,
+                    0.5f,
+                    pet.staying ? 0.8f : 1.2f);
+            return;
         }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onExit(VehicleExitEvent event) {
-        if (event.getVehicle() instanceof Boat boat && boat.getPassengers().size() <= 1) {
-            removeBoat(boat.getUniqueId());
+        if (tick - pet.lastPetted < cfg.petCooldownTicks()) {
+            return;
         }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDestroy(VehicleDestroyEvent event) {
-        removeBoat(event.getVehicle().getUniqueId());
-    }
-
-    private void removeBoat(UUID boat) {
-        RigInstance rig = boats.remove(boat);
-        if (rig != null) {
-            rig.remove();
+        pet.lastPetted = tick;
+        Location at = pet.pos;
+        Particle.HEART
+                .builder()
+                .location(at.clone().add(0, 0.45, 0))
+                .count(3)
+                .offset(0.25, 0.15, 0.25)
+                .receivers(pet.viewers)
+                .spawn();
+        for (Player v : pet.viewers) {
+            v.playSound(at, cfg.petSound(), SoundCategory.NEUTRAL, 0.8f, 1.1f);
         }
+        if (pet.mode == Mode.PERCH) {
+            happy(pet);
+            return;
+        }
+        // Look at whoever petted it and hop.
+        Location c = Locs.of(clicker);
+        float yaw = PetTerrain.yawOf(c.getX() - at.getX(), c.getZ() - at.getZ());
+        pet.rig.setHeading(yaw, 0);
+        pet.rig.moveTo(at.clone().add(0, 0.45, 0), HOP_TICKS - 1);
+        pet.holdUntil = tick + HOP_TICKS;
+        happy(pet);
     }
 
-    // ------------------------------------------------------------------ bobber effects
-
-    private void lineFx() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            FishHook hook = player.getFishHook();
-            if (hook == null) {
-                continue;
-            }
-            CosmeticDef def = equippedDef(player, CosmeticDef.Category.LINE_FX);
-            String particle = def == null ? null : def.particle();
-            if (def == null || particle == null) {
-                continue;
-            }
-            Fx.spawn(particle, def.particleColor(), Locs.of(hook).add(0, 0.2, 0), 2, 0.05, 32);
+    private void happy(Pet pet) {
+        if (pet.rig.playOnce("happy", pet.idleAnimation)) {
+            pet.happyUntil = tick + HAPPY_TICKS;
+            pet.animation = null; // re-apply the mode animation afterwards
         }
     }
 
@@ -228,29 +541,21 @@ public final class PetManager implements Listener {
     @EventHandler
     public void onEquip(CosmeticEquipEvent event) {
         if (event.slot() == CosmeticDef.Category.PET) {
-            RigInstance pet = pets.remove(event.getPlayer().getUniqueId());
-            if (pet != null) {
-                pet.remove();
-            }
+            despawn(event.getPlayer().getUniqueId());
         }
     }
 
     @EventHandler
     public void onWorld(PlayerChangedWorldEvent event) {
-        RigInstance pet = pets.remove(event.getPlayer().getUniqueId());
-        if (pet != null) {
-            pet.remove();
-        }
+        despawn(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        RigInstance pet = pets.remove(event.getPlayer().getUniqueId());
-        if (pet != null) {
-            pet.remove();
-        }
-        if (event.getPlayer().getVehicle() instanceof Boat boat) {
-            removeBoat(boat.getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        despawn(uuid);
+        for (Pet pet : pets.values()) {
+            pet.hitboxShown.remove(uuid);
         }
     }
 }

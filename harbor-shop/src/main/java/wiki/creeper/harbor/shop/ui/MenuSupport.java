@@ -124,6 +124,11 @@ final class MenuSupport {
                 lore);
     }
 
+    /** Icon standing for a whole cosmetic type (wardrobe hub, proposed). */
+    ItemStack categoryIcon(CosmeticDef.Category category, Component name, List<Component> lore) {
+        return icon(defaultIcon(category), null, name, lore);
+    }
+
     private static String defaultIcon(CosmeticDef.Category category) {
         return switch (category) {
             case ROD_SKIN -> "minecraft:fishing_rod";

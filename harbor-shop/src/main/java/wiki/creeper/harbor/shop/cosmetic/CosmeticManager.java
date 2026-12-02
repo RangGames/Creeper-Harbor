@@ -303,19 +303,66 @@ public final class CosmeticManager implements CosmeticService, Listener {
      */
     public static final String HIDDEN_FLAG = "shop/cosmetics_hidden";
 
-    /** Whether the player hides their own cosmetics (online players, main thread). */
+    /**
+     * Permanent player flag set while the player hides their own cosmetics from their own view only
+     * (proposed): others still see them.
+     */
+    public static final String HIDDEN_SELF_FLAG = "shop/cosmetics_hidden_self";
+
+    /** Who the player's own cosmetics are hidden from (proposed). */
+    public enum HideMode {
+        /** Everyone sees them. */
+        SHOWN,
+        /** Hidden from the wearer's own view only. */
+        SELF,
+        /** Hidden from everyone. */
+        ALL;
+
+        /** The next mode for a cycling toggle button. */
+        public HideMode next() {
+            return switch (this) {
+                case SHOWN -> SELF;
+                case SELF -> ALL;
+                case ALL -> SHOWN;
+            };
+        }
+    }
+
+    /** Whether the player hides their own cosmetics from everyone (online players, main thread). */
     public boolean hidden(UUID player) {
         return rt.api().flags().hasPlayer(player, HIDDEN_FLAG);
     }
 
-    /** Hides or shows the player's own cosmetics (saved, applies on every server). */
+    /** Whether the wearer's own client should not get their cosmetics (self or everyone hidden). */
+    public boolean hiddenFromSelf(UUID player) {
+        return hideMode(player) != HideMode.SHOWN;
+    }
+
+    public HideMode hideMode(UUID player) {
+        var flags = rt.api().flags();
+        if (flags.hasPlayer(player, HIDDEN_FLAG)) {
+            return HideMode.ALL;
+        }
+        return flags.hasPlayer(player, HIDDEN_SELF_FLAG) ? HideMode.SELF : HideMode.SHOWN;
+    }
+
+    /** Hides or shows the player's own cosmetics for everyone (saved, applies on every server). */
     public void setHidden(Player player, boolean hide) {
+        setHideMode(player, hide ? HideMode.ALL : HideMode.SHOWN);
+    }
+
+    /** Sets who the player's own cosmetics are hidden from (saved, applies on every server). */
+    public void setHideMode(Player player, HideMode mode) {
         UUID uuid = player.getUniqueId();
         var flags = rt.api().flags();
         var _ =
-                hide
+                mode == HideMode.ALL
                         ? flags.setPlayer(uuid, FlagService.Scope.PERM, HIDDEN_FLAG)
                         : flags.unsetPlayer(uuid, HIDDEN_FLAG);
+        var _ =
+                mode == HideMode.SELF
+                        ? flags.setPlayer(uuid, FlagService.Scope.PERM, HIDDEN_SELF_FLAG)
+                        : flags.unsetPlayer(uuid, HIDDEN_SELF_FLAG);
     }
 
     /** Whether pets, ship decorations and other worn displays should be hidden. */

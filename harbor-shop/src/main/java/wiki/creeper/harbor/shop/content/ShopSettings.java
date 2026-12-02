@@ -101,9 +101,28 @@ public record ShopSettings(
 
     /**
      * Pet display (docs 20 12.6: skip updates beyond 32 blocks, at most 20 display parts per
-     * player).
+     * player). The movement and interaction values are proposed values (MCPets-style follow AI).
+     *
+     * @param teleportDistance farther than this from the owner, the pet jumps next to them
+     * @param moveSpeed walking speed in blocks per tick (sped up when far behind)
+     * @param hoverHeight height above the ground (0 = standing on it)
+     * @param perchForward while the owner rides a boat, how far toward the bow the pet sits
+     * @param perchHeight height of that seat above the boat
+     * @param petCooldownTicks how often one pet can be petted
+     * @param petSound sound key played when petted
      */
-    public record Pet(int viewDistance, double followDistance, int updateTicks, int maxParts) {}
+    public record Pet(
+            int viewDistance,
+            double followDistance,
+            int updateTicks,
+            int maxParts,
+            double teleportDistance,
+            double moveSpeed,
+            double hoverHeight,
+            double perchForward,
+            double perchHeight,
+            int petCooldownTicks,
+            String petSound) {}
 
     /**
      * Emotes (proposed values).
@@ -331,7 +350,14 @@ public record ShopSettings(
                         pet.integer("view_distance", 32, 4, 128),
                         pet.number("follow_distance", 1.6),
                         pet.integer("update_ticks", 4, 1, 40),
-                        pet.integer("max_parts", 20, 1, 300)),
+                        pet.integer("max_parts", 20, 1, 300),
+                        pet.number("teleport_distance", 16.0),
+                        pet.number("move_speed", 0.22),
+                        pet.number("hover_height", 0.4),
+                        pet.number("perch_forward", 0.9),
+                        pet.number("perch_height", 0.55),
+                        pet.integer("pet_cooldown_ticks", 20, 0, 200),
+                        pet.string("pet_sound", "minecraft:entity.allay.item_given")),
                 Map.copyOf(fx),
                 Map.copyOf(collection),
                 new Emote(
