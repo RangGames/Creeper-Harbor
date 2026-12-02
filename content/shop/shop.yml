@@ -53,6 +53,14 @@ pet:                     # docs 20 12.6
   pet_cooldown_ticks: 20 # 쓰다듬기 간격
   pet_sound: "minecraft:entity.allay.item_given"
   name_max_length: 12    # 펫 이름 최대 글자 수 (/펫 이름)
+  # 걷는 펫 (추가 제안, 제안값): 땅을 딛고 한 칸 턱을 오르내리며 벽은 돌아가거나 기다린다
+  step_up: 1.25          # 한 번에 오르는 높이 (블록, 물에서 부두로 올라오는 높이 포함)
+  step_down: 3           # 걸어서 내려가는 최대 높이
+  stuck_ticks: 40        # 이만큼 막혀 있으면 주인 옆으로 순간이동
+  # 펫별 이동 방식 (추가 제안). 여기 없는 리그는 fly (땅 위로 hover_height만큼 떠서 벽도 지나감)
+  # movement: walk|fly, move_speed·perch_height는 생략하면 위 값 (walk 펫은 리그 원점이 발이라 앉는 높이가 다르다)
+  rigs:
+    rig/pet/otter: {movement: walk, move_speed: 0.16, perch_height: 0.42}
 
 emote:                   # 이모트 (추가 제안, 제안값)
   cooldown_seconds: 5    # 한 사람이 이모트를 다시 쓸 수 있을 때까지

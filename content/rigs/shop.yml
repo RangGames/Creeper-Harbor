@@ -140,6 +140,275 @@
             - {t: 12, v: [0, 0, 20], ease: ease_in_out}
             - {t: 16, v: [0, 0, -20]}
 
+# 수달 (추가 제안): 걷는 펫 (shop/shop.yml pet.rigs). 리그 원점 = 발 (땅), 모델 1칸 = 1/16블록에 scale 0.75 (몸길이 약 0.9블록).
+# 부품: 몸통·머리·꼬리, 앞다리 2(arm 모델 하나), 뒷다리 2(leg 모델 하나, 물갈퀴 발). 다리 모델은 pivot 기준 좌우 대칭이라 미러하지 않는다.
+# 축: X+ = 앞쪽(머리) 들기 / 다리를 앞으로, Y = 좌우로 돌기 (앞다리 왼쪽 +가 안쪽), Z = 옆으로 구르기.
+# 헤엄은 몸을 Z 168~176도로 뒤집는다 (180도에 닿으면 보간 방향이 정해지지 않아 넘지 않게 둔다).
+- id: rig/pet/otter
+  length: 0.65
+  scale: 0.75
+  forward: -z
+  default_animation: idle
+  bones:
+    - name: body
+      pivot: [0, 0.25, 0]
+      part: {item_model: "harbor:rig/pet/otter/body"}
+    - name: head
+      parent: body
+      pivot: [0, 0.0625, -0.25]
+      part: {item_model: "harbor:rig/pet/otter/head"}
+    - name: tail
+      parent: body
+      pivot: [0, 0.03125, 0.25]
+      part: {item_model: "harbor:rig/pet/otter/tail"}
+    - name: arm_l
+      parent: body
+      pivot: [0.09375, -0.09375, -0.15625]
+      part: {item_model: "harbor:rig/pet/otter/arm"}
+    - name: arm_r
+      parent: body
+      pivot: [-0.09375, -0.09375, -0.15625]
+      part: {item_model: "harbor:rig/pet/otter/arm"}
+    - name: leg_l
+      parent: body
+      pivot: [0.09375, -0.09375, 0.125]
+      part: {item_model: "harbor:rig/pet/otter/leg"}
+    - name: leg_r
+      parent: body
+      pivot: [-0.09375, -0.09375, 0.125]
+      part: {item_model: "harbor:rig/pet/otter/leg"}
+  animations:
+    idle:                    # 숨 쉬며 꼬리를 느리게 흔들고, 가끔 고개를 돌려 둘러봄
+      length: 60
+      mode: loop
+      bones:
+        body:
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 15, v: [0, 0.008, 0], ease: ease_in_out}
+            - {t: 30, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 45, v: [0, 0.008, 0], ease: ease_in_out}
+            - {t: 60, v: [0, 0, 0]}
+        head:
+          rotation:
+            - {t: 0, v: [0, 0, 0]}
+            - {t: 20, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 26, v: [5, 25, 0]}
+            - {t: 38, v: [5, 25, 0], ease: ease_in_out}
+            - {t: 44, v: [0, 0, 0]}
+            - {t: 60, v: [0, 0, 0]}
+        tail:
+          rotation:
+            - {t: 0, v: [0, -8, 0], ease: ease_in_out}
+            - {t: 30, v: [0, 8, 0], ease: ease_in_out}
+            - {t: 60, v: [0, -8, 0]}
+    walk:                    # 네 발로 뒤뚱뒤뚱: 대각선 다리끼리 같이, 몸을 좌우로 흔들며 통통 튐
+      length: 12
+      mode: loop
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [0, 0, -5], ease: ease_in_out}
+            - {t: 6, v: [0, 0, 5], ease: ease_in_out}
+            - {t: 12, v: [0, 0, -5]}
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [0, 0.025, 0], ease: ease_in}
+            - {t: 6, v: [0, 0, 0], ease: ease_out}
+            - {t: 9, v: [0, 0.025, 0], ease: ease_in}
+            - {t: 12, v: [0, 0, 0]}
+        head:
+          rotation:
+            - {t: 0, v: [-3, 0, 4], ease: ease_in_out}
+            - {t: 6, v: [-3, 0, -4], ease: ease_in_out}
+            - {t: 12, v: [-3, 0, 4]}
+        tail:
+          rotation:
+            - {t: 0, v: [0, 12, 0], ease: ease_in_out}
+            - {t: 6, v: [0, -12, 0], ease: ease_in_out}
+            - {t: 12, v: [0, 12, 0]}
+        arm_l:
+          rotation:
+            - {t: 0, v: [30, 0, 0], ease: ease_in_out}
+            - {t: 6, v: [-30, 0, 0], ease: ease_in_out}
+            - {t: 12, v: [30, 0, 0]}
+        leg_r:
+          rotation:
+            - {t: 0, v: [30, 0, 0], ease: ease_in_out}
+            - {t: 6, v: [-30, 0, 0], ease: ease_in_out}
+            - {t: 12, v: [30, 0, 0]}
+        arm_r:
+          rotation:
+            - {t: 0, v: [-30, 0, 0], ease: ease_in_out}
+            - {t: 6, v: [30, 0, 0], ease: ease_in_out}
+            - {t: 12, v: [-30, 0, 0]}
+        leg_l:
+          rotation:
+            - {t: 0, v: [-30, 0, 0], ease: ease_in_out}
+            - {t: 6, v: [30, 0, 0], ease: ease_in_out}
+            - {t: 12, v: [-30, 0, 0]}
+    swim:                    # 배를 하늘로 뒤집고 둥둥: 고개를 들어 배 쪽을 보고, 앞발·뒷발로 번갈아 물장구
+      length: 40
+      mode: loop
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [-12, 0, 168], ease: ease_in_out}
+            - {t: 20, v: [-16, 0, 176], ease: ease_in_out}
+            - {t: 40, v: [-12, 0, 168]}
+          position:
+            - {t: 0, v: [0, -0.15, 0], ease: ease_in_out}
+            - {t: 10, v: [0, -0.135, 0], ease: ease_in_out}
+            - {t: 20, v: [0, -0.15, 0], ease: ease_in_out}
+            - {t: 30, v: [0, -0.135, 0], ease: ease_in_out}
+            - {t: 40, v: [0, -0.15, 0]}
+        head:
+          rotation:
+            - {t: 0, v: [-70, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [-62, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [-70, 0, 0]}
+        tail:
+          rotation:
+            - {t: 0, v: [0, -10, 0], ease: ease_in_out}
+            - {t: 20, v: [0, 10, 0], ease: ease_in_out}
+            - {t: 40, v: [0, -10, 0]}
+        arm_l:
+          rotation:
+            - {t: 0, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [60, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 30, v: [60, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [20, 0, 0]}
+        arm_r:
+          rotation:
+            - {t: 0, v: [60, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [60, 0, 0], ease: ease_in_out}
+            - {t: 30, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [60, 0, 0]}
+        leg_l:
+          rotation:
+            - {t: 0, v: [-20, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [-20, 0, 0], ease: ease_in_out}
+            - {t: 30, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [-20, 0, 0]}
+        leg_r:
+          rotation:
+            - {t: 0, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [-20, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [20, 0, 0], ease: ease_in_out}
+            - {t: 30, v: [-20, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [20, 0, 0]}
+    sit:                     # 뱃머리에 엉덩이를 대고 똑바로 앉아 앞발로 얼굴을 비빔, 가끔 두리번
+      length: 60
+      mode: loop
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [35, 0, 0]}
+            - {t: 60, v: [35, 0, 0]}
+          position:
+            - {t: 0, v: [0, 0.03, 0]}
+            - {t: 60, v: [0, 0.03, 0]}
+        head:
+          rotation:
+            - {t: 0, v: [-25, 0, 0]}
+            - {t: 36, v: [-25, 0, 0], ease: ease_in_out}
+            - {t: 42, v: [-20, -30, 0]}
+            - {t: 52, v: [-20, -30, 0], ease: ease_in_out}
+            - {t: 58, v: [-25, 0, 0]}
+            - {t: 60, v: [-25, 0, 0]}
+        tail:
+          rotation:
+            - {t: 0, v: [-40, 0, 0]}
+            - {t: 60, v: [-40, 0, 0]}
+        arm_l:
+          rotation:
+            - {t: 0, v: [55, 10, 0], ease: ease_in_out}
+            - {t: 8, v: [75, 10, 0], ease: ease_in_out}
+            - {t: 16, v: [55, 10, 0], ease: ease_in_out}
+            - {t: 24, v: [75, 10, 0], ease: ease_in_out}
+            - {t: 32, v: [55, 10, 0]}
+            - {t: 60, v: [55, 10, 0]}
+        arm_r:
+          rotation:
+            - {t: 0, v: [75, -10, 0], ease: ease_in_out}
+            - {t: 8, v: [55, -10, 0], ease: ease_in_out}
+            - {t: 16, v: [75, -10, 0], ease: ease_in_out}
+            - {t: 24, v: [55, -10, 0], ease: ease_in_out}
+            - {t: 32, v: [75, -10, 0]}
+            - {t: 60, v: [75, -10, 0]}
+        leg_l:
+          rotation:
+            - {t: 0, v: [-35, 0, 0]}
+            - {t: 60, v: [-35, 0, 0]}
+        leg_r:
+          rotation:
+            - {t: 0, v: [-35, 0, 0]}
+            - {t: 60, v: [-35, 0, 0]}
+    happy:                   # 쓰다듬으면: 뒷발로 일어서 앞발로 짝짝짝 세 번, 고개를 갸웃
+      length: 16
+      mode: once
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [30, 0, 0]}
+            - {t: 13, v: [30, 0, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [0, 0.04, 0]}
+            - {t: 13, v: [0, 0.04, 0], ease: ease_in}
+            - {t: 16, v: [0, 0, 0]}
+        head:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 4, v: [-20, 0, 12], ease: ease_in_out}
+            - {t: 9, v: [-20, 0, -12], ease: ease_in_out}
+            - {t: 13, v: [-20, 0, 12], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+        tail:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 4, v: [-25, 15, 0], ease: ease_in_out}
+            - {t: 8, v: [-25, -15, 0], ease: ease_in_out}
+            - {t: 12, v: [-25, 15, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+        arm_l:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [80, -15, 0], ease: ease_in}
+            - {t: 5, v: [80, 25, 0], ease: ease_out}
+            - {t: 7, v: [80, -15, 0], ease: ease_in}
+            - {t: 9, v: [80, 25, 0], ease: ease_out}
+            - {t: 11, v: [80, -15, 0], ease: ease_in}
+            - {t: 13, v: [80, 25, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+        arm_r:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [80, 15, 0], ease: ease_in}
+            - {t: 5, v: [80, -25, 0], ease: ease_out}
+            - {t: 7, v: [80, 15, 0], ease: ease_in}
+            - {t: 9, v: [80, -25, 0], ease: ease_out}
+            - {t: 11, v: [80, 15, 0], ease: ease_in}
+            - {t: 13, v: [80, -25, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+        leg_l:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [-30, 0, 0]}
+            - {t: 13, v: [-30, 0, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+        leg_r:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [-30, 0, 0]}
+            - {t: 13, v: [-30, 0, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 0]}
+
 # 돛대 모델은 밑동이 pivot이고 scale 2 (모델 1칸 = 1/8블록, 높이 2.5블록), 돛 모델은 활대가 pivot이고 그 아래로 0.75블록 늘어진다.
 - id: rig/boat/pirate_sail
   length: 1.5

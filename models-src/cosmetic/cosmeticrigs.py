@@ -1,4 +1,5 @@
-"""Shop cosmetic rigs (content/rigs/shop.yml): pet seagull and the pirate sail boat decoration.
+"""Shop cosmetic rigs (content/rigs/shop.yml): pet seagull and sea otter, and the pirate sail boat
+decoration.
 
 Same rules as the fish (models-src/fish/fishnew.py, fishstyle): a few big boxes, wings, tail,
 sail and flag as zero-thickness cut-out planes, 1 texture pixel per model unit, sizes on the
@@ -9,6 +10,11 @@ Each part model has its bone pivot at (8, 8, 8) (part offset applied by the rig)
 scaled by the bone's part scale in shop.yml:
 - seagull: body (bone origin = body centre), wing (one model, the right wing is the same model
   mirrored by scale [-1, 1, 1]; its root sits 0.1 block inside the model, matching offset 0.1)
+- otter: body (bone pivot = body centre, 0.25 blocks above the ground at rig scale 1), head
+  (pivot at the neck), tail (pivot at its root), arm (front leg, pivot at the shoulder) and leg
+  (hind leg with its webbed foot, pivot at the hip). Arm and leg are centred on their pivot in x,
+  so the left and right bones share one model. Walking pose on four short legs, head toward -z;
+  the rig turns it on its back to swim.
 - pirate_sail: mast (scale 2, base at the pivot), sail (scale 1, the yard at the pivot, the
   sail hanging below it, on the bow side of the mast)
 
@@ -139,6 +145,107 @@ def seagull():
     ]
     wing = [plane("wing", [WING_ROOT, 8, 6], [WING_TIP, 8, 11], gull_wing)]
     return "pet/seagull", {"body": body, "wing": wing}
+
+
+# ---------------------------------------------------------------- Sea otter
+#
+# Built in "otter space" (model units, origin on the ground under the body centre, head toward
+# -z) and moved into each bone's model so that its pivot lands on (8, 8, 8).
+
+# Hand-set ramps (dark, base, light, highlight): fishstyle.ramp turns these browns olive
+FUR = [(64, 40, 32), (96, 64, 44), (124, 86, 56), (150, 110, 72)]        # chocolate body
+FACE = [(176, 142, 108), (204, 174, 134), (226, 202, 162), (240, 222, 186)]  # pale tan head
+MUZZLE = [(214, 194, 160), (236, 220, 188), (248, 238, 214), (255, 248, 230)]
+PAW = [(46, 30, 26), (62, 42, 32), (84, 60, 44), (104, 78, 58)]          # paws, ears, nose
+
+OTTER_PIVOTS = {
+    "body": (0, 4, 0),
+    "head": (0, 5, -4),
+    "tail": (0, 4.5, 4),
+    "arm": (1.5, 2.5, -2.5),
+    "leg": (1.5, 2.5, 2),
+}
+
+
+def otter_box(bone, name, f, t, paint):
+    px, py, pz = OTTER_PIVOTS[bone]
+    return box(name, [f[0] - px + 8, f[1] - py + 8, f[2] - pz + 8],
+               [t[0] - px + 8, t[1] - py + 8, t[2] - pz + 8], paint)
+
+
+def otter_fur(e, face, u, v, w, h):
+    a, b = world(e, face, u, v, w, h)
+    if face == "down":
+        return FUR[0]
+    if face == "north" and e["name"] == "body":
+        return FACE[0]  # chest under the chin: the pale head fades into the brown fur
+    return shaded(FUR, face, a, b, v == 0 and face not in ("up", "down"))
+
+
+def otter_head(e, face, u, v, w, h):
+    a, b = world(e, face, u, v, w, h)
+    if face == "north":
+        if v == 1 and u in (1, w - 2):
+            return EYE  # two black eyes, one pixel apart over the muzzle
+        return FACE[2 if v == 0 else 1]
+    if face == "up":
+        return FACE[2] if v < h - 1 else FUR[2]  # back of the crown turns brown
+    if face == "south":
+        return FUR[2]
+    if face == "down":
+        return FACE[0]
+    # Sides: pale cheeks, the back column brown like the neck
+    if a > e["to"][2] - 1:
+        return FUR[2]
+    return FACE[0] if v == h - 1 else FACE[2 if v == 0 else 1]
+
+
+def otter_muzzle(e, face, u, v, w, h):
+    if face == "north" and v == h - 1 and u == w // 2:
+        return MUZZLE[0]  # mouth
+    if face == "down":
+        return MUZZLE[0]
+    return MUZZLE[2 if face == "up" or v == 0 else 1]
+
+
+def otter_dark(e, face, u, v, w, h):
+    return PAW[0 if face == "down" else 2 if face == "up" else 1]
+
+
+def otter_limb(e, face, u, v, w, h):
+    if face == "down" or (face not in ("up",) and v == h - 1):
+        return PAW[1]  # dark paw at the bottom
+    return FUR[1 if face != "up" else 2]
+
+
+def otter_tail(e, face, u, v, w, h):
+    if e["name"] == "tail_tip":
+        return FUR[0] if face == "down" else FUR[1]
+    a, b = world(e, face, u, v, w, h)
+    if face == "down":
+        return FUR[0]
+    return shaded(FUR, face, a, b, v == 0 and face != "up")
+
+
+def otter():
+    body = [otter_box("body", "body", [-3, 2, -4], [3, 6, 4], otter_fur)]
+    head = [
+        otter_box("head", "head", [-2.5, 4, -7.5], [2.5, 8, -3.5], otter_head),
+        otter_box("head", "muzzle", [-1.5, 4, -8.5], [1.5, 6, -7.5], otter_muzzle),
+        otter_box("head", "nose", [-0.5, 5, -9], [0.5, 6, -8.5], otter_dark),
+        otter_box("head", "ear_l", [1.5, 7.5, -6], [2.5, 8.5, -5], otter_dark),
+        otter_box("head", "ear_r", [-2.5, 7.5, -6], [-1.5, 8.5, -5], otter_dark),
+    ]
+    tail = [
+        otter_box("tail", "tail", [-1.5, 3, 3.5], [1.5, 5, 7.5], otter_tail),
+        otter_box("tail", "tail_tip", [-1, 3.5, 7.5], [1, 4.5, 9.5], otter_tail),
+    ]
+    arm = [otter_box("arm", "arm", [0.5, 0, -3.5], [2.5, 3, -1.5], otter_limb)]
+    leg = [
+        otter_box("leg", "leg", [0.5, 0, 1], [2.5, 3, 3], otter_limb),
+        otter_box("leg", "foot", [0.5, 0, 3], [2.5, 1, 4], otter_dark),
+    ]
+    return "pet/otter", {"body": body, "head": head, "tail": tail, "arm": arm, "leg": leg}
 
 
 # ---------------------------------------------------------------- Pirate sail
@@ -357,6 +464,6 @@ def put(pack, rel, data):
 
 
 if __name__ == "__main__":
-    for make in (seagull, pirate_sail):
+    for make in (seagull, otter, pirate_sail):
         rig, groups = make()
         print(rig, build(rig, groups, sys.argv[1:]))

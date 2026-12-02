@@ -1,10 +1,12 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -84,5 +86,31 @@ final class PetTags {
                 }
             }
         }
+    }
+
+    /**
+     * Shows the click hitbox to viewers, except while they hold a fishing rod: an Interaction in
+     * front of the crosshair would eat the cast.
+     */
+    void syncHitbox(PetState.Pet pet) {
+        Set<UUID> clickers = new HashSet<>();
+        Set<UUID> all = new HashSet<>();
+        for (Player p : pet.viewers) {
+            all.add(p.getUniqueId());
+            if (!holdsRod(p)) {
+                clickers.add(p.getUniqueId());
+            }
+        }
+        syncShown(pet.hitbox, pet.hitboxShown, clickers);
+        TextDisplay tag = pet.nameTag;
+        if (tag != null) {
+            syncShown(tag, pet.nameShown, all);
+        }
+    }
+
+    private static boolean holdsRod(Player player) {
+        var inv = player.getInventory();
+        return inv.getItemInMainHand().getType() == Material.FISHING_ROD
+                || inv.getItemInOffHand().getType() == Material.FISHING_ROD;
     }
 }

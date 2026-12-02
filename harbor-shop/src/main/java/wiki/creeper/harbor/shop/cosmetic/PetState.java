@@ -44,11 +44,26 @@ final class PetState {
         long happyUntil = -1;
         long lastPetted = Long.MIN_VALUE / 2;
 
+        /** Walking pet (shop.yml pet.rigs): stands on the ground instead of hovering. */
+        boolean walks;
+
+        /** Walking pet: feet height (ground or water surface, without the bobbing). */
+        double feetY;
+
+        /** Walking pet: the side (+1 / -1) of the last detour around a wall. */
+        int detourSide = 1;
+
+        /** Walking pet: closest it got to the owner while moving, and since when. */
+        double bestDistance = Double.MAX_VALUE;
+
+        long progressTick;
+
         Pet(RigInstance rig, Interaction hitbox, @Nullable String idleAnimation, Location pos) {
             this.rig = rig;
             this.hitbox = hitbox;
             this.idleAnimation = idleAnimation;
             this.pos = pos;
+            this.feetY = pos.getY();
         }
     }
 }

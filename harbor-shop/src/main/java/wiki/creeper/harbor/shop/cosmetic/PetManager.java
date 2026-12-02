@@ -3,15 +3,12 @@ package wiki.creeper.harbor.shop.cosmetic;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -54,6 +51,10 @@ import wiki.creeper.harbor.shop.util.Locs;
  * rig's {@code happy} animation if it has one); the owner's sneak + right click toggles stay /
  * follow. Rigs may also have {@code walk}, {@code swim} and {@code sit} animations; missing ones
  * fall back to the default animation.
+ *
+ * <p>Pets fly (hover above the ground, drifting through walls) unless shop.yml {@code pet.rigs}
+ * makes them walk: walking pets stand on the ground, step up and down single blocks and go around
+ * or wait at walls ({@link PetWalk}).
  */
 public final class PetManager implements Listener {
 
@@ -120,7 +121,7 @@ public final class PetManager implements Listener {
         PetState.Pet pet = pets.get(owner);
         if (pet != null) {
             tags.apply(pet, options.name(owner));
-            syncHitbox(pet);
+            tags.syncHitbox(pet);
         }
     }
 
@@ -189,10 +190,11 @@ public final class PetManager implements Listener {
             return;
         }
         pet.viewers = viewers(player, pet.pos, cfg);
+        pet.walks = cfg.motion(rig).walks();
         if (tick % 20 == 0) {
             pet.rig.setViewers(pet.viewers);
         }
-        syncHitbox(pet);
+        tags.syncHitbox(pet);
         if (player.getVehicle() == null) {
             pet.vehicleLast = null;
             follow(player, pet, cfg);
@@ -200,8 +202,17 @@ public final class PetManager implements Listener {
     }
 
     private void spawn(Player player, RigId rig, ShopSettings.Pet cfg) {
+        ShopSettings.Motion motion = cfg.motion(rig);
         Entity vehicle = player.getVehicle();
-        Location at = vehicle != null ? perchPoint(vehicle, cfg) : besideOwner(player, cfg);
+        Location at;
+        if (vehicle != null) {
+            at = PetTerrain.perchPoint(vehicle, cfg, motion.perchHeight());
+        } else if (motion.walks()) {
+            PetWalk.Step s = PetWalk.catchUp(player, PetTerrain.besideOwner(player, cfg), cfg);
+            at = new Location(player.getWorld(), s.x(), s.ground().y(), s.z(), s.yaw(), 0);
+        } else {
+            at = PetTerrain.besideOwner(player, cfg);
+        }
         List<Player> viewers = viewers(player, at, cfg);
         RigInstance instance;
         try {
@@ -220,7 +231,7 @@ public final class PetManager implements Listener {
         Interaction hitbox =
                 at.getWorld()
                         .spawn(
-                                hitboxAt(at),
+                                hitboxAt(at, motion.walks()),
                                 Interaction.class,
                                 i -> {
                                     i.setPersistent(false);
@@ -232,10 +243,11 @@ public final class PetManager implements Listener {
         PetState.Pet pet =
                 new PetState.Pet(instance, hitbox, def == null ? null : def.defaultAnimation(), at);
         pet.viewers = viewers;
+        pet.walks = motion.walks();
         pets.put(player.getUniqueId(), pet);
         hitboxOwners.put(hitbox.getUniqueId(), player.getUniqueId());
         tags.apply(pet, options.name(player.getUniqueId()));
-        syncHitbox(pet);
+        tags.syncHitbox(pet);
     }
 
     private void despawn(UUID owner) {
@@ -279,9 +291,17 @@ public final class PetManager implements Listener {
             Location at =
                     pet.mode == PetState.Mode.PERCH
                             ? landing(player, pet, cfg)
-                            : besideOwner(player, cfg);
+                            : PetTerrain.besideOwner(player, cfg);
             pet.moving = false;
-            place(pet, at, at.getYaw(), 0, false);
+            if (pet.walks) {
+                land(pet, PetWalk.catchUp(player, at, cfg));
+            } else {
+                place(pet, at, at.getYaw(), 0, false);
+            }
+            return;
+        }
+        if (pet.walks) {
+            land(pet, PetWalk.follow(player, pet, cfg, dx, dz, dist, tick));
             return;
         }
         double x = p.getX();
@@ -320,9 +340,25 @@ public final class PetManager implements Listener {
                         ? surface[0] - 0.05 + Math.sin(tick * 0.12) * 0.04
                         : surface[0] + cfg.hoverHeight();
         Location dest = new Location(at.getWorld(), at.getX(), y, at.getZ(), yaw, 0);
+        show(pet, dest, water, pet.moving ? "walk" : water ? "swim" : null);
+    }
+
+    /** Puts a walking pet on its ground: feet on the ground, or floating on its back in water. */
+    private void land(PetState.Pet pet, PetWalk.Step at) {
+        PetWalk.Ground g = at.ground();
+        double y = g.water() ? g.y() - 0.05 + Math.sin(tick * 0.12) * 0.04 : g.y();
+        pet.feetY = g.y();
+        Location dest = new Location(pet.pos.getWorld(), at.x(), y, at.z(), at.yaw(), 0);
+        show(pet, dest, g.water(), g.water() ? "swim" : pet.moving ? "walk" : null);
+    }
+
+    /** Moves the rig, hitbox and heading to {@code dest} and plays the mode animation. */
+    private void show(PetState.Pet pet, Location dest, boolean water, @Nullable String animation) {
+        ShopSettings.Pet cfg = rt.settings().pet();
+        float yaw = dest.getYaw();
         pet.mode = water ? PetState.Mode.WATER : PetState.Mode.GROUND;
         boolean snap =
-                !at.getWorld().equals(pet.pos.getWorld())
+                !dest.getWorld().equals(pet.pos.getWorld())
                         || dest.distanceSquared(pet.pos) > 16 * 16;
         if (snap || pet.lifted || dest.distanceSquared(pet.pos) > 0.0004) {
             pet.rig.moveTo(dest, snap ? 0 : cfg.updateTicks());
@@ -330,8 +366,8 @@ public final class PetManager implements Listener {
         pet.lifted = false;
         pet.rig.setHeading(yaw, 0);
         pet.pos = dest;
-        var _ = pet.hitbox.teleport(hitboxAt(dest));
-        animate(pet, pet.moving ? "walk" : water ? "swim" : null);
+        var _ = pet.hitbox.teleport(hitboxAt(dest, pet.walks));
+        animate(pet, animation);
     }
 
     /**
@@ -348,7 +384,10 @@ public final class PetManager implements Listener {
             velocity = new Vector(); // teleported
         }
         pet.vehicleLast = v.clone();
-        Location at = perchPoint(vehicle, cfg).add(velocity.multiply(2)); // lead: hides the lag
+        double height = cfg.motion(pet.rig.rig()).perchHeight();
+        Location at =
+                PetTerrain.perchPoint(vehicle, cfg, height)
+                        .add(velocity.multiply(2)); // lead: hides the lag
         boolean boarding = pet.mode != PetState.Mode.PERCH; // hops onto the boat over a few ticks
         boolean snap = at.distanceSquared(pet.pos) > (boarding ? 64 : 9);
         pet.mode = PetState.Mode.PERCH;
@@ -357,16 +396,9 @@ public final class PetManager implements Listener {
         pet.rig.moveTo(at, snap ? 0 : boarding ? 4 : 2);
         pet.rig.setHeading(PetTerrain.turn(pet.rig.yaw(), v.getYaw(), 30), 0);
         pet.pos = at;
-        var _ = pet.hitbox.teleport(hitboxAt(at));
+        pet.feetY = at.getY();
+        var _ = pet.hitbox.teleport(hitboxAt(at, pet.walks));
         animate(pet, "sit");
-    }
-
-    private static Location perchPoint(Entity vehicle, ShopSettings.Pet cfg) {
-        Location v = Locs.of(vehicle);
-        Vector forward = PetTerrain.yawVector(v.getYaw()).multiply(cfg.perchForward());
-        Location at = v.clone().add(forward).add(0, cfg.perchHeight(), 0);
-        at.setPitch(0);
-        return at;
     }
 
     /** Where the pet lands after the owner gets off a vehicle: beside them, toward the old seat. */
@@ -374,7 +406,7 @@ public final class PetManager implements Listener {
         Location owner = Locs.of(player);
         Vector toPet = pet.pos.toVector().subtract(owner.toVector()).setY(0);
         if (toPet.lengthSquared() < 1e-4) {
-            return besideOwner(player, cfg);
+            return PetTerrain.besideOwner(player, cfg);
         }
         toPet.normalize().multiply(cfg.followDistance());
         Location at = owner.clone().add(toPet);
@@ -382,20 +414,9 @@ public final class PetManager implements Listener {
         return at;
     }
 
-    /** Behind the owner's body, a little to the side (spawn and catch-up point). */
-    private static Location besideOwner(Player player, ShopSettings.Pet cfg) {
-        Location base = Locs.of(player);
-        float bodyYaw = player.getBodyYaw();
-        Vector back = PetTerrain.yawVector(bodyYaw).multiply(-cfg.followDistance());
-        Vector side = new Vector(-back.getZ(), 0, back.getX()).normalize().multiply(0.6);
-        Location at = base.clone().add(back).add(side);
-        at.setYaw(bodyYaw);
-        at.setPitch(0);
-        return at;
-    }
-
-    private static Location hitboxAt(Location pet) {
-        return pet.clone().add(0, -0.35, 0);
+    /** Hitbox base: flying pets hover, so theirs starts below the rig origin; walkers stand. */
+    private static Location hitboxAt(Location pet, boolean walks) {
+        return pet.clone().add(0, walks ? -0.05 : -0.35, 0);
     }
 
     /** Plays the wanted animation, or the rig's default when the rig doesn't have it. */
@@ -434,32 +455,6 @@ public final class PetManager implements Listener {
             }
         }
         return list;
-    }
-
-    /**
-     * Shows the click hitbox to viewers, except while they hold a fishing rod: an Interaction in
-     * front of the crosshair would eat the cast.
-     */
-    private void syncHitbox(PetState.Pet pet) {
-        Set<UUID> clickers = new HashSet<>();
-        Set<UUID> all = new HashSet<>();
-        for (Player p : pet.viewers) {
-            all.add(p.getUniqueId());
-            if (!holdsRod(p)) {
-                clickers.add(p.getUniqueId());
-            }
-        }
-        tags.syncShown(pet.hitbox, pet.hitboxShown, clickers);
-        TextDisplay tag = pet.nameTag;
-        if (tag != null) {
-            tags.syncShown(tag, pet.nameShown, all);
-        }
-    }
-
-    private static boolean holdsRod(Player player) {
-        var inv = player.getInventory();
-        return inv.getItemInMainHand().getType() == Material.FISHING_ROD
-                || inv.getItemInOffHand().getType() == Material.FISHING_ROD;
     }
 
     // ------------------------------------------------------------------ interaction

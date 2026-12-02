@@ -82,6 +82,6 @@
 
 # ---- 진주 보물함 (시즌 2 이후, shop/chests.yml)
 - {id: cosmetic/s2_chest_rod_abyss, name: "심연 낚싯대", category: rod_skin, grade: legendary, availability: chest, model: "harbor:cosmetic/rod/s2_abyss"}
-- {id: cosmetic/s2_chest_pet_otter, name: "수달", category: pet, grade: epic, availability: chest, rig: rig/pet/seagull}
+- {id: cosmetic/s2_chest_pet_otter, name: "수달", category: pet, grade: epic, availability: chest, rig: rig/pet/otter, lore: "배를 하늘로 띄우고 물 위에 둥둥 떠다닌다"}
 - {id: cosmetic/s2_chest_fx_spark, name: "불티 빛기둥", category: catch_fx, grade: rare, availability: chest, preset: catch_fx/aurora}
 - {id: cosmetic/s2_chest_float_leaf, name: "잎사귀 찌", category: line_fx, grade: common, availability: chest, particle: cherry_leaves}
