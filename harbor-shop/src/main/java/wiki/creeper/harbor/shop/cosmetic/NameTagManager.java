@@ -32,18 +32,23 @@ import wiki.creeper.harbor.shop.data.ShopProfile;
  * always shows the plain account name (the client never reads the display name for it), and the
  * only vanilla way to style it is scoreboard teams, which CMI already manages on these servers
  * (name plates, collision, glow). So instead a client-only text display rides each player ({@link
- * RiderDisplay}): a player carrying a passenger gets no vanilla tag on clients, so the two never
- * show together, and no team is touched. The text is the player's display name (nickname and name
- * color or donor color, set by DonorManager) wrapped in their main-scoreboard team prefix and
- * suffix (CMI name plates keep working); while they hide their cosmetics from everyone, the name
- * shows without color. Like the vanilla tag it is hidden for invisible, dead and spectating players
- * and when their team hides name tags, and while they sneak it does not show through walls and is
- * dimmer. Main thread only.
+ * RiderDisplay}). Carrying a passenger does not hide a player's vanilla tag, so the vanilla tag is
+ * hidden the way name-tag plugins do it: the name tag visibility option of the player's current
+ * main-scoreboard team (CMI's) is set to never, touching nothing else of that team; players without
+ * a team join a Harbor team that only hides the tag. The text is the player's display name
+ * (nickname and name color or donor color, set by DonorManager) wrapped in their main-scoreboard
+ * team prefix and suffix (CMI name plates keep working); while they hide their cosmetics from
+ * everyone, the name shows without color. Like the vanilla tag it is hidden for invisible, dead and
+ * spectating players and while they sneak it does not show through walls and is dimmer. A team's
+ * own name tag option is overridden (always hidden for the vanilla tag). Main thread only.
  */
 public final class NameTagManager implements Listener {
 
     /** Text opacity while sneaking (vanilla draws a sneaking player's tag at half alpha). */
     private static final byte SNEAK_OPACITY = (byte) 0x80;
+
+    /** Team for players CMI has not put in a team: hides the vanilla tag and nothing else. */
+    private static final String OWN_TEAM = "harbor_nametag";
 
     private static final class Tag {
         final RiderDisplay rider;
@@ -57,6 +62,9 @@ public final class NameTagManager implements Listener {
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
     private final Map<UUID, Tag> tags = new HashMap<>();
+
+    /** Teams whose vanilla tag this manager hid (so their option is not read as "hide ours"). */
+    private final Set<String> hiddenTeams = new HashSet<>();
 
     public NameTagManager(ShopRuntime rt, CosmeticManager cosmetics) {
         this.rt = rt;
@@ -72,15 +80,22 @@ public final class NameTagManager implements Listener {
             drop(e.getValue());
         }
         tags.clear();
+        restoreVanillaTags();
     }
 
     private void tick() {
         ShopSettings.NameTag cfg = rt.settings().nameTag();
+        if (!cfg.enabled() && !hiddenTeams.isEmpty()) {
+            restoreVanillaTags();
+        }
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID uuid = player.getUniqueId();
             Tag tag = tags.get(uuid);
+            if (cfg.enabled()) {
+                hideVanillaTag(player);
+            }
             Team team = team(player);
-            if (!cfg.enabled() || !visible(player, team)) {
+            if (!cfg.enabled() || !visible(player)) {
                 if (tag != null) {
                     drop(tag);
                     tags.remove(uuid);
@@ -123,12 +138,53 @@ public final class NameTagManager implements Listener {
         return Bukkit.getScoreboardManager().getMainScoreboard().getEntityTeam(player);
     }
 
-    private static boolean visible(Player player, @Nullable Team team) {
-        if (player.getGameMode() == GameMode.SPECTATOR || player.isInvisible() || player.isDead()) {
-            return false;
+    /**
+     * Like the vanilla tag: hidden for spectators, invisible and dead players. The team's name tag
+     * option is not read: this manager sets it to never itself (and the main scoreboard keeps that
+     * across restarts).
+     */
+    private static boolean visible(Player player) {
+        return player.getGameMode() != GameMode.SPECTATOR
+                && !player.isInvisible()
+                && !player.isDead();
+    }
+
+    /**
+     * Hides the vanilla tag through the player's team (CMI's, or the Harbor team when they have
+     * none). Re-applied every tick in case the owning plugin resets the option.
+     */
+    private void hideVanillaTag(Player player) {
+        Team team = team(player);
+        if (team == null) {
+            var board = Bukkit.getScoreboardManager().getMainScoreboard();
+            Team own = board.getTeam(OWN_TEAM);
+            if (own == null) {
+                own = board.registerNewTeam(OWN_TEAM);
+            }
+            own.addEntry(player.getName());
+            team = own;
         }
-        return team == null
-                || team.getOption(Team.Option.NAME_TAG_VISIBILITY) != Team.OptionStatus.NEVER;
+        hiddenTeams.add(team.getName());
+        if (team.getOption(Team.Option.NAME_TAG_VISIBILITY) != Team.OptionStatus.NEVER) {
+            team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
+        }
+    }
+
+    /** Shows vanilla tags again on the teams this manager changed (disabled or shutting down). */
+    private void restoreVanillaTags() {
+        var board = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (String name : hiddenTeams) {
+            Team team = board.getTeam(name);
+            if (team == null) {
+                continue;
+            }
+            if (name.equals(OWN_TEAM)) {
+                team.unregister();
+            } else {
+                team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.ALWAYS);
+            }
+        }
+        hiddenTeams.clear();
     }
 
     private Component text(Player player, @Nullable Team team) {
