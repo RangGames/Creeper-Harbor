@@ -8,11 +8,18 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -30,8 +37,10 @@ import wiki.creeper.harbor.shop.content.CosmeticDef;
  * other players: each viewer tracking the wearer is sent a fake equipment item for the outfit's
  * slot (an item with the outfit's equipment asset and/or item model), while the wearer's real armor
  * and stats stay unchanged. The server re-sends real equipment when the wearer's equipment changes
- * or a viewer starts tracking them, so the fake item is sent again one tick later. The wearer's own
- * client is never sent the fake item (it would show in their armor slots). Main thread only.
+ * or a viewer starts tracking them, so the fake item is sent again one tick later. The wearer also
+ * sees their own looks (accessory.show_own_outfit; they show in their armor slots too, like
+ * HMCCosmetics), sent again after inventory clicks and closes, which resync those slots. Main
+ * thread only.
  */
 public final class OutfitManager implements Listener {
 
@@ -99,7 +108,10 @@ public final class OutfitManager implements Listener {
 
     /** Sends the wearer's outfit (or their real item, when they wear none) to one viewer. */
     private void sendTo(Player viewer, Player wearer) {
-        if (viewer.equals(wearer) || !viewer.isOnline() || !wearer.isOnline()) {
+        if (!viewer.isOnline() || !wearer.isOnline()) {
+            return;
+        }
+        if (viewer.equals(wearer) && !showsOwn(wearer)) {
             return;
         }
         for (CosmeticDef def : worn(wearer)) {
@@ -120,16 +132,89 @@ public final class OutfitManager implements Listener {
         for (Player viewer : wearer.getTrackedBy()) {
             sendTo(viewer, wearer);
         }
+        sendTo(wearer, wearer);
+    }
+
+    /**
+     * Whether the wearer's own client gets their looks (like HMCCosmetics). Never in creative or
+     * spectator mode: a creative client sends its inventory back, which would make the fake items
+     * real.
+     */
+    private boolean showsOwn(Player wearer) {
+        GameMode mode = wearer.getGameMode();
+        return rt.settings().accessory().showOwnOutfit()
+                && mode != GameMode.CREATIVE
+                && mode != GameMode.SPECTATOR;
+    }
+
+    /** Sends the wearer their own looks again a little later (after the server resynced slots). */
+    private void refreshOwnLater(Player wearer, long ticks) {
+        var _ = rt.tasks().later(ticks, () -> sendTo(wearer, wearer));
+    }
+
+    /** Inventory screens resync the armor slots from the server: send the looks again. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getWhoClicked() instanceof Player p) {
+            refreshOwnLater(p, 1);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInventoryClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player p) {
+            refreshOwnLater(p, 1);
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        refreshOwnLater(event.getPlayer(), 20);
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        refreshOwnLater(event.getPlayer(), 2);
+    }
+
+    @EventHandler
+    public void onChangedWorld(PlayerChangedWorldEvent event) {
+        refreshOwnLater(event.getPlayer(), 2);
+    }
+
+    /** Entering creative or spectator: show the wearer their real items again. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGameMode(PlayerGameModeChangeEvent event) {
+        Player wearer = event.getPlayer();
+        var _ =
+                rt.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    if (showsOwn(wearer)) {
+                                        sendTo(wearer, wearer);
+                                        return;
+                                    }
+                                    for (CosmeticDef def : worn(wearer)) {
+                                        CosmeticDef.Wear wear = def.wear();
+                                        if (wear != null) {
+                                            EquipmentSlot slot = slot(wear);
+                                            wearer.sendEquipmentChange(
+                                                    wearer,
+                                                    slot,
+                                                    wearer.getEquipment().getItem(slot));
+                                        }
+                                    }
+                                });
     }
 
     /** Restores the real item of a slot for everyone tracking the wearer. */
     private void restore(Player wearer, EquipmentSlot slot) {
         ItemStack real = wearer.getEquipment().getItem(slot);
         for (Player viewer : wearer.getTrackedBy()) {
-            if (!viewer.equals(wearer)) {
-                viewer.sendEquipmentChange(wearer, slot, real);
-            }
+            viewer.sendEquipmentChange(wearer, slot, real);
         }
+        wearer.sendEquipmentChange(wearer, slot, real);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

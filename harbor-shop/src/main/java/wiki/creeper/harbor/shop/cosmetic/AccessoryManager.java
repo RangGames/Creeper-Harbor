@@ -59,6 +59,14 @@ public final class AccessoryManager implements Listener {
 
         final Set<UUID> backpackViewers = new HashSet<>();
 
+        /** The wearer's own copy (its own transformation: hidden while they turn fast). */
+        @Nullable RiderDisplay backpackOwn;
+
+        boolean ownShown;
+        float lastHead;
+        long spinUntil;
+        @Nullable UUID wearer;
+
         @Nullable HarborId balloonId;
         @Nullable ItemDisplay balloon;
         @Nullable BlockDisplay string;
@@ -82,6 +90,13 @@ public final class AccessoryManager implements Listener {
     private static final double NECK_LYING = 0.45;
     private static final double LYING_FORWARD = 0.40;
     private static final double CROUCH_TILT = Math.toDegrees(0.5);
+
+    /**
+     * Head turn speed (degrees per tick) above which the wearer's own backpack hides for a moment.
+     */
+    private static final float SPIN_DEGREES_PER_TICK = 12f;
+
+    private static final long SPIN_HIDE_TICKS = 8;
 
     /** Balloon lean: radians per block of drift in one tick, and the most it leans. */
     private static final double BALLOON_LEAN_PER_BLOCK = 4.0;
@@ -123,7 +138,13 @@ public final class AccessoryManager implements Listener {
         ShopSettings.Accessory cfg = rt.settings().accessory();
         for (Player player : Bukkit.getOnlinePlayers()) {
             Worn w = worn.computeIfAbsent(player.getUniqueId(), k -> new Worn());
+            w.wearer = player.getUniqueId();
             trackBody(player, w);
+            float head = where(player).getYaw();
+            if (Math.abs(wrap(head - w.lastHead)) > SPIN_DEGREES_PER_TICK) {
+                w.spinUntil = tick + SPIN_HIDE_TICKS;
+            }
+            w.lastHead = head;
             boolean hidden =
                     player.getGameMode() == GameMode.SPECTATOR
                             || player.isInvisible()
@@ -167,12 +188,10 @@ public final class AccessoryManager implements Listener {
             rider = new RiderDisplay(where(player), stack, cfg.followTicks());
             w.backpack = rider;
         }
-        // Who should see it: everyone tracking the wearer (and the wearer, if enabled)
+        // Everyone tracking the wearer sees the shared copy
         Set<UUID> want = new HashSet<>();
         List<Player> viewers = new ArrayList<>(player.getTrackedBy());
-        if (cfg.showOwnBackpack()) {
-            viewers.add(player);
-        }
+        viewers.remove(player);
         for (Player viewer : viewers) {
             want.add(viewer.getUniqueId());
             if (w.backpackViewers.add(viewer.getUniqueId())) {
@@ -180,8 +199,54 @@ public final class AccessoryManager implements Listener {
             }
         }
         w.backpackViewers.retainAll(want);
-        rider.transform(backpackShape(player, w, pose, cfg));
+        Transformation shape = backpackShape(player, w, pose, cfg);
+        rider.transform(shape);
         rider.flush(viewers);
+        updateOwnBackpack(player, w, def, shape, cfg);
+    }
+
+    /**
+     * The wearer's own copy. Their client turns their body at once while the server learns the head
+     * turn a ping later, so on a fast turn the backpack would sweep through first-person view; it
+     * shrinks away while the head turns fast and comes back once it settles.
+     */
+    private void updateOwnBackpack(
+            Player player,
+            Worn w,
+            CosmeticDef def,
+            Transformation shape,
+            ShopSettings.Accessory cfg) {
+        if (!cfg.showOwnBackpack()) {
+            RiderDisplay own = w.backpackOwn;
+            if (own != null && w.ownShown) {
+                own.hide(player);
+            }
+            w.backpackOwn = null;
+            w.ownShown = false;
+            return;
+        }
+        RiderDisplay own = w.backpackOwn;
+        if (own == null) {
+            ItemStack stack = new ItemStack(Material.PAPER);
+            ItemModels.apply(stack, def.model());
+            own = new RiderDisplay(where(player), stack, 1);
+            w.backpackOwn = own;
+            w.ownShown = false;
+        }
+        if (!w.ownShown) {
+            own.show(player, player);
+            w.ownShown = true;
+        }
+        boolean spinning = tick < w.spinUntil;
+        own.transform(
+                spinning
+                        ? new Transformation(
+                                shape.getTranslation(),
+                                shape.getLeftRotation(),
+                                new Vector3f(),
+                                shape.getRightRotation())
+                        : shape);
+        own.flush(List.of(player));
     }
 
     /** Removes the client-only backpack from everyone who was sent it. */
@@ -197,6 +262,16 @@ public final class AccessoryManager implements Listener {
         }
         w.backpack = null;
         w.backpackViewers.clear();
+        RiderDisplay own = w.backpackOwn;
+        if (own != null && w.ownShown) {
+            UUID wearer = w.wearer;
+            Player p = wearer == null ? null : Bukkit.getPlayer(wearer);
+            if (p != null) {
+                own.hide(p);
+            }
+        }
+        w.backpackOwn = null;
+        w.ownShown = false;
     }
 
     /**
@@ -238,7 +313,7 @@ public final class AccessoryManager implements Listener {
     public void onWorld(PlayerChangedWorldEvent event) {
         Worn w = worn.get(event.getPlayer().getUniqueId());
         if (w != null) {
-            w.backpackViewers.remove(event.getPlayer().getUniqueId());
+            w.ownShown = false;
         }
     }
 
@@ -246,7 +321,7 @@ public final class AccessoryManager implements Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         Worn w = worn.get(event.getPlayer().getUniqueId());
         if (w != null) {
-            w.backpackViewers.remove(event.getPlayer().getUniqueId());
+            w.ownShown = false;
         }
     }
 
@@ -282,6 +357,10 @@ public final class AccessoryManager implements Listener {
                                         if (viewer != null) {
                                             rider.remount(viewer, wearer);
                                         }
+                                    }
+                                    RiderDisplay own = w.backpackOwn;
+                                    if (own != null && w.ownShown) {
+                                        own.remount(wearer, wearer);
                                     }
                                 });
     }
