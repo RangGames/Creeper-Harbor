@@ -90,6 +90,11 @@ public interface HarborApi {
         return service(FxService.class).orElse(FxService.NOOP);
     }
 
+    /** Extra chat line format tags (proposed). Always present while Core is enabled. */
+    default ChatTags chatTags() {
+        return service(ChatTags.class).orElse(ChatTags.NOOP);
+    }
+
     /** Mailbox (implemented by Economy). If absent, the caller defers. */
     default Optional<MailService> mail() {
         return service(MailService.class);

@@ -1,0 +1,45 @@
+{
+ "texture_size": [
+  64,
+  16
+ ],
+ "textures": {
+  "0": "harbor:item/rig/pet/seagull",
+  "particle": "harbor:item/rig/pet/seagull"
+ },
+ "elements": [
+  {
+   "name": "wing",
+   "from": [
+    5.5,
+    8,
+    6
+   ],
+   "to": [
+    14.5,
+    8,
+    11
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      2.25,
+      5.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.25,
+      0.0,
+      4.5,
+      5.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

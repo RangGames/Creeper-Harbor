@@ -35,6 +35,11 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param particleColor particle color (#rrggbb, dust types only)
  * @param skin shader skin: bobber landing skin of a line_fx (Common FxShared CT_*) or number skin
  *     of a card_fx (CD_*), -1 = none (proposed)
+ * @param emote emote motion (emote, one of {@link #EMOTES}, proposed)
+ * @param wear body slot an outfit is shown on (outfit, proposed)
+ * @param equipment equipment asset of an outfit (assets/&lt;ns&gt;/equipment/&lt;path&gt;.json,
+ *     drawn as armor layers; e.g. {@code harbor:raincoat}, proposed). A head outfit may use only
+ *     {@code model} instead (the item model is drawn on the head)
  */
 public record CosmeticDef(
         HarborId id,
@@ -54,7 +59,26 @@ public record CosmeticDef(
         @Nullable String particle,
         @Nullable String particleColor,
         boolean giftable,
-        int skin) {
+        int skin,
+        @Nullable String emote,
+        @Nullable Wear wear,
+        @Nullable String equipment) {
+
+    /** Emote motions played by Shop's EmoteManager (proposed). */
+    public static final Set<String> EMOTES = Set.of("wave", "big_catch", "cheer");
+
+    /** Body slot an outfit is shown on (proposed). */
+    public enum Wear implements Keyed {
+        HEAD,
+        CHEST,
+        LEGS,
+        FEET;
+
+        @Override
+        public String key() {
+            return Keyed.keyOf(this);
+        }
+    }
 
     /** Category ('11. Data design' 2.8). The equip slot equals the category (one per category). */
     public enum Category implements Keyed {
@@ -71,7 +95,13 @@ public record CosmeticDef(
         EMOTE,
         OUTFIT,
         AQUARIUM_THEME,
-        HOUSING_DECO;
+        HOUSING_DECO,
+        /** Head outfit, worn together with an {@link #OUTFIT} (proposed). */
+        HAT,
+        /** Back decoration following the player (proposed). */
+        BACKPACK,
+        /** Balloon floating over the player on a string (proposed). */
+        BALLOON;
 
         @Override
         public String key() {
@@ -130,7 +160,10 @@ public record CosmeticDef(
                     "particle_color",
                     "shader",
                     "giftable",
-                    "tradeable");
+                    "tradeable",
+                    "emote",
+                    "slot",
+                    "equipment");
 
     /**
      * Whether it can be sold in the pearl shop now (season-limited only in that season). Rotation
@@ -208,6 +241,24 @@ public record CosmeticDef(
         if (particleColor != null && !particleColor.matches("#[0-9a-fA-F]{6}")) {
             node.error("particle_color는 #rrggbb 형식이어야 합니다: " + particleColor);
         }
+        String glyph = node.optString("glyph").orElse(null);
+        String emote = node.optString("emote").map(s -> s.toLowerCase(Locale.ROOT)).orElse(null);
+        Wear wear = node.has("slot") ? node.enumValue("slot", Wear.class).orElse(null) : null;
+        String equipment = node.optString("equipment").orElse(null);
+        if (equipment != null && !equipment.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+            node.error("equipment는 네임스페이스:경로 형식이어야 합니다: " + equipment);
+        }
+        if (category != Category.EMOTE && emote != null) {
+            node.error("emote는 이모트에만 씁니다");
+        }
+        if (category != Category.OUTFIT
+                && category != Category.HAT
+                && (wear != null || equipment != null)) {
+            node.error("slot·equipment는 옷·모자에만 씁니다");
+        }
+        if (category == Category.HAT) {
+            wear = Wear.HEAD;
+        }
         String shader = node.string("shader", "").toLowerCase(Locale.ROOT);
         int skin = -1;
         if (!shader.isEmpty()) {
@@ -232,6 +283,29 @@ public record CosmeticDef(
             case CATCH_FX -> require(node, preset, "포획 연출은 preset이 있어야 합니다");
             case PET, BOAT_SKIN -> require(node, rig, "펫·선박 스킨은 rig가 있어야 합니다");
             case NAME_COLOR -> require(node, color, "이름 색은 color가 있어야 합니다");
+            case CHAT_ICON -> require(node, glyph, "채팅 아이콘은 glyph가 있어야 합니다");
+            case TITLE_FRAME -> require(node, glyph, "칭호 테두리는 glyph가 있어야 합니다");
+            case EMOTE -> {
+                if (emote == null || !EMOTES.contains(emote)) {
+                    node.error("이모트는 emote가 " + EMOTES + " 중 하나여야 합니다: " + emote);
+                }
+            }
+            case HAT -> {
+                if (wear != null && wear != Wear.HEAD) {
+                    node.error("모자는 slot이 head여야 합니다 (생략 가능)");
+                }
+                if (model == null && equipment == null) {
+                    node.error("모자는 model이나 equipment가 있어야 합니다");
+                }
+            }
+            case BACKPACK, BALLOON -> require(node, model, "등 장식·풍선은 model(item_model)이 있어야 합니다");
+            case OUTFIT -> {
+                if (wear == null) {
+                    node.error("옷은 slot(head·chest·legs·feet)이 있어야 합니다");
+                } else if (equipment == null && (wear != Wear.HEAD || model == null)) {
+                    node.error("옷은 equipment가 있어야 합니다 (머리 옷은 model만으로도 됩니다)");
+                }
+            }
             case LINE_FX -> {
                 if (particle == null && skin < 0) {
                     node.error("찌·낚싯줄 효과는 particle이나 shader가 있어야 합니다");
@@ -258,11 +332,14 @@ public record CosmeticDef(
                 preset,
                 rig,
                 color,
-                node.optString("glyph").orElse(null),
+                glyph,
                 particle,
                 particleColor,
                 node.bool("giftable", price > 0),
-                skin);
+                skin,
+                emote,
+                wear,
+                equipment);
     }
 
     private static void require(YamlNode node, @Nullable Object value, String message) {

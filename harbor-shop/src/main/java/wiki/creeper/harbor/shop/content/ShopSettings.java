@@ -41,7 +41,9 @@ public record ShopSettings(
         int reconcileWindowHours,
         Pet pet,
         Map<Grade, FxStrength> catchFx,
-        Map<String, HarborId> collectionRewards) {
+        Map<String, HarborId> collectionRewards,
+        Emote emote,
+        Accessory accessory) {
 
     /** Feature switches. */
     public record Features(
@@ -103,6 +105,33 @@ public record ShopSettings(
     public record Pet(int viewDistance, double followDistance, int updateTicks, int maxParts) {}
 
     /**
+     * Emotes (proposed values).
+     *
+     * @param cooldownSeconds seconds between two emotes of one player
+     * @param quickKey whether Shift+F (swap hands while sneaking) plays the equipped emote
+     * @param fishModel item model lifted by big_catch when the player holds no Harbor fish
+     */
+    public record Emote(int cooldownSeconds, boolean quickKey, String fishModel) {}
+
+    /**
+     * Back decorations and balloons (proposed values, blocks and degrees).
+     *
+     * @param backpackBack distance behind the body's center
+     * @param backpackHeight height of the backpack's center above the feet (standing)
+     * @param backpackYaw extra yaw of the backpack model
+     * @param balloonHeight height of the balloon above the feet
+     * @param balloonSide distance of the balloon to the player's right
+     * @param balloonFollow share of the remaining distance the balloon moves each tick (0..1)
+     */
+    public record Accessory(
+            double backpackBack,
+            double backpackHeight,
+            float backpackYaw,
+            double balloonHeight,
+            double balloonSide,
+            double balloonFollow) {}
+
+    /**
      * Catch effect grade intensity (pillar height 0 means none, fireworks or not). Matches the
      * pillar/firework flags of Fishing's grade presets.
      */
@@ -139,7 +168,9 @@ public record ShopSettings(
                         "reconcile",
                         "pet",
                         "catch_fx",
-                        "collection_rewards"));
+                        "collection_rewards",
+                        "emote",
+                        "accessory"));
         YamlNode f = node.get("features").orElse(node);
         Features features =
                 new Features(
@@ -212,6 +243,8 @@ public record ShopSettings(
         List<Integer> retry = i.list("retry_minutes").stream().map(YamlNode::asInt).toList();
         YamlNode r = node.get("reconcile").orElse(node);
         YamlNode pet = node.get("pet").orElse(node);
+        YamlNode emote = node.get("emote").orElse(node);
+        YamlNode acc = node.get("accessory").orElse(node);
         Map<Grade, FxStrength> fx = new EnumMap<>(Grade.class);
         node.get("catch_fx")
                 .ifPresent(
@@ -282,6 +315,17 @@ public record ShopSettings(
                         pet.integer("update_ticks", 4, 1, 40),
                         pet.integer("max_parts", 20, 1, 300)),
                 Map.copyOf(fx),
-                Map.copyOf(collection));
+                Map.copyOf(collection),
+                new Emote(
+                        emote.integer("cooldown_seconds", 5, 0, 600),
+                        emote.bool("quick_key", true),
+                        emote.string("fish_model", "harbor:fish/harbor_mackerel")),
+                new Accessory(
+                        acc.number("backpack_back", 0.28),
+                        acc.number("backpack_height", 1.05),
+                        (float) acc.number("backpack_yaw", 0),
+                        acc.number("balloon_height", 2.6),
+                        acc.number("balloon_side", 0.6),
+                        Math.min(1, Math.max(0.01, acc.number("balloon_follow", 0.2)))));
     }
 }

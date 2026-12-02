@@ -131,9 +131,12 @@ final class MenuSupport {
             case TITLE_FRAME, NAME_COLOR -> "minecraft:name_tag";
             case CHAT_ICON -> "minecraft:paper";
             case EMOTE -> "minecraft:armor_stand";
-            case OUTFIT -> "minecraft:leather_helmet";
+            case OUTFIT -> "minecraft:leather_chestplate";
             case AQUARIUM_THEME -> "minecraft:glass";
             case HOUSING_DECO -> "minecraft:flower_pot";
+            case HAT -> "minecraft:leather_helmet";
+            case BACKPACK -> "minecraft:bundle";
+            case BALLOON -> "minecraft:lead";
         };
     }
 

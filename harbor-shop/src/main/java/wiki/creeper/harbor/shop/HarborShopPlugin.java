@@ -24,9 +24,13 @@ import wiki.creeper.harbor.shop.bridge.WorldShipSkins;
 import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.command.ShopCommands;
 import wiki.creeper.harbor.shop.content.ShopContent;
+import wiki.creeper.harbor.shop.cosmetic.AccessoryManager;
 import wiki.creeper.harbor.shop.cosmetic.CatchFxCommand;
 import wiki.creeper.harbor.shop.cosmetic.CatchFxPresenter;
+import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
+import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
+import wiki.creeper.harbor.shop.cosmetic.OutfitManager;
 import wiki.creeper.harbor.shop.cosmetic.PetManager;
 import wiki.creeper.harbor.shop.donor.DonorManager;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
@@ -55,6 +59,8 @@ public final class HarborShopPlugin extends HarborModule {
 
     private @Nullable WebhookServer webhook;
     private @Nullable PetManager pets;
+    private @Nullable EmoteManager emotes;
+    private @Nullable AccessoryManager accessories;
 
     @Override
     public String moduleId() {
@@ -94,6 +100,11 @@ public final class HarborShopPlugin extends HarborModule {
         PetManager petManager = new PetManager(rt, cosmetics);
         pets = petManager;
         CatchFxPresenter catchFx = new CatchFxPresenter(rt);
+        OutfitManager outfits = new OutfitManager(rt);
+        EmoteManager emoteManager = new EmoteManager(rt);
+        emotes = emoteManager;
+        AccessoryManager accessoryManager = new AccessoryManager(rt, cosmetics);
+        accessories = accessoryManager;
         ShopListener listener = new ShopListener(rt, pearls, cosmetics, donors, passes, festivals);
 
         PaymentProcessor payments =
@@ -129,6 +140,10 @@ public final class HarborShopPlugin extends HarborModule {
         ctx.listen(passes);
         ctx.listen(petManager);
         ctx.listen(catchFx);
+        ctx.listen(outfits);
+        ctx.listen(emoteManager);
+        ctx.listen(accessoryManager);
+        new ChatDecor(rt).register(this);
         ctx.listen(listener);
         Objects.requireNonNull(
                         getServer().getServicesManager().load(FishingService.class),
@@ -141,6 +156,7 @@ public final class HarborShopPlugin extends HarborModule {
         donors.start();
         festivals.start();
         petManager.start();
+        accessoryManager.start();
         audit.schedule();
 
         boolean webhookEnabled = config.getBoolean("webhook.enabled", false);
@@ -172,7 +188,14 @@ public final class HarborShopPlugin extends HarborModule {
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
-                        event -> commands.registerPlayerCommands(event.registrar()));
+                        event -> {
+                            commands.registerPlayerCommands(event.registrar());
+                            event.registrar()
+                                    .register(
+                                            emoteManager.command().build(),
+                                            "이모트 쓰기",
+                                            java.util.List.of());
+                        });
 
         var services = getServer().getServicesManager();
         services.register(PearlService.class, pearls, this, ServicePriority.Normal);
@@ -226,6 +249,14 @@ public final class HarborShopPlugin extends HarborModule {
         PetManager p = pets;
         if (p != null) {
             p.stop();
+        }
+        EmoteManager e = emotes;
+        if (e != null) {
+            e.stop();
+        }
+        AccessoryManager a = accessories;
+        if (a != null) {
+            a.stop();
         }
         getServer().getServicesManager().unregisterAll(this);
     }

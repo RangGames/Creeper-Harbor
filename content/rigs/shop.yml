@@ -1,4 +1,4 @@
-# Shop 코스메틱 리그 (펫·선박 장식, docs 20 12.4). 형식은 rigs/fish.yml과 같다. item_model 키는 리소스팩 모델 자리 (준비 전 예시).
+# Shop 코스메틱 리그 (펫·선박 장식, docs 20 12.4). 형식은 rigs/fish.yml과 같다. 모델은 models-src/cosmetic/cosmeticrigs.py가 만든다 (harbor:rig/<pet|boat>/<id>/<부품>, 부품 모델의 (8,8,8)이 뼈 pivot+offset).
 # 펫은 플레이어당 1마리, 표시 부품 20개 이하 (shop/shop.yml pet.max_parts, docs 20 12.6).
 
 - id: rig/pet/seagull
@@ -32,13 +32,15 @@
             - {t: 10, v: [0, 0, 20], ease: ease_in_out}
             - {t: 20, v: [0, 0, -20]}
 
+# 돛대 모델은 밑동이 pivot이고 scale 2 (모델 1칸 = 1/8블록, 높이 2.5블록), 돛 모델은 활대가 pivot이고 그 아래로 0.75블록 늘어진다.
 - id: rig/boat/pirate_sail
   length: 1.5
   forward: -z
   bones:
     - name: mast
-      part: {item_model: "harbor:rig/boat/pirate_sail/mast", offset: [0, 0.6, 0]}
+      pivot: [0, 0.1, -0.45]
+      part: {item_model: "harbor:rig/boat/pirate_sail/mast", scale: 2}
     - name: sail
       parent: mast
-      pivot: [0, 1.2, 0]
-      part: {item_model: "harbor:rig/boat/pirate_sail/sail", offset: [0, 0.2, 0]}
+      pivot: [0, 2.25, 0]
+      part: {item_model: "harbor:rig/boat/pirate_sail/sail"}

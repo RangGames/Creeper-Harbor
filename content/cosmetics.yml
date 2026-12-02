@@ -3,7 +3,13 @@
 # availability: permanent(상시) · rotation(주간 로테이션, shop/rotation.yml) · season(그 시즌만) · pass · chest · donor · free
 # season: 시즌 번호 (season/seasons.yml 기준 1 = CBT, 2 = 정식 시즌 1)
 # grade는 표시 등급(희소도와 무관). price는 진주 (가격대는 '6. BM 기획' 3.3 표 안에서 제안값).
-# model은 리소스팩 item_model 키 (assets/harbor/items/, 준비 전 예시).
+# model은 리소스팩 item_model 키 (assets/harbor/items/).
+# chat_icon·title_frame: glyph(글자·글리프, MiniMessage 가능) + 선택 color(여는 색 태그). 채팅 줄의 <chat_icon>·<title>에 들어간다 (추가 제안)
+# emote: emote = wave(손 흔들기) · big_catch(대어 들어올리기) · cheer(환호). /이모트 또는 Shift+F로 장착한 이모트를 쓴다 (추가 제안)
+# hat: model(머리 위에 그 모델) 또는 equipment. 옷과 따로 장착한다 (추가 제안)
+# backpack·balloon: model(item_model). 등 뒤에 붙어 다니는 장식·머리 위에 줄로 매단 풍선 (추가 제안)
+# outfit: slot(head·chest·legs·feet) + equipment(assets/harbor/equipment/<이름>.json, 갑옷 층으로 그림) 또는 머리는 model(머리 위에 그 모델).
+#         다른 사람에게만 보이는 겉모습이다. 실제 갑옷·능력치는 그대로 (추가 제안)
 
 # ---- 상시·로테이션 (진주 상점)
 - {id: cosmetic/rod_coral, name: "산호 낚싯대", category: rod_skin, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/rod/coral", lore: "분홍빛 산호가 감긴 낚싯대 외형"}
@@ -34,8 +40,10 @@
 - {id: cosmetic/boat_pirate, name: "해적선 돛", category: boat_skin, grade: epic, price: 1500, availability: rotation, rig: rig/boat/pirate_sail}
 - {id: cosmetic/name_aqua, name: "파도빛 이름", category: name_color, grade: rare, price: 300, availability: permanent, color: "<gradient:#55ffff:#5555ff>"}
 - {id: cosmetic/chat_anchor, name: "닻 채팅 아이콘", category: chat_icon, grade: common, price: 150, availability: permanent, glyph: "⚓"}
-- {id: cosmetic/emote_big_catch, name: "대어 들어올리기", category: emote, grade: rare, price: 500, availability: rotation}
-- {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent}
+- {id: cosmetic/emote_big_catch, name: "대어 들어올리기", category: emote, grade: rare, price: 500, availability: rotation, emote: big_catch, lore: "든 물고기를 머리 위로 번쩍 들어 올린다"}
+- {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", lore: "비 오는 날 항구의 단골 차림"}
+- {id: cosmetic/backpack_tackle, name: "낚시 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/tackle", lore: "그물과 찌를 매단 어부의 캔버스 가방"}
+- {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}
 - {id: cosmetic/aquarium_coral_theme, name: "산호초 어항 테마", category: aquarium_theme, grade: rare, price: 800, availability: permanent}
 
 # ---- 시즌 한정 (시즌 1 동안만)
@@ -45,7 +53,7 @@
 - {id: cosmetic/rod_memorial_ghost_captain, name: "유령 선장의 낚싯대", category: rod_skin, grade: legendary, price: 1500, availability: permanent, model: "harbor:cosmetic/rod/memorial_ghost_captain", requires: {fish_caught: fish/ghost_captain_goldfish}}
 
 # ---- 첫 항해 패키지 구성품 (shop/bundles.yml, 묶음으로만 판매)
-- {id: cosmetic/starter_hat, name: "새내기 어부 모자", category: outfit, grade: common, availability: free, giftable: false}
+- {id: cosmetic/starter_hat, name: "새내기 어부 모자", category: hat, grade: common, availability: free, giftable: false, model: "harbor:cosmetic/outfit/starter_hat"}
 - {id: cosmetic/starter_float, name: "새내기 빨간 찌", category: line_fx, grade: common, availability: free, particle: dust, particle_color: "#ff4444", giftable: false}
 
 # ---- 시즌 패스 보상 (shop/pass_s1.yml)
@@ -53,9 +61,9 @@
 - {id: cosmetic/pass_s1_rod_tide, name: "밀물 낚싯대", category: rod_skin, grade: epic, availability: pass, model: "harbor:cosmetic/rod/s1_tide"}
 - {id: cosmetic/pass_s1_boat_whale, name: "고래 보트", category: boat_skin, grade: epic, availability: pass, rig: rig/boat/pirate_sail}
 - {id: cosmetic/pass_s1_catch_fx_tide, name: "밀물 빛기둥", category: catch_fx, grade: epic, availability: pass, preset: catch_fx/tide}
-- {id: cosmetic/pass_s1_emote_wave, name: "파도 인사", category: emote, grade: rare, availability: pass}
+- {id: cosmetic/pass_s1_emote_wave, name: "파도 인사", category: emote, grade: rare, availability: pass, emote: wave, lore: "물보라를 튀기며 손을 흔든다"}
 - {id: cosmetic/pass_s1_aquarium_deep, name: "심해 어항 테마", category: aquarium_theme, grade: rare, availability: pass}
-- {id: cosmetic/pass_s1_frame_tide, name: "밀물 칭호 테두리", category: title_frame, grade: legendary, availability: pass, glyph: "≋"}
+- {id: cosmetic/pass_s1_frame_tide, name: "밀물 칭호 테두리", category: title_frame, grade: legendary, availability: pass, glyph: "≋", color: "<gradient:#55ffff:#5588ff>"}
 - {id: cosmetic/pass_s1_deco_buoy, name: "부표 장식", category: housing_deco, grade: common, availability: pass}
 
 # ---- 후원·축제·도감 (무료 지급)

@@ -36,6 +36,7 @@ import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.core.border.WorldBorderManager;
 import wiki.creeper.harbor.core.chat.ChatBridge;
 import wiki.creeper.harbor.core.chat.ChatHeads;
+import wiki.creeper.harbor.core.chat.ChatTagRegistry;
 import wiki.creeper.harbor.core.chat.PlaceholderApiHook;
 import wiki.creeper.harbor.core.command.HarborCommand;
 import wiki.creeper.harbor.core.command.HelpCommand;
@@ -403,6 +404,13 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             // Bridge class: only loaded when PlaceholderAPI is there
             wiki.creeper.harbor.core.chat.HeadExpansion.register(chatHeads);
         }
+        ChatTagRegistry chatTags = new ChatTagRegistry(log);
+        Bukkit.getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.api.ChatTags.class,
+                        chatTags,
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
         pm.registerEvents(
                 new ChatBridge(
                         infra,
@@ -412,6 +420,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         ui,
                         new PlaceholderApiHook(log),
                         chatHeads,
+                        chatTags,
                         tasks),
                 this);
         pm.registerEvents(this, this);

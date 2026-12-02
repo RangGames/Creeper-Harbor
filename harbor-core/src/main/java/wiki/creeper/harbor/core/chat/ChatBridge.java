@@ -38,7 +38,8 @@ import wiki.creeper.harbor.core.task.Tasks;
  * proxy. Only the message slot is left empty, and the proxy fills in the profanity-filtered
  * message. Without the key, the proxy's harbor-proxy.yml chat.format is used. Most PlaceholderAPI
  * expansions are not thread-safe, so the format is rendered on the main thread (the chat event is
- * async, so it goes out one tick later).
+ * async, so it goes out one tick later). Modules add tags such as {@code <title>} and {@code
+ * <chat_icon>} through {@link ChatTagRegistry}.
  */
 public final class ChatBridge implements Listener {
 
@@ -51,6 +52,7 @@ public final class ChatBridge implements Listener {
     private final Ui ui;
     private final PlaceholderApiHook papi;
     private final ChatHeads heads;
+    private final ChatTagRegistry tags;
     private final Tasks tasks;
 
     public ChatBridge(
@@ -61,6 +63,7 @@ public final class ChatBridge implements Listener {
             Ui ui,
             PlaceholderApiHook papi,
             ChatHeads heads,
+            ChatTagRegistry tags,
             Tasks tasks) {
         this.infra = infra;
         this.redis = redis;
@@ -69,6 +72,7 @@ public final class ChatBridge implements Listener {
         this.ui = ui;
         this.papi = papi;
         this.heads = heads;
+        this.tags = tags;
         this.tasks = tasks;
     }
 
@@ -132,6 +136,7 @@ public final class ChatBridge implements Listener {
                                     ui.glyphs(),
                                     Placeholder.unparsed("name", player.getName()),
                                     heads.tag(player),
+                                    tags.resolver(player),
                                     Placeholder.component("display_name", player.displayName()),
                                     Placeholder.unparsed("server", infra.serverId()),
                                     Placeholder.unparsed("message", ProxyMessages.MESSAGE_SLOT));

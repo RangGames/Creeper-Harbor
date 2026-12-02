@@ -1140,9 +1140,11 @@ fish_demo:
 #   <head> 보낸 사람 머리 (뒤에 빈칸 포함) · <head:12> 크기(4~16, 기본 balance.yml chat.head_size) · <head:이름> 다른 사람 머리 · <head:이름:12>
 #          스킨을 아직 못 읽었거나 chat.heads: false면 비어 있다. PlaceholderAPI로는 %harbor_head% · %harbor_head_12% · %harbor_head_이름% · %harbor_head_이름_12%
 #   PlaceholderAPI가 있으면 %플레이스홀더%도 쓸 수 있다 (예: %luckperms_prefix%, &·§ 색 코드는 색으로 바뀐다)
+#   <chat_icon> 채팅 아이콘 · <title> 장착한 칭호(칭호 테두리 포함) — 둘 다 뒤에 빈칸 포함, 없으면 비어 있다 (Shop이 채운다)
+#   <display_name>은 Shop의 이름 색이 들어간 이름 (Shop이 없으면 계정 이름)
 chat:
-  format: "<gray>[<server>]</gray> <head><white><name></white><gray>:</gray> <message>"
-  party_format: "<aqua>[파티]</aqua> <head><white><name></white><gray>:</gray> <message>"
+  format: "<gray>[<server>]</gray> <chat_icon><title><head><white><display_name></white><gray>:</gray> <message>"
+  party_format: "<aqua>[파티]</aqua> <chat_icon><title><head><white><display_name></white><gray>:</gray> <message>"
 
 inventory:
   apply_failed: "<red>인벤토리를 불러오지 못했습니다. 이번 접속에서는 저장되지 않으니 운영진에게 알려 주세요."
@@ -2100,6 +2102,9 @@ shop:
     outfit: "<gray>의상"
     aquarium_theme: "<gray>어항 테마"
     housing_deco: "<gray>하우징 장식"
+    hat: "<gray>모자"
+    backpack: "<gray>등 장식"
+    balloon: "<gray>풍선"
   confirm:
     title: "구매 확인"
     item: "<white><name></white> · <aqua><price> 진주"
@@ -2115,6 +2120,11 @@ shop:
     titles: "<yellow>칭호 슬롯"
     title_equipped: "<green>칭호를 장착했습니다."
     title_clear: "<gray>칭호 해제"
+  emote:                 # 이모트 (추가 제안)
+    none: "<gray>장착한 이모트가 없습니다. <white>/보관함</white>에서 이모트를 장착하세요."
+    not_owned: "<red>가지고 있지 않은 이모트입니다."
+    cooldown: "<gray>이모트는 <white><seconds></white>초 뒤에 다시 쓸 수 있습니다."
+    equipped: "<green><name></green> 이모트를 장착했습니다. <gray><white>/이모트</white> 또는 <white>웅크린 채 F</white>로 쓸 수 있습니다."
   pass:
     none: "<gray>이번 시즌 항해 일지가 없습니다."
     title: "<name> · <level>/<max>단계"

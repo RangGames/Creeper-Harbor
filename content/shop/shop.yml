@@ -45,6 +45,19 @@ pet:                     # docs 20 12.6
   update_ticks: 4
   max_parts: 20
 
+emote:                   # 이모트 (추가 제안, 제안값)
+  cooldown_seconds: 5    # 한 사람이 이모트를 다시 쓸 수 있을 때까지
+  quick_key: true        # Shift+F(웅크린 채 손 바꾸기)로 장착한 이모트 쓰기
+  fish_model: "harbor:fish/harbor_mackerel"   # big_catch: 손에 Harbor 물고기가 없을 때 들어 올리는 모델
+
+accessory:               # 등 장식·풍선 (추가 제안, 제안값. 단위 블록·도)
+  backpack_back: 0.28    # 몸 중심에서 등 뒤로
+  backpack_height: 1.05  # 발에서 가방 중심까지 (서 있을 때, 웅크리면 0.25 낮춤)
+  backpack_yaw: 0        # 가방 모델이 거꾸로 보이면 180
+  balloon_height: 2.6    # 발에서 풍선까지
+  balloon_side: 0.6      # 오른쪽으로
+  balloon_follow: 0.2    # 매 틱 남은 거리의 이만큼 따라간다 (작을수록 늦게 흔들리며 따라옴)
+
 catch_fx:                # 포획 연출 등급 강도 (Fishing fishing/presets.yml의 pillar·firework 플래그와 맞춘다)
   common: {pillar: 0, firework: false}
   uncommon: {pillar: 0, firework: false}
