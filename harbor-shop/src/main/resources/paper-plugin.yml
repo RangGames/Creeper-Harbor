@@ -9,13 +9,15 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
+    # 로비에서는 없이 돈다 (치장만). 있으면 bridge/로 연결 (포획 연출·패스 포획 경험치 / 도감 치장품·어항 테마·기념 스킨 조건)
     Harbor-Fishing:
       load: BEFORE
-      required: true
+      required: false
       join-classpath: true
+    # 로비에서는 없이 돈다 (치장만). 있으면 bridge/로 연결 (포획 연출·패스 포획 경험치 / 도감 치장품·어항 테마·기념 스킨 조건)
     Harbor-Collection:
       load: BEFORE
-      required: true
+      required: false
       join-classpath: true
     Harbor-Season:
       load: BEFORE

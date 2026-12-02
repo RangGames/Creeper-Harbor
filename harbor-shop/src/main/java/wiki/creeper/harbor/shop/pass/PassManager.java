@@ -12,14 +12,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.util.Result;
-import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -144,12 +141,6 @@ public final class PassManager implements SeasonPassService, Listener {
                                         .filter(k -> k.startsWith("catch."))
                                         .forEach(keys::add));
         return keys;
-    }
-
-    /** Built-in source: catch (per grade). */
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onCatch(FishCaughtEvent event) {
-        addExp(event.getPlayer().getUniqueId(), PassMath.catchSource(event.fish().grade()), 1);
     }
 
     private void leveledUp(UUID player, int season, int from, int to, boolean bought) {

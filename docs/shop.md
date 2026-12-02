@@ -135,6 +135,8 @@
 
 ## 다른 모듈과의 연결
 
+- **로비:** Shop은 Season만 필수이고 Fishing·Collection은 선택이다. 로비에는 Shop·Season만 넣어 치장(옷·모자·손 치장·등 장식·풍선·펫·채팅 꾸밈)·상점·보관함을 쓴다. Fishing이 있을 때만 포획 연출·착수·cm 숫자 스킨·패스 포획 경험치(`bridge/FishingBridge`), Collection이 있을 때만 도감 치장품·어항 테마 소유 확인·기념 스킨 구매 조건(`bridge/CollectionBridge`)이 붙는다. Collection이 없는 서버에서는 기념 스킨을 살 수 없다.
+
 - **제공 서비스:** `PearlService`, `CosmeticService`, `SeasonPassService`(`registerSource`로 경험치 출처 등록), `DonorService`
 - **이벤트:** `PearlBalanceChangedEvent`, `CosmeticGrantedEvent`, `CosmeticEquipEvent`, `SeasonPassLevelUpEvent`, `DonorTierChangedEvent`, `FestivalProgressEvent`
 - **쓰는 것:** Fishing(포획 연출 덮어쓰기, 패스 경험치), Collection(도감 이정표 → 코스메틱, 어항 테마 보유 확인 제공), Season(칭호, 주차, 패스 정리 훅)

@@ -61,7 +61,7 @@ content/        디자이너가 편집하는 YAML (fish/*.yml, items/*.yml, regi
   - Jobs → Npc? / Fishing → Jobs, Season?
   - Economy → Jobs, Fishing, Npc, Season / World → Jobs, Fishing, Economy?, Npc?, Season?
   - Collection → Fishing, Season, Npc?, World?, Shop? / Boss → Fishing, Season, Npc?, Shop?
-  - Quest → Npc, Jobs, Fishing, Collection, Season, World?, Boss? / Shop → Fishing, Collection, Season, Quest?, World?, Boss? / Wildlife → Fishing, World
+  - Quest → Npc, Jobs, Fishing, Collection, Season, World?, Boss? / Shop → Season, Fishing?, Collection?, Quest?, World?, Boss? (로비는 Fishing·Collection 없이 치장만) / Wildlife → Fishing, World
 - 배포 jar: Core·Proxy만 shadowJar(Common 포함)이고 게임 모듈은 일반 jar가 곧 플러그인이다 (런타임은 Core가 제공). harbor-common jar는 서버에 넣지 않는다. Core jar에는 content/가 기본 콘텐츠로 들어간다 (`DefaultContent`).
 - 모듈은 다른 모듈의 내부 클래스를 쓰지 않고 각 모듈의 `api` 패키지(인터페이스·이벤트·레코드)만 쓴다. Core의 공개 API는 `wiki.creeper.harbor.core.api`이고 진입점은 `Harbor.api()`.
 - 게임 모듈 메인 클래스는 `HarborModule`(JavaPlugin 상속)을 상속하고 `enable(ModuleContext)`에서 콘텐츠 형식·플레이어 컴포넌트·`/harbor` 하위 명령·마이그레이션을 등록한다. `onEnable/onDisable`은 final이다.

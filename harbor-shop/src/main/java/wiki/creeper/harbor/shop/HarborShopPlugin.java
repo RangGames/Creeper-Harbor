@@ -2,31 +2,26 @@ package wiki.creeper.harbor.shop;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.IOException;
-import java.util.Objects;
 import java.util.UUID;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.ServicePriority;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.collection.api.AquariumThemeOwnership;
 import wiki.creeper.harbor.common.yaml.YamlDefaults;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
-import wiki.creeper.harbor.fishing.api.CardSkinProvider;
-import wiki.creeper.harbor.fishing.api.CastSkinProvider;
-import wiki.creeper.harbor.fishing.api.FishingService;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.shop.api.CosmeticService;
 import wiki.creeper.harbor.shop.api.DonorService;
 import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.api.SeasonPassService;
+import wiki.creeper.harbor.shop.bridge.CollectionBridge;
+import wiki.creeper.harbor.shop.bridge.FishingBridge;
 import wiki.creeper.harbor.shop.bridge.WorldShipSkins;
 import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.command.ShopCommands;
 import wiki.creeper.harbor.shop.content.ShopContent;
 import wiki.creeper.harbor.shop.cosmetic.AccessoryManager;
-import wiki.creeper.harbor.shop.cosmetic.CatchFxCommand;
-import wiki.creeper.harbor.shop.cosmetic.CatchFxPresenter;
 import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
@@ -100,7 +95,6 @@ public final class HarborShopPlugin extends HarborModule {
         ShopOrders orders = new ShopOrders(rt, pearls, cosmetics, donors);
         PetManager petManager = new PetManager(rt, cosmetics);
         pets = petManager;
-        CatchFxPresenter catchFx = new CatchFxPresenter(rt);
         OutfitManager outfits = new OutfitManager(rt, cosmetics);
         EmoteManager emoteManager = new EmoteManager(rt);
         emotes = emoteManager;
@@ -140,16 +134,11 @@ public final class HarborShopPlugin extends HarborModule {
         ctx.listen(cosmetics);
         ctx.listen(passes);
         ctx.listen(petManager);
-        ctx.listen(catchFx);
         ctx.listen(outfits);
         ctx.listen(emoteManager);
         ctx.listen(accessoryManager);
         new ChatDecor(rt).register(this);
         ctx.listen(listener);
-        Objects.requireNonNull(
-                        getServer().getServicesManager().load(FishingService.class),
-                        "Harbor-Fishing이 켜져 있어야 합니다")
-                .registerPresentation(catchFx);
         SeasonServices.hooks().register(this, new PassSeasonHook(rt, pearls));
         new OptionalPassSources(passes, this, getSLF4JLogger()).register();
 
@@ -185,7 +174,6 @@ public final class HarborShopPlugin extends HarborModule {
                         reconciler,
                         audit);
         ctx.adminCommand(commands.adminCommand());
-        ctx.adminCommand(new CatchFxCommand(rt, catchFx).build());
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
@@ -206,14 +194,16 @@ public final class HarborShopPlugin extends HarborModule {
         var services = getServer().getServicesManager();
         services.register(PearlService.class, pearls, this, ServicePriority.Normal);
         services.register(CosmeticService.class, cosmetics, this, ServicePriority.Normal);
-        services.register(CastSkinProvider.class, catchFx, this, ServicePriority.Normal);
-        services.register(CardSkinProvider.class, catchFx, this, ServicePriority.Normal);
         services.register(DonorService.class, donors, this, ServicePriority.Normal);
         services.register(SeasonPassService.class, passes, this, ServicePriority.Normal);
-        // Collection aquarium theme ownership check (Collection cannot depend on Shop, so it asks
-        // through this service)
-        services.register(
-                AquariumThemeOwnership.class, cosmetics::owns, this, ServicePriority.Normal);
+        // Fishing / Collection are optional: the lobby runs Shop for cosmetics without them
+        var plugins = getServer().getPluginManager();
+        if (plugins.isPluginEnabled("Harbor-Fishing")) {
+            FishingBridge.register(this, ctx, rt, passes);
+        }
+        if (plugins.isPluginEnabled("Harbor-Collection")) {
+            CollectionBridge.register(this, ctx, rt, cosmetics, orders);
+        }
         if (getServer().getPluginManager().isPluginEnabled("Harbor-World")) {
             WorldShipSkins.register(this, cosmetics);
         }

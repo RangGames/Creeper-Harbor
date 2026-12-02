@@ -9,11 +9,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import wiki.creeper.harbor.collection.api.CollectionScope;
-import wiki.creeper.harbor.collection.api.CollectionService;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
@@ -43,6 +42,8 @@ import wiki.creeper.harbor.shop.pearl.ShopReject;
  * <p>The result future completes on the main thread and, on failure, holds the message key to show.
  */
 public final class ShopOrders {
+
+    private BiPredicate<UUID, FishId> fishCheck = (player, fish) -> false;
 
     private static final Pattern NAME = Pattern.compile("[가-힣A-Za-z0-9_]+");
 
@@ -88,12 +89,15 @@ public final class ShopOrders {
         if (fish.isEmpty()) {
             return true;
         }
-        return rt.api()
-                .service(CollectionService.class)
-                .map(
-                        collection ->
-                                collection.isRegistered(player, fish.get(), CollectionScope.TOTAL))
-                .orElse(false);
+        return fishCheck.test(player, fish.get());
+    }
+
+    /**
+     * Sets the "caught it yourself" check (Collection bridge). Without Collection (lobby) it stays
+     * false, so commemorative skins cannot be bought there.
+     */
+    public void setFishCheck(BiPredicate<UUID, FishId> check) {
+        this.fishCheck = check;
     }
 
     // ------------------------------------------------------------------ cosmetic purchase
