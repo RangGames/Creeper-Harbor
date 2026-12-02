@@ -163,6 +163,10 @@ public final class FxBus {
     public static final int T_WATER = 2;
     public static final int T_SLASH = 3;
     public static final int T_STORM = 4;
+    public static final int T_FROST = 5;
+    public static final int T_INK = 6;
+    public static final int T_LAVA = 7;
+    public static final int T_VOID = 8;
 
     /** Impact styles. */
     public static final int I_SHOCK = 1;
@@ -171,6 +175,16 @@ public final class FxBus {
     public static final int I_WAVE = 3;
     public static final int I_SLASH = 4;
     public static final int I_BOLT = 5;
+    public static final int I_SHATTER = 6;
+    public static final int I_INK = 7;
+    public static final int I_ERUPT = 8;
+    public static final int I_NEBULA = 9;
+
+    /**
+     * Counter stage entered (proposed): an arena-wide surge of the new theme color rolls out from
+     * the boss (impact kind, sized to the arena).
+     */
+    public static final int I_SURGE = 10;
 
     // ------------------------------------------------------------------ Hit feedback (proposed)
 

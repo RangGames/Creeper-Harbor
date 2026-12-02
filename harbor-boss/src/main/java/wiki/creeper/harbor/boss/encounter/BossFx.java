@@ -353,7 +353,12 @@ final class BossFx {
         }
         long gt = e.world.getGameTime();
         Effect fx = claim(false);
-        fill(fx, t.area, t.floorY, style(t.pattern.fx().telegraph()), kind(t.area.shape()));
+        fill(
+                fx,
+                t.area,
+                t.floorY,
+                BossFxStyles.style(t.pattern.fx().telegraph()),
+                BossFxStyles.kind(t.area.shape()));
         fx.v[FxBus.FX_START] = FxBus.stamp(gt);
         fx.v[FxBus.FX_TICKS] = Math.clamp(t.end - t.start, 1, 0xFFFF);
         fx.v[FxBus.FX_COLOR] = FxBus.rgb565(color(t.pattern));
@@ -376,13 +381,35 @@ final class BossFx {
         if (pf.impact() != BossDef.ImpactStyle.NONE && pf.impactTicks() > 0) {
             long gt = e.world.getGameTime();
             Effect fx = claim(true);
-            fill(fx, t.area, t.floorY, style(pf.impact()), FxBus.K_IMPACT);
+            fill(fx, t.area, t.floorY, BossFxStyles.style(pf.impact()), FxBus.K_IMPACT);
             fx.v[FxBus.FX_START] = FxBus.stamp(gt);
             fx.v[FxBus.FX_TICKS] = pf.impactTicks();
             fx.v[FxBus.FX_COLOR] = FxBus.rgb565(color(t.pattern));
             fx.impact = true;
             fx.until = gt + pf.impactTicks() + 2;
         }
+        changed();
+    }
+
+    /**
+     * Counter stage entered (proposed): a surge in the new theme color rolls out from the boss over
+     * the whole arena (light pillar, expanding wall, sky flash in the shader).
+     */
+    void stageSurge(int rgb, int ticks) {
+        if (closed) {
+            return;
+        }
+        long gt = e.world.getGameTime();
+        Location b = e.bossRig.location();
+        Geometry.Area area =
+                new Geometry.Area(
+                        BossDef.Shape.CIRCLE, b.getX(), b.getZ(), 0, 1, e.radius, 0, 0, 0);
+        Effect fx = claim(true);
+        fill(fx, area, e.deckSpawn().getY(), FxBus.I_SURGE, FxBus.K_IMPACT);
+        fx.v[FxBus.FX_START] = FxBus.stamp(gt);
+        fx.v[FxBus.FX_TICKS] = ticks;
+        fx.v[FxBus.FX_COLOR] = FxBus.rgb565(rgb);
+        fx.until = gt + ticks + 2;
         changed();
     }
 
@@ -404,7 +431,7 @@ final class BossFx {
         int ox = e.center.getBlockX();
         int oy = e.center.getBlockY();
         int oz = e.center.getBlockZ();
-        int shape = kind(a.shape());
+        int shape = BossFxStyles.kind(a.shape());
         fx.v[FxBus.FX_KIND] = (kind & 0xFF) | ((style & 0x0F) << 8) | ((shape & 0x0F) << 12);
         fx.v[FxBus.FX_X] = FxBus.pos(a.ox() - ox);
         fx.v[FxBus.FX_Z] = FxBus.pos(a.oz() - oz);
@@ -429,36 +456,6 @@ final class BossFx {
                         Math.clamp(Math.round(Math.toDegrees(a.halfAngle()) * 100), 0, 18000);
             }
         }
-    }
-
-    private static int style(BossDef.TelegraphStyle s) {
-        return switch (s) {
-            case DANGER -> FxBus.T_DANGER;
-            case MUD -> FxBus.T_MUD;
-            case WATER -> FxBus.T_WATER;
-            case SLASH -> FxBus.T_SLASH;
-            case STORM -> FxBus.T_STORM;
-        };
-    }
-
-    private static int style(BossDef.ImpactStyle s) {
-        return switch (s) {
-            case NONE -> 0;
-            case SHOCK -> FxBus.I_SHOCK;
-            case MUD -> FxBus.I_MUD;
-            case WAVE -> FxBus.I_WAVE;
-            case SLASH -> FxBus.I_SLASH;
-            case BOLT -> FxBus.I_BOLT;
-        };
-    }
-
-    private static int kind(BossDef.Shape shape) {
-        return switch (shape) {
-            case CIRCLE -> FxBus.K_CIRCLE;
-            case RING -> FxBus.K_RING;
-            case LINE -> FxBus.K_LINE;
-            case CONE -> FxBus.K_CONE;
-        };
     }
 
     private int color(BossDef.PatternDef p) {

@@ -28,6 +28,8 @@
     - {id: fin, bone: fin}
     - {id: tail, bone: tail}
   hull: {max: 200, repair_per_action: 60}
+  # 셰이더 테마 (추가 제안): 해구 심연의 푸른 빛, 짙은 물안개
+  fx: {primary: "#3FD0FF", secondary: "#7A4DFF", warning: "#FF4A6A", mist: true, aura: true, grade: 0.55}
   phases:
     - id: hook
       hook_seconds: 25
@@ -47,6 +49,7 @@
       effect: {hull_damage: 15, knockback: 0.8, debuff: slow, debuff_seconds: 4}
       cooldown: 7
       weight: 3
+      fx: {telegraph: ink, impact: shock, color: "#8FA8B8", impact_seconds: 0.9}
     - id: whirlpool
       name: "<dark_aqua>소용돌이"
       animation: roar
@@ -54,6 +57,7 @@
       effect: {hull_damage: 20, knockback: 1.2, tension: 0.2}
       cooldown: 15
       weight: 2
+      fx: {telegraph: water, impact: wave, color: "#3FD0FF", impact_seconds: 1.4}
     - id: minion_rush
       name: "<aqua>쫄 어종 돌진"
       telegraph: {shape: line, size: 6, length: 24, at: boss}
@@ -61,6 +65,7 @@
       cooldown: 12
       weight: 2
       charge: true
+      fx: {telegraph: slash, impact: slash, color: "#7FE8FF", impact_seconds: 0.6}
   fish: fish/trench_lord        # release_only: 도감만
   loot:
     drops:
@@ -102,6 +107,7 @@
     - {id: head, bone: head}
     - {id: body, bone: body, armor: true}
   hull: {max: 150, repair_per_action: 45}
+  fx: {primary: "#3FD0FF", secondary: "#7A4DFF", warning: "#FF4A6A", mist: true, aura: true, grade: 0.5}   # 셰이더 테마 (추가 제안)
   phases:
     - id: hook
       patterns: [trench_quake]
@@ -117,6 +123,7 @@
       effect: {hull_damage: 10, knockback: 0.6}
       cooldown: 8
       weight: 3
+      fx: {telegraph: ink, impact: shock, color: "#8FA8B8", impact_seconds: 0.9}
     - id: whirlpool
       name: "<dark_aqua>소용돌이"
       animation: roar
@@ -124,6 +131,7 @@
       effect: {hull_damage: 15, knockback: 1.0, tension: 0.15}
       cooldown: 16
       weight: 2
+      fx: {telegraph: water, impact: wave, color: "#3FD0FF", impact_seconds: 1.4}
   fish: fish/trench_lord
   presentation:
     intro: rise

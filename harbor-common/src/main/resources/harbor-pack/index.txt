@@ -4,6 +4,7 @@ assets/harbor/post_effect/fx_lite.json
 assets/harbor/shaders/include/fx_ambience.glsl
 assets/harbor/shaders/include/fx_boss_hit.glsl
 assets/harbor/shaders/include/fx_boss_prompt.glsl
+assets/harbor/shaders/include/fx_boss_styles.glsl
 assets/harbor/shaders/include/fx_bus.glsl
 assets/harbor/shaders/include/fx_cast_skin.glsl
 assets/harbor/shaders/include/fx_catch_skin.glsl

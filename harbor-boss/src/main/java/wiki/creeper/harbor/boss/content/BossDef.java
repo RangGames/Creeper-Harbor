@@ -469,7 +469,15 @@ public record BossDef(
         /** Streaking slash lines along the shape. */
         SLASH,
         /** Crackling electric arcs. */
-        STORM;
+        STORM,
+        /** Frost creeping in from the edge, glowing ice cracks and snow flurries (proposed). */
+        FROST,
+        /** Spreading ink cloud with curling tendrils (proposed). */
+        INK,
+        /** Molten cracks, heat shimmer and rising embers (proposed). */
+        LAVA,
+        /** Swirling nebula and stars spiralling inward (proposed). */
+        VOID;
 
         @Override
         public String key() {
@@ -489,7 +497,15 @@ public record BossDef(
         /** Bright slash trail along a line. */
         SLASH,
         /** Lightning flash and scorched ring. */
-        BOLT;
+        BOLT,
+        /** Ice shatters: a crown of crystal spikes and a crack flash (proposed). */
+        SHATTER,
+        /** Ink splash that stains and slowly clears (proposed). */
+        INK,
+        /** Lava geyser column with ember spray and a glowing pool (proposed). */
+        ERUPT,
+        /** Implosion into a bright core, then a nebula burst that bends the view (proposed). */
+        NEBULA;
 
         @Override
         public String key() {

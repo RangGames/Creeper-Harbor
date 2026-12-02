@@ -64,6 +64,46 @@
   tradeable: true
   season_reset: true
 
+- id: item/boss/summon_white_sturgeon
+  name: "백색 철갑상어 소환 미끼"
+  lore: "이 냄새를 맡으면 그 녀석이 반드시 올라온다. 동료를 먼저 모을 것."
+  type: tool
+  grade: epic
+  base_item: minecraft:rotten_flesh
+  model: harbor:boss/summon_white_sturgeon       # 팩에 모델이 없으면 base_item 모양 (추가 제안)
+  tradeable: true
+  season_reset: true
+
+- id: item/boss/summon_trench_giant_squid
+  name: "해구 대왕오징어 소환 미끼"
+  lore: "이 냄새를 맡으면 그 녀석이 반드시 올라온다. 동료를 먼저 모을 것."
+  type: tool
+  grade: epic
+  base_item: minecraft:rotten_flesh
+  model: harbor:boss/summon_trench_giant_squid       # 팩에 모델이 없으면 base_item 모양 (추가 제안)
+  tradeable: true
+  season_reset: true
+
+- id: item/boss/summon_flame_king_carp
+  name: "불꽃왕 잉어 소환 미끼"
+  lore: "이 냄새를 맡으면 그 녀석이 반드시 올라온다. 동료를 먼저 모을 것."
+  type: tool
+  grade: epic
+  base_item: minecraft:rotten_flesh
+  model: harbor:boss/summon_flame_king_carp       # 팩에 모델이 없으면 base_item 모양 (추가 제안)
+  tradeable: true
+  season_reset: true
+
+- id: item/boss/summon_void_nebula
+  name: "공허 성운어 소환 미끼"
+  lore: "이 냄새를 맡으면 그 녀석이 반드시 올라온다. 동료를 먼저 모을 것."
+  type: tool
+  grade: epic
+  base_item: minecraft:rotten_flesh
+  model: harbor:boss/summon_void_nebula       # 팩에 모델이 없으면 base_item 모양 (추가 제안)
+  tradeable: true
+  season_reset: true
+
 # ---- 보스 전리품 ('3. 아이템 목록' 2장)
 - id: item/line/lord_scale
   name: 군주 비늘 낚싯줄
