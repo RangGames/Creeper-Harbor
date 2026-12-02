@@ -12,6 +12,7 @@ import wiki.creeper.harbor.common.content.ContentType;
 import wiki.creeper.harbor.common.content.ParseContext;
 import wiki.creeper.harbor.common.donor.DonorTier;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.common.yaml.YamlNode;
@@ -111,6 +112,10 @@ public record ShopSettings(
      * @param petCooldownTicks how often one pet can be petted
      * @param petSound sound key played when petted
      * @param nameMaxLength longest pet name (characters)
+     * @param stepUp highest ledge a walking pet climbs in one step (blocks)
+     * @param stepDown deepest drop a walking pet walks down (blocks)
+     * @param stuckTicks a walking pet blocked this long jumps next to the owner
+     * @param motions per-rig movement; rigs not listed fly ({@link Motion#movement})
      */
     public record Pet(
             int viewDistance,
@@ -124,7 +129,48 @@ public record ShopSettings(
             double perchHeight,
             int petCooldownTicks,
             String petSound,
-            int nameMaxLength) {}
+            int nameMaxLength,
+            double stepUp,
+            double stepDown,
+            int stuckTicks,
+            Map<RigId, Motion> motions) {
+
+        public Pet {
+            motions = Map.copyOf(motions);
+        }
+
+        /** How the pet with this rig moves: its entry in {@code pet.rigs}, or flying. */
+        public Motion motion(RigId rig) {
+            Motion m = motions.get(rig);
+            return m != null ? m : new Motion(Movement.FLY, moveSpeed, perchHeight);
+        }
+    }
+
+    /** How a pet gets around (proposed). */
+    public enum Movement implements Keyed {
+        /** Hovers {@code hover_height} above the ground and drifts through walls (birds). */
+        FLY,
+        /** Stands on the ground, climbs and drops single steps and goes around walls. */
+        WALK;
+
+        @Override
+        public String key() {
+            return Keyed.keyOf(this);
+        }
+    }
+
+    /**
+     * One rig's movement (shop.yml {@code pet.rigs}, proposed).
+     *
+     * @param moveSpeed walking speed in blocks per tick
+     * @param perchHeight seat height on a boat (the rig origin: feet for walking pets)
+     */
+    public record Motion(Movement movement, double moveSpeed, double perchHeight) {
+
+        public boolean walks() {
+            return movement == Movement.WALK;
+        }
+    }
 
     /**
      * Emotes (proposed values).
@@ -197,6 +243,50 @@ public record ShopSettings(
     /** Fleet-sponsor-only cosmetic for this month (YYYY-MM). */
     public Optional<HarborId> monthlyCosmetic(String yearMonth) {
         return Optional.ofNullable(donorMonthlyCosmetics.get(yearMonth));
+    }
+
+    /** {@code pet.rigs}: rig ID → movement, speed and boat seat height (proposed). */
+    private static Map<RigId, Motion> motions(YamlNode pet, ParseContext ctx) {
+        double speed = pet.number("move_speed", 0.22);
+        double perch = pet.number("perch_height", 0.55);
+        Map<RigId, Motion> out = new LinkedHashMap<>();
+        pet.get("rigs")
+                .ifPresent(
+                        rigs ->
+                                rigs.entries()
+                                        .forEach(
+                                                (key, v) -> {
+                                                    v.allowOnly(
+                                                            Set.of(
+                                                                    "movement",
+                                                                    "move_speed",
+                                                                    "perch_height"));
+                                                    Optional<HarborId> id =
+                                                            HarborId.tryParse(key)
+                                                                    .filter(
+                                                                            i ->
+                                                                                    i.path()
+                                                                                            .startsWith(
+                                                                                                    RigId
+                                                                                                            .PREFIX));
+                                                    if (id.isEmpty()) {
+                                                        v.error("리그 ID가 아닙니다: " + key);
+                                                        return;
+                                                    }
+                                                    ctx.ref("rig", id.get(), v.pos());
+                                                    out.put(
+                                                            new RigId(id.get()),
+                                                            new Motion(
+                                                                    v.enumValue(
+                                                                                    "movement",
+                                                                                    Movement.class)
+                                                                            .orElse(Movement.FLY),
+                                                                    v.number("move_speed", speed),
+                                                                    v.number(
+                                                                            "perch_height",
+                                                                            perch)));
+                                                }));
+        return out;
     }
 
     static ShopSettings parse(YamlNode node, ParseContext ctx) {
@@ -367,7 +457,11 @@ public record ShopSettings(
                         pet.number("perch_height", 0.55),
                         pet.integer("pet_cooldown_ticks", 20, 0, 200),
                         pet.string("pet_sound", "minecraft:entity.allay.item_given"),
-                        pet.integer("name_max_length", 12, 1, 32)),
+                        pet.integer("name_max_length", 12, 1, 32),
+                        pet.number("step_up", 1.25),
+                        pet.number("step_down", 3.0),
+                        pet.integer("stuck_ticks", 40, 1, 400),
+                        motions(pet, ctx)),
                 Map.copyOf(fx),
                 Map.copyOf(collection),
                 new Emote(

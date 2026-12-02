@@ -2,11 +2,16 @@ package wiki.creeper.harbor.shop.cosmetic;
 
 import java.util.EnumSet;
 import java.util.Set;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Waterlogged;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import wiki.creeper.harbor.shop.content.ShopSettings;
+import wiki.creeper.harbor.shop.util.Locs;
 
 /** Ground / water surface lookups and heading math for {@link PetManager} (proposed). */
 final class PetTerrain {
@@ -74,6 +79,27 @@ final class PetTerrain {
             return true;
         }
         return block.getBlockData() instanceof Waterlogged w && w.isWaterlogged();
+    }
+
+    /** Behind the owner's body, a little to the side (spawn and catch-up point). */
+    static Location besideOwner(Player player, ShopSettings.Pet cfg) {
+        Location base = Locs.of(player);
+        float bodyYaw = player.getBodyYaw();
+        Vector back = yawVector(bodyYaw).multiply(-cfg.followDistance());
+        Vector side = new Vector(-back.getZ(), 0, back.getX()).normalize().multiply(0.6);
+        Location at = base.clone().add(back).add(side);
+        at.setYaw(bodyYaw);
+        at.setPitch(0);
+        return at;
+    }
+
+    /** The pet's seat on the bow of the owner's boat (or other vehicle). */
+    static Location perchPoint(Entity vehicle, ShopSettings.Pet cfg, double height) {
+        Location v = Locs.of(vehicle);
+        Vector forward = yawVector(v.getYaw()).multiply(cfg.perchForward());
+        Location at = v.clone().add(forward).add(0, height, 0);
+        at.setPitch(0);
+        return at;
     }
 
     static Vector yawVector(float yaw) {
