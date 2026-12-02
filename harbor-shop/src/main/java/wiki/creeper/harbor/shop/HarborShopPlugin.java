@@ -30,6 +30,7 @@ import wiki.creeper.harbor.shop.cosmetic.CatchFxPresenter;
 import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
+import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.OutfitManager;
 import wiki.creeper.harbor.shop.cosmetic.PetManager;
 import wiki.creeper.harbor.shop.donor.DonorManager;
@@ -100,7 +101,7 @@ public final class HarborShopPlugin extends HarborModule {
         PetManager petManager = new PetManager(rt, cosmetics);
         pets = petManager;
         CatchFxPresenter catchFx = new CatchFxPresenter(rt);
-        OutfitManager outfits = new OutfitManager(rt);
+        OutfitManager outfits = new OutfitManager(rt, cosmetics);
         EmoteManager emoteManager = new EmoteManager(rt);
         emotes = emoteManager;
         AccessoryManager accessoryManager = new AccessoryManager(rt, cosmetics);
@@ -194,6 +195,11 @@ public final class HarborShopPlugin extends HarborModule {
                                     .register(
                                             emoteManager.command().build(),
                                             "이모트 쓰기",
+                                            java.util.List.of());
+                            event.registrar()
+                                    .register(
+                                            HideCommand.build(rt, cosmetics).build(),
+                                            "내 치장 숨기기·보이기",
                                             java.util.List.of());
                         });
 

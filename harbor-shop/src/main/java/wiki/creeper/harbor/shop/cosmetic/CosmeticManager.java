@@ -24,6 +24,7 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -296,8 +297,32 @@ public final class CosmeticManager implements CosmeticService, Listener {
         suppressors.add(new Suppressor(owner, hide));
     }
 
-    /** Whether pets and ship decorations should be hidden. */
+    /**
+     * Permanent player flag (Core FlagService) set while the player hides their own cosmetics
+     * (proposed): outfits, hats, handheld, back decorations, balloons, pets and ship decorations.
+     */
+    public static final String HIDDEN_FLAG = "shop/cosmetics_hidden";
+
+    /** Whether the player hides their own cosmetics (online players, main thread). */
+    public boolean hidden(UUID player) {
+        return rt.api().flags().hasPlayer(player, HIDDEN_FLAG);
+    }
+
+    /** Hides or shows the player's own cosmetics (saved, applies on every server). */
+    public void setHidden(Player player, boolean hide) {
+        UUID uuid = player.getUniqueId();
+        var flags = rt.api().flags();
+        var _ =
+                hide
+                        ? flags.setPlayer(uuid, FlagService.Scope.PERM, HIDDEN_FLAG)
+                        : flags.unsetPlayer(uuid, HIDDEN_FLAG);
+    }
+
+    /** Whether pets, ship decorations and other worn displays should be hidden. */
     public boolean suppressed(Player player) {
+        if (hidden(player.getUniqueId())) {
+            return true;
+        }
         suppressors.removeIf(s -> !s.owner().isEnabled());
         for (Suppressor s : suppressors) {
             try {

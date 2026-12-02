@@ -246,7 +246,10 @@ def build(item, parts, display, packs, tex_w=64):
                 faces[face] = {"uv": [round(rx * 16 / tex_w, 4), round(ry * 16 / th, 4),
                                       round((rx + w) * 16 / tex_w, 4), round((ry + h) * 16 / th, 4)],
                                "texture": "#0"}
-        els.append({"name": p["name"], "from": p["from"], "to": p["to"], "faces": faces})
+        e = {"name": p["name"], "from": p["from"], "to": p["to"], "faces": faces}
+        if p.get("rot"):
+            e["rotation"] = p["rot"]
+        els.append(e)
     tex = "harbor:item/cosmetic/" + item
     model = {"texture_size": [tex_w, th], "textures": {"0": tex, "particle": tex},
              "elements": els, "display": display, "gui_light": "front"}

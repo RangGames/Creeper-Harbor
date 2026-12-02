@@ -137,6 +137,7 @@ final class MenuSupport {
             case HAT -> "minecraft:leather_helmet";
             case BACKPACK -> "minecraft:bundle";
             case BALLOON -> "minecraft:lead";
+            case HANDHELD -> "minecraft:lantern";
         };
     }
 

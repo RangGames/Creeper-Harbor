@@ -36,7 +36,7 @@ dependencies:
       join-classpath: true
 permissions:
   harbor.shop:
-    description: '/상점 · /보관함 · /패스 · /진주 · /선물 · /닉네임 · /축제 · /이모트'
+    description: '/상점 · /보관함 · /패스 · /진주 · /선물 · /닉네임 · /축제 · /이모트 · /치장숨기기'
     default: true
   harbor.shop.chest:
     description: '/보물함 (기능 스위치 features.chest)'

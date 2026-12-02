@@ -259,6 +259,17 @@ public final class ShopMenus {
                 nav + 4,
                 named(Material.NAME_TAG, msg().get("shop.wardrobe.titles")),
                 e -> openTitles(player));
+        boolean hidden = cosmetics.hidden(uuid);
+        menu.button(
+                nav + 6,
+                named(
+                        hidden ? Material.ENDER_PEARL : Material.ENDER_EYE,
+                        msg().get(hidden ? "shop.wardrobe.show" : "shop.wardrobe.hide")),
+                e -> {
+                    cosmetics.setHidden(player, !hidden);
+                    msg().send(player, hidden ? "shop.cosmetics.shown" : "shop.cosmetics.hidden");
+                    openWardrobe(player, filter);
+                });
     }
 
     /** Title slot (same equipped value as the Season TitleService, docs 20 11.5). */

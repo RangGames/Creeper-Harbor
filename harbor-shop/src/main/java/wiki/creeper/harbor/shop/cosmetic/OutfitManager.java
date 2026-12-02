@@ -7,6 +7,7 @@ import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.key.Key;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -16,34 +17,45 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.api.event.CosmeticEquipEvent;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 
 /**
- * Outfits and hats (cosmetic outfit / hat, proposed; one of each can be worn together, like the
- * armor slots of HMCCosmetics). The equipped outfit is only an appearance for other players: each
- * viewer tracking the wearer is sent a fake equipment item for the outfit's slot (an item with the
- * outfit's equipment asset and/or item model), while the wearer's real armor and stats stay
- * unchanged. The server re-sends real equipment when the wearer's equipment changes or a viewer
- * starts tracking them, so the fake item is sent again one tick later. The wearer's own client is
- * never sent the fake item (it would show in their armor slots). Main thread only.
+ * Outfits, hats and handheld cosmetics (cosmetic outfit / hat / handheld, proposed; one of each can
+ * be worn together, like the armor and off-hand slots of HMCCosmetics). A handheld cosmetic is
+ * shown only while the real off hand is empty. Nothing is shown while the wearer hides their own
+ * cosmetics ({@link CosmeticManager#HIDDEN_FLAG}). The equipped outfit is only an appearance for
+ * other players: each viewer tracking the wearer is sent a fake equipment item for the outfit's
+ * slot (an item with the outfit's equipment asset and/or item model), while the wearer's real armor
+ * and stats stay unchanged. The server re-sends real equipment when the wearer's equipment changes
+ * or a viewer starts tracking them, so the fake item is sent again one tick later. The wearer's own
+ * client is never sent the fake item (it would show in their armor slots). Main thread only.
  */
 public final class OutfitManager implements Listener {
 
     private final ShopRuntime rt;
+    private final CosmeticManager cosmetics;
 
-    public OutfitManager(ShopRuntime rt) {
+    public OutfitManager(ShopRuntime rt, CosmeticManager cosmetics) {
         this.rt = rt;
+        this.cosmetics = cosmetics;
     }
 
     /** Categories drawn by this manager (a hat and an outfit can be worn together). */
     private static final List<CosmeticDef.Category> WORN =
-            List.of(CosmeticDef.Category.HAT, CosmeticDef.Category.OUTFIT);
+            List.of(
+                    CosmeticDef.Category.HAT,
+                    CosmeticDef.Category.OUTFIT,
+                    CosmeticDef.Category.HANDHELD);
 
     /** The wearer's equipped hat and outfit (those with a body slot). */
     private List<CosmeticDef> worn(Player wearer) {
-        List<CosmeticDef> out = new ArrayList<>(2);
+        List<CosmeticDef> out = new ArrayList<>(3);
+        if (cosmetics.hidden(wearer.getUniqueId())) {
+            return out;
+        }
         for (CosmeticDef.Category category : WORN) {
             HarborId id = rt.profile(wearer.getUniqueId()).equipped().get(category);
             if (id != null) {
@@ -59,6 +71,7 @@ public final class OutfitManager implements Listener {
             case CHEST -> EquipmentSlot.CHEST;
             case LEGS -> EquipmentSlot.LEGS;
             case FEET -> EquipmentSlot.FEET;
+            case OFF_HAND -> EquipmentSlot.OFF_HAND;
         };
     }
 
@@ -66,7 +79,7 @@ public final class OutfitManager implements Listener {
         ItemStack stack =
                 new ItemStack(
                         switch (wear) {
-                            case HEAD -> Material.PAPER;
+                            case HEAD, OFF_HAND -> Material.PAPER;
                             case CHEST -> Material.LEATHER_CHESTPLATE;
                             case LEGS -> Material.LEATHER_LEGGINGS;
                             case FEET -> Material.LEATHER_BOOTS;
@@ -91,6 +104,11 @@ public final class OutfitManager implements Listener {
         }
         for (CosmeticDef def : worn(wearer)) {
             CosmeticDef.Wear wear = def.wear();
+            // A handheld cosmetic never covers a real off-hand item (shield, map, ...)
+            if (wear == CosmeticDef.Wear.OFF_HAND
+                    && !wearer.getInventory().getItemInOffHand().isEmpty()) {
+                continue;
+            }
             if (wear != null) {
                 viewer.sendEquipmentChange(wearer, slot(wear), look(def, wear));
             }
@@ -135,6 +153,27 @@ public final class OutfitManager implements Listener {
                 return;
             }
         }
+    }
+
+    /** Hiding or showing one's own cosmetics: restore real items or send the looks again. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onFlag(PlayerFlagChangedEvent event) {
+        if (!event.flag().equals(CosmeticManager.HIDDEN_FLAG)) {
+            return;
+        }
+        Player wearer = Bukkit.getPlayer(event.player());
+        if (wearer == null) {
+            return;
+        }
+        for (CosmeticDef.Category category : WORN) {
+            HarborId id = rt.profile(wearer.getUniqueId()).equipped().get(category);
+            CosmeticDef def = id == null ? null : rt.cosmetic(id).orElse(null);
+            CosmeticDef.Wear wear = def == null ? null : def.wear();
+            if (wear != null) {
+                restore(wearer, slot(wear));
+            }
+        }
+        refresh(wearer);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

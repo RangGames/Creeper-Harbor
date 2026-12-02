@@ -7,6 +7,7 @@
 # chat_icon·title_frame: glyph(글자·글리프, MiniMessage 가능) + 선택 color(여는 색 태그). 채팅 줄의 <chat_icon>·<title>에 들어간다 (추가 제안)
 # emote: emote = wave(손 흔들기) · big_catch(대어 들어올리기) · cheer(환호). /이모트 또는 Shift+F로 장착한 이모트를 쓴다 (추가 제안)
 # hat: model(머리 위에 그 모델) 또는 equipment. 옷과 따로 장착한다 (추가 제안)
+# handheld: model(item_model). 실제 왼손이 비어 있을 때만 다른 사람에게 왼손에 든 모습으로 보인다 (추가 제안)
 # backpack·balloon: model(item_model). 등 뒤에 붙어 다니는 장식·머리 위에 줄로 매단 풍선 (추가 제안)
 # outfit: slot(head·chest·legs·feet) + equipment(assets/harbor/equipment/<이름>.json, 갑옷 층으로 그림) 또는 머리는 model(머리 위에 그 모델).
 #         다른 사람에게만 보이는 겉모습이다. 실제 갑옷·능력치는 그대로 (추가 제안)
@@ -44,6 +45,12 @@
 - {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", lore: "비 오는 날 항구의 단골 차림"}
 - {id: cosmetic/backpack_tackle, name: "낚시 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/tackle", lore: "그물과 찌를 매단 어부의 캔버스 가방"}
 - {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}
+- {id: cosmetic/hat_captain, name: "선장 모자", category: hat, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/hat/captain", lore: "금빛 닻 배지를 단 남색 선장 모자"}
+- {id: cosmetic/hat_straw, name: "밀짚모자", category: hat, grade: rare, price: 500, availability: permanent, model: "harbor:cosmetic/hat/straw", lore: "햇볕 쨍한 부두의 필수품"}
+- {id: cosmetic/handheld_lantern, name: "항구 등불", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/lantern", lore: "왼손이 비어 있을 때 다른 사람에게 보인다"}
+- {id: cosmetic/handheld_umbrella, name: "노란 우산", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/umbrella", lore: "노란 비옷과 잘 어울리는 우산"}
+- {id: cosmetic/backpack_turtle, name: "거북 등껍질", category: backpack, grade: epic, price: 1000, availability: permanent, model: "harbor:cosmetic/backpack/turtle_shell", lore: "느긋한 바다거북의 등딱지"}
+- {id: cosmetic/balloon_jellyfish, name: "해파리 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/jellyfish", lore: "촉수를 하늘하늘 늘어뜨린 해파리"}
 - {id: cosmetic/aquarium_coral_theme, name: "산호초 어항 테마", category: aquarium_theme, grade: rare, price: 800, availability: permanent}
 
 # ---- 시즌 한정 (시즌 1 동안만)

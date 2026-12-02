@@ -72,7 +72,8 @@ public record CosmeticDef(
         HEAD,
         CHEST,
         LEGS,
-        FEET;
+        FEET,
+        OFF_HAND;
 
         @Override
         public String key() {
@@ -101,7 +102,9 @@ public record CosmeticDef(
         /** Back decoration following the player (proposed). */
         BACKPACK,
         /** Balloon floating over the player on a string (proposed). */
-        BALLOON;
+        BALLOON,
+        /** Item shown in the off hand while the real off hand is empty (proposed). */
+        HANDHELD;
 
         @Override
         public String key() {
@@ -256,8 +259,13 @@ public record CosmeticDef(
                 && (wear != null || equipment != null)) {
             node.error("slot·equipment는 옷·모자에만 씁니다");
         }
+        if (category == Category.OUTFIT && wear == Wear.OFF_HAND) {
+            node.error("옷의 slot은 head·chest·legs·feet 중 하나입니다 (손에 드는 것은 handheld)");
+        }
         if (category == Category.HAT) {
             wear = Wear.HEAD;
+        } else if (category == Category.HANDHELD) {
+            wear = Wear.OFF_HAND;
         }
         String shader = node.string("shader", "").toLowerCase(Locale.ROOT);
         int skin = -1;
@@ -298,7 +306,8 @@ public record CosmeticDef(
                     node.error("모자는 model이나 equipment가 있어야 합니다");
                 }
             }
-            case BACKPACK, BALLOON -> require(node, model, "등 장식·풍선은 model(item_model)이 있어야 합니다");
+            case BACKPACK, BALLOON, HANDHELD ->
+                    require(node, model, "등 장식·풍선·손 치장은 model(item_model)이 있어야 합니다");
             case OUTFIT -> {
                 if (wear == null) {
                     node.error("옷은 slot(head·chest·legs·feet)이 있어야 합니다");

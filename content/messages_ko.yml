@@ -2105,6 +2105,7 @@ shop:
     hat: "<gray>모자"
     backpack: "<gray>등 장식"
     balloon: "<gray>풍선"
+    handheld: "<gray>손 치장"
   confirm:
     title: "구매 확인"
     item: "<white><name></white> · <aqua><price> 진주"
@@ -2120,6 +2121,11 @@ shop:
     titles: "<yellow>칭호 슬롯"
     title_equipped: "<green>칭호를 장착했습니다."
     title_clear: "<gray>칭호 해제"
+    hide: "<gray>내 치장 숨기기 <dark_gray>(옷·모자·손·등·풍선·펫이 안 보임)"
+    show: "<yellow>내 치장 다시 보이기"
+  cosmetics:             # 내 치장 숨기기 (추가 제안)
+    hidden: "<gray>내 치장을 숨겼습니다. <white>/치장숨기기</white>로 다시 보이게 할 수 있습니다."
+    shown: "<green>내 치장이 다시 보입니다."
   emote:                 # 이모트 (추가 제안)
     none: "<gray>장착한 이모트가 없습니다. <white>/보관함</white>에서 이모트를 장착하세요."
     not_owned: "<red>가지고 있지 않은 이모트입니다."
