@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -102,6 +103,21 @@ final class LimboService {
      */
     boolean lobbyKnownDown() {
         return directory.get(config.lobby()).isPresent() && !directory.isAlive(config.lobby());
+    }
+
+    /**
+     * Whether the lobby answers a ping right now (a refused local port fails at once; a stopping
+     * server has already closed its listener).
+     */
+    CompletableFuture<Boolean> lobbyReachable() {
+        Optional<RegisteredServer> lobby = proxy.getServer(config.lobby());
+        if (lobby.isEmpty()) {
+            return CompletableFuture.completedFuture(false);
+        }
+        return lobby.get()
+                .ping()
+                .orTimeout(PING_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
+                .handle((ping, error) -> error == null);
     }
 
     /** The lobby stopped or refused connections: ignore its heartbeats from before now. */

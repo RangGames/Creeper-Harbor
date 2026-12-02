@@ -27,6 +27,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.donor.DonorTier;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
@@ -186,13 +187,23 @@ final class ConnectionListener {
     }
 
     @Subscribe
-    public void onChooseInitial(PlayerChooseInitialServerEvent event) {
-        if (limbo.enabled() && limbo.lobbyKnownDown()) {
-            // The lobby is restarting: wait in limbo instead of failing the login
-            limbo.limboServer().ifPresent(event::setInitialServer);
-            return;
+    public @Nullable EventTask onChooseInitial(PlayerChooseInitialServerEvent event) {
+        Optional<RegisteredServer> lobby = proxy.getServer(config.lobby());
+        lobby.ifPresent(event::setInitialServer);
+        if (!limbo.enabled()) {
+            return null;
         }
-        proxy.getServer(config.lobby()).ifPresent(event::setInitialServer);
+        // Velocity disconnects on a failed first connection (no second kick event), so check the
+        // lobby answers first; if not, wait in limbo instead of failing the login
+        return EventTask.resumeWhenComplete(
+                limbo.lobbyReachable()
+                        .thenAccept(
+                                ok -> {
+                                    if (!ok) {
+                                        limbo.lobbyWentDown();
+                                        limbo.limboServer().ifPresent(event::setInitialServer);
+                                    }
+                                }));
     }
 
     /** Refuses all unapproved backend-to-backend moves (closes the path that skips saving). */
@@ -253,7 +264,7 @@ final class ConnectionListener {
      * reconnect grace period.
      */
     @Subscribe
-    public void onKicked(KickedFromServerEvent event) {
+    public @Nullable EventTask onKicked(KickedFromServerEvent event) {
         Component reason = event.getServerKickReason().orElse(Component.empty());
         String from = event.getServer().getServerInfo().getName();
         Player player = event.getPlayer();
@@ -268,13 +279,13 @@ final class ConnectionListener {
                 event.setResult(
                         KickedFromServerEvent.RedirectPlayer.create(
                                 limbo.prepare(player), text.get("limbo.moved")));
-                return;
+                return null;
             }
             event.setResult(KickedFromServerEvent.Notify.create(reason));
-            return;
+            return null;
         }
         if (limbo.isLimbo(from)) {
-            return; // limbo itself stopped: disconnect as usual
+            return null; // limbo itself stopped: disconnect as usual
         }
         if (from.equals(config.lobby())) {
             if (limbo.enabled() && limbo.isShutdown(reason)) {
@@ -283,25 +294,49 @@ final class ConnectionListener {
                         KickedFromServerEvent.RedirectPlayer.create(
                                 limbo.prepare(player), text.get("limbo.moved")));
             }
-            return;
+            return null;
         }
         Optional<RegisteredServer> lobby = proxy.getServer(config.lobby());
-        if (limbo.enabled() && (lobby.isEmpty() || limbo.lobbyKnownDown())) {
-            // Main server went down while the lobby is down too: keep the seat and wait in limbo
-            queue.grantGrace(player.getUniqueId());
-            event.setResult(
-                    KickedFromServerEvent.RedirectPlayer.create(
-                            limbo.prepare(player), text.get("limbo.moved")));
+        queue.grantGrace(player.getUniqueId());
+        if (!limbo.enabled()) {
+            redirectToLobby(event, lobby);
+            return null;
+        }
+        if (lobby.isEmpty() || limbo.lobbyKnownDown()) {
+            redirectToLimbo(event);
+            return null;
+        }
+        // Velocity disconnects if the redirect fails (no second kick event), so make sure the lobby
+        // answers before sending the player there; otherwise wait in limbo
+        return EventTask.resumeWhenComplete(
+                limbo.lobbyReachable()
+                        .thenAccept(
+                                ok -> {
+                                    if (ok) {
+                                        redirectToLobby(event, lobby);
+                                    } else {
+                                        limbo.lobbyWentDown();
+                                        redirectToLimbo(event);
+                                    }
+                                }));
+    }
+
+    /** Main server went down while the lobby is down too: keep the seat and wait in limbo. */
+    private void redirectToLimbo(KickedFromServerEvent event) {
+        event.setResult(
+                KickedFromServerEvent.RedirectPlayer.create(
+                        limbo.prepare(event.getPlayer()), text.get("limbo.moved")));
+    }
+
+    private void redirectToLobby(KickedFromServerEvent event, Optional<RegisteredServer> lobby) {
+        if (lobby.isEmpty()) {
             return;
         }
-        if (lobby.isPresent()) {
-            queue.grantGrace(event.getPlayer().getUniqueId());
-            // Sending back to the lobby is an approved move (so onPreConnect does not block it)
-            mover.approveFallback(event.getPlayer().getUniqueId(), config.lobby());
-            event.setResult(
-                    KickedFromServerEvent.RedirectPlayer.create(
-                            lobby.get(), text.get("move.returned_lobby")));
-        }
+        // Sending back to the lobby is an approved move (so onPreConnect does not block it)
+        mover.approveFallback(event.getPlayer().getUniqueId(), config.lobby());
+        event.setResult(
+                KickedFromServerEvent.RedirectPlayer.create(
+                        lobby.get(), text.get("move.returned_lobby")));
     }
 
     @Subscribe
