@@ -110,6 +110,7 @@ public record ShopSettings(
      * @param perchHeight height of that seat above the boat
      * @param petCooldownTicks how often one pet can be petted
      * @param petSound sound key played when petted
+     * @param nameMaxLength longest pet name (characters)
      */
     public record Pet(
             int viewDistance,
@@ -122,7 +123,8 @@ public record ShopSettings(
             double perchForward,
             double perchHeight,
             int petCooldownTicks,
-            String petSound) {}
+            String petSound,
+            int nameMaxLength) {}
 
     /**
      * Emotes (proposed values).
@@ -357,7 +359,8 @@ public record ShopSettings(
                         pet.number("perch_forward", 0.9),
                         pet.number("perch_height", 0.55),
                         pet.integer("pet_cooldown_ticks", 20, 0, 200),
-                        pet.string("pet_sound", "minecraft:entity.allay.item_given")),
+                        pet.string("pet_sound", "minecraft:entity.allay.item_given"),
+                        pet.integer("name_max_length", 12, 1, 32)),
                 Map.copyOf(fx),
                 Map.copyOf(collection),
                 new Emote(

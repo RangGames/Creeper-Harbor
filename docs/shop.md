@@ -18,7 +18,7 @@
   - 전설 어종 기념 스킨은 그 어종을 직접 잡은 사람만 산다.
   - 묶음은 계정당 구매 한도와 판매 주차가 있다 (예: 첫 항해 패키지).
 - **보관함 (`/보관함`):** 가진 코스메틱을 보고 장착한다. 처음에는 가진 종류별 아이콘(보유 수·장착 중인 것)이 나오고, 누르면 그 종류만 등급 높은 순·이름 순으로 보인다. 아래 줄에 전체 보기·칭호 슬롯·치장 보이기 설정이 있다.
-  - **펫:** 플레이어를 따라다니는 리그다. 보스전 중에는 숨긴다. MCPets처럼 자기 위치를 갖고, 주인이 `follow_distance`보다 멀어질 때만 걸어서 따라온다 (멀수록 빨라지고 `teleport_distance`를 넘으면 옆으로 순간이동). 화면을 돌려도 펫은 그대로이고, 가만히 있을 때는 천천히 주인 쪽을 본다. 땅·물 높이를 찾아 물 위에서는 수면에 떠 있고, 배(탈것)를 타면 뱃머리(`perch_forward`·`perch_height`)에 앉아 매 틱 따라온다. 우클릭하면 쓰다듬기(하트·`pet_sound`·폴짝), 주인이 웅크린 채 우클릭하면 기다려/따라와 전환. 클릭은 Interaction 히트박스로 받고, 낚싯대를 든 사람에게는 히트박스를 숨겨 던지기를 막지 않으며 찌·화살은 통과한다. 리그에 `walk`(따라갈 때)·`swim`(물 위)·`sit`(배 위)·`happy`(쓰다듬기, `mode: once`) 애니메이션이 있으면 쓰고, 없으면 기본 애니메이션 (갈매기 `rigs/shop.yml`에 넣어 둠).
+  - **펫:** 플레이어를 따라다니는 리그다. 보스전 중에는 숨긴다. MCPets처럼 자기 위치를 갖고, 주인이 `follow_distance`보다 멀어질 때만 걸어서 따라온다 (멀수록 빨라지고 `teleport_distance`를 넘으면 옆으로 순간이동). 화면을 돌려도 펫은 그대로이고, 가만히 있을 때는 천천히 주인 쪽을 본다. 땅·물 높이를 찾아 물 위에서는 수면에 떠 있고, 배(탈것)를 타면 뱃머리(`perch_forward`·`perch_height`)에 앉아 매 틱 따라온다. 우클릭하면 쓰다듬기(하트·`pet_sound`·폴짝). 주인이 웅크린 채 우클릭하거나 `/펫`을 쓰면 펫 돌보기 Dialog(기다려/따라와 · 이름 짓기 · 이름 지우기 · 다른 사람 교감 허용/금지)가 열린다. 이름은 머리 위 텍스트 디스플레이(리그 루트에 태움, 펫을 보는 사람에게만)로 보이며 `name_max_length`자 이하 일반 문자만 받는다 (욕설 필터는 프록시 채팅에만 있어 적용되지 않음). 이름·교감 금지는 Core 영구 플레이어 플래그 `shop/pet_name`(값 = 이름)·`shop/pet_private`라 서버를 옮겨도 유지되고, 교감 금지면 다른 사람이 우클릭해도 액션바 안내만 나온다. 클릭은 Interaction 히트박스로 받고, 낚싯대를 든 사람에게는 히트박스를 숨겨 던지기를 막지 않으며 찌·화살은 통과한다. 리그에 `walk`(따라갈 때)·`swim`(물 위)·`sit`(배 위)·`happy`(쓰다듬기, `mode: once`) 애니메이션이 있으면 쓰고, 없으면 기본 애니메이션 (갈매기 `rigs/shop.yml`에 넣어 둠).
   - **포획 연출:** Fishing 포획 연출의 색·모양을 바꾼다 (강도는 등급 기준).
   - **보트 스킨:** World 선박 외형.
   - **낚싯대 스킨:** 장착하면 낚싯대 모델만 바뀐다. 다른 사람이 줍거나, 경매장에 올리면(Economy가 `CosmeticService.stripSkin`을 클래스 이름으로 찾아 부름) 원래 모델로 돌아간다.
@@ -70,6 +70,7 @@
 | `/크리에이터 <코드>` | `harbor.shop` | 크리에이터 코드 등록 |
 | `/이모트` · `/이모트 <이름>` | `harbor.shop` | 장착한 이모트 / 가진 이모트 쓰기 (웅크린 채 F도 장착한 이모트) |
 | `/치장숨기기 [나만\|모두\|끄기]` | `harbor.shop` | 내 치장 숨기기 (나에게만·모두에게)·보이기 |
+| `/펫` · `/펫 이름 <이름>` · `/펫 이름지우기` · `/펫 교감 허용\|금지` | `harbor.shop` | 펫 돌보기 메뉴, 펫 이름, 다른 사람 교감 허용 여부 |
 
 ## 관리자 명령
 
@@ -120,7 +121,7 @@
 | `donor` | `grace_days`, 등급별 `monthly_pearls` `name_color` `chat_icon` `title` `cosmetics`(등급 동안 지급하는 소유형 코스메틱), `monthly_cosmetics` |
 | `inbox` | `retry_minutes` `max_attempts` `poll_seconds` |
 | `reconcile` | `hour` `window_hours` |
-| `pet` | `view_distance` `follow_distance` `update_ticks` `max_parts` `teleport_distance` `move_speed` `hover_height` `perch_forward` `perch_height` `pet_cooldown_ticks` `pet_sound` |
+| `pet` | `view_distance` `follow_distance` `update_ticks` `max_parts` `teleport_distance` `move_speed` `hover_height` `perch_forward` `perch_height` `pet_cooldown_ticks` `pet_sound` `name_max_length` |
 | `catch_fx` | 등급별 빛기둥 높이·폭죽 여부 |
 | `collection_rewards` | 도감 이정표 키 → 코스메틱 |
 | `emote` | `cooldown_seconds` `quick_key` `fish_model` |

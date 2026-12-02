@@ -39,8 +39,8 @@ import wiki.creeper.harbor.common.redis.Redis;
  *   <li>PreLogin: refuse during maintenance (the UUID here is client-supplied, so the bypass
  *       decision is made again at Login)
  *   <li>Login (EventTask, parallel on virtual threads): BAN sanctions (DB, refuse on failure),
- *       donor tier (Redis), leftover session lock (Redis). Lookups fall back to defaults if not
- *       done within 1 second
+ *       donor tier (Redis), leftover session lock (Redis), clearing the stale "pack applied" marker
+ *       (Redis). Lookups fall back to defaults if not done within 1 second
  *   <li>The first server is always the lobby. join_log is recorded, then multi-account detection
  *       (async, does not affect the connection)
  *   <li>Backend-to-backend moves only when approved by MoveCoordinator. If the main server or an
@@ -151,7 +151,17 @@ final class ConnectionListener {
                 CompletableFuture.runAsync(() -> lockWatcher.checkAtLogin(uuid), io)
                         .completeOnTimeout(null, lookupMs, TimeUnit.MILLISECONDS)
                         .exceptionally(e -> null);
-        return EventTask.resumeWhenComplete(CompletableFuture.allOf(sanction, donor, lock));
+        // A new connection never has the packs yet: drop any "pack applied" marker left over from
+        // an earlier connection whose disconnect cleanup did not run (proxy shutdown or crash,
+        // Redis hiccup), or the lobby would skip sending the packs
+        CompletableFuture<Void> packReset =
+                CompletableFuture.runAsync(
+                                () -> redis.sync().del(ProxyMessages.PACK_APPLIED_PREFIX + uuid),
+                                io)
+                        .completeOnTimeout(null, lookupMs, TimeUnit.MILLISECONDS)
+                        .exceptionally(e -> null);
+        return EventTask.resumeWhenComplete(
+                CompletableFuture.allOf(sanction, donor, lock, packReset));
     }
 
     @Subscribe

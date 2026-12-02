@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.Migrations;
 import wiki.creeper.harbor.common.donor.DonorTier;
+import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.redis.MessageBus;
 import wiki.creeper.harbor.common.redis.Redis;
 import wiki.creeper.harbor.common.session.SessionLocks;
@@ -311,8 +312,18 @@ public final class HarborProxyPlugin {
         if (bus != null) {
             bus.close();
         }
-        if (redis != null) {
-            redis.close();
+        Redis r = redis;
+        if (r != null) {
+            // Disconnect cleanup runs on other threads and would find Redis closed: clear the
+            // "pack applied" markers of everyone still online here, before closing
+            for (Player p : proxy.getAllPlayers()) {
+                try {
+                    var _ = r.sync().del(ProxyMessages.PACK_APPLIED_PREFIX + p.getUniqueId());
+                } catch (RuntimeException e) {
+                    // expires via TTL; the next login clears it too
+                }
+            }
+            r.close();
         }
         if (db != null) {
             DonorTier.useDatabase(null);

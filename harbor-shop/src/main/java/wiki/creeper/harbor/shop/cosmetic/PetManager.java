@@ -18,6 +18,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -57,47 +58,20 @@ import wiki.creeper.harbor.shop.util.Locs;
 public final class PetManager implements Listener {
 
     private static final int HOP_TICKS = 4;
+
     private static final int HAPPY_TICKS = 16;
-
-    private enum Mode {
-        GROUND,
-        WATER,
-        PERCH
-    }
-
-    private static final class Pet {
-        final RigInstance rig;
-        final Interaction hitbox;
-        final @Nullable String idleAnimation;
-        final Set<UUID> hitboxShown = new HashSet<>();
-        List<Player> viewers = List.of();
-        Location pos;
-        Mode mode = Mode.GROUND;
-        boolean moving;
-        boolean staying;
-        @Nullable String animation;
-        @Nullable Location vehicleLast;
-        long holdUntil = -1;
-        long happyUntil = -1;
-        long lastPetted = Long.MIN_VALUE / 2;
-
-        Pet(RigInstance rig, Interaction hitbox, @Nullable String idleAnimation, Location pos) {
-            this.rig = rig;
-            this.hitbox = hitbox;
-            this.idleAnimation = idleAnimation;
-            this.pos = pos;
-        }
-    }
 
     private final Plugin plugin;
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
-    private final Map<UUID, Pet> pets = new HashMap<>();
+    private final Map<UUID, PetState.Pet> pets = new HashMap<>();
 
     /** Pet hitbox (Interaction) UUID → owner UUID. */
     private final Map<UUID, UUID> hitboxOwners = new HashMap<>();
 
     private final ShipDecorations ships;
+    private final PetOptions options;
+    private final PetTags tags;
     private long tick;
 
     public PetManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
@@ -105,6 +79,49 @@ public final class PetManager implements Listener {
         this.rt = rt;
         this.cosmetics = cosmetics;
         this.ships = new ShipDecorations(rt, cosmetics);
+        this.options = new PetOptions(rt, this);
+        this.tags = new PetTags(plugin);
+    }
+
+    /** Pet name and petting permission, and the {@code /펫} command. */
+    public PetOptions options() {
+        return options;
+    }
+
+    boolean hasPet(UUID owner) {
+        return pets.containsKey(owner);
+    }
+
+    boolean staying(UUID owner) {
+        PetState.Pet pet = pets.get(owner);
+        return pet != null && pet.staying;
+    }
+
+    /** Stay ↔ follow, announced on the action bar. */
+    void toggleStay(Player owner) {
+        PetState.Pet pet = pets.get(owner.getUniqueId());
+        if (pet == null) {
+            return;
+        }
+        pet.staying = !pet.staying;
+        pet.moving = false;
+        owner.sendActionBar(
+                rt.api().messages().get(pet.staying ? "shop.pet.stay" : "shop.pet.follow"));
+        owner.playSound(
+                Locs.of(owner),
+                Sound.UI_BUTTON_CLICK,
+                SoundCategory.PLAYERS,
+                0.5f,
+                pet.staying ? 0.8f : 1.2f);
+    }
+
+    /** The owner's pet name changed: update the name tag. */
+    void refreshName(UUID owner) {
+        PetState.Pet pet = pets.get(owner);
+        if (pet != null) {
+            tags.apply(pet, options.name(owner));
+            syncHitbox(pet);
+        }
     }
 
     public void start() {
@@ -127,7 +144,7 @@ public final class PetManager implements Listener {
             if (full) {
                 updatePet(player, cfg);
             }
-            Pet pet = pets.get(player.getUniqueId());
+            PetState.Pet pet = pets.get(player.getUniqueId());
             Entity vehicle = player.getVehicle();
             if (pet != null && vehicle != null) {
                 perch(pet, vehicle, cfg);
@@ -149,7 +166,7 @@ public final class PetManager implements Listener {
         UUID uuid = player.getUniqueId();
         CosmeticDef def = equippedDef(player, CosmeticDef.Category.PET);
         RigId rig = def == null ? null : def.rig();
-        Pet pet = pets.get(uuid);
+        PetState.Pet pet = pets.get(uuid);
         boolean hide =
                 rig == null
                         || player.isDead()
@@ -212,28 +229,34 @@ public final class PetManager implements Listener {
                                     i.setInteractionHeight(0.7f);
                                     i.setResponsive(true);
                                 });
-        Pet pet = new Pet(instance, hitbox, def == null ? null : def.defaultAnimation(), at);
+        PetState.Pet pet =
+                new PetState.Pet(instance, hitbox, def == null ? null : def.defaultAnimation(), at);
         pet.viewers = viewers;
         pets.put(player.getUniqueId(), pet);
         hitboxOwners.put(hitbox.getUniqueId(), player.getUniqueId());
+        tags.apply(pet, options.name(player.getUniqueId()));
         syncHitbox(pet);
     }
 
     private void despawn(UUID owner) {
-        Pet pet = pets.remove(owner);
+        PetState.Pet pet = pets.remove(owner);
         if (pet == null) {
             return;
         }
         pet.rig.remove();
         hitboxOwners.remove(pet.hitbox.getUniqueId());
         pet.hitbox.remove();
+        TextDisplay tag = pet.nameTag;
+        if (tag != null) {
+            tag.remove();
+        }
     }
 
     /**
      * Walks after the owner (MCPets style): stays put inside the follow distance, catches up faster
      * the farther behind it is, and jumps next to the owner when too far.
      */
-    private void follow(Player player, Pet pet, ShopSettings.Pet cfg) {
+    private void follow(Player player, PetState.Pet pet, ShopSettings.Pet cfg) {
         if (tick < pet.holdUntil) {
             return; // mid-hop
         }
@@ -250,10 +273,13 @@ public final class PetManager implements Listener {
                 return;
             }
         }
-        if (pet.mode == Mode.PERCH || (!pet.staying && (dist > cfg.teleportDistance() || dy > 8))) {
+        if (pet.mode == PetState.Mode.PERCH
+                || (!pet.staying && (dist > cfg.teleportDistance() || dy > 8))) {
             // Just got off a boat or left far behind: appear next to the owner.
             Location at =
-                    pet.mode == Mode.PERCH ? landing(player, pet, cfg) : besideOwner(player, cfg);
+                    pet.mode == PetState.Mode.PERCH
+                            ? landing(player, pet, cfg)
+                            : besideOwner(player, cfg);
             pet.moving = false;
             place(pet, at, at.getYaw(), 0, false);
             return;
@@ -284,7 +310,7 @@ public final class PetManager implements Listener {
     }
 
     /** Puts the pet on the ground or water surface at {@code at}'s x/z and moves it there. */
-    private void place(Pet pet, Location at, float yaw, double refY, boolean useRef) {
+    private void place(PetState.Pet pet, Location at, float yaw, double refY, boolean useRef) {
         ShopSettings.Pet cfg = rt.settings().pet();
         double[] surface =
                 PetTerrain.surface(at.getWorld(), at.getX(), at.getZ(), useRef ? refY : at.getY());
@@ -294,13 +320,14 @@ public final class PetManager implements Listener {
                         ? surface[0] - 0.05 + Math.sin(tick * 0.12) * 0.04
                         : surface[0] + cfg.hoverHeight();
         Location dest = new Location(at.getWorld(), at.getX(), y, at.getZ(), yaw, 0);
-        pet.mode = water ? Mode.WATER : Mode.GROUND;
+        pet.mode = water ? PetState.Mode.WATER : PetState.Mode.GROUND;
         boolean snap =
                 !at.getWorld().equals(pet.pos.getWorld())
                         || dest.distanceSquared(pet.pos) > 16 * 16;
-        if (snap || dest.distanceSquared(pet.pos) > 0.0004) {
+        if (snap || pet.lifted || dest.distanceSquared(pet.pos) > 0.0004) {
             pet.rig.moveTo(dest, snap ? 0 : cfg.updateTicks());
         }
+        pet.lifted = false;
         pet.rig.setHeading(yaw, 0);
         pet.pos = dest;
         var _ = pet.hitbox.teleport(hitboxAt(dest));
@@ -310,7 +337,7 @@ public final class PetManager implements Listener {
     /**
      * Owner rides a boat (or any vehicle): the pet sits on the bow and moves with it every tick.
      */
-    private void perch(Pet pet, Entity vehicle, ShopSettings.Pet cfg) {
+    private void perch(PetState.Pet pet, Entity vehicle, ShopSettings.Pet cfg) {
         Location v = Locs.of(vehicle);
         Location last = pet.vehicleLast;
         Vector velocity =
@@ -322,9 +349,9 @@ public final class PetManager implements Listener {
         }
         pet.vehicleLast = v.clone();
         Location at = perchPoint(vehicle, cfg).add(velocity.multiply(2)); // lead: hides the lag
-        boolean boarding = pet.mode != Mode.PERCH; // hops onto the boat over a few ticks
+        boolean boarding = pet.mode != PetState.Mode.PERCH; // hops onto the boat over a few ticks
         boolean snap = at.distanceSquared(pet.pos) > (boarding ? 64 : 9);
-        pet.mode = Mode.PERCH;
+        pet.mode = PetState.Mode.PERCH;
         pet.moving = false;
         pet.staying = false;
         pet.rig.moveTo(at, snap ? 0 : boarding ? 4 : 2);
@@ -343,7 +370,7 @@ public final class PetManager implements Listener {
     }
 
     /** Where the pet lands after the owner gets off a vehicle: beside them, toward the old seat. */
-    private Location landing(Player player, Pet pet, ShopSettings.Pet cfg) {
+    private Location landing(Player player, PetState.Pet pet, ShopSettings.Pet cfg) {
         Location owner = Locs.of(player);
         Vector toPet = pet.pos.toVector().subtract(owner.toVector()).setY(0);
         if (toPet.lengthSquared() < 1e-4) {
@@ -372,7 +399,7 @@ public final class PetManager implements Listener {
     }
 
     /** Plays the wanted animation, or the rig's default when the rig doesn't have it. */
-    private void animate(Pet pet, @Nullable String wanted) {
+    private void animate(PetState.Pet pet, @Nullable String wanted) {
         if (tick < pet.happyUntil) {
             return;
         }
@@ -413,24 +440,19 @@ public final class PetManager implements Listener {
      * Shows the click hitbox to viewers, except while they hold a fishing rod: an Interaction in
      * front of the crosshair would eat the cast.
      */
-    private void syncHitbox(Pet pet) {
-        Set<UUID> want = new HashSet<>();
+    private void syncHitbox(PetState.Pet pet) {
+        Set<UUID> clickers = new HashSet<>();
+        Set<UUID> all = new HashSet<>();
         for (Player p : pet.viewers) {
+            all.add(p.getUniqueId());
             if (!holdsRod(p)) {
-                want.add(p.getUniqueId());
-                if (pet.hitboxShown.add(p.getUniqueId())) {
-                    p.showEntity(plugin, pet.hitbox);
-                }
+                clickers.add(p.getUniqueId());
             }
         }
-        for (UUID id : List.copyOf(pet.hitboxShown)) {
-            if (!want.contains(id)) {
-                pet.hitboxShown.remove(id);
-                Player p = Bukkit.getPlayer(id);
-                if (p != null) {
-                    p.hideEntity(plugin, pet.hitbox);
-                }
-            }
+        tags.syncShown(pet.hitbox, pet.hitboxShown, clickers);
+        TextDisplay tag = pet.nameTag;
+        if (tag != null) {
+            tags.syncShown(tag, pet.nameShown, all);
         }
     }
 
@@ -480,22 +502,18 @@ public final class PetManager implements Listener {
     }
 
     private void interact(Player clicker, UUID owner) {
-        Pet pet = pets.get(owner);
+        PetState.Pet pet = pets.get(owner);
         if (pet == null) {
             return;
         }
         ShopSettings.Pet cfg = rt.settings().pet();
-        if (clicker.getUniqueId().equals(owner) && clicker.isSneaking()) {
-            pet.staying = !pet.staying;
-            pet.moving = false;
-            clicker.sendActionBar(
-                    rt.api().messages().get(pet.staying ? "shop.pet.stay" : "shop.pet.follow"));
-            clicker.playSound(
-                    Locs.of(clicker),
-                    Sound.UI_BUTTON_CLICK,
-                    SoundCategory.PLAYERS,
-                    0.5f,
-                    pet.staying ? 0.8f : 1.2f);
+        boolean isOwner = clicker.getUniqueId().equals(owner);
+        if (isOwner && clicker.isSneaking()) {
+            options.openMenu(clicker);
+            return;
+        }
+        if (!isOwner && !options.othersMayPet(owner)) {
+            clicker.sendActionBar(rt.api().messages().get("shop.pet.owner_only"));
             return;
         }
         if (tick - pet.lastPetted < cfg.petCooldownTicks()) {
@@ -513,7 +531,7 @@ public final class PetManager implements Listener {
         for (Player v : pet.viewers) {
             v.playSound(at, cfg.petSound(), SoundCategory.NEUTRAL, 0.8f, 1.1f);
         }
-        if (pet.mode == Mode.PERCH) {
+        if (pet.mode == PetState.Mode.PERCH) {
             happy(pet);
             return;
         }
@@ -523,10 +541,11 @@ public final class PetManager implements Listener {
         pet.rig.setHeading(yaw, 0);
         pet.rig.moveTo(at.clone().add(0, 0.45, 0), HOP_TICKS - 1);
         pet.holdUntil = tick + HOP_TICKS;
+        pet.lifted = true;
         happy(pet);
     }
 
-    private void happy(Pet pet) {
+    private void happy(PetState.Pet pet) {
         if (pet.rig.playOnce("happy", pet.idleAnimation)) {
             pet.happyUntil = tick + HAPPY_TICKS;
             pet.animation = null; // re-apply the mode animation afterwards
@@ -551,8 +570,9 @@ public final class PetManager implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
         despawn(uuid);
-        for (Pet pet : pets.values()) {
+        for (PetState.Pet pet : pets.values()) {
             pet.hitboxShown.remove(uuid);
+            pet.nameShown.remove(uuid);
         }
     }
 }

@@ -195,6 +195,11 @@ public final class HarborShopPlugin extends HarborModule {
                                             HideCommand.build(rt, cosmetics).build(),
                                             "내 치장 숨기기·보이기",
                                             java.util.List.of());
+                            event.registrar()
+                                    .register(
+                                            petManager.options().command().build(),
+                                            "펫 돌보기 (이름·교감 설정)",
+                                            java.util.List.of());
                         });
 
         var services = getServer().getServicesManager();

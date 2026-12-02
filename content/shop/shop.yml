@@ -52,6 +52,7 @@ pet:                     # docs 20 12.6
   perch_height: 0.55     # 배 위 앉는 높이
   pet_cooldown_ticks: 20 # 쓰다듬기 간격
   pet_sound: "minecraft:entity.allay.item_given"
+  name_max_length: 12    # 펫 이름 최대 글자 수 (/펫 이름)
 
 emote:                   # 이모트 (추가 제안, 제안값)
   cooldown_seconds: 5    # 한 사람이 이모트를 다시 쓸 수 있을 때까지
