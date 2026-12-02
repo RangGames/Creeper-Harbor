@@ -444,15 +444,38 @@ def build(rig, groups, packs, tex_w=64):
     return {g: len(m["elements"]) for g, m in models.items()}, (tex_w, th)
 
 
+# Dyeable item models (Harbor-Shop cosmetics.yml dyeable: true): item -> undyed color. Faces of
+# parts marked "tint" get tintindex 0, painted in grey, and the 3D model gets a minecraft:dye tint
+# with this default, so the color picked in the dye menu (minecraft:dyed_color) recolors them
+DYE_TINTS = {"hat/straw": 0xD04A3A}
+
+
 def select_item(item):
     """Item definition for harbor:cosmetic/<item>: the flat icon in GUI slots (shop menus,
     inventory; models/item/cosmetic/<item>_icon, made by cosmeticicons.py), the 3D model
     everywhere else (head, hands, fixed ItemDisplays, ground)."""
     base = "harbor:item/cosmetic/" + item
+    fallback = {"type": "minecraft:model", "model": base}
+    if item in DYE_TINTS:
+        fallback["tints"] = [{"type": "minecraft:dye", "default": DYE_TINTS[item]}]
     return {"model": {"type": "minecraft:select", "property": "minecraft:display_context",
                       "cases": [{"when": "gui",
                                  "model": {"type": "minecraft:model", "model": base + "_icon"}}],
-                      "fallback": {"type": "minecraft:model", "model": base}}}
+                      "fallback": fallback}}
+
+
+def tinted(part):
+    """Marks a part as dyeable (its faces get tintindex 0)."""
+    part["tint"] = True
+    return part
+
+
+def grey(c, tint):
+    """Grey tone that gives back colour c when multiplied by the tint colour (0xRRGGBB)."""
+    t = ((tint >> 16) & 255, (tint >> 8) & 255, tint & 255)
+    lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+    g = max(0, min(255, round(255 * lum / (0.299 * t[0] + 0.587 * t[1] + 0.114 * t[2]))))
+    return (g, g, g)
 
 
 def put(pack, rel, data):

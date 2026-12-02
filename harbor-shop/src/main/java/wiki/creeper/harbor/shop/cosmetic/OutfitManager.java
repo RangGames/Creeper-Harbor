@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -47,19 +48,23 @@ import wiki.creeper.harbor.shop.content.CosmeticDef;
  * HMCCosmetics), sent again after inventory clicks and closes, which resync those slots, unless
  * they hide their cosmetics from themselves ({@link CosmeticManager#HIDDEN_SELF_FLAG}). In creative
  * mode the client sends its inventory back, so a look item coming back is swapped for the real item
- * of that slot (or dropped) and never becomes real. Main thread only.
+ * of that slot (or dropped) and never becomes real. A dyeable look carries the wearer's dye color
+ * ({@link DyeManager}). Main thread only.
  */
 public final class OutfitManager implements Listener {
 
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
+    private final DyeManager dyes;
 
     /** Marks fake look items so a creative client sending them back is caught. */
     private static final NamespacedKey LOOK_KEY = new NamespacedKey("harbor", "shop_look");
 
-    public OutfitManager(ShopRuntime rt, CosmeticManager cosmetics) {
+    public OutfitManager(ShopRuntime rt, CosmeticManager cosmetics, DyeManager dyes) {
         this.rt = rt;
         this.cosmetics = cosmetics;
+        this.dyes = dyes;
+        dyes.onChange(this::refresh);
     }
 
     /** Categories drawn by this manager (a hat and an outfit can be worn together). */
@@ -94,7 +99,8 @@ public final class OutfitManager implements Listener {
         };
     }
 
-    static ItemStack look(CosmeticDef def, CosmeticDef.Wear wear) {
+    /** The fake item showing a look (with a dye color for a dyeable one, null = its own color). */
+    static ItemStack look(CosmeticDef def, CosmeticDef.Wear wear, @Nullable Color dye) {
         ItemStack stack =
                 new ItemStack(
                         switch (wear) {
@@ -113,6 +119,7 @@ public final class OutfitManager implements Listener {
         if (model != null) {
             ItemModels.apply(stack, model);
         }
+        DyeManager.tint(stack, dye);
         stack.editPersistentDataContainer(
                 pdc -> pdc.set(LOOK_KEY, PersistentDataType.BYTE, (byte) 1));
         return stack;
@@ -134,7 +141,8 @@ public final class OutfitManager implements Listener {
                 continue;
             }
             if (wear != null) {
-                viewer.sendEquipmentChange(wearer, slot(wear), look(def, wear));
+                viewer.sendEquipmentChange(
+                        wearer, slot(wear), look(def, wear, dyes.color(wearer.getUniqueId(), def)));
             }
         }
     }

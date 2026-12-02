@@ -2,7 +2,10 @@
 
 - raincoat: equipment asset harbor:raincoat (humanoid armor layer, 64x32, body + arms of the
   legacy armor UV layout). Yellow hue-shifted ramp, a placket with three dark toggles, collar
-  flaps, two pockets, darker hems and cuffs; patterns laid by hand, no noise.
+  flaps, two pockets, darker hems and cuffs; patterns laid by hand, no noise. Dyeable (cosmetics.yml
+  dyeable: true): the coat is a grey layer marked "dyeable" whose undyed color is the yellow
+  (raincoat.png), and the toggles sit on a second, undyed layer (raincoat_overlay.png), the way
+  vanilla leather armor is split.
 - starter_hat: item model harbor:cosmetic/outfit/starter_hat (worn in the head slot, drawn on the
   head). A beige bucket hat: brim box + crown box, navy band, stitched rings on top.
 
@@ -182,14 +185,43 @@ def hat():
     return model, canvas
 
 
+# Undyed color of the dyeable raincoat layer: the grey ramp times this gives back the yellow
+UNDYED = Y["light"]
+
+
+def lum(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+
+def split_dyeable(px, keep):
+    """Grey dyeable layer (brightness relative to UNDYED) and an overlay of the colors in keep."""
+    base = [[(0, 0, 0, 0)] * len(row) for row in px]
+    over = [[(0, 0, 0, 0)] * len(row) for row in px]
+    for y, row in enumerate(px):
+        for x, c in enumerate(row):
+            if c[3] == 0:
+                continue
+            if c in keep:
+                over[y][x] = c
+                continue
+            g = max(0, min(255, round(255 * lum(c) / lum(UNDYED))))
+            base[y][x] = (g, g, g, 255)
+    return base, over
+
+
 def write(dest):
     w, h, px = raincoat()
+    base, over = split_dyeable(px, {TOGGLE, TOGGLE_HI})
+    undyed = (UNDYED[0] << 16) | (UNDYED[1] << 8) | UNDYED[2]
     os.makedirs(os.path.join(dest, "equipment"), exist_ok=True)
-    json.dump({"layers": {"humanoid": [{"texture": "harbor:raincoat"}]}},
-              open(os.path.join(dest, "equipment", "raincoat.json"), "w"), indent=2)
+    json.dump({"layers": {"humanoid": [
+        {"texture": "harbor:raincoat", "dyeable": {"color_when_undyed": undyed}},
+        {"texture": "harbor:raincoat_overlay"}]}},
+        open(os.path.join(dest, "equipment", "raincoat.json"), "w"), indent=2)
     tdir = os.path.join(dest, "textures", "entity", "equipment", "humanoid")
     os.makedirs(tdir, exist_ok=True)
-    png_util.write(os.path.join(tdir, "raincoat.png"), w, h, px)
+    png_util.write(os.path.join(tdir, "raincoat.png"), w, h, base)
+    png_util.write(os.path.join(tdir, "raincoat_overlay.png"), w, h, over)
 
     model, canvas = hat()
     for sub in ("items/cosmetic/outfit", "models/item/cosmetic/outfit",

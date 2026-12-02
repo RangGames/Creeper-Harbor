@@ -25,7 +25,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cosmeticitems as ci  # noqa: E402
-from cosmeticrigs import blotch, box, plane, ramp, world, xplane, zplane  # noqa: E402
+from cosmeticrigs import (DYE_TINTS, blotch, box, grey, plane, ramp, tinted, world,  # noqa: E402
+                          xplane, zplane)
 
 NAVY = ramp((40, 56, 104))
 CAP_WHITE = ramp((236, 236, 228))
@@ -133,11 +134,15 @@ def straw_brim(e, face, u, v, w, h):
 
 
 def straw_crown(e, face, u, v, w, h):
-    if face in ("up", "down"):
-        return weave(face, u, v)
-    if e["name"] == "crown" and v >= h - 2:
-        return BAND_RED[2] if v == h - 2 else BAND_RED[1]
     return weave(face, u, v)
+
+
+def straw_band(e, face, u, v, w, h):
+    # Dyeable ribbon: grey tones, recoloured by the item's dye tint (red when undyed)
+    tint = DYE_TINTS["hat/straw"]
+    if face in ("up", "down"):
+        return grey(BAND_RED[2], tint)
+    return grey(BAND_RED[2] if v == 0 else BAND_RED[1], tint)
 
 
 def straw():
@@ -147,6 +152,7 @@ def straw():
     return "hat/straw", [
         box("brim", [-4, 13, -4], [20, 13.5, 20], straw_brim),
         box("crown", [1, 13.5, 1], [15, 17, 15], straw_crown),
+        tinted(box("band", [0.5, 13.5, 0.5], [15.5, 15.5, 15.5], straw_band)),
         box("top", [2, 17, 2], [14, 18, 14], straw_crown),
     ], display
 

@@ -13,7 +13,13 @@
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "harbor:item/cosmetic/hat/straw"
+   "model": "harbor:item/cosmetic/hat/straw",
+   "tints": [
+    {
+     "type": "minecraft:dye",
+     "default": 13650490
+    }
+   ]
   }
  }
 }

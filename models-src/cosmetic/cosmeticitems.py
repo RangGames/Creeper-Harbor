@@ -247,6 +247,8 @@ def compile_parts(item, parts, tex_w=64):
                 faces[face] = {"uv": [round(rx * 16 / tex_w, 4), round(ry * 16 / th, 4),
                                       round((rx + w) * 16 / tex_w, 4), round((ry + h) * 16 / th, 4)],
                                "texture": "#0"}
+                if p.get("tint"):
+                    faces[face]["tintindex"] = 0
         e = {"name": p["name"], "from": p["from"], "to": p["to"], "faces": faces}
         if p.get("rot"):
             e["rotation"] = p["rot"]

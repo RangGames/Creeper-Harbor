@@ -23,10 +23,12 @@
   - **보트 스킨:** World 선박 외형.
   - **낚싯대 스킨:** 장착하면 낚싯대 모델만 바뀐다. 다른 사람이 줍거나, 경매장에 올리면(Economy가 `CosmeticService.stripSkin`을 클래스 이름으로 찾아 부름) 원래 모델로 돌아간다.
   - **어항 테마:** Collection 개인 어항.
-  - **칭호 테두리 · 채팅 아이콘 · 이름 색:** 채팅 줄에 들어간다. Core `ChatTags`에 `<title>`(장착 칭호를 테두리 글리프로 감쌈, 없으면 `[칭호]`)·`<chat_icon>`(장착 아이콘, 없으면 후원 등급 아이콘)을 등록하고, 이름 색은 표시 이름(`<display_name>`)·탭 목록 이름에 들어가며 장착·해제 즉시 바뀐다 (머리 위 이름표는 바닐라라 그대로). 형식은 messages_ko.yml `chat.format`·`chat.party_format`.
+  - **칭호 테두리 · 채팅 아이콘 · 이름 색:** 채팅 줄에 들어간다. Core `ChatTags`에 `<title>`(장착 칭호를 테두리 글리프로 감쌈, 없으면 `[칭호]`)·`<chat_icon>`(장착 아이콘, 없으면 후원 등급 아이콘)을 등록하고, 이름 색은 표시 이름(`<display_name>`)·탭 목록 이름·머리 위 이름표에 들어가며 장착·해제 즉시 바뀐다. 형식은 messages_ko.yml `chat.format`·`chat.party_format`.
   - **옷 · 모자:** 장비 패킷으로 보이는 겉모습이다 (HMCCosmetics의 갑옷 칸처럼, 코드는 새로 작성). 본인에게도 보내며(`accessory.show_own_outfit`, 인벤토리 갑옷 칸에도 보인다) 인벤토리 클릭·닫기 뒤 다시 보낸다. 관전 모드에서는 본인에게 보내지 않는다. 크리에이티브 클라이언트는 인벤토리를 서버로 되보내므로, 가짜 아이템(PDC `harbor:shop_look` 표시)이 돌아오면 그 갑옷 칸은 진짜 아이템으로 바꿔 받고 다른 칸·버리기는 거부해 진짜가 되지 않는다. 보고 있는 사람에게 장비 패킷(`sendEquipmentChange`)으로 옷 아이템을 보낸다. 실제 갑옷·능력치는 그대로이고, 갑옷이 바뀌거나 새로 보이게 되면 다시 보낸다. 옷은 `slot`(head·chest·legs·feet) + `equipment`(팩 `assets/<ns>/equipment/<이름>.json`, 갑옷 층으로 그림), 모자는 `model`(머리 위에 그 모델)을 쓴다. 모자와 옷은 따로 장착한다.
   - **손 치장:** 실제 왼손이 비어 있을 때만 다른 사람에게 왼손에 든 모습(`model`)으로 보인다 (HMCCosmetics의 왼손 칸). 방패·지도 같은 실제 왼손 아이템을 가리지 않는다.
   - **내 치장 숨기기:** `/치장숨기기 [나만|모두|끄기]` 또는 보관함의 보이기 설정 버튼(보임 → 나에게만 숨김 → 모두에게 숨김). 모두에게 숨기면 옷·모자·손 치장·등 장식·풍선·펫·선박 장식을 숨기고(낚싯대 스킨·연출·채팅 꾸밈은 그대로), 나에게만 숨기면 다른 사람에게는 보이고 내 화면에서만 옷·모자·손 치장·등 장식·풍선·펫이 안 보인다. 인자 없이 쓰면 보임 ↔ 모두에게 숨김. Core 영구 플레이어 플래그 `shop/cosmetics_hidden`(모두)·`shop/cosmetics_hidden_self`(나만)라 서버를 옮겨도 유지된다.
+  - **머리 위 이름표:** 바닐라 이름표는 계정 이름만 보이고 색은 스코어보드 팀으로만 바꿀 수 있는데, 팀은 CMI(이름표·충돌·발광)가 쓰고 있어 건드리지 않는다. 대신 클라이언트에만 있는 글자 디스플레이를 등 장식처럼 패킷으로 플레이어에 태운다(`cosmetic/NameTagManager`, `RiderDisplay`). 탑승자가 있는 플레이어는 클라이언트가 바닐라 이름표를 그리지 않으므로 둘이 겹치지 않는다. 글자는 표시 이름(닉네임 + 이름 색 또는 후원 색, 그라데이션 그대로)이고, 메인 스코어보드 팀의 접두사·접미사(CMI `/cmi nameplate`)를 앞뒤에 붙인다. 모두에게 치장을 숨기면 색 없이 이름만 보인다. 투명·사망·관전 중이거나 팀이 이름표를 숨기면(`never`) 안 보이고, 웅크리면 벽 너머로 안 보이고 흐려진다(바닐라와 같음). 보는 사람이 플레이어를 놓치면(거리·월드 이동·퇴장) 그 사람 화면에서 클라이언트 전용 탑승 엔티티(이름표·등 장식)를 지운다. 끄려면 `name_tag.enabled: false`.
+  - **염색:** `dyeable: true`인 옷·모자·손 치장·등 장식·풍선은 보관함 목록에서 Shift+클릭하면 염색 메뉴가 열린다 (HMCCosmetics 염색 메뉴처럼, 코드는 새로 작성, 무료). 염료 16색 + `dye.presets` 색 + 기본색 되돌리기. 좌클릭은 염색, 우클릭은 그 색으로 마네킹 미리보기. 고른 색은 `cosmetics_owned.dye`(Shop 마이그레이션 V2)에 저장해 서버를 옮겨도 유지되고, 다른 사람·나·마네킹에 보이는 모든 겉모습 아이템에 `minecraft:dyed_color`로 실린다. 에셋이 염색용이어야 색이 바뀐다: equipment 층에 `"dyeable": {"color_when_undyed": …}`(회색 텍스처, 염색하지 않을 부분은 다른 층), item_model은 `tints: [{type: minecraft:dye, default: …}]` + 염색할 면에 `tintindex: 0`(회색). 예시는 노란 비옷(`models-src/outfit/outfitgen.py`, `raincoat.png` + `raincoat_overlay.png`)과 밀짚모자 띠(`models-src/cosmetic/cosmeticwear.py`, `cosmeticrigs.DYE_TINTS`).
   - **옷장 미리보기:** 상점·보관함에서 옷·모자·손 치장·등 장식·풍선·낚싯대 스킨을 우클릭하면, 내 스킨을 입힌 마네킹(26.x Mannequin)이 내 앞에 나에게만 보인다 (HMCCosmetics 옷장 대신). 지금 장착한 치장 위에 고른 것을 실제로 입혀 천천히 돌며, `wardrobe.preview_seconds`가 지나거나 멀어지면 사라진다. 옷·모자·손 치장은 본인 화면에 안 보이므로 자기 모습을 보는 방법이기도 하다.
   - **메뉴 아이콘:** 치장 아이템 정의는 `minecraft:display_context` 선택으로 메뉴 칸(`gui`)에서는 32×32 아이콘(`<id>_icon`), 머리·손·디스플레이에서는 3D 모델을 쓴다 (`models-src/cosmetic/cosmeticicons.py`).
   - **등 장식 · 풍선:** 등 장식은 HMCCosmetics처럼 클라이언트에만 있는 아이템 디스플레이를 패킷으로 만들어 플레이어에 태운다(`cosmetic/RiderDisplay`, NMS). 클라이언트가 직접 플레이어에 붙여 그려 위치 지연이 없고, 서버는 탑승을 모르므로 텔레포트를 막지 않는다 (서버 쪽으로 태우면 Paper가 다른 월드 텔레포트를 막는다). 방향은 클라이언트가 몸통을 그리는 규칙대로 계산한 몸 방향(고개를 50° 넘게 돌리거나 걸을 때만 따라 돎)과 자세(웅크리기는 목을 축으로 앞으로 기울임, 수영·활공은 눕힘, 잠자기는 숨김)를 디스플레이 변환으로 보내 클라이언트가 `accessory.follow_ticks` 동안 보간한다. 본인에게는 따로 사본을 태우고(`accessory.show_own_backpack`), 고개를 빠르게 돌리는 동안만 크기를 0으로 숨겨 1인칭 화면을 쓸고 지나가지 않게 한다. 풍선은 서버 디스플레이로 오른쪽 어깨 위로 느리게 따라오며 흔들리고 끌려오는 반대쪽으로 기울며, 손에서 실(늘인 블록 디스플레이)로 이어진다. 관전 모드·투명·펫 숨김 조건(보스전 등)에서는 숨긴다.
@@ -94,7 +96,7 @@
 
 | 파일 | 내용 | 주요 필드 |
 |---|---|---|
-| `cosmetics.yml` | 코스메틱 | `id` `name` `category` `availability`(permanent·rotation·season·pass·chest·donor·free) `grade` `price` `model` |
+| `cosmetics.yml` | 코스메틱 | `id` `name` `category` `availability`(permanent·rotation·season·pass·chest·donor·free) `grade` `price` `model` `dyeable`(옷·모자·손 치장·등 장식·풍선만) |
 | `shop/products.yml` | Tebex 패키지 ↔ 지급 | `tebex_package_id`(겹치면 오류) `type`(pearls·pearls_custom·subscription·festival) `pearls` `tier` `price_krw` |
 | `shop/rotation.yml` | 주간 로테이션 | `repeat` `weeks`(`week` `items`) |
 | `shop/bundles.yml` | 묶음 | `price` `items` `account_limit` `weeks` |
@@ -127,6 +129,8 @@
 | `emote` | `cooldown_seconds` `quick_key` `fish_model` |
 | `accessory` | `backpack_back` `backpack_height` `backpack_yaw` `balloon_height` `balloon_side` `balloon_follow` `follow_ticks` `show_own_backpack` `show_own_outfit` |
 | `wardrobe` | `preview_seconds` `distance` `turn_seconds` |
+| `dye` | `presets`(염색 메뉴의 추가 색 `#rrggbb`, 9개까지) |
+| `name_tag` | `enabled`(머리 위 이름표를 글자 디스플레이로) `height`(히트박스 꼭대기에서 글자 아랫면까지) |
 
 ### `plugins/Harbor-Shop/config.yml` (서버별, 비밀키 포함이라 커밋하지 않음)
 

@@ -35,6 +35,8 @@ YAW, PITCH = 30.0, -28.0
 VIEWS = {"backpack/tackle": (210.0, -28.0, 0.0), "backpack/turtle_shell": (210.0, -28.0, 0.0),
          "handheld/umbrella": (30.0, -20.0, -40.0)}
 CAM = [YAW, PITCH, 0.0]
+# Undyed colour of the tinted faces of the item being drawn (cosmeticrigs.DYE_TINTS)
+TINT = [None]
 SHADE = {"up": 1.0, "north": 0.86, "south": 0.86, "east": 0.7, "west": 0.7, "down": 0.55}
 
 ITEMS = ["hat/captain", "hat/straw", "outfit/starter_hat", "handheld/lantern",
@@ -140,6 +142,10 @@ def samples(model, tex):
                     c = px[max(0, min(tex_h - 1, ty))][max(0, min(tex_w - 1, tx))]
                     if c[3] < 128:
                         continue
+                    if "tintindex" in fd and TINT[0] is not None:
+                        t = TINT[0]
+                        c = (c[0] * ((t >> 16) & 255) // 255, c[1] * ((t >> 8) & 255) // 255,
+                             c[2] * (t & 255) // 255, c[3])
                     p = [o[a] + du[a] * su + dv[a] * sv for a in range(3)]
                     if r and r.get("angle"):
                         p = rot_point(p, r["axis"], r["angle"], r["origin"])
@@ -263,10 +269,12 @@ if __name__ == "__main__":
     for item in ITEMS:
         CAM[:] = VIEWS.get(item, (YAW, PITCH, 0.0))
         model, tex = load(packs[0], item)
+        TINT[0] = cr.DYE_TINTS.get(item)
         px = icon_pixels(model, tex)
         write_icon(packs, item, px)
         icons.append((item, px))
     CAM[:] = (YAW, PITCH, 0.0)
+    TINT[0] = None
     els, tw, th, canvas = ci.compile_parts("outfit/raincoat", raincoat_parts())
     px = icon_pixels({"elements": els, "texture_size": [tw, th]}, (tw, th, canvas))
     write_icon(packs, "outfit/raincoat", px, plain=True)

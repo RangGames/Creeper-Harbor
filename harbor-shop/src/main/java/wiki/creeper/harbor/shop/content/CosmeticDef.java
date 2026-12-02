@@ -40,6 +40,10 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param equipment equipment asset of an outfit (assets/&lt;ns&gt;/equipment/&lt;path&gt;.json,
  *     drawn as armor layers; e.g. {@code harbor:raincoat}, proposed). A head outfit may use only
  *     {@code model} instead (the item model is drawn on the head)
+ * @param dyeable whether players may dye it in the wardrobe (proposed; the HMCCosmetics dye menu).
+ *     The chosen color is sent as the item's {@code minecraft:dyed_color}, which tints the
+ *     equipment layers marked {@code dyeable} and the item model faces with a {@code minecraft:dye}
+ *     tint source, so the asset must be made for it
  */
 public record CosmeticDef(
         HarborId id,
@@ -62,7 +66,17 @@ public record CosmeticDef(
         int skin,
         @Nullable String emote,
         @Nullable Wear wear,
-        @Nullable String equipment) {
+        @Nullable String equipment,
+        boolean dyeable) {
+
+    /** Categories whose looks can be dyed (worn item models and equipment layers, proposed). */
+    public static final Set<Category> DYEABLE =
+            Set.of(
+                    Category.OUTFIT,
+                    Category.HAT,
+                    Category.HANDHELD,
+                    Category.BACKPACK,
+                    Category.BALLOON);
 
     /** Emote motions played by Shop's EmoteManager (proposed). */
     public static final Set<String> EMOTES =
@@ -177,7 +191,8 @@ public record CosmeticDef(
                     "tradeable",
                     "emote",
                     "slot",
-                    "equipment");
+                    "equipment",
+                    "dyeable");
 
     /**
      * Whether it can be sold in the pearl shop now (season-limited only in that season). Rotation
@@ -278,6 +293,10 @@ public record CosmeticDef(
         } else if (category == Category.HANDHELD) {
             wear = Wear.OFF_HAND;
         }
+        boolean dyeable = node.bool("dyeable", false);
+        if (dyeable && !DYEABLE.contains(category)) {
+            node.error("dyeable은 옷·모자·손 치장·등 장식·풍선에만 씁니다");
+        }
         String shader = node.string("shader", "").toLowerCase(Locale.ROOT);
         int skin = -1;
         if (!shader.isEmpty()) {
@@ -359,7 +378,8 @@ public record CosmeticDef(
                 skin,
                 emote,
                 wear,
-                equipment);
+                equipment,
+                dyeable);
     }
 
     private static void require(YamlNode node, @Nullable Object value, String message) {

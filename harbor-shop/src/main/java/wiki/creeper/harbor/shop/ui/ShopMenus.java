@@ -32,6 +32,7 @@ import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.content.BundleDef;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
+import wiki.creeper.harbor.shop.cosmetic.DyeManager;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.data.ShopProfile;
@@ -62,6 +63,7 @@ public final class ShopMenus {
     private final PassMenu passMenu;
     private final ChestMenu chestMenu;
     private @Nullable WardrobePreview preview;
+    private @Nullable DyeMenu dyeMenu;
 
     public ShopMenus(
             ShopRuntime rt,
@@ -80,6 +82,21 @@ public final class ShopMenus {
     /** Right-click preview on the mannequin (set by the plugin). */
     public void setPreview(WardrobePreview preview) {
         this.preview = preview;
+    }
+
+    /** Dye palette for dyeable cosmetics (set by the plugin, proposed). */
+    public void setDyes(DyeManager dyes) {
+        this.dyeMenu = new DyeMenu(rt, ui, dyes);
+    }
+
+    /** Shift-click on a dyeable cosmetic in the wardrobe: open the palette. true if handled. */
+    private boolean tryDye(Player player, CosmeticDef def, InventoryClickEvent e, Runnable back) {
+        DyeMenu menu = dyeMenu;
+        if (menu == null || !e.isShiftClick() || !def.dyeable()) {
+            return false;
+        }
+        menu.open(player, def, preview, back);
+        return true;
     }
 
     /** Right-click on a previewable cosmetic: try it on the mannequin. true if handled. */
@@ -373,11 +390,20 @@ public final class ShopMenus {
                                                             equipped
                                                                     ? "shop.wardrobe.equipped"
                                                                     : "shop.wardrobe.click_equip"),
-                                            null,
+                                            def.dyeable() && dyeMenu != null
+                                                    ? msg().get("shop.wardrobe.dye_hint")
+                                                    : null,
                                             null);
                             return new PagedMenu.Entry(
                                     icon,
                                     e -> {
+                                        if (tryDye(
+                                                player,
+                                                def,
+                                                e,
+                                                () -> openWardrobeList(player, filter, page))) {
+                                            return;
+                                        }
                                         if (tryPreview(player, def, e)) {
                                             return;
                                         }
