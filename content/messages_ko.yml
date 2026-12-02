@@ -2193,6 +2193,12 @@ shop:
     not_owned: "<red>가지고 있지 않은 이모트입니다."
     cooldown: "<gray>이모트는 <white><seconds></white>초 뒤에 다시 쓸 수 있습니다."
     equipped: "<green><name></green> 이모트를 장착했습니다. <gray><white>/이모트</white> 또는 <white>웅크린 채 F</white>로 쓸 수 있습니다."
+    need_ground: "<gray>이 이모트는 땅 위에 가만히 서서 쓸 수 있습니다."
+    sit_hint: "<gray>자리에 앉았습니다. <white>웅크리기</white>로 일어납니다."
+    nap_hint: "<gray>꾸벅꾸벅… 움직이면 깹니다."
+    mark_think: "<yellow><bold>?"          # think: 머리 위 물음표
+    mark_idea: "<gold><bold>!"             # think: 생각이 떠오른 순간
+    mark_nap: "<aqua>Z<white>z</white><gray>z"   # nap: 머리 위 잠꼬대
   pass:
     none: "<gray>이번 시즌 항해 일지가 없습니다."
     title: "<name> · <level>/<max>단계"
