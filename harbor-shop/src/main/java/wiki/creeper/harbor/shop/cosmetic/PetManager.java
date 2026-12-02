@@ -73,6 +73,7 @@ public final class PetManager implements Listener {
     private final ShipDecorations ships;
     private final PetOptions options;
     private final PetTags tags;
+    private final PetReactions reactions;
     private long tick;
 
     public PetManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
@@ -82,6 +83,20 @@ public final class PetManager implements Listener {
         this.ships = new ShipDecorations(rt, cosmetics);
         this.options = new PetOptions(rt, this);
         this.tags = new PetTags(plugin);
+        this.reactions = new PetReactions(rt, this);
+    }
+
+    /** Idle calls and catch reactions (the Fishing bridge calls {@link PetReactions#caught}). */
+    public PetReactions reactions() {
+        return reactions;
+    }
+
+    PetState.@Nullable Pet pet(UUID owner) {
+        return pets.get(owner);
+    }
+
+    long now() {
+        return tick;
     }
 
     /** Pet name and petting permission, and the {@code /펫} command. */
@@ -153,6 +168,9 @@ public final class PetManager implements Listener {
         }
         if (tick % 4 == 0) {
             ships.lineFx();
+        }
+        if (tick % 20 == 0) {
+            reactions.idle(pets.values(), tick);
         }
     }
 
@@ -540,7 +558,7 @@ public final class PetManager implements Listener {
         happy(pet);
     }
 
-    private void happy(PetState.Pet pet) {
+    void happy(PetState.Pet pet) {
         if (pet.rig.playOnce("happy", pet.idleAnimation)) {
             pet.happyUntil = tick + HAPPY_TICKS;
             pet.animation = null; // re-apply the mode animation afterwards

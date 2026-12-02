@@ -25,6 +25,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param topup top-up validation (currency KRW, free amount in 10 KRW steps, minimum 1,000 KRW)
  * @param adminConfirmOver admin pearl grants above this need confirmation from another admin
  *     (proposed value 5,000)
+ * @param petLife pet idle calls and catch reactions (pet.voice, pet.catch_reaction)
  * @param collectionRewards Collection CollectionMilestoneEvent key (total_25, region name) →
  *     cosmetic granted ('17-2' 4.4)
  */
@@ -45,7 +46,8 @@ public record ShopSettings(
         Map<String, HarborId> collectionRewards,
         Emote emote,
         Accessory accessory,
-        Wardrobe wardrobe) {
+        Wardrobe wardrobe,
+        PetLife petLife) {
 
     /** Feature switches. */
     public record Features(
@@ -483,6 +485,7 @@ public record ShopSettings(
                 new Wardrobe(
                         wr.integer("preview_seconds", 15, 3, 120),
                         Math.min(6, Math.max(1.5, wr.number("distance", 2.5))),
-                        wr.integer("turn_seconds", 8, 2, 60)));
+                        wr.integer("turn_seconds", 8, 2, 60)),
+                PetLife.parse(pet));
     }
 }

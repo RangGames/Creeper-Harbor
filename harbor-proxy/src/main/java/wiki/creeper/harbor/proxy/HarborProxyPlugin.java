@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.chat.WordFilter;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.db.Migrations;
@@ -147,6 +148,12 @@ public final class HarborProxyPlugin {
                 });
         instances.start();
         chat.start(messageBus);
+        try {
+            // Backends read the list to reject pet and display names (Common WordFilter)
+            WordFilter.publish(r, config.chat().bannedWords());
+        } catch (RuntimeException e) {
+            log.warn("금칙어 목록을 Redis에 올리지 못했습니다: {}", String.valueOf(e.getMessage()));
+        }
         maintenance.refresh();
 
         proxy.getEventManager()

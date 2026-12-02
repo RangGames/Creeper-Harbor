@@ -83,6 +83,10 @@ public final class PetOptions {
                                     "max", String.valueOf(rt.settings().pet().nameMaxLength())));
             return;
         }
+        if (rt.bannedWords().blocks(name)) {
+            msg().send(owner, "shop.pet.name_banned");
+            return;
+        }
         var _ = flags().setPlayer(owner.getUniqueId(), FlagService.Scope.PERM, NAME_FLAG, name);
         pets.refreshName(owner.getUniqueId());
         msg().send(owner, "shop.pet.name_set", Placeholder.unparsed("name", name));

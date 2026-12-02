@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,6 +17,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.chat.WordFilter;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.ChatMessage;
 import wiki.creeper.harbor.common.redis.Channels;
@@ -49,12 +49,14 @@ final class ChatRelay {
     private final SanctionService sanctions;
     private final Map<UUID, SenderState> senders = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> lastWhisper = new ConcurrentHashMap<>();
+    private final WordFilter words;
 
     ChatRelay(ProxyServer proxy, ProxyConfig config, ProxyText text, SanctionService sanctions) {
         this.proxy = proxy;
         this.config = config;
         this.text = text;
         this.sanctions = sanctions;
+        this.words = WordFilter.of(config.chat().bannedWords());
     }
 
     void start(MessageBus bus) {
@@ -193,17 +195,7 @@ final class ChatRelay {
     }
 
     private String filter(String message) {
-        String result = message;
-        for (String word : config.chat().bannedWords()) {
-            if (!word.isEmpty()
-                    && result.toLowerCase(Locale.ROOT).contains(word.toLowerCase(Locale.ROOT))) {
-                result =
-                        result.replaceAll(
-                                "(?i)" + java.util.regex.Pattern.quote(word),
-                                "*".repeat(word.length()));
-            }
-        }
-        return result;
+        return words.mask(message);
     }
 
     private static @Nullable Component drawn(ChatMessage chat, String message) {

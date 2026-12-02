@@ -28,6 +28,7 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
 import wiki.creeper.harbor.shop.data.ShopProfile;
 import wiki.creeper.harbor.shop.data.ShopRepository;
 import wiki.creeper.harbor.shop.pearl.PearlLedger;
+import wiki.creeper.harbor.shop.util.BannedWords;
 
 /**
  * What the Shop services share: Core API, task scheduling, pearl ledger, player cache
@@ -68,11 +69,13 @@ public final class ShopRuntime {
     private final Tasks tasks;
     private final Logger log;
     private final PearlLedger ledger = new PearlLedger();
+    private final BannedWords bannedWords;
 
     public ShopRuntime(HarborApi api, Tasks tasks, Logger log) {
         this.api = api;
         this.tasks = tasks;
         this.log = log;
+        this.bannedWords = new BannedWords(api, tasks, log);
     }
 
     public HarborApi api() {
@@ -85,6 +88,11 @@ public final class ShopRuntime {
 
     public Logger log() {
         return log;
+    }
+
+    /** The proxy's banned words, for names players choose (pet names, display names). */
+    public BannedWords bannedWords() {
+        return bannedWords;
     }
 
     public PearlLedger ledger() {

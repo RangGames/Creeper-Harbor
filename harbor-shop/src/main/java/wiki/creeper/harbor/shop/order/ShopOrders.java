@@ -351,6 +351,9 @@ public final class ShopOrders {
         if (!validName(name, settings.nameChange())) {
             return done("shop.name.invalid");
         }
+        if (rt.bannedWords().blocks(name)) {
+            return done("shop.name.banned");
+        }
         int price = settings.nameChange().price();
         return pearls.transact(
                         tx -> {
