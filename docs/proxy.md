@@ -12,6 +12,7 @@ Common을 품고 있고 (DB 풀 5개, Redis 연결 1개) Paper API는 쓰지 않
 - **TPS 보호:** 본 서버 TPS가 `tps_freeze` 아래면 수용 한도를 동결하고, `tps_resume` 이상이 1분 이어지면 푼다. 1초에 최대 `per_second`명만 들여보낸다.
 - **서버 이동:** 백엔드의 이동 요청을 받아 세션 잠금 handoff와 함께 옮긴다. 승인되지 않은 방법(바닐라 `/server`)으로는 서버를 옮길 수 없다. Velocity 기본 `/server` 명령은 해제한다.
 - **연결 끊김:** 본 서버와 연결이 끊기면 로비로 돌려보내고 자리를 유예한다.
+- **림보 대기 서버 (추가 제안):** `limbo.server`(velocity.toml의 서버, 아무 플러그인 없는 빈 Purpur)를 정하면, 로비가 꺼지거나(킥 사유가 `shutdown_reasons`) 접속할 수 없을 때·본 서버가 꺼졌는데 로비도 꺼져 있을 때 접속을 끊지 않고 림보로 보낸다. 림보에서는 제목과 액션바로 기다린 시간을 보여 주고, 로비 하트비트가 다시 들어오면(하트비트를 받아 본 적이 없으면 핑) `return_delay_seconds` 뒤 모두 로비로 돌려보낸다. 본 서버 자리 유예는 그대로다 (`LimboService`).
 - **인스턴스 배정:** 던전·레이드 같은 인스턴스 서버 목록(`instance_servers`)으로 보낸다.
 - **점검:** 점검 중에는 `maintenance.bypass` UUID만 들어온다. 시작 전 카운트다운 공지 뒤 접속자를 정리한다. MOTD도 점검 문구로 바뀐다.
 - **점검 전환 API (추가 제안):** 백엔드가 `harbor:proxy`로 `MaintenanceRequest`(ON·OFF·STATUS, 분, 사유, 추가 bypass, 요청자)를 보내면 `/hp maintenance`와 똑같이 바꾸고 `harbor:proxy:<요청 서버>`로 `MaintenanceResult`를 돌려준다. 분 -1은 끝 시각 없이 새 접속만 막는다 (카운트다운·강제 종료 없음). 보내는 쪽(Core `ProxyBridge.maintenance`)이 권한을 확인하고, 요청자가 프록시에 접속한 플레이어면 프록시가 `harbor.admin.proxy.maintenance`를 다시 확인해 없으면 `permission`으로 거절한다. 모든 전환은 `admin_log`(`proxy.maintenance.on|off`, admin = 요청자 UUID 또는 `backend:<서버>`)에 남고 운영진에게 `maintenance.remote`로 알린다. Redis는 사설망 안에만 있어야 한다 (Redis에 쓸 수 있으면 점검을 바꿀 수 있다).
@@ -75,6 +76,7 @@ Common을 품고 있고 (DB 풀 5개, Redis 연결 1개) Paper API는 쓰지 않
 | `maintenance` | `bypass` UUID, `fallback`(Redis가 없을 때 점검 상태로 볼지) |
 | `ip_hash_secret` | 접속 기록 IP 해시용 비밀 키. **반드시 바꾼다** |
 | `chat` | `repeat_limit` `lines_per_second` `block_seconds` `banned_words` (채팅에서는 `*`로 가림. 시작할 때 Redis `harbor:chat:banned_words`에 올려 백엔드가 펫 이름·닉네임 검사에 쓴다, Common `chat/WordFilter`) |
+| `limbo` | `server`(""면 끔) `shutdown_reasons`(서버 종료로 볼 킥 사유 평문) `return_delay_seconds` |
 | `messages` | 프록시 문구 (MOTD·제재·대기열·이동·채팅). 백엔드 `messages_ko.yml`과 별개 |
 
 ## 다른 모듈과의 연결

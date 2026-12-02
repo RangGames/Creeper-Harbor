@@ -65,6 +65,7 @@ final class ConnectionListener {
     private final Executor io;
     private final Logger log;
     private final List<ServerLink> links;
+    private final LimboService limbo;
 
     ConnectionListener(
             ProxyServer proxy,
@@ -81,6 +82,7 @@ final class ConnectionListener {
             SeatReservations seats,
             Redis redis,
             Executor io,
+            LimboService limbo,
             Logger log) {
         this.proxy = proxy;
         this.config = config;
@@ -97,6 +99,7 @@ final class ConnectionListener {
         this.redis = redis;
         this.io = io;
         this.log = log;
+        this.limbo = limbo;
         this.links = buildLinks(config.links(), log);
     }
 
@@ -184,6 +187,11 @@ final class ConnectionListener {
 
     @Subscribe
     public void onChooseInitial(PlayerChooseInitialServerEvent event) {
+        if (limbo.enabled() && limbo.lobbyKnownDown()) {
+            // The lobby is restarting: wait in limbo instead of failing the login
+            limbo.limboServer().ifPresent(event::setInitialServer);
+            return;
+        }
         proxy.getServer(config.lobby()).ifPresent(event::setInitialServer);
     }
 
@@ -217,11 +225,18 @@ final class ConnectionListener {
         if (!server.equals(config.lobby())) {
             queue.remove(uuid);
         }
+        if (!limbo.isLimbo(server)) {
+            limbo.left(uuid);
+        }
     }
 
     /** Sends pause-menu server links once connected to the first server (lobby). */
     @Subscribe
     public void onPostConnect(ServerPostConnectEvent event) {
+        Player player = event.getPlayer();
+        player.getCurrentServer()
+                .filter(c -> limbo.isLimbo(c.getServerInfo().getName()))
+                .ifPresent(c -> limbo.arrived(player));
         if (event.getPreviousServer() != null || links.isEmpty()) {
             return;
         }
@@ -240,15 +255,43 @@ final class ConnectionListener {
     @Subscribe
     public void onKicked(KickedFromServerEvent event) {
         Component reason = event.getServerKickReason().orElse(Component.empty());
+        String from = event.getServer().getServerInfo().getName();
+        Player player = event.getPlayer();
         if (event.kickedDuringServerConnect()) {
+            // Could not reach the lobby (no reason = connection failed, or it is stopping) while
+            // not on any server yet: wait in limbo instead of being disconnected
+            if (limbo.enabled()
+                    && from.equals(config.lobby())
+                    && player.getCurrentServer().isEmpty()
+                    && (event.getServerKickReason().isEmpty() || limbo.isShutdown(reason))) {
+                event.setResult(
+                        KickedFromServerEvent.RedirectPlayer.create(
+                                limbo.prepare(player), text.get("limbo.moved")));
+                return;
+            }
             event.setResult(KickedFromServerEvent.Notify.create(reason));
             return;
         }
-        String from = event.getServer().getServerInfo().getName();
+        if (limbo.isLimbo(from)) {
+            return; // limbo itself stopped: disconnect as usual
+        }
         if (from.equals(config.lobby())) {
+            if (limbo.enabled() && limbo.isShutdown(reason)) {
+                event.setResult(
+                        KickedFromServerEvent.RedirectPlayer.create(
+                                limbo.prepare(player), text.get("limbo.moved")));
+            }
             return;
         }
         Optional<RegisteredServer> lobby = proxy.getServer(config.lobby());
+        if (limbo.enabled() && (lobby.isEmpty() || limbo.lobbyKnownDown())) {
+            // Main server went down while the lobby is down too: keep the seat and wait in limbo
+            queue.grantGrace(player.getUniqueId());
+            event.setResult(
+                    KickedFromServerEvent.RedirectPlayer.create(
+                            limbo.prepare(player), text.get("limbo.moved")));
+            return;
+        }
         if (lobby.isPresent()) {
             queue.grantGrace(event.getPlayer().getUniqueId());
             // Sending back to the lobby is an approved move (so onPreConnect does not block it)
@@ -277,6 +320,7 @@ final class ConnectionListener {
             queue.grantGrace(uuid);
         }
         queue.forget(uuid);
+        limbo.left(uuid);
         chat.forget(uuid);
         sanctions.forget(uuid);
         joinLog.left(uuid);

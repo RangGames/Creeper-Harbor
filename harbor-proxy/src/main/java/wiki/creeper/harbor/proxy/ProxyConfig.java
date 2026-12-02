@@ -35,6 +35,7 @@ record ProxyConfig(
         int joinLogRetentionDays,
         int heartbeatAlertSeconds,
         List<Link> links,
+        Limbo limbo,
         Map<String, String> messages) {
 
     /**
@@ -70,6 +71,20 @@ record ProxyConfig(
      * @param type ServerLink.Type name (WEBSITE, COMMUNITY, BUG_REPORT …)
      */
     record Link(@Nullable String type, String label, URI url) {}
+
+    /**
+     * Limbo waiting server (proposed). Players whose lobby goes down wait here instead of being
+     * disconnected and are sent back once the lobby is up again.
+     *
+     * @param server Velocity server name, empty = off
+     * @param shutdownReasons kick reasons (plain text) that mean the backend is stopping
+     * @param returnDelaySeconds wait after the lobby is back before sending players there
+     */
+    record Limbo(String server, List<String> shutdownReasons, int returnDelaySeconds) {
+        boolean enabled() {
+            return !server.isEmpty();
+        }
+    }
 
     /** Text of the default config in the jar (fills keys missing from the server config). */
     static Map<String, String> defaultMessages(InputStream in) {
@@ -174,6 +189,17 @@ record ProxyConfig(
         Map<String, String> messages = new LinkedHashMap<>();
         root.get("messages").ifPresent(n -> flatten("", n, messages));
 
+        YamlNode lb = root.get("limbo").orElse(root);
+        List<String> reasons =
+                lb.list("shutdown_reasons").stream().map(YamlNode::asString).toList();
+        Limbo limbo =
+                new Limbo(
+                        root.get("limbo").isPresent() ? lb.string("server", "") : "",
+                        reasons.isEmpty()
+                                ? List.of("Server closed", "Server is restarting")
+                                : List.copyOf(reasons),
+                        lb.integer("return_delay_seconds", 3, 0, 60));
+
         String secret = root.string("ip_hash_secret");
         return new ProxyConfig(
                 root.string("lobby", "lobby"),
@@ -191,6 +217,7 @@ record ProxyConfig(
                 root.get("join_log").orElse(root).integer("retention_days", 90, 1, 3650),
                 root.get("heartbeat").orElse(root).integer("alert_seconds", 60, 15, 3600),
                 List.copyOf(links),
+                limbo,
                 Map.copyOf(messages));
     }
 

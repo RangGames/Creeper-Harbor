@@ -157,6 +157,10 @@ public final class HarborProxyPlugin {
         maintenance.refresh();
         new MaintenanceApi(this, proxy, maintenance, messageBus, text, this::adminLog, log).start();
 
+        LimboService limbo = new LimboService(proxy, config, text, directory, mover);
+        if (config.limbo().enabled() && limbo.limboServer().isEmpty()) {
+            log.warn("limbo.server '{}'가 velocity.toml에 없어 림보를 끕니다", config.limbo().server());
+        }
         proxy.getEventManager()
                 .register(
                         this,
@@ -175,6 +179,7 @@ public final class HarborProxyPlugin {
                                 seats,
                                 r,
                                 io,
+                                limbo,
                                 log));
         proxy.getEventManager()
                 .register(this, new ServerListPing(proxy, config, text, maintenance, queue));
@@ -210,6 +215,7 @@ public final class HarborProxyPlugin {
                                 () -> {
                                     queue.tick();
                                     maintenance.tick();
+                                    limbo.tick();
                                     lockWatcher.tick();
                                 })
                         .repeat(1, TimeUnit.SECONDS)

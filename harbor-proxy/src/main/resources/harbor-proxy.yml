@@ -60,6 +60,13 @@ chat:
   block_seconds: 3
   banned_words: []
 
+limbo:                       # 림보 대기 서버 (추가 제안). 로비가 꺼지면 접속을 끊지 않고 여기서 기다렸다가 로비가 켜지면 자동으로 돌려보낸다
+  server: ""                 # velocity.toml의 서버 이름 ("" = 끔)
+  shutdown_reasons:          # 이 킥 사유(평문)면 서버가 꺼지는 것으로 본다 (bukkit.yml shutdown-message, spigot.yml messages.restart)
+    - "Server closed"
+    - "Server is restarting"
+  return_delay_seconds: 3    # 로비가 다시 켜진 뒤 보내기 전 대기 (초)
+
 messages:
   common:
     permanent: "영구"
@@ -101,6 +108,13 @@ messages:
     started: "<yellow>점검을 시작합니다. 접속을 정리합니다."
     status: "<yellow>점검 <state> · 사유 <reason> · 종료 <until>"
     remote: "<gray>[점검] <white><actor></white>(<server>)가 점검을 <state>로 바꿨습니다: <reason>"   # 백엔드·웹에서 전환했을 때 운영진 알림 (추가 제안)
+  limbo:
+    moved: "<yellow>서버가 재시작 중이라 대기실로 옮겼습니다. 준비되면 자동으로 다시 연결합니다."
+    title: "<aqua>항구 정비 중"
+    subtitle: "<gray>잠시만 기다려 주세요. 자동으로 다시 연결합니다"
+    waiting: "<gray>로비가 다시 열리기를 기다리는 중… <white><seconds>초"
+    lobby_ready: "<green>로비가 열렸습니다. 곧 이동합니다…"
+    returning: "<green>로비로 돌아갑니다!"
   move:
     failed: "<red>이동하지 못했습니다: <reason>"
     busy: "<yellow>이미 이동 중입니다."
