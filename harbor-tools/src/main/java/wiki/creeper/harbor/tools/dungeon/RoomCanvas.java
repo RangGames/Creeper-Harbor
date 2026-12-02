@@ -146,9 +146,9 @@ public final class RoomCanvas {
         List<Object> paletteList = new ArrayList<>();
         for (Block b : palette.keySet()) {
             Map<String, Object> p = new LinkedHashMap<>();
-            p.put("Name", b.name());
+            p.put("id", b.name());
             if (!b.props().isEmpty()) {
-                p.put("Properties", new LinkedHashMap<String, Object>(new TreeMap<>(b.props())));
+                p.put("properties", new LinkedHashMap<String, Object>(new TreeMap<>(b.props())));
             }
             paletteList.add(p);
         }
