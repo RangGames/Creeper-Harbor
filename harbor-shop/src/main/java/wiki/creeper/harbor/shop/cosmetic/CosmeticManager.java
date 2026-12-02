@@ -17,7 +17,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -37,8 +41,9 @@ import wiki.creeper.harbor.shop.data.ShopRepository;
 /**
  * Cosmetic ownership, equipping and rod skins (CosmeticService implementation, docs 20 12.4
  * 'cosmetics'). A rod skin only re-skins the item_model of the wearer's Harbor rod items and writes
- * "skin ID|owner UUID" to PDC harbor:skin. Stats stay unchanged. Removed when someone other than
- * the skin owner holds or picks it up.
+ * "skin ID|owner UUID" to PDC harbor:skin. Stats stay unchanged. Removed when the rod leaves the
+ * owner (dropped into the world, left in a container) or someone else holds or picks it up; the
+ * owner's equipped skin comes back when they hold the rod again.
  */
 public final class CosmeticManager implements CosmeticService, Listener {
 
@@ -287,6 +292,37 @@ public final class CosmeticManager implements CosmeticService, Listener {
         if (owner.isPresent() && !owner.get().equals(player.getUniqueId())) {
             stripSkin(stack);
             event.getItem().setItemStack(stack);
+        }
+    }
+
+    /**
+     * A skin belongs to the player, not the item: a rod dropped into the world (thrown, death
+     * drops, broken container) loses it. The owner gets it back when they hold the rod again
+     * ({@link #onHeld}).
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onItemSpawn(ItemSpawnEvent event) {
+        ItemStack stack = event.getEntity().getItemStack();
+        if (stripSkin(stack)) {
+            event.getEntity().setItemStack(stack);
+        }
+    }
+
+    /**
+     * Rods left in a container (chest, barrel, shulker box...) lose the skin as well. The ender
+     * chest is the player's own and keeps it.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClose(InventoryCloseEvent event) {
+        Inventory top = event.getView().getTopInventory();
+        if (top.getType() == InventoryType.CRAFTING || top.getHolder() instanceof Player) {
+            return;
+        }
+        for (int i = 0; i < top.getSize(); i++) {
+            ItemStack stack = top.getItem(i);
+            if (stack != null && stripSkin(stack)) {
+                top.setItem(i, stack);
+            }
         }
     }
 
