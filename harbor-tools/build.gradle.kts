@@ -89,3 +89,12 @@ val chartImages = tasks.register<JavaExec>("chartImages") {
         listOf("chart-images", contentDir, modelsSrc) + listOfNotNull(surveys.orNull)
     })
 }
+
+// ./gradlew dungeonStructures → regenerates the dungeon room structures (content/structures/dungeon/**/*.nbt, DungeonStructures)
+val dungeonStructures = tasks.register<JavaExec>("dungeonStructures") {
+    group = "content"
+    description = "해저 유적 던전 방 구조물(.nbt)을 content/structures/dungeon/에 다시 만든다"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = application.mainClass
+    args("dungeon-structures", rootProject.layout.projectDirectory.dir("content").asFile.absolutePath)
+}

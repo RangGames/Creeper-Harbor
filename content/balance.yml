@@ -775,3 +775,35 @@ skript:
   title_seconds: 2.5          # harbor title 문법의 표시 시간 (제안값)
   cache_seconds: 30           # 경매·우편·보스 기록처럼 DB를 읽는 식의 값 유지 시간. 지나면 다음 읽기 때 다시 불러온다 (제안값)
   auction_limit: 100          # harbor auction listings가 불러오는 최대 매물 수 (제안값)
+
+# 해저 유적 던전 (Harbor-Boss, content/dungeons/*.yml). 기획서에 수치가 없어 모두 제안값 (추가 제안)
+dungeon:
+  local_fallback: true        # 진행을 요청한 서버의 던전 월드에서 연다 (인스턴스 서버 배정은 아직 없음)
+  cells: 4                    # 서버 하나에서 동시에 열 수 있는 던전 수 (칸 4 = 관리용 미리보기 칸)
+  cell_spacing: 512           # 칸 사이 거리 (z축)
+  base_y: 40                  # 방 바닥 높이
+  start_delay_seconds: 5      # 도착 뒤 첫 방 시작까지
+  leave_keep_seconds: 60      # 접속이 끊긴 사람의 자리 유지 (그 안에 다시 들어오면 방 입구로)
+  end_return_seconds: 10      # 끝난 뒤 원래 자리로 돌려보내기까지
+  gate_block: minecraft:iron_bars
+  goal_radius: 3.0            # 탐색 방 목표 지점 반경
+  oxygen:                     # 던전 산소 (World 잿빛 해구 산소와 같은 규칙, 수중 호흡 효과로 바닐라 공기는 끈다)
+    max_s: 90                 # 최대 산소 (초)
+    no_helmet_mult: 2.0       # 잠수 헬멧을 안 쓰면 소모 배수
+    recover: 6.0              # 물 밖·공기 주머니(air 표식) 안에서 초당 회복
+    damage: 2.0               # 산소가 0일 때 초당 피해
+    pocket_radius: 3.0        # 공기 주머니 반경
+    warn_ratio: 0.25          # 이 비율 아래로 떨어지면 경고
+    helmet_item: item/gear/diving_helmet
+  glyph:
+    reveal_ticks: 16          # 문양 하나가 빛나는 시간
+    gap_ticks: 6              # 문양 사이 간격
+    penalty_oxygen: 15        # 틀린 문양을 누른 사람의 산소 감소
+    retry_seconds: 3          # 틀린 뒤 순서를 다시 보여주기까지
+    idle_block: minecraft:chiseled_stone_bricks
+    lit_block: minecraft:sea_lantern
+  ring:
+    radius: 2.2               # 고리 통과 판정 반경
+  mob:
+    hp_per_player: 0.35       # 파티원 1명 늘 때마다 몹 체력 증가 비율
+    wave_gap_seconds: 4       # 가디언 차례 사이 대기

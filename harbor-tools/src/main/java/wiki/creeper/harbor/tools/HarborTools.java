@@ -41,6 +41,7 @@ import wiki.creeper.harbor.world.content.WorldContent;
  * harbor-tools rig-import &lt;rig JSON folder&gt; &lt;content folder&gt; [sample interval ticks]   (generates rigs/fish/*.yml, rigs/boss/*.yml)
  * harbor-tools hud-atlas &lt;png&gt;   (generates the shader HUD glyph atlas, see HudAtlas)
  * harbor-tools chart-images &lt;content folder&gt; &lt;models-src folder&gt; [survey folder]   (sea chart pictures and item icons, see ChartGen)
+ * harbor-tools dungeon-structures &lt;content folder&gt;   (generates structures/dungeon/**.nbt, see DungeonStructures)
  * </pre>
  *
  * Checks that need the server API (vanilla item IDs, etc.) run only on the server. When adding a
@@ -77,6 +78,19 @@ public final class HarborTools {
                 out.println("해도 그림 " + n + "장: " + args[2]);
             } catch (IOException | RuntimeException ex) {
                 out.println("해도 그림 실패: " + ex.getMessage());
+                System.exit(1);
+            }
+            return;
+        }
+        if (args.length == 2 && args[0].equals("dungeon-structures")) {
+            try {
+                for (Path file :
+                        wiki.creeper.harbor.tools.dungeon.DungeonStructures.write(
+                                Path.of(args[1]))) {
+                    out.println("구조물: " + file);
+                }
+            } catch (java.io.IOException ex) {
+                out.println("구조물 생성 실패: " + ex.getMessage());
                 System.exit(1);
             }
             return;

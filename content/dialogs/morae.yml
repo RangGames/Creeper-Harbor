@@ -1,4 +1,5 @@
 # 메인 6장 '군주의 분노': 퀘스트 진행 중이면 모래가 진정 전투를 연다 (boss:start, 스토리 전투라 소환 미끼 없음)
+# 해저 유적 던전 입장: 모래가 유적(옛 왕궁)으로 보내 준다 (dungeon:enter, 입구 위치 검사 없음. 추가 제안)
 - id: dialog/morae
   entries:
     - {conditions: [{affinity_min: {level: 3}}], node: secret}
@@ -9,6 +10,7 @@
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.calm_lord, conditions: [{quest:state: {quest: quest/main/ch6_lord_wrath, state: active}}], actions: [{type: boss:start, boss: boss/trench_lord_story}]}
+        - {label: npc.dialog.option.sunken_palace, actions: [{type: dungeon:enter, dungeon: dungeon/sunken_palace}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
     secret:
@@ -16,5 +18,6 @@
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.calm_lord, conditions: [{quest:state: {quest: quest/main/ch6_lord_wrath, state: active}}], actions: [{type: boss:start, boss: boss/trench_lord_story}]}
+        - {label: npc.dialog.option.sunken_palace, actions: [{type: dungeon:enter, dungeon: dungeon/sunken_palace}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}

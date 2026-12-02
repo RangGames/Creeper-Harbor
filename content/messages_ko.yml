@@ -29,6 +29,7 @@ core:
       cutscene: "<yellow>연출이 끝난 뒤에 이동할 수 있습니다."
       trade: "<yellow>거래가 끝난 뒤에 이동할 수 있습니다."
       encounter: "<yellow>보스전 중에는 이동할 수 없습니다."
+      dungeon: "<yellow>던전 안에서는 이동할 수 없습니다. /던전 나가기로 먼저 나오세요."
       busy: "<yellow>진행 중인 작업이 끝난 뒤에 이동할 수 있습니다."
       airship: "<yellow>비행선이 도착한 뒤에 이동할 수 있습니다."
 
@@ -841,6 +842,7 @@ economy:
       chart_reward: "해도 보상"
       tournament_reward: "대회 보상"
       boss_reward: "보스 보상"
+      dungeon_reward: "던전 보상"
       pass_reward: "시즌 패스 보상"
       gift: "선물"
   big_deal:
@@ -1325,6 +1327,7 @@ npc:
     cutscene: "<yellow>연출이 끝난 뒤에 대화할 수 있습니다."
     minigame: "<yellow>낚시를 마친 뒤에 대화할 수 있습니다."
     encounter: "<yellow>보스전 중에는 대화할 수 없습니다."
+    dungeon: "<yellow>던전 안에서는 대화할 수 없습니다."
   dialog:
     next: "<gray>다음 ▶"
     close: "<gray>닫기"
@@ -1348,6 +1351,7 @@ npc:
       next_hint: "<gray>누르거나 NPC를 다시 우클릭하면 넘어갑니다"
     option:
       listen: "이야기를 듣는다"
+      sunken_palace: "가라앉은 왕궁으로 잠수한다 (해저 유적 던전)"
       quests: "의뢰·이야기"
       gift: "선물하기"
       bye: "작별 인사"
@@ -2998,3 +3002,90 @@ web:
       trade_flagged: "🚨 부정 거래 의심 (점수 <score>) · <ref_id>"
     season:
       title_granted: "🎖️ **<player>** 칭호 획득: <title_name>"
+
+# 해저 유적 던전 (Harbor-Boss dungeon/, 추가 제안)
+dungeon:
+  objective:
+    explore: "<gray>회랑 끝까지 헤엄쳐 가세요."
+    glyphs: "<gray>벽화가 보여 주는 순서대로 문양 기둥을 누르세요."
+    rings: "<gray>빛나는 고리를 순서대로 통과하세요. 첫 고리부터 시간이 흐릅니다."
+    guardians: "<gray>뜰을 지키는 수호어를 모두 물리치세요."
+    elite: "<gray>왕좌를 지키는 유적의 파수꾼을 쓰러뜨리세요."
+    treasure: "<gray>왕좌 앞의 보물 상자를 여세요."
+  enter:
+    started: "<aqua>던전 입장을 준비합니다."
+    preparing: "<aqua><dungeon></aqua><gray>(으)로 잠수할 준비를 합니다..."
+    unknown: "<red>없는 던전입니다."
+    not_leader: "<red>파티장만 던전에 들어갈 수 있습니다."
+    party_size: "<red>파티 인원이 맞지 않습니다. /던전 정보로 인원을 확인하세요."
+    busy: "<red>보스전이나 다른 던전에 있는 파티원이 있습니다."
+    pending: "<yellow>이미 입장을 준비하고 있습니다."
+    too_far: "<red>던전 입구(잿빛 해구 유적 제단) 근처에서만 들어갈 수 있습니다. 심해 연구원 모래에게 부탁해도 됩니다."
+    no_world: "<red>지금은 던전을 열 수 없습니다. 운영진에게 알려 주세요."
+    not_ready: "<red>준비가 덜 된 파티원이 있습니다."
+    full: "<yellow>지금은 빈 던전이 없습니다. 잠시 뒤 다시 시도하세요."
+    failed: "<red>던전 입장을 처리하지 못했습니다. 입장 횟수는 차감되지 않았습니다."
+    daily: "<red>오늘 입장 횟수(<limit>번)를 다 쓴 파티원이 있습니다: <white><players></white>"
+    missing_item: "<red><white><player></white>님에게 <item><red>이(가) 없습니다."
+    missing_flag: "<red><white><player></white>님은 아직 이 던전에 들어갈 수 없습니다."
+  start:
+    arrived: "<aqua><dungeon></aqua><gray>에 도착했습니다. 목숨 <white><lives></white> · 제한 시간 <white><time></white>. 산소를 조심하세요."
+    countdown: "<aqua>탐사 시작까지 <white><seconds></white>초"
+  hud:
+    line: "<oxygen> <gray>| <white><time></white> | 목숨 <red><lives></red> | 방 <white><room></white>/<rooms>"
+    oxygen_full: "<aqua>▮"
+    oxygen_empty: "<dark_gray>▯"
+  oxygen:
+    low: "<red>산소가 얼마 남지 않았습니다! 공기 주머니나 물 밖으로 올라가세요."
+  life:
+    lost: "<red><player></red><gray>님이 쓰러졌습니다. 남은 목숨 <white><lives></white>"
+  room:
+    cleared: "<green><room></green><gray>을(를) 통과했습니다. 다음 방의 문이 열렸습니다."
+    treasure: "<gold>왕좌 앞에 보물 상자가 떠올랐습니다! 상자를 여세요."
+  glyphs:
+    watch: "<aqua>벽화의 문양이 빛납니다. 순서를 기억하세요."
+    your_turn: "<aqua>이제 같은 순서로 문양 기둥을 누르세요."
+    wait: "<yellow>문양이 다 빛날 때까지 기다리세요."
+    wrong: "<red><player></red><gray>님이 틀린 문양을 눌렀습니다. 처음부터 다시 보여 줍니다."
+  rings:
+    start: "<aqua>물살이 빨라집니다! <white><seconds></white>초 안에 모든 고리를 통과하세요."
+    passed: "<aqua>고리 <white><count></white>/<total>"
+    timeout: "<red>시간 안에 고리를 다 지나지 못했습니다. 첫 고리부터 다시."
+  guardians:
+    wave: "<red>수호어가 몰려옵니다! <white><wave></white>/<waves>"
+  elite:
+    adds: "<red>파수꾼이 수호어를 불러냅니다!"
+    defeated: "<gold>유적의 파수꾼이 쓰러졌습니다!"
+  mob:
+    elite: "<gold>유적의 파수꾼"
+    guardian: "<aqua>왕궁 수호어"
+    elder_guardian: "<aqua>늙은 수호어"
+    drowned: "<dark_aqua>가라앉은 근위병"
+    pufferfish: "<yellow>복어"
+  end:
+    cleared: "<gold><dungeon></gold><gray> 탐사 성공! 기록 <white><time></white>. 잠시 뒤 원래 자리로 돌아갑니다."
+    cleared_by: "<gold><player></gold><gray>님이 보물 상자를 열었습니다."
+    timeout: "<red>제한 시간이 끝났습니다. 잠시 뒤 원래 자리로 돌아갑니다."
+    no_lives: "<red>목숨을 모두 잃었습니다. 잠시 뒤 원래 자리로 돌아갑니다."
+    empty: "<red>던전에 남은 사람이 없어 탐사가 끝났습니다."
+    admin: "<yellow>운영진이 던전을 종료했습니다. 입장 횟수는 돌려받습니다."
+    shutdown: "<yellow>서버가 꺼져 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
+  reward:
+    summary: "<gold>던전 보상: <white><gold></white>G · 아이템 <white><count></white>개 (가방이 가득 차면 /보스 보상)"
+  leave:
+    left: "<gray>던전에서 나왔습니다."
+    other: "<gray><player>님이 던전에서 나갔습니다."
+    not_in: "<red>던전 안에 있지 않습니다."
+  rejoin: "<aqua>던전으로 돌아왔습니다. 방 입구에서 다시 시작합니다."
+  cmd:
+    unknown: "<red>없는 던전입니다."
+    info: "<aqua><dungeon></aqua><gray> · 방 <white><rooms></white>개 · 인원 <white><min></white>~<white><max></white>명 · 제한 시간 <white><time></white> · 목숨 <white><lives></white> · 하루 <white><daily></white>번"
+    daily: "<gray>오늘 남은 입장 <white><left></white>/<limit>"
+    records: "<aqua><dungeon></aqua><gray> 이번 시즌 최고 기록"
+    record_line: "<gray><rank>. <white><player></white> <aqua><time></aqua> (클리어 <clears>번)"
+    no_record: "<gray>아직 기록이 없습니다."
+    ended: "<yellow>던전 <count>개를 종료했습니다."
+    none: "<gray>진행 중인 던전이 없습니다."
+    list_line: "<gray><id> <white><info>"
+    built: "<green>미리보기 칸에 방 <rooms>개를 놓았습니다 (표식 <markers>개)."
+    build_missing: "<red>던전 월드나 구조물이 없습니다: <files>"

@@ -47,3 +47,24 @@ permissions:
   harbor.admin.boss.debug:
     description: '/harbor boss debug · list'
     default: op
+  harbor.dungeon:
+    description: '/던전 입장 · 나가기 · 정보 · 기록 (해저 유적 던전)'
+    default: true
+  harbor.dungeon.anywhere:
+    description: '던전 입구에서 멀리 있어도 /던전 입장 (테스트용)'
+    default: op
+  harbor.admin.dungeon.start:
+    description: '/harbor dungeon start (위치·준비물·일일 횟수 검사 없이 시작)'
+    default: op
+  harbor.admin.dungeon.end:
+    description: '/harbor dungeon end'
+    default: op
+  harbor.admin.dungeon.skip:
+    description: '/harbor dungeon skip (지금 방 클리어)'
+    default: op
+  harbor.admin.dungeon.list:
+    description: '/harbor dungeon list'
+    default: op
+  harbor.admin.dungeon.build:
+    description: '/harbor dungeon build · 던전 월드 블록 편집'
+    default: op

@@ -65,6 +65,9 @@ public enum LedgerReason {
     // Boss
     BOSS_REWARD,
 
+    // Undersea ruins dungeon (proposed)
+    DUNGEON_REWARD,
+
     // Shop (pearls)
     TOPUP,
     SUBSCRIPTION_MONTHLY,

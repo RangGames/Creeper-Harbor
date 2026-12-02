@@ -31,6 +31,7 @@ class BossContentTest {
     private static final List<String> OWNED =
             List.of(
                     "bosses/",
+                    "dungeons/",
                     "rigs/boss_sea.yml",
                     "rigs/boss.yml",
                     "rigs/boss/",

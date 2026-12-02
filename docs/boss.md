@@ -90,6 +90,68 @@
   - **주의:** 셰이더는 문법 검사(glslang)만 했고 실제 클라이언트 화면은 확인하지 않았다. 효과 위치·세기는 게임에서 보며 조정해야 한다.
 - **월드 보스 하늘 연출:** 75·50·25% 단계(`WorldBossProgressEvent`)마다 경기장 `boss.world.sky_radius` 안 플레이어에게 개인 비, 노을(50%)·밤(25%) 개인 시간, 피해 없는 번개 연출, 25%에는 초록 빛기둥을 보여 주고 월드 보스가 끝나면 되돌린다 (`encounter/WorldBossSky`, 연출 수치는 제안).
 
+## 해저 유적 던전 (추가 제안)
+
+기획 탭 4 "잠수 장비로 들어가는 단계별 방 구성 던전, 산소 관리 + 퍼즐 + 유적 어종, 상시 (일일 입장 제한)"와 스토리 6장 "가라앉은 왕관"(유적 = 가라앉은 옛 왕궁)을 따른다. 기획서에 던전 수치·방 구성이 없어 아래는 모두 제안이다.
+
+- **던전 1개:** `dungeon/sunken_palace` 가라앉은 왕궁 (`content/dungeons/sunken_palace.yml`). 방 5개:
+
+  | 순서 | 방 | 목표 |
+  |---|---|---|
+  | 1 | 무너진 회랑 | `explore`: 끝의 목표 지점까지 헤엄치기 |
+  | 2 | 문양의 방 | `glyphs`: 문양 기둥 4개가 빛나는 순서를 보고 같은 순서로 누르기. 틀리면 누른 사람 산소 −15, 다시 보여 줌 |
+  | 3 | 물살 회랑 | `rings`: 고리 5개를 순서대로 통과. 첫 고리부터 40초 |
+  | 4 | 수호어의 뜰 | `guardians`: 가디언·드라운드 2차례 |
+  | 5 | 가라앉은 왕좌 | `elite`: 유적의 파수꾼(엘더 가디언) 처치 뒤 보물 상자 열기 |
+
+- **입장:**
+  - 파티장이 `/던전 입장 sunken_palace`로 신청한다. 잿빛 해구 유적 제단(-3150, 450) 수평 48블록 안에서만 된다.
+  - 심해 연구원 모래 대화 `가라앉은 왕궁으로 잠수한다`(대화 액션 `dungeon:enter`)는 위치를 보지 않는다.
+  - 조건:
+    - 파티 1~4명. 파티가 없으면 혼자 들어간다.
+    - 모두 잠수 헬멧을 갖고 있어야 한다.
+    - 보스전·다른 던전 중이 아니어야 한다.
+    - 하루 2번(게임 일자). 실패해도 차감되고, 운영진 종료·서버 이상 종료는 돌려준다. Season `weekly_counter`에 `dungeon:<이름>:day:<날짜>` 키로 센다.
+- **진행 서버:** 신청한 서버의 던전 월드(`harbor_dungeon`, 빈 심해 월드, 처음 쓸 때 만든다)에서 연다.
+  - 한 서버에서 칸 4개(동시 4파티)를 쓴다.
+  - 칸마다 방 구조물을 다시 놓으므로 매번 새 상태로 시작한다.
+  - 인스턴스 서버 배정(`instance_servers.dungeon`)은 아직 없다.
+- **산소:**
+  - 던전에서는 수중 호흡 효과로 바닐라 공기를 끄고, 던전 산소 게이지를 쓴다 (최대 90초, World 잿빛 해구 산소와 같은 규칙).
+  - 물속에서 초당 1씩 줄고, 잠수 헬멧을 안 쓰면 2배로 준다.
+  - 천장에 매달린 공기 종(air 표식)이나 물 밖에서 회복한다.
+  - 0이 되면 초당 피해를 입는다.
+- **목숨:**
+  - 죽는 대신 방 입구에서 체력·산소를 채우고 다시 시작하며, 파티 공용 목숨(3)이 하나 준다.
+  - 목숨 0, 제한 시간(25분) 초과, 모두 나가면 실패다.
+- **보상 (클리어, 사람마다):**
+  - 골드 1,000~1,500. 원장 사유 `DUNGEON_REWARD`, 참조 `dungeon:<진행 ID>`.
+  - 아이템 (심해 수정, 보스 비늘, 보물 지도 30%).
+  - 유적 어종 (잿빛 도미 100%, 투구 물고기 35%, 유적 수호어 15%, 왕실 근위 갑주어 8%).
+  - 아이템·어종은 보스 보상과 같은 미지급 보상(`boss_reward_pending`, kind `dungeon`)으로 넣어 가방이 차면 `/보스 보상`으로 받는다.
+  - 영구 플래그 `dungeon_clear/<이름>`.
+  - 시즌 기록 `/던전 기록`.
+- **이벤트:** `DungeonEndEvent`(CLEARED·FAILED·ABORTED, 보상 전에 메인 스레드).
+- **방 구조물:** `content/structures/dungeon/sunken_palace/*.nbt` (바닐라 구조물 파일).
+  - `./gradlew dungeonStructures`(harbor-tools `DungeonStructures`·`SunkenPalace`)로 다시 만든다.
+  - 프리즈머린·석재 벽돌·바다 랜턴·켈프·무너진 기둥을 코드로 직접 배치한다 (무작위 없음).
+  - 구조물 안의 DATA 구조물 블록이 방 표식이다:
+
+    | 표식 | 뜻 |
+    |---|---|
+    | `spawn [yaw]` | 시작·부활 지점 |
+    | `air` | 공기 주머니 |
+    | `gate` | 출구 문 (클리어 때 열림) |
+    | `goal` | 탐색 목표 |
+    | `glyph <n>` | 문양 기둥 |
+    | `ring <n>` | 고리 중심 |
+    | `mob <종류>` | 몹 (`guardian`·`drowned`·`pufferfish`·`elder_guardian`) |
+    | `elite <종류>` | 정예 |
+    | `chest [방향]` | 보물 상자 |
+
+  - 게임 안에서 고친 방을 구조물 블록으로 저장해 파일을 바꿔도 된다. 그러면 생성기를 다시 돌리지 않는다 (`DungeonStructuresTest`가 생성기 결과와 같은지 검사하니 그때는 그 방을 생성기에서 빼야 한다).
+- **확인 안 됨:** 실제 서버에서 구조물 배치·표식 읽기·몹 행동은 아직 돌려 보지 않았다.
+
 ## 플레이어 명령
 
 | 명령 | 권한 | 설명 |
@@ -102,6 +164,9 @@
 | `/파티 만들기` · `수락` · `나가기` · `해산` | `harbor.party` | 파티 만들기·초대 수락·나가기·해산 |
 | `/파티 초대 <플레이어>` · `추방 <플레이어>` · `위임 <플레이어>` | `harbor.party` | 초대·추방·파티장 넘기기 |
 | `/파티 역할 <역할> [플레이어]` | `harbor.party` | 내 역할 또는 파티원 역할 지정 |
+| `/던전 입장 <던전>` | `harbor.dungeon` | 파티와 던전 입장 (파티장, 입구 근처. `harbor.dungeon.anywhere`면 어디서나) |
+| `/던전 나가기` | `harbor.dungeon` | 던전에서 나가기 (입장 횟수는 돌려받지 못함) |
+| `/던전 정보 <던전>` · `/던전 기록 <던전>` | `harbor.dungeon` | 던전 정보·오늘 남은 횟수, 이번 시즌 최고 기록 |
 
 ## 관리자 명령
 
@@ -114,6 +179,16 @@
 | `/harbor boss world start <보스>` · `resume` · `stop` · `status` | `harbor.admin.boss.world` | 월드 보스 시작·이어 하기·중지·상태 |
 | `/harbor boss pending <플레이어> [redeliver]` | `harbor.admin.boss.pending` | 받지 못한 보상 보기·다시 보내기 |
 | `/harbor boss debug <조우>` · `/harbor boss list` | `harbor.admin.boss.debug` | 조우 상태(두 번째 줄에 그 조우의 메인 스레드 틱 비용: 이동 평균·최근 10초 최대, 기준 0.5ms), 진행 중 조우 목록 |
+
+`/harbor dungeon …`는 `harbor.admin.dungeon`과 아래 하위 권한이 필요하다.
+
+| 명령 | 권한 | 설명 |
+|---|---|---|
+| `/harbor dungeon start <던전> [플레이어]` | `harbor.admin.dungeon.start` | 위치·준비물·일일 횟수 검사 없이 그 사람의 파티로 시작 |
+| `/harbor dungeon end all\|<플레이어>` | `harbor.admin.dungeon.end` | 던전 종료 (입장 횟수 환급) |
+| `/harbor dungeon skip` | `harbor.admin.dungeon.skip` | 내가 있는 던전의 지금 방 클리어 (테스트) |
+| `/harbor dungeon list` | `harbor.admin.dungeon.list` | 진행 중인 던전 |
+| `/harbor dungeon build <던전>` | `harbor.admin.dungeon.build` | 미리보기 칸(칸 번호 = `dungeon.cells`)에 방을 놓고 첫 방으로 이동 (구조물·표식 확인). 이 권한이 있으면 던전 월드 블록도 고칠 수 있다 |
 
 ## 콘텐츠 파일
 
@@ -134,7 +209,20 @@
 
 보스 리그는 `rigs/boss_sea.yml`·`rigs/boss/*.yml`에 있다. 리그의 뼈 이름과 부위가 맞는지 검사한다.
 
+`dungeons/*.yml` (해저 유적 던전, 추가 제안)
+
+| 필드 | 내용 |
+|---|---|
+| `id` `name` `region` `world` | 기본 정보 (`world`: 던전 월드 이름, 기본 `harbor_dungeon`) |
+| `entry` | `/던전 입장` 위치 `world` `x` `y` `z` `radius`(수평 거리). 없으면 어디서나 |
+| `party` · `daily` · `time_limit` · `lives` | 인원 `min` `max`, 하루 입장 횟수, 제한 시간(초), 파티 공용 목숨 |
+| `requires` | `items`(갖고 있어야 하는 아이템) `flags`(플레이어 플래그) |
+| `rooms` | `id` `name` `structure`(content/structures/ 아래 경로, 확장자 없이) `objective`(explore·glyphs·rings·guardians·elite·treasure, elite·treasure는 마지막 방만이고 마지막 방은 둘 중 하나) `seconds`(rings) `waves`(guardians) `elite`(`hp` `per_player` `add_interval` `max_adds`) |
+| `loot` | `gold`(`min` `max`) `drops`(`item` `chance` `count`) `fish`(`fish` `chance`) |
+
 ## 설정 값
+
+`balance.yml` `dungeon` (해저 유적 던전, 모두 제안값): `cells`(서버당 동시 던전) `cell_spacing` `base_y` `start_delay_seconds` `leave_keep_seconds`(접속이 끊긴 사람 자리 유지) `end_return_seconds` `gate_block` `goal_radius` `oxygen.*`(`max_s` `no_helmet_mult` `recover` `damage` `pocket_radius` `warn_ratio` `helmet_item`) `glyph.*`(`reveal_ticks` `gap_ticks` `penalty_oxygen` `retry_seconds` `idle_block` `lit_block`) `ring.radius` `mob.*`(`hp_per_player` `wave_gap_seconds`). `local_fallback`은 지금 읽기만 하고 쓰지 않는다 (인스턴스 서버 배정을 넣을 때 쓸 자리).
 
 `balance.yml` `boss`:
 
@@ -163,15 +251,15 @@
 
 - **제공 서비스:** `BossService`(`weeklyRewards`: 플레이어·보스별 이번 주 보상 횟수 사용·남음·제한, 비동기), `BossRecordService`, `WorldBossService`, Core `PartyService` 구현(`PartyActions`: `/파티`와 API가 같은 규칙·알림을 쓴다)
 
-- **이벤트:** `BossEncounterStartEvent`, `BossEncounterEndEvent`, `BossPhaseChangeEvent`, `WorldBossProgressEvent`
+- **이벤트:** `BossEncounterStartEvent`, `BossEncounterEndEvent`, `BossPhaseChangeEvent`, `WorldBossProgressEvent`, `DungeonEndEvent`
 - **쓰는 것:** Fishing(텐션 세션, 보스 어종 포획), Season(주간 제한, 명예의 전당 제출, 칭호), Core 리그(보스·부위 판정)
-- **선택 의존:** Npc(대화 액션 `boss:enter`·`boss:start`, 첫 처치·월드 보스 평판), Shop(보스전 중 펫 숨김. Shop이 Boss 이벤트를 듣기 때문에 Shop이 뒤에 켜진다)
+- **선택 의존:** Npc(대화 액션 `boss:enter`·`boss:start`·`dungeon:enter`, 첫 처치·월드 보스 평판), Shop(보스전 중 펫 숨김. Shop이 Boss 이벤트를 듣기 때문에 Shop이 뒤에 켜진다)
 - **Quest:** 보스 목표, 클라이맥스 시작 플래그
-- **원장 사유:** `BOSS_REWARD`
+- **원장 사유:** `BOSS_REWARD`, `DUNGEON_REWARD`
 
 ## 주의 사항
 
-- 해저 유적 던전은 아직 콘텐츠에 없다. Phase 3 보스 4종의 치장 보상(방한 외투·용암 내열 낚싯대·공허 낚싯대 외형)은 보스 전리품에서 치장을 주는 방법이 없어 넣지 않았다(기획 필요). 네 보스의 테마 곡(`presentation.music`)은 팩에 곡이 없어 비워 두었다.
+- 해저 유적 던전은 방 5개짜리 하나만 있다(docs 위 던전 섹션). Phase 3 보스 4종의 치장 보상(방한 외투·용암 내열 낚싯대·공허 낚싯대 외형)은 보스 전리품에서 치장을 주는 방법이 없어 넣지 않았다(기획 필요). 네 보스의 테마 곡(`presentation.music`)은 팩에 곡이 없어 비워 두었다.
 - 네더(용암 호수)·엔드(공허의 바다) 경기장 좌표는 맵이 없어 제안값이다. 용암 위 갑판에서 떨어지면 용암에 빠진다: 실제 맵에서 갑판·경계를 확인해야 한다.
 - Interaction 히트박스 크기(부위 판정)는 실제 서버에서 확인하지 않았다.
 - 유형 표는 기획 문서 값이고, 나머지 수치와 경기장 좌표는 제안값이다.
