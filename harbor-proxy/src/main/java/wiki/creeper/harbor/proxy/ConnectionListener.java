@@ -264,6 +264,7 @@ final class ConnectionListener {
                     && from.equals(config.lobby())
                     && player.getCurrentServer().isEmpty()
                     && (event.getServerKickReason().isEmpty() || limbo.isShutdown(reason))) {
+                limbo.lobbyWentDown();
                 event.setResult(
                         KickedFromServerEvent.RedirectPlayer.create(
                                 limbo.prepare(player), text.get("limbo.moved")));
@@ -277,6 +278,7 @@ final class ConnectionListener {
         }
         if (from.equals(config.lobby())) {
             if (limbo.enabled() && limbo.isShutdown(reason)) {
+                limbo.lobbyWentDown();
                 event.setResult(
                         KickedFromServerEvent.RedirectPlayer.create(
                                 limbo.prepare(player), text.get("limbo.moved")));
