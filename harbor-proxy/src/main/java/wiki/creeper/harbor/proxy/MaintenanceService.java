@@ -5,6 +5,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -123,12 +124,22 @@ final class MaintenanceService {
     }
 
     void turnOn(int minutes, String reason) {
+        turnOn(minutes, reason, List.of());
+    }
+
+    /**
+     * Turns maintenance on. minutes &lt; 0 leaves the end undetermined (blocks new connections
+     * only, no countdown or kick). extraBypass is added to the config bypass list.
+     */
+    void turnOn(int minutes, String reason, List<UUID> extraBypass) {
+        Set<UUID> bypass = new LinkedHashSet<>(config.maintenanceBypass());
+        bypass.addAll(extraBypass);
         State next =
                 new State(
                         true,
                         reason,
-                        System.currentTimeMillis() + minutes * 60_000L,
-                        List.copyOf(config.maintenanceBypass()));
+                        minutes < 0 ? 0 : System.currentTimeMillis() + minutes * 60_000L,
+                        List.copyOf(bypass));
         redis.sync().set(KEY, Json.GSON.toJson(next));
         state = next;
         kicked = false;

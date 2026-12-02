@@ -155,6 +155,7 @@ public final class HarborProxyPlugin {
             log.warn("금칙어 목록을 Redis에 올리지 못했습니다: {}", String.valueOf(e.getMessage()));
         }
         maintenance.refresh();
+        new MaintenanceApi(this, proxy, maintenance, messageBus, text, this::adminLog, log).start();
 
         proxy.getEventManager()
                 .register(
@@ -288,12 +289,16 @@ public final class HarborProxyPlugin {
 
     /** /hp command log (admin_log, a Common-owned table). */
     private void adminLog(CommandSource admin, String action, String target, String detail) {
+        String adminId =
+                admin instanceof Player player ? player.getUniqueId().toString() : "CONSOLE";
+        adminLog(adminId, action, target, detail);
+    }
+
+    private void adminLog(String adminId, String action, String target, String detail) {
         Database database = db;
         if (database == null) {
             return;
         }
-        String adminId =
-                admin instanceof Player player ? player.getUniqueId().toString() : "CONSOLE";
         var _ =
                 database.asyncVoid(
                                 c -> {

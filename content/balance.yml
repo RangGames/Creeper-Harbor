@@ -239,6 +239,20 @@ inventory:
 session:
   hold_timeout_ms: 3000   # 제안값. 넘으면 경고만 남기고 저장·잠금 넘기기를 진행한다. 프록시의 이동 제한(5초)보다 짧아야 한다
 
+# 실행 중 시즌 감시 (Core, 추가 제안). season_meta의 ACTIVE 시즌이 이 서버 시즌과 달라지면 새 접속을 막고(OP 제외) 관리자에게 재시작을 알린다.
+# harbor:season 알림과 check_s마다 다시 읽는다. harbor-infra.yml season.source: config면 꺼진다
+season_watch:
+  check_s: 60                 # season_meta 다시 읽기 주기 (최소 10)
+  restart_when_empty: false   # true면 시즌이 넘어간 빈 서버를 스스로 종료 (호스트가 다시 켜 주는 환경에서만)
+
+# 다른 서버 명령 안내 (Core, 추가 제안). 서버마다 아는 명령 이름을 Redis harbor:commands에 올리고, 로비에서 본 서버 명령을
+# 치면(반대로 본 서버에서 로비 명령을 치면) 이동 버튼을 보여 준다. 누르면 명령을 기억했다가 도착한 서버에서 그 플레이어로 실행한다
+command_relay:
+  enabled: true
+  pending_s: 180          # 기억해 두는 시간 (대기열이 길면 넘길 수 있다)
+  run_delay_ticks: 40     # 도착 뒤 실행까지 기다리는 틱 (플레이어 데이터 적용 뒤)
+  refresh_s: 300          # 다른 서버 명령 목록 다시 읽기·내 목록 다시 올리기 주기 (최소 30)
+
 # 로비 배경음 (로비 서버만, 추가 제안). 로비에 있는 동안 곡이 끝날 때마다 다시 낸다 (팩의 곡 길이, 없으면 sounds.yml loop).
 # 접속할 때와 리소스팩을 다 받았을 때 처음부터 다시 낸다. 비우면 끔
 lobby:

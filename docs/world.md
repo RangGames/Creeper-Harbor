@@ -9,6 +9,7 @@
   - 조건이 안 되면 경계에서 밀어내고 조건 안내 Dialog를 띄운다. 막힌 지역에서 접속하면 안전 지점으로 옮긴다.
   - 지역 월드가 다른 서버에 있으면 그 서버로 옮긴다.
 - **해도 (`/해도`):** 지역마다 탐사한 비율을 기록한다. 25·50·75·95%(완성) 단계마다 골드를 받고, 완성하면 물비늘 2개를 받는다. `/해도 지도 <지역>`은 방문한 지역의 해도 지도 아이템을 준다.
+- **해도 그림 (추가 제안):** 지도 아이템에는 항해도 풍 그림(`chart/ChartArt`)이 그려지고, 아직 지나지 않은 칸은 양피지 빗금 안개로 가린다. 육지(높이별 모래색, 진한 해안선)·수심 4단계와 흰 점선 등심선·32칸 경위선·세부 구역 점선·정류장 닻·시설 네모·눈금 테두리·나침반. 육지와 수심은 `/harbor world chart survey <지역>`이 실제 월드에서 화소마다 한 기둥씩 읽은 측량(`plugins/Harbor-World/charts/<지역>.terrain`, 확인용 `<지역>.png`)에서 온다. 측량 전에는 바다만 그린다. 손으로 그린 `charts/<지역>.custom.png`(128×128)가 있으면 그것을 쓴다. 지역 경계가 바뀌면 측량이 맞지 않아 무시되니 다시 측량한다. 같은 그림을 `gradlew.bat chartImages`로 `models-src/chart/`에 만들 수 있다 ([tools.md](tools.md)).
 - **환경 디버프:**
   - 혹한: 실외·물속에서 쌓이고, 열원 근처에서 줄어든다. 60 이상이면 느려지고 100이면 피해.
   - 산소: 투구가 없으면 2배로 소모. 노틸러스를 타면 0.5배. 공기 주머니에서 회복.
@@ -96,6 +97,7 @@
 |---|---|---|
 | `/harbor world region info` · `region list` | `harbor.admin.world.region` | 지금 위치의 지역·세부 구역, 지역 목록 |
 | `/harbor world chart set <플레이어> <지역> <0~100>` | `harbor.admin.world.chart` | 해도 비율 설정 |
+| `/harbor world chart survey <지역>` | `harbor.admin.world.chart` | 지역 월드를 측량해 해도 그림을 만든다 (만들어진 청크만, 틱당 몇 청크씩) |
 | `/harbor world ship give <플레이어> <선박>` · `repair <플레이어>` · `recall <플레이어>` | `harbor.admin.world.ship` | 선박 지급·수리·회수 |
 | `/harbor world event list` · `start <이벤트> [분]` · `stop <실행 ID>` | `harbor.admin.world.event` | 해상 이벤트 목록·시작·종료 |
 | `/harbor world spot list` · `spot move <지역>` | `harbor.admin.world.spot` | 물고기 떼 위치, 즉시 옮기기 |
@@ -153,5 +155,5 @@
   - 해피 가스트 비행선 조종 방식
   - 보물 지도 위치 표시: Paper API가 없어 위치 표시 막대 대신 액션바로 보여 준다.
 - 탈것 엔티티는 저장하지 않는다. 서버가 꺼지면 비행선 탑승자를 도착지로 옮긴다.
-- 해도 이미지, 구조물(.nbt)은 아직 준비되지 않았다.
+- 구조물(.nbt)은 아직 준비되지 않았다. 해도 그림은 서버에서 지역마다 `chart survey`를 한 번 돌려야 육지가 나온다. 해도·보물 지도 아이템 아이콘은 `models-src/pack`에 있고 서버 팩에 복사해야 쓰인다.
 - 좌표·이벤트 확률·내구도 등 문서에 없는 값은 모두 제안값이다.

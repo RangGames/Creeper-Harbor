@@ -24,12 +24,15 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -42,6 +45,7 @@ import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CoreContent;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MaintenanceAction;
 import wiki.creeper.harbor.common.redis.Channels;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.common.util.ValidationErrors;
@@ -66,8 +70,8 @@ import wiki.creeper.harbor.season.transition.TransitionEnvironment;
  * <ul>
  *   <li>Every server: on a harbor:season FreezeRequest, kicks players who are not admins (OP),
  *       drains the write-behind queue and replies with FlushAck. While season_meta is TRANSITIONING
- *       or ARCHIVED, non-OP logins are blocked (also blocked on the server because there is no API
- *       yet to turn on Proxy maintenance mode)
+ *       or ARCHIVED, non-OP logins are blocked (also turns on block-only Proxy maintenance through
+ *       ProxyBridge.maintenance; the server-side block stays as a fallback)
  *   <li>Transition server: learns the live server list from heartbeats (harbor:server) and waits
  *       until all of them reply
  * </ul>
@@ -228,6 +232,7 @@ public final class TransitionCoordinator implements TransitionEnvironment, Liste
                     }
                 });
         expected.add(api.infra().serverId());
+        proxyMaintenance(true);
         Map<String, SeasonMessages.FlushAck> received = new ConcurrentHashMap<>();
         acks.put(transitionId, received);
         try {
@@ -271,7 +276,44 @@ public final class TransitionCoordinator implements TransitionEnvironment, Liste
     @Override
     public void thaw(String transitionId, int season) {
         frozen = false;
+        proxyMaintenance(false);
         api.bus().publish(SeasonMessages.THAW, new SeasonMessages.Thaw(transitionId, season));
+    }
+
+    /**
+     * Proxy maintenance during the transition (docs 20 1.4 'season transition': step 1 login block
+     * is the proxy maintenance mode). FREEZE turns on block-only maintenance (no countdown or kick:
+     * the servers kick non-OP players themselves) with server operators as bypass; rollback A turns
+     * it off. After OPEN the operator turns it off with /hp maintenance off once servers have
+     * restarted. Server-side login blocks stay as a fallback when the proxy does not answer.
+     */
+    private void proxyMaintenance(boolean on) {
+        String reason =
+                PlainTextComponentSerializer.plainText()
+                        .serialize(api.messages().get("season.transition.maintenance_reason"));
+        List<UUID> ops = new ArrayList<>();
+        if (on) {
+            for (OfflinePlayer op : Bukkit.getOperators()) {
+                ops.add(op.getUniqueId());
+            }
+        }
+        var _ =
+                api.proxy()
+                        .maintenance(
+                                on ? MaintenanceAction.ON : MaintenanceAction.OFF,
+                                -1,
+                                reason,
+                                ops,
+                                null,
+                                "season")
+                        .thenAccept(
+                                result -> {
+                                    if (!result.ok()) {
+                                        progress(
+                                                "season.transition.maintenance_failed",
+                                                Map.of("error", result.error()));
+                                    }
+                                });
     }
 
     @Override

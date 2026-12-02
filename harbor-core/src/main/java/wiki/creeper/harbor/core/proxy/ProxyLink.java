@@ -8,10 +8,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import org.bukkit.Bukkit;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.DepartRequest;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.InstanceRequest;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MaintenanceAction;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MaintenanceRequest;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MaintenanceResult;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveRequest;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveResult;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.ServerHeartbeat;
@@ -34,6 +38,8 @@ public final class ProxyLink implements ProxyBridge {
     private final Tasks tasks;
     private final BooleanSupplier accepting;
     private final Map<String, CompletableFuture<MoveResult>> pending = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<MaintenanceResult>> maintenancePending =
+            new ConcurrentHashMap<>();
 
     public ProxyLink(InfraConfig infra, MessageBus bus, Tasks tasks, BooleanSupplier accepting) {
         this.infra = infra;
@@ -48,6 +54,16 @@ public final class ProxyLink implements ProxyBridge {
                 envelope -> {
                     MoveResult result = envelope.payload();
                     CompletableFuture<MoveResult> future = pending.remove(result.requestId());
+                    if (future != null) {
+                        tasks.main().execute(() -> future.complete(result));
+                    }
+                });
+        bus.subscribe(
+                ProxyMessages.toServer(infra.serverId(), MaintenanceResult.class),
+                envelope -> {
+                    MaintenanceResult result = envelope.payload();
+                    CompletableFuture<MaintenanceResult> future =
+                            maintenancePending.remove(result.requestId());
                     if (future != null) {
                         tasks.main().execute(() -> future.complete(result));
                     }
@@ -92,6 +108,48 @@ public final class ProxyLink implements ProxyBridge {
                 ProxyMessages.toProxy(InstanceRequest.class),
                 new InstanceRequest(
                         requestId, List.copyOf(party), assignedServer, infra.serverId()));
+        return future;
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> maintenance(
+            MaintenanceAction action,
+            int minutes,
+            String reason,
+            List<UUID> bypass,
+            @Nullable UUID actor,
+            String actorName) {
+        String requestId = UUID.randomUUID().toString();
+        CompletableFuture<MaintenanceResult> future = new CompletableFuture<>();
+        maintenancePending.put(requestId, future);
+        var _ =
+                tasks.later(
+                        MOVE_TIMEOUT.toSeconds() * 20,
+                        () -> {
+                            CompletableFuture<MaintenanceResult> timedOut =
+                                    maintenancePending.remove(requestId);
+                            if (timedOut != null) {
+                                timedOut.complete(
+                                        new MaintenanceResult(
+                                                requestId, false, "timeout", false, "", 0,
+                                                List.of()));
+                            }
+                        });
+        MaintenanceRequest request =
+                new MaintenanceRequest(
+                        requestId,
+                        infra.serverId(),
+                        actor,
+                        actorName,
+                        action,
+                        minutes,
+                        reason,
+                        List.copyOf(bypass));
+        var _ =
+                tasks.async(
+                        () ->
+                                bus.publish(
+                                        ProxyMessages.toProxy(MaintenanceRequest.class), request));
         return future;
     }
 

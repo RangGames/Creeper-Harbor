@@ -100,6 +100,7 @@ messages:
     countdown: "<yellow>[점검] <seconds>초 뒤 점검을 시작합니다: <reason>"
     started: "<yellow>점검을 시작합니다. 접속을 정리합니다."
     status: "<yellow>점검 <state> · 사유 <reason> · 종료 <until>"
+    remote: "<gray>[점검] <white><actor></white>(<server>)가 점검을 <state>로 바꿨습니다: <reason>"   # 백엔드·웹에서 전환했을 때 운영진 알림 (추가 제안)
   move:
     failed: "<red>이동하지 못했습니다: <reason>"
     busy: "<yellow>이미 이동 중입니다."

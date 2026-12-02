@@ -11,9 +11,9 @@ import wiki.creeper.harbor.common.redis.Channel;
  *
  * <ul>
  *   <li>{@code harbor:proxy}: backend → proxy (MoveRequest, TransferReady, PackStatus, ChatMessage,
- *       InstanceRequest)
+ *       InstanceRequest, MaintenanceRequest)
  *   <li>{@code harbor:proxy:<server ID>}: proxy → a specific backend (TransferPrepare,
- *       TransferAbort, MoveResult, SaveAll)
+ *       TransferAbort, MoveResult, SaveAll, MaintenanceResult)
  *   <li>{@code harbor:server}: backend → proxy, every 5 seconds (ServerHeartbeat)
  *   <li>{@code harbor:network}: proxy → every backend (NetworkJoin, NetworkQuit)
  * </ul>
@@ -65,6 +65,60 @@ public final class ProxyMessages {
 
     /** Proxy → all backends: save before disconnecting for maintenance. */
     public record SaveAll(String reason) {}
+
+    // ------------------------------------------------------------------ Maintenance switch
+
+    /** What a {@link MaintenanceRequest} asks for. */
+    public enum MaintenanceAction {
+        /** Turn maintenance on (or replace the running maintenance with new values). */
+        ON,
+        /** Turn maintenance off. */
+        OFF,
+        /** Only reply with the current state. */
+        STATUS
+    }
+
+    /**
+     * Backend → proxy: switch maintenance mode (proposed; for Season transitions, Harbor-Web and
+     * backend admin tools). The sender checks the caller's permission
+     * (harbor.admin.proxy.maintenance) before publishing; the proxy checks it again when the actor
+     * is a player connected to it, and records every switch in admin_log. The proxy replies with
+     * {@link MaintenanceResult} on {@code harbor:proxy:<origin>}.
+     *
+     * @param origin server ID of the sender (reply channel, audit log)
+     * @param actor player who asked, or null for the console or a system caller
+     * @param actorName display name for the audit log (player name, "console", "season" …)
+     * @param minutes ON: countdown before everyone except bypass is disconnected. 0 disconnects
+     *     right away; -1 only blocks new connections (no countdown or kick, the caller handles
+     *     players itself)
+     * @param reason shown to players (kick message, countdown)
+     * @param bypass extra UUIDs allowed in during this maintenance (the proxy config's
+     *     maintenance.bypass always applies)
+     */
+    public record MaintenanceRequest(
+            String requestId,
+            String origin,
+            @Nullable UUID actor,
+            String actorName,
+            MaintenanceAction action,
+            int minutes,
+            String reason,
+            List<UUID> bypass) {}
+
+    /**
+     * Proxy → the server that sent the {@link MaintenanceRequest}: outcome and the state after it.
+     *
+     * @param error empty when ok, otherwise a short code (permission, invalid, redis)
+     * @param until end of the countdown in epoch milliseconds, 0 when undetermined
+     */
+    public record MaintenanceResult(
+            String requestId,
+            boolean ok,
+            String error,
+            boolean on,
+            String reason,
+            long until,
+            List<UUID> bypass) {}
 
     // ------------------------------------------------------------------ Lobby · queue
 

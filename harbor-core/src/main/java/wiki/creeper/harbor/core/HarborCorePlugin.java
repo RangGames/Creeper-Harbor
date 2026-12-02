@@ -74,10 +74,12 @@ import wiki.creeper.harbor.core.player.PlayerManager;
 import wiki.creeper.harbor.core.proxy.AfkWatcher;
 import wiki.creeper.harbor.core.proxy.NetworkEvents;
 import wiki.creeper.harbor.core.proxy.ProxyLink;
+import wiki.creeper.harbor.core.relay.CommandRelay;
 import wiki.creeper.harbor.core.rig.FishDemoCommand;
 import wiki.creeper.harbor.core.rig.RigCommand;
 import wiki.creeper.harbor.core.rig.RigManager;
 import wiki.creeper.harbor.core.season.CurrentSeason;
+import wiki.creeper.harbor.core.season.SeasonWatcher;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.core.waypoint.WaypointManager;
 
@@ -267,7 +269,22 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         ItemManager items =
                 new ItemManager(
                         content::snapshot, msg, database, infra.season(), infra.zone(), log);
-        ProxyLink proxy = new ProxyLink(infra, messageBus, tasks, playerManager::acceptingLogins);
+        SeasonWatcher seasonWatcher =
+                new SeasonWatcher(
+                        infra,
+                        database,
+                        messageBus,
+                        tasks,
+                        msg,
+                        () -> content.snapshot().single(Balance.TYPE),
+                        log);
+        // A server whose season has moved on reports "not accepting" so the proxy routes elsewhere
+        ProxyLink proxy =
+                new ProxyLink(
+                        infra,
+                        messageBus,
+                        tasks,
+                        () -> playerManager.acceptingLogins() && !seasonWatcher.stale());
         WorldBorderManager borders = new WorldBorderManager();
         RigManager rigManager = new RigManager(this, content::snapshot, tasks, log);
         rigs = rigManager;
@@ -342,6 +359,17 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
 
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(playerManager, this);
+        pm.registerEvents(seasonWatcher, this);
+        CommandRelay commandRelay =
+                new CommandRelay(
+                        infra,
+                        r,
+                        proxy,
+                        msg,
+                        () -> content.snapshot().single(Balance.TYPE),
+                        tasks,
+                        log);
+        pm.registerEvents(commandRelay, this);
         pm.registerEvents(playerManager.freezeListener(), this);
         InventorySync inventorySync =
                 new InventorySync(
@@ -459,6 +487,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
 
         playerManager.start();
         proxy.start();
+        seasonWatcher.start();
+        commandRelay.start();
         rigManager.start();
         customBlocks.start();
         glitched.start();
