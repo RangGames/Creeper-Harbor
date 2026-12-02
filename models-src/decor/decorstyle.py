@@ -1,7 +1,10 @@
 """Harbor furniture models in the hand-made style (content/furniture/furniture.yml, harbor:decor/<id>).
 
 The user remade four pieces by hand in Blockbench (ref/: anchor_statue, fishing_chair, dock_lamp,
-buoy). Those four go into the pack as drawn. The other pieces are built here in the same style:
+buoy). Those four go into the pack as drawn. The ship wheel (ref/ship_wheel.bbmodel) keeps its
+hand-made shape and is painted here. The treasure chest is left out: it stays the decorgen.py model
+with the pack's chest texture, as the user preferred. The other pieces are built here in the same
+style:
 
 - Parts on whole or half units, thick and joined (legs and posts 2 x 2, boards 1 thick, no 0.01
   insets); overlapping parts are laid out so no two faces share a plane.
@@ -37,6 +40,7 @@ import shipgen  # noqa: E402  (Atlas)
 CLEAR = (0, 0, 0, 0)
 REF = os.path.join(HERE, "ref")
 HAND_MADE = ["anchor_statue", "fishing_chair", "dock_lamp", "buoy"]
+# ref/ship_wheel.bbmodel is hand-modelled too, but only its shape is used (painted here)
 
 
 # ---------------------------------------------------------------------- reference textures
@@ -393,21 +397,39 @@ def crate_stack(S, P):
     return m
 
 
+def octagon(m, name, cx, cy, z0, z1, apothem, t, side, mats, band=0.25):
+    """Octagonal ring in the x/y plane, built like the hand-made ship wheel's rim: straight
+    pieces of length `side` on the four sides and the same pieces turned 45 degrees on the
+    corners. The corner pieces stand `band` proud at the front and back (bands round the ring),
+    so no two faces share a plane."""
+    r = apothem - t / 2
+    d = r * math.cos(math.radians(45))
+    e = 0
+    pieces = [
+        ("top", [cx - side / 2, cy + r - t / 2, z0 + e], [cx + side / 2, cy + r + t / 2, z1 - e], None),
+        ("right", [cx + r - t / 2, cy - side / 2, z0 + e], [cx + r + t / 2, cy + side / 2, z1 - e], None),
+        ("bottom", [cx - side / 2, cy - r - t / 2, z0 + e], [cx + side / 2, cy - r + t / 2, z1 - e], None),
+        ("left", [cx - r - t / 2, cy - side / 2, z0 + e], [cx - r + t / 2, cy + side / 2, z1 - e], None),
+    ]
+    for i, (sx, sy, angle) in enumerate(((1, 1, -45), (1, -1, 45), (-1, -1, -45), (-1, 1, 45))):
+        x, y = cx + sx * d, cy + sy * d
+        pieces.append((f"corner{i}", [x - side / 2, y - t / 2, z0 - band], [x + side / 2, y + t / 2, z1 + band],
+                       ("z", angle, [x, y, (z0 + z1) / 2])))
+    for i, (part, frm, to, rot) in enumerate(pieces):
+        mat = mats[0] if i < 4 else mats[1]
+        m.box(f"{name}_{part}", [round(v, 4) for v in frm], [round(v, 4) for v in to], mat, rot=rot,
+              axis=1 if part in ("left", "right") else 0)
+
+
 def life_ring_stand(S, P):
     m = Model("life_ring_stand")
-    m.box("foot", [4, 0, 4], [12, 2, 12], S["dark_planks"])
+    # Stand like the ship wheel's: a flat foot and a 2 x 2 post
+    m.box("foot", [4, 0, 5], [12, 2, 11], S["dark_planks"])
     m.box("post", [7, 2, 7], [9, 21, 9], S["dark"])
-    m.box("peg", [7.5, 18, 9], [8.5, 19, 12], S["iron_dark"])
-    red, cream = S["red"], S["cream"]
-    # A stepped ring of whole blocks: red sides, cream bands at the four corners
-    m.box("ring_top", [5, 16, 9], [11, 18, 11], red)
-    m.box("ring_bottom", [5, 6, 9], [11, 8, 11], red)
-    m.box("ring_left", [2, 9, 9], [4, 15, 11], red)
-    m.box("ring_right", [12, 9, 9], [14, 15, 11], red)
-    m.box("band_tl", [3, 15, 9], [5, 17, 11], cream)
-    m.box("band_tr", [11, 15, 9], [13, 17, 11], cream)
-    m.box("band_bl", [3, 7, 9], [5, 9, 11], cream)
-    m.box("band_br", [11, 7, 9], [13, 9, 11], cream)
+    m.box("cap", [6.5, 21, 6.5], [9.5, 22, 9.5], S["iron_dark"])
+    # Red ring with cream bands on the corners, hanging on a peg under its top
+    octagon(m, "ring", 8, 12, 9, 11, 6, 2, 5, [S["red"], S["cream"]])
+    m.box("peg", [7.5, 15, 9], [8.5, 16, 12], S["iron_dark"])
     return m
 
 
@@ -430,21 +452,6 @@ def rope_coil(S, P):
         m.box(f"turn{i}_w", [a, y0, a + 2], [a + 2, y1, b - 2], r, axis=2)
         m.box(f"turn{i}_e", [b - 2, y0, a + 2], [b, y1, b - 2], r, axis=2)
     m.box("end", [15, 0, 6], [16, 2, 8], r)
-    return m
-
-
-def treasure_chest(S, P):
-    m = Model("treasure_chest")
-    m.box("base", [1, 0, 2], [15, 9, 14], S["wood"], axis=0)
-    m.box("lid", [1, 9, 2], [15, 14, 14], S["dark_planks"], axis=0)
-    for i, x in enumerate((3, 12)):
-        m.box(f"strap{i}", [x, 0, 1.5], [x + 1, 14.5, 14.5], S["iron_dark"])
-    m.box("latch", [7, 7, 14], [9, 11, 15], S["gold"])
-    m.box("gold_a", [5, 14, 5], [8, 15, 8], S["gold"])
-    m.box("gold_b", [9, 14, 8], [11, 15, 10], S["gold"])
-    nug = exact(P.px("item/gold_nugget"))
-    m.box("nuggets", [8, 14.05, 4], [13, 14.05, 9], None, faces={"up": nug, "down": nug},
-          skip=("north", "south", "east", "west"))
     return m
 
 
@@ -504,8 +511,26 @@ def lobster_trap(S, P):
     return m
 
 
-BUILT = [net_wall, lighthouse_model, barrel_table, crate_stack, life_ring_stand, mooring_post, rope_coil,
-         treasure_chest, dock_bench, oar_rack, lobster_trap]
+def ship_wheel(S, P):
+    """The hand-made ship wheel's own parts (ref/ship_wheel.bbmodel) painted in this style."""
+    with open(os.path.join(REF, "ship_wheel.bbmodel"), encoding="utf-8") as fh:
+        bb = json.load(fh)
+    mats = {"foot": S["dark_planks"], "post": S["dark"], "hub": S["iron_dark"], "rim": S["wood"],
+            "spoke": S["wood"]}
+    m = Model("ship_wheel")
+    for el in bb["elements"]:
+        mat = next(v for k, v in mats.items() if el["name"].startswith(k))
+        rot = el.get("rotation") or [0, 0, 0]
+        r = None
+        if any(rot):
+            i = [k for k in range(3) if rot[k]][0]
+            r = ("xyz"[i], rot[i], el["origin"])
+        m.box(el["name"], el["from"], el["to"], mat, rot=r)
+    return m
+
+
+BUILT = [ship_wheel, net_wall, lighthouse_model, barrel_table, crate_stack, life_ring_stand, mooring_post, rope_coil,
+         dock_bench, oar_rack, lobster_trap]
 
 
 # ---------------------------------------------------------------------- output
