@@ -20,12 +20,13 @@
   party: {min: 6, max: 10, base: 8}
   hp: {base: 9000}              # 제안값 (Phase 3 조정)
   rig: rig/boss/trench_lord
-  rig_scale: 1.0
+  rig_scale: 5.0                # 길이 약 13블록 (제안값)
   parts:
-    - {id: eye, bone: eye, weakpoint: true}
-    - {id: head, bone: head}
-    - {id: body, bone: body, armor: true}
-    - {id: fin, bone: fin}
+    - {id: eye, bone: head, weakpoint: true}   # 눈 모델이 따로 없어 머리 위 앞쪽 판정 상자를 눈으로 쓴다
+    - {id: head, bone: jaw}
+    - {id: body, bone: body_1, armor: true}
+    - {id: fin, bone: fin_pectoral_right}
+    - {id: fin_left, bone: fin_pectoral_left}
     - {id: tail, bone: tail}
   hull: {max: 200, repair_per_action: 60}
   # 셰이더 테마 (추가 제안): 해구 심연의 푸른 빛, 짙은 물안개
@@ -102,10 +103,11 @@
   party: {min: 1, max: 4, base: 1}
   hp: {base: 2500}              # 제안값 (혼자서도 제한 시간 60~70% 안에)
   rig: rig/boss/trench_lord
+  rig_scale: 5.0                # 길이 약 13블록 (제안값)
   parts:
-    - {id: eye, bone: eye, weakpoint: true}
-    - {id: head, bone: head}
-    - {id: body, bone: body, armor: true}
+    - {id: eye, bone: head, weakpoint: true}   # 눈 모델이 따로 없어 머리 위 앞쪽 판정 상자를 눈으로 쓴다
+    - {id: head, bone: jaw}
+    - {id: body, bone: body_1, armor: true}
   hull: {max: 150, repair_per_action: 45}
   fx: {primary: "#3FD0FF", secondary: "#7A4DFF", warning: "#FF4A6A", mist: true, aura: true, grade: 0.5}   # 셰이더 테마 (추가 제안)
   phases:

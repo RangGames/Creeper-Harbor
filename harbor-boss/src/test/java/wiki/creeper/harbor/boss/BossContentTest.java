@@ -32,7 +32,6 @@ class BossContentTest {
             List.of(
                     "bosses/",
                     "dungeons/",
-                    "rigs/boss_sea.yml",
                     "rigs/boss.yml",
                     "rigs/boss/",
                     "items/boss.yml",

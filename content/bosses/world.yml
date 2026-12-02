@@ -18,10 +18,11 @@
   party: {min: 1, max: 1000, base: 10}
   hp: {base: 1500}              # 제안값 (1인 기준)
   rig: rig/boss/green_thunder_fish
+  rig_scale: 7.0                # 길이 약 8블록 (제안값)
   parts:
-    - {id: core, bone: core, weakpoint: true}
+    - {id: core, bone: body_2, weakpoint: true}   # 몸통 가운데 마디가 초록빛 핵
     - {id: head, bone: head}
-    - {id: body, bone: body}
+    - {id: body, bone: body_1}
     - {id: tail, bone: tail, armor: true}
   hull: {max: 1000, repair_per_action: 100}   # 고정 갑판이 없어 배 내구도 피해를 쓰지 않는다
   # 셰이더 테마 (추가 제안): 초록 번개빛

@@ -20,10 +20,11 @@
   party: {min: 2, max: 4, base: 3}
   hp: {base: 3000}              # 제안값 ('7. 밸런스 기획' 9장)
   rig: rig/boss/wreck_moray
+  rig_scale: 2.1                # 길이 약 6블록 (제안값)
   parts:
     - {id: head, bone: head, weakpoint: true}
-    - {id: body, bone: body}
-    - {id: tail, bone: tail_2, armor: true}
+    - {id: body, bone: body_3}
+    - {id: tail, bone: body_7, armor: true}
   hull: {max: 120, repair_per_action: 36}
   # 셰이더 테마 (추가 제안): 산호빛 청록, 보물빛 금색
   fx: {primary: "#4FE3C1", secondary: "#FFD36B", warning: "#FF4A6A", mist: false, aura: true, grade: 0.35}

@@ -207,7 +207,7 @@
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |
 
-보스 리그는 `rigs/boss_sea.yml`·`rigs/boss/*.yml`에 있다. 리그의 뼈 이름과 부위가 맞는지 검사한다.
+보스 리그는 `rigs/boss/*.yml`에 있다. 모두 어종 모델 부품(`harbor:fish/<어종>/<부위>`)과 어종 리그 동작을 옮기고 보스 동작만 더한 것이고, 크기는 보스 정의의 `rig_scale`로 맞춘다. 리그의 뼈 이름과 부위가 맞는지 검사한다.
 
 `dungeons/*.yml` (해저 유적 던전, 추가 제안)
 
