@@ -31,6 +31,114 @@
             - {t: 0, v: [0, 0, -20], ease: ease_in_out}
             - {t: 10, v: [0, 0, 20], ease: ease_in_out}
             - {t: 20, v: [0, 0, -20]}
+    # 펫 동작 (추가 제안). 축: 몸 X+ = 머리 들기, 날개 Z = 날갯짓 (왼쪽 +가 위, 오른쪽 -가 위), 날개 Y = 뒤로 접기
+    walk:                    # 주인을 따라 날아감: 빠른 날갯짓 + 머리 살짝 숙임
+      length: 10
+      mode: loop
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [-8, 0, 0]}
+            - {t: 10, v: [-8, 0, 0]}
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 5, v: [0, 0.05, 0], ease: ease_in_out}
+            - {t: 10, v: [0, 0, 0]}
+        wing_l:
+          rotation:
+            - {t: 0, v: [0, 0, 40], ease: ease_in_out}
+            - {t: 5, v: [0, 0, -30], ease: ease_in_out}
+            - {t: 10, v: [0, 0, 40]}
+        wing_r:
+          rotation:
+            - {t: 0, v: [0, 0, -40], ease: ease_in_out}
+            - {t: 5, v: [0, 0, 30], ease: ease_in_out}
+            - {t: 10, v: [0, 0, -40]}
+    swim:                    # 물 위에 떠서 출렁임: 날개 접고 좌우로 흔들림
+      length: 40
+      mode: loop
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [2, 0, -4], ease: ease_in_out}
+            - {t: 20, v: [-2, 0, 4], ease: ease_in_out}
+            - {t: 40, v: [2, 0, -4]}
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 10, v: [0, 0.02, 0], ease: ease_in_out}
+            - {t: 20, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 30, v: [0, 0.02, 0], ease: ease_in_out}
+            - {t: 40, v: [0, 0, 0]}
+        wing_l:
+          rotation:
+            - {t: 0, v: [0, -80, -12]}
+            - {t: 40, v: [0, -80, -12]}
+        wing_r:
+          rotation:
+            - {t: 0, v: [0, 80, 12]}
+            - {t: 40, v: [0, 80, 12]}
+    sit:                     # 뱃머리에 앉음: 날개 접고 숨 쉬듯 몸만 살짝, 가끔 날개 털기
+      length: 60
+      mode: loop
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [4, 0, 0], ease: ease_in_out}
+            - {t: 40, v: [0, 0, 0]}
+            - {t: 60, v: [0, 0, 0]}
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 20, v: [0, 0.01, 0], ease: ease_in_out}
+            - {t: 40, v: [0, 0, 0]}
+            - {t: 60, v: [0, 0, 0]}
+        wing_l:
+          rotation:
+            - {t: 0, v: [0, -80, -12]}
+            - {t: 44, v: [0, -80, -12], ease: ease_out}
+            - {t: 48, v: [0, -45, 25], ease: ease_in}
+            - {t: 52, v: [0, -80, -12]}
+            - {t: 60, v: [0, -80, -12]}
+        wing_r:
+          rotation:
+            - {t: 0, v: [0, 80, 12]}
+            - {t: 44, v: [0, 80, 12], ease: ease_out}
+            - {t: 48, v: [0, 45, -25], ease: ease_in}
+            - {t: 52, v: [0, 80, 12]}
+            - {t: 60, v: [0, 80, 12]}
+    happy:                   # 쓰다듬으면: 날개를 활짝 펴고 한 바퀴 돌며 폴짝
+      length: 16
+      mode: once
+      bones:
+        body:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 3, v: [15, 0, 0]}
+            - {t: 6, v: [12, 120, 0]}
+            - {t: 9, v: [8, 240, 0]}
+            - {t: 12, v: [4, 360, 0], ease: ease_in_out}
+            - {t: 16, v: [0, 360, 0]}
+          position:
+            - {t: 0, v: [0, 0, 0], ease: ease_out}
+            - {t: 6, v: [0, 0.2, 0], ease: ease_in}
+            - {t: 12, v: [0, 0, 0]}
+            - {t: 16, v: [0, 0, 0]}
+        wing_l:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 3, v: [0, 0, 55], ease: ease_in_out}
+            - {t: 6, v: [0, 0, -20], ease: ease_in_out}
+            - {t: 9, v: [0, 0, 55], ease: ease_in_out}
+            - {t: 12, v: [0, 0, -20], ease: ease_in_out}
+            - {t: 16, v: [0, 0, 20]}
+        wing_r:
+          rotation:
+            - {t: 0, v: [0, 0, 0], ease: ease_in_out}
+            - {t: 3, v: [0, 0, -55], ease: ease_in_out}
+            - {t: 6, v: [0, 0, 20], ease: ease_in_out}
+            - {t: 9, v: [0, 0, -55], ease: ease_in_out}
+            - {t: 12, v: [0, 0, 20], ease: ease_in_out}
+            - {t: 16, v: [0, 0, -20]}
 
 # 돛대 모델은 밑동이 pivot이고 scale 2 (모델 1칸 = 1/8블록, 높이 2.5블록), 돛 모델은 활대가 pivot이고 그 아래로 0.75블록 늘어진다.
 - id: rig/boat/pirate_sail

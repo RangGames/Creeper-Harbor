@@ -23,7 +23,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
-import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -447,7 +446,12 @@ public final class PetManager implements Listener {
         return entity instanceof Interaction ? hitboxOwners.get(entity.getUniqueId()) : null;
     }
 
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    /**
+     * Right click on a pet. 26.x only fires PlayerInteractAtEntityEvent, which shares this event's
+     * handler list, so one handler sees every click (a separate AtEntity handler that cancels first
+     * would make this one skip the click).
+     */
+    @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEntityEvent event) {
         UUID owner = petOwner(event.getRightClicked());
         if (owner == null) {
@@ -456,13 +460,6 @@ public final class PetManager implements Listener {
         event.setCancelled(true);
         if (event.getHand() == EquipmentSlot.HAND) {
             interact(event.getPlayer(), owner);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onInteractAt(PlayerInteractAtEntityEvent event) {
-        if (petOwner(event.getRightClicked()) != null) {
-            event.setCancelled(true);
         }
     }
 

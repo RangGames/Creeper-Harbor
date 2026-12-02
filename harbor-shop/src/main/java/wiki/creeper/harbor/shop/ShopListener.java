@@ -9,6 +9,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.shop.api.event.CosmeticEquipEvent;
+import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.data.NoticeRepository;
 import wiki.creeper.harbor.shop.donor.DonorManager;
@@ -57,6 +59,14 @@ public final class ShopListener implements Listener {
                 .subscribe(
                         ShopRuntime.ALERTS,
                         env -> rt.tasks().main().execute(() -> rt.showAlert(env.payload())));
+    }
+
+    /** A name color equipped or taken off: rebuild the display name right away. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onEquip(CosmeticEquipEvent event) {
+        if (event.slot() == CosmeticDef.Category.NAME_COLOR) {
+            donors.applyName(event.getPlayer());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
