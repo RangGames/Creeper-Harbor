@@ -1,3 +1,4 @@
+# 메인 6장 '군주의 분노': 퀘스트 진행 중이면 모래가 진정 전투를 연다 (boss:start, 스토리 전투라 소환 미끼 없음)
 - id: dialog/morae
   entries:
     - {conditions: [{affinity_min: {level: 3}}], node: secret}
@@ -7,11 +8,13 @@
       pages: [npc.dialog.morae.greet.1]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: npc.dialog.option.calm_lord, conditions: [{quest:state: {quest: quest/main/ch6_lord_wrath, state: active}}], actions: [{type: boss:start, boss: boss/trench_lord_story}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
     secret:
       pages: [npc.dialog.morae.secret.1, npc.dialog.morae.secret.2]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: npc.dialog.option.calm_lord, conditions: [{quest:state: {quest: quest/main/ch6_lord_wrath, state: active}}], actions: [{type: boss:start, boss: boss/trench_lord_story}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}

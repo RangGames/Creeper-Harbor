@@ -16,8 +16,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param key unique objective key. Used to carry progress over on reload (if absent, the order
  *     number "o<n>")
  * @param type objective type (catch · deliver · visit · talk · donate · collection · job_level ·
- *     job_tier · boss · chart_percent · use_item · flag · cutscene · affinity · reputation, or a
- *     type registered by another module)
+ *     job_tier · boss · chart_percent · use_item · flag · cutscene · affinity · reputation ·
+ *     release, or a type registered by another module)
  * @param count required amount. Completion rate (%) for collection and chart_percent; the value to
  *     reach for job_level, job_tier, affinity and reputation
  * @param qualityMin minimum quality (catch, deliver, donate)
@@ -74,7 +74,8 @@ public record Objective(
                     "flag",
                     "cutscene",
                     "affinity",
-                    "reputation");
+                    "reputation",
+                    "release");
 
     /**
      * Types whose progress value is a "reached value" (overwritten with the current value instead
@@ -205,6 +206,10 @@ public record Objective(
                 quality = Quality.of(stars);
             }
         }
+        if ("release".equals(type) && quality != null) {
+            // FishReleasedEvent carries no quality, so the condition could never match
+            n.error("release 목표에는 quality_min을 쓸 수 없습니다 (방류 기록에 품질이 없습니다)");
+        }
         RegionId region =
                 n.get("region")
                         .flatMap(r -> r.asId(RegionId.PREFIX))
@@ -284,7 +289,7 @@ public record Objective(
 
     private static void checkTarget(YamlNode n, String type, Target target) {
         switch (type) {
-            case "catch", "donate" -> {
+            case "catch", "donate", "release" -> {
                 if (target.kind() == Target.Kind.ID && !target.isId("fish")) {
                     n.error(type + " 목표의 target은 어종 ID·grade:·region:·any여야 합니다");
                 }

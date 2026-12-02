@@ -1,0 +1,94 @@
+# 메인 5~7장 컷씬 ('5. 서버 스토리' 3장, 5장 감정선). 좌표는 world/regions.yml 세부 구역에 맞춘 제안값 (맵 확정 전).
+# 퀘스트 cutscene 목표로 재생하고, /연대기에서 다시 볼 수 있다 (chronicle.yml cutscene).
+
+# 5장 · 얼음 속의 알: 서리 협만 얼음 동굴. 얼음 속에서 초록 불씨가 깜빡인다.
+- id: cutscene/ice_egg
+  world: harbor_main
+  skippable: seen
+  time: night
+  weather: clear
+  camera:
+    - {t: 0, pos: [-188, 60, -2938], yaw: 135, pitch: 15}
+    - {t: 120, pos: [-196, 57, -2946], yaw: 135, pitch: 25}
+    - {t: 220, pos: [-198, 56, -2948], yaw: 135, pitch: 35}
+  actors:
+    - id: seori
+      npc: npc/seori
+      path: [{t: 0, pos: [-195.5, 55, -2944.5, 135, 0]}]
+  lines:
+    - {t: 20, text: npc.cutscene.ice_egg.narration_1, ticks: 70}
+    - {t: 100, actor: seori, text: npc.cutscene.ice_egg.seori_1, ticks: 70}
+    - {t: 180, actor: seori, text: npc.cutscene.ice_egg.seori_2, ticks: 80}
+  titles:
+    - {t: 230, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 50}
+  sounds:
+    - {t: 0, sound: "minecraft:block.amethyst_block.chime", volume: 0.6, pitch: 0.6}
+    - {t: 140, sound: "minecraft:block.beacon.ambient", volume: 0.5, pitch: 1.4}
+  end: {return: origin}
+  # 셰이더 연출 (추가 제안): 차가운 청록 색보정, 알이 깜빡이는 순간 초록 섬광
+  look: {letterbox: true, grade: "#9fe6ff", grade_strength: 0.45, grain: 0.2, vignette: 0.4, transition: fade, fade_in: 24, fade_out: 24}
+  fx:
+    - {t: 150, cue: flash, color: "#b8ffcc", ticks: 10}
+
+# 6장 · 가라앉은 왕관: 해저 유적 옥좌의 방. 왕관에 새겨진 마지막 왕의 기록.
+- id: cutscene/last_king
+  world: harbor_main
+  skippable: seen
+  camera:
+    - {t: 0, pos: [-3190, -4, 490], yaw: 135, pitch: 10}
+    - {t: 140, pos: [-3196, -7, 496], yaw: 135, pitch: 25}
+    - {t: 260, pos: [-3198, -8, 498], yaw: 135, pitch: 40}
+  actors:
+    - id: morae
+      npc: npc/morae
+      path: [{t: 0, pos: [-3196.5, -10, 494.5, 160, 0]}]
+  lines:
+    - {t: 20, text: npc.cutscene.last_king.narration_1, ticks: 70}
+    - {t: 100, text: npc.cutscene.last_king.record_1, ticks: 80}
+    - {t: 190, text: npc.cutscene.last_king.record_2, ticks: 80}
+    - {t: 280, actor: morae, text: npc.cutscene.last_king.morae_1, ticks: 60}
+  titles:
+    - {t: 250, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 50}
+  sounds:
+    - {t: 0, sound: "minecraft:ambient.underwater.loop", volume: 0.8}
+    - {t: 250, sound: "minecraft:entity.elder_guardian.curse", volume: 0.4, pitch: 0.6}
+  end: {return: origin}
+  # 셰이더 연출 (추가 제안): 깊은 바다의 어두운 남색, 마지막에 군주가 깨어나는 진동
+  look: {letterbox: true, grade: "#6f86b8", grade_strength: 0.55, grain: 0.3, vignette: 0.6, transition: fade, fade_in: 30, fade_out: 20}
+  fx:
+    - {t: 270, cue: flash, color: "#8fb0ff", ticks: 8}
+
+# 7장 · 공허의 고래가 보여준 기억 (회상): 30년 전 항구 앞바다. 해일 앞으로 헤엄쳐 가는 폭뢰어 떼와 초록 폭발.
+- id: cutscene/void_memory
+  world: harbor_main
+  skippable: seen
+  time: night
+  weather: thunder
+  camera:
+    - {t: 0, pos: [0, 90, 200], yaw: 180, pitch: 25}
+    - {t: 140, pos: [0, 75, 300], yaw: 180, pitch: 5}
+    - {t: 260, pos: [0, 70, 360], yaw: 0, pitch: -5}
+    - {t: 360, pos: [-10, 92, -20], yaw: 180, pitch: 10}
+  actors:
+    - id: hangyeol
+      npc: npc/hermit
+      name: "<green>젊은 등대지기 한결"
+      path: [{t: 0, pos: [-10.5, 82, -60.5, 0, 0]}]
+  lines:
+    - {t: 20, text: npc.cutscene.void_memory.whale_1, ticks: 80}
+    - {t: 120, text: npc.cutscene.void_memory.narration_1, ticks: 80}
+    - {t: 220, text: npc.cutscene.void_memory.narration_2, ticks: 70}
+    - {t: 300, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_1, ticks: 60}
+    - {t: 370, text: npc.cutscene.void_memory.whale_2, ticks: 90}
+  titles:
+    - {t: 400, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 60}
+  sounds:
+    - {t: 0, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.6, pitch: 0.5}
+    - {t: 120, sound: "minecraft:weather.rain", volume: 0.8}
+    - {t: 250, sound: "minecraft:entity.generic.explode", volume: 0.8, pitch: 0.6}
+    - {t: 260, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.7}
+  end: {return: origin}
+  # 셰이더 연출 (추가 제안): 회상 · 녹색 기운 색보정과 강한 그레인 (green_night와 같은 결), 폭발 순간 초록 섬광
+  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 30, fade_out: 30, fade_color: "#06140c"}
+  fx:
+    - {t: 250, cue: flash, color: "#c8ffd8", ticks: 18}

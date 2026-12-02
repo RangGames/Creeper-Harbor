@@ -10,14 +10,14 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 
   | 유형 | 설명 |
   |---|---|
-  | `main` | 메인 스토리 (프롤로그~3장이 콘텐츠에 있음). 목표는 차례대로 진행한다. 시즌 이월되고 포기할 수 없다 |
+  | `main` | 메인 스토리 (프롤로그~7장과 최종장, `quests/main.yml`·`main_late.yml`). 목표는 차례대로 진행한다. 시즌 이월되고 포기할 수 없다 |
   | `region` | 지역 퀘스트 |
   | `job` | 전직 퀘스트. 보고 단계에서 Jobs 전직 확인 화면이 뜬다 |
   | `daily` · `weekly` | 어부 길드 게시판 의뢰 |
   | `collect` | 수집 의뢰 (수집 의뢰 NPC의 게시판) |
 
 - **수락과 보고:** 시작 NPC 대화에서 수락 제안이 뜨고, 목표를 마치면 보고 NPC에게 보고한다. 제안 방식은 퀘스트마다 `offer_style`로 정하고, 비우면 시작 NPC의 대화 방식을 따른다. 요구 조건은 레벨·전직 단계·주차·선행 퀘스트다.
-- **목표 유형:** `catch` `deliver` `visit` `talk` `donate` `collection` `job_level` `job_tier` `boss` `chart_percent` `use_item` `flag` `cutscene` `affinity` `reputation`. `collection`·`job_level` 같은 게이지형은 세지 않고 지금 값을 반영한다. 다른 모듈이 목표 유형을 더 등록할 수 있다.
+- **목표 유형:** `catch` `deliver` `visit` `talk` `donate` `collection` `job_level` `job_tier` `boss` `chart_percent` `use_item` `flag` `cutscene` `affinity` `reputation` `release`(클라이맥스 뒤 `/방류`, Collection `FishReleasedEvent`. 방류 기록에 품질이 없어 `quality_min`은 쓸 수 없다). `collection`·`job_level` 같은 게이지형은 세지 않고 지금 값을 반영한다. 다른 모듈이 목표 유형을 더 등록할 수 있다.
 - **보상:** 골드·경험치·아이템·물비늘·평판·호감도·플래그·칭호·연대기 조각·전직·도감 힌트 (`rewards`의 `gold` `exp` `items` `mulbineul` `reputation` `affinity` `flags` `title` `chronicle` `job_advance` `hints`). 메인 장 마지막 보상은 진실의 조각·물비늘 3·평판·다음 지역 진입 플래그다.
 - **추적:** 퀘스트 하나를 추적하면 지금 목표(보고 가능하면 보고 NPC) 위치가 **위치 표시 막대 waypoint**(Core `WaypointService`)로 뜨고, 액션바 방향 표시(화살표·거리·높이)도 함께 뜬다. 다른 액션바(지역·배·보스)가 나간 직후에는 덮지 않는다.
   - waypoint 위치는 목표의 `waypoint`, talk·deliver 대상 NPC, 지점 목표 순으로 정한다. 떠돌이 NPC도 1초마다 따라간다. 목표가 `locator_clamp_m`보다 멀면 같은 방향 그 거리에 표식을 둔다 (막대는 방향만 보여 줌). 색은 `waypoint.colors.quest`·`quest_main`·`quest_ready`.
@@ -27,7 +27,16 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 - **항구 연대기 (`/연대기`):** 메인 스토리 장 목록과 진행이다. 장의 `final` 퀘스트를 완료하면 장 클리어다.
   - **연대기 회상:** 지난 시즌에 이미 완료한 장의 지역에 새 시즌에 처음 들어가면 회상 보상을 받는다 (장당 물비늘 3, 시즌 최대 27).
   - 연대기 전체(1~7장 조각, `chronicle.yml` `required_pieces` 기본 7)를 모으면 칭호 `title/chronicle_keeper`. 정의된 조각이 그보다 적으면(지금은 1~3장) 아무도 칭호를 받지 않는다. `/연대기`의 "모은 조각/전체"도 이 수를 쓴다.
-- **서버 진행도 · 클라이맥스:** 수족관 기부율 80% 이상이고, 7장 클리어 인원이 `max(50, 시즌 활동 유저 × 15%)` 이상이면 클라이맥스가 열린다. 5분마다 판정한다. 시작되면 서버 플래그 `climax_start`로 Boss가 월드 보스를 시작한다.
+- **서버 진행도 · 클라이맥스:** 수족관 기부율 80% 이상이고, 7장(`chronicle.yml` 7장 final `quest/main/ch7_sea_remembers`) 클리어 인원이 `max(50, 시즌 활동 유저 × 15%)` 이상이면 클라이맥스가 열린다. 5분마다 판정한다. 시작되면 서버 플래그 `climax_start`로 Boss가 월드 보스를 시작한다. `progress.yml climax.chapter`가 연대기 장에 없으면 콘텐츠 검사가 거부한다.
+- **메인 스토리 흐름 (4장~최종장):**
+
+  | 장 | 열리는 조건 | 퀘스트 (NPC) | 장 보상 |
+  |---|---|---|---|
+  | 4장 · 불을 실은 배 | 3장, Lv30, 2차 | 소문(이슬→바위) · 용암 호수로 · 화약 창고 잔해(화약고 메기) · 항해일지 2권(바위→이슬) | 조각 `logbook_2`, `story/ch4_done`(협만 진입·방한 외투) |
+  | 5장 · 얼음 속의 알 | 4장, Lv40, 2주차 | 북쪽의 사냥꾼(한솔→서리) · 얼음 속의 알(오로라 송어, 컷씬 `ice_egg`) · 등대지기의 이름표(→은둔자, `story/hermit_revealed`) · 형의 털외투(→한솔) | 조각 `keeper_nametag`, `story/ch5_done`(잠수 헬멧), `story/hangyeol_coat` |
+  | 6장 · 가라앉은 왕관 | 5장, Lv50, 4주차 | 해구의 괴짜 학자(이슬→모래) · 해저 유적 · 가라앉은 왕관(컷씬 `last_king`) · 군주의 분노(스토리 보스 `boss/trench_lord_story`, 모래 대화로 시작) | 조각 `last_king_record`, `story/ch6_done` |
+  | 7장 · 바다의 기억 | 6장, Lv60, 3차 | 바다에게 물어봐라(한결→이슬) · 공허의 고래(공허의 바다, 컷씬 `void_memory`, 보고 없이 완료) · 바다의 기억(→한결→한솔) | 조각 `that_night_memory`, `story/ch7_done` |
+  | 최종장 · 등대가 다시 켜지는 날 | 7장 + 서버 플래그 `climax_done` | 등대 언덕 방문 · 희귀 이상 방류 1 · 등대지기 한결(`npc/hangyeol`) | `story/ch8_done` (조각 없음) |
 - **게임 안 퀘스트 편집기:** 상자 GUI로 퀘스트를 만들고 고친다. 저장하면 `content/quests/<파일>.yml`의 그 항목만 바꿔 쓰고 리로드한다. 검사에 걸리면 되돌린다.
 
 ## 플레이어 명령
@@ -104,7 +113,9 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 
 ## 주의 사항
 
-- 메인 4~7장 퀘스트(클라이맥스 조건 포함)는 아직 콘텐츠에 없다. 지금은 프롤로그~3장만 있다.
+- 6장 해저 유적 퀘스트에는 아직 던전 클리어 목표가 없다 (해저 유적 던전이 들어오면 `quests/main_late.yml` TODO 자리에 flag 목표를 넣는다).
+- 4장(용암 호수)·7장(공허의 바다)은 지역 진입 장비(내열 낚싯대·내열 장화·공허 낚싯대)의 획득처가 기획에 없어 지금은 실제로 들어갈 수 없다.
+- 5장 보상 플래그 `story/hangyeol_coat`(치장 '한결의 털외투')는 Shop이 아직 지급하지 않는다.
 - 위치 표시 막대 waypoint는 Core의 숨김 표식 엔티티(갑옷 거치대)를 쓴다. 투명 엔티티가 실제로 신호를 보내는지는 Phase 1 검증 항목이다 (`waypoint.invisible_marker`).
 - 「항구 연대기」 발전과제 탭(`chronicle.yml` 조각의 `advancement`)은 아직 서버에 없으면 건너뛴다. 조각은 시즌을 넘는 영구 플래그라 서버별로 저장되는 발전과제 진행과 맞추려면 접속할 때마다 기준을 줘야 하고, 그때 토스트가 다시 뜨기 때문에 런타임 등록은 하지 않았다.
 - 편집기로 저장한 파일은 DefaultContent가 "고친 파일"로 보고 기본값으로 덮어쓰지 않는다. 저장소 `content/quests/`에는 사람이 옮겨야 한다.

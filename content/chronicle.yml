@@ -10,6 +10,12 @@ chapters:
   - {chapter: 1, name: "1장 · 꺼진 등대", final: quest/main/ch1_dark_lighthouse, region: region/harbor}
   - {chapter: 2, name: "2장 · 늪의 노인", final: quest/main/ch2_hermit_riddle, region: region/swamp, cutscene: cutscene/green_night}
   - {chapter: 3, name: "3장 · 지켜진 약속", final: quest/main/ch3_kept_promise, region: region/coral_isles}
+  - {chapter: 4, name: "4장 · 불을 실은 배", final: quest/main/ch4_logbook_2, region: region/lava_lake}
+  - {chapter: 5, name: "5장 · 얼음 속의 알", final: quest/main/ch5_brothers_coat, region: region/frost_fjord, cutscene: cutscene/ice_egg}
+  - {chapter: 6, name: "6장 · 가라앉은 왕관", final: quest/main/ch6_lord_wrath, region: region/ash_trench, cutscene: cutscene/last_king}
+  - {chapter: 7, name: "7장 · 바다의 기억", final: quest/main/ch7_sea_remembers, region: region/void_sea, cutscene: cutscene/void_memory}   # 클라이맥스 개방 조건 (progress.yml)
+  # 최종장은 서버 클라이맥스(climax_done) 뒤에 열린다. 조각 없음. 연대기 회상은 항구에 들어올 때 (장당 물비늘 3 × 9장 = 시즌 최대 27)
+  - {chapter: 8, name: "최종장 · 등대가 다시 켜지는 날", final: quest/main/ch8_lighthouse_relit, region: region/harbor, cutscene: cutscene/climax_lighthouse}
 
 pieces:
   - id: rusty_key
@@ -30,3 +36,27 @@ pieces:
     icon: minecraft:writable_book
     advancement: harbor:chronicle/logbook_1
     text: ["\"왕께서 약속은 미신이라 하셨다.\"", 난파선 선장실에서 찾았다.]
+  - id: logbook_2
+    chapter: 4
+    name: 왕국 항해일지 2권
+    icon: minecraft:writable_book
+    advancement: harbor:chronicle/logbook_2
+    text: ["\"왕께서 해구의 군주를 잡으실 것이다. 화약과 불을 더 실어라.\"", 용암 호수 화약 창고 잔해에서 찾았다.]
+  - id: keeper_nametag
+    chapter: 5
+    name: 등대지기의 이름표
+    icon: minecraft:name_tag
+    advancement: harbor:chronicle/keeper_nametag
+    text: [녹슨 이름표에 '등대지기 한결'이라고 새겨져 있다., 늪지 은둔자는 30년 전 죽은 줄 알았던 한솔의 형이었다.]
+  - id: last_king_record
+    chapter: 6
+    name: 마지막 왕의 기록
+    icon: minecraft:golden_helmet
+    advancement: harbor:chronicle/last_king_record
+    text: ["\"나는 약속을 버렸고, 바다는 그 값을 받아 갔다.\"", 가라앉은 왕관 안쪽에 새겨진 마지막 왕의 글.]
+  - id: that_night_memory
+    chapter: 7
+    name: 그날 밤의 기억
+    icon: minecraft:heart_of_the_sea
+    advancement: harbor:chronicle/that_night_memory
+    text: [해일 앞으로 헤엄쳐 가던 초록 불빛의 무리., "\"기억해 주는 이가 있다면, 바다는 용서한다.\""]

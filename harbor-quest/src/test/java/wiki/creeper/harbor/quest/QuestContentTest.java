@@ -20,6 +20,7 @@ import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.quest.content.BoardRules;
 import wiki.creeper.harbor.quest.content.ChronicleDef;
 import wiki.creeper.harbor.quest.content.ObjectiveMode;
+import wiki.creeper.harbor.quest.content.ProgressRules;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
@@ -75,6 +76,7 @@ class QuestContentTest {
         write(
                 "chronicle.yml",
                 "chapters: [{chapter: 1, name: c1, final: quest/main/ch1_a}]\npieces: [{id: k, chapter: 1, name: key}]\n");
+        write("progress.yml", "climax: {chapter: 1}\n");
         Result<ContentSnapshot, ValidationErrors> r = load();
         assertTrue(r.isOk(), errors(r));
         QuestDef q =
@@ -199,6 +201,92 @@ class QuestContentTest {
                 "quests/a.yml",
                 "- {id: quest/region/a, name: A, type: region, objectives: [{type: dance}]}\n");
         assertTrue(errors(load()).contains("dance"));
+    }
+
+    @Test
+    void climaxChapterMustBeInChronicle() throws IOException {
+        write(
+                "quests/main.yml",
+                """
+                - id: quest/main/ch1_a
+                  name: A
+                  type: main
+                  chapter: 1
+                  objectives: [{type: visit, target: "point:w,0,0,0,4"}]
+                """);
+        write(
+                "chronicle.yml",
+                "chapters: [{chapter: 1, name: c1, final: quest/main/ch1_a}]\npieces: []\n");
+        // progress.yml absent: the default climax chapter 7 is not in the chronicle
+        assertTrue(errors(load()).contains("climax.chapter"));
+        write("progress.yml", "climax: {chapter: 1}\n");
+        assertTrue(load().isOk(), errors(load()));
+    }
+
+    @Test
+    void parsesReleaseObjectiveWithoutQuality() throws IOException {
+        write(
+                "quests/a.yml",
+                """
+                - id: quest/region/a
+                  name: A
+                  type: region
+                  objectives: [{key: r, type: release, target: "grade:rare+", count: 1}]
+                - id: quest/region/b
+                  name: B
+                  type: region
+                  objectives: [{release: any}]
+                """);
+        Result<ContentSnapshot, ValidationErrors> r = load();
+        assertTrue(r.isOk(), errors(r));
+        QuestDef b = r.orThrow().get(QuestDef.TYPE, HarborId.parse("quest/region/b")).orElseThrow();
+        assertEquals("release", b.objectives().getFirst().type());
+        write(
+                "quests/a.yml",
+                """
+                - id: quest/region/a
+                  name: A
+                  type: region
+                  objectives: [{type: release, target: any, quality_min: 2}]
+                """);
+        assertTrue(errors(load()).contains("quality_min"));
+    }
+
+    /**
+     * The repository's main story is one chain in chapter order: every main quest but the prologue
+     * needs an earlier main quest, every chronicle chapter 0~8 has its final, the climax chapter is
+     * there and the seven truth pieces exist (so the chronicle title can be earned).
+     */
+    @Test
+    void repositoryMainStoryIsChainedInOrder() {
+        Path content = Path.of("..", "content");
+        if (!Files.isDirectory(content)) {
+            return;
+        }
+        ContentLoader real = new ContentLoader();
+        CoreContent.register(real);
+        QuestContent.register(real);
+        ContentSnapshot s = real.load(content).orThrow();
+        var quests = s.all(QuestDef.TYPE);
+        for (QuestDef q : quests.values()) {
+            if (!q.main() || q.chapter() == 0) {
+                continue;
+            }
+            assertFalse(q.requires().quests().isEmpty(), q.id() + " has no prerequisite");
+            for (var pre : q.requires().quests()) {
+                QuestDef p = quests.get(pre.id());
+                assertTrue(
+                        p != null && p.main() && p.chapter() <= q.chapter(), q.id() + " <- " + pre);
+            }
+        }
+        ChronicleDef chronicle = s.single(ChronicleDef.TYPE);
+        for (int ch = 0; ch <= 8; ch++) {
+            var c = chronicle.chapter(ch);
+            assertTrue(c.isPresent(), "chapter " + ch);
+            assertTrue(quests.containsKey(c.get().finalQuest().id()), "final of " + ch);
+        }
+        assertEquals(ChronicleDef.DEFAULT_REQUIRED_PIECES, chronicle.pieces().size());
+        assertTrue(chronicle.chapter(s.single(ProgressRules.TYPE).chapter()).isPresent());
     }
 
     /**

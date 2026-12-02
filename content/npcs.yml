@@ -82,7 +82,8 @@
   location: {world: harbor_main, x: 220.5, y: 63, z: 140.5, yaw: 200}
   skin: harbor:entity/npc/hermit
   dialog: dialog/hermit
-  hide_flag: climax_done              # 클라이맥스 뒤에는 등대로 옮겨 간다 (npc/hangyeol)
+  # 클라이맥스 뒤 등대에 npc/hangyeol이 따로 서지만, 은둔자는 숨기지 않는다: 클라이맥스 뒤에 5·7장을 하는 사람이
+  # 은둔자에게 말을 걸어야 해서 (예전 hide_flag: climax_done이면 늦게 온 사람의 메인 스토리가 막힌다, 추가 제안)
   name_variants:
     - {player_flag: story/hermit_revealed, name: "<dark_green>등대지기 한결"}   # 5장 이후 ('5. 서버 스토리' 3장)
   gifts:
@@ -107,7 +108,7 @@
 - id: npc/seori
   name: "<white>협만 사냥꾼 서리"
   role: region
-  location: {world: harbor_main, x: -300.5, y: 70, z: -420.5, yaw: 135}
+  location: {world: harbor_main, x: 390.5, y: 64, z: -2920.5, yaw: 135}   # 서리 협만 사냥꾼 야영지 (world/regions.yml hunter_camp, 메인 5장)
   skin: harbor:entity/npc/seori
   dialog: dialog/seori
   shop: shop/fjord_hunter
@@ -115,7 +116,7 @@
 - id: npc/morae
   name: "<gray>심해 연구원 모래"
   role: region
-  location: {world: harbor_main, x: 150.5, y: 40, z: 420.5, yaw: 300}
+  location: {world: harbor_main, x: -2694.5, y: 64, z: 24.5, yaw: 90}    # 잿빛 해구 잠수 정류장 옆 (world/regions.yml trench_dive, 메인 6장)
   skin: harbor:entity/npc/morae
   dialog: dialog/morae
 

@@ -20,6 +20,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.collection.api.event.AquariumDonatedEvent;
 import wiki.creeper.harbor.collection.api.event.CollectionRegisteredEvent;
+import wiki.creeper.harbor.collection.api.event.FishReleasedEvent;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -158,6 +159,23 @@ public final class QuestListener implements Listener {
                 CatchFacts.fish(
                         event.fish(), event.grade(), region, event.quality().stars(), 0, false);
         engine.progress(player, "donate", o -> Matchers.matchesFish(o, facts), 1, false);
+    }
+
+    /** Release objective (the climax ritual, /방류 after climax_done). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRelease(FishReleasedEvent event) {
+        Player player = Bukkit.getPlayer(event.player());
+        if (player == null) {
+            return;
+        }
+        var region =
+                engine.snapshot()
+                        .get(FishDef.TYPE, event.fish().id())
+                        .map(FishDef::region)
+                        .orElse(null);
+        CatchFacts facts =
+                CatchFacts.fish(event.fish(), event.grade(), region, 1, event.size(), false);
+        engine.progress(player, "release", o -> Matchers.matchesFish(o, facts), 1, false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

@@ -8,8 +8,13 @@
       options:
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: npc.dialog.option.egg, conditions: [flag: story/ch5_done], goto: egg}   # 메인 5장 뒤: 클라이맥스에서 부화할 알
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
+    egg:
+      pages: [npc.dialog.seori.egg.1, npc.dialog.seori.egg.2]
+      options:
+        - {label: npc.dialog.option.back, goto: greet}
     secret:
       pages: [npc.dialog.seori.secret.1, npc.dialog.seori.secret.2]
       options:
