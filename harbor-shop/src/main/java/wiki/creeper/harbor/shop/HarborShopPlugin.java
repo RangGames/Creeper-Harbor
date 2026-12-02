@@ -148,6 +148,7 @@ public final class HarborShopPlugin extends HarborModule {
         donors.start();
         festivals.start();
         petManager.start();
+        rt.bannedWords().start();
         accessoryManager.start();
         audit.schedule();
 
@@ -210,7 +211,7 @@ public final class HarborShopPlugin extends HarborModule {
         // Fishing / Collection are optional: the lobby runs Shop for cosmetics without them
         var plugins = getServer().getPluginManager();
         if (plugins.isPluginEnabled("Harbor-Fishing")) {
-            FishingBridge.register(this, ctx, rt, passes);
+            FishingBridge.register(this, ctx, rt, passes, petManager.reactions());
         }
         if (plugins.isPluginEnabled("Harbor-Collection")) {
             CollectionBridge.register(this, ctx, rt, cosmetics, orders);

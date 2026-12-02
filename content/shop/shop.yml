@@ -53,6 +53,32 @@ pet:                     # docs 20 12.6
   pet_cooldown_ticks: 20 # 쓰다듬기 간격
   pet_sound: "minecraft:entity.allay.item_given"
   name_max_length: 12    # 펫 이름 최대 글자 수 (/펫 이름)
+  # 펫 울음: 가만히 있을 때 가끔 운다. 펫이 보이는 사람에게만 들림 (추가 제안, 제안값)
+  voice:
+    enabled: true
+    min_seconds: 25      # 울음 간격 (초, 이 사이에서 무작위)
+    max_seconds: 70
+    volume: 0.6
+    pitch_min: 0.9       # 울 때마다 이 사이의 피치
+    pitch_max: 1.25
+    happy_chance: 0.3    # 울 때 happy 애니메이션도 할 확률 (리그에 있을 때)
+    sounds:              # 리그별 울음 소리. harbor: 키는 sounds.yml(팩에 없으면 대체 소리), minecraft: 키는 그대로
+      rig/pet/seagull: "harbor:pet.seagull"
+      rig/pet/otter: "harbor:pet.otter"   # 수달 리그가 생기면 사용
+    default: ""          # 목록에 없는 리그 ("" = 울지 않음)
+  # 주인이 물고기를 낚으면 펫이 반응 (낚시 서버에서만, 추가 제안, 제안값)
+  catch_reaction:
+    enabled: true
+    big_grade: epic      # 이 등급 이상이면 큰 반응
+    big_stars: 5         # 이 별 이상이면 큰 반응
+    big_size_ratio: 0.9  # 어종 크기 범위의 이 비율 이상이면 큰 반응 (첫 포획도 큰 반응)
+    hop: 0.4             # 깡충 높이 (블록)
+    big_hop: 0.9
+    hearts: 2            # 하트 파티클 수
+    big_hearts: 6
+    sound: ""            # "" = 펫 울음 소리
+    big_sound: ""
+    volume: 0.8
 
 emote:                   # 이모트 (추가 제안, 제안값)
   cooldown_seconds: 5    # 한 사람이 이모트를 다시 쓸 수 있을 때까지

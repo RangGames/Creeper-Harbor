@@ -73,7 +73,7 @@ Common을 품고 있고 (DB 풀 5개, Redis 연결 1개) Paper API는 쓰지 않
 | `links` | 일시정지 메뉴 서버 링크 (`type`: 바닐라 기본 이름, 또는 `label`: MiniMessage) |
 | `maintenance` | `bypass` UUID, `fallback`(Redis가 없을 때 점검 상태로 볼지) |
 | `ip_hash_secret` | 접속 기록 IP 해시용 비밀 키. **반드시 바꾼다** |
-| `chat` | `repeat_limit` `lines_per_second` `block_seconds` `banned_words` |
+| `chat` | `repeat_limit` `lines_per_second` `block_seconds` `banned_words` (채팅에서는 `*`로 가림. 시작할 때 Redis `harbor:chat:banned_words`에 올려 백엔드가 펫 이름·닉네임 검사에 쓴다, Common `chat/WordFilter`) |
 | `messages` | 프록시 문구 (MOTD·제재·대기열·이동·채팅). 백엔드 `messages_ko.yml`과 별개 |
 
 ## 다른 모듈과의 연결

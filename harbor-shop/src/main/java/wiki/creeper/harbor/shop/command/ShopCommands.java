@@ -335,6 +335,10 @@ public final class ShopCommands {
     }
 
     private void changeName(Player player, String name) {
+        if (rt.bannedWords().blocks(name)) {
+            rt.api().messages().send(player, "shop.name.banned"); // before the payment dialog
+            return;
+        }
         UUID order = UuidV7.next();
         int price = rt.settings().nameChange().price();
         rt.api()
