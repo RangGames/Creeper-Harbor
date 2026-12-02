@@ -1531,6 +1531,23 @@ npc:
     rep_result: "<yellow>평판 처리: <white><status></white> → <value>"
     wanderer: "<yellow><npc></yellow> 후보 <white><candidate></white> · 등장 <visible> · 강제 <forced> · 다음 이동 <next>"
     cutscene_result: "<yellow>컷씬 결과: <white><result>"
+    # 게임 안 NPC 배치 (/harbor npc create·select·movehere… , 추가 제안)
+    edit:
+      selected: "<yellow>NPC 선택: <white><id></white> <name>"
+      no_selection: "<red>선택한 NPC가 없습니다. <white>/harbor npc select</white>로 바라보는 NPC를 고르거나 Shift+좌클릭하세요."
+      none_nearby: "<red>바라보거나 8칸 안에 있는 NPC가 없습니다."
+      created: "<green>NPC를 만들고 선택했습니다: <white><id></white> <gray>(<file>)"
+      saved: "<green>저장했습니다: <white><id></white> <gray>(<file>)"
+      removed: "<green>NPC를 지웠습니다: <white><id></white> <gray>(<file>)"
+      not_found: "<red>콘텐츠 파일에서 이 NPC를 찾지 못했습니다: <id>"
+      exists: "<red>이미 있는 NPC ID입니다: <id>"
+      bad_id: "<red>NPC ID는 npc/ 뒤에 소문자·숫자·밑줄만 씁니다: <id>"
+      bad_field: "<red>지울 수 없는 필드입니다: <field> <gray>(가능: <fields>)"
+      no_location: "<red>떠돌이 NPC는 location 대신 schedule 후보 위치를 씁니다. npcs 파일에서 후보를 고치세요."
+      invalid: "<red>콘텐츠 검사에 실패해 저장하지 않았습니다 (파일은 되돌림): <white><id>"
+      invalid_line: "<gray>  <line>"
+      info_header: "<yellow>NPC <white><id></white> <name>"
+      info_line: "<gray> <key>: <white><value>"
 
 # Harbor-Quest (docs 20 6장)
 quest:

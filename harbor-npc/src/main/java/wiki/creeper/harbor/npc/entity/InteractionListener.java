@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -23,6 +24,7 @@ import wiki.creeper.harbor.npc.api.event.NpcInteractEvent;
 import wiki.creeper.harbor.npc.content.NpcBalance;
 import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.dialog.DialogManager;
+import wiki.creeper.harbor.npc.editor.NpcSelection;
 
 /**
  * NPC click (docs 20 5.4 interaction steps 1-4): ignore duplicate clicks within 10 ticks →
@@ -36,9 +38,19 @@ public final class InteractionListener implements Listener {
     private final DialogManager dialogs;
     private final AffinityManager affinity;
     private final Map<UUID, Integer> lastClick = new HashMap<>();
+    private final BiConsumer<Player, NpcId> adminSelect;
 
+    /**
+     * @param adminSelect selects the NPC for placement editing (Shift + left-click by an admin with
+     *     {@value NpcSelection#PERMISSION})
+     */
     public InteractionListener(
-            HarborApi api, NpcManager npcs, DialogManager dialogs, AffinityManager affinity) {
+            HarborApi api,
+            NpcManager npcs,
+            DialogManager dialogs,
+            AffinityManager affinity,
+            BiConsumer<Player, NpcId> adminSelect) {
+        this.adminSelect = adminSelect;
         this.api = api;
         this.npcs = npcs;
         this.dialogs = dialogs;
@@ -75,7 +87,12 @@ public final class InteractionListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        click(event.getPlayer(), npc.get(), false);
+        Player player = event.getPlayer();
+        if (player.isSneaking() && player.hasPermission(NpcSelection.PERMISSION)) {
+            adminSelect.accept(player, npc.get());
+            return;
+        }
+        click(player, npc.get(), false);
     }
 
     @EventHandler

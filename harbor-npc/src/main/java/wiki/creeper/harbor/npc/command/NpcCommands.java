@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
 import wiki.creeper.harbor.npc.api.AffinityLevel;
 import wiki.creeper.harbor.npc.api.ReputationLogEntry;
@@ -22,6 +23,8 @@ import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.cutscene.CutsceneManager;
 import wiki.creeper.harbor.npc.data.NpcData;
 import wiki.creeper.harbor.npc.dialog.DialogManager;
+import wiki.creeper.harbor.npc.editor.NpcSelection;
+import wiki.creeper.harbor.npc.editor.NpcStore;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 import wiki.creeper.harbor.npc.reputation.ReputationManager;
 import wiki.creeper.harbor.npc.wanderer.WandererManager;
@@ -44,14 +47,26 @@ public final class NpcCommands {
             AffinityManager affinity,
             ReputationManager reputation,
             WandererManager wanderers,
-            CutsceneManager cutscenes) {
+            CutsceneManager cutscenes,
+            Worlds worlds,
+            NpcStore store,
+            NpcSelection selection) {
         this.api = api;
         this.npcs = npcs;
         this.affinity = affinity;
         this.reputation = reputation;
         this.admin =
                 new NpcAdminCommands(
-                        api, npcs, dialogs, affinity, reputation, wanderers, cutscenes);
+                        api,
+                        npcs,
+                        dialogs,
+                        affinity,
+                        reputation,
+                        wanderers,
+                        cutscenes,
+                        worlds,
+                        store,
+                        selection);
     }
 
     // ------------------------------------------------------------------ player commands
@@ -174,5 +189,11 @@ public final class NpcCommands {
     /** /harbor npc … (Core applies harbor.admin.npc; sub-permissions are checked here). */
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
         return admin.build();
+    }
+
+    /** Selects an NPC for placement editing and tells the admin (Shift + left-click). */
+    public void select(
+            org.bukkit.command.CommandSender sender, wiki.creeper.harbor.common.id.NpcId id) {
+        admin.select(sender, id);
     }
 }

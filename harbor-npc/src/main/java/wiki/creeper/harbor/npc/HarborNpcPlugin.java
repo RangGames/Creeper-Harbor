@@ -28,6 +28,8 @@ import wiki.creeper.harbor.npc.dialog.BuiltinKeys;
 import wiki.creeper.harbor.npc.dialog.DialogManager;
 import wiki.creeper.harbor.npc.dialog.DialogRegistry;
 import wiki.creeper.harbor.npc.dialog.present.Presenters;
+import wiki.creeper.harbor.npc.editor.NpcSelection;
+import wiki.creeper.harbor.npc.editor.NpcStore;
 import wiki.creeper.harbor.npc.entity.InteractionListener;
 import wiki.creeper.harbor.npc.entity.MannequinBody;
 import wiki.creeper.harbor.npc.entity.NpcManager;
@@ -120,7 +122,21 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
         ctx.listen(reputation);
         ctx.listen(wanderers);
         ctx.listen(cutscenes);
-        ctx.listen(new InteractionListener(api, npcs, dialogs, affinity));
+        NpcSelection selection = new NpcSelection();
+        NpcCommands commands =
+                new NpcCommands(
+                        api,
+                        npcs,
+                        dialogs,
+                        affinity,
+                        reputation,
+                        wanderers,
+                        cutscenes,
+                        worlds,
+                        new NpcStore(api.content(), ctx.tasks()),
+                        selection);
+        ctx.listen(new InteractionListener(api, npcs, dialogs, affinity, commands::select));
+        ctx.listen(selection);
         ctx.listen(this);
 
         var services = getServer().getServicesManager();
@@ -132,8 +148,6 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
         services.register(WandererService.class, wanderers, this, ServicePriority.Normal);
         services.register(CutsceneService.class, cutscenes, this, ServicePriority.Normal);
 
-        NpcCommands commands =
-                new NpcCommands(api, npcs, dialogs, affinity, reputation, wanderers, cutscenes);
         ctx.adminCommand(commands.adminCommand());
         getLifecycleManager()
                 .registerEventHandler(

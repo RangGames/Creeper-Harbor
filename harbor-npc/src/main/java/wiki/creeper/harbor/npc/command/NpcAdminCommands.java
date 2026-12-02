@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
 import wiki.creeper.harbor.npc.api.AffinityChange;
 import wiki.creeper.harbor.npc.api.AffinityLevel;
@@ -31,6 +32,8 @@ import wiki.creeper.harbor.npc.content.DialogDef;
 import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.cutscene.CutsceneManager;
 import wiki.creeper.harbor.npc.dialog.DialogManager;
+import wiki.creeper.harbor.npc.editor.NpcSelection;
+import wiki.creeper.harbor.npc.editor.NpcStore;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 import wiki.creeper.harbor.npc.reputation.ReputationManager;
 import wiki.creeper.harbor.npc.wanderer.WandererManager;
@@ -47,6 +50,7 @@ final class NpcAdminCommands {
     private final ReputationManager reputation;
     private final WandererManager wanderers;
     private final CutsceneManager cutscenes;
+    private final NpcEditCommands edit;
 
     NpcAdminCommands(
             HarborApi api,
@@ -55,7 +59,10 @@ final class NpcAdminCommands {
             AffinityManager affinity,
             ReputationManager reputation,
             WandererManager wanderers,
-            CutsceneManager cutscenes) {
+            CutsceneManager cutscenes,
+            Worlds worlds,
+            NpcStore store,
+            NpcSelection selection) {
         this.api = api;
         this.npcs = npcs;
         this.dialogs = dialogs;
@@ -63,11 +70,19 @@ final class NpcAdminCommands {
         this.reputation = reputation;
         this.wanderers = wanderers;
         this.cutscenes = cutscenes;
+        this.edit =
+                new NpcEditCommands(api, npcs, worlds, store, selection, this::npcArg, this::log);
+    }
+
+    /** Selects an NPC for placement editing (Shift + left-click). */
+    void select(CommandSender sender, NpcId id) {
+        edit.select(sender, id);
     }
 
     LiteralArgumentBuilder<CommandSourceStack> build() {
-        return Commands.literal("npc")
-                .then(Commands.literal("list").executes(this::list))
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("npc");
+        edit.build().forEach(root::then);
+        return root.then(Commands.literal("list").executes(this::list))
                 .then(Commands.literal("tp").then(npcArg().executes(this::tp)))
                 .then(
                         Commands.literal("respawn")
@@ -429,7 +444,7 @@ final class NpcAdminCommands {
 
     // ------------------------------------------------------------------ arguments · logging
 
-    private RequiredArgumentBuilder<CommandSourceStack, Key> npcArg() {
+    RequiredArgumentBuilder<CommandSourceStack, Key> npcArg() {
         return Commands.argument("npc", ArgumentTypes.key())
                 .suggests(
                         (ctx, b) -> {
@@ -482,12 +497,11 @@ final class NpcAdminCommands {
                 .getFirst();
     }
 
-    private static Optional<NpcId> npc(CommandContext<CommandSourceStack> ctx) {
+    static Optional<NpcId> npc(CommandContext<CommandSourceStack> ctx) {
         return harborId(ctx, "npc").filter(id -> id.hasPrefix(NpcId.PREFIX)).map(NpcId::new);
     }
 
-    private static Optional<HarborId> harborId(
-            CommandContext<CommandSourceStack> ctx, String name) {
+    static Optional<HarborId> harborId(CommandContext<CommandSourceStack> ctx, String name) {
         Key key;
         try {
             key = ctx.getArgument(name, Key.class);
@@ -511,7 +525,7 @@ final class NpcAdminCommands {
         log(ctx.getSource().getSender(), action, target, detail);
     }
 
-    private void log(CommandSender sender, String action, String target, String detail) {
+    void log(CommandSender sender, String action, String target, String detail) {
         String admin = sender instanceof Player p ? p.getUniqueId().toString() : "CONSOLE";
         var _ =
                 api.database()

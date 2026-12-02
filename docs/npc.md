@@ -53,6 +53,33 @@ NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버�
 | `/harbor npc wanderer <npc> [move <후보>\|reset]` | `harbor.admin.npc.wanderer` | 떠돌이 위치 보기·옮기기·일정대로 되돌리기 |
 | `/harbor npc cutscene play <플레이어> <컷씬>` · `stop <플레이어>` · `restore <플레이어>` | `harbor.admin.npc.cutscene` | 컷씬 재생·중지·상태 복구 |
 
+### 게임 안 NPC 배치 (Citizens 방식, 추가 제안)
+
+파일을 직접 고치지 않고 게임 안에서 NPC를 만들고 옮긴다. 모두 `harbor.admin.npc.edit`가 필요하다. 바꾼 내용은 서버 콘텐츠 파일에 바로 쓰고 NPC 형식만 리로드해 적용하므로 재시작해도 남는다 (퀘스트 편집기와 같은 방식). 콘텐츠 검사에 실패하면 파일을 되돌리고 오류를 보여 준다.
+
+먼저 NPC를 **선택**한다: `/harbor npc select`(바라보는 NPC, 없으면 8칸 안의 가장 가까운 NPC) · `/harbor npc select <npc>` · Shift+좌클릭 · `create`/`copy`로 만든 NPC는 자동 선택. 아래 편집 명령은 선택한 NPC에 적용된다.
+
+| 명령 | 설명 |
+|---|---|
+| `/harbor npc create <id> [이름]` | 내 위치·방향에 새 NPC를 만든다. `id`는 `npc/` 생략 가능 (`fisher` → `npc/fisher`), 이름은 MiniMessage (생략 시 ID 끝부분) |
+| `/harbor npc select [npc]` | 편집할 NPC 선택 |
+| `/harbor npc info` | 선택한 NPC의 설정 |
+| `/harbor npc movehere [center]` | 내 위치·방향으로 옮긴다. `center`는 블록 가운데(x·z .5)에 맞춘다. API로 임시 배치 중이었으면 콘텐츠 배치로 되돌린다 |
+| `/harbor npc turn [yaw]` | 나를 바라보게 돌린다 (각도를 주면 그 방향) |
+| `/harbor npc name <이름>` | 이름 (MiniMessage) |
+| `/harbor npc skin <값>` | 스킨: 리소스팩 텍스처 키 · 닉네임 · `textures.minecraft.net` URL (`npcs.yml`의 짧은 형식과 같음) |
+| `/harbor npc pose <자세>` | 자세 (Mannequin이 지원하는 것만 제안) |
+| `/harbor npc set <필드> <값>` | `role` · `dialog` · `dialog_style` · `shop` · `spawn_flag` · `hide_flag` · `look_radius` · `interact_radius` |
+| `/harbor npc unset <필드>` | 선택 필드 지우기 (`skin` `pose` `dialog` `dialog_style` `shop` `spawn_flag` `hide_flag` `look_radius` `interact_radius`) |
+| `/harbor npc copy <새 id>` | 선택한 NPC를 내 위치에 복사 (설정 전부) |
+| `/harbor npc remove <npc>` | NPC 삭제 (ID를 직접 적어 실수 방지) |
+
+- 새 NPC(`create`·`copy`)는 `content/npcs/placed.yml`에 들어간다. 기본 콘텐츠가 아니라 서버 시작 때 기본값 동기화가 건드리지 않는다.
+- 기본 `npcs.yml`에 있는 NPC를 고치면 그 파일은 "서버에서 고친 파일"이 되어 이후 새 기본값으로 덮어쓰지 않는다 (시작 때 경고). 고친 항목 안의 YAML 주석은 사라지고, 다른 항목의 주석·서식은 그대로다.
+- 저장소 `content/`로 옮기는 것은 사람이 한다.
+- 떠돌이 NPC는 `location`이 없어 `movehere`·`turn`을 거부한다 (후보 위치는 파일에서 고친다).
+- 엔티티는 본 서버(`role: main`)에만 서므로 배치도 본 서버에서 한다. 모든 변경은 `admin_log`에 `npc.edit.*`로 남는다.
+
 ## 콘텐츠 파일
 
 | 파일 | 내용 | 주요 필드 |
