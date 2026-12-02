@@ -15,23 +15,23 @@
 #   yaw        모델 자체 회전 (도, Y축, 기본 0). 옆을 보게 그려진 모델을 놓은 사람 쪽으로 돌린다 (추가 제안)
 # 설치: 아이템을 들고 블록 우클릭 · 회수: 웅크리고 우클릭 (보호 구역 권한을 따른다)
 
-# 모델은 models-src/decor/decorgen.py가 서버 리소스팩의 텍스처(블록·보트 노·상자·아이템 그림)를 잘라 만든다 (텍스처 1픽셀 = 모델 1단위 = 블록과 같은 크기).
+# 모델은 models-src/decor/decorstyle.py가 만든다: 손으로 다시 만든 4종(ref/: 닻 조각상·낚시 의자·부두 가로등·부표)은 그대로 넣고, 나머지는 그 텍스처에서 잘라 낸 재질로 같은 스타일로 만든다 (텍스처 1픽셀 = 모델 1단위 = 블록과 같은 크기). 조타륜은 아직 decorgen.py 모델.
 # 앞(+z)이 놓은 사람 쪽을 본다. 크기·빛·가격은 제안값.
 
 - {id: furniture/fishing_chair, name: 낚시 의자, model: "harbor:decor/fishing_chair", width: 0.9, seat: 0.45, solid: true, rotation: 8}
-- {id: furniture/net_wall, name: 그물 걸이, model: "harbor:decor/net_wall", height: 1.1, rotation: 4}
+- {id: furniture/net_wall, name: 그물 걸이, model: "harbor:decor/net_wall", height: 1.25, rotation: 4}
 - {id: furniture/anchor_statue, name: 닻 조각상, model: "harbor:decor/anchor_statue", height: 2.0, solid: true}
 - {id: furniture/lighthouse_model, name: 등대 모형, model: "harbor:decor/lighthouse_model", height: 1.7, solid: true, light: 12}
 - {id: furniture/barrel_table, name: 통 탁자, model: "harbor:decor/barrel_table", height: 1.0, solid: true}
 - {id: furniture/crate_stack, name: 생선 상자 더미, model: "harbor:decor/crate_stack", height: 0.8, solid: true}
 - {id: furniture/ship_wheel, name: 조타륜, model: "harbor:decor/ship_wheel", height: 1.7, solid: true}
 - {id: furniture/life_ring_stand, name: 구명튜브 걸이, model: "harbor:decor/life_ring_stand", width: 0.8, height: 1.3}
-- {id: furniture/dock_lamp, name: 부두 가로등, model: "harbor:decor/dock_lamp", height: 1.8, solid: true, light: 15}
+- {id: furniture/dock_lamp, name: 부두 가로등, model: "harbor:decor/dock_lamp", height: 2.0, solid: true, light: 15}
 - {id: furniture/mooring_post, name: 계류주, model: "harbor:decor/mooring_post", width: 0.7, height: 0.9, solid: true}
-- {id: furniture/rope_coil, name: 밧줄 뭉치, model: "harbor:decor/rope_coil", height: 0.3}
+- {id: furniture/rope_coil, name: 밧줄 뭉치, model: "harbor:decor/rope_coil", height: 0.4}
 - {id: furniture/treasure_chest, name: 보물 상자, model: "harbor:decor/treasure_chest", height: 1.0, solid: true, rotation: 4}
 - {id: furniture/dock_bench, name: 부두 벤치, model: "harbor:decor/dock_bench", seat: 0.5, solid: true, rotation: 4}
-- {id: furniture/buoy, name: 부표, model: "harbor:decor/buoy", width: 0.8, height: 1.3, solid: true, light: 7}
+- {id: furniture/buoy, name: 부표, model: "harbor:decor/buoy", width: 0.8, height: 1.7, solid: true, light: 7}
 - {id: furniture/oar_rack, name: 노 거치대, model: "harbor:decor/oar_rack", height: 1.6, solid: true, rotation: 4}
 - {id: furniture/lobster_trap, name: 장식 통발, model: "harbor:decor/lobster_trap", height: 0.6, solid: true}
 
