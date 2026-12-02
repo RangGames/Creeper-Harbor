@@ -94,6 +94,6 @@
 
 ## 주의 사항
 
-- Core가 시즌 번호를 `season_meta`에서 읽는 기능은 아직 없다. 전환 뒤 운영자가 모든 서버의 `harbor-infra.yml` `season.id`를 바꾼다.
-- 프록시 점검 전환 API도 아직 없다.
+- Core는 시작할 때 시즌 번호를 `season_meta`에서 읽는다 (`season.source: config`인 서버만 `harbor-infra.yml` `season.id`를 바꾼다). 실행 중에 다른 시즌이 ACTIVE가 되면 그 서버는 새 접속을 막고 재시작을 기다린다 ([core.md](core.md) "현재 시즌").
+- FREEZE 단계에서 Core `ProxyBridge.maintenance`로 프록시 점검(끊지 않고 새 접속만 막음, 서버 OP는 bypass)을 켜고, 롤백 A면 끈다. OPEN 뒤에는 서버를 다시 켜고 점검표를 확인한 뒤 운영자가 `/hp maintenance off`로 푼다. 프록시가 답하지 않으면 `maintenance_failed`를 알리고 서버별 접속 차단만 남는다.
 - 시즌 수치는 모두 제안값이다.

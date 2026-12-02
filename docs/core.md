@@ -177,10 +177,14 @@ components:
 | `furniture` | `fix_glitched_noteblocks`: 번호 배정 전부터 있던 노트블록이 커스텀 모양으로 보이면 바닐라로 되돌림 |
 | `rig` | `fps`(20의 약수여야 함), `max_parts`, `lod_distance`, `tick_budget_ms`, `part_budget` 등 |
 | `sounds` | `custom`: 리소스팩 소리 사용 여부 |
+| `season_watch` | `check_s`(season_meta 다시 읽기), `restart_when_empty` (추가 제안) |
+| `command_relay` | `enabled`, `pending_s`, `run_delay_ticks`, `refresh_s` (추가 제안) |
 
 서버 설정은 `plugins/Harbor/harbor-infra.yml`이다 ([README](README.md#서버-설정-기본-harbor-infrayml)).
 
-**현재 시즌:** Core는 시작할 때 DB 마이그레이션 직후 `season_meta`(Season 소유)에서 ACTIVE 시즌(없으면 TRANSITIONING)을 읽어 그 번호와 시작일을 쓴다. 그래서 시즌 전환 뒤 서버를 다시 켜면 `harbor-infra.yml`을 고치지 않아도 새 시즌으로 돈다. 테이블이나 행이 없으면(새 DB, Season 없음) `season.id`를 쓰고, `season.source: config`면 항상 `season.id`를 쓴다. 실행 중에 시즌이 바뀌면 Season이 경고하고, 다시 켜야 반영된다.
+**현재 시즌:** Core는 시작할 때 DB 마이그레이션 직후 `season_meta`(Season 소유)에서 ACTIVE 시즌(없으면 TRANSITIONING)을 읽어 그 번호와 시작일을 쓴다. 그래서 시즌 전환 뒤 서버를 다시 켜면 `harbor-infra.yml`을 고치지 않아도 새 시즌으로 돈다. 테이블이나 행이 없으면(새 DB, Season 없음) `season.id`를 쓰고, `season.source: config`면 항상 `season.id`를 쓴다. 실행 중에는 시즌 번호를 바꾸지 않는다 (플레이어·재화·모듈 캐시에 묶여 있어 전환 설계대로 OPEN 뒤 모든 서버를 다시 켠다). 대신 `SeasonWatcher`(추가 제안)가 Season의 `harbor:season` 알림(MetaChanged)과 `season_watch.check_s`(기본 60초)마다 `season_meta`를 다시 읽고, 다른 시즌이 ACTIVE가 되면 이 서버를 "낡음"으로 표시한다: 새 접속을 막고(OP 제외, `server.season_restart_required`), 하트비트에 입장 불가로 알려 프록시가 보내지 않게 하고, `harbor.admin.reload` 보유자에게 재시작을 알린다. `season_watch.restart_when_empty: true`면 빈 낡은 서버가 스스로 종료한다 (호스트가 다시 켜 주는 환경에서만). 읽기 실패는 마지막 결과를 유지하고, `season.source: config`면 감시하지 않는다.
+
+**다른 서버 명령 안내 (CommandRelay, 추가 제안):** 서버마다 시작이 끝난 뒤(`ServerLoadEvent`)와 `command_relay.refresh_s`마다 아는 명령 이름(네임스페이스 없는 것)을 Redis 해시 `harbor:commands`(필드 = 서버 ID)에 올리고, 다른 서버 목록을 읽어 둔다. 로비에서 이 서버에 없고 본 서버(main)에 있는 명령(예: `/부두`)을 치면 Paper `UnknownCommandEvent`에서 "알 수 없는 명령" 대신 안내와 `[출항하고 실행]` 버튼을 보낸다 (`relay.*` 문구). 누르면 그 명령 줄을 Redis `harbor:relay:<uuid>`에 `command_relay.pending_s`(기본 180초) 동안 기억하고 출항 대기열에 넣는다. 본 서버에 도착하면 `run_delay_ticks` 뒤 그 플레이어로 실행한다 (`performCommand`라 플레이어 자신의 권한만 적용된다). 반대로 본 서버에서 로비 전용 명령을 치면 `[로비로 가서 실행]`을 보여 준다. 이 서버가 아는 명령의 인자 오류(같은 이벤트가 불림)는 건드리지 않는다. `command_relay.enabled: false`로 끈다.
 
 ## 디스플레이 리그
 
@@ -295,6 +299,7 @@ components:
   ```
 
   `type`은 `모듈.사건` 형식(소문자·숫자·밑줄을 점으로 잇기)이다. 아무 스레드에서 불러도 된다. Redis가 없으면 아무것도 하지 않는다.
+- **점검 전환 (`ProxyBridge.maintenance`, 추가 제안):** `Harbor.api().proxy().maintenance(ON|OFF|STATUS, 분, 사유, 추가 bypass, 요청자 UUID, 이름)`으로 프록시 점검을 켜고 끈다 (`/hp maintenance`와 같음, 분 -1 = 끊지 않고 새 접속만 막음). 부르는 쪽이 `harbor.admin.proxy.maintenance` 권한을 먼저 확인한다. 결과(`MaintenanceResult`)는 메인 스레드에서 오고, 10초 안에 답이 없으면 `timeout`이다. Season 전환이 이것을 쓴다.
 - **테이블 소유:** `players`·`sessions`·`admin_log`·`ledger`·`pearl_ledger`는 Common, `player_season`·`fish_ledger`·`player_flags`·`server_flags`·`player_inventory`는 Core다. 나머지는 각 모듈이 갖는다. 마이그레이션 이력은 `flyway_<모듈ID>`에 남는다.
 - **고유 ID 장부 (`fish_ledger`):** ★5·전설·신화 어종(`fish_id`·`size`·`quality`)과 보스 장비(`item_id`, Boss `RewardService`가 기록, 어종 열은 비움)를 같은 표에 둔다. 상태는 `ACTIVE`·`IN_AUCTION`·`LISTED`·`SOLD`·`DONATED`·`RELEASED`·`GIFTED`·`DESTROYED`·`ARCHIVED`(시즌 전환). 비어종 기록은 `FishLedger.insertItem`.
 - **최고 평판 단계 (`players.best_rep_tier`):** 시즌을 넘어 유지된다. Common `BestReputation`으로 읽고 올리며, NPC `ReputationService.bestTier`가 이 값을 쓴다 (예전 `npc_rep_best`는 NPC 마이그레이션이 옮겼고 예비 기록으로 남는다).

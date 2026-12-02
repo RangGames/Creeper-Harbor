@@ -184,6 +184,7 @@ public final class HarborWorldPlugin extends HarborModule {
                                 () -> {
                                     kit.setIndex(WorldIndex.build(api.content().snapshot()));
                                     regions.refreshAll();
+                                    charts.clearCache();
                                 });
 
         DimensionWorlds.ensure(kit);

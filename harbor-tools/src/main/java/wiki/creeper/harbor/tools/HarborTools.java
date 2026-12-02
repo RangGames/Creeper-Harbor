@@ -40,6 +40,7 @@ import wiki.creeper.harbor.world.content.WorldContent;
  * harbor-tools pack-index &lt;resource pack folder or zip&gt; &lt;content folder&gt;   (generates resource_pack.yml)
  * harbor-tools rig-import &lt;rig JSON folder&gt; &lt;content folder&gt; [sample interval ticks]   (generates rigs/fish/*.yml, rigs/boss/*.yml)
  * harbor-tools hud-atlas &lt;png&gt;   (generates the shader HUD glyph atlas, see HudAtlas)
+ * harbor-tools chart-images &lt;content folder&gt; &lt;models-src folder&gt; [survey folder]   (sea chart pictures and item icons, see ChartGen)
  * </pre>
  *
  * Checks that need the server API (vanilla item IDs, etc.) run only on the server. When adding a
@@ -65,6 +66,21 @@ public final class HarborTools {
             }
             return;
         }
+        if ((args.length == 3 || args.length == 4) && args[0].equals("chart-images")) {
+            try {
+                int n =
+                        ChartGen.run(
+                                Path.of(args[1]),
+                                Path.of(args[2]),
+                                args.length == 4 ? Path.of(args[3]) : null,
+                                out);
+                out.println("해도 그림 " + n + "장: " + args[2]);
+            } catch (IOException | RuntimeException ex) {
+                out.println("해도 그림 실패: " + ex.getMessage());
+                System.exit(1);
+            }
+            return;
+        }
         if (args.length == 3 && args[0].equals("pack-index")) {
             packIndex(Path.of(args[1]), Path.of(args[2]), out);
             return;
@@ -76,6 +92,23 @@ public final class HarborTools {
             System.exit(2);
             return;
         }
+        ContentLoader loader = loader();
+        Result<ContentSnapshot, ValidationErrors> result = loader.load(Path.of(args[1]));
+        switch (result) {
+            case Result.Ok<ContentSnapshot, ValidationErrors>(ContentSnapshot snapshot) -> {
+                out.println("콘텐츠 검사 통과: " + snapshot.counts());
+                System.exit(0);
+            }
+            case Result.Err<ContentSnapshot, ValidationErrors>(ValidationErrors errors) -> {
+                out.println("콘텐츠 오류 " + errors.size() + "건:");
+                out.println(errors.format());
+                System.exit(1);
+            }
+        }
+    }
+
+    /** Loader with every module's content types and checks (same as the servers). */
+    static ContentLoader loader() {
         ContentLoader loader = new ContentLoader();
         CoreContent.register(loader);
         JobsContent.TYPES.forEach(loader::register);
@@ -101,18 +134,7 @@ public final class HarborTools {
         loader.addCheck(RecipeDef.TYPE, EconomyContent.RECIPE_CHECK);
         loader.addCheck(Balance.TYPE, JobsContent.CURVE_CHECK);
         loader.addCheck(JobLineDef.TYPE, JobsContent.CAPSTONE_CHECK);
-        Result<ContentSnapshot, ValidationErrors> result = loader.load(Path.of(args[1]));
-        switch (result) {
-            case Result.Ok<ContentSnapshot, ValidationErrors>(ContentSnapshot snapshot) -> {
-                out.println("콘텐츠 검사 통과: " + snapshot.counts());
-                System.exit(0);
-            }
-            case Result.Err<ContentSnapshot, ValidationErrors>(ValidationErrors errors) -> {
-                out.println("콘텐츠 오류 " + errors.size() + "건:");
-                out.println(errors.format());
-                System.exit(1);
-            }
-        }
+        return loader;
     }
 
     /**

@@ -29,6 +29,11 @@ Generators and sources for the hand-styled item models in the resource pack.
   in the server pack.
 - `anim/` — `rig2bbmodel.py` exports every rig (`rigs/fish`, `rigs/boss`) with its part models,
   texture and animations as a Blockbench project into `anim/<fish|boss>/<name>.bbmodel`.
+- `chart/` — sea chart pictures (128×128, one per region) from `./gradlew chartImages`
+  (harbor-tools `ChartGen`, drawn by World `ChartArt` exactly as the server draws the map). Land and
+  depths come from a server survey (`/harbor world chart survey`, pass its `charts/` folder with
+  `-PchartSurveys=`); without one the picture is sea only. The same task writes the 16×16 item
+  icons `items|models/item|textures/item/tool/{sea_chart,treasure_map}` into `pack/`.
 - `pack/assets/harbor/` — the generated output as it is in the server's resource pack
   (`items/rod`, `models/item/{rod,fish}`, `textures/item/{rod,fish}`; ships: see `ship/`).
 

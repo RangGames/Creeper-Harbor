@@ -74,3 +74,18 @@ val hudAtlas = tasks.register<JavaExec>("hudAtlas") {
         .file("harbor-common/src/main/resources/harbor-pack/assets/harbor/textures/effect/fx_hud.png").asFile.absolutePath
     args("hud-atlas", png)
 }
+
+// ./gradlew chartImages [-PchartSurveys=<server plugins/Harbor-World/charts>] → models-src/chart/<region>.png (sea chart pictures, World ChartArt)
+// and the sea_chart / treasure_map item icons in models-src/pack (ChartGen)
+val chartImages = tasks.register<JavaExec>("chartImages") {
+    group = "content"
+    description = "지역 해도 그림(models-src/chart)과 해도·보물 지도 아이템 아이콘을 다시 만든다"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = application.mainClass
+    val surveys = providers.gradleProperty("chartSurveys")
+    val contentDir = rootProject.layout.projectDirectory.dir("content").asFile.absolutePath
+    val modelsSrc = rootProject.layout.projectDirectory.dir("models-src").asFile.absolutePath
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("chart-images", contentDir, modelsSrc) + listOfNotNull(surveys.orNull)
+    })
+}

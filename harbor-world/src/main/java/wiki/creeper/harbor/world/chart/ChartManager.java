@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -52,9 +53,10 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  */
 public final class ChartManager implements ChartService, Listener {
 
-    private static final Color FOG = new Color(70, 74, 82);
-    private static final Color WATER = new Color(64, 128, 200);
-    private static final Color LAND = new Color(176, 152, 110);
+    /** Fog colors of the two hatch phases (ChartArt.fog). */
+    private static final Color FOG = new Color(ChartArt.FOG);
+
+    private static final Color FOG_HATCH = new Color(ChartArt.FOG_HATCH);
 
     private final WorldKit kit;
     private final RegionManager regions;
@@ -63,12 +65,14 @@ public final class ChartManager implements ChartService, Listener {
     private final Map<UUID, Integer> versions = new HashMap<>();
     private final Map<RegionId, MapView> views = new HashMap<>();
     private final File mapFile;
+    private final ChartImages images;
 
     public ChartManager(WorldKit kit, RegionManager regions, Supplier<List<FishingSpot>> spots) {
         this.kit = kit;
         this.regions = regions;
         this.spots = spots;
         this.mapFile = new File(kit.plugin().getDataFolder(), "charts.yml");
+        this.images = new ChartImages(kit);
     }
 
     /**
@@ -77,6 +81,21 @@ public final class ChartManager implements ChartService, Listener {
      */
     public void clearCache() {
         cache.clear();
+        images.reload();
+    }
+
+    /**
+     * Admin: surveys the region's world into its chart picture (ChartImages). Completes on the main
+     * thread with the number of surveyed pixels; fails if the region's world is not on this server.
+     */
+    public CompletableFuture<Integer> survey(RegionId region) {
+        Optional<WorldIndex.Entry> found = kit.index().get(region);
+        World world = found.map(e -> kit.bukkitWorld(e.def().world())).orElse(null);
+        if (found.isEmpty() || world == null) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException("이 서버에 지역 월드가 없습니다: " + region));
+        }
+        return images.survey(found.get(), world);
     }
 
     // ------------------------------------------------------------------ recording
@@ -333,7 +352,7 @@ public final class ChartManager implements ChartService, Listener {
             }
             WorldIndex.Entry e = found.get();
             UUID uuid = player.getUniqueId();
-            int version = version(uuid);
+            int version = version(uuid) * 31 + images.version();
             long now = System.currentTimeMillis();
             Integer last = drawn.get(uuid);
             if (last == null || (last != version && now - drawnAt.getOrDefault(uuid, 0L) >= 1000)) {
@@ -354,12 +373,16 @@ public final class ChartManager implements ChartService, Listener {
             if (mask.size() == 0) {
                 return;
             }
-            for (int py = 0; py < 128; py++) {
-                int cz = mask.originZ() + py * mask.depth() / 128;
-                for (int px = 0; px < 128; px++) {
-                    int cx = mask.originX() + px * mask.width() / 128;
-                    int cell = mask.cell(cx, cz);
-                    Color color = !mask.navigable(cell) ? LAND : bits.has(cell) ? WATER : FOG;
+            ChartArt.Art art = images.art(e);
+            Color[] colors = images.colors(e);
+            for (int py = 0; py < ChartArt.SIZE; py++) {
+                for (int px = 0; px < ChartArt.SIZE; px++) {
+                    Color color;
+                    if (art.isFixed(px, py) || bits.has(ChartArt.cell(mask, px, py))) {
+                        color = colors[py * ChartArt.SIZE + px];
+                    } else {
+                        color = ChartArt.fog(px, py) == ChartArt.FOG ? FOG : FOG_HATCH;
+                    }
                     canvas.setPixelColor(px, py, color);
                 }
             }

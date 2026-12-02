@@ -89,6 +89,9 @@ final class WorldAdminCommands {
                         Commands.literal("chart")
                                 .requires(perm("chart"))
                                 .then(
+                                        Commands.literal("survey")
+                                                .then(regionArg().executes(this::survey)))
+                                .then(
                                         Commands.literal("set")
                                                 .then(
                                                         target().then(
@@ -549,6 +552,46 @@ final class WorldAdminCommands {
                 Placeholder.unparsed("likes", String.valueOf(p.likes())),
                 Placeholder.unparsed(
                         "anchors", String.valueOf(housing.displayAnchors(p.plotId()).size())));
+    }
+
+    /** Samples the region's world into its chart picture (a few chunks per tick). */
+    private int survey(CommandContext<CommandSourceStack> ctx) {
+        CommandSender sender = ctx.getSource().getSender();
+        Optional<RegionId> region = region(ctx);
+        if (region.isEmpty()) {
+            return done(ctx, false);
+        }
+        String name = region.get().toString();
+        kit.api()
+                .messages()
+                .send(sender, "world.chart.survey_started", Placeholder.unparsed("region", name));
+        var _ =
+                charts.survey(region.get())
+                        .whenComplete(
+                                (pixels, error) -> {
+                                    if (error != null) {
+                                        kit.api()
+                                                .messages()
+                                                .send(
+                                                        sender,
+                                                        "world.chart.survey_failed",
+                                                        Placeholder.unparsed("region", name),
+                                                        Placeholder.unparsed(
+                                                                "error",
+                                                                String.valueOf(
+                                                                        error.getMessage())));
+                                    } else {
+                                        kit.api()
+                                                .messages()
+                                                .send(
+                                                        sender,
+                                                        "world.chart.survey_done",
+                                                        Placeholder.unparsed("region", name),
+                                                        Placeholder.unparsed(
+                                                                "pixels", String.valueOf(pixels)));
+                                    }
+                                });
+        return Command.SINGLE_SUCCESS;
     }
 
     private RequiredArgumentBuilder<CommandSourceStack, String> regionArg() {

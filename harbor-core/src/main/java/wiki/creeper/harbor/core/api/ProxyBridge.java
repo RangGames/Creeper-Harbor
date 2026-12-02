@@ -3,6 +3,9 @@ package wiki.creeper.harbor.core.api;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MaintenanceAction;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MaintenanceResult;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveResult;
 
 /**
@@ -40,4 +43,24 @@ public interface ProxyBridge {
      */
     CompletableFuture<MoveResult> requestInstance(
             List<UUID> party, String assignedServer, String requestId);
+
+    /**
+     * Switches proxy maintenance mode (same as /hp maintenance, proposed). The caller checks that
+     * the actor may do this (harbor.admin.proxy.maintenance) before calling; the proxy checks again
+     * when the actor is connected to it and records the switch in admin_log. Completes on the main
+     * thread; without a reply in 10 seconds it completes with ok=false, error "timeout".
+     *
+     * @param minutes ON: countdown before disconnecting everyone except bypass (0 = now, -1 = only
+     *     block new connections, no kick)
+     * @param bypass extra UUIDs allowed in during this maintenance
+     * @param actor player who asked, null for the console or a system caller
+     * @param actorName name for the audit log ("console", "season", a player name …)
+     */
+    CompletableFuture<MaintenanceResult> maintenance(
+            MaintenanceAction action,
+            int minutes,
+            String reason,
+            List<UUID> bypass,
+            @Nullable UUID actor,
+            String actorName);
 }

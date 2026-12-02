@@ -14,6 +14,7 @@ Common을 품고 있고 (DB 풀 5개, Redis 연결 1개) Paper API는 쓰지 않
 - **연결 끊김:** 본 서버와 연결이 끊기면 로비로 돌려보내고 자리를 유예한다.
 - **인스턴스 배정:** 던전·레이드 같은 인스턴스 서버 목록(`instance_servers`)으로 보낸다.
 - **점검:** 점검 중에는 `maintenance.bypass` UUID만 들어온다. 시작 전 카운트다운 공지 뒤 접속자를 정리한다. MOTD도 점검 문구로 바뀐다.
+- **점검 전환 API (추가 제안):** 백엔드가 `harbor:proxy`로 `MaintenanceRequest`(ON·OFF·STATUS, 분, 사유, 추가 bypass, 요청자)를 보내면 `/hp maintenance`와 똑같이 바꾸고 `harbor:proxy:<요청 서버>`로 `MaintenanceResult`를 돌려준다. 분 -1은 끝 시각 없이 새 접속만 막는다 (카운트다운·강제 종료 없음). 보내는 쪽(Core `ProxyBridge.maintenance`)이 권한을 확인하고, 요청자가 프록시에 접속한 플레이어면 프록시가 `harbor.admin.proxy.maintenance`를 다시 확인해 없으면 `permission`으로 거절한다. 모든 전환은 `admin_log`(`proxy.maintenance.on|off`, admin = 요청자 UUID 또는 `backend:<서버>`)에 남고 운영진에게 `maintenance.remote`로 알린다. Redis는 사설망 안에만 있어야 한다 (Redis에 쓸 수 있으면 점검을 바꿀 수 있다).
 - **제재:** 밴·뮤트·킥. 접속 때 DB로 제재를 확인하고, 시간 안에 확인하지 못하거나 DB 오류면 접속을 거부한다.
 - **다계정 탐지:** 최근 `alt.window_days`일 동안 같은 IP를 쓴 계정이 `alert_accounts`개 이상이면 운영진에게 알린다. 자동 차단은 없다. 공유 IP를 등록해 제외할 수 있다.
 - **접속 기록:** 시각·서버·프로토콜·클라이언트 브랜드·IP 해시를 `retention_days`일 보관한다.

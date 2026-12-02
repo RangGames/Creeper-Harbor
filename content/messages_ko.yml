@@ -2,6 +2,21 @@
 
 server:
   closing: "<red>서버가 점검을 준비하고 있습니다. 잠시 후 다시 접속해 주세요."
+  # 실행 중에 season_meta가 다른 시즌으로 넘어갔을 때 (Core SeasonWatcher, 추가 제안)
+  season_restart_required: "<yellow>새 시즌 <season>을(를) 준비하고 있습니다. 잠시 후 다시 접속해 주세요."
+  season_restart_notice: "<gold>[시즌]</gold> <yellow>season_meta의 진행 중 시즌이 <season>입니다 (이 서버는 <running>). 새 접속을 막았습니다. 서버를 다시 켜 주세요."
+
+# 다른 서버 명령 안내 (Core CommandRelay, 추가 제안). 로비에서 본 서버 명령(/부두 등)을 치면 "알 수 없는 명령" 대신 안내한다
+relay:
+  running: "<gray>이동 전에 입력한 <white><command></white> 명령을 실행합니다."
+  to_main:
+    offer: "<yellow><command></yellow><gray>은(는) 바다(본 서버)에서 쓰는 명령입니다.</gray> <button>"
+    button: "<hover:show_text:'<gray>출항 대기열에 들어가고, 도착하면 이 명령을 실행합니다'><green><bold>[출항하고 실행]</bold></green></hover>"
+    queued: "<gray>출항합니다. 바다에 도착하면 명령을 바로 실행합니다."
+  to_lobby:
+    offer: "<yellow><command></yellow><gray>은(는) 로비에서 쓰는 명령입니다.</gray> <button>"
+    button: "<hover:show_text:'<gray>로비로 이동하고, 도착하면 이 명령을 실행합니다'><aqua><bold>[로비로 가서 실행]</bold></aqua></hover>"
+    moving: "<gray>로비로 이동합니다. 도착하면 명령을 실행합니다."
 
 session:
   busy: "<yellow>이전 접속을 정리하고 있습니다. 잠시 후 다시 접속해 주세요."
@@ -1270,7 +1285,9 @@ season:
     step_done: "<green>[시즌 전환] <white><step></white> 완료 <gray><detail>"
     failed: "<red>[시즌 전환] <white><step></white> 실패: <error> <gray>(고친 뒤 /harbor season transition resume, RESET 전이면 rollback)"
     waiting_backup: "<yellow>[시즌 전환] 백업을 만들고 표식 파일(<marker>)을 남긴 뒤, 다른 관리자나 콘솔에서 /harbor season transition confirm-backup"
-    finished: "<green>[시즌 전환] 시즌 <from> → <to> 완료. 모든 서버 harbor-infra.yml의 season.id를 <to>로 바꾸고(next-season.yml 참고) 재시작한 뒤, 점검표 확인 후 Proxy 점검을 푸세요."
+    finished: "<green>[시즌 전환] 시즌 <from> → <to> 완료. 모든 서버를 재시작한 뒤(시즌 번호는 season_meta에서 읽음, season.source: config인 서버만 season.id를 <to>로), 점검표 확인 후 /hp maintenance off로 Proxy 점검을 푸세요."
+    maintenance_reason: "시즌 전환 점검"   # FREEZE 때 Proxy 점검(새 접속 차단) 사유
+    maintenance_failed: "<yellow>[시즌 전환] Proxy 점검을 켜지 못했습니다 (<error>). 서버별 접속 차단만 적용됩니다. 필요하면 /hp maintenance on"
   admin:
     done: "<green>처리했습니다."
     failed: "<red>처리하지 못했습니다."
@@ -2631,6 +2648,9 @@ world:
     complete: "<gold>해도 <name> 완성! <gold>+<reward>G</gold> <aqua>물비늘 +<mulbineul>"
     not_visited: "<red>가 본 적 없는 지역의 해도는 만들 수 없습니다."
     no_map: "<red>해도를 만들지 못했습니다."
+    survey_started: "<gray>해도 <white><region></white> 측량을 시작합니다. 만들어진 청크만 읽고, 몇 초에서 몇 분 걸립니다."
+    survey_done: "<green>해도 <white><region></white> 측량 완료: <pixels>/16384 화소. plugins/Harbor-World/charts/에 저장했습니다."
+    survey_failed: "<red>해도 <white><region></white> 측량 실패: <error>"
   env:
     cold_bar: "<aqua>❄ 혹한 <white><bar></white> <gray><value>"
     oxygen_bar: "<blue>◯ 산소 <white><bar></white> <gray><value>초"
