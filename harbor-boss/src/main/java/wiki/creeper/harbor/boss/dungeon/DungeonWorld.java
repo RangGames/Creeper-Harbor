@@ -18,8 +18,6 @@ import org.bukkit.WorldCreator;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
-import org.bukkit.block.structure.Mirror;
-import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.BiomeProvider;
@@ -192,11 +190,43 @@ final class DungeonWorld {
             BlockVector size = s.get().getSize();
             Location origin = base.clone().add(x, 0, -Math.floorDiv(size.getBlockZ(), 2));
             keepLoaded(world, origin, size, true);
-            s.get().place(origin, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0f, random);
-            rooms.add(new PlacedRoom(r, origin, size, readMarkers(origin, size, b)));
+            int placed = placeBlocks(s.get(), origin);
+            if (placed <= 0) {
+                throw new IllegalStateException("structure has no blocks: " + r.structure());
+            }
+            List<PlacedMarker> markers = readMarkers(origin, size, b);
+            log.info(
+                    "던전 방 {} 배치: 블록 {}개, 표식 {}개 ({}, {}, {})",
+                    r.structure(),
+                    placed,
+                    markers.size(),
+                    origin.getBlockX(),
+                    origin.getBlockY(),
+                    origin.getBlockZ());
+            rooms.add(new PlacedRoom(r, origin, size, markers));
             x += size.getBlockX();
         }
         return rooms;
+    }
+
+    /**
+     * Copies the structure's first palette block by block (block data and tile entities such as the
+     * DATA structure blocks). Structure#place placed nothing on the live 26.3 server (the saved
+     * dungeon chunks stayed empty), so the blocks are set directly.
+     *
+     * @return blocks placed (0 = the structure loaded empty)
+     */
+    private static int placeBlocks(Structure structure, Location origin) {
+        if (structure.getPalettes().isEmpty()) {
+            return 0;
+        }
+        int placed = 0;
+        for (BlockState state : structure.getPalettes().getFirst().getBlocks()) {
+            Location at = origin.clone().add(state.getX(), state.getY(), state.getZ());
+            var _ = state.copy(at).update(true, false);
+            placed++;
+        }
+        return placed;
     }
 
     /** Bounding box of all rooms of the cell (entity cleanup). */
