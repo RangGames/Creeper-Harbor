@@ -125,6 +125,8 @@ public record ShopSettings(
      * @param balloonFollow share of the remaining distance the balloon moves each tick (0..1)
      * @param followTicks teleport smoothing of back decorations and balloons (ticks; 3 matches how
      *     clients smooth other players' movement)
+     * @param showOwnBackpack whether the wearer's own client is sent their backpack (it can swing
+     *     into first-person view on fast turns, so off by default)
      */
     public record Accessory(
             double backpackBack,
@@ -133,7 +135,8 @@ public record ShopSettings(
             double balloonHeight,
             double balloonSide,
             double balloonFollow,
-            int followTicks) {}
+            int followTicks,
+            boolean showOwnBackpack) {}
 
     /**
      * Wardrobe preview (proposed values): how long the preview mannequin stays, how far in front of
@@ -339,7 +342,8 @@ public record ShopSettings(
                         acc.number("balloon_height", 2.6),
                         acc.number("balloon_side", 0.6),
                         Math.min(1, Math.max(0.01, acc.number("balloon_follow", 0.2))),
-                        acc.integer("follow_ticks", 3, 1, 20)),
+                        acc.integer("follow_ticks", 3, 1, 20),
+                        acc.bool("show_own_backpack", false)),
                 new Wardrobe(
                         wr.integer("preview_seconds", 15, 3, 120),
                         Math.min(6, Math.max(1.5, wr.number("distance", 2.5))),

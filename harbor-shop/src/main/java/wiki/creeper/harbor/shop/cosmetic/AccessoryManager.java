@@ -1,8 +1,13 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -15,10 +20,14 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -45,11 +54,10 @@ public final class AccessoryManager implements Listener {
     private static final class Worn {
         @Nullable HarborId backpackId;
 
-        /** Backpack seen by everyone else (hidden from the wearer). */
-        @Nullable ItemDisplay backpack;
+        /** Client-only backpack riding the wearer, and who has been sent it. */
+        @Nullable RiderDisplay backpack;
 
-        /** The wearer's own copy: tighter smoothing and moved ahead by their latency. */
-        @Nullable ItemDisplay backpackOwn;
+        final Set<UUID> backpackViewers = new HashSet<>();
 
         @Nullable HarborId balloonId;
         @Nullable ItemDisplay balloon;
@@ -60,11 +68,7 @@ public final class AccessoryManager implements Listener {
         float body;
 
         double lastX;
-        double lastY;
         double lastZ;
-
-        /** Movement over the last tick (blocks). */
-        Vector velocity = new Vector();
 
         boolean tracked;
     }
@@ -79,9 +83,6 @@ public final class AccessoryManager implements Listener {
     private static final double LYING_FORWARD = 0.40;
     private static final double CROUCH_TILT = Math.toDegrees(0.5);
 
-    /** Most ticks the wearer's own copy is moved ahead to cover their latency. */
-    private static final double MAX_LEAD_TICKS = 6;
-
     /** Balloon lean: radians per block of drift in one tick, and the most it leans. */
     private static final double BALLOON_LEAN_PER_BLOCK = 4.0;
 
@@ -90,14 +91,12 @@ public final class AccessoryManager implements Listener {
     /** How far the head may turn away from the body before the body follows (vanilla). */
     private static final float MAX_HEAD_TURN = 50f;
 
-    private final Plugin plugin;
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
     private final Map<UUID, Worn> worn = new HashMap<>();
     private long tick;
 
-    public AccessoryManager(Plugin plugin, ShopRuntime rt, CosmeticManager cosmetics) {
-        this.plugin = plugin;
+    public AccessoryManager(ShopRuntime rt, CosmeticManager cosmetics) {
         this.rt = rt;
         this.cosmetics = cosmetics;
     }
@@ -154,41 +153,137 @@ public final class AccessoryManager implements Listener {
             def = null;
         }
         HarborId id = def == null ? null : def.id();
-        boolean stale =
-                !Objects.equals(id, w.backpackId)
-                        || invalid(w.backpack, player)
-                        || invalid(w.backpackOwn, player);
-        if (stale) {
-            remove(w.backpack);
-            remove(w.backpackOwn);
-            w.backpack = null;
-            w.backpackOwn = null;
+        if (!Objects.equals(id, w.backpackId)) {
+            dropBackpack(w);
             w.backpackId = id;
         }
         if (def == null) {
             return;
         }
+        RiderDisplay rider = w.backpack;
+        if (rider == null) {
+            ItemStack stack = new ItemStack(Material.PAPER);
+            ItemModels.apply(stack, def.model());
+            rider = new RiderDisplay(where(player), stack, cfg.followTicks());
+            w.backpack = rider;
+        }
+        // Who should see it: everyone tracking the wearer (and the wearer, if enabled)
+        Set<UUID> want = new HashSet<>();
+        List<Player> viewers = new ArrayList<>(player.getTrackedBy());
+        if (cfg.showOwnBackpack()) {
+            viewers.add(player);
+        }
+        for (Player viewer : viewers) {
+            want.add(viewer.getUniqueId());
+            if (w.backpackViewers.add(viewer.getUniqueId())) {
+                rider.show(viewer, player);
+            }
+        }
+        w.backpackViewers.retainAll(want);
+        rider.transform(backpackShape(player, w, pose, cfg));
+        rider.flush(viewers);
+    }
+
+    /** Removes the client-only backpack from everyone who was sent it. */
+    private static void dropBackpack(Worn w) {
+        RiderDisplay rider = w.backpack;
+        if (rider != null) {
+            for (UUID uuid : w.backpackViewers) {
+                Player viewer = Bukkit.getPlayer(uuid);
+                if (viewer != null) {
+                    rider.hide(viewer);
+                }
+            }
+        }
+        w.backpack = null;
+        w.backpackViewers.clear();
+    }
+
+    /**
+     * The backpack's transformation, measured from where clients seat a passenger on the player
+     * (the top of their hitbox for the current pose), in world axes since the display's own
+     * rotation stays 0.
+     */
+    private static Transformation backpackShape(
+            Player player, Worn w, Pose pose, ShopSettings.Accessory cfg) {
         Location at = backpackAt(player, w, pose, cfg);
-        ItemDisplay others = w.backpack;
-        if (others == null) {
-            others = spawnItem(at, def, cfg.followTicks());
-            player.hideEntity(plugin, others);
-            w.backpack = others;
-        } else {
-            others.teleport(at);
+        Location seat = where(player).add(0, player.getHeight(), 0);
+        Quaternionf turn =
+                new Quaternionf()
+                        .rotationYXZ(
+                                (float) Math.toRadians(-at.getYaw()),
+                                (float) Math.toRadians(at.getPitch()),
+                                0f);
+        return new Transformation(
+                new Vector3f(
+                        (float) (at.getX() - seat.getX()),
+                        (float) (at.getY() - seat.getY()),
+                        (float) (at.getZ() - seat.getZ())),
+                turn,
+                new Vector3f(1, 1, 1),
+                new Quaternionf());
+    }
+
+    /** A viewer (re)started tracking someone: send them the backpack again. */
+    @EventHandler
+    public void onTrack(PlayerTrackEntityEvent event) {
+        Worn w = worn.get(event.getEntity().getUniqueId());
+        if (w != null) {
+            w.backpackViewers.remove(event.getPlayer().getUniqueId());
         }
-        // The wearer's client draws them without delay and ahead of the server by their latency
-        double lead = Math.min(MAX_LEAD_TICKS, player.getPing() / 50.0);
-        Location own = at.clone().add(w.velocity.clone().multiply(lead));
-        ItemDisplay mine = w.backpackOwn;
-        if (mine == null) {
-            mine = spawnItem(own, def, 1);
-            mine.setVisibleByDefault(false);
-            player.showEntity(plugin, mine);
-            w.backpackOwn = mine;
-        } else {
-            mine.teleport(own);
+    }
+
+    /** The wearer's own client dropped everything (world change, respawn). */
+    @EventHandler
+    public void onWorld(PlayerChangedWorldEvent event) {
+        Worn w = worn.get(event.getPlayer().getUniqueId());
+        if (w != null) {
+            w.backpackViewers.remove(event.getPlayer().getUniqueId());
         }
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        Worn w = worn.get(event.getPlayer().getUniqueId());
+        if (w != null) {
+            w.backpackViewers.remove(event.getPlayer().getUniqueId());
+        }
+    }
+
+    /**
+     * Real passengers changed: the server's passengers packet dropped the backpack, mount again.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMount(EntityMountEvent event) {
+        remountLater(event.getMount());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent event) {
+        remountLater(event.getDismounted());
+    }
+
+    private void remountLater(Entity vehicle) {
+        if (!(vehicle instanceof Player wearer)) {
+            return;
+        }
+        var _ =
+                rt.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    Worn w = worn.get(wearer.getUniqueId());
+                                    RiderDisplay rider = w == null ? null : w.backpack;
+                                    if (w == null || rider == null || !wearer.isOnline()) {
+                                        return;
+                                    }
+                                    for (UUID uuid : w.backpackViewers) {
+                                        Player viewer = Bukkit.getPlayer(uuid);
+                                        if (viewer != null) {
+                                            rider.remount(viewer, wearer);
+                                        }
+                                    }
+                                });
     }
 
     /**
@@ -223,11 +318,6 @@ public final class AccessoryManager implements Listener {
         at.setYaw(yaw + cfg.backpackYaw());
         at.setPitch((float) tilt);
         return at;
-    }
-
-    private static boolean invalid(@Nullable Entity display, Player player) {
-        return display != null
-                && (!display.isValid() || !display.getWorld().equals(player.getWorld()));
     }
 
     // ------------------------------------------------------------------ balloon
@@ -345,18 +435,14 @@ public final class AccessoryManager implements Listener {
         if (!w.tracked) {
             w.body = head;
             w.lastX = loc.getX();
-            w.lastY = loc.getY();
             w.lastZ = loc.getZ();
             w.tracked = true;
             return;
         }
         double dx = loc.getX() - w.lastX;
-        double dy = loc.getY() - w.lastY;
         double dz = loc.getZ() - w.lastZ;
         w.lastX = loc.getX();
-        w.lastY = loc.getY();
         w.lastZ = loc.getZ();
-        w.velocity = dx * dx + dy * dy + dz * dz > 4 ? new Vector() : new Vector(dx, dy, dz);
         float target = w.body;
         if (dx * dx + dz * dz > 0.0025) {
             float walk = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
@@ -430,8 +516,7 @@ public final class AccessoryManager implements Listener {
     }
 
     private static void clear(Worn w) {
-        remove(w.backpack);
-        remove(w.backpackOwn);
+        dropBackpack(w);
         remove(w.balloon);
         remove(w.string);
     }

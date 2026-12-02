@@ -8,11 +8,15 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    // PREFER_SETTINGS (not FAIL_ON_PROJECT_REPOS): paperweight-userdev (Harbor-Shop NMS) always
+    // adds its own repositories; they are ignored and everything resolves from the list below
+    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
     repositories {
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://repo.purpurmc.org/snapshots")
+        // Minecraft server libraries (paperweight-userdev dev bundle setup)
+        maven("https://libraries.minecraft.net/")
         // Skript API (Harbor-Skript compile only)
         maven("https://repo.skriptlang.org/releases") {
             content { includeGroup("com.github.SkriptLang") }

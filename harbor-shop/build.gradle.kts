@@ -1,6 +1,8 @@
 // Harbor-Shop: pearls (paid currency), cosmetics, season pass, donor tiers, Tebex payment intake (docs 20 ch. 12)
 plugins {
-    id("harbor.paper-module")
+    // NMS packets for client-side cosmetic entities (backpacks ride the player only on clients,
+    // like HMCCosmetics)
+    id("harbor.paper-nms")
 }
 
 dependencies {

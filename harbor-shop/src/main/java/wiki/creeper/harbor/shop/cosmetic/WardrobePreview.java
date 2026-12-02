@@ -17,7 +17,9 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EntityEquipment;
@@ -261,6 +263,26 @@ public final class WardrobePreview implements Listener {
         if (s.body.isValid()) {
             s.body.remove();
         }
+    }
+
+    /**
+     * Preview mannequins never take damage (invulnerable alone still lets creative players hit
+     * them, with the hurt flash and knockback).
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Mannequin m && isPreview(m)) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean isPreview(Entity entity) {
+        for (Showing s : showing.values()) {
+            if (s.body.equals(entity)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @EventHandler
