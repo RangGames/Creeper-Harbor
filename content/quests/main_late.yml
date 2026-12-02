@@ -1,0 +1,298 @@
+# 메인 스토리 4~7장 · 최종장 ('5. 서버 스토리' 3·4장, docs 20 6.4). 규칙은 main.yml(프롤로그~3장)과 같다.
+# 주차 잠금 ('7. 밸런스 기획' 2장): 5장 2주차, 6장 4주차. 레벨·전직 조건은 지역 해금과 맞춘다 (네더 Lv30·2차, 협만 Lv40, 해구 Lv50, 엔드 Lv60·3차).
+# 장 마지막 보상: 진실의 조각 1, 물비늘 3, 평판 +150, 다음 지역 진입 플래그 (world/regions.yml unlock, shops.yml 진입 장비 requires).
+# 7장 final(ch7_sea_remembers) 클리어 인원이 클라이맥스 개방 조건이다 (progress.yml climax.chapter = 7, chronicle.yml 7장 final).
+# 지점 좌표는 world/regions.yml의 세부 구역·보물 위치에 맞춘 제안값이다. 보상 수치(골드·경험치)는 제안값 (추가 제안: 지역 주간 의뢰 골드의 1~1.5배, 지역 시간당 EXP의 25~40%).
+
+# ---------------------------------------------------------------- 4장 · 불을 실은 배 (용암 호수 / 2차)
+- id: quest/main/ch4_fire_ship_rumor
+  name: 불을 실은 배의 소문
+  type: main
+  chapter: 4
+  description:
+    - 이슬이 항해일지 1권의 마지막 장을 해독했다. "화약을 가득 실은 배 세 척이 네더의 용암 호수로 떠났다."
+    - 그 시절 함대를 기억하는 사람은 항구에 한 명뿐이다. 길드 마스터 바위.
+  requires: {quests: [quest/main/ch3_kept_promise], level: 30, job_tier: 2}
+  start_npc: npc/iseul
+  end_npc: npc/bawi
+  objectives:
+    - {key: bawi, type: talk, target: npc/bawi, waypoint: npc/bawi, text: 바위에게 왕국 함대에 대해 묻는다}
+  rewards: {gold: 1000, exp: 600}
+
+- id: quest/main/ch4_into_the_nether
+  name: 용암 호수로
+  type: main
+  chapter: 4
+  description:
+    - '"…그 배들이라면 나도 기억한다. 난 그 함대의 막내 선원이었으니까." 바위가 처음으로 웃지 않았다.'
+    - 용암 호수의 물고기를 낚아 그곳 바다가 어떤지 직접 보고 오라고 한다.
+  requires: {quests: [quest/main/ch4_fire_ship_rumor]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives:
+    - {key: lava_lake, type: visit, target: region:region/lava_lake, text: 용암 호수에 들어간다}
+    - {key: lava_fish, type: catch, target: "grade:uncommon+", region: region/lava_lake, count: 5, text: 용암 호수에서 고급 이상 어종 5마리를 낚는다}
+  rewards: {gold: 1400, exp: 900}
+
+- id: quest/main/ch4_powder_depot
+  name: 화약 창고 잔해
+  type: main
+  chapter: 4
+  description:
+    - 흑요석 절벽 아래에 왕국 함대의 깃발이 그을린 채 남아 있다고 한다.
+    - 창고 아래에는 흘린 화약을 먹고 자란 메기가 산다. 화약 반죽 미끼를 좋아한다고.
+  requires: {quests: [quest/main/ch4_into_the_nether]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives:
+    - {key: depot, type: visit, target: "point:harbor_nether,300,35,-200,16", waypoint: "harbor_nether,300,35,-200", text: 흑요석 절벽의 화약 창고 잔해를 찾는다}
+    - {key: catfish, type: catch, target: fish/gunpowder_catfish, count: 1, waypoint: "harbor_nether,300,35,-200", text: 창고 아래에서 화약고 메기를 낚는다}
+  rewards: {gold: 1600, exp: 1100}
+
+- id: quest/main/ch4_logbook_2
+  name: 왕국 항해일지 2권
+  type: main
+  chapter: 4
+  description:
+    - 창고 잔해에서 그을린 항해일지 2권이 나왔다. "왕께서 해구의 군주를 잡으실 것이다. 화약과 불을 더 실어라."
+    - 바위는 일지를 이슬에게 맡기라고 했다. "난 그때 아무것도 막지 못했다. 그래서 너희에게 '필요한 만큼만'을 가르치는 거다."
+  requires: {quests: [quest/main/ch4_powder_depot]}
+  start_npc: npc/bawi
+  end_npc: npc/iseul
+  objectives:
+    - {key: iseul, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 수족관 관장 이슬에게 항해일지 2권을 보여준다}
+  rewards:
+    gold: 2000
+    exp: 1200
+    mulbineul: 3
+    reputation: 150
+    chronicle: logbook_2
+    affinity:
+      - {npc: npc/bawi, value: 30}
+    flags: [story/ch4_done]   # 서리 협만 진입·방한 외투 판매 조건 (world/regions.yml, shops.yml)
+
+# ---------------------------------------------------------------- 5장 · 얼음 속의 알 (서리 협만 / 2차, 2주차)
+- id: quest/main/ch5_northern_hunter
+  name: 북쪽의 사냥꾼
+  type: main
+  chapter: 5
+  description:
+    - '"북쪽 협만에 폭뢰어를 숨겨 키운다는 사냥꾼이 있다더군." 한솔은 그 이름을 입에 올리기도 싫은 얼굴이다.'
+    - 쇄빙선을 타고 서리 협만으로 가 사냥꾼 서리를 찾자.
+  requires: {quests: [quest/main/ch4_logbook_2], level: 40, week: 2}
+  start_npc: npc/hansol
+  end_npc: npc/seori
+  objectives:
+    - {key: fjord, type: visit, target: region:region/frost_fjord, text: 서리 협만에 들어간다}
+    - {key: seori, type: talk, target: npc/seori, waypoint: npc/seori, text: 사냥꾼 야영지에서 서리를 만난다}
+  rewards: {gold: 1600, exp: 900}
+
+- id: quest/main/ch5_ice_egg
+  name: 얼음 속의 알
+  type: main
+  chapter: 5
+  description:
+    - 서리는 말없이 얼음 동굴을 가리켰다. 맑은 밤 오로라가 뜨면, 얼음 속에서 초록 불씨가 깜빡인다고 한다.
+  requires: {quests: [quest/main/ch5_northern_hunter]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives:
+    - {key: aurora, type: catch, target: fish/aurora_trout, count: 1, text: 오로라가 뜨는 맑은 밤에 오로라 송어를 낚는다}
+    - {key: cave, type: visit, target: "point:harbor_main,-200,55,-2950,10", waypoint: "harbor_main,-200,55,-2950", text: 얼음 동굴로 들어간다}
+    - {key: egg, type: cutscene, target: cutscene/ice_egg, text: 얼음 속의 알을 본다}
+  rewards:
+    gold: 1800
+    exp: 1200
+    affinity:
+      - {npc: npc/seori, value: 30}
+
+- id: quest/main/ch5_keeper_nametag
+  name: 등대지기의 이름표
+  type: main
+  chapter: 5
+  description:
+    - '"그날 밤을 본 사람이 너희 항구에도 있었을 거다. 녀석들이 해일 앞으로 헤엄쳐 가는 걸." 서리가 늪 쪽을 가리켰다.'
+    - 늪지 은둔자의 오두막에 무언가 있을지도 모른다.
+  requires: {quests: [quest/main/ch5_ice_egg]}
+  start_npc: npc/seori
+  end_npc: npc/hermit
+  objectives:
+    - {key: hut, type: visit, target: "point:harbor_main,224,63,146,6", waypoint: "harbor_main,224,63,146", text: 은둔자의 오두막을 살핀다}
+    - {key: hermit, type: talk, target: npc/hermit, waypoint: npc/hermit, text: 녹슨 이름표를 은둔자에게 내민다}
+  rewards:
+    gold: 1800
+    exp: 1200
+    flags: [story/hermit_revealed]   # 은둔자 이름 → '등대지기 한결' (npcs.yml name_variants), 대화 revealed 노드
+
+- id: quest/main/ch5_brothers_coat
+  name: 형의 털외투
+  type: main
+  chapter: 5
+  description:
+    - 이름표에는 '등대지기 한결'이라고 새겨져 있었다. 은둔자는 한솔의 형, 30년 전 죽은 줄 알았던 등대지기였다.
+    - '"한솔에게는… 네가 먼저 전해 다오." 한결이 낡은 털외투를 건넸다.'
+  requires: {quests: [quest/main/ch5_keeper_nametag]}
+  start_npc: npc/hermit
+  end_npc: npc/hansol
+  objectives:
+    - {key: hansol, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔에게 형의 털외투를 전한다}
+  rewards:
+    gold: 2200
+    exp: 1400
+    mulbineul: 3
+    reputation: 150
+    chronicle: keeper_nametag
+    affinity:
+      - {npc: npc/hansol, value: 30}
+      - {npc: npc/hermit, value: 30}
+    # story/hangyeol_coat: 치장 '한결의 털외투' 지급 표시 (Shop이 이 플래그로 지급하도록 연결 필요, 기획 필요: 치장 ID 미정)
+    flags: [story/ch5_done, story/hangyeol_coat]   # ch5_done: 잠수 헬멧 판매 조건 (shops.yml)
+
+# ---------------------------------------------------------------- 6장 · 가라앉은 왕관 (잿빛 해구 / 2차 후반, 4주차)
+- id: quest/main/ch6_trench_scholar
+  name: 해구의 괴짜 학자
+  type: main
+  chapter: 6
+  description:
+    - '"잿빛 해구 바닥에서 사람이 지은 기둥을 봤다는 연구원이 있어요." 이슬이 편지 한 통을 내밀었다. 보낸 사람은 심해 연구원 모래.'
+  requires: {quests: [quest/main/ch5_brothers_coat], level: 50, week: 4}
+  start_npc: npc/iseul
+  end_npc: npc/morae
+  objectives:
+    - {key: trench, type: visit, target: region:region/ash_trench, text: 잿빛 해구에 들어간다}
+    - {key: morae, type: talk, target: npc/morae, waypoint: npc/morae, text: 잠수 정류장의 모래를 찾는다}
+  rewards: {gold: 1900, exp: 1100}
+
+- id: quest/main/ch6_palace_ruins
+  name: 해저 유적
+  type: main
+  chapter: 6
+  description:
+    - 모래는 유적 기둥의 문양이 옛 왕궁의 문장과 같다고 확신한다. 증거가 필요하다.
+    - 유적 기둥 사이를 집처럼 드나드는 회색도미의 비늘에도 같은 문양이 새겨져 있다고 한다.
+  requires: {quests: [quest/main/ch6_trench_scholar]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives:
+    - {key: ruins, type: visit, target: "point:harbor_main,-3150,0,450,40", waypoint: "harbor_main,-3150,0,450", text: 해구 서쪽의 해저 유적까지 잠수한다}
+    - {key: seabream, type: catch, target: fish/ruin_grey_seabream, count: 3, text: 유적 회색도미 3마리를 낚아 문양을 비교한다}
+    # TODO(해저 유적 던전): 던전이 들어오면 여기에 던전 클리어 목표를 넣는다. 던전이 클리어 때 세우는 플래그로
+    #   - {key: dungeon, type: flag, target: <던전 클리어 플래그>, text: 해저 유적 깊은 곳까지 들어간다}
+    #   (목표 key는 진행 저장 기준이라 넣은 뒤에는 바꾸지 않는다. 진행 중인 플레이어는 새 목표 0부터 이어 간다)
+  rewards: {gold: 2200, exp: 1400}
+
+- id: quest/main/ch6_sunken_crown
+  name: 가라앉은 왕관
+  type: main
+  chapter: 6
+  description:
+    - 유적 가장 깊은 곳, 무너진 옥좌 아래에 왕관이 잠들어 있다. 안쪽에 마지막 왕이 새긴 글이 남아 있다고 한다.
+  requires: {quests: [quest/main/ch6_palace_ruins]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives:
+    - {key: throne, type: visit, target: "point:harbor_main,-3200,-10,500,8", waypoint: "harbor_main,-3200,-10,500", text: 유적 깊은 곳 옥좌의 방에 닿는다}
+    - {key: record, type: cutscene, target: cutscene/last_king, text: 왕관에 새겨진 마지막 기록을 읽는다}
+  rewards: {gold: 2400, exp: 1600}
+
+- id: quest/main/ch6_lord_wrath
+  name: 군주의 분노
+  type: main
+  chapter: 6
+  description:
+    - 왕관을 들어 올리자 해구 전체가 울렸다. 30년 전 깨어났던 해구의 군주가 다시 눈을 뜨려 한다.
+    - '"죽이면 안 돼요. 저건 화가 난 거예요. 30년 전처럼." 모래가 군주를 진정시킬 배를 띄운다.'
+  requires: {quests: [quest/main/ch6_sunken_crown]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives:
+    # 스토리 진정 전투 (혼자 진행 가능, 모래 대화 '군주를 진정시키러 간다' → boss:start). 반복 도전은 레이드 '군주의 분노'(boss/trench_lord_raid)
+    - {key: calm, type: boss, target: boss/trench_lord_story, count: 1, waypoint: "harbor_main,-2700,62,0", text: 해구의 군주의 분노를 가라앉힌다}
+  rewards:
+    gold: 2600
+    exp: 1800
+    mulbineul: 3
+    reputation: 150
+    chronicle: last_king_record
+    affinity:
+      - {npc: npc/morae, value: 30}
+    flags: [story/ch6_done]
+
+# ---------------------------------------------------------------- 7장 · 바다의 기억 (공허의 바다 / 3차) → 클라이맥스 개방 조건
+- id: quest/main/ch7_ask_the_sea
+  name: 바다에게 물어봐라
+  type: main
+  chapter: 7
+  description:
+    - '"바다에게 물어봐라." 2장에서 들었던 그 말을 한결이 다시 꺼냈다. "바다에서 사라진 것들은 모두 한곳으로 흘러간다."'
+    - 이슬의 기록에 그곳의 이름이 있다고 한다.
+  requires: {quests: [quest/main/ch6_lord_wrath], level: 60, job_tier: 3}
+  start_npc: npc/hermit
+  end_npc: npc/iseul
+  objectives:
+    - {key: iseul, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬에게 '사라진 것들이 흘러가는 바다'를 묻는다}
+  rewards: {gold: 2200, exp: 1400}
+
+- id: quest/main/ch7_void_whale
+  name: 공허의 고래
+  type: main
+  chapter: 7
+  description:
+    - 엔드 너머 공허의 바다. 기록에는 '모든 기억을 삼킨 고래'가 산다고 적혀 있다.
+    - 공허의 물고기들이 모여드는 바다 한가운데에서 고래가 기억을 보여준다고 한다.
+  requires: {quests: [quest/main/ch7_ask_the_sea]}
+  start_npc: npc/iseul
+  objectives:
+    - {key: void_sea, type: visit, target: region:region/void_sea, text: 공허의 바다에 들어간다}
+    - {key: void_fish, type: catch, target: "grade:rare+", region: region/void_sea, count: 3, text: 공허의 바다에서 희귀 이상 어종 3마리를 낚는다}
+    - {key: heart, type: visit, target: "point:harbor_end,0,61,0,24", waypoint: "harbor_end,0,61,0", text: 떠도는 섬들 한가운데로 간다}
+    - {key: memory, type: cutscene, target: cutscene/void_memory, text: 공허의 고래가 보여주는 기억을 본다}
+  rewards: {gold: 2800, exp: 2000}   # 보고 NPC 없음: 기억을 보고 나면 바로 완료
+
+- id: quest/main/ch7_sea_remembers
+  name: 바다의 기억
+  type: main
+  chapter: 7
+  description:
+    - 해일 앞으로 헤엄쳐 가던 초록 불빛의 무리. 고래가 말했다. "기억해 주는 이가 있다면, 바다는 용서한다."
+    - 그날 밤의 진실을 형제에게 전하자.
+  requires: {quests: [quest/main/ch7_void_whale]}
+  start_npc: npc/hermit
+  end_npc: npc/hansol
+  objectives:
+    - {key: hangyeol, type: talk, target: npc/hermit, waypoint: npc/hermit, text: 한결에게 고래가 보여준 기억을 들려준다}
+    - {key: hansol, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔에게 그날 밤의 진실을 전한다}
+  rewards:
+    gold: 3000
+    exp: 2500
+    mulbineul: 3
+    reputation: 150
+    chronicle: that_night_memory
+    affinity:
+      - {npc: npc/hansol, value: 50}
+      - {npc: npc/hermit, value: 50}
+    flags: [story/ch7_done]   # 기억 잉어 출현 조건 (fish/void_sea.yml). 이 퀘스트 클리어 인원이 클라이맥스 개방 조건
+
+# ---------------------------------------------------------------- 최종장 · 등대가 다시 켜지는 날 (크리퍼 항구 / 시즌 클라이맥스 뒤)
+# 서버 플래그 climax_done(월드 보스 녹빛 폭뢰어 CLEARED 뒤 Boss가 세움) 뒤에 열린다. 클라이맥스에 참여하지 못한 사람도 진행할 수 있다.
+# 첫 물고기 방류 의식: 클라이맥스 뒤 열리는 /방류(release.yml)로 희귀 이상 물고기를 돌려보낸다.
+- id: quest/main/ch8_lighthouse_relit
+  name: 등대가 다시 켜지는 날
+  type: main
+  chapter: 8
+  description:
+    - 30년 만에 초록 등대에 불이 켜졌다. 한결은 이제 늪이 아니라 등대에서 바다를 지킨다.
+    - 이슬이 되살린 첫 물고기 방류 의식이 열린다. "필요한 만큼만 가져가고, 첫 물고기는 바다에 돌려보낸다."
+  requires: {quests: [quest/main/ch7_sea_remembers], flags: ["server:climax_done"]}
+  start_npc: npc/hansol
+  end_npc: npc/hangyeol
+  objectives:
+    - {key: lighthouse, type: visit, target: "point:harbor_main,-14,72,-50,8", waypoint: "harbor_main,-14,72,-50", text: 불이 켜진 등대 언덕에 오른다}
+    - {key: release, type: release, target: "grade:rare+", count: 1, text: 희귀 이상 물고기 한 마리를 바다에 돌려보낸다 (/방류)}
+    - {key: hangyeol, type: talk, target: npc/hangyeol, waypoint: npc/hangyeol, text: 등대지기 한결에게 인사한다}
+  rewards:
+    gold: 3000
+    exp: 2000
+    mulbineul: 3
+    reputation: 150
+    flags: [story/ch8_done]

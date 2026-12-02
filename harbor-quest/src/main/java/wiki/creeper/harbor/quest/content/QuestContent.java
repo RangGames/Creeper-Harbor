@@ -38,7 +38,36 @@ public final class QuestContent {
         loader.addCheck(QuestDef.TYPE, QUEST_CHECK);
         loader.addCheck(QuestDef.TYPE, objectiveTypes(Objective.BUILTIN));
         loader.addCheck(ChronicleDef.TYPE, CHRONICLE_CHECK);
+        loader.addCheck(ProgressRules.TYPE, PROGRESS_CHECK);
     }
+
+    /**
+     * The climax counts clears of {@code climax.chapter}, so that chapter must be in the chronicle
+     * with a final quest that exists; otherwise the climax can never open.
+     */
+    public static final ContentCheck<ProgressRules> PROGRESS_CHECK =
+            (rules, check) -> {
+                ContentSnapshot snapshot = check.snapshot();
+                if (!snapshot.typeNames().contains(ChronicleDef.TYPE.name())) {
+                    return;
+                }
+                ChronicleDef chronicle = snapshot.single(ChronicleDef.TYPE);
+                if (chronicle.chapters().isEmpty()) {
+                    return; // no story content at all (test fixtures, tools without chronicle)
+                }
+                var chapter = chronicle.chapter(rules.chapter());
+                if (chapter.isEmpty()) {
+                    check.error(
+                            "progress.yml climax.chapter "
+                                    + rules.chapter()
+                                    + "장이 chronicle.yml chapters에 없습니다 (클라이맥스가 열리지 않습니다)");
+                    return;
+                }
+                HarborId fin = chapter.get().finalQuest().id();
+                if (snapshot.get(QuestDef.TYPE, fin).isEmpty()) {
+                    check.error("클라이맥스 장의 final 퀘스트가 없습니다: " + fin);
+                }
+            };
 
     /**
      * Checks one quest (docs 20 6.6 content check): circular prerequisites, quality cap violations,

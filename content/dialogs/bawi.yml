@@ -17,9 +17,14 @@
         - {label: npc.dialog.option.job_line, conditions: [job_tier: 2], actions: [job:change_line]}
         - {label: npc.dialog.option.job_reset, actions: [job:reset_skill]}
         - {label: npc.dialog.option.teaching, goto: teaching}
+        - {label: npc.dialog.option.fleet, conditions: [flag: story/ch4_done], goto: fleet}   # 메인 4장 뒤: 왕국 함대 막내 선원 시절
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
     teaching:
       pages: [npc.dialog.bawi.teaching.1, npc.dialog.bawi.teaching.2]
+      options:
+        - {label: npc.dialog.option.back, goto: greet}
+    fleet:
+      pages: [npc.dialog.bawi.fleet.1, npc.dialog.bawi.fleet.2]
       options:
         - {label: npc.dialog.option.back, goto: greet}

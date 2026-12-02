@@ -320,7 +320,7 @@ final class ObjectiveEditor {
     /** How each type picks its target (message key name). */
     static String targetMode(String type) {
         return switch (type) {
-            case "catch", "donate" -> "fish";
+            case "catch", "donate", "release" -> "fish";
             case "deliver" -> "deliver";
             case "talk", "affinity" -> "npc";
             case "visit" -> "visit";
@@ -446,6 +446,7 @@ final class ObjectiveEditor {
             case "visit" -> Material.COMPASS;
             case "boss" -> Material.TRIDENT;
             case "donate" -> Material.AXOLOTL_BUCKET;
+            case "release" -> Material.TROPICAL_FISH_BUCKET;
             case "use_item" -> Material.BLAZE_POWDER;
             case "cutscene" -> Material.ENDER_EYE;
             case "collection" -> Material.KNOWLEDGE_BOOK;

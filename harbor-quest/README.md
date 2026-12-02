@@ -63,6 +63,7 @@ objectives:
   - {talk: npc/bawi, waypoint: npc/bawi}          # key: talk_bawi
   - {visit: "point:harbor_main,-14,72,-50,8"}
   - {job_level: 5}                                # 값이 수량인 유형 (job_level · job_tier · reputation)
+  - {release: "grade:rare+"}                      # 방류 (클라이맥스 뒤 /방류, quality_min 불가)
 ```
 
 - **key 생략:** 축약형은 `유형_대상` key를 만든다. 기본형은 예전처럼 순서 번호(`o1`, `o2`…)다.
