@@ -12,13 +12,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.inventory.Inventory;
@@ -281,18 +284,31 @@ public final class CosmeticManager implements CosmeticService, Listener {
                 skin == null ? null : rt.cosmetic(skin).map(CosmeticDef::model).orElse(null));
     }
 
-    /** A skinned rod picked up by someone else reverts to the original model (docs 20 12.4). */
+    /**
+     * A picked-up rod takes the picker's own equipped skin: someone else's skin is removed (docs 20
+     * 12.4) and the picker's skin, if any, is put on right away.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
         ItemStack stack = event.getItem().getItemStack();
+        if (rodDef(stack).isEmpty()) {
+            return;
+        }
         Optional<UUID> owner = skinOwner(stack);
         if (owner.isPresent() && !owner.get().equals(player.getUniqueId())) {
             stripSkin(stack);
-            event.getItem().setItemStack(stack);
         }
+        HarborId skin =
+                rt.profile(player.getUniqueId()).equipped().get(CosmeticDef.Category.ROD_SKIN);
+        applySkin(
+                stack,
+                player.getUniqueId(),
+                skin,
+                skin == null ? null : rt.cosmetic(skin).map(CosmeticDef::model).orElse(null));
+        event.getItem().setItemStack(stack);
     }
 
     /**
@@ -309,19 +325,63 @@ public final class CosmeticManager implements CosmeticService, Listener {
     }
 
     /**
-     * Rods left in a container (chest, barrel, shulker box...) lose the skin as well. The ender
-     * chest is the player's own and keeps it.
+     * Rods put into a shared container (chest, barrel, shulker box...) lose the skin at once, and
+     * rods taken out get the taker's own skin, so two players with the same container open never
+     * hold each other's skin. Checked one tick after each click or drag (the move is done then).
+     * The ender chest is the player's own and keeps it.
      */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onClick(InventoryClickEvent event) {
+        syncContainer(event.getView().getTopInventory(), event.getWhoClicked());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent event) {
+        syncContainer(event.getView().getTopInventory(), event.getWhoClicked());
+    }
+
+    /** Same check when the container closes (moves no click caught, e.g. by other plugins). */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
         Inventory top = event.getView().getTopInventory();
-        if (top.getType() == InventoryType.CRAFTING || top.getHolder() instanceof Player) {
+        if (shared(top)) {
+            stripAll(top);
+            if (event.getPlayer() instanceof Player player) {
+                applySkins(player);
+            }
+        }
+    }
+
+    private void syncContainer(Inventory top, HumanEntity who) {
+        if (!shared(top) || !(who instanceof Player player)) {
             return;
         }
-        for (int i = 0; i < top.getSize(); i++) {
-            ItemStack stack = top.getItem(i);
+        var _ =
+                rt.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    stripAll(top);
+                                    if (player.isOnline()) {
+                                        applySkins(player);
+                                    }
+                                });
+    }
+
+    /**
+     * A container other players can open too (not the player's own crafting grid or ender chest).
+     */
+    private static boolean shared(Inventory top) {
+        return top.getType() != InventoryType.CRAFTING
+                && top.getType() != InventoryType.ENDER_CHEST
+                && !(top.getHolder() instanceof Player);
+    }
+
+    private void stripAll(Inventory inv) {
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack stack = inv.getItem(i);
             if (stack != null && stripSkin(stack)) {
-                top.setItem(i, stack);
+                inv.setItem(i, stack);
             }
         }
     }
