@@ -1,3 +1,4 @@
+# 해저 유적 던전 입장: 모래가 유적(옛 왕궁)으로 보내 준다 (dungeon:enter, 입구 위치 검사 없음. 추가 제안)
 - id: dialog/morae
   entries:
     - {conditions: [{affinity_min: {level: 3}}], node: secret}
@@ -7,11 +8,13 @@
       pages: [npc.dialog.morae.greet.1]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: npc.dialog.option.sunken_palace, actions: [{type: dungeon:enter, dungeon: dungeon/sunken_palace}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}
     secret:
       pages: [npc.dialog.morae.secret.1, npc.dialog.morae.secret.2]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: npc.dialog.option.sunken_palace, actions: [{type: dungeon:enter, dungeon: dungeon/sunken_palace}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}

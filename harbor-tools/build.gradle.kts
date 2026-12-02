@@ -74,3 +74,12 @@ val hudAtlas = tasks.register<JavaExec>("hudAtlas") {
         .file("harbor-common/src/main/resources/harbor-pack/assets/harbor/textures/effect/fx_hud.png").asFile.absolutePath
     args("hud-atlas", png)
 }
+
+// ./gradlew dungeonStructures → regenerates the dungeon room structures (content/structures/dungeon/**/*.nbt, DungeonStructures)
+val dungeonStructures = tasks.register<JavaExec>("dungeonStructures") {
+    group = "content"
+    description = "해저 유적 던전 방 구조물(.nbt)을 content/structures/dungeon/에 다시 만든다"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = application.mainClass
+    args("dungeon-structures", rootProject.layout.projectDirectory.dir("content").asFile.absolutePath)
+}

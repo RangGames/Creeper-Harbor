@@ -12,6 +12,7 @@
 | `packIndex -Ppack=<팩 폴더 또는 zip>` | 리소스팩의 item_model·소리 목록 뽑기 | `content/resource_pack.yml` |
 | `rigImport -Prigs=<팩 assets/harbor/rigs/fish·boss 폴더> [-PrigStep=<틱>]` | 리그 JSON(harbor_rig_v1) 변환 | `content/rigs/fish·boss/<이름>.yml` |
 | `resourcePack -PpackDir=<팩 폴더> [-PpackMeta=<zip 또는 폴더>]` | 클라이언트 리소스팩 zip 만들기 | `build/resourcepack/<이름>.zip` + `.sha1` |
+| `dungeonStructures` | 해저 유적 던전 방 구조물 다시 만들기 (`DungeonStructures`, 같은 입력이면 같은 파일) | `content/structures/dungeon/<던전>/<방>.nbt` |
 | `dist -Ppack=<zip>` 또는 `dist -PpackDir=<폴더>` | 플러그인 jar와 함께 팩·SHA-1 모으기 | `build/dist/resourcepack/` |
 
 ## validateContent
@@ -71,6 +72,7 @@ harbor-tools는 일반 Java 애플리케이션이다.
 harbor-tools validate <콘텐츠 폴더>
 harbor-tools pack-index <리소스팩 폴더 또는 zip> <콘텐츠 폴더>
 harbor-tools rig-import <리그 JSON 폴더> <콘텐츠 폴더> [샘플 간격 틱]
+harbor-tools dungeon-structures <콘텐츠 폴더>
 ```
 
 harbor-tools는 서버에 넣지 않는다 (`dist`에서 제외).

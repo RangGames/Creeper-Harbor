@@ -1,0 +1,60 @@
+# 해저 유적 던전 (기획 탭 4: "잠수 장비로 들어가는 단계별 방 구성 던전, 산소 관리 + 퍼즐 + 유적 어종, 상시 (일일 입장 제한)").
+# 서버 스토리 6장 "가라앉은 왕관": 잿빛 해구의 유적은 초록 폭발의 밤에 가라앉은 옛 왕궁이다 (심해 연구원 모래가 밝힌다).
+# 기획서에 던전 수치가 없어 아래 값은 모두 제안값이다 (추가 제안). 밸런스 문서 기준 5~7주차 콘텐츠.
+#
+# 방 구조물: content/structures/<structure>.nbt (harbor-tools `./gradlew dungeonStructures`로 생성,
+# 게임 안에서 구조물 블록으로 다시 저장해도 된다. 구조물 안의 DATA 구조물 블록 = 방 표식:
+#   spawn [yaw] · air · gate · goal · glyph <n> · ring <n> · mob <guardian|drowned|pufferfish|elder_guardian> ·
+#   elite <종류> · chest [north|south|east|west])
+# objective: explore(목표 지점 도달) · glyphs(문양 순서 맞추기) · rings(고리 순서대로 통과, seconds 안에) ·
+#   guardians(waves 차례 처치) · elite(정예 처치 뒤 보물 상자) · treasure(보물 상자만). elite·treasure는 마지막 방만.
+- id: dungeon/sunken_palace
+  name: "<aqua>가라앉은 왕궁"
+  region: region/ash_trench
+  world: harbor_dungeon                     # 던전 월드 (빈 심해 월드, 없으면 처음 입장 때 만든다)
+  # /던전 입장 위치: 잿빛 해구 유적 제단 (world/regions.yml treasure_sites ruin_altar), 수평 거리.
+  # 모래 대화(dungeon:enter)로 들어가면 위치를 보지 않는다 (추가 제안)
+  entry: {world: harbor_main, x: -3150, y: 0, z: 450, radius: 48}
+  party: {min: 1, max: 4}
+  daily: 2                                  # 하루 입장 횟수 (게임 일자 기준, 실패해도 차감, 비정상 종료는 환급)
+  time_limit: 1500                          # 초
+  lives: 3                                  # 파티 공용 목숨 (쓰러지면 방 입구에서 다시 시작)
+  requires:
+    items: [item/gear/diving_helmet]        # 잠수 장비 (갖고만 있으면 됨, 쓰면 산소 소모 절반)
+  rooms:
+    - id: gate_hall
+      name: "<aqua>무너진 회랑"
+      structure: dungeon/sunken_palace/gate_hall
+      objective: explore
+    - id: glyph_hall
+      name: "<aqua>문양의 방"
+      structure: dungeon/sunken_palace/glyph_hall
+      objective: glyphs
+    - id: current_hall
+      name: "<aqua>물살 회랑"
+      structure: dungeon/sunken_palace/current_hall
+      objective: rings
+      seconds: 40                           # 첫 고리부터 마지막 고리까지
+    - id: guardian_court
+      name: "<aqua>수호어의 뜰"
+      structure: dungeon/sunken_palace/guardian_court
+      objective: guardians
+      waves: 2
+    - id: throne_room
+      name: "<gold>가라앉은 왕좌"
+      structure: dungeon/sunken_palace/throne_room
+      objective: elite
+      # 유적의 파수꾼 (바닐라 엘더 가디언). 보스 정의(bosses/*.yml)가 아닌 던전 전용 정예라 보스 패턴 코드와 무관하다
+      elite: {hp: 160, per_player: 0.5, add_interval: 20, max_adds: 3}
+  loot:
+    gold: {min: 1000, max: 1500}
+    drops:
+      - {item: item/material/deep_crystal, chance: 1.0, count: [1, 2]}
+      - {item: item/material/boss_scale, chance: 0.5, count: 1}
+      - {item: item/tool/treasure_map, chance: 0.3}
+    # 유적 어종 (fish/ash_trench.yml, 보스 보상과 같은 품질로 만든다)
+    fish:
+      - {fish: fish/ruin_grey_seabream, chance: 1.0}
+      - {fish: fish/helmet_fish, chance: 0.35}
+      - {fish: fish/ruin_guardian_fish, chance: 0.15}
+      - {fish: fish/royal_guard_armorfish, chance: 0.08}

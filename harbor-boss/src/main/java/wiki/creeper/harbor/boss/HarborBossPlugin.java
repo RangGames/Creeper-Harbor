@@ -13,6 +13,9 @@ import wiki.creeper.harbor.boss.command.PartyCommands;
 import wiki.creeper.harbor.boss.content.BossContent;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.data.BossRecords;
+import wiki.creeper.harbor.boss.dungeon.DungeonCommands;
+import wiki.creeper.harbor.boss.dungeon.DungeonListener;
+import wiki.creeper.harbor.boss.dungeon.DungeonManager;
 import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.party.PartyActions;
@@ -38,6 +41,7 @@ public final class HarborBossPlugin extends HarborModule {
 
     private @Nullable EncounterManager encounters;
     private @Nullable WorldBossManager world;
+    private @Nullable DungeonManager dungeons;
 
     @Override
     public String moduleId() {
@@ -59,7 +63,11 @@ public final class HarborBossPlugin extends HarborModule {
                         "Harbor-Fishing이 켜져 있어야 합니다");
         EncounterManager[] holder = new EncounterManager[1];
         PartyManager parties =
-                new PartyManager(uuid -> holder[0] != null && holder[0].inEncounter(uuid));
+                new PartyManager(
+                        uuid ->
+                                holder[0] != null
+                                        && (holder[0].inEncounter(uuid)
+                                                || (dungeons != null && dungeons.inDungeon(uuid))));
         EncounterManager mgr =
                 new EncounterManager(api, this, ctx.tasks(), getSLF4JLogger(), parties, fishing);
         holder[0] = mgr;
@@ -83,6 +91,17 @@ public final class HarborBossPlugin extends HarborModule {
         mgr.start();
         worldBoss.start();
         instances.start();
+        // Undersea ruins dungeon (proposed runtime, see docs/boss.md)
+        DungeonManager dungeon =
+                new DungeonManager(api, this, ctx.tasks(), getSLF4JLogger(), mgr, parties);
+        dungeons = dungeon;
+        ctx.listen(new DungeonListener(dungeon));
+        ctx.handoffBlocker(
+                (player, destination) ->
+                        dungeon.inDungeon(player.getUniqueId())
+                                ? new HandoffBlocker.Deny("dungeon")
+                                : HandoffBlocker.ALLOW);
+        dungeon.start();
 
         BossRecords records = new BossRecords(api.database(), ctx.tasks().main());
         var services = getServer().getServicesManager();
@@ -96,18 +115,21 @@ public final class HarborBossPlugin extends HarborModule {
         BossCommands commands = new BossCommands(api, mgr, records, worldBoss, instances);
         PartyCommands partyCommands = new PartyCommands(api, parties, partyActions);
         ctx.adminCommand(commands.adminCommand());
+        DungeonCommands dungeonCommands = new DungeonCommands(dungeon);
+        ctx.adminCommand(dungeonCommands.adminCommand());
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> {
                             commands.registerPlayerCommands(event.registrar());
                             partyCommands.register(event.registrar());
+                            dungeonCommands.registerPlayerCommands(event.registrar());
                         });
 
         // NPC (optional): block NPC clicks and cutscenes during boss fights, raid entry dialog
         // action boss:enter (argument boss)
         if (getServer().getPluginManager().getPlugin("Harbor-Npc") != null) {
-            hookNpc(api, mgr, instances);
+            hookNpc(api, mgr, instances, dungeon);
         }
         // Shop (optional, enabled after Boss): hide cosmetic pets and ship decorations during boss
         // fights. Scheduled tasks run on the first tick after server startup (all plugins enabled)
@@ -137,19 +159,34 @@ public final class HarborBossPlugin extends HarborModule {
         }
     }
 
-    private void hookNpc(HarborApi api, EncounterManager mgr, InstanceManager instances) {
+    private void hookNpc(
+            HarborApi api,
+            EncounterManager mgr,
+            InstanceManager instances,
+            DungeonManager dungeon) {
         Optional<NpcService> npc = api.service(NpcService.class);
         npc.ifPresent(
                 n -> n.registerBusyCheck(this, "encounter", p -> mgr.inEncounter(p.getUniqueId())));
+        npc.ifPresent(
+                n -> n.registerBusyCheck(this, "dungeon", p -> dungeon.inDungeon(p.getUniqueId())));
         api.service(DialogService.class)
                 .ifPresent(
                         dialogs ->
                                 wiki.creeper.harbor.boss.npc.BossDialogActions.register(
                                         this, dialogs, mgr, instances));
+        api.service(DialogService.class)
+                .ifPresent(
+                        dialogs ->
+                                wiki.creeper.harbor.boss.npc.DungeonDialogActions.register(
+                                        this, dialogs, dungeon));
     }
 
     @Override
     protected void disable() {
+        DungeonManager d = dungeons;
+        if (d != null) {
+            d.shutdown();
+        }
         WorldBossManager w = world;
         if (w != null) {
             w.shutdown();

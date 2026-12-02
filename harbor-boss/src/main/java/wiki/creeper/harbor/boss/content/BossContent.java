@@ -15,7 +15,7 @@ import wiki.creeper.harbor.common.rig.RigDef;
  */
 public final class BossContent {
 
-    public static final List<ContentType<?>> TYPES = List.of(BossDef.TYPE);
+    public static final List<ContentType<?>> TYPES = List.of(BossDef.TYPE, DungeonDef.TYPE);
 
     /**
      * Rig check (docs 20 10.3 reference checks): hit part bones exist in the rig and have a hitbox,
