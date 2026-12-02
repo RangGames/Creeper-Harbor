@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.core.pack;
 
+import io.papermc.paper.connection.PlayerConfigurationConnection;
+import io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -8,9 +10,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.resource.ResourcePackStatus;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -18,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.PackStatus;
@@ -33,6 +40,14 @@ import wiki.creeper.harbor.core.task.Tasks;
  * PackStatus (only LOADED enters the queue). On decline or failure the player stays in the lobby
  * and a Dialog explains how to install. A changed pack has a new SHA-1, so it is downloaded again
  * on the next join.
+ *
+ * <p>The packs are sent during the configuration phase ({@link
+ * AsyncPlayerConnectionConfigureEvent}, before the player enters the world), and the connection
+ * waits there until every pack reaches a final status. The client shows only its own
+ * download/loading screen, so models and fonts are never seen without the pack. A decline or
+ * failure still lets the player into the lobby, and the Dialog is shown after join. Play-phase
+ * sending remains for pack changes while online and as a fallback when the configuration phase did
+ * not handle the player.
  *
  * <p>When returning from a main server to the lobby within the same connection (/lobby, AFK, NPC),
  * the client still has the packs, so they are not resent: the signature of the applied pack set is
@@ -53,6 +68,12 @@ public final class ResourcePacks implements Listener {
     private final Tasks tasks;
     private final Map<UUID, Set<UUID>> loaded = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> requested = new ConcurrentHashMap<>();
+
+    /** Configuration-phase result per player, consumed on join (true = loaded). */
+    private final Map<UUID, Boolean> configResult = new ConcurrentHashMap<>();
+
+    /** Longest wait for the configuration-phase download (proposed value). */
+    private static final long CONFIGURE_TIMEOUT_SECONDS = 180;
 
     public ResourcePacks(
             InfraConfig infra,
@@ -97,9 +118,107 @@ public final class ResourcePacks implements Listener {
         return all;
     }
 
+    /**
+     * Sends the packs before the player enters the world and blocks this (async) configuration
+     * thread until every pack reaches a final status, the client disconnects, or the timeout.
+     */
+    @EventHandler
+    public void onConfigure(AsyncPlayerConnectionConfigureEvent event) {
+        PlayerConfigurationConnection connection = event.getConnection();
+        UUID uuid = connection.getProfile().getId();
+        if (uuid == null) {
+            return;
+        }
+        List<ResourcePackInfo> packs = packs();
+        if (packs.isEmpty()) {
+            report(uuid, PackStatus.Status.LOADED);
+            configResult.put(uuid, true);
+            return;
+        }
+        String signature = signature(packs);
+        String applied;
+        try {
+            applied = redis.sync().get(ProxyMessages.PACK_APPLIED_PREFIX + uuid);
+        } catch (RuntimeException e) {
+            applied = null;
+        }
+        if (signature.equals(applied)) {
+            report(uuid, PackStatus.Status.LOADED);
+            configResult.put(uuid, true);
+            return;
+        }
+        Set<UUID> pending = ConcurrentHashMap.newKeySet();
+        packs.forEach(p -> pending.add(p.id()));
+        CompletableFuture<PackStatus.Status> result = new CompletableFuture<>();
+        connection
+                .getAudience()
+                .sendResourcePacks(
+                        ResourcePackRequest.resourcePackRequest()
+                                .packs(packs)
+                                .required(true)
+                                .replace(true)
+                                .prompt(messages.get("resourcepack.prompt"))
+                                .callback(
+                                        (id, status, audience) -> {
+                                            if (status.intermediate()) {
+                                                return;
+                                            }
+                                            if (status != ResourcePackStatus.SUCCESSFULLY_LOADED) {
+                                                result.complete(
+                                                        status == ResourcePackStatus.DECLINED
+                                                                ? PackStatus.Status.DECLINED
+                                                                : PackStatus.Status.FAILED);
+                                                return;
+                                            }
+                                            pending.remove(id);
+                                            if (pending.isEmpty()) {
+                                                result.complete(PackStatus.Status.LOADED);
+                                            }
+                                        })
+                                .build());
+        PackStatus.Status status = await(connection, result);
+        if (status == null) {
+            return; // disconnected while waiting
+        }
+        report(uuid, status);
+        if (status == PackStatus.Status.LOADED) {
+            remember(uuid, signature);
+        }
+        configResult.put(uuid, status == PackStatus.Status.LOADED);
+    }
+
+    /** Waits for the result; null when the client disconnected. A timeout counts as failure. */
+    private static PackStatus.@Nullable Status await(
+            PlayerConfigurationConnection connection, CompletableFuture<PackStatus.Status> result) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(CONFIGURE_TIMEOUT_SECONDS);
+        while (System.nanoTime() < deadline) {
+            if (!connection.isConnected()) {
+                return null;
+            }
+            try {
+                return result.get(1, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                // poll the connection again
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return PackStatus.Status.FAILED;
+            } catch (java.util.concurrent.ExecutionException e) {
+                return PackStatus.Status.FAILED;
+            }
+        }
+        return connection.isConnected() ? PackStatus.Status.FAILED : null;
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        Boolean preloaded = configResult.remove(player.getUniqueId());
+        if (preloaded != null) {
+            if (!preloaded) {
+                showFailure(player);
+            }
+            return;
+        }
         List<ResourcePackInfo> packs = packs();
         if (packs.isEmpty()) {
             send(player);
@@ -135,8 +254,11 @@ public final class ResourcePacks implements Listener {
     }
 
     private void remember(Player player) {
-        String key = ProxyMessages.PACK_APPLIED_PREFIX + player.getUniqueId();
-        String signature = signature(packs());
+        remember(player.getUniqueId(), signature(packs()));
+    }
+
+    private void remember(UUID uuid, String signature) {
+        String key = ProxyMessages.PACK_APPLIED_PREFIX + uuid;
         var _ =
                 tasks.async(
                         () ->
@@ -170,6 +292,9 @@ public final class ResourcePacks implements Listener {
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent event) {
         Player player = event.getPlayer();
+        if (!requested.containsKey(player.getUniqueId())) {
+            return; // not a play-phase request (configuration-phase packs use the callback)
+        }
         switch (event.getStatus()) {
             case SUCCESSFULLY_LOADED -> {
                 Set<UUID> done =
@@ -194,10 +319,15 @@ public final class ResourcePacks implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         loaded.remove(event.getPlayer().getUniqueId());
         requested.remove(event.getPlayer().getUniqueId());
+        configResult.remove(event.getPlayer().getUniqueId());
     }
 
     private void fail(Player player, PackStatus.Status status) {
         report(player, status);
+        showFailure(player);
+    }
+
+    private void showFailure(Player player) {
         dialogs.notice(
                 player,
                 messages.get("resourcepack.failed.title"),
@@ -205,8 +335,10 @@ public final class ResourcePacks implements Listener {
     }
 
     private void report(Player player, PackStatus.Status status) {
-        bus.publish(
-                ProxyMessages.toProxy(PackStatus.class),
-                new PackStatus(player.getUniqueId(), status));
+        report(player.getUniqueId(), status);
+    }
+
+    private void report(UUID uuid, PackStatus.Status status) {
+        bus.publish(ProxyMessages.toProxy(PackStatus.class), new PackStatus(uuid, status));
     }
 }
