@@ -3,9 +3,6 @@ package wiki.creeper.harbor.boss.party;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.common.content.type.Balance;
@@ -21,10 +18,12 @@ public final class PartyActions implements PartyService {
 
     private final HarborApi api;
     private final PartyManager parties;
+    private final PartySync sync;
 
-    public PartyActions(HarborApi api, PartyManager parties) {
+    public PartyActions(HarborApi api, PartyManager parties, PartySync sync) {
         this.api = api;
         this.parties = parties;
+        this.sync = sync;
     }
 
     @Override
@@ -44,14 +43,7 @@ public final class PartyActions implements PartyService {
                         * 1000L;
         Result r = parties.invite(leader, target, System.currentTimeMillis(), ttl);
         if (r == Result.OK) {
-            Player t = Bukkit.getPlayer(target);
-            if (t != null) {
-                api.messages()
-                        .send(
-                                t,
-                                "boss.party.invited",
-                                Placeholder.unparsed("player", name(leader)));
-            }
+            sync.notify(List.of(target), "boss.party.invited", name(leader));
         }
         return r;
     }
@@ -79,10 +71,7 @@ public final class PartyActions implements PartyService {
     public Result kick(UUID leader, UUID target) {
         Result r = parties.kick(leader, target);
         if (r == Result.OK) {
-            Player t = Bukkit.getPlayer(target);
-            if (t != null) {
-                api.messages().send(t, "boss.party.kicked_you");
-            }
+            sync.notify(List.of(target), "boss.party.kicked_you", name(leader));
         }
         return r;
     }
@@ -118,16 +107,11 @@ public final class PartyActions implements PartyService {
 
     /** Player name for notices (short UUID if unknown). */
     public static String name(UUID uuid) {
-        String n = Bukkit.getOfflinePlayer(uuid).getName();
-        return n == null ? uuid.toString().substring(0, 8) : n;
+        return PartySync.name(uuid);
     }
 
+    /** Notifies the members except one, on whichever server they are. */
     private void notify(List<UUID> members, UUID except, String key, String name) {
-        for (UUID u : members) {
-            Player m = Bukkit.getPlayer(u);
-            if (m != null && !u.equals(except)) {
-                api.messages().send(m, key, Placeholder.unparsed("player", name));
-            }
-        }
+        sync.notify(members.stream().filter(u -> !u.equals(except)).toList(), key, name);
     }
 }

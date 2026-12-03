@@ -2,7 +2,6 @@ package wiki.creeper.harbor.boss.encounter;
 
 import java.util.Optional;
 import java.util.UUID;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Trident;
@@ -196,15 +195,8 @@ public final class EncounterListener implements Listener {
                 hooks.quit(uuid, e.id);
             }
         }
-        var _ =
-                mgr.tasks()
-                        .later(
-                                mgr.balance().slotHoldTicks() + 20L,
-                                () -> {
-                                    if (Bukkit.getPlayer(uuid) == null && !mgr.inEncounter(uuid)) {
-                                        mgr.parties().dropOffline(uuid);
-                                    }
-                                });
+        // Leaving the party after a quit is handled by PartySync (only when the player left the
+        // whole network, so moving to another server keeps the party)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

@@ -20,6 +20,7 @@ import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.party.PartyActions;
 import wiki.creeper.harbor.boss.party.PartyManager;
+import wiki.creeper.harbor.boss.party.PartySync;
 import wiki.creeper.harbor.boss.party.PartyWaypoints;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
@@ -105,7 +106,17 @@ public final class HarborBossPlugin extends HarborModule {
 
         BossRecords records = new BossRecords(api.database(), ctx.tasks().main());
         var services = getServer().getServicesManager();
-        PartyActions partyActions = new PartyActions(api, parties);
+        // Parties shared by all Boss servers over Redis (proposed, docs/boss.md)
+        PartySync partySync =
+                new PartySync(
+                        api,
+                        ctx.tasks(),
+                        getSLF4JLogger(),
+                        parties,
+                        () -> mgr.balance().slotHoldTicks());
+        partySync.start();
+        ctx.listen(partySync);
+        PartyActions partyActions = new PartyActions(api, parties, partySync);
         services.register(PartyService.class, partyActions, this, ServicePriority.Normal);
         new PartyWaypoints(api, ctx.tasks(), parties).start();
         services.register(BossService.class, mgr, this, ServicePriority.Normal);
@@ -113,7 +124,7 @@ public final class HarborBossPlugin extends HarborModule {
         services.register(WorldBossService.class, worldBoss, this, ServicePriority.Normal);
 
         BossCommands commands = new BossCommands(api, mgr, records, worldBoss, instances);
-        PartyCommands partyCommands = new PartyCommands(api, parties, partyActions);
+        PartyCommands partyCommands = new PartyCommands(api, parties, partyActions, partySync);
         ctx.adminCommand(commands.adminCommand());
         DungeonCommands dungeonCommands = new DungeonCommands(dungeon);
         ctx.adminCommand(dungeonCommands.adminCommand());

@@ -5,11 +5,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
-import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +16,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.api.BossRole;
 import wiki.creeper.harbor.boss.party.PartyActions;
 import wiki.creeper.harbor.boss.party.PartyManager;
+import wiki.creeper.harbor.boss.party.PartySync;
 import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.PartyService;
@@ -32,11 +30,14 @@ public final class PartyCommands {
     private final HarborApi api;
     private final PartyManager parties;
     private final PartyActions actions;
+    private final PartySync sync;
 
-    public PartyCommands(HarborApi api, PartyManager parties, PartyActions actions) {
+    public PartyCommands(
+            HarborApi api, PartyManager parties, PartyActions actions, PartySync sync) {
         this.api = api;
         this.parties = parties;
         this.actions = actions;
+        this.sync = sync;
     }
 
     public void register(Commands commands) {
@@ -83,16 +84,53 @@ public final class PartyCommands {
         return Keyed.fromKey(BossRole.class, StringArgumentType.getString(ctx, "role"));
     }
 
-    private static RequiredArgumentBuilder<CommandSourceStack, PlayerSelectorArgumentResolver>
-            target() {
-        return Commands.argument("target", ArgumentTypes.player());
+    /**
+     * Target player name. Players can be on another server (parties are network-wide), so this is a
+     * plain name suggested from this server's players and the executor's party members.
+     */
+    private RequiredArgumentBuilder<CommandSourceStack, String> target() {
+        return Commands.argument("target", StringArgumentType.word())
+                .suggests(
+                        (ctx, b) -> {
+                            String typed = b.getRemaining().toLowerCase(java.util.Locale.ROOT);
+                            java.util.Set<String> names = new java.util.TreeSet<>();
+                            for (Player online : Bukkit.getOnlinePlayers()) {
+                                names.add(online.getName());
+                            }
+                            if (ctx.getSource().getExecutor() instanceof Player p) {
+                                for (UUID u : parties.membersOf(p.getUniqueId())) {
+                                    names.add(name(u));
+                                }
+                            }
+                            for (String n : names) {
+                                if (n.toLowerCase(java.util.Locale.ROOT).startsWith(typed)) {
+                                    b.suggest(n);
+                                }
+                            }
+                            return b.buildFuture();
+                        });
     }
 
-    private static Player target(CommandContext<CommandSourceStack> ctx)
-            throws CommandSyntaxException {
-        return ctx.getArgument("target", PlayerSelectorArgumentResolver.class)
-                .resolve(ctx.getSource())
-                .getFirst();
+    private static String targetName(CommandContext<CommandSourceStack> ctx) {
+        return StringArgumentType.getString(ctx, "target");
+    }
+
+    /**
+     * A member of the executor's party by name (they may be on another server), or a player on this
+     * server.
+     */
+    private Optional<UUID> member(Player p, String name) {
+        for (UUID u : parties.membersOf(p.getUniqueId())) {
+            if (name(u).equalsIgnoreCase(name)) {
+                return Optional.of(u);
+            }
+        }
+        return PartySync.byName(name);
+    }
+
+    private int notFound(Player p, String name) {
+        api.messages().send(p, "boss.party.not_found", Placeholder.unparsed("player", name));
+        return 0;
     }
 
     private static Player self(CommandContext<CommandSourceStack> ctx) {
@@ -149,11 +187,29 @@ public final class PartyCommands {
         return done(p, actions.create(p.getUniqueId()), "boss.party.created", p.getName());
     }
 
-    private int invite(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private int invite(CommandContext<CommandSourceStack> ctx) {
         Player p = self(ctx);
-        Player t = target(ctx);
-        PartyService.Result r = actions.invite(p.getUniqueId(), t.getUniqueId());
-        return done(p, r, "boss.party.invite_sent", t.getName());
+        String name = targetName(ctx);
+        // The target may be on another server: look them up off the main thread
+        var _ =
+                sync.findOnline(name)
+                        .thenAccept(
+                                found -> {
+                                    if (!p.isOnline()) {
+                                        return;
+                                    }
+                                    if (found.isEmpty()) {
+                                        notFound(p, name);
+                                        return;
+                                    }
+                                    UUID t = found.get();
+                                    done(
+                                            p,
+                                            actions.invite(p.getUniqueId(), t),
+                                            "boss.party.invite_sent",
+                                            name(t));
+                                });
+        return Command.SINGLE_SUCCESS;
     }
 
     private int join(CommandContext<CommandSourceStack> ctx) {
@@ -168,11 +224,14 @@ public final class PartyCommands {
         return done(p, actions.leave(p.getUniqueId()), "boss.party.left", p.getName());
     }
 
-    private int kick(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private int kick(CommandContext<CommandSourceStack> ctx) {
         Player p = self(ctx);
-        Player t = target(ctx);
-        PartyService.Result r = actions.kick(p.getUniqueId(), t.getUniqueId());
-        return done(p, r, "boss.party.kicked", t.getName());
+        Optional<UUID> t = member(p, targetName(ctx));
+        if (t.isEmpty()) {
+            return notFound(p, targetName(ctx));
+        }
+        PartyService.Result r = actions.kick(p.getUniqueId(), t.get());
+        return done(p, r, "boss.party.kicked", name(t.get()));
     }
 
     private int disband(CommandContext<CommandSourceStack> ctx) {
@@ -180,37 +239,39 @@ public final class PartyCommands {
         return done(p, actions.disband(p.getUniqueId()), "boss.party.disbanded", p.getName());
     }
 
-    private int promote(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private int promote(CommandContext<CommandSourceStack> ctx) {
         Player p = self(ctx);
-        Player t = target(ctx);
+        Optional<UUID> t = member(p, targetName(ctx));
+        if (t.isEmpty()) {
+            return notFound(p, targetName(ctx));
+        }
         return done(
-                p,
-                actions.promote(p.getUniqueId(), t.getUniqueId()),
-                "boss.party.promoted",
-                t.getName());
+                p, actions.promote(p.getUniqueId(), t.get()), "boss.party.promoted", name(t.get()));
     }
 
-    private int role(CommandContext<CommandSourceStack> ctx, boolean other)
-            throws CommandSyntaxException {
+    private int role(CommandContext<CommandSourceStack> ctx, boolean other) {
         Player p = self(ctx);
         Optional<BossRole> role = role(ctx);
         if (role.isEmpty()) {
             api.messages().send(p, "boss.role.unknown");
             return 0;
         }
-        Player t = other ? target(ctx) : p;
-        PartyService.Result r =
-                actions.setRole(p.getUniqueId(), t.getUniqueId(), role.get().partyRole());
+        Optional<UUID> found = other ? member(p, targetName(ctx)) : Optional.of(p.getUniqueId());
+        if (found.isEmpty()) {
+            return notFound(p, targetName(ctx));
+        }
+        UUID t = found.get();
+        PartyService.Result r = actions.setRole(p.getUniqueId(), t, role.get().partyRole());
         if (r == PartyService.Result.OK) {
             api.messages()
                     .send(
                             p,
                             "boss.party.role_set",
-                            Placeholder.unparsed("player", t.getName()),
+                            Placeholder.unparsed("player", name(t)),
                             Placeholder.component(
                                     "role", api.messages().get("boss.role." + role.get().key())));
             return Command.SINGLE_SUCCESS;
         }
-        return done(p, r, "boss.party.role_set", t.getName());
+        return done(p, r, "boss.party.role_set", name(t));
     }
 }

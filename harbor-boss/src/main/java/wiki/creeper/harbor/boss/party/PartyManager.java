@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.api.BossRole;
+import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.core.api.PartyService;
 
 /**
@@ -17,6 +18,12 @@ import wiki.creeper.harbor.core.api.PartyService;
  * the Core api {@link PartyService} implementation, used by Jobs capstones, banquet food and Core
  * party chat. Up to 10 members. Parties live only in server memory (on server moves they carry over
  * via the member list in the instance assignment request). Main thread only.
+ *
+ * <p>Network-wide parties (proposed, planning tab 18 7장 option A): every Boss server keeps a copy
+ * of every party. A local change bumps the party's version and tells the {@link Replicator} ({@link
+ * PartySync}), which publishes the whole party over Redis; other servers apply it with {@link
+ * #applyRemote} when it is newer (higher version, ties broken by the writing server ID). Removed
+ * parties leave a short-lived tombstone so late states cannot bring them back.
  *
  * <p>This class holds the party state and rules only (results are {@link PartyService.Result}). The
  * service registered with the ServicesManager is {@link PartyActions}, which wraps these changes
@@ -27,16 +34,47 @@ public final class PartyManager implements PartyService {
     /** One invite. */
     private record Invite(UUID party, UUID from, long expiresAt) {}
 
+    /** One member of a shared party, in join order (role = BossRole key, null if unset). */
+    public record SharedMember(UUID player, @Nullable String role, @Nullable String name) {}
+
+    /** A whole party as sent between servers. */
+    public record Shared(
+            UUID id, long version, String writer, UUID leader, List<SharedMember> members) {
+
+        public Shared {
+            members = List.copyOf(members);
+        }
+    }
+
+    /** A removed party as sent between servers. */
+    public record Removed(UUID id, long version, String writer) {}
+
+    /** Receives local changes to send to the other servers. */
+    public interface Replicator {
+        /** The party changed or was removed (see {@link #shared}/{@link #removed}). */
+        void changed(UUID party);
+
+        void invited(UUID target, UUID party, UUID from, long expiresAt);
+    }
+
+    private record Tomb(long version, String writer, long at) {}
+
+    /** How long tombstones of removed parties are kept (proposed value). */
+    private static final long TOMB_MILLIS = 10 * 60_000L;
+
     /**
      * One party (mutable, internal). members are in join order = the basis for role selection
      * order.
      */
     private static final class Group {
-        final UUID id = UUID.randomUUID();
+        final UUID id;
         UUID leader;
         final LinkedHashMap<UUID, @Nullable BossRole> members = new LinkedHashMap<>();
+        long version;
+        String writer = "";
 
-        Group(UUID leader) {
+        Group(UUID id, UUID leader) {
+            this.id = id;
             this.leader = leader;
             members.put(leader, null);
         }
@@ -59,13 +97,22 @@ public final class PartyManager implements PartyService {
     private final Map<UUID, Group> byPlayer = new HashMap<>();
     private final Map<UUID, Group> byId = new HashMap<>();
     private final Map<UUID, Invite> invites = new HashMap<>();
+    private final Map<UUID, Tomb> tombs = new HashMap<>();
     private final Predicate<UUID> busy;
+    private String serverId = "";
+    private @Nullable Replicator replicator;
 
     /**
      * @param busy players in a boss fight (party changes are not allowed meanwhile)
      */
     public PartyManager(Predicate<UUID> busy) {
         this.busy = busy;
+    }
+
+    /** Turns on network sharing (called once at startup by {@link PartySync}). */
+    public void replicate(String serverId, Replicator replicator) {
+        this.serverId = serverId;
+        this.replicator = replicator;
     }
 
     // ------------------------------------------------------------------ PartyService
@@ -83,9 +130,10 @@ public final class PartyManager implements PartyService {
         if (byPlayer.containsKey(leader)) {
             return Result.ALREADY_IN_PARTY;
         }
-        Group g = new Group(leader);
+        Group g = new Group(UUID.randomUUID(), leader);
         byPlayer.put(leader, g);
         byId.put(g.id, g);
+        touch(g);
         return Result.OK;
     }
 
@@ -112,6 +160,10 @@ public final class PartyManager implements PartyService {
             return Result.FULL;
         }
         invites.put(target, new Invite(g.id, leader, now + ttlMillis));
+        Replicator r = replicator;
+        if (r != null) {
+            r.invited(target, g.id, leader, now + ttlMillis);
+        }
         return Result.OK;
     }
 
@@ -136,6 +188,7 @@ public final class PartyManager implements PartyService {
         }
         g.members.put(player, null);
         byPlayer.put(player, g);
+        touch(g);
         return Result.OK;
     }
 
@@ -156,7 +209,7 @@ public final class PartyManager implements PartyService {
         if (busy.test(player)) {
             return Result.BUSY;
         }
-        remove(g, player);
+        remove(g, player, true);
         return Result.OK;
     }
 
@@ -178,7 +231,7 @@ public final class PartyManager implements PartyService {
         if (busy.test(target)) {
             return Result.BUSY;
         }
-        remove(g, target);
+        remove(g, target, true);
         return Result.OK;
     }
 
@@ -194,10 +247,7 @@ public final class PartyManager implements PartyService {
         if (busy.test(leader)) {
             return Result.BUSY;
         }
-        for (UUID m : List.copyOf(g.members.keySet())) {
-            byPlayer.remove(m);
-        }
-        byId.remove(g.id);
+        dissolve(g, true);
         return Result.OK;
     }
 
@@ -211,6 +261,7 @@ public final class PartyManager implements PartyService {
             return Result.NOT_LEADER;
         }
         g.members.put(target, role);
+        touch(g);
         return Result.OK;
     }
 
@@ -226,6 +277,7 @@ public final class PartyManager implements PartyService {
             return Result.NOT_LEADER;
         }
         g.leader = target;
+        touch(g);
         return Result.OK;
     }
 
@@ -260,7 +312,7 @@ public final class PartyManager implements PartyService {
     public void dropOffline(UUID player) {
         Group g = byPlayer.get(player);
         if (g != null && !busy.test(player)) {
-            remove(g, player);
+            remove(g, player, true);
         }
         invites.remove(player);
     }
@@ -268,13 +320,152 @@ public final class PartyManager implements PartyService {
     /** Removes expired invites. */
     public void purgeInvites(long now) {
         invites.values().removeIf(i -> i.expiresAt() < now);
+        tombs.values().removeIf(t -> t.at() + TOMB_MILLIS < now);
     }
 
-    private void remove(Group g, UUID player) {
+    // ------------------------------------------------------------------ Network sharing
+
+    /** The party as sent to the other servers (empty if it no longer exists). */
+    public Optional<Shared> shared(UUID party) {
+        Group g = byId.get(party);
+        if (g == null) {
+            return Optional.empty();
+        }
+        List<SharedMember> list = new ArrayList<>();
+        g.members.forEach(
+                (uuid, role) ->
+                        list.add(new SharedMember(uuid, role == null ? null : role.key(), null)));
+        return Optional.of(new Shared(g.id, g.version, g.writer, g.leader, list));
+    }
+
+    /** The removal as sent to the other servers (empty if the party was not removed here). */
+    public Optional<Removed> removed(UUID party) {
+        Tomb t = tombs.get(party);
+        return t == null
+                ? Optional.empty()
+                : Optional.of(new Removed(party, t.version(), t.writer()));
+    }
+
+    /** Parties that have a member matching the filter (for refreshing the stored copies). */
+    public List<UUID> partiesWith(Predicate<UUID> member) {
+        List<UUID> out = new ArrayList<>();
+        for (Group g : byId.values()) {
+            if (g.members.keySet().stream().anyMatch(member)) {
+                out.add(g.id);
+            }
+        }
+        return out;
+    }
+
+    /** Applies a party sent by another server if it is newer than the local copy. */
+    public boolean applyRemote(Shared s) {
+        Tomb t = tombs.get(s.id());
+        if (t != null && !newer(s.version(), s.writer(), t.version(), t.writer())) {
+            return false;
+        }
+        Group g = byId.get(s.id());
+        if (g != null && !newer(s.version(), s.writer(), g.version, g.writer)) {
+            return false;
+        }
+        if (s.members().isEmpty()) {
+            return false;
+        }
+        if (g == null) {
+            g = new Group(s.id(), s.leader());
+        } else {
+            for (UUID m : g.members.keySet()) {
+                byPlayer.remove(m);
+            }
+        }
+        g.members.clear();
+        g.leader = s.leader();
+        for (SharedMember m : s.members()) {
+            Group other = byPlayer.get(m.player());
+            if (other != null && other != g) {
+                remove(other, m.player(), false);
+            }
+            String role = m.role();
+            g.members.put(
+                    m.player(),
+                    role == null ? null : Keyed.fromKey(BossRole.class, role).orElse(null));
+            byPlayer.put(m.player(), g);
+        }
+        if (!g.members.containsKey(g.leader)) {
+            g.leader = g.members.keySet().iterator().next();
+        }
+        g.version = s.version();
+        g.writer = s.writer();
+        byId.put(g.id, g);
+        tombs.remove(g.id);
+        return true;
+    }
+
+    /** Applies a removal sent by another server if it is newer than the local copy. */
+    public boolean applyRemoved(Removed r, long now) {
+        Group g = byId.get(r.id());
+        if (g != null && !newer(r.version(), r.writer(), g.version, g.writer)) {
+            return false;
+        }
+        Tomb t = tombs.get(r.id());
+        if (t != null && !newer(r.version(), r.writer(), t.version(), t.writer())) {
+            return false;
+        }
+        if (g != null) {
+            for (UUID m : g.members.keySet()) {
+                byPlayer.remove(m);
+            }
+            byId.remove(g.id);
+        }
+        tombs.put(r.id(), new Tomb(r.version(), r.writer(), now));
+        return g != null;
+    }
+
+    /** Applies an invite sent by another server. */
+    public void applyInvite(UUID target, UUID party, UUID from, long expiresAt) {
+        invites.put(target, new Invite(party, from, expiresAt));
+    }
+
+    private static boolean newer(long version, String writer, long thanVersion, String thanWriter) {
+        return version > thanVersion
+                || (version == thanVersion && writer.compareTo(thanWriter) > 0);
+    }
+
+    // ------------------------------------------------------------------ Internals
+
+    /** A local change: bump the version and tell the other servers. */
+    private void touch(Group g) {
+        g.version++;
+        g.writer = serverId;
+        Replicator r = replicator;
+        if (r != null) {
+            r.changed(g.id);
+        }
+    }
+
+    private void dissolve(Group g, boolean local) {
+        for (UUID m : List.copyOf(g.members.keySet())) {
+            byPlayer.remove(m);
+        }
+        g.members.clear();
+        byId.remove(g.id);
+        if (local) {
+            tombs.put(g.id, new Tomb(g.version + 1, serverId, System.currentTimeMillis()));
+            Replicator r = replicator;
+            if (r != null) {
+                r.changed(g.id);
+            }
+        }
+    }
+
+    /**
+     * @param local a change made here (sent to the other servers); false while applying another
+     *     server's party, whose own update covers this one
+     */
+    private void remove(Group g, UUID player, boolean local) {
         g.members.remove(player);
         byPlayer.remove(player);
         if (g.members.isEmpty()) {
-            byId.remove(g.id);
+            dissolve(g, local);
             return;
         }
         if (g.leader.equals(player)) {
@@ -282,10 +473,11 @@ public final class PartyManager implements PartyService {
         }
         if (g.members.size() == 1) {
             // A party with only one member left is disbanded (it can be created again)
-            UUID last = g.leader;
-            g.members.clear();
-            byPlayer.remove(last);
-            byId.remove(g.id);
+            dissolve(g, local);
+            return;
+        }
+        if (local) {
+            touch(g);
         }
     }
 }
