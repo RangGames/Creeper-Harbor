@@ -147,6 +147,15 @@ def render(skin, view, scale):
     return canvas
 
 
+SLIM = {"rarm": (3, -3), "rsleeve": (3, -3), "larm": (3, 8), "lsleeve": (3, 8)}
+
+
+def use_slim():
+    """Switch PARTS to the 3 px arm model (women and other slim skins)."""
+    global PARTS
+    PARTS = [(p[0], p[1], p[2], SLIM[p[0]][0], p[4], p[5], SLIM[p[0]][1], *p[7:]) if p[0] in SLIM else p for p in PARTS]
+
+
 def preview(skin_path, out, scale=14):
     skin = read_png(skin_path)
     views = [render(skin, v, scale) for v in ((-1.0, 1.0), (1.0, 1.0), (-1.0, -1.0))]
@@ -163,4 +172,8 @@ def preview(skin_path, out, scale=14):
 
 
 if __name__ == "__main__":
-    preview(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 14)
+    # python3 skin_preview.py <skin.png> <out.png> [scale] [slim]
+    if "slim" in sys.argv[3:]:
+        use_slim()
+    nums = [a for a in sys.argv[3:] if a.isdigit()]
+    preview(sys.argv[1], sys.argv[2], int(nums[0]) if nums else 14)
