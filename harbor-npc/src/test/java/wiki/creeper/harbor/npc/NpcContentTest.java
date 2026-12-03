@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.ContentLoader;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CoreContent;
@@ -131,6 +132,59 @@ class NpcContentTest {
                   role: wanderer
                 """);
         assertTrue(errors().format().contains("schedule"));
+    }
+
+    @Test
+    void roleAndServerAreOptional() throws IOException {
+        write("dialogs/hansol.yml", dialog("goto: more"));
+        write(
+                "npcs/placed.yml",
+                """
+                - id: npc/reo
+                  name: 레오
+                  location: {world: harbor_main, x: 0, y: 100, z: 0}
+                - id: npc/guide
+                  name: 안내원
+                  server: lobby
+                  location: {world: harbor_main, x: 1, y: 100, z: 0}
+                """);
+        ContentSnapshot s = loader.load(root).orThrow();
+        NpcDef reo = s.get(NpcDef.TYPE, HarborId.parse("npc/reo")).orElseThrow();
+        assertEquals(NpcRole.STORY, reo.role());
+        assertEquals(ServerRole.MAIN, reo.server());
+        NpcDef guide = s.get(NpcDef.TYPE, HarborId.parse("npc/guide")).orElseThrow();
+        assertEquals(ServerRole.LOBBY, guide.server());
+    }
+
+    @Test
+    void wandererStaysOnMain() throws IOException {
+        write("dialogs/hansol.yml", dialog("goto: more"));
+        write(
+                "npcs/extra.yml",
+                """
+                - id: npc/captain
+                  name: 선장
+                  role: wanderer
+                  server: lobby
+                  schedule:
+                    candidates:
+                      - {id: a, location: {world: harbor_main, x: 0, y: 64, z: 0}, weight: 1}
+                """);
+        assertTrue(errors().format().contains("server: main"));
+    }
+
+    @Test
+    void serverMustBeMainOrLobby() throws IOException {
+        write("dialogs/hansol.yml", dialog("goto: more"));
+        write(
+                "npcs/extra.yml",
+                """
+                - id: npc/x
+                  name: x
+                  server: instance
+                  location: {world: harbor_main, x: 0, y: 64, z: 0}
+                """);
+        assertTrue(errors().format().contains("main 또는 lobby"));
     }
 
     @Test

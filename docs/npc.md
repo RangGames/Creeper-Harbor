@@ -2,7 +2,7 @@
 
 NPC 엔티티, 대화 트리(조건·액션 레지스트리), 퀘스트 표시, 호감도·선물, 항구 평판, 떠돌이 NPC 일정, 컷씬 재생을 맡는다. 의존은 Core뿐이다. Quest·Economy·Jobs·Collection·Boss가 NPC api에 대화 액션·조건·표시를 등록하는 방향으로만 연결된다.
 
-NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버에서는 컷씬·평판·호감도만 쓴다.
+NPC 엔티티는 본 서버(`role: main`)와 로비(`role: lobby`)에 세운다. NPC마다 `server` 필드(`main`·`lobby`, 생략 시 `main`)로 어느 쪽에 설지 정하고, 각 서버는 자기 역할과 같은 NPC만 띄운다. 떠돌이 NPC는 본 서버에만 둔다. 인스턴스 서버에서는 컷씬·평판·호감도만 쓴다.
 
 ## 주요 기능
 
@@ -78,13 +78,13 @@ NPC 엔티티는 본 서버(`role: main`)에만 세운다. 인스턴스 서버�
 - 기본 `npcs.yml`에 있는 NPC를 고치면 그 파일은 "서버에서 고친 파일"이 되어 이후 새 기본값으로 덮어쓰지 않는다 (시작 때 경고). 고친 항목 안의 YAML 주석은 사라지고, 다른 항목의 주석·서식은 그대로다.
 - 저장소 `content/`로 옮기는 것은 사람이 한다.
 - 떠돌이 NPC는 `location`이 없어 `movehere`·`turn`을 거부한다 (후보 위치는 파일에서 고친다).
-- 엔티티는 본 서버(`role: main`)에만 서므로 배치도 본 서버에서 한다. 모든 변경은 `admin_log`에 `npc.edit.*`로 남는다.
+- 엔티티는 만든 서버에 선다: 로비에서 `create`·`copy`하면 `server: lobby`가 붙고, 본 서버에서 하면 `server`를 쓰지 않는다(기본 `main`). 다른 서버용 NPC는 그 서버에서 배치한다. 모든 변경은 `admin_log`에 `npc.edit.*`로 남는다.
 
 ## 콘텐츠 파일
 
 | 파일 | 내용 | 주요 필드 |
 |---|---|---|
-| `npcs.yml` | NPC | `id` `name` `role`(story·job·collect·shop·region·wanderer) `location` `skin` `pose` `dialog` `dialog_style` `gifts` `gift_lines` `affinity_levels` `spawn_flag` `hide_flag` `shop` `look_radius` `interact_radius` `schedule`(`slot_hours` `announce` `candidates`) |
+| `npcs.yml` | NPC | `id` `name` `role`(story·job·collect·shop·region·wanderer, 생략 시 story) `server`(main·lobby, 생략 시 main) `location` `skin` `pose` `dialog` `dialog_style` `gifts` `gift_lines` `affinity_levels` `spawn_flag` `hide_flag` `shop` `look_radius` `interact_radius` `schedule`(`slot_hours` `announce` `candidates`) |
 | `dialogs/*.yml` | 대화 트리 | `id`(dialog/…) `entries`(`conditions` `node`) `nodes.<이름>`(`pages` `options`(`label` `actions` `goto` `conditions`) `style` `auto`) |
 | `cutscenes/*.yml` | 컷씬 | `id` `world` `skippable` `time` `weather` `camera`(`t` `pos` `yaw` `pitch`) `actors` `titles` `lines` `sounds` `duration` `end` `look`(`letterbox` `grade` `grade_strength` `grain` `vignette` `transition`(fade·wipe) `fade_in` `fade_out` `fade_color`) `fx`(`t` `cue` `color` `ticks`) |
 

@@ -21,6 +21,7 @@ final class NpcEditInfo {
                         Placeholder.parsed("name", d.name()));
         var location = d.location();
         line(api, sender, "role", d.role().key());
+        line(api, sender, "server", d.server().key());
         line(
                 api,
                 sender,

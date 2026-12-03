@@ -31,6 +31,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
@@ -68,6 +69,7 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
     private final Worlds worlds;
     private final Logger log;
     private final boolean entitiesEnabled;
+    private final ServerRole here;
     private final Map<NpcId, SpawnedNpc> spawned = new HashMap<>();
 
     /** World name → chunk key → NPCs in that chunk (spatial index for gaze). */
@@ -97,13 +99,23 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
     /** Before start(), chunk-load events do not spawn (leftover cleanup comes first). */
     private boolean started;
 
-    public NpcManager(
-            Plugin plugin, HarborApi api, Worlds worlds, Logger log, boolean entitiesEnabled) {
+    public NpcManager(Plugin plugin, HarborApi api, Worlds worlds, Logger log, ServerRole here) {
         this.plugin = plugin;
         this.api = api;
         this.worlds = worlds;
         this.log = log;
-        this.entitiesEnabled = entitiesEnabled;
+        this.here = here;
+        this.entitiesEnabled = here == ServerRole.MAIN || here == ServerRole.LOBBY;
+    }
+
+    /** Whether this server spawns the NPC (its server field matches this server's role). */
+    public boolean placedHere(NpcDef def) {
+        return entitiesEnabled && def.server() == here;
+    }
+
+    /** This server's role. */
+    public ServerRole here() {
+        return here;
     }
 
     public void setPlacement(Placement placement) {
@@ -209,6 +221,9 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
         if (override != null) {
             Location at = override.at();
             return at == null ? Optional.empty() : Optional.of(at.clone());
+        }
+        if (def.server() != here) {
+            return Optional.empty();
         }
         String spawnFlag = def.spawnFlag();
         if (spawnFlag != null && !api.flags().hasServer(spawnFlag)) {

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.ContentType;
 import wiki.creeper.harbor.common.content.ParseContext;
 import wiki.creeper.harbor.common.id.FishId;
@@ -23,6 +24,7 @@ import wiki.creeper.harbor.npc.api.NpcRole;
  * NPC definition (npcs.yml · npcs/*.yml, '11. Data design' 2.5 + docs 20 5.3 proposed fields).
  *
  * @param name base name (MiniMessage)
+ * @param server server role whose server spawns the entity (main or lobby, default main)
  * @param location where it stands. Empty for wanderers, which use schedule candidates
  * @param pose Mannequin pose (standing, sneaking, sitting …; checked on the server against
  *     Mannequin.validPoses)
@@ -41,6 +43,7 @@ public record NpcDef(
         NpcId id,
         String name,
         NpcRole role,
+        ServerRole server,
         @Nullable Spot location,
         @Nullable Skin skin,
         @Nullable String pose,
@@ -127,6 +130,7 @@ public record NpcDef(
                     "id",
                     "name",
                     "role",
+                    "server",
                     "location",
                     "skin",
                     "pose",
@@ -154,6 +158,18 @@ public record NpcDef(
                 node.has("role")
                         ? node.enumValue("role", NpcRole.class).orElse(NpcRole.STORY)
                         : NpcRole.STORY;
+        ServerRole server =
+                node.has("server")
+                        ? node.enumValue("server", ServerRole.class).orElse(ServerRole.MAIN)
+                        : ServerRole.MAIN;
+        if (server != ServerRole.MAIN && server != ServerRole.LOBBY) {
+            node.get("server")
+                    .ifPresent(n -> n.error("server는 main 또는 lobby여야 합니다: '" + n.asString() + "'"));
+            server = ServerRole.MAIN;
+        }
+        if (role == NpcRole.WANDERER && server != ServerRole.MAIN) {
+            node.error("떠돌이 NPC(role: wanderer)는 본 서버(server: main)에만 둘 수 있습니다");
+        }
         Spot location = node.get("location").flatMap(n -> Spot.parse(n, "")).orElse(null);
         Schedule schedule = node.get("schedule").map(NpcDef::parseSchedule).orElse(null);
         if (role == NpcRole.WANDERER) {
@@ -187,6 +203,7 @@ public record NpcDef(
                 new NpcId(rawId),
                 node.string("name"),
                 role,
+                server,
                 location,
                 node.get("skin").flatMap(Skin::parse).orElse(null),
                 pose,

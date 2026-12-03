@@ -42,8 +42,9 @@ import wiki.creeper.harbor.npc.wanderer.WandererManager;
  * Core; Quest, Economy, Jobs, Collection and Boss connect solely by registering dialog actions,
  * conditions and markers in npc.api.
  *
- * <p>NPC entities are spawned only on the main server (role: main). Instance servers use only
- * CutsceneService, reputation and affinity.
+ * <p>NPC entities are spawned on the main server (role: main) and the lobby (role: lobby); each
+ * NPC's server field picks which one. Instance servers use only CutsceneService, reputation and
+ * affinity.
  */
 public final class HarborNpcPlugin extends HarborModule implements Listener {
 
@@ -88,7 +89,7 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
         this.registry = registry;
         ctx.contentCheck(DialogDef.TYPE, registry.check());
 
-        NpcManager npcs = new NpcManager(this, api, worlds, getSLF4JLogger(), main);
+        NpcManager npcs = new NpcManager(this, api, worlds, getSLF4JLogger(), api.infra().role());
         this.npcs = npcs;
         DialogManager dialogs =
                 new DialogManager(
@@ -163,6 +164,8 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
                                     dialogs.start();
                                     if (main) {
                                         wanderers.start();
+                                    }
+                                    if (main || api.infra().role() == ServerRole.LOBBY) {
                                         npcs.start();
                                     }
                                 });

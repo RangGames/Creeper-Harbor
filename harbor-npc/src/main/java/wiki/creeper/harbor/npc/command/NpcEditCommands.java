@@ -25,6 +25,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -291,6 +292,7 @@ final class NpcEditCommands {
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("id", yamlId(id.get().id()));
         entry.put("name", name == null ? id.get().id().name() : name);
+        putServer(entry);
         entry.put("location", spot(Worlds.loc(player), false));
         String raw = id.get().toString();
         var _ =
@@ -324,6 +326,7 @@ final class NpcEditCommands {
                                 raw,
                                 entry -> {
                                     entry.put("id", newId);
+                                    putServer(entry);
                                     if (entry.containsKey("location")) {
                                         entry.put("location", location);
                                     }
@@ -567,6 +570,18 @@ final class NpcEditCommands {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * NPCs made here stand on this server: lobby writes server: lobby, main leaves the default.
+     * Keeps the key order of an existing entry.
+     */
+    private void putServer(Map<String, Object> entry) {
+        if (npcs.here() == ServerRole.LOBBY) {
+            entry.put("server", ServerRole.LOBBY.key());
+        } else {
+            entry.remove("server");
+        }
+    }
 
     private static @Nullable Player player(CommandContext<CommandSourceStack> ctx) {
         if (ctx.getSource().getExecutor() instanceof Player p) {

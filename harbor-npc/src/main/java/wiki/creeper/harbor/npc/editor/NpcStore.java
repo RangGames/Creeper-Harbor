@@ -47,6 +47,7 @@ public final class NpcStore {
                     "id",
                     "name",
                     "role",
+                    "server",
                     "location",
                     "skin",
                     "pose",
