@@ -17,7 +17,14 @@
   end_npc: npc/bawi
   objectives:
     - {key: bawi, type: talk, target: npc/bawi, waypoint: npc/bawi, text: 바위에게 왕국 함대에 대해 묻는다}
-  rewards: {gold: 1000, exp: 600}
+  rewards:
+    gold: 1000
+    exp: 600
+    # 용암 호수 진입 장비 ('3. 아이템 목록' 1·6장: 획득처 네더 진입 퀘스트). 잃어버리거나 시즌이 바뀌면
+    # 어부 길드 작업대(recipe/heatproof_rod)·낚시용품점(내열 장화)에서 다시 얻는다 (추가 제안)
+    items:
+      - {item: item/rod/heatproof, amount: 1}
+      - {item: item/gear/heat_boots, amount: 1}
 
 - id: quest/main/ch4_into_the_nether
   name: 용암 호수로
@@ -26,7 +33,7 @@
   description:
     - '"…그 배들이라면 나도 기억한다. 난 그 함대의 막내 선원이었으니까." 바위가 처음으로 웃지 않았다.'
     - 용암 호수의 물고기를 낚아 그곳 바다가 어떤지 직접 보고 오라고 한다.
-    - '"맨몸으로 가면 낚싯대부터 녹는다." 내열 낚싯대는 어부 길드 작업대에서 만들고, 내열 장화는 낚시용품점에서 산다.'
+    - '"맨몸으로 가면 낚싯대부터 녹는다." 바위가 건넨 내열 낚싯대를 들고 내열 장화를 신고 가자.'
   requires: {quests: [quest/main/ch4_fire_ship_rumor]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -233,7 +240,12 @@
   end_npc: npc/iseul
   objectives:
     - {key: iseul, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬에게 '사라진 것들이 흘러가는 바다'를 묻는다}
-  rewards: {gold: 2200, exp: 1400}
+  rewards:
+    gold: 2200
+    exp: 1400
+    # 공허의 바다 진입 장비 ('3. 아이템 목록' 1장: 획득처 엔드 진입 퀘스트). 다시 얻기는 recipe/void_rod (추가 제안)
+    items:
+      - {item: item/rod/void, amount: 1}
 
 - id: quest/main/ch7_void_whale
   name: 공허의 고래
@@ -242,7 +254,7 @@
   description:
     - 엔드 너머 공허의 바다. 기록에는 '모든 기억을 삼킨 고래'가 산다고 적혀 있다.
     - 공허의 물고기들이 모여드는 바다 한가운데에서 고래가 기억을 보여준다고 한다.
-    - 보통 낚싯대로는 끝없는 바다에 줄이 닿지 않는다. 어부 길드 작업대에서 공허 낚싯대를 만들어 가자.
+    - 보통 낚싯대로는 끝없는 바다에 줄이 닿지 않는다. 이슬이 기록과 함께 건넨 공허 낚싯대를 챙기자.
   requires: {quests: [quest/main/ch7_ask_the_sea]}
   start_npc: npc/iseul
   objectives:
