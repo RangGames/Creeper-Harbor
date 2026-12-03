@@ -311,11 +311,18 @@ final class BossDefParser {
     private static Loot parseLoot(YamlNode node, ParseContext ctx) {
         Optional<YamlNode> l = node.get("loot");
         if (l.isEmpty()) {
-            return new Loot(List.of(), 0, 0, List.of(), 0, null, null);
+            return new Loot(List.of(), 0, 0, List.of(), 0, null, null, List.of());
         }
         YamlNode loot = l.get();
         loot.allowOnly(
-                Set.of("drops", "gold", "top_bonus", "pity_after", "participation", "title"));
+                Set.of(
+                        "drops",
+                        "gold",
+                        "top_bonus",
+                        "pity_after",
+                        "participation",
+                        "title",
+                        "cosmetics"));
         List<Drop> drops = new ArrayList<>();
         for (YamlNode d : loot.list("drops")) {
             drops.add(parseDrop(d, ctx));
@@ -356,7 +363,31 @@ final class BossDefParser {
                 List.copyOf(top),
                 pityAfter,
                 participation,
-                title);
+                title,
+                parseCosmetics(loot, ctx));
+    }
+
+    private static List<BossDef.CosmeticDrop> parseCosmetics(YamlNode loot, ParseContext ctx) {
+        List<BossDef.CosmeticDrop> out = new ArrayList<>();
+        for (YamlNode c : loot.list("cosmetics")) {
+            c.allowOnly(Set.of("cosmetic", "chance"));
+            double chance = c.number("chance", 1.0);
+            if (chance <= 0 || chance > 1) {
+                c.error("chance는 0~1 사이여야 합니다");
+            }
+            c.require("cosmetic")
+                    .ifPresent(
+                            n ->
+                                    n.asId("cosmetic/")
+                                            .ifPresent(
+                                                    id -> {
+                                                        ctx.ref("cosmetic", id, n.pos());
+                                                        out.add(
+                                                                new BossDef.CosmeticDrop(
+                                                                        id, chance));
+                                                    }));
+        }
+        return List.copyOf(out);
     }
 
     private static Drop parseDrop(YamlNode d, ParseContext ctx) {

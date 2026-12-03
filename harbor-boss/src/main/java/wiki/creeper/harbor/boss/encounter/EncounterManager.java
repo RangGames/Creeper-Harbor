@@ -68,6 +68,7 @@ public final class EncounterManager implements BossService {
     private final PartyManager parties;
     private final FishingService fishing;
     private RewardService rewards;
+    private final CosmeticLoot cosmeticLoot = new CosmeticLoot();
 
     private final Map<UUID, Encounter> byId = new LinkedHashMap<>();
     private final Map<UUID, Encounter> byPlayer = new HashMap<>();
@@ -195,6 +196,11 @@ public final class EncounterManager implements BossService {
 
     public RewardService rewards() {
         return rewards;
+    }
+
+    /** Cosmetic drops of boss loot (Shop hook installs the grant). */
+    public CosmeticLoot cosmeticLoot() {
+        return cosmeticLoot;
     }
 
     public BossBalance balance() {

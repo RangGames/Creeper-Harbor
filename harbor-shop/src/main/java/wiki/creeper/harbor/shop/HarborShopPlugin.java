@@ -26,6 +26,7 @@ import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.cosmetic.DyeManager;
 import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
+import wiki.creeper.harbor.shop.cosmetic.FlagRewards;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.NameTagManager;
 import wiki.creeper.harbor.shop.cosmetic.OutfitManager;
@@ -140,6 +141,7 @@ public final class HarborShopPlugin extends HarborModule {
         PearlAudit audit = new PearlAudit(rt);
 
         ctx.listen(cosmetics);
+        ctx.listen(new FlagRewards(rt, cosmetics));
         ctx.listen(passes);
         ctx.listen(petManager);
         ctx.listen(outfits);

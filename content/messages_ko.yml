@@ -2054,6 +2054,7 @@ quest:
         reset: "<gray>행을 지웁니다 (메인 퀘스트도 가능)"
 
 shop:
+  cosmetic_reward: "<gold>✦ 치장 획득!</gold> <white><name></white> <gray>(/보관함에서 장착)"   # 보스 전리품·스토리 보상 치장 (추가 제안)
   done: "<green>처리했습니다."
   bought: "<green>구매했습니다! <gray>/보관함에서 장착할 수 있습니다."
   error:

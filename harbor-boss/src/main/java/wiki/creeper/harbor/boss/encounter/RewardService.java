@@ -256,6 +256,7 @@ public final class RewardService {
         long gold = goldRange(def, bb, random);
         List<PendingReward.Entry> entries = new ArrayList<>();
         Map<String, Integer> pityOut = new HashMap<>();
+        List<HarborId> cosmetics = List.of();
         if (limit.consumed()) {
             Map<ItemId, Integer> pity = new HashMap<>();
             pityRaw.forEach(
@@ -291,6 +292,7 @@ public final class RewardService {
             if (title != null) {
                 var _ = SeasonServices.titles().grant(uuid, new TitleId(title), "boss:" + e.id);
             }
+            cosmetics = mgr.cosmeticLoot().roll(uuid, def.loot(), random);
         } else {
             gold = Math.round(gold * bb.overLimitGoldRatio());
             e.send(
@@ -318,6 +320,7 @@ public final class RewardService {
                     BossRepository.savePity(con, uuid, season, def.id(), pityOut);
                 };
         long goldFinal = gold;
+        List<HarborId> cosmeticsWon = cosmetics;
         var _ =
                 commit(uuid, goldFinal, "boss:" + e.id, extra)
                         .thenAccept(
@@ -332,6 +335,7 @@ public final class RewardService {
                                         }
                                         return;
                                     }
+                                    mgr.cosmeticLoot().grant(uuid, cosmeticsWon, e.id);
                                     if (goldFinal > 0) {
                                         e.send(
                                                 uuid,

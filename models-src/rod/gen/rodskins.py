@@ -10,7 +10,8 @@ Skins: coral (pink coral blank with branches, pearl wraps), creeper (green blank
 head butt), starlight (night blue blank with a star lattice, gold star at the tip),
 s1_lighthouse (white/red striped blank, lantern below the tip), s1_tide (teal blank with wave
 crests, scallop shell crank), memorial_ghost_captain (pale ghost-teal blank, bone grip, old
-brass fittings, torn cloth wrap).
+brass fittings, torn cloth wrap), heatproof (boss loot: basalt blank with a lava crack, ember
+wraps, flame tip), void (boss loot: void blank with nebula stars, end stone fittings, orb tip).
 
 Usage: python3 rodskins.py <pack assets/harbor dir>...
 Writes items/cosmetic/rod/<id>.json, models/item/cosmetic/rod/<id>.json and <id>_cast.json,
@@ -43,6 +44,12 @@ rg.RAMPS.update({
     "ghost_cloth": ["#5e7a76", "#76928c", "#90aaa4", "#a8c2ba", "#c4dcd4"],
     "bone": ["#9a9070", "#b2a886", "#c8bf9c", "#dcd4b4", "#ece6cc"],
     "brass": ["#4e4a26", "#6a6230", "#86783a", "#a08e48", "#bca85e"],
+    "basalt": ["#1e1c20", "#28252a", "#332f35", "#403b42", "#524c54"],
+    "obsidian": ["#120c1c", "#1a1228", "#241936", "#302246", "#3e2e5a"],
+    "lava": ["#8a2a0c", "#b8420e", "#e06412", "#f59024", "#ffc04a"],
+    "void": ["#0e0a1a", "#160f28", "#201638", "#2c1e4c", "#3a2862"],
+    "nebula": ["#4a2a7a", "#6a3aa2", "#8c52c8", "#b07ae0", "#d8b0f4"],
+    "endstone": ["#8a8a62", "#a4a274", "#bcb886", "#d2cf9e", "#e6e4ba"],
 })
 
 HANGING = {"line", "bobber", "bobber_cap", "hook_shank", "hook_bend", "hook_point"}
@@ -142,6 +149,31 @@ def pat_wisp(p, face, u, v, w, h):
     return p["mat"], 2 if (u + r) % 4 != 2 else 1
 
 
+def pat_lava_vein(p, face, u, v, w, h):
+    # Heatproof: basalt with a glowing crack that steps one column every 2 rows (by world height)
+    r = world_row(p, face, v, h)
+    if w == 1:
+        # One-pixel-wide parts: a glowing ring every 3 rows instead of the stepping crack
+        return ("lava", 3) if r % 3 == 0 else (p["mat"], 2)
+    if u == (r // 2) % w:
+        return "lava", 4 if r % 2 == 0 else 3
+    return p["mat"], 3 if u == 0 and w > 1 else 2
+
+
+def pat_ember(p, face, u, v, w, h):
+    # Ember wrap: lava bands every other row with dark basalt between (no transparent gaps)
+    r = world_row(p, face, v, h)
+    return ("lava", 3 if u == 0 else 2) if r % 2 == 0 else ("basalt", 1)
+
+
+def pat_void_star(p, face, u, v, w, h):
+    # Void: deep purple with nebula stars on a diagonal lattice every 3 rows, a bright one every 6
+    r = world_row(p, face, v, h)
+    if r % 3 == 0 and u == (r // 3) % max(1, w):
+        return "nebula", 4 if r % 6 == 0 else 3
+    return p["mat"], 3 if u == 0 and w > 1 else 2
+
+
 def pat_bone(p, face, u, v, w, h):
     # Bone grip: knuckle rings every 3 rows, a dark crack line on the right
     r = world_row(p, face, v, h)
@@ -152,7 +184,8 @@ def pat_bone(p, face, u, v, w, h):
 
 PATTERNS = {"polyp": pat_polyp, "creeper": pat_creeper, "creeper_face": pat_creeper_face,
             "starry": pat_starry, "stripes": pat_stripes, "lantern": pat_lantern,
-            "wave": pat_wave, "shell": pat_shell, "wisp": pat_wisp, "bone": pat_bone}
+            "wave": pat_wave, "shell": pat_shell, "wisp": pat_wisp, "bone": pat_bone,
+            "lava_vein": pat_lava_vein, "ember": pat_ember, "void_star": pat_void_star}
 
 
 # ---------------------------------------------------------------- Skins
@@ -270,9 +303,44 @@ def memorial_ghost_captain():
     ]
 
 
+def heatproof():
+    """Boss loot (flame king carp): basalt blank with a lava crack, obsidian grip, ember wraps,
+    a two-step flame on the tip."""
+    m = {"cap": "obsidian", "cap_side": "ring", "grip": "obsidian", "grip_side": "cork",
+         "seat": "basalt", "ring": "lava", "blank": "basalt", "blank_side": "lava_vein",
+         "reel": "basalt", "knob": "lava", "bobber": "lava"}
+    box, part = rg.box, rg.part
+    bend = rg.bend([8, 15.5, 8])
+    return standard(m) + [
+        # Ember collar above the grip, shell around the lower blank
+        box("ember_collar", 8, 8, 7, 8.5, 2, "lava", side="ember", ends=False),
+        # Flame on the tip: a wide base and a narrow lick (bent with the top blank)
+        part("flame_base", [7.5, 20.5, 7.5], [8.5, 21.5, 8.5], "lava", "solid", "solid", rot=bend),
+        part("flame_tip", [7.75, 21.5, 7.75], [8.25, 22.5, 8.25], "lava", "solid", "solid",
+             rot=bend),
+    ]
+
+
+def void():
+    """Boss loot (void nebula fish): void blank with a nebula star lattice, end stone fittings,
+    a nebula orb floating above the tip."""
+    m = {"cap": "endstone", "cap_side": "ring", "grip": "void", "grip_side": "cork",
+         "seat": "endstone", "ring": "nebula", "blank": "void", "blank_side": "void_star",
+         "reel": "endstone", "knob": "nebula", "bobber": "nebula"}
+    box, part = rg.box, rg.part
+    bend = rg.bend([8, 15.5, 8])
+    return standard(m) + [
+        box("void_collar", 8, 8, 10, 11, 2, "endstone", side="ring"),
+        # Orb one unit above the tip with an end stone band across it (bent with the top blank)
+        part("orb", [7.5, 21.5, 7.5], [8.5, 22.5, 8.5], "nebula", "solid", "solid", rot=bend),
+        part("orb_band", [7, 21.75, 7.75], [9, 22.25, 8.25], "endstone", "solid", "solid",
+             rot=bend),
+    ]
+
+
 SKINS = {"coral": coral, "creeper": creeper, "starlight": starlight,
          "s1_lighthouse": s1_lighthouse, "s1_tide": s1_tide,
-         "memorial_ghost_captain": memorial_ghost_captain}
+         "memorial_ghost_captain": memorial_ghost_captain, "heatproof": heatproof, "void": void}
 
 
 # ---------------------------------------------------------------- Output

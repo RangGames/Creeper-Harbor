@@ -132,7 +132,8 @@ public final class HarborBossPlugin extends HarborModule {
             hookNpc(api, mgr, instances, dungeon);
         }
         // Shop (optional, enabled after Boss): hide cosmetic pets and ship decorations during boss
-        // fights. Scheduled tasks run on the first tick after server startup (all plugins enabled)
+        // fights, grant cosmetic loot. Scheduled tasks run on the first tick after server startup
+        // (all plugins enabled)
         var _ =
                 ctx.tasks()
                         .later(
@@ -155,6 +156,13 @@ public final class HarborBossPlugin extends HarborModule {
                             .load(wiki.creeper.harbor.shop.api.CosmeticService.class);
             if (service != null) {
                 service.registerPetSuppressor(plugin, p -> mgr.inEncounter(p.getUniqueId()));
+                // Cosmetic drops of boss loot (loot.cosmetics, proposed)
+                mgr.cosmeticLoot()
+                        .install(
+                                (player, cosmetic, ref) -> {
+                                    var _ = service.grant(player, cosmetic, "BOSS", ref);
+                                },
+                                service::owns);
             }
         }
     }

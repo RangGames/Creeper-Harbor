@@ -51,6 +51,7 @@
   - 해지 뒤 3일 유예한다.
   - 등급은 Redis `harbor:donor`에 실어 프록시 우선 대기열과 다른 모듈이 읽는다.
 - **도감 치장품:** Collection 도감 이정표를 달성하면 정해진 코스메틱을 자동으로 준다.
+- **스토리·보스 치장품 (추가 제안):** 퀘스트가 세운 플래그(`flag_rewards`)와 Boss 전리품(`loot.cosmetics`)으로 무료 코스메틱(`availability: free`, 선물 불가)을 준다. 받으면 "치장 획득!" 알림이 뜬다 (`shop.cosmetic_reward`). 지금 있는 것: 한결의 털외투(5장), 백색 철갑상어 방한 외투·용암 내열 낚싯대·공허 낚싯대 외형(보스). 모델은 `models-src/outfit/outfitgen.py`(외투 장비 층), `models-src/rod/gen/rodskins.py`(낚싯대 외형).
 - **결제 수신 (Tebex 웹훅):** 한 서버(로비 권장)에서만 켠다.
   - 서명을 검증하고, 수신함에 넣은 뒤 처리한다. 실패하면 1·5·30분 뒤 재시도하고, 5번 실패하면 관리자에게 알린다.
   - 매일 새벽 최근 48시간 결제를 Tebex와 대조한다.
@@ -126,6 +127,7 @@
 | `pet` | `view_distance` `follow_distance` `update_ticks` `max_parts` `teleport_distance` `move_speed` `hover_height` `perch_forward` `perch_height` `pet_cooldown_ticks` `pet_sound` `name_max_length` `step_up` `step_down` `stuck_ticks` `rigs.<리그 ID>.{movement, move_speed, perch_height}`, `voice.{enabled,min_seconds,max_seconds,volume,pitch_min,pitch_max,happy_chance,sounds,default}`, `catch_reaction.{enabled,big_grade,big_stars,big_size_ratio,hop,big_hop,hearts,big_hearts,sound,big_sound,volume}` |
 | `catch_fx` | 등급별 빛기둥 높이·폭죽 여부 |
 | `collection_rewards` | 도감 이정표 키 → 코스메틱 |
+| `flag_rewards` | 플레이어 플래그 → 코스메틱 (추가 제안). 플래그가 켜지면 한 번 지급하고, 접속 때 빠진 것도 다시 확인한다. 예: `story/hangyeol_coat` → '한결의 털외투' (메인 5장 보상) |
 | `emote` | `cooldown_seconds` `quick_key` `fish_model` |
 | `accessory` | `backpack_back` `backpack_height` `backpack_yaw` `balloon_height` `balloon_side` `balloon_follow` `follow_ticks` `show_own_backpack` `show_own_outfit` |
 | `wardrobe` | `preview_seconds` `distance` `turn_seconds` |

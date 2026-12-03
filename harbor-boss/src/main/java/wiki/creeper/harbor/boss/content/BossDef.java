@@ -549,6 +549,12 @@ public record BossDef(
     public record Drop(ItemId item, double chance, int countMin, int countMax, boolean pity) {}
 
     /**
+     * Cosmetic drop (proposed): a Harbor-Shop cosmetic granted with this chance on a clear that
+     * consumes the weekly loot count. Owners do not roll it again (no duplicates).
+     */
+    public record CosmeticDrop(HarborId cosmetic, double chance) {}
+
+    /**
      * Loot.
      *
      * @param goldMin clear gold (−1 means the type default)
@@ -556,6 +562,7 @@ public record BossDef(
      * @param pityAfter raid pity (0 means none)
      * @param participation participation reward on failure (1 boss scale)
      * @param title clear title (null if none)
+     * @param cosmetics cosmetic drops (granted through Harbor-Shop when it is enabled)
      */
     public record Loot(
             List<Drop> drops,
@@ -564,7 +571,8 @@ public record BossDef(
             List<Drop> topBonus,
             int pityAfter,
             @Nullable Drop participation,
-            @Nullable HarborId title) {}
+            @Nullable HarborId title,
+            List<CosmeticDrop> cosmetics) {}
 
     /**
      * Summon bait.

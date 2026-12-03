@@ -17,6 +17,7 @@
     - {item: item/reel/brass}
     - {item: item/gear/apprentice_harpoon}
     - {item: item/gear/cold_coat, requires: {flags: [story/ch4_done]}}       # 진입 장비: 메인 4장 완료 후 ('13. 제작 · 상점 가격' 2장)
+    - {item: item/gear/heat_boots, requires: {quest: quest/main/ch4_fire_ship_rumor}}   # 진입 장비: 메인 4장 '불을 실은 배의 소문' 완료 후 (추가 제안)
     - {item: item/gear/diving_helmet, requires: {flags: [story/ch5_done]}}   # 메인 5장 완료 후
     - {item: item/tool/telescope}
     - {item: item/tool/first_aid_bandage}

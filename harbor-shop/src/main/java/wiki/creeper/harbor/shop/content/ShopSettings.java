@@ -28,6 +28,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param petLife pet idle calls and catch reactions (pet.voice, pet.catch_reaction)
  * @param collectionRewards Collection CollectionMilestoneEvent key (total_25, region name) →
  *     cosmetic granted ('17-2' 4.4)
+ * @param flagRewards player flag → cosmetic granted once the flag is on (story rewards such as
+ *     story/hangyeol_coat, proposed)
  */
 public record ShopSettings(
         Features features,
@@ -49,7 +51,8 @@ public record ShopSettings(
         Wardrobe wardrobe,
         PetLife petLife,
         Dye dye,
-        NameTag nameTag) {
+        NameTag nameTag,
+        Map<String, HarborId> flagRewards) {
 
     /** Feature switches. */
     public record Features(
@@ -332,7 +335,8 @@ public record ShopSettings(
                         "accessory",
                         "wardrobe",
                         "dye",
-                        "name_tag"));
+                        "name_tag",
+                        "flag_rewards"));
         YamlNode f = node.get("features").orElse(node);
         Features features =
                 new Features(
@@ -449,23 +453,11 @@ public record ShopSettings(
                                                                                 v.error(
                                                                                         "알 수 없는 등급: "
                                                                                                 + k))));
-        Map<String, HarborId> collection = new LinkedHashMap<>();
-        node.get("collection_rewards")
-                .ifPresent(
-                        c ->
-                                c.entries()
-                                        .forEach(
-                                                (k, v) ->
-                                                        v.asId(CosmeticDef.PREFIX)
-                                                                .ifPresent(
-                                                                        id -> {
-                                                                            collection.put(k, id);
-                                                                            ctx.ref(
-                                                                                    CosmeticDef.TYPE
-                                                                                            .name(),
-                                                                                    id,
-                                                                                    v.pos());
-                                                                        })));
+        Map<String, HarborId> collection = cosmeticMap(node, "collection_rewards", ctx);
+        Map<String, HarborId> flagRewards = cosmeticMap(node, "flag_rewards", ctx);
+        flagRewards.keySet().stream()
+                .filter(k -> !FLAG_NAME.matcher(k).matches())
+                .forEach(k -> node.error("flag_rewards의 플래그 이름이 틀렸습니다: " + k));
         return new ShopSettings(
                 features,
                 topup,
@@ -529,6 +521,33 @@ public record ShopSettings(
                 new Dye(presets.size() > 9 ? presets.subList(0, 9) : presets),
                 new NameTag(
                         tag.bool("enabled", true),
-                        Math.min(2, Math.max(0, tag.number("height", 0.28)))));
+                        Math.min(2, Math.max(0, tag.number("height", 0.28)))),
+                Map.copyOf(flagRewards));
+    }
+
+    /** Player flag names (same rule as Core FlagService). */
+    private static final java.util.regex.Pattern FLAG_NAME =
+            java.util.regex.Pattern.compile("[a-z0-9_]+(/[a-z0-9_]+)*");
+
+    /** A {@code key: cosmetic/<name>} map whose values are checked as cosmetic references. */
+    private static Map<String, HarborId> cosmeticMap(YamlNode node, String key, ParseContext ctx) {
+        Map<String, HarborId> out = new LinkedHashMap<>();
+        node.get(key)
+                .ifPresent(
+                        c ->
+                                c.entries()
+                                        .forEach(
+                                                (k, v) ->
+                                                        v.asId(CosmeticDef.PREFIX)
+                                                                .ifPresent(
+                                                                        id -> {
+                                                                            out.put(k, id);
+                                                                            ctx.ref(
+                                                                                    CosmeticDef.TYPE
+                                                                                            .name(),
+                                                                                    id,
+                                                                                    v.pos());
+                                                                        })));
+        return out;
     }
 }

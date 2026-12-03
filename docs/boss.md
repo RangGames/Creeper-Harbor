@@ -51,6 +51,7 @@
   - 점수가 최고점의 5% 미만이고 활동 시간이 30% 미만이면 보상이 없다.
   - 주간 횟수를 넘긴 클리어는 골드 20%만 받는다.
   - 받지 못한 보상은 `/보스 보상`으로 받는다.
+  - **치장 전리품 (추가 제안):** `loot.cosmetics`의 치장은 주간 전리품 횟수를 쓰는 클리어마다 정한 확률로 Shop이 지급한다 (출처 `BOSS`, 이미 가진 사람은 굴리지 않음, 거래·선물 불가). 백색 철갑상어 '백색 철갑상어 방한 외투'(10%), 불꽃왕 잉어 '용암 내열 낚싯대'(8%), 공허 성운어 '공허 낚싯대'(8%) 외형. Shop이 없는 서버에서는 굴리지 않는다.
 - **이탈:** 퇴장해도 60초 동안 자리가 유지된다. 전원이 60초 이탈하면 실패다. 물에 빠지면(물속에서 발밑이 비었거나 갑판보다 12칸 넘게 아래) 5초 동안 실명된 뒤 갑판으로 돌아온다. 발판 위에 서 있으면 얕은 물이어도 빠진 것이 아니다.
 - **갑판 위치:** 보스 정의의 `deck.spawn` 좌표에서 위로 4칸·아래로 24칸 안의 실제로 설 수 있는 바닥(단단한 블록 위, 머리 위 빈칸)을 찾아 그 위로 소환·복귀한다. 그 자리에 발판을 깔아야 한다. 발판이 없으면 설정 좌표 그대로 쓰고 서버 로그에 경고를 남기며, 그동안 물에 빠짐은 높이(갑판보다 12칸 아래)로만 판정한다 (모두 물에 서 있어 풍덩이 반복되지 않게).
 - **임시 갑판:** 갑판 좌표에 설 바닥이 없으면(`boss.deck.auto`) 소환 지점 바로 아래 한 층에 임시 갑판(`boss.deck.block`)을 깐다. 범위는 소환·조타륜·수리 지점을 감싸고 사방으로 `margin`칸 더. 공기·물 같은 대체 가능한 블록 자리에만 깔고 원래 블록을 기억했다가, 전투가 끝나고 `keep_seconds` 뒤 되돌린다 (그 사이 같은 자리에서 다음 전투가 시작되면 이어서 쓴다). 서버 종료 때는 바로 되돌린다. 원래 블록은 메모리에만 있어 서버가 비정상 종료되면 판자가 남는다.
@@ -63,7 +64,7 @@
 - **보스 방향:** 참가자의 로케이터 바에 보스 위치 웨이포인트를 보여 준다 (`balance.yml` `waypoint.boss_range`, Core `WaypointService`).
 - **파티원 위치:** 로케이터 바에 같은 월드의 파티원 표식을 보여 준다 (`waypoint.party_range`). `waypoint.hide_players`(기본 true)면 다른 플레이어의 바닐라 위치 표시는 끈다.
 - **파티:** 보스전용 파티(최대 인원은 보스 정의). 초대는 60초 동안 유효하다. 채팅을 `!`로 시작하면 파티원에게만 간다 (다른 서버에 있어도 됨).
-- **퀘스트·대화 소환 (`boss:start`, 추가 제안):** 대화 액션 `{type: boss:start, boss: boss/<이름>}`이 말을 건 사람의 파티(파티가 없으면 혼자)를 가장 가까운 빈 필드 슬롯으로 보내 소환 미끼 없이 시작한다 ('3. 아이템 목록' 3장: 메인 2장 그놈 첫 조우는 퀘스트가 직접 소환). 파티장만 쓸 수 있고, 최소 인원·경기장 반경은 보지 않으며(최대 인원은 적용), 같은 파티장 재시작 대기는 보스의 `summon.cooldown`, 없으면 `boss.scripted_cooldown_seconds`다. 필드 경기장 보스만 되고 콘텐츠 검사에서 확인한다. 은둔자 대화(`dialogs/hermit.yml`)에 메인 2장 '그놈' 진행 중일 때만 보이는 선택지가 있다. 6장 스토리 전투 `boss/trench_lord_story`도 같은 액션으로 시작한다 (6장 퀘스트·대화는 아직 없음).
+- **퀘스트·대화 소환 (`boss:start`, 추가 제안):** 대화 액션 `{type: boss:start, boss: boss/<이름>}`이 말을 건 사람의 파티(파티가 없으면 혼자)를 가장 가까운 빈 필드 슬롯으로 보내 소환 미끼 없이 시작한다 ('3. 아이템 목록' 3장: 메인 2장 그놈 첫 조우는 퀘스트가 직접 소환). 파티장만 쓸 수 있고, 최소 인원·경기장 반경은 보지 않으며(최대 인원은 적용), 같은 파티장 재시작 대기는 보스의 `summon.cooldown`, 없으면 `boss.scripted_cooldown_seconds`다. 필드 경기장 보스만 되고 콘텐츠 검사에서 확인한다. 은둔자 대화(`dialogs/hermit.yml`)에 메인 2장 '그놈' 진행 중일 때만 보이는 선택지가 있다. 6장 스토리 전투 `boss/trench_lord_story`도 같은 액션으로 시작한다 (6장 '군주의 분노' 진행 중일 때 심해 연구원 모래 대화 `dialogs/morae.yml`의 '군주를 진정시키러 간다').
 - **보스전 보조 도구 ('3. 아이템 목록' 7장, 동작은 제안):** 손에 들고 우클릭 (`encounter/SupportItems`).
   - **응급 붕대** (`item/tool/first_aid_bandage`, 낚시용품점 20G, 소모): 어디서나 체력 `boss.support.bandage_heal` 회복, 쿨타임 `bandage_cooldown_seconds`. 체력이 가득하면 쓰지 않는다.
   - **구조 신호탄** (`item/tool/rescue_flare`, 낚시용품점 50G, 소모, 보스전 중에만): 머리 위로 초록 불빛 기둥을 올리고, 같은 월드 `flare_radius` 안에서 그 보스전에 없는 플레이어에게 채팅 알림과 경기장 웨이포인트(`flare_seconds` 동안)를 보낸다. 바닐라 폭죽 발사·겉날개 가속은 막는다.
@@ -206,6 +207,7 @@
 | `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `counter`(`by`: captain_dodge·anchors_hold·harpoon_weak, `groggy`(초) `hits` `hold` `message`) `fx`(`telegraph`: danger·mud·water·slash·storm·frost·ink·lava·void, `impact`: none·shock·mud·wave·slash·bolt·shatter·ink·erupt·nebula, `color` "#rrggbb", `impact_seconds`) |
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |
+| `loot` | `gold`(`min` `max`) `drops`(`item` `chance` `count` `pity`) `top_bonus` `participation` `pity_after` `title` `cosmetics`(`cosmetic` `chance`, 추가 제안: Shop 치장) |
 
 보스 리그는 `rigs/boss/*.yml`에 있다. 모두 어종 모델 부품(`harbor:fish/<어종>/<부위>`)과 어종 리그 동작을 옮기고 보스 동작만 더한 것이고, 크기는 보스 정의의 `rig_scale`로 맞춘다. 리그의 뼈 이름과 부위가 맞는지 검사한다.
 
@@ -253,13 +255,13 @@
 
 - **이벤트:** `BossEncounterStartEvent`, `BossEncounterEndEvent`, `BossPhaseChangeEvent`, `WorldBossProgressEvent`, `DungeonEndEvent`
 - **쓰는 것:** Fishing(텐션 세션, 보스 어종 포획), Season(주간 제한, 명예의 전당 제출, 칭호), Core 리그(보스·부위 판정)
-- **선택 의존:** Npc(대화 액션 `boss:enter`·`boss:start`·`dungeon:enter`, 첫 처치·월드 보스 평판), Shop(보스전 중 펫 숨김. Shop이 Boss 이벤트를 듣기 때문에 Shop이 뒤에 켜진다)
+- **선택 의존:** Npc(대화 액션 `boss:enter`·`boss:start`·`dungeon:enter`, 첫 처치·월드 보스 평판), Shop(보스전 중 펫 숨김, 치장 전리품 지급 `CosmeticService.grant`. Shop이 Boss 이벤트를 듣기 때문에 Shop이 뒤에 켜진다)
 - **Quest:** 보스 목표, 클라이맥스 시작 플래그
 - **원장 사유:** `BOSS_REWARD`, `DUNGEON_REWARD`
 
 ## 주의 사항
 
-- 해저 유적 던전은 방 5개짜리 하나만 있다(docs 위 던전 섹션). Phase 3 보스 4종의 치장 보상(방한 외투·용암 내열 낚싯대·공허 낚싯대 외형)은 보스 전리품에서 치장을 주는 방법이 없어 넣지 않았다(기획 필요). 네 보스의 테마 곡(`presentation.music`)은 팩에 곡이 없어 비워 두었다.
+- 해저 유적 던전은 방 5개짜리 하나만 있다(docs 위 던전 섹션). 네 보스의 테마 곡(`presentation.music`)은 팩에 곡이 없어 비워 두었다.
 - 네더(용암 호수)·엔드(공허의 바다) 경기장 좌표는 맵이 없어 제안값이다. 용암 위 갑판에서 떨어지면 용암에 빠진다: 실제 맵에서 갑판·경계를 확인해야 한다.
 - Interaction 히트박스 크기(부위 판정)는 실제 서버에서 확인하지 않았다.
 - 유형 표는 기획 문서 값이고, 나머지 수치와 경기장 좌표는 제안값이다.

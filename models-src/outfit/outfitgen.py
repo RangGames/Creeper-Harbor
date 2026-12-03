@@ -6,6 +6,12 @@
   dyeable: true): the coat is a grey layer marked "dyeable" whose undyed color is the yellow
   (raincoat.png), and the toggles sit on a second, undyed layer (raincoat_overlay.png), the way
   vanilla leather armor is split.
+- frost_coat (boss loot, white sturgeon): equipment harbor:frost_coat, not dyeable. Ice-white coat,
+  a fur trim (collar, hem, cuffs) of alternating tufts, silver-blue clasps down the front, a
+  sturgeon scute row (diamonds every 3 columns) across the back.
+- hangyeol_coat (story reward, chapter 5): equipment harbor:hangyeol_coat, not dyeable. The old
+  lighthouse keeper's brown leather coat with a cream sheepskin collar and cuffs, brass buttons,
+  a darker square patch on the front and both elbows, a worn lighter stripe across the shoulders.
 - starter_hat: item model harbor:cosmetic/outfit/starter_hat (worn in the head slot, drawn on the
   head). A beige bucket hat: brim box + crown box, navy band, stitched rings on top.
 
@@ -83,6 +89,118 @@ def raincoat():
     for y in range(21, 29):                                # sleeve seam on the inner side
         px[y][50] = Y["shade"]
     return w, h, px
+
+
+# ---------------------------------------------------------------- Fur coats (armor layer)
+
+FROST = {"hi": hexc("#f6fbff"), "light": hexc("#e4eef6"), "base": hexc("#cfdeea"),
+         "shade": hexc("#a9bfd2"), "dark": hexc("#7f9ab2")}
+FROST_FUR = {"hi": hexc("#ffffff"), "base": hexc("#e8eef2"), "shade": hexc("#c4d0da")}
+FROST_CLASP, FROST_CLASP_HI = hexc("#4f6f8f"), hexc("#86a8c8")
+
+KEEPER = {"hi": hexc("#a8754a"), "light": hexc("#8f603a"), "base": hexc("#76492b"),
+          "shade": hexc("#5c3820"), "dark": hexc("#432716")}
+KEEPER_FUR = {"hi": hexc("#f2e6cc"), "base": hexc("#dccaa4"), "shade": hexc("#bba680")}
+KEEPER_BUTTON, KEEPER_BUTTON_HI = hexc("#9a7428"), hexc("#d8b450")
+
+
+def fur_coat(c, fur, clasp, clasp_hi, back_pattern, patch):
+    """A heavy coat on the legacy armor layout (body + arms, like raincoat): fur collar, hem and
+    cuffs of alternating tufts, clasps down the placket, a back pattern by rule."""
+    w, h = 64, 32
+    px = [[(0, 0, 0, 0)] * w for _ in range(h)]
+
+    def fill(x0, y0, x1, y1, col):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                px[y][x] = col
+
+    def tufts(x0, x1, y, phase=0):
+        for x in range(x0, x1):
+            px[y][x] = fur["hi"] if (x + phase) % 2 == 0 else fur["base"]
+
+    # Body top/bottom and sides
+    fill(20, 16, 28, 20, fur["base"])                     # shoulders seen from above: fur collar
+    fill(28, 16, 36, 20, c["shade"])
+    fill(16, 20, 40, 32, c["base"])
+    for x in range(16, 40):
+        px[20][x] = fur["hi"] if x % 2 == 0 else fur["base"]     # collar row all around
+        px[21][x] = fur["shade"] if x % 2 == 0 else c["light"]   # collar fringe
+    tufts(16, 40, 30, 1)                                  # hem fur
+    tufts(16, 40, 31, 0)
+    # Front (20..28): placket and clasps
+    for y in range(22, 30):
+        px[y][23] = c["shade"]
+        px[y][24] = c["light"]
+    for y in (23, 26):
+        px[y][23], px[y][24] = clasp, clasp_hi
+    # Sides: seam
+    for y in range(22, 30):
+        px[y][17] = c["light"]
+        px[y][30] = c["light"]
+    # Back (32..40)
+    back_pattern(px)
+    if patch:
+        patch(px)
+    # Arms: top, bottom, sides; fur cuffs on the last two rows
+    fill(44, 16, 48, 20, fur["base"])
+    fill(48, 16, 52, 20, c["shade"])
+    fill(40, 20, 56, 32, c["base"])
+    for x in range(40, 56):
+        px[20][x] = c["light"]
+        px[29][x] = c["dark"]
+    tufts(40, 56, 30, 1)
+    tufts(40, 56, 31, 0)
+    for y in range(21, 29):
+        px[y][50] = c["shade"]
+    return w, h, px
+
+
+def frost_back(px):
+    # Sturgeon scutes: a row of diamonds every 3 columns across the back at rows 24..26
+    c = FROST
+    for x in range(32, 40):
+        px[22][x] = c["light"]
+    for i, x in enumerate(range(33, 40, 3)):
+        px[24][x] = c["dark"]
+        px[25][x - 1], px[25][x], px[25][x + 1] = c["shade"], c["hi"], c["shade"]
+        px[26][x] = c["dark"]
+
+
+def keeper_back(px):
+    # Worn lighter stripe across the shoulders, a center seam
+    c = KEEPER
+    for x in range(32, 40):
+        px[22][x] = c["hi"]
+        px[23][x] = c["light"]
+    for y in range(24, 30):
+        px[y][35] = c["shade"]
+
+
+def keeper_patch(px):
+    # Darker square patch on the front left (4x3) with lighter stitches on its corners, and on
+    # each elbow (outer arm face) a 2x2 patch
+    c = KEEPER
+    for y in range(26, 29):
+        for x in range(20, 23):
+            px[y][x] = c["dark"]
+    for y, x in ((26, 20), (26, 22), (28, 20), (28, 22)):
+        px[y][x] = c["hi"]
+    for y in range(24, 26):
+        for x in (40, 41):
+            px[y][x] = c["dark"]
+    # Brass buttons instead of clasps
+    for y in (23, 26):
+        px[y][23], px[y][24] = KEEPER_BUTTON, KEEPER_BUTTON_HI
+
+
+def frost_coat():
+    return fur_coat(FROST, FROST_FUR, FROST_CLASP, FROST_CLASP_HI, frost_back, None)
+
+
+def hangyeol_coat():
+    return fur_coat(KEEPER, KEEPER_FUR, KEEPER_BUTTON, KEEPER_BUTTON_HI, keeper_back,
+                    keeper_patch)
 
 
 # ---------------------------------------------------------------- Bucket hat (item model)
@@ -222,6 +340,11 @@ def write(dest):
     os.makedirs(tdir, exist_ok=True)
     png_util.write(os.path.join(tdir, "raincoat.png"), w, h, base)
     png_util.write(os.path.join(tdir, "raincoat_overlay.png"), w, h, over)
+    for name, coat in (("frost_coat", frost_coat), ("hangyeol_coat", hangyeol_coat)):
+        cw, ch, cpx = coat()
+        json.dump({"layers": {"humanoid": [{"texture": "harbor:" + name}]}},
+                  open(os.path.join(dest, "equipment", name + ".json"), "w"), indent=2)
+        png_util.write(os.path.join(tdir, name + ".png"), cw, ch, cpx)
 
     model, canvas = hat()
     for sub in ("items/cosmetic/outfit", "models/item/cosmetic/outfit",

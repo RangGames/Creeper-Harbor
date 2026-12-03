@@ -211,7 +211,8 @@
     top_bonus:
       - {item: item/material/boss_scale, count: 1}
     participation: {item: item/material/boss_scale, count: 1}
-    # 방한 외투 외형('4. 낚시 연출 & 보스전' 2.3)은 치장(Shop) 지급이 필요해 아직 넣지 않았다 (기획 필요: 보스 전리품으로 치장 지급)
+    cosmetics:                      # 방한 외투 외형 ('4. 낚시 연출 & 보스전' 2.3). 주간 전리품 횟수를 쓰는 클리어마다 10% (제안값)
+      - {cosmetic: cosmetic/boss_outfit_frost_coat, chance: 0.10}
   summon: {item: item/boss/summon_white_sturgeon, cooldown: 300}
   presentation:
     intro: breach

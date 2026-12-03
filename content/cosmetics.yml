@@ -92,6 +92,14 @@
 - {id: cosmetic/codex_25_frame, name: "초보 수집가 테두리", category: title_frame, grade: common, availability: free, glyph: "◇"}
 - {id: cosmetic/codex_harbor_theme, name: "크리퍼 항구 어항 테마", category: aquarium_theme, grade: rare, availability: free}
 
+# ---- 보스 전리품 · 스토리 보상 (무료 지급, 거래·선물 불가, 추가 제안)
+# 보스: bosses/*.yml loot.cosmetics의 확률로 클리어 때 지급 ('4. 낚시 연출 & 보스전' 2.3 대표 보상). 이미 가진 사람은 굴리지 않는다
+# 스토리: shop/shop.yml flag_rewards (퀘스트 보상 플래그 → 치장)
+- {id: cosmetic/boss_outfit_frost_coat, name: "백색 철갑상어 방한 외투", category: outfit, grade: epic, availability: free, giftable: false, slot: chest, equipment: "harbor:frost_coat", lore: "백색 철갑상어의 눈보라를 견뎌 낸 어부의 흰 털외투"}
+- {id: cosmetic/boss_rod_heatproof, name: "용암 내열 낚싯대", category: rod_skin, grade: legendary, availability: free, giftable: false, model: "harbor:cosmetic/rod/heatproof", lore: "불꽃왕 잉어의 비늘로 감은, 용암빛이 흐르는 낚싯대 외형"}
+- {id: cosmetic/boss_rod_void, name: "공허 낚싯대", category: rod_skin, grade: legendary, availability: free, giftable: false, model: "harbor:cosmetic/rod/void", lore: "공허 성운어의 별가루가 반짝이는 낚싯대 외형"}
+- {id: cosmetic/story_outfit_hangyeol_coat, name: "한결의 털외투", category: outfit, grade: legendary, availability: free, giftable: false, slot: chest, equipment: "harbor:hangyeol_coat", lore: "30년 동안 늪지 오두막을 지킨 등대지기의 낡은 털외투"}
+
 # ---- 진주 보물함 (시즌 2 이후, shop/chests.yml)
 - {id: cosmetic/s2_chest_rod_abyss, name: "심연 낚싯대", category: rod_skin, grade: legendary, availability: chest, model: "harbor:cosmetic/rod/s2_abyss"}
 - {id: cosmetic/s2_chest_pet_otter, name: "수달", category: pet, grade: epic, availability: chest, rig: rig/pet/otter, lore: "배를 하늘로 띄우고 물 위에 둥둥 떠다닌다"}

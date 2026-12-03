@@ -38,6 +38,32 @@
     - {item: item/material/boss_scale, count: 1}
   unlock: {visited: region/ash_trench}
 
+# 지역 진입 장비 (용암 호수 · 공허의 바다). 들어가기 전에 만들어야 하므로 visited 대신 메인 퀘스트 완료로 연다 (추가 제안, 제안값)
+# 내열 낚싯대: 4장 '불을 실은 배의 소문'(바위와 대화) 완료 → 산호 카본 낚싯대 + 떠돌이 행상 마그마 크림 + 보스 비늘
+- id: recipe/heatproof_rod
+  result: item/rod/heatproof
+  station: workshop
+  category: gear
+  gold: 8000
+  ingredients:
+    - {item: item/rod/coral_carbon, count: 1}
+    - {vanilla: minecraft:magma_cream, count: 16}
+    - {item: item/material/boss_scale, count: 2}
+  unlock: {quest: quest/main/ch4_fire_ship_rumor}
+
+# 공허 낚싯대: 7장 '바다에게 물어봐라'(이슬과 대화) 완료 → 심해 압력 낚싯대 + 떠돌이 행상 후렴과 + 심해 결정 + 보스 비늘
+- id: recipe/void_rod
+  result: item/rod/void
+  station: workshop
+  category: gear
+  gold: 30000
+  ingredients:
+    - {item: item/rod/deep_pressure, count: 1}
+    - {vanilla: minecraft:chorus_fruit, count: 16}
+    - {item: item/material/deep_crystal, count: 10}
+    - {item: item/material/boss_scale, count: 4}
+  unlock: {quest: quest/main/ch7_ask_the_sea, job_tier: 3}
+
 - id: recipe/whaler_harpoon
   result: item/gear/whaler_harpoon
   station: workshop
