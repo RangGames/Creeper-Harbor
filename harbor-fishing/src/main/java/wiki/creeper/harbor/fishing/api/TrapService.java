@@ -33,7 +33,10 @@ public interface TrapService {
     /** One trap by ID (any owner, any season). Empty if it does not exist. */
     CompletableFuture<Optional<TrapInfo>> trap(long trapId);
 
-    /** ID of the trap whose barrel block is at that location (main thread, no DB). */
+    /**
+     * ID of a trap whose look is at that block (looks are owner-only, so with several traps on one
+     * spot any one of them; only traps of players on this server; main thread, no DB).
+     */
     OptionalLong trapIdAt(Location location);
 
     /**

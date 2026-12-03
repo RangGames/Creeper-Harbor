@@ -75,6 +75,7 @@ public final class HarborFishingPlugin extends HarborModule {
         ctx.listen(fishing);
         ctx.listen(fishing.guards());
         ctx.listen(fishing.trapManager());
+        ctx.listen(fishing.trapManager().views());
         ctx.listen(food);
         ctx.handoffBlocker(fishing.handoffBlocker());
         fishing.start();

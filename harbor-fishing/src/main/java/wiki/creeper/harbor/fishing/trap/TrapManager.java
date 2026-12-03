@@ -13,14 +13,13 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockExplodeEvent;
-import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -54,16 +53,16 @@ import wiki.creeper.harbor.jobs.api.JobsService;
  *
  * <ul>
  *   <li>Placement: right-click a block with a trap item at a buoy spot (radius buoy_radius) in a
- *       region trap_zone. Count = 2 + trap_count (max 4). The row is inserted immediately and a
- *       barrel block + ItemDisplay look is placed (trap ID in the barrel PDC)
- *   <li>Open: cancels the barrel opening and shows a dedicated GUI. Non-owners only see the owner's
- *       name in the action bar. On open, one offline calculation (up to 2 cycles, account income
- *       cap) is saved with a conditional update
+ *       region trap_zone. Count = 2 + trap_count (max 4). The row is inserted immediately. Nothing
+ *       is placed in the world: the trap is an ItemDisplay + Interaction shown only to its owner
+ *       ({@link TrapViews}, '17-1' 3.4), so several players can use one buoy spot (one trap each)
+ *   <li>Open: right-clicking the look shows a dedicated GUI. On open, one offline calculation (up
+ *       to 2 cycles, account income cap) is saved with a conditional update
  *   <li>Harvest: items are created only after the transaction removing them from contents commits.
  *       The trap source is left in the catch custom_data (auction monitoring)
  *   <li>Auto-retrieval: once a day one main server takes a distributed lock, sends the contents of
  *       traps not harvested for 7 days via Core MailService (implemented by Economy), then removes
- *       the rows and blocks. Deferred if MailService is missing
+ *       the rows and looks. Deferred if MailService is missing
  * </ul>
  */
 public final class TrapManager implements TrapService, Listener {
@@ -72,6 +71,7 @@ public final class TrapManager implements TrapService, Listener {
     private final Tasks tasks;
     private final Logger log;
     private final TrapMenu menu;
+    private final TrapViews views;
     private final TrapBlocks blocks;
     private final TrapPlacement placement;
     private final TrapCalculator calculator;
@@ -89,7 +89,8 @@ public final class TrapManager implements TrapService, Listener {
         this.api = api;
         this.tasks = tasks;
         this.log = log;
-        this.blocks = new TrapBlocks(plugin, api);
+        this.views = new TrapViews(plugin, api, log, this);
+        this.blocks = new TrapBlocks(views);
         this.menu = new TrapMenu(api, this);
         this.placement = new TrapPlacement(api, tasks, log, fishing, this, blocks, menu);
         this.calculator = new TrapCalculator(api, tasks, jobs, log, fishing, this);
@@ -98,7 +99,13 @@ public final class TrapManager implements TrapService, Listener {
     }
 
     public void start() {
+        views.start();
         retrieval.start();
+    }
+
+    /** Listener that keeps the owner-only looks (register with the module). */
+    public Listener views() {
+        return views;
     }
 
     /** Registers the season transition hook if Harbor-Season is enabled (optional dependency). */
@@ -114,6 +121,7 @@ public final class TrapManager implements TrapService, Listener {
 
     public void shutdown() {
         inFlight.clear();
+        views.shutdown();
     }
 
     FishingBalance balance() {
@@ -265,12 +273,6 @@ public final class TrapManager implements TrapService, Listener {
             return;
         }
         Player player = event.getPlayer();
-        Long id = blocks.trapIdAt(clicked);
-        if (id != null) {
-            event.setCancelled(true);
-            placement.open(player, id, clicked);
-            return;
-        }
         // Shrink the actual hand stack instead of the event's item
         ItemStack hand = player.getInventory().getItemInMainHand();
         Optional<ItemDef> def = fishingItem(hand).filter(d -> d.type() == ItemDef.Type.TRAP);
@@ -279,6 +281,21 @@ public final class TrapManager implements TrapService, Listener {
         }
         event.setCancelled(true);
         var _ = placement.place(player, hand, def.get(), clicked.getRelative(event.getBlockFace()));
+    }
+
+    /** Right-clicking an owner-only look opens the trap (only its owner can see it). */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteractEntity(PlayerInteractEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        Entity clicked = event.getRightClicked();
+        Long id = views.trapIdOf(clicked);
+        if (id == null) {
+            return;
+        }
+        event.setCancelled(true);
+        placement.open(event.getPlayer(), id, clicked.getLocation().getBlock());
     }
 
     Optional<ItemDef> fishingItem(@Nullable ItemStack stack) {
@@ -295,10 +312,7 @@ public final class TrapManager implements TrapService, Listener {
                                         .get(ItemDef.TYPE, ((HarborItem.Plain) i).id().id()));
     }
 
-    /**
-     * Removes the block and look (only if the chunk is loaded; otherwise cleaned up the next time
-     * someone opens it).
-     */
+    /** Removes the look (and a barrel block from before owner-only looks). */
     void demolish(String worldName, int x, int y, int z, long id) {
         blocks.demolish(worldName, x, y, z, id);
     }
@@ -370,7 +384,7 @@ public final class TrapManager implements TrapService, Listener {
 
     @Override
     public OptionalLong trapIdAt(Location location) {
-        Long id = blocks.trapIdAt(location.getBlock());
+        Long id = views.trapIdAt(location);
         return id == null ? OptionalLong.empty() : OptionalLong.of(id);
     }
 
@@ -500,26 +514,6 @@ public final class TrapManager implements TrapService, Listener {
                             return calculate(owner, id).thenApply(Optional::of);
                         },
                         tasks.main());
-    }
-
-    // ------------------------------------------------------------------ Protection
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent event) {
-        if (blocks.trapIdAt(event.getBlock()) != null) {
-            event.setCancelled(true);
-            api.messages().send(event.getPlayer(), "fishing.trap.break_denied");
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onEntityExplode(EntityExplodeEvent event) {
-        event.blockList().removeIf(b -> blocks.trapIdAt(b) != null);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBlockExplode(BlockExplodeEvent event) {
-        event.blockList().removeIf(b -> blocks.trapIdAt(b) != null);
     }
 
     // ------------------------------------------------------------------ Helpers

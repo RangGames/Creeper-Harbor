@@ -26,8 +26,9 @@ import wiki.creeper.harbor.fishing.content.FishingBalance;
 import wiki.creeper.harbor.fishing.session.FishingManager;
 
 /**
- * Trap placement (buoy spot, count limit, block after row insert) and opening (owner check →
- * offline calculation → GUI). Main thread only.
+ * Trap placement (buoy spot, count limit, owner-only look after row insert; one trap per player per
+ * buoy spot, others may share it) and opening (owner check → offline calculation → GUI). Main
+ * thread only.
  */
 final class TrapPlacement {
 
@@ -144,7 +145,7 @@ final class TrapPlacement {
                                                         ? TrapAction.Outcome.OCCUPIED
                                                         : TrapAction.Outcome.FAILED);
                             }
-                            blocks.build(spot, id, def);
+                            blocks.build(spot, id, def, player);
                             api.messages()
                                     .send(
                                             player,
@@ -184,7 +185,7 @@ final class TrapPlacement {
                                         return;
                                     }
                                     if (row.isEmpty()) {
-                                        // Clean up leftover blocks of a retrieved trap
+                                        // Clean up a leftover look of a retrieved trap
                                         blocks.demolish(
                                                 block.getWorld().getName(),
                                                 block.getX(),
