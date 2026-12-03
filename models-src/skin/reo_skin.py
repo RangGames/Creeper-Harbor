@@ -75,13 +75,14 @@ HEAD_BOTTOM = [
     "DKKKKKKD",
     "DDKKKKDD",
 ]
-# eyes: cols 0-2 and 5-7; outer sclera, middle highlight, inner dark iris
+# eyes: cols 0-2 and 5-7; outer sclera (lavender over white), 2x2 iris (dark over light).
+# No shine on the base layer: the white glint floats on the hat layer (HAT_FRONT row 4).
 HEAD_FRONT = [
     "HHhhHHHD",
     "HHHHHHHH",
     "kkkSSkkk",
     "LLLSSLLL",
-    "wWJSSJWw",
+    "wJJSSJJw",
     "WIISSIIW",
     "SSSSSSSS",
     "kSSSSSSk",
@@ -130,7 +131,7 @@ HAT_FRONT = [
     "HHHDDHHH",
     "DH.HD.HD",
     "D..D...D",
-    "........",
+    "..W...W.",
     "........",
     "........",
     "........",
