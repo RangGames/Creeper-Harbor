@@ -1,13 +1,13 @@
-"""Chat font harbor:fishing from the fishing HUD letter sheet (Desktop/fishing/폰트_영문_숫자.png).
+"""Chat font harbor:small from the fishing HUD letter sheet (Desktop/fishing/폰트_영문_숫자.png).
 
 The sheet's glyphs are copied pixel for pixel: row 1 = A-Z without V, row 2 = 0-9, 5 px tall,
 separated by one empty column. V and a few punctuation marks (not on the sheet) are drawn in the
 same 5 px block style. Lowercase letters map to the same glyphs. The default font is untouched: text uses this
-font only when asked, e.g. MiniMessage <font:harbor:fishing>SHIFT REEL IN</font>.
+font only when asked, e.g. MiniMessage <font:harbor:small>SHIFT REEL IN</font>.
 
-Usage: python3 fishing_font.py <sheet.png> <pack root>
-  writes <pack root>/assets/harbor/font/fishing.json
-         <pack root>/assets/harbor/textures/font/fishing.png
+Usage: python3 small_font.py <sheet.png> <pack root>
+  writes <pack root>/assets/harbor/font/small.json
+         <pack root>/assets/harbor/textures/font/small.png
 """
 
 import json
@@ -126,12 +126,12 @@ def main(sheet_path, root):
                     if on:
                         px[r * CELL_H + y][c * CELL_W + x] = white
 
-    tex = os.path.join(root, "assets", "harbor", "textures", "font", "fishing.png")
-    font = os.path.join(root, "assets", "harbor", "font", "fishing.json")
+    tex = os.path.join(root, "assets", "harbor", "textures", "font", "small.png")
+    font = os.path.join(root, "assets", "harbor", "font", "small.json")
     os.makedirs(os.path.dirname(tex), exist_ok=True)
     os.makedirs(os.path.dirname(font), exist_ok=True)
     write_png(tex, px)
-    bitmap = {"type": "bitmap", "file": "harbor:font/fishing.png", "height": 5, "ascent": 5}
+    bitmap = {"type": "bitmap", "file": "harbor:font/small.png", "height": 5, "ascent": 5}
     providers = [
         {"type": "space", "advances": {" ": 4}},
         bitmap | {"chars": [row1, row2]},
