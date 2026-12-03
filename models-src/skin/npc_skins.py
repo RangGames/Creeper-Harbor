@@ -175,6 +175,13 @@ HAT = {
         "right": ["gh.gh.Hg", "hh.hh.Hh", "HH....HH", E, E, E, E, E],
         "back": ["gh.hh.hg", "hh.hh.hh", "HH.HH.HH", E, E, E, E, E],
     },
+    # men, tufted: two rows of locks all round the crown edge, lighter row underneath (miner)
+    "tufted": {
+        "top": ["HH.HH.HH", "HH....HH", E, "H......H", "H......H", E, "HH....HH", "HH.HH.HH"],
+        "front": ["HH.HH.HH", "hh.hh.hh", "h......h", E, E, E, E, E],
+        "right": ["HH.HH.HH", "hh.hh.hh", "hh.hh.hh", E, E, E, E, E],
+        "back": ["HH.HH.HH", "hh.hh.hh", "hh.hh.hh", E, E, E, E, E],
+    },
     # women: locks with a lighter middle row, side locks hanging beside the face (farmer)
     "fringe": {
         "top": [E] * 8,
@@ -209,7 +216,7 @@ def head(skin, c):
     elif style == "long":
         key = "long"
     else:
-        key = "messy" if style == "messy" else "short"
+        key = style if style in ("messy", "tufted") else "short"
     hat = {f: list(rows) for f, rows in HAT[key].items()}
     hat["bottom"] = list(HAT_BOTTOM_F if long_hair else [E] * 8)
     if not female and long_hair:
@@ -751,7 +758,7 @@ CHARACTERS = {
     # 항구 안내원 레오 (20대 남성): chestnut hair, cream shirt, navy vest, teal scarf, satchel strap
     "reo": {
         "bright_eyes": True,
-        "hair": "short", "outer": "vest", "collar": "scarf", "sleeve": "rolled", "belt": True,
+        "hair": "tufted", "outer": "vest", "collar": "scarf", "sleeve": "rolled", "belt": True,
         "cuffs": True,
         "pal": {**SKIN, **CREAM, **BROWN_BOOTS, **GOLD,
                 "H": "e8863a", "h": "f6a453", "g": "ffc070", "D": "c8652a", "d": "9e4a20", "L": "8a4224",
