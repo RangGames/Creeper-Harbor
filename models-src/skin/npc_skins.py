@@ -785,20 +785,22 @@ CHARACTERS = {
                     ("jacket", "back", 1, 2, "Rr"), ("jacket", "back", 2, 3, "Rr"), ("jacket", "back", 3, 4, "Rr"),
                     ("jacket", "back", 4, 5, "Rr"), ("jacket", "back", 5, 6, "Rr"), ("jacket", "back", 6, 7, "Rr")],
     },
-    # 항구장 한솔 (60대 남성): white hair, grey brows, short white beard, navy officer coat with
-    # gold buttons and epaulettes, white collar
+    # 항구장 한솔 (60대 남성): white hair, grey brows, short white beard, knee-length navy coat with
+    # cream trim and gold buttons, navy cuffs with a thin gold stripe, cream trousers
     "hansol": {
         "hair": "short", "beard": "short",
-        "outer": "coat", "buttons": True, "collar": "scarf", "sleeve": "long", "epaulettes": True,
+        "outer": "coat", "coat_len": "knee", "trim": True, "buttons": True, "collar": "scarf", "sleeve": "long",
         "pal": {**OLD_SKIN, **WHITE_HAIR, **GOLD, **DARK_BOOTS,
                 "B": "dfddd6", "b": "ecebe6", "q": "c2bdb2", "J": "2b4a7a", "I": "5a86c8",
                 "N": "2e4a86", "n": "3f63a8", "M": "223868", "O": "1a2a50",
-                "C": "fff4e4", "c": "ffffff", "E": "dcd4c4",
-                "P": "2e3a5e", "p": "3e4c74", "Z": "242e4a", "z": "1c2238"},
-        "details": [("jacket", "front", 2, 9, "Y"), ("jacket", "front", 5, 9, "Y"),
-                    ("rsleeve", "front", 0, 7, "YYYY"), ("lsleeve", "front", 0, 7, "YYYY"),
-                    ("rsleeve", "right", 0, 7, "YYYY"), ("lsleeve", "left", 0, 7, "YYYY")],
+                "C": "ebe7dc", "c": "f7f5ee", "E": "cfc9b8",
+                "P": "e2dccb", "p": "efeadc", "Z": "cbc4b0", "z": "b0a892"},
+        "details": [("rsleeve", "front", 0, 7, "YYYY"), ("lsleeve", "front", 0, 7, "YYYY"),
+                    ("rsleeve", "right", 0, 7, "YYYY"), ("lsleeve", "left", 0, 7, "YYYY"),
+                    ("rsleeve", "back", 0, 7, "YYYY"), ("lsleeve", "back", 0, 7, "YYYY"),
+                    ("rsleeve", "left", 0, 7, "YYYY"), ("lsleeve", "right", 0, 7, "YYYY")],
     },
+
     # 길드 마스터 석주 (50대 남성): dark hair and full beard, tan, teal-striped shirt, leather
     # dungaree apron, black belt with a gold buckle (after the striped bearded sailor example)
     "bawi": {
