@@ -9,7 +9,7 @@
     {
       "type": "bitmap",
       "file": "harbor:font/small.png",
-      "height": 5,
+      "height": 6,
       "ascent": 6,
       "chars": [
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -19,7 +19,7 @@
     {
       "type": "bitmap",
       "file": "harbor:font/small.png",
-      "height": 5,
+      "height": 6,
       "ascent": 6,
       "chars": [
         "abcdefghijklmnopqrstuvwxyz",

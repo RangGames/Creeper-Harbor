@@ -16,7 +16,9 @@ import struct
 import sys
 import zlib
 
-CELL_W, CELL_H = 5, 5
+CELL_W, CELL_H = 5, 5  # glyph size
+LIFT = 1  # empty rows under each glyph: the glyph sits this many px above the baseline
+ROW_H = CELL_H + LIFT  # texture cell height (Minecraft needs ascent <= height)
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 SHEET_LETTERS = LETTERS.replace("V", "")  # the sheet has no V
 DIGITS = "0123456789"
@@ -118,20 +120,22 @@ def main(sheet_path, root):
     cols = max(len(row1), len(row2))
     row2 = row2 + "\u0000" * (cols - len(row2))
     white, clear = (255, 255, 255, 255), (0, 0, 0, 0)
-    px = [[clear] * (cols * CELL_W) for _ in range(2 * CELL_H)]
+    px = [[clear] * (cols * CELL_W) for _ in range(2 * ROW_H)]
     for r, chars in enumerate((row1, row2)):
         for c, ch in enumerate(chars):
             for y, line in enumerate(glyphs.get(ch, [])):
                 for x, on in enumerate(line):
                     if on:
-                        px[r * CELL_H + y][c * CELL_W + x] = white
+                        px[r * ROW_H + y][c * CELL_W + x] = white
 
     tex = os.path.join(root, "assets", "harbor", "textures", "font", "small.png")
     font = os.path.join(root, "assets", "harbor", "font", "small.json")
     os.makedirs(os.path.dirname(tex), exist_ok=True)
     os.makedirs(os.path.dirname(font), exist_ok=True)
     write_png(tex, px)
-    bitmap = {"type": "bitmap", "file": "harbor:font/small.png", "height": 5, "ascent": 6}  # 1 px above the baseline
+    # 1:1 pixels (height = cell height); ascent = height puts the cell bottom on the baseline,
+    # so the glyph floats LIFT px above it
+    bitmap = {"type": "bitmap", "file": "harbor:font/small.png", "height": ROW_H, "ascent": ROW_H}
     providers = [
         {"type": "space", "advances": {" ": 4}},
         bitmap | {"chars": [row1, row2]},
