@@ -24,6 +24,7 @@ import wiki.creeper.harbor.npc.api.NpcRole;
  * NPC definition (npcs.yml · npcs/*.yml, '11. Data design' 2.5 + docs 20 5.3 proposed fields).
  *
  * @param name base name (MiniMessage)
+ * @param title line shown above the name on the overhead name tag only, e.g. the job (MiniMessage)
  * @param server server role whose server spawns the entity (main or lobby, default main)
  * @param location where it stands. Empty for wanderers, which use schedule candidates
  * @param pose Mannequin pose (standing, sneaking, sitting …; checked on the server against
@@ -42,6 +43,7 @@ import wiki.creeper.harbor.npc.api.NpcRole;
 public record NpcDef(
         NpcId id,
         String name,
+        @Nullable String title,
         NpcRole role,
         ServerRole server,
         @Nullable Spot location,
@@ -69,8 +71,12 @@ public record NpcDef(
                     NpcDef::parse,
                     d -> d.id().id());
 
-    /** Name variant: this name if the player flag is set (first match from the top). */
-    public record NameVariant(String playerFlag, String name) {}
+    /**
+     * Name variant: this name if the player flag is set (first match from the top).
+     *
+     * @param title name tag title for this variant (null = the NPC's title)
+     */
+    public record NameVariant(String playerFlag, String name, @Nullable String title) {}
 
     /**
      * Wanderer schedule (required for role: wanderer).
@@ -129,6 +135,7 @@ public record NpcDef(
             Set.of(
                     "id",
                     "name",
+                    "title",
                     "role",
                     "server",
                     "location",
@@ -202,6 +209,7 @@ public record NpcDef(
         return new NpcDef(
                 new NpcId(rawId),
                 node.string("name"),
+                node.optString("title").orElse(null),
                 role,
                 server,
                 location,
@@ -316,12 +324,12 @@ public record NpcDef(
     private static List<NameVariant> parseVariants(YamlNode node) {
         List<NameVariant> variants = new ArrayList<>();
         for (YamlNode v : node.list("name_variants")) {
-            v.allowOnly(Set.of("player_flag", "name"));
+            v.allowOnly(Set.of("player_flag", "name", "title"));
             String f = v.string("player_flag");
             if (!f.isEmpty() && !FLAG.matcher(f).matches()) {
                 v.error("플래그 이름 형식이 틀렸습니다: '" + f + "'");
             }
-            variants.add(new NameVariant(f, v.string("name")));
+            variants.add(new NameVariant(f, v.string("name"), v.optString("title").orElse(null)));
         }
         return variants;
     }

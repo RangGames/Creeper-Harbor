@@ -7,7 +7,7 @@ per_player_species_cap: 5   # 같은 어종 한 사람 시즌 점수 인정 마�
 
 stages:                     # 기부율 (제안값). structure: 이 단계에서 붙일 구조물 템플릿 (월드 generated/<ns>/structures/<path>.nbt)
   - {stage: 1, rate: 0.10, flag: aquarium_stage_1, modifiers: [{stat: exp_gain, value: 0.02}], structure: "harbor:aquarium/stage_1"}     # 수조 2개 추가
-  - {stage: 2, rate: 0.25, flag: aquarium_stage_2, modifiers: [{stat: exp_gain, value: 0.02}]}                                          # 사육사 물결 상주 (NPC spawn_flag)
+  - {stage: 2, rate: 0.25, flag: aquarium_stage_2, modifiers: [{stat: exp_gain, value: 0.02}]}                                          # 사육사 나린 상주 (NPC spawn_flag)
   - {stage: 3, rate: 0.45, flag: aquarium_stage_3, modifiers: [{stat: sell_price, value: 0.02}], structure: "harbor:aquarium/stage_3"}   # 기념품 상점 (Economy requires.server_flag)
   - {stage: 4, rate: 0.65, flag: aquarium_stage_4, modifiers: [{stat: rare_weight, value: 0.02}], structure: "harbor:aquarium/stage_4"}  # 심해관 개방
   - {stage: 5, rate: 0.80, flag: aquarium_stage_5}                                                                                       # 방류 의식 준비 완료

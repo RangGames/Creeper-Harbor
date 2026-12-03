@@ -9,7 +9,8 @@
 
 # ---------------------------------------------------------------- 크리퍼 항구
 - id: npc/hansol
-  name: "<gold>항구장 한솔"
+  name: 한솔
+  title: "<gold>항구장"
   role: story
   location: {world: harbor_main, x: 12.5, y: 64, z: -8.5, yaw: 180}
   skin: harbor:entity/npc/hansol
@@ -23,7 +24,8 @@
     dislike: npc.gift.hansol.dislike
 
 - id: npc/bawi
-  name: "<aqua>길드 마스터 바위"
+  name: 석주
+  title: "<aqua>길드 마스터"
   role: job
   location: {world: harbor_main, x: 30.5, y: 64, z: 4.5, yaw: 90}
   skin: harbor:entity/npc/bawi
@@ -34,7 +36,8 @@
     item/bait/earthworm: 1
 
 - id: npc/iseul
-  name: "<light_purple>수족관 관장 이슬"
+  name: 이슬
+  title: "<light_purple>수족관 관장"
   role: collect
   location: {world: harbor_main, x: -40.5, y: 64, z: 20.5, yaw: 270}
   skin: {texture: harbor:entity/npc/iseul, model: slim}
@@ -44,7 +47,8 @@
     fish/celebration_red_snapper: 5
 
 - id: npc/aquarium_keeper
-  name: "<light_purple>사육사 물결"      # (추가 제안) 수족관 2단계에 상주하는 새 NPC
+  name: 나린
+  title: "<light_purple>사육사"      # (추가 제안) 수족관 2단계에 상주하는 새 NPC
   role: collect
   location: {world: harbor_main, x: -46.5, y: 64, z: 26.5, yaw: 0}
   skin: harbor:entity/npc/aquarium_keeper
@@ -52,14 +56,16 @@
   spawn_flag: aquarium_stage_2
 
 - id: npc/fish_market
-  name: "<yellow>어시장 상인 갯벌"
+  name: 덕수
+  title: "<yellow>어시장 상인"
   role: shop
   location: {world: harbor_main, x: 4.5, y: 64, z: 30.5, yaw: 0}
   skin: harbor:entity/npc/fish_market
   dialog: dialog/fish_market
 
 - id: npc/tackle_keeper
-  name: "<yellow>낚시용품점 주인 찌"
+  name: 소이
+  title: "<yellow>낚시용품점 주인"
   role: shop
   location: {world: harbor_main, x: 16.5, y: 64, z: 30.5, yaw: 0}
   skin: harbor:entity/npc/tackle_keeper
@@ -68,7 +74,8 @@
   shop: shop/tackle
 
 - id: npc/shipwright
-  name: "<yellow>조선공 돛"
+  name: 태석
+  title: "<yellow>조선공"
   role: shop
   location: {world: harbor_main, x: 52.5, y: 63, z: -20.5, yaw: 90}
   skin: harbor:entity/npc/shipwright
@@ -85,28 +92,31 @@
   # 클라이맥스 뒤 등대에 npc/hangyeol이 따로 서지만, 은둔자는 숨기지 않는다: 클라이맥스 뒤에 5·7장을 하는 사람이
   # 은둔자에게 말을 걸어야 해서 (예전 hide_flag: climax_done이면 늦게 온 사람의 메인 스토리가 막힌다, 추가 제안)
   name_variants:
-    - {player_flag: story/hermit_revealed, name: "<dark_green>등대지기 한결"}   # 5장 이후 ('5. 서버 스토리' 3장)
+    - {player_flag: story/hermit_revealed, name: 한결, title: "<dark_green>등대지기"}   # 5장 이후 ('5. 서버 스토리' 3장)
   gifts:
     fish/lighthouse_hairtail: 15
     fish/gunpowder_pufferfish: 15     # 폭뢰어를 원수로 보지 않는다
 
 - id: npc/hangyeol
-  name: "<green>등대지기 한결"
+  name: 한결
+  title: "<green>등대지기"
   role: story
   location: {world: harbor_main, x: -10.5, y: 82, z: -60.5, yaw: 0}
-  skin: harbor:entity/npc/hermit
+  skin: harbor:entity/npc/hangyeol
   dialog: dialog/hangyeol
   spawn_flag: climax_done             # 클라이맥스 뒤 등대에 상주
 
 - id: npc/coral
-  name: "<green>산호섬 족장 코랄"
+  name: 해란
+  title: "<green>산호섬 족장"
   role: region
   location: {world: harbor_main, x: 380.5, y: 64, z: -260.5, yaw: 45}
   skin: harbor:entity/npc/coral
   dialog: dialog/coral
 
 - id: npc/seori
-  name: "<white>협만 사냥꾼 서리"
+  name: 설아
+  title: "<white>협만 사냥꾼"
   role: region
   location: {world: harbor_main, x: 390.5, y: 64, z: -2920.5, yaw: 135}   # 서리 협만 사냥꾼 야영지 (world/regions.yml hunter_camp, 메인 5장)
   skin: harbor:entity/npc/seori
@@ -114,7 +124,8 @@
   shop: shop/fjord_hunter
 
 - id: npc/morae
-  name: "<gray>심해 연구원 모래"
+  name: 지호
+  title: "<gray>심해 연구원"
   role: region
   location: {world: harbor_main, x: -2694.5, y: 64, z: 24.5, yaw: 90}    # 잿빛 해구 잠수 정류장 옆 (world/regions.yml trench_dive, 메인 6장)
   skin: harbor:entity/npc/morae
@@ -122,7 +133,8 @@
 
 # ---------------------------------------------------------------- 떠돌이 (Phase 3)
 - id: npc/peddler
-  name: "<gold>떠돌이 행상 보따리"
+  name: 만복
+  title: "<gold>떠돌이 행상"
   role: wanderer
   skin: harbor:entity/npc/peddler
   dialog: dialog/peddler

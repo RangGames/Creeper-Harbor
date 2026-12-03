@@ -154,6 +154,31 @@ class NpcContentTest {
         assertEquals(ServerRole.MAIN, reo.server());
         NpcDef guide = s.get(NpcDef.TYPE, HarborId.parse("npc/guide")).orElseThrow();
         assertEquals(ServerRole.LOBBY, guide.server());
+        assertEquals(null, reo.title());
+    }
+
+    @Test
+    void titleIsReadForNpcAndNameVariants() throws IOException {
+        write("dialogs/hansol.yml", dialog("goto: more"));
+        write(
+                "npcs/titled.yml",
+                """
+                - id: npc/keeper
+                  name: 소이
+                  title: "<yellow>낚시용품점 주인"
+                  location: {world: harbor_main, x: 0, y: 100, z: 0}
+                  name_variants:
+                    - {player_flag: story/x, name: 한결, title: 등대지기}
+                    - {player_flag: story/y, name: 소이}
+                """);
+        NpcDef d =
+                loader.load(root)
+                        .orThrow()
+                        .get(NpcDef.TYPE, HarborId.parse("npc/keeper"))
+                        .orElseThrow();
+        assertEquals("<yellow>낚시용품점 주인", d.title());
+        assertEquals("등대지기", d.nameVariants().get(0).title());
+        assertEquals(null, d.nameVariants().get(1).title());
     }
 
     @Test

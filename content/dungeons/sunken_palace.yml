@@ -1,5 +1,5 @@
 # 해저 유적 던전 (기획 탭 4: "잠수 장비로 들어가는 단계별 방 구성 던전, 산소 관리 + 퍼즐 + 유적 어종, 상시 (일일 입장 제한)").
-# 서버 스토리 6장 "가라앉은 왕관": 잿빛 해구의 유적은 초록 폭발의 밤에 가라앉은 옛 왕궁이다 (심해 연구원 모래가 밝힌다).
+# 서버 스토리 6장 "가라앉은 왕관": 잿빛 해구의 유적은 초록 폭발의 밤에 가라앉은 옛 왕궁이다 (심해 연구원 지호가 밝힌다).
 # 기획서에 던전 수치가 없어 아래 값은 모두 제안값이다 (추가 제안). 밸런스 문서 기준 5~7주차 콘텐츠.
 #
 # 방 구조물: content/structures/<structure>.nbt (harbor-tools `./gradlew dungeonStructures`로 생성,
@@ -13,7 +13,7 @@
   region: region/ash_trench
   world: harbor_dungeon                     # 던전 월드 (빈 심해 월드, 없으면 처음 입장 때 만든다)
   # /던전 입장 위치: 잿빛 해구 유적 제단 (world/regions.yml treasure_sites ruin_altar), 수평 거리.
-  # 모래 대화(dungeon:enter)로 들어가면 위치를 보지 않는다 (추가 제안)
+  # 지호 대화(dungeon:enter)로 들어가면 위치를 보지 않는다 (추가 제안)
   entry: {world: harbor_main, x: -3150, y: 0, z: 450, radius: 48}
   party: {min: 1, max: 4}
   daily: 2                                  # 하루 입장 횟수 (게임 일자 기준, 실패해도 차감, 비정상 종료는 환급)

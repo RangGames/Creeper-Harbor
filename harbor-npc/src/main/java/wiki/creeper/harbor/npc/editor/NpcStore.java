@@ -46,6 +46,7 @@ public final class NpcStore {
             List.of(
                     "id",
                     "name",
+                    "title",
                     "role",
                     "server",
                     "location",

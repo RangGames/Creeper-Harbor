@@ -1,4 +1,4 @@
-# 어부 길드 마스터 바위. 전직·계열 변경·스킬 초기화는 Jobs가 job:* 액션을 등록한다 (선택 의존, 없으면 선택지 숨김).
+# 어부 길드 마스터 석주. 전직·계열 변경·스킬 초기화는 Jobs가 job:* 액션을 등록한다 (선택 의존, 없으면 선택지 숨김).
 - id: dialog/bawi
   entries:
     - {conditions: [not_flag: met_bawi], node: first_meet}

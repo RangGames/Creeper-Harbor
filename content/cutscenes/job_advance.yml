@@ -1,4 +1,4 @@
-# 전직 컷씬 (Jobs가 CutsceneService.play로 재생). 길드 앞에서 바위가 축하한다.
+# 전직 컷씬 (Jobs가 CutsceneService.play로 재생). 길드 앞에서 석주가 축하한다.
 - id: cutscene/job_advance
   world: harbor_main
   skippable: always

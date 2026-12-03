@@ -17,7 +17,7 @@
   cutscene: cutscene/prologue_drift
   objectives:
     - {key: wake, type: cutscene, target: cutscene/prologue_drift, text: 정신을 차린다}
-    - {key: meet_bawi, type: talk, target: npc/bawi, waypoint: npc/bawi, text: 어부 길드의 바위를 찾아간다}
+    - {key: meet_bawi, type: talk, target: npc/bawi, waypoint: npc/bawi, text: 어부 길드의 석주를 찾아간다}
     - {key: report, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 항구장 한솔에게 돌아간다}
   rewards:
     gold: 300
@@ -32,7 +32,7 @@
   type: main
   chapter: 1
   description:
-    - 길드 마스터 바위가 낚시의 기본을 가르쳐 주겠다고 한다. "필요한 만큼만 잡는 게 어부야."
+    - 길드 마스터 석주가 낚시의 기본을 가르쳐 주겠다고 한다. "필요한 만큼만 잡는 게 어부야."
   requires: {quests: [quest/main/ch0_drift]}
   start_npc: npc/bawi
   end_npc: npc/bawi
@@ -145,7 +145,7 @@
   end_npc: npc/coral
   objectives:
     - {key: coral, type: visit, target: "point:harbor_main,380,64,-260,50", waypoint: "harbor_main,380,64,-260", text: 산호 군도에 닿는다}
-    - {key: chief, type: talk, target: npc/coral, waypoint: npc/coral, text: 족장 코랄에게 인사한다}
+    - {key: chief, type: talk, target: npc/coral, waypoint: npc/coral, text: 족장 해란에게 인사한다}
   rewards: {gold: 800, exp: 300}
 
 - id: quest/main/ch3_first_fish_rite

@@ -242,6 +242,11 @@ public record NpcBalance(Balance balance) {
         return balance.string("npc.entity.name_prefix").orElse("");
     }
 
+    /** How far quest markers move up when the NPC has a title line (one text line, in blocks). */
+    public double titleLineHeight() {
+        return balance.number("npc.entity.title_line_height", 0.27);
+    }
+
     public double markerOffset() {
         return balance.number("npc.entity.marker_offset", 2.5);
     }

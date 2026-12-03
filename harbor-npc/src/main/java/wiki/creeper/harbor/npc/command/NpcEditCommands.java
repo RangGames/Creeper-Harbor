@@ -58,6 +58,7 @@ final class NpcEditCommands {
     /** Optional fields that unset can remove. */
     private static final List<String> UNSETTABLE =
             List.of(
+                    "title",
                     "skin",
                     "pose",
                     "dialog",
@@ -132,6 +133,7 @@ final class NpcEditCommands {
                                                                 FloatArgumentType.getFloat(
                                                                         ctx, "yaw")))),
                 edit("name").then(greedy("value").executes(ctx -> setText(ctx, "name"))),
+                edit("title").then(greedy("value").executes(ctx -> setText(ctx, "title"))),
                 edit("skin").then(greedy("value").executes(ctx -> setText(ctx, "skin"))),
                 edit("pose").then(poseArg().executes(ctx -> setText(ctx, "pose"))),
                 set,
