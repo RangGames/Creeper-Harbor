@@ -73,4 +73,6 @@
 ## 주의 사항
 
 - 예산·LOD·위협 감지 값은 제안값이다. CBT 뒤 Phase 3 부하 테스트로 조정한다.
-- `behaviours.yml`은 데이터팩 시제품 값을 손으로 옮긴 것이다. 변환기는 아직 없다.
+- `behaviours.yml`은 데이터팩 시제품(`build_pack.py`)의 `GROUPS`·`BEHAVE` 표를 `./gradlew behaviourImport -Pproto=<build_pack.py>`로 옮긴다 (harbor-tools `BehaviourImporter`).
+  - 기본(merge)은 파일 값을 두고 없는 성향·동작만 더하며 다른 값을 보고한다. `-PprotoMode=replace`는 시제품이 정하는 필드(성향: 확률·쉬기·속도, 동작: group·speed_delta·reps·impulse·particle)를 시제품 값으로 바꾼다. 줄 주석에 `문서 값`이 있는 항목('17-3' 9.3에 수치가 있는 8개)과 파일에만 있는 필드(`threat_radius` `bait_chance` `threat` `teleport`)는 바꾸지 않는다.
+  - 시제품 `idle_steps`는 10Hz 단계라 `idle_sec` = 단계 / 10이다. 시제품 Motion(블록/틱, 바닐라 감쇠)은 숫자 그대로 `impulse`(블록/초, 시뮬레이터 감쇠 초당 ×0.2)로 옮긴다. 움직임이 다르면 `-PimpulseScale`로 배율을 준다.

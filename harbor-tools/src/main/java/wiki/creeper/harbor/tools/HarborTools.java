@@ -42,6 +42,7 @@ import wiki.creeper.harbor.world.content.WorldContent;
  * harbor-tools hud-atlas &lt;png&gt;   (generates the shader HUD glyph atlas, see HudAtlas)
  * harbor-tools chart-images &lt;content folder&gt; &lt;models-src folder&gt; [survey folder]   (sea chart pictures and item icons, see ChartGen)
  * harbor-tools dungeon-structures &lt;content folder&gt;   (generates structures/dungeon/**.nbt, see DungeonStructures)
+ * harbor-tools behaviour-import &lt;build_pack.py&gt; &lt;content folder&gt; [merge|replace] [impulse scale]   (wildlife behaviours.yml, see BehaviourImporter)
  * </pre>
  *
  * Checks that need the server API (vanilla item IDs, etc.) run only on the server. When adding a
@@ -93,6 +94,10 @@ public final class HarborTools {
                 out.println("구조물 생성 실패: " + ex.getMessage());
                 System.exit(1);
             }
+            return;
+        }
+        if (args.length >= 3 && args.length <= 5 && args[0].equals("behaviour-import")) {
+            behaviourImport(args, out);
             return;
         }
         if (args.length == 3 && args[0].equals("pack-index")) {
@@ -209,6 +214,34 @@ public final class HarborTools {
             return fps.intValue();
         }
         return 10;
+    }
+
+    /** Wildlife prototype GROUPS·BEHAVE → content/wildlife/behaviours.yml. */
+    private static void behaviourImport(String[] args, PrintStream out) {
+        boolean replace = args.length >= 4 && args[3].equals("replace");
+        double scale = args.length == 5 ? Double.parseDouble(args[4]) : 1.0;
+        Path yaml = Path.of(args[2]).resolve("wildlife/behaviours.yml");
+        try {
+            var report =
+                    wiki.creeper.harbor.tools.wildlife.BehaviourImporter.run(
+                            Path.of(args[1]), yaml, replace, scale);
+            out.println("야생 행동 변환 (" + (replace ? "replace" : "merge") + "): " + yaml);
+            report.added().forEach(a -> out.println("  추가 " + a));
+            report.replaced().forEach(a -> out.println("  시제품 값으로 바꿈 " + a));
+            report.differences()
+                    .forEach(d -> out.println((replace ? "  바뀐 값 " : "  다른 값 (파일 값 유지) ") + d));
+            report.extra().forEach(e -> out.println("  파일에만 있음 " + e));
+            out.println(
+                    "추가 "
+                            + report.added().size()
+                            + " · 다른 값 "
+                            + report.differences().size()
+                            + " · 파일에만 있음 "
+                            + report.extra().size());
+        } catch (IOException | RuntimeException ex) {
+            out.println("야생 행동 변환 실패: " + ex.getMessage());
+            System.exit(1);
+        }
     }
 
     private static void packIndex(Path pack, Path contentDir, PrintStream out) {

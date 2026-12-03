@@ -49,6 +49,23 @@ val packIndex = tasks.register<JavaExec>("packIndex") {
     })
 }
 
+// ./gradlew behaviourImport -Pproto=<build_pack.py> [-PprotoMode=replace] [-PimpulseScale=<x>] → content/wildlife/behaviours.yml
+// (wildlife prototype GROUPS·BEHAVE tables; merge keeps the file's values and adds what is missing)
+val behaviourImport = tasks.register<JavaExec>("behaviourImport") {
+    group = "content"
+    description = "데이터팩 시제품 build_pack.py의 GROUPS·BEHAVE 표를 content/wildlife/behaviours.yml로 옮긴다 (-Pproto=<파일>)"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = application.mainClass
+    val proto = providers.gradleProperty("proto")
+    val mode = providers.gradleProperty("protoMode")
+    val scale = providers.gradleProperty("impulseScale")
+    val contentDir = rootProject.layout.projectDirectory.dir("content").asFile.absolutePath
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("behaviour-import", proto.orNull ?: throw GradleException("-Pproto=<build_pack.py>가 필요합니다"), contentDir,
+            mode.getOrElse("merge")) + listOfNotNull(scale.orNull)
+    })
+}
+
 // ./gradlew rigImport -Prigs=<resource pack assets/harbor/rigs/fish or rigs/boss folder> [-PrigStep=<ticks>] → content/rigs/{fish,boss}/<name>.yml (rig conversion)
 val rigImport = tasks.register<JavaExec>("rigImport") {
     group = "content"
