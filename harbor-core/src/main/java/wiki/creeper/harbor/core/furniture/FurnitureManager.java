@@ -305,9 +305,13 @@ public final class FurnitureManager implements Listener {
         String id = def.id().toString();
         float scale = (float) def.scale();
         float modelYaw = (float) Math.toRadians(def.yaw());
+        // Item displays render the model's front opposite to the entity's facing, so the display
+        // is turned half a turn to show the front toward the piece's facing (the placer)
+        Location shown = base.clone().add(0, def.offsetY(), 0);
+        shown.setYaw(yaw + 180f);
         ItemDisplay display =
                 world.spawn(
-                        base.clone().add(0, def.offsetY(), 0),
+                        shown,
                         ItemDisplay.class,
                         e -> {
                             e.setItemStack(look);
