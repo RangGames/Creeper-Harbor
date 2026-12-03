@@ -150,7 +150,10 @@ public record NpcDef(
                 node.require("id")
                         .flatMap(n -> n.asId(NpcId.PREFIX))
                         .orElse(HarborId.parse("npc/invalid"));
-        NpcRole role = node.enumValue("role", NpcRole.class).orElse(NpcRole.STORY);
+        NpcRole role =
+                node.has("role")
+                        ? node.enumValue("role", NpcRole.class).orElse(NpcRole.STORY)
+                        : NpcRole.STORY;
         Spot location = node.get("location").flatMap(n -> Spot.parse(n, "")).orElse(null);
         Schedule schedule = node.get("schedule").map(NpcDef::parseSchedule).orElse(null);
         if (role == NpcRole.WANDERER) {
