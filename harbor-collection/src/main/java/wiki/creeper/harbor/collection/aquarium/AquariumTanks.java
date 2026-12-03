@@ -78,6 +78,13 @@ public final class AquariumTanks {
     private long rotation;
     private long ticks;
     private @Nullable String appliedStructure;
+
+    /**
+     * Structure keys already reported missing: content reloads try again, but the warning is logged
+     * once (the aquarium keeps whatever is built there).
+     */
+    private final java.util.Set<String> reportedMissing = new java.util.HashSet<>();
+
     private @Nullable BukkitTask task;
 
     /** One swimming rig. */
@@ -452,9 +459,16 @@ public final class AquariumTanks {
                         .thenAcceptAsync(
                                 structure -> {
                                     if (structure == null) {
-                                        log.warn("수족관 구조물 파일이 없습니다: {} ({})", target, file);
+                                        if (reportedMissing.add(target)) {
+                                            log.warn(
+                                                    "수족관 구조물 파일이 없어 지금 지어진 모습을 그대로 둡니다: {}"
+                                                            + " ({})",
+                                                    target,
+                                                    file);
+                                        }
                                         return;
                                     }
+                                    reportedMissing.remove(target);
                                     place(world, origin, structure, rules.display());
                                     log.info("수족관 구조물 {} (단계 {})", target, stage);
                                 },

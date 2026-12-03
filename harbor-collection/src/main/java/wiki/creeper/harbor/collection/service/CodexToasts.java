@@ -48,6 +48,9 @@ final class CodexToasts {
     private final Logger log;
     private final Set<String> loaded = new HashSet<>();
 
+    /** Why the last load failed (for the startup warning). */
+    private String lastError = "";
+
     CodexToasts(HarborApi api, Tasks tasks, Logger log) {
         this.api = api;
         this.tasks = tasks;
@@ -61,7 +64,7 @@ final class CodexToasts {
             return;
         }
         if (!load(ROOT, rootJson())) {
-            log.warn("도감 토스트 발전과제를 등록하지 못해 제목 알림을 씁니다");
+            log.warn("도감 토스트 발전과제를 등록하지 못해 제목 알림을 씁니다: {}", lastError);
             return;
         }
         int count = 0;
@@ -157,10 +160,12 @@ final class CodexToasts {
             if (Bukkit.getAdvancement(key) == null
                     && Bukkit.getUnsafe().loadAdvancement(Key.key(NAMESPACE, path), json, false)
                             == null) {
+                lastError = "loadAdvancement returned null";
                 return false;
             }
         } catch (RuntimeException e) {
-            log.debug("발전과제 등록 실패 {}: {}", path, String.valueOf(e.getMessage()));
+            lastError = String.valueOf(e.getMessage());
+            log.debug("발전과제 등록 실패 {}: {}", path, lastError);
             return false;
         }
         loaded.add(path);
@@ -172,6 +177,9 @@ final class CodexToasts {
         display.add("icon", icon("minecraft:book", null));
         display.add("title", text(api.messages().get("collection.toast.root_title")));
         display.add("description", text(api.messages().get("collection.toast.root_description")));
+        // 26.x rejects a root advancement without a background ("Visible advancement roots must
+        // have background"), even a hidden one
+        display.addProperty("background", "minecraft:gui/advancements/backgrounds/adventure");
         display.addProperty("show_toast", false);
         display.addProperty("announce_to_chat", false);
         display.addProperty("hidden", true);

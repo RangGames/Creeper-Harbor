@@ -164,7 +164,14 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         boolean dev = configured.dev() || Boolean.getBoolean("harbor.dev");
 
         // 2. DB connection and migrations (dependency order: common → core → each module)
-        Database database = Database.connect(configured.database(), Bukkit::isPrimaryThread, dev);
+        // Shutdown saves run on the main thread on purpose (onDisable flushes the write-behind
+        // queue
+        // before the pool closes), so only warn while the server is running
+        Database database =
+                Database.connect(
+                        configured.database(),
+                        () -> Bukkit.isPrimaryThread() && !Bukkit.isStopping(),
+                        dev);
         db = database;
         Migrations.migrate(database.dataSource(), "common", getClassLoader());
         Migrations.migrate(database.dataSource(), "core", getClassLoader());
