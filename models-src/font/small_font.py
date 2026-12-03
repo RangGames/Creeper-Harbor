@@ -131,7 +131,7 @@ def main(sheet_path, root):
     os.makedirs(os.path.dirname(tex), exist_ok=True)
     os.makedirs(os.path.dirname(font), exist_ok=True)
     write_png(tex, px)
-    bitmap = {"type": "bitmap", "file": "harbor:font/small.png", "height": 5, "ascent": 5}
+    bitmap = {"type": "bitmap", "file": "harbor:font/small.png", "height": 5, "ascent": 6}  # 1 px above the baseline
     providers = [
         {"type": "space", "advances": {" ": 4}},
         bitmap | {"chars": [row1, row2]},

@@ -40,9 +40,10 @@ final class SpawnedNpcFactory {
                                 });
         List<TextDisplay> names = new ArrayList<>();
         Location nameAt = at.clone().add(0, balance.nameOffset(), 0);
-        names.add(text(nameAt, NpcManager.mini(def.name()), !hasVariants, tag));
+        String prefix = balance.namePrefix();
+        names.add(text(nameAt, NpcManager.mini(prefix + def.name()), !hasVariants, tag));
         for (NpcDef.NameVariant v : def.nameVariants()) {
-            names.add(text(nameAt, NpcManager.mini(v.name()), false, tag));
+            names.add(text(nameAt, NpcManager.mini(prefix + v.name()), false, tag));
         }
         Map<QuestMarker, TextDisplay> markers = new EnumMap<>(QuestMarker.class);
         Location markerAt = at.clone().add(0, balance.markerOffset(), 0);

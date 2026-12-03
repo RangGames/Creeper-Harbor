@@ -10,7 +10,7 @@
       "type": "bitmap",
       "file": "harbor:font/small.png",
       "height": 5,
-      "ascent": 5,
+      "ascent": 6,
       "chars": [
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
         "0123456789%.,:!?-+/'()\u0000\u0000\u0000\u0000"
@@ -20,7 +20,7 @@
       "type": "bitmap",
       "file": "harbor:font/small.png",
       "height": 5,
-      "ascent": 5,
+      "ascent": 6,
       "chars": [
         "abcdefghijklmnopqrstuvwxyz",
         "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"

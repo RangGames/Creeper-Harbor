@@ -234,6 +234,14 @@ public record NpcBalance(Balance balance) {
         return balance.number("npc.entity.name_offset", 2.15);
     }
 
+    /**
+     * MiniMessage put before every NPC name on the overhead name tag only (dialogs and messages
+     * keep the plain name). Empty by default.
+     */
+    public String namePrefix() {
+        return balance.string("npc.entity.name_prefix").orElse("");
+    }
+
     public double markerOffset() {
         return balance.number("npc.entity.marker_offset", 2.5);
     }

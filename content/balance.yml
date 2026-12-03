@@ -366,6 +366,7 @@ npc:
     interaction_width: 0.8
     interaction_height: 2.0
     name_offset: 2.15
+    name_prefix: "<yellow><font:harbor:small>NPC</font></yellow> "   # 머리 위 이름표에만 붙는 접두어 (대화창·메시지 이름엔 안 붙음)
     marker_offset: 2.5
   wanderer:
     slot_hours: 3          # Asia/Seoul 0·3·6…시
