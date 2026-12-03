@@ -1,8 +1,13 @@
 """NPC Reo (lobby harbor guide) skin, 64x64 classic (wide arms).
 
-Hand-placed pixel grids per face, styled after the user's example sheets in
-Desktop/스킨/스킨 예시: 2-3 step cel shading, big anime eyes (white highlight, two-tone
-iris, dark lash line), thick brows, outer layer used for 3D bangs, collar, rolled cuffs.
+Style follows the user's example sheets in Desktop/스킨/스킨 예시 (read pixel by pixel):
+- eyes 3 wide x 3 rows: a thick warm-brown lash row, then outer sclera (lavender over white),
+  a white highlight in the middle column over the iris, the dark iris on the inner column,
+  lighter iris below. No mouth.
+- one shadow row on the skin right under the bangs.
+- large flat blocks of 2-3 tones, shadows shifted toward orange/red; no 1px stripes.
+- the outer layer carries the 3D parts: bang locks, vest panels, rolled cuffs, scarf, soles.
+- bright, saturated pastel palette.
 
 Usage: python3 reo_skin.py <out.png> [preview.png]
 """
@@ -14,25 +19,25 @@ import zlib
 PAL = {
     ".": None,
     # skin
-    "S": "f7c9a3", "s": "fcdcbd", "k": "e8a982", "K": "cc8766", "b": "f1a28d", "m": "d98a74",
-    # hair (chestnut orange)
-    "H": "c8692e", "h": "e0873d", "g": "f2ab5c", "D": "984822", "d": "6c3018",
+    "S": "ffc9a0", "s": "ffd9b6", "k": "f3a67a", "K": "de8a62",
+    # hair (warm orange chestnut)
+    "H": "e8863a", "h": "f6a453", "g": "ffc070", "D": "c8652a", "d": "9e4a20",
     # eyes
-    "W": "ffffff", "w": "dbe4ef", "I": "34a197", "J": "17605b", "L": "3a2016",
+    "L": "6a3524", "W": "ffffff", "w": "d4d6f2", "J": "1d6f6a", "I": "3fb2a2",
     # shirt
-    "T": "f2eee2", "t": "fbf9f1", "u": "d7cfbd", "U": "b4ab96",
-    # vest (navy)
-    "N": "34497c", "n": "4762a2", "M": "25355e", "O": "1b2542",
+    "T": "f6f1e6", "t": "ffffff", "u": "ddd5c4", "U": "c2b8a4",
+    # vest (navy blue)
+    "N": "3f63a8", "n": "5a82c8", "M": "2e4a86", "O": "223868",
     # scarf (teal)
-    "C": "2fa89c", "c": "52c8b7", "E": "1e7a72",
+    "C": "36b4a6", "c": "62d4c3", "E": "23857b",
     # leather
-    "R": "8a5232", "r": "a96b41", "Q": "62361d",
+    "R": "a86438", "r": "c47e4a", "Q": "7c4422",
     # brass
-    "Y": "f0c05a", "y": "b8852e",
+    "Y": "ffc94a", "y": "d39a2c",
     # trousers
-    "P": "56668b", "p": "6e80a8", "Z": "404c6b", "z": "2f3851", "F": "8494ba",
+    "P": "50689c", "p": "6683b8", "Z": "3e5384", "z": "31426b", "F": "86a0d0", "f": "6f8bc0",
     # boots
-    "A": "7a4526", "a": "985b3a", "G": "55301a", "V": "3a2216",
+    "A": "8a5230", "a": "a86a42", "G": "643820", "X": "f3ead6", "x": "d8ccb2",
 }
 
 img = [[None] * 64 for _ in range(64)]
@@ -48,62 +53,59 @@ def rev(rows):
     return [r[::-1] for r in rows]
 
 
-def fill(x0, y0, w, h, ch):
-    put(x0, y0, [ch * w] * h)
-
-
 # ---------------------------------------------------------------- head
 
 HEAD_TOP = [
-    "DHHhHHHD",
-    "HHhgHHHD",
-    "HhggHhHH",
-    "HHhHHhgH",
-    "HHHHhggH",
-    "DHhHHhHH",
-    "HhgHHHhD",
-    "HHHhHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
+    "HHHHHHHH",
 ]
 HEAD_BOTTOM = [
     "kkkkkkkk",
     "kkkkkkkk",
-    "kKkkkkKk",
+    "kkkkkkkk",
+    "KkkkkkkK",
     "KKkkkkKK",
-    "KKKkkKKK",
     "KKKKKKKK",
     "DKKKKKKD",
     "DDKKKKDD",
 ]
+# eyes: cols 0-2 and 5-7; outer sclera, middle highlight, inner dark iris
 HEAD_FRONT = [
-    "DHhgghHD",
-    "HHHhHHHD",
-    "HDDSSDDH",
-    "HLLSSLLH",
-    "kWJssJWk",
-    "SwISSIwS",
-    "SbSkkSbS",
+    "HHhhHHHD",
+    "HHHHHHHH",
+    "kkkSSkkk",
+    "LLLSSLLL",
+    "wWJSSJWw",
+    "WIISSIIW",
+    "SSSSSSSS",
     "kSSSSSSk",
 ]
-# right side: x0 = back of head, x7 = face edge
+# right side: x0 = back of head, x7 = temple
 HEAD_RIGHT = [
-    "dDHHHhHH",
-    "DHHhHHHH",
-    "DHHHHHhH",
-    "DHHHHHHD",
-    "DHHkKSDS",
-    "DDHkkSSS",
-    "dDHSSSSS",
-    "dDDKkkkk",
+    "DHHhHHhH",
+    "HHhHHhHH",
+    "HHHhHHHH",
+    "DHHHHHHk",
+    "DHHkKkSS",
+    "DHHkKkSS",
+    "dDHSkSSS",
+    "dDkkkkkk",
 ]
 HEAD_BACK = [
-    "DHHhHHHD",
-    "HHhgHHHD",
     "HHhHHhHD",
+    "HhgHHhHD",
+    "HhHHHHHD",
+    "DHHhHHHD",
     "DHHHHhHD",
-    "DHHHHHHD",
     "DDHHHHDD",
-    "dDHDHDDd",
-    "DkkkkkkD",
+    "dDHDDHDd",
+    "dkkkkkkd",
 ]
 put(8, 0, HEAD_TOP)
 put(16, 0, HEAD_BOTTOM)
@@ -112,45 +114,45 @@ put(8, 8, HEAD_FRONT)
 put(16, 8, rev(HEAD_RIGHT))
 put(24, 8, HEAD_BACK)
 
-# hat layer: bangs, side volume, nape tufts
+# hat layer: chunky locks
 HAT_TOP = [
-    "hHHgHHhH",
-    "HhgHHhHH",
-    "HHHhgHHh",
-    "hHHHHhHH",
-    "HHhHHHgH",
-    "HgHHhHHH",
-    "HHHhHHgH",
-    "hHgHHhHh",
+    "DDHHHHDD",
+    "DHHhhHHD",
+    "HHhggHHH",
+    "HHhggHHH",
+    "HHHhhHHH",
+    "DHHHHHHD",
+    "HhHDDHhH",
+    "hhHDDHhh",
 ]
 HAT_FRONT = [
-    "hHgHHgHh",
-    "HHHhHHHH",
-    "H..hD..H",
-    "D......D",
+    "HhhHHhhH",
+    "HHHDDHHH",
+    "DH.HD.HD",
+    "D..D...D",
     "........",
     "........",
     "........",
     "........",
 ]
 HAT_RIGHT = [
-    "HHhHHHhH",
-    "HHHHhHHH",
-    "DHHHH..H",
-    "DHH....D",
-    "DH......",
+    "HhhHHhhH",
+    "HHHHHHHH",
+    "DHHDHHHH",
+    "DHHD..HD",
+    "DHD....D",
+    "D.D.....",
     "D.......",
-    "........",
     "........",
 ]
 HAT_BACK = [
-    "HhHHgHHH",
-    "HHhHHHhH",
-    "........",
-    "........",
-    "........",
-    "........",
-    "HD.HH.DH",
+    "HhhHHhhH",
+    "HHhDHhHH",
+    "HHHDHHHD",
+    "DHHDHHHD",
+    "DHHDHHDD",
+    "HDHDHHDH",
+    "D.HD.HD.",
     ".D....D.",
 ]
 put(40, 0, HAT_TOP)
@@ -160,44 +162,44 @@ put(48, 8, rev(HAT_RIGHT))
 put(56, 8, HAT_BACK)
 
 # ---------------------------------------------------------------- body
+# base: shirt, belt, trousers. outer layer: vest panels, strap, scarf, satchel.
 
 BODY_TOP = [
-    "NNTCCTNN",
-    "NNCccCNN",
-    "NNCCCCRN",
-    "MNNNNNRM",
+    "TTCCCCTT",
+    "TTCccCTT",
+    "TTCCCCTT",
+    "UTTTTTTU",
 ]
 BODY_BOTTOM = ["ZZZZZZZZ", "ZZZZZZZZ", "zZZZZZZz", "zzzzzzzz"]
 BODY_FRONT = [
-    "MNCCCCNM",
-    "NnTCcTNM",
-    "NnTECTRM",
-    "NnuTERNM",
-    "NnTuRTNM",
-    "NnTRuTNM",
-    "NnRTTuNM",
-    "NRuTTuNM",
-    "QQRYYRQQ",
+    "TTCCCCTT",
+    "TTuCCuTT",
+    "TTTECTTT",
+    "TtTTTTTu",
+    "TtTTTTTu",
+    "TTTTTTTu",
+    "TTTTTTuu",
+    "uTTTTuuU",
+    "QQQYYQQQ",
     "ZPPPPPPZ",
-    "ZPPpPPPZ",
+    "ZPPPPPPZ",
     "zZPPPPZz",
 ]
 BODY_BACK = [
-    "MNCCCCNM",
-    "MNNEENNM",
-    "MRNNNNNM",
-    "MNRNNnNM",
-    "MNNRNNNM",
-    "MNNNRNNM",
-    "MNNNNRNM",
-    "MNNNNNRM",
+    "TTCCCCTT",
+    "TTTCCTTT",
+    "TTTTTTTT",
+    "TTTTTTTu",
+    "TTTTTTTu",
+    "TTTTTTuu",
+    "uTTTTTuu",
+    "uuTTTuuU",
     "QQQQQQQQ",
     "ZPPPPPPZ",
     "ZPPPPPPZ",
     "zZZZZZZz",
 ]
-# x0 = back edge, x3 = front edge
-BODY_RIGHT = ["MNNN"] * 8 + ["QQQQ", "ZPPZ", "ZPPZ", "zZZz"]
+BODY_RIGHT = ["TTTT"] * 7 + ["uuuu", "QQQQ", "ZPPZ", "ZPPZ", "zZZz"]
 put(20, 16, BODY_TOP)
 put(28, 16, BODY_BOTTOM)
 put(16, 20, BODY_RIGHT)
@@ -205,76 +207,64 @@ put(20, 20, BODY_FRONT)
 put(28, 20, rev(BODY_RIGHT))
 put(32, 20, BODY_BACK)
 
-# jacket layer: raised collar points, scarf knot, satchel on the hip
+# vest panels + 2px strap from the left shoulder (viewer's right) to the satchel on the right hip
 JACKET_FRONT = [
-    "NM....MN",
-    "...Cc...",
-    "...EC...",
-    "...E....",
-    "........",
-    "........",
-    "........",
+    "nN....Nn",
+    "nN.cc.NN",
+    "NN.EC.rR",
+    "NN...rRM",
+    "NN..rR.M",
+    "NN.rR.NM",
+    "NNrR..NM",
+    "MrR...MM",
     "rRr.....",
     "RYR.....",
     "RRQ.....",
     "QQQ.....",
-    "........",
 ]
 JACKET_BACK = [
-    "NM.CC.MN",
-    "..CCCC..",
-    "...EE...",
-    "........",
-    "........",
-    "........",
-    "........",
-    "........",
+    "NnCCCCnN",
+    "NNNCCNNN",
+    "NRNNNNNN",
+    "NRRNNNNM",
+    "NNRRNNNM",
+    "NNNRRNNM",
+    "NNNNRRNM",
+    "MNNNNRRM",
     "........",
     "........",
     "........",
     "........",
 ]
-JACKET_RIGHT = ["." * 4] * 12
-JACKET_LEFT = [
-    "....",
-    "....",
-    "....",
-    "....",
-    "....",
-    "....",
-    "....",
-    "rRrR",
-    "RRRR",
-    "RQRR",
-    "QQQQ",
-    "....",
-]
+# x0 = back edge, x3 = front edge
+JACKET_RIGHT = ["NNNn"] * 2 + ["NNNN"] * 5 + ["MMMM"] + ["rRrR", "RRRR", "RQRR", "QQQQ"]
+JACKET_LEFT = ["nNNN", "NNNN", "RNNN", "NNNN", "NNNN", "NNNN", "NNNN", "MMMM"] + ["...."] * 4
 put(16, 36, JACKET_RIGHT)
 put(20, 36, JACKET_FRONT)
 put(28, 36, rev(JACKET_LEFT))
 put(32, 36, JACKET_BACK)
 
 # ---------------------------------------------------------------- arms
+# outer side at x0, inner side at x3 (front face of the right arm)
 
-# outer side at x0, inner side at x3 (front view of the right arm)
 ARM = [
-    "tTTu",
+    "tTTT",
+    "TTTu",
     "TTTu",
     "TTuu",
-    "tTTu",
     "uuuU",
+    "SSSk",
+    "SSSk",
     "sSSk",
     "SSSk",
-    "SSSk",
-    "SSSk",
-    "SSSk",
-    "SSkK",
+    "SSkk",
+    "SSkk",
     "kkkK",
 ]
-ARM_BAND = ARM[:8] + ["QRRQ", "RrRR"] + ARM[10:]
 ARM_TOP = ["tTTT", "TTTT", "TTTu", "TTuu"]
-ARM_BOTTOM = ["kkkk", "kkkk", "kKKk", "KKKK"]
-SLEEVE = ["...."] * 3 + ["tTTu", "uuuU"] + ["...."] * 7
+ARM_BOTTOM = ["kkkk", "kkkK", "kkKK", "KKKK"]
+SLEEVE = ["...."] * 3 + ["tttt", "uuuu"] + ["...."] * 7
+BRACER = ["...."] * 3 + ["tttt", "uuuu", "....", "....", "rRRr", "RYRR", "QQQQ", "....", "...."]
 
 # right arm: right(40) front(44) left(48) back(52), top(44,16) bottom(48,16)
 put(44, 16, ARM_TOP)
@@ -286,35 +276,36 @@ put(52, 20, rev(ARM))
 for x in (40, 44, 48, 52):
     put(x, 36, SLEEVE)
 
-# left arm (leather bracer): right(32) front(36) left(40) back(44), top(36,48) bottom(40,48)
+# left arm: right(32) front(36) left(40) back(44), top(36,48) bottom(40,48); leather bracer
 put(36, 48, rev(ARM_TOP))
 put(40, 48, ARM_BOTTOM)
-put(32, 52, ARM_BAND)
-put(36, 52, rev(ARM_BAND))
-put(40, 52, rev(ARM_BAND))
-put(44, 52, ARM_BAND)
+put(32, 52, ARM)
+put(36, 52, rev(ARM))
+put(40, 52, rev(ARM))
+put(44, 52, ARM)
 for x in (48, 52, 56, 60):
-    put(x, 52, SLEEVE)
+    put(x, 52, BRACER)
 
 # ---------------------------------------------------------------- legs
+# outer side at x0, inner side at x3 (front face of the right leg)
 
 LEG = [
     "PPPZ",
-    "PPPZ",
     "pPPZ",
+    "pPPZ",
+    "PPPZ",
     "PPZZ",
     "PPPZ",
     "PPPZ",
-    "FFFZ",
     "ZZZz",
     "aAAG",
     "AAAG",
     "AAGG",
-    "VVVV",
+    "GGGG",
 ]
 LEG_TOP = ["PPPP", "PPPP", "PPPZ", "ZZZZ"]
-LEG_BOTTOM = ["VVVV"] * 4
-CUFF = ["...."] * 6 + ["FFFF", "ZZZZ", "aaaa"] + ["...."] * 3
+LEG_BOTTOM = ["xxxx", "xXXx", "xXXx", "xxxx"]
+CUFF = ["...."] * 6 + ["FFFF", "ffff"] + ["...."] * 3 + ["XXXX"]
 
 # right leg: right(0) front(4) left(8) back(12), top(4,16) bottom(8,16)
 put(4, 16, LEG_TOP)
