@@ -72,6 +72,7 @@ import wiki.creeper.harbor.core.pack.ResourcePacks;
 import wiki.creeper.harbor.core.pack.SoundCues;
 import wiki.creeper.harbor.core.player.PlayerManager;
 import wiki.creeper.harbor.core.proxy.AfkWatcher;
+import wiki.creeper.harbor.core.proxy.NetworkAnnouncer;
 import wiki.creeper.harbor.core.proxy.NetworkEvents;
 import wiki.creeper.harbor.core.proxy.ProxyLink;
 import wiki.creeper.harbor.core.relay.CommandRelay;
@@ -433,6 +434,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         pm.registerEvents(soundCues, this);
         soundCues.subscribe(messageBus, tasks);
         NetworkEvents.subscribe(messageBus, tasks);
+        pm.registerEvents(new NetworkAnnouncer(msg), this);
         ChatHeads chatHeads = new ChatHeads(content::snapshot, r, tasks, log);
         pm.registerEvents(chatHeads, this);
         chatHeads.start();
