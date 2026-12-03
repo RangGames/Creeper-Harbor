@@ -216,6 +216,7 @@
   summon: {item: item/boss/summon_white_sturgeon, cooldown: 300}
   presentation:
     intro: breach
+    music: "harbor:boss.white_sturgeon"
     roar: "harbor:boss.white_sturgeon.roar"   # '15. 사운드' 4.3
     announce: true
 
@@ -351,5 +352,6 @@
   summon: {item: item/boss/summon_trench_giant_squid, cooldown: 300}
   presentation:
     intro: rise
+    music: "harbor:boss.trench_giant_squid"
     roar: "harbor:boss.trench_squid.roar"     # '15. 사운드' 4.3
     announce: true

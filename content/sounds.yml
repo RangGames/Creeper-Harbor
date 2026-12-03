@@ -49,6 +49,10 @@ events:
   boss.wreck_moray: {source: music, loop: 2990}
   boss.trench_lord: {source: music, loop: 3188}
   boss.green_thunder_fish: {source: music, loop: 3154}
+  boss.white_sturgeon: {source: music, loop: 2980}
+  boss.trench_giant_squid: {source: music, loop: 2992}
+  boss.flame_king_carp: {source: music, loop: 2976}
+  boss.void_nebula: {source: music, loop: 2999}
   boss.harpoon_throw: {source: player}                             # 바닐라 삼지창 던지기 소리가 이미 남
   boss.harpoon_hit: {source: player, fallback: "minecraft:entity.player.attack.crit"}
   # 작살 타격감 (추가 제안): 피치는 콤보마다 코드가 곱함

@@ -139,6 +139,7 @@
   summon: {item: item/boss/summon_flame_king_carp, cooldown: 300}
   presentation:
     intro: surface
+    music: "harbor:boss.flame_king_carp"
     roar: "harbor:boss.fire_carp.roar"        # '15. 사운드' 4.3
     announce: true
 
@@ -277,5 +278,6 @@
   summon: {item: item/boss/summon_void_nebula, cooldown: 300}
   presentation:
     intro: materialize
+    music: "harbor:boss.void_nebula"
     roar: "harbor:boss.void_nebula.roar"      # '15. 사운드' 4.3
     announce: true

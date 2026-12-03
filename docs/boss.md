@@ -261,7 +261,7 @@
 
 ## 주의 사항
 
-- 해저 유적 던전은 방 5개짜리 하나만 있다(docs 위 던전 섹션). 네 보스의 테마 곡(`presentation.music`)은 팩에 곡이 없어 비워 두었다.
+- 해저 유적 던전은 방 5개짜리 하나만 있다(docs 위 던전 섹션). Phase 3 네 보스의 테마 곡은 Suno로 만든 곡을 lobby 팩 `sounds/music/boss_<보스>.ogg`(Vorbis q2, 44.1kHz 스테레오, 태그 ARTIST·AUTHOR=CreeperHarbor와 pack.png 앨범 이미지)에 두고 `boss.<보스>` 이벤트(sounds.json·sounds.yml)로 `presentation.music`에 연결했다. 곡 파일은 저장소가 아니라 lobby 팩 폴더에만 있다.
 - 네더(용암 호수)·엔드(공허의 바다) 경기장 좌표는 맵이 없어 제안값이다. 용암 위 갑판에서 떨어지면 용암에 빠진다: 실제 맵에서 갑판·경계를 확인해야 한다.
 - Interaction 히트박스 크기(부위 판정)는 실제 서버에서 확인하지 않았다.
 - 유형 표는 기획 문서 값이고, 나머지 수치와 경기장 좌표는 제안값이다.
