@@ -233,6 +233,9 @@ def head(skin, c):
     if style == "ponytail":
         hat["back"] = ["hh.hh.hh", "hh.hh.hh", "HH.HH.HH", "...QQ...", "...hD...", "...hD...", "...hD...", "...Dd..."]
 
+    if c.get("soft_eyes"):
+        # no bright white in the eye corners, only the pale sclera
+        face[6] = "w" + face[6][1:7] + "w"
     if bearded:
         # brows, mustache and beard on the hat layer (tavern keeper, blacksmith, lumberjack, king)
         paint(hat["front"], 0, 4, "DHH..HHD")
@@ -257,7 +260,7 @@ def head(skin, c):
         # earlier bright look the user kept: lashes over the eyes, both glints on the same side
         face[4] = "LLLSSLLL"
         paint(hat["front"], 0, 5, "..W...W.")
-    elif not c.get("old"):
+    elif not c.get("old") and not bearded:
         # young faces get the glint on the hat layer, just inside each iris
         paint(hat["front"], 0, 5, "..W..W..")
 
@@ -456,12 +459,18 @@ def jacket(skin, c):
         J["front"][7] = ".NMNNMM."
         J["front"][8] = ".NMMMMM."
         J["front"][11] = ".MMMMMO."
+        plain = c.get("apron_plain")
+        if plain:
+            # one pocket: lit top edge, shaded bottom edge
+            J["front"][7] = ".NNNNNM."
         J["back"][0] = "..." + c.get("strap", "n") * 2 + "..."
         J["back"][7] = "nnnnnnnn"
         J["back"][8] = "...nn..."
         J["back"][9] = "...n.n.."
         J["right"][7] = J["left"][7] = "nnnn"
         fr = ["NNNM", "NNNM", "NMNM", "NNNM", "NNNM", "MMMO"] + ["...."] * 6
+        if plain:
+            fr = ["NNNM"] * 5 + ["MMMO"] + ["...."] * 6
         legs = (fr, blank(4, 12), blank(4, 12), None, True)
     elif kind == "poncho":
         for r in range(8):
@@ -733,7 +742,7 @@ def build(c, out):
     c = dict(c)
     pal = dict(BASE_PAL)
     pal.update(c.get("pal", {}))
-    skin = Skin(pal, c.get("slim", False))
+    skin = Skin(pal, c.get("slim", bool(c.get("female"))))  # women use the 3 px arm model
     head(skin, c)
     body(skin, c)
     arms(skin, c)
@@ -791,32 +800,35 @@ CHARACTERS = {
     # dungaree apron, black belt with a gold buckle (after the striped bearded sailor example)
     "bawi": {
         "hair": "short", "beard": "short", "stripes": True,
-        "outer": "apron", "strap": "R", "sleeve": "rolled", "belt": False,
+        "soft_eyes": True, "outer": "apron", "apron_plain": True, "strap": "R", "sleeve": "rolled", "belt": False,
         "pal": {**TAN_SKIN, **CREAM, **GOLD, **DARK_BOOTS,
                 "H": "5a3a28", "h": "74503a", "g": "8e6a4e", "D": "40281a", "d": "2c1a10", "L": "2c1a10",
                 "B": "5a3826", "b": "74503a", "q": "3c2416", "J": "2e5a2a", "I": "5a8a3a",
                 "V": "4c938c", "m": "387277",
-                "N": "b96137", "n": "ca7744", "M": "9c643e", "O": "8d5132",
+                "N": "b4612f", "n": "c97b46", "M": "924d27", "O": "743a1c",
                 "R": "71432f", "r": "8d5132", "Q": "2d2d35",
                 "P": "6a5a4a", "p": "806e5c", "Z": "54483c", "z": "40362c"},
         "details": [("jacket", "front", 0, 8, "QQQYyQQQ"), ("jacket", "back", 0, 8, "QQQQQQQQ"),
                     ("jacket", "right", 0, 8, "QQQQ"), ("jacket", "left", 0, 8, "QQQQ")],
     },
-    # 수족관 관장 이슬 (20대 후반 여성): long navy hair over the shoulders, cream blouse with a teal
-    # ribbon, lavender long cardigan, plum long skirt (slim arms)
+    # 수족관 관장 이슬 (20대 후반 여성): long navy hair over the shoulders, pale aqua shirt with a teal
+    # scarf, cream knee-length trench coat with a brown belt, brown long skirt (slim arms)
     "iseul": {
         "slim": True, "female": True, "hair": "long", "bangs": "fringe", "locks": True,
-        "outer": "coat", "coat_len": "hip", "lapels": False, "buttons": True,
-        "collar": "scarf", "sleeve": "long", "belt": False, "skirt": 10,
-        "pal": {**SKIN, **CREAM, **BROWN_BOOTS,
+        "outer": "coat", "coat_len": "knee", "buttons": True,
+        "collar": "scarf", "sleeve": "long", "belt": True, "skirt": 10,
+        "pal": {**SKIN, **BROWN_BOOTS, **GOLD,
                 "H": "3a3f6e", "h": "535a92", "g": "6e78b4", "D": "2a2c52", "d": "1c1d3a", "L": "2a2c52",
                 "J": "5a3080", "I": "a070d0",
-                "N": "b89ae0", "n": "d0b8f4", "M": "9478c4", "O": "7a5ea8",
-                "Y": "fff4d4", "y": "edd09b",
-                "C": "4c938c", "c": "5cb0a8", "E": "387277",
-                "1": "5a4a8e", "2": "7262aa", "3": "40346c",
-                "P": "5a4a8e", "p": "7262aa", "Z": "40346c", "z": "302858"},
+                "T": "cfeeea", "t": "e4f8f4", "u": "b2dcd8", "U": "94c4c0",
+                "N": "ead8b4", "n": "f6e8c8", "M": "d2bc94", "O": "b49c74",
+                "C": "2f8a88", "c": "44a6a2", "E": "226c6a",
+                "R": "7a4e30", "r": "93623e", "Q": "5a3820",
+                "1": "7a5a44", "2": "8e6c54", "3": "624634",
+                "P": "7a5a44", "p": "8e6c54", "Z": "624634", "z": "4e3828"},
     },
+
+
     # 사육사 나린 (10대 후반 여성): orange bob with a teal clip, teal shirt, laced leather corset,
     # teal shorts, tall brown boots (after the orange-haired girl example)
     "aquarium_keeper": {

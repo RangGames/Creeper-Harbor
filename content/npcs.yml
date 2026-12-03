@@ -51,7 +51,7 @@
   title: "<aqua>사육사"      # (추가 제안) 수족관 2단계에 상주하는 새 NPC
   role: collect
   location: {world: harbor_main, x: -46.5, y: 64, z: 26.5, yaw: 0}
-  skin: harbor:entity/npc/aquarium_keeper
+  skin: {texture: harbor:entity/npc/aquarium_keeper, model: slim}
   dialog: dialog/aquarium_keeper
   spawn_flag: aquarium_stage_2
 
@@ -68,7 +68,7 @@
   title: "<aqua>낚시용품점 주인"
   role: shop
   location: {world: harbor_main, x: 16.5, y: 64, z: 30.5, yaw: 0}
-  skin: harbor:entity/npc/tackle_keeper
+  skin: {texture: harbor:entity/npc/tackle_keeper, model: slim}
   dialog: dialog/tackle_keeper
   dialog_style: chat                   # 채팅 대사 + 버튼 (추가 제안)
   shop: shop/tackle
@@ -111,7 +111,7 @@
   title: "<aqua>산호섬 족장"
   role: region
   location: {world: harbor_main, x: 380.5, y: 64, z: -260.5, yaw: 45}
-  skin: harbor:entity/npc/coral
+  skin: {texture: harbor:entity/npc/coral, model: slim}
   dialog: dialog/coral
 
 - id: npc/seori
@@ -119,7 +119,7 @@
   title: "<aqua>협만 사냥꾼"
   role: region
   location: {world: harbor_main, x: 390.5, y: 64, z: -2920.5, yaw: 135}   # 서리 협만 사냥꾼 야영지 (world/regions.yml hunter_camp, 메인 5장)
-  skin: harbor:entity/npc/seori
+  skin: {texture: harbor:entity/npc/seori, model: slim}
   dialog: dialog/seori
   shop: shop/fjord_hunter
 
