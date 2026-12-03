@@ -136,195 +136,124 @@ class Skin:
 
 # ---------------------------------------------------------------- head
 
-# Read off every frame of the example GIFs (Desktop/스킨/스킨 예시):
-# - Hair volume lives on the hat layer: separate 1-2 px locks of uneven length with stepped tips.
-#   Tones run light at the top-front (g, h) to mid (H) to shade (D) at lock gaps and lower edges
-#   to deep (d) at tips and undersides. Never black outlines: the base layer under the locks is the
-#   dark hair tone, so the 1 px gaps between overlay locks read as depth when the head turns.
-# - The top of the head carries at most a few 1 px strokes in the combing direction. No patterns,
-#   no noise. Corners at the back of the hat layer are left open so the silhouette is uneven.
-# - One darker skin row under the bangs (hair shadow), lighter skin on the lower face, no mouth.
-# - Eyes: brow or lash row directly on the eye, 2 eye rows, a 2 px iris (dark over light) with a
-#   white glint at the upper inner corner, and one sclera column on the outer side (lavender over
-#   white). Women: lash row with a flick, blush below. Old men: a single squinting row.
-# - Ears: shaded skin left open in a gap of the side hair, between the sideburn and the back hair.
-# - Old men: white brows and the mustache on the hat layer (they stand out), the mustache drooping
-#   at both ends and wrapping onto the sides to meet the sideburns. Full beards: mustache bar,
-#   blocks at the jaw corners and a chin band with skin left in the middle, darker lower edge,
-#   wrapping onto the sides and showing on the underside of the hat layer.
+# Head template copied from the example skins (Realms NPC models, textures read pixel by pixel; they
+# all share it). Rows are counted from the top of each 8x8 face; on the side faces x7 is the front.
+# - Base layer carries the hair: the top has the double-cross strand pattern, sides and back have
+#   strand lines at x2 and x5 (shade, then deep lower down), the lower half of the hair is darker.
+# - Face: hair rows 0-1 (men) or 0-2 (women), skin, brow or lash on row 4, eyes on rows 5-6 (sclera
+#   on the outer column, lavender over white; iris dark over light), lower face one tone lighter.
+#   The ear is 2x2 skin between the strand lines on the side (x3-4, rows 5-6).
+# - Hat layer is sparse: 2 px locks with open columns at x2 and x5 and a lighter middle row; the
+#   eye glint sits on the hat layer at x2 and x5 of row 5 (young faces only).
+# - Men with beards: brows on the hat layer (row 4), mustache on row 6 and beard on row 7, both on
+#   the hat layer, wrapping onto the front edge of the sides and showing on the hat underside.
 
-# hat layer, top face: row 7 is the front edge, x0 the character's right
-TOPS = {
-    "short": [".DHHHHD.", "DHHHDHHD", "HHHHDHHH", "HHHDHHHH", "HhHDHHhH", "HhhHhhhH", "hhghhghh", "hgghgggh"],
-    "messy": ["D.HD.HD.", "HDHHHHHD", "HHHDHHHH", "HHHHDHHH", "HhHHDHhH", "hhHhhhhh", "hghhghhg", "hgghgghg"],
-    "parted": [".HHHHHH.", "HHHHHHHH", "HDHHHHDH", "HHHHDHHH", "HhHHDhHH", "hhHHDhhH", "hghHDhgh", "ghhHDhhg"],
-    "back": ["DHDHHDHD", "HDHHHHDH", "HHDHHDHH", "HhDHHDhH", "hHHhhHHh", "hhHhhHhh", "hghhhhgh", "ghgghggh"],
+T_TOP = ["HHHHHHHH", "HHHDDHHH", "HDddddDH", "HHHDDHHH", "HHHDDHHH", "HDddddDH", "HHHDDHHH", "HHHHHHHH"]
+T_SIDE_M = ["HHHHHHHH", "HHDHHDHH", "HHDHHDHH", "HHdHHdSS", "DDdDDdSS", "DDdSSdSS", "sssSSsss", "ssssssss"]
+T_SIDE_F = ["HHHHHHHH", "HHDHHDHH", "HHDHHDHH", "HHdHHdHH", "DDdDDdSL", "DDdSSdSL", "DDdssssL", "ddddssss"]
+T_BACK_M = ["HHHHHHHH", "HHDHHDHH", "HHDHHDHH", "HHdHHdHH", "DDdDDdDD", "DDdDDdDD", "ssssssss", "ssssssss"]
+T_BACK_F = ["HHHHHHHH", "HHDHHDHH", "HHDHHDHH", "HHdHHdHH", "DDdDDdDD", "DDdDDdDD", "DDdDDdDD", "dddddddd"]
+T_FACE_M = ["HHHHHHHH", "HDDDDDDH", "HSSSSSSH", "SSSSSSSS", "DDSSSSDD", "wJJSSJJw", "WIIssIIW", "ssssssss"]
+T_FACE_F = ["HHHHHHHH", "HDDDDDDH", "HDDDDDDH", "SSSSSSSS", "LLLSSLLL", "wJJSSJJw", "WIIssIIW", "ssssssss"]
+# underside: row 7 meets the front
+T_BOTTOM_M = ["ssssssss"] * 8
+T_BOTTOM_F = ["dddddddd", "dddddddd", "dssssssd", "dssssssd"] + ["ssssssss"] * 4
+
+E = "........"
+HAT = {
+    # men, short: three rows of locks over the forehead (tavern keeper, king)
+    "short": {
+        "top": [E] * 8,
+        "front": ["hhHhhHhh", "hhDhhDhh", "HHDHHDHH", E, E, E, E, E],
+        "right": ["......hh", "......hh", "......HH", E, E, E, E, E],
+        "back": [E] * 8,
+    },
+    # men, messy: locks over the top, back and sides too (blacksmith)
+    "messy": {
+        "top": ["gh.hh.hg", "hh....hh", E, "gh....hg", "hh....hh", E, "HHHH.HHH", "ghhh.hhg"],
+        "front": ["ghhh.hhg", "hhhh.hhh", "HH......", E, E, E, E, E],
+        "right": ["gh.gh.Hg", "hh.hh.Hh", "HH....HH", E, E, E, E, E],
+        "back": ["gh.hh.hg", "hh.hh.hh", "HH.HH.HH", E, E, E, E, E],
+    },
+    # women: locks with a lighter middle row, side locks hanging beside the face (farmer)
+    "fringe": {
+        "top": [E] * 8,
+        "front": [E, "hh.hh.hh", "gg.gg.gg", "hh.hh.hh", "h..h...h", "h......h", E, "H......H"],
+        "right": [E, "hh.hh.hh", "gg.gg.gg", "hh.hh.hh", "hh....hh", "h....hhh", ".....HH.", ".....HHH"],
+        "back": [E, "hh.hh.hh", "gg.gg.gg", "hh.hh.hh", "hh.hh.hh", "h......h", E, E],
+    },
+    # women, long: locks over the top edges and down the back (warrior, enchantress)
+    "long": {
+        "top": ["hh.hh.hh", "hh....hh", E, "h......h", "h......h", E, "hh....hh", "hh.hh.hh"],
+        "front": ["hh.hh.hh", "gg.gg.gg", "gg.hh.gg", "hh.hh.hh", "h......h", E, E, "D......D"],
+        "right": ["hh.hh.hh", "gg.gg.gg", "gg.hh.gg", "hh....hh", "hh...hhh", "h....hh.", ".....gg.", ".....DDD"],
+        "back": ["hh.hh.hh", "gg.gg.gg", "gg.hh.gg", "hh.hh.hh", "HH.hh.HH", "HH.HH.HH", "DD.DD.DD", "D......D"],
+    },
 }
-# hat layer, front: bangs (rows 0-3). Old men add brows and mustache below.
-BANGS = {
-    "short": ["hgghhggh", "HhhHhhHH", "DHH.DH.D", "d.d....d", "........", "........", "........", "........"],
-    "messy": ["hghhghgh", "HhHHhHhH", "DH.DH.HD", "d.D...Dd", "........", "........", "........", "........"],
-    "fringe": ["hgghhggh", "HhhHhhHH", "HHDHHDHH", "D.H.D.HD", "........", "........", "........", "........"],
-    "parted": ["hghDDhgh", "HhD..DhH", "HD....DH", "D......D", "........", "........", "........", "........"],
-    "old": ["hgghhggh", "Hh.hh.hH", "D......D", "........", "........", "........", "........", "........"],
-    "slick": ["hgghhggh", "HHhHHhHH", "D......D", "........", "........", "........", "........", "........"],
-}
-# hat layer, right side: x0 back, x7 front. Rows 4-5 at x4-5 stay open where the ear is.
-SIDES = {
-    "short": ["HHHHHHhh", "HDHHHDHh", "HDHHDHHH", "DHDHHDH.", "DHD...D.", "d.D...d.", "..d.....", "........"],
-    "messy": ["HHHHHhhg", "HDHHDHHh", "DHDHHDHH", "DHDDHDH.", "DdD...D.", "d.d...d.", "d.......", "........"],
-    "bob": ["HHHHHHhh", "HDHHHDHh", "HDHHDHHH", "DHDHDHDH", "DHDHDHD.", "DHDdHDd.", "dDd.Dd..", "........"],
-    "long": ["HHHHHHhh", "HDHHHDHh", "HDHHDHHH", "DHDHDHDH", "DHDHDHD.", "DHDdHDd.", "dDdHDdD.", "d.dDd.d."],
-    "bun": ["HHHHHHhh", "HDHHHDHh", "HDHHDHHH", "DHDHDHDH", "DHD.DHD.", "dHD.dHd.", ".d...d..", "........"],
-    "back": ["HHHHHHhh", "HDHHDHHh", "DHDHHDHH", "DHDH..D.", "dDd...D.", ".d....d.", "........", "........"],
-}
-BACKS = {
-    "short": ["HHHHHHHH", "HDHHHDHH", "HDHHDHHD", "DHHDHHDH", "DHDDHDDH", "dD.dD.dD", ".d..d..d", "........"],
-    "messy": ["HHHHHHHH", "HDHHDHHD", "DHHDHHDH", "DHDHDDHD", "dDHdDHdD", "d.Dd.dD.", ".d..d..d", "........"],
-    "bob": ["HHHHHHHH", "HDHHHDHH", "HDHHDHHD", "DHHDHHDH", "HDHDHDHD", "DHDDHDDH", "dDdDdDdD", ".d.dd.d."],
-    "long": ["HHHHHHHH", "HDHHHDHH", "HDHHDHHD", "DHHDHHDH", "HDHDHDHD", "DHDDHDDH", "dDHdDHdD", "d.Dd.Dd."],
-    "bun": ["HHhhhhHH", "HhgghhDH", "HhghhhDH", "HDhhhDDH", "DHDDDDHD", "DHDHHDHD", "dD.dD.dD", ".d..d..."],
-    "ponytail": ["HHHHHHHH", "DHDHHDHD", "HDHDDHDH", "DHDQQDHD", "dD.hD.Dd", "...hD...", "...hD...", "...dd..."],
-}
-HAIR_STYLE = {
-    # hair -> (top, side, back)
-    "short": ("short", "short", "short"),
-    "messy": ("messy", "messy", "messy"),
-    "bob": ("parted", "bob", "bob"),
-    "long": ("parted", "long", "long"),
-    "bun": ("parted", "bun", "bun"),
-    "ponytail": ("back", "back", "ponytail"),
-}
+HAT_BOTTOM_F = [E] * 5 + ["H......H"] * 3
 
 
 def head(skin, c):
     style = c["hair"]
-    top_k, side_k, back_k = HAIR_STYLE[style]
-    female = c.get("female")
-    old = c.get("old")
+    female = bool(c.get("female"))
     beard = c.get("beard")
-    covered_ears = side_k in ("bob", "long")
+    bearded = beard in ("short", "long")
+    long_hair = style in ("long", "bob", "bun") or (female and style != "ponytail")
 
-    # ---- base layer: the dark hair tone under the locks, the face, ears
-    face = [
-        "DDDDDDDD",
-        "DDDDDDDD",
-        "kkkkkkkk",  # hair shadow under the bangs
-        "LLLSSLLL",  # brow (men) or lash row (women), directly on the eye
-        "wJWSSWJw",  # sclera (outer), iris dark with the glint at the inner corner
-        "WIISSIIW",
-        "SsSSSSsS",  # lighter under the eyes
-        "kSSSSSSk",
-    ]
-    side = [
-        "DDDDDDDD",
-        "DDDDDDDD",
-        "DDDDDDDD",
-        "DDDDkkDk",
-        "DDDDsKDk",  # ear: light rim, shaded inside, sideburn in front of it
-        "dDDDkKDk",
-        "kdDDkkkk",
-        "kkkkkkkk",
-    ]
-    back = ["DDDDDDDD"] * 6 + ["dDDdDDdD", "KkkkkkkK"]
-    bottom = ["kkkkkkkk", "kkkkkkkk", "kkkkkkkk", "KkkkkkkK", "KKkkkkKK", "KKKKKKKK", "dKKKKKKd", "ddKKKKdd"]
-    if covered_ears:
-        side = ["DDDDDDDD"] * 3 + ["DDDDDDDk", "DDDDDDDk", "DDDDDDkk", "DDDDDkkk", "dDdDdkkk"]
-        back = ["DDDDDDDD"] * 7 + ["dDdddDdd"]
-        bottom = ["kkkkkkkk", "kkkkkkkk", "KkkkkkkK", "dKkkkkKd", "dKKKKKKd", "dKKKKKKd", "ddKKKKdd", "dddddddd"]
-
-    hat = {
-        "top": list(TOPS[top_k]),
-        "front": list(BANGS[c.get("bangs", "old" if old else ("slick" if style == "ponytail" else "short"))]),
-        "right": list(SIDES[side_k]),
-        "back": list(BACKS[back_k]),
-        "bottom": blank(8, 8),
-    }
-    if covered_ears:
-        # the underside of the hanging hair shows at the sides and back of the hat layer
-        hat["bottom"] = ["d......d"] * 6 + ["dddddddd", "dddddddd"]
-
+    face = list(T_FACE_F if female else T_FACE_M)
+    side = list(T_SIDE_F if long_hair else T_SIDE_M)
+    back = list(T_BACK_F if long_hair else T_BACK_M)
+    bottom = list(T_BOTTOM_F if long_hair else T_BOTTOM_M)
     if female:
-        face[2] = "DkkkkkkD"
-        face[6] = "kvSSSSvk"  # blush under the eyes
-        face[7] = "SSSSSSSS"
-        # lash flick at the outer corner, onto the side of the head
-        paint(side, 7, 3, "L")
-        hat["right"][3] = hat["right"][3][:7] + "."
+        key = "long" if style == "long" else "fringe"
+    elif style == "long":
+        key = "long"
+    else:
+        key = "messy" if style == "messy" else "short"
+    hat = {f: list(rows) for f, rows in HAT[key].items()}
+    hat["bottom"] = list(HAT_BOTTOM_F if long_hair else [E] * 8)
+    if not female and long_hair:
+        # long-haired men keep the men's face and short front locks, with the hair hanging at the sides
+        face[2] = "HDDDDDDH"
+        hat["front"] = list(HAT["short"]["front"])
+        hat["right"][:3] = HAT["short"]["right"][:3]
 
-    if old:
-        # white brows and a squint on a brow ridge; brows sit on the hat layer and droop outward
-        face[2] = "kkkkkkkk"
-        face[3] = "kkkSSkkk"
-        face[4] = "wIJSSJIw"
-        face[5] = "SSSkkSSS"  # nose
-        face[6] = "SSSSSSSS"
-        face[7] = "sSSSSSSs"
-        paint(hat["front"], 0, 3, "bbB..Bbb")
-        paint(hat["front"], 0, 4, "q......q")
-    elif beard in ("full", "long"):
-        face[3] = "kkkSSkkk"
-        paint(hat["front"], 0, 3, "BBB..BBB")  # thick brows stand out
+    if style == "bun":
+        hat["back"][1] = "hh.gh.hh"
+        hat["back"][2] = "hhghhHhh"
+        hat["back"][3] = "hhHHHHhh"
+        hat["top"][0] = "...hh..."
+    if style == "ponytail":
+        hat["back"] = ["hh.hh.hh", "hh.hh.hh", "HH.HH.HH", "...QQ...", "...hD...", "...hD...", "...hD...", "...Dd..."]
 
-    if beard in ("moustache", "full", "long"):
-        # mustache bar under the nose, drooping ends that wrap onto the sides
-        paint(hat["front"], 0, 6, ".bbbbbb.")
-        paint(hat["front"], 0, 7, "qB....Bq")
-        for rows in (hat["right"],):
-            paint(rows, 7, 5, "b")
-            paint(rows, 6, 6, "qB")
-            paint(rows, 7, 7, "q")
-    if beard == "moustache":
-        # sideburns run down the side and meet the mustache
-        paint(hat["right"], 6, 3, "Bb")
-        paint(hat["right"], 6, 4, "qB")
-        paint(side, 6, 3, "B.")
-        paint(side, 6, 4, "q")
-        paint(side, 6, 5, "q")
-    if beard == "full":
-        face[6] = "SSqqqqSS"
-        face[7] = "BBkSSkBB"
-        paint(hat["front"], 0, 7, "BBq..qBB")
-        paint(hat["right"], 5, 5, ".BB")
-        paint(hat["right"], 4, 6, "qBBB")
-        paint(hat["right"], 4, 7, "qqBB")
-        paint(side, 5, 5, ".qB")
-        paint(side, 4, 6, "qBBB")
-        paint(side, 3, 7, "qBBBB")
-        hat["bottom"][0] = "qBBqqBBq"
-        hat["bottom"][1] = "qq....qq"
-        bottom[0] = "BBBBBBBB"
-        bottom[1] = "qBBBBBBq"
-    if beard == "long":
-        face[6] = "SqqqqqqS"
-        face[7] = "BBBqqBBB"
-        paint(hat["front"], 0, 7, "BbBBBBbB")
-        paint(hat["right"], 4, 5, "..qBb")
-        paint(hat["right"], 4, 6, "qBBBB")
-        paint(hat["right"], 3, 7, "qBBBBB")
-        paint(side, 4, 6, "qBBB")
-        paint(side, 3, 7, "qBBBB")
-        hat["bottom"][0] = "BBBBBBBB"
-        hat["bottom"][1] = "qBBBBBBq"
-        hat["bottom"][2] = "qqBBBBqq"
-        bottom[0] = bottom[1] = "BBBBBBBB"
-        bottom[2] = "qBBBBBBq"
-    if beard == "stubble":
-        face[6] = "SsSSSSsS"
-        face[7] = "kbbbbbbk"
-        paint(side, 5, 6, "bbb")
-        paint(side, 6, 7, "bb")
-        bottom[0] = "bbbbbbbb"
+    if bearded:
+        # brows, mustache and beard on the hat layer (tavern keeper, blacksmith, lumberjack, king)
+        paint(hat["front"], 0, 4, "DHH..HHD")
+        paint(hat["front"], 0, 6, "b.BBBB.b")
+        paint(hat["front"], 0, 7, "qqq..qqq")
+        paint(hat["right"], 7, 4, "D")
+        paint(hat["right"], 6, 6, "Bb")
+        paint(hat["right"], 6, 7, "qq")
+        hat["bottom"][6] = paint([hat["bottom"][6]], 0, 0, "q......q")[0]
+        hat["bottom"][7] = "qqq..qqq"
+        face[7] = "sqqssqqs"
+        bottom[7] = "sqqssqqs"
+        paint(side, 7, 4, "D")
+    elif beard == "stubble":
+        face[7] = "sbbssbbs"
+        bottom[7] = "sbbssbbs"
+    if female:
+        # soft blush under the eyes
+        face[7] = "vvssssvv"
+        hat["front"][7] = E  # keep the hair off the blush
+    if c.get("bright_eyes"):
+        # earlier bright look the user kept: lashes over the eyes, both glints on the same side
+        face[4] = "LLLSSLLL"
+        paint(hat["front"], 0, 5, "..W...W.")
+    elif not c.get("old"):
+        # young faces get the glint on the hat layer, just inside each iris
+        paint(hat["front"], 0, 5, "..W..W..")
 
-    if c.get("brows") and not (old or beard in ("full", "long")):
-        face[3] = "bBBSSBBb"
-
-    hw = c.get("headwear")
-    if hw == "bandana":
-        hat["top"] = ["CCCCCCEE", "CCCCCCCE", "CCCCCCCE", "CCCCCCCC", "CccCCCCC", "cccCCCCC", "ccCCCCCC", "cCCCCCCC"]
-        for f in ("front", "right", "back"):
-            hat[f][0] = "ccCCCCCC" if f == "front" else "CCCCCCCC"
-            hat[f][1] = "EEEEEEEE"
     if c.get("flower"):
         paint(hat["front"], 5, 0, ".eo")
         paint(hat["front"], 5, 1, "eoo")
@@ -334,7 +263,7 @@ def head(skin, c):
         paint(hat["front"], 5, 1, "YY")
         paint(hat["front"], 5, 2, "yy")
 
-    skin.put("head", "top", ["DDDDDDDD"] * 6 + ["HHHHHHHH", "HHHHHHHH"])
+    skin.put("head", "top", T_TOP)
     skin.put("head", "front", face)
     skin.put("head", "right", side)
     skin.put("head", "left", rev(side))
@@ -812,9 +741,7 @@ def build(c, out):
 SKIN = {"S": "ffc79f", "s": "ffd6ae", "k": "efab82", "K": "de906c", "w": "c4cce4"}
 OLD_SKIN = {"S": "ffbc84", "s": "ffcc9c", "k": "eea16e", "K": "de8b5e", "w": "c4cce4"}
 TAN_SKIN = {"S": "e8a878", "s": "f4bd8e", "k": "d08a5c", "K": "b86e44", "w": "c4cce4"}
-# white hair: warm greys, never pure white (old scholar example: #ecebe2 down to #aaa294)
-WHITE_HAIR = {"H": "dcd6cc", "h": "e4e0d7", "g": "ecebe2", "D": "c4bcb0", "d": "aaa294", "L": "9a958a",
-              "b": "ecebe2", "B": "dcd8d0", "q": "c0b8ac"}
+WHITE_HAIR = {"H": "d2cfc6", "h": "dfddd6", "g": "ecebe6", "D": "c2bdb2", "d": "aea89d", "L": "9a958a"}
 CREAM = {"T": "ffe9b6", "t": "fff4d4", "u": "edd09b", "U": "d9b584"}
 DARK_BOOTS = {"A": "474651", "a": "514f59", "G": "3d3f45", "X": "34353c", "x": "2d2d35"}
 BROWN_BOOTS = {"A": "88553c", "a": "9a6647", "G": "693829", "X": "4e3027", "x": "3e241c"}
@@ -823,6 +750,7 @@ GOLD = {"Y": "ffc143", "y": "ed9e2e"}
 CHARACTERS = {
     # 항구 안내원 레오 (20대 남성): chestnut hair, cream shirt, navy vest, teal scarf, satchel strap
     "reo": {
+        "bright_eyes": True,
         "hair": "short", "outer": "vest", "collar": "scarf", "sleeve": "rolled", "belt": True,
         "cuffs": True,
         "pal": {**SKIN, **CREAM, **BROWN_BOOTS, **GOLD,
@@ -841,10 +769,10 @@ CHARACTERS = {
     # 항구장 한솔 (60대 남성): white hair, grey brows, short white beard, navy officer coat with
     # gold buttons and epaulettes, white collar
     "hansol": {
-        "hair": "short", "beard": "moustache", "old": True,
+        "hair": "short", "beard": "short",
         "outer": "coat", "buttons": True, "collar": "scarf", "sleeve": "long", "epaulettes": True,
         "pal": {**OLD_SKIN, **WHITE_HAIR, **GOLD, **DARK_BOOTS,
-                "J": "2b4a7a", "I": "5a86c8",
+                "B": "dfddd6", "b": "ecebe6", "q": "c2bdb2", "J": "2b4a7a", "I": "5a86c8",
                 "N": "2e4a86", "n": "3f63a8", "M": "223868", "O": "1a2a50",
                 "C": "fff4e4", "c": "ffffff", "E": "dcd4c4",
                 "P": "2e3a5e", "p": "3e4c74", "Z": "242e4a", "z": "1c2238"},
@@ -855,7 +783,7 @@ CHARACTERS = {
     # 길드 마스터 석주 (50대 남성): dark hair and full beard, tan, teal-striped shirt, leather
     # dungaree apron, black belt with a gold buckle (after the striped bearded sailor example)
     "bawi": {
-        "hair": "short", "beard": "full", "stripes": True,
+        "hair": "short", "beard": "short", "stripes": True,
         "outer": "apron", "strap": "R", "sleeve": "rolled", "belt": False,
         "pal": {**TAN_SKIN, **CREAM, **GOLD, **DARK_BOOTS,
                 "H": "5a3a28", "h": "74503a", "g": "8e6a4e", "D": "40281a", "d": "2c1a10", "L": "2c1a10",
@@ -900,6 +828,7 @@ CHARACTERS = {
     },
     # 어시장 상인 덕수 (40대 남성): black hair, stubble, tan, orange tee, navy rubber apron, tall white boots
     "fish_market": {
+        "bright_eyes": True,
         "hair": "short", "beard": "stubble",
         "outer": "apron", "sleeve": "short", "belt": False, "boots": "tall",
         "pal": {**TAN_SKIN,
@@ -945,7 +874,7 @@ CHARACTERS = {
     },
     # 늪지 은둔자 (70대 남성): long messy grey hair, long grey beard down the chest, ragged moss cloak, rope belt
     "hermit": {
-        "hair": "long", "bangs": "messy", "beard": "long", "old": True,
+        "hair": "long", "bangs": "messy", "beard": "long",
         "outer": "cloak", "sleeve": "long", "belt": True,
         "pal": {**OLD_SKIN, **BROWN_BOOTS,
                 "H": "a6aca2", "h": "bcc2b8", "g": "d0d6cc", "D": "8a9488", "d": "6e786c", "L": "7a8478",
@@ -960,7 +889,7 @@ CHARACTERS = {
     # 등대지기 한결 (70대 남성): white hair tied back, long cream-white beard down the chest, brown
     # long coat with cream trim (after the old scholar example)
     "hangyeol": {
-        "hair": "ponytail", "beard": "long", "old": True,
+        "hair": "ponytail", "beard": "long",
         "outer": "coat", "coat_len": "knee", "trim": True, "sleeve": "long", "belt": True,
         "pal": {**OLD_SKIN, **WHITE_HAIR, **BROWN_BOOTS, **GOLD,
                 "L": "8a8478", "B": "fff1d3", "b": "fff8e8", "q": "e6d1b3", "J": "395d87", "I": "67bcd8",
@@ -1023,6 +952,7 @@ CHARACTERS = {
     # 떠돌이 행상 만복 (40대 남성): brown hair, stubble, red scarf, green-striped sleeves under a
     # green vest, brown trousers, big backpack (after the green merchant example)
     "peddler": {
+        "bright_eyes": True,
         "hair": "short", "beard": "stubble", "stripes": True, "collar": "scarf",
         "outer": "vest", "sleeve": "long", "belt": True, "knee_patch": True, "boot_ring": True,
         "pal": {**SKIN, **CREAM, **BROWN_BOOTS, **GOLD,
@@ -1043,7 +973,7 @@ CHARACTERS = {
     # 수상한 선장 (노년 유령 남성): long white hair and beard, pale green skin, glowing eyes, long teal
     # coat with gold edges and epaulettes, cravat, tall boots (after the pirate captain example)
     "captain": {
-        "hair": "long", "beard": "long", "old": True, "locks": True,
+        "hair": "long", "beard": "long", "locks": True,
         "outer": "coat", "coat_len": "knee", "gold_edge": True, "collar": "cravat",
         "sleeve": "long", "belt": True, "boots": "tall", "epaulettes": True,
         "pal": {"S": "c8d8c0", "s": "dce8d4", "k": "a8bca0", "K": "8aa084", "w": "b8d8cc",
