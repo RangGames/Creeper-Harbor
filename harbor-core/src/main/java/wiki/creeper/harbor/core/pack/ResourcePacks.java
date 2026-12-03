@@ -72,8 +72,11 @@ public final class ResourcePacks implements Listener {
     /** Configuration-phase result per player, consumed on join (true = loaded). */
     private final Map<UUID, Boolean> configResult = new ConcurrentHashMap<>();
 
-    /** Longest wait for the configuration-phase download (proposed value). */
-    private static final long CONFIGURE_TIMEOUT_SECONDS = 180;
+    /**
+     * Longest wait for the configuration-phase download (proposed value). PlayerManager keeps the
+     * pre-login data longer than this.
+     */
+    public static final long CONFIGURE_TIMEOUT_SECONDS = 180;
 
     public ResourcePacks(
             InfraConfig infra,

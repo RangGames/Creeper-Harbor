@@ -50,6 +50,7 @@ import wiki.creeper.harbor.core.api.ItemCustody;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.api.PlayerService;
+import wiki.creeper.harbor.core.pack.ResourcePacks;
 import wiki.creeper.harbor.core.task.Sequence;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -79,7 +80,14 @@ public final class PlayerManager implements PlayerService, Listener {
 
     private static final long AUTOSAVE_TICKS = 5 * 60 * 20L;
     private static final long LOCK_REFRESH_TICKS = 10 * 20L;
-    private static final long PENDING_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(30);
+
+    /**
+     * How long data loaded before login waits for the join. The lobby holds the connection in the
+     * configuration phase until the resource packs finish downloading, so this must outlast that
+     * wait or a slow download ends in a load_failed kick (proposed value: pack wait + 30 s).
+     */
+    private static final long PENDING_TIMEOUT_NANOS =
+            TimeUnit.SECONDS.toNanos(ResourcePacks.CONFIGURE_TIMEOUT_SECONDS + 30);
 
     private record Pending(PlayerState state, long createdNanos) {}
 
@@ -588,10 +596,13 @@ public final class PlayerManager implements PlayerService, Listener {
         if (!unsavedQuits.isEmpty()) {
             quits.retryUnsavedQuits();
         }
-        if (online.isEmpty() && unsavedQuits.isEmpty()) {
+        if (online.isEmpty() && unsavedQuits.isEmpty() && pending.isEmpty()) {
             return;
         }
         List<UUID> owned = new ArrayList<>(unsavedQuits);
+        // Loaded but not joined yet (e.g. still downloading the resource packs): the lock is
+        // this server's until cleanupPending gives it up, so it must not expire meanwhile
+        owned.addAll(pending.keySet());
         for (PlayerState state : online.values()) {
             // Still extended while waiting on a handoff blocker delay: the lock still belongs to
             // this server (owned)
