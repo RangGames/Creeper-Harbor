@@ -1,0 +1,30 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 4
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/fishing.png",
+      "height": 5,
+      "ascent": 5,
+      "chars": [
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "0123456789%.,:!?-+/'()\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/fishing.png",
+      "height": 5,
+      "ascent": 5,
+      "chars": [
+        "abcdefghijklmnopqrstuvwxyz",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}
