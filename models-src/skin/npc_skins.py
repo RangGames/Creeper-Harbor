@@ -43,7 +43,7 @@ BASE_PAL = {
     # boots (mid, light, shade) and soles (light, shade)
     "A": "8a5230", "a": "a86a42", "G": "643820", "X": "f3ead6", "x": "d8ccb2",
     # headwear (mid, light, shade)
-    "V": "2e4a86", "v": "3f63a8", "m": "223868",
+    "V": "2e4a86", "v": "ffaa98", "m": "223868",
     # skirt (mid, light, shade)
     "1": "2aa8a0", "2": "4cc8bc", "3": "1e8a84",
     # small accessory (mid, light) and metal (mid, shade)
@@ -166,12 +166,13 @@ FACE_BEARD = [
     "BBkSSkBB",
 ]
 
-HAT_TOP = ["HHHHHHHH", "HHHDHHHH", "HHHHDHHH", "HhHHDHHH", "hhHHHDHH", "hhhHHDHH", "hhHHHHDH", "HhHHHHHH"]
+HAT_TOP = ["HHHHHHHH", "HHHHDHHH", "HHHDDDHH", "HHHHDHHH", "HhHHHHDH", "hhhHHHDH", "hhHHHHHH", "HhHHHHHH"]
 BANGS = {
-    "swept": ["hhhHHHHH", "hHHDHHHH", "HHDHHHDH", "HD.HD.HD", "D..D...D", "........", "........", "........"],
-    "messy": ["hh.HHH.H", "hHHDHHHH", "HDHHHDHH", "DHDHD.HD", "D.D....D", "........", "........", "........"],
-    "fringe": ["hhhHHHHH", "hHHHDHHH", "HHDHHHDH", "HD.HD.HD", "D......D", "........", "........", "........"],
-    "parted": ["hhHD.HHH", "hHD..DHH", "HD....DH", "D......D", "D.......", "........", "........", "........"],
+    # rows 0-2 hair, a few lock tips on the forehead row; the brow row (4) stays clear
+    "swept": ["hhhHHHHH", "hHHDHHHH", "HHDHHHDH", "D..H...D", "........", "........", "........", "........"],
+    "messy": ["hh.HHH.H", "hHHDHHHH", "HDHHHDHH", "D.DH..HD", "........", "........", "........", "........"],
+    "fringe": ["hhhHHHHH", "hHHHDHHH", "HHDHHHDH", "HD.DH.DH", "........", "........", "........", "........"],
+    "parted": ["hhHD.HHH", "hHD..DHH", "HD....DH", "D......D", "........", "........", "........", "........"],
 }
 # side of the head (hat layer): x0 = back, x7 = temple; x3-5 rows 4-5 stay open for the ear
 SIDES = {
@@ -180,6 +181,7 @@ SIDES = {
     "bob": ["HHHHHHhh", "HHDHHHHh", "HHDHHHDH", "HDHH..DH", "HDH...DD", "HDH...D.", "DdD.....", "........"],
     "long": ["HHHHHHhh", "HHDHHHHh", "HHDHHHDH", "HDHH..DH", "HDH...HD", "HDH...HD", "HDH...dD", "dDd....."],
     "ponytail": ["HHHHHHhh", "HHDHHHHh", "HHDHHHDH", "HDHH..DH", "HD....D.", "D.......", "........", "........"],
+    "bun": ["HHHHHHhh", "HHDHHHHh", "HHDHHHDH", "HDHH..DH", "HDH...HD", "DH....HD", "D.....dD", "......d."],
 }
 BACKS = {
     "short": ["HHHHHHHH", "HHDHHHDH", "HHDHHHDH", "HDHHHDHH", "HDHHHDHH", "DHHDHHDH", "d.HD.dH.", ".d....d."],
@@ -187,6 +189,7 @@ BACKS = {
     "bob": ["HHHHHHHH", "HHDHHHDH", "HHDHHHDH", "HDHHHDHH", "HDHHHDHH", "DHHDHHDH", "DHHDHHDH", "dDHddHDd"],
     "long": ["HHHHHHHH", "HHDHHHDH", "HHDHHHDH", "HDHHHDHH", "HDHHHDHH", "DHHDHHDH", "HDHHDHHD", "DdHDdHDd"],
     "ponytail": ["HHHHHHHH", "HHDHHHDH", "HHDHHHDH", "HDHHHDHH", "HDHCCDHH", "D.dHD.d.", "...HD...", "...dD..."],
+    "bun": ["HHhhhHHH", "HhhHHhDH", "HDhHHDDH", "HHDDDDHH", "HDHHHDHH", "DHHDHHDH", "d.HD.dH.", ".d....d."],
 }
 
 
@@ -220,8 +223,10 @@ def head(skin, c):
         paint(side, 4, 7, "bbbb")
         paint(side, 6, 6, "bb")
     if c.get("female"):
+        # lashes flick out at the outer corners, soft blush under the eyes
         paint(hat["front"], 0, 4, "L")
         paint(hat["front"], 7, 4, "L")
+        face[7] = "kvvSSvvk"
     if c.get("brows") and not bearded:
         face[3] = "bBBkkBBb"
 
@@ -378,6 +383,12 @@ def body(skin, c):
         paint(front, 2, 2, "BBbB")
         paint(front, 2, 3, "qBBq")
         paint(front, 3, 4, "Bq")
+    if c.get("stripes"):
+        stripe = {"T": "V", "t": "V", "u": "m", "U": "m"}
+        for rows in (front, back, side):
+            for r in range(8):
+                if (r // 2) % 2 == 1:
+                    rows[r] = "".join(stripe.get(ch, ch) for ch in rows[r])
     skin.put("body", "front", front)
     skin.put("body", "back", back)
     skin.put("body", "right", side)
@@ -469,15 +480,16 @@ def jacket(skin, c):
         col = ["NNNN", "NNNN", "CcCC"] + ["...."] * 9
         legs = (col, col, col, col, False)
     elif kind == "apron":
-        J["front"][0] = ".n....n."
-        J["front"][1] = ".n....n."
+        st = c.get("strap", "n")
+        J["front"][0] = "." + st + "...." + st + "."
+        J["front"][1] = "." + st + "...." + st + "."
         for r in range(2, 12):
             J["front"][r] = ".nNNNNM." if r < 5 else ".NNNNNM."
         J["front"][6] = ".NnnnnM."
         J["front"][7] = ".NMNNMM."
         J["front"][8] = ".NMMMMM."
         J["front"][11] = ".MMMMMO."
-        J["back"][0] = "...nn..."
+        J["back"][0] = "..." + c.get("strap", "n") * 2 + "..."
         J["back"][7] = "nnnnnnnn"
         J["back"][8] = "...nn..."
         J["back"][9] = "...n.n.."
@@ -512,6 +524,15 @@ def jacket(skin, c):
             paint(J["front"], 7, r, "Q" if r else ".")
         paint(J["front"], 0, 3, "Y")
         paint(J["front"], 7, 3, "y")
+    elif kind == "corset":
+        J["front"][0] = ".N....N."
+        for r in range(1, 9):
+            J["front"][r] = "nNNXXNNM" if r % 2 == 0 else "NNNMMNNM"
+            J["back"][r] = "NNNNNNNM"
+            J["right"][r] = J["left"][r] = "NNNN"
+        J["front"][1] = "nNNMMNNM"
+        J["front"][8] = J["back"][8] = "MMMMMMMO"
+        J["right"][8] = J["left"][8] = "MMMM"
     elif kind == "sash":
         diag = ["....CE..", "...CE...", "..CE....", ".CE.....", "CE......", "E......."]
         for r, s in enumerate(diag):
@@ -529,6 +550,10 @@ def jacket(skin, c):
     if c.get("hair") == "ponytail":
         for r in range(4):
             paint(J["back"], 3, r, "hD" if r < 3 else "D.")
+    if c.get("locks"):
+        for r, ch in enumerate("HHDd"):
+            paint(J["front"], 1, r, ch)
+            paint(J["front"], 6, r, ch)
     if c.get("necklace"):
         paint(J["front"], 1, 0, "e....e")
         paint(J["front"], 2, 1, "W..W")
@@ -613,6 +638,11 @@ def arms(skin, c):
     else:  # bare
         segs = [(10, *arm), (2, *hands)]
     faces = limb_faces(w, segs)
+    if c.get("stripes") and not coated:
+        stripe = {"T": "V", "t": "V", "u": "m", "U": "m"}
+        n = segs[0][0]
+        faces = tuple([("".join(stripe.get(ch, ch) for ch in row) if r < n and (r // 2) % 2 == 1 else row)
+                       for r, row in enumerate(f)] for f in faces)
     top_ch = cloth[1] if segs[0][5] == "cloth" else "S"
     for part, mirror in (("rarm", False), ("larm", True)):
         put_limb(skin, part, faces, mirror)
@@ -670,6 +700,8 @@ def legs(skin, c):
         segs = [(9, *pants), (3, "s", "S", "k", "K", "boot")]
     else:
         segs = [(8, *pants), (4, "a", "A", "G", "G", "boot")]
+    if c.get("shorts"):
+        segs = [(4, *pants), (3, "s", "S", "k", "K", "skin"), (5, "a", "A", "G", "G", "boot")]
     front, outer, back, inner = limb_faces(4, segs)
     if boots not in ("sandals",):
         # toe cap and heel
@@ -687,10 +719,16 @@ def legs(skin, c):
     lay = blank(4, 12)
     if c.get("cuffs"):
         lay[6], lay[7] = "FFFF", "ffff"
+    if c.get("shorts"):
+        lay[6], lay[7] = "....", "...."
+        lay[2], lay[3] = "FFFF", "ffff"
+        lay[7] = "aaaA"
     if boots == "tall":
         lay[5], lay[6] = "aaaa", "AAAG"
     elif boots == "boots":
         lay[8] = "aaaA"
+    if c.get("boot_ring"):
+        lay[8] = "YYYy"
     if boots == "sandals":
         lay[10] = "RrRQ"
     lay[11] = "XXXx"
@@ -740,265 +778,251 @@ def build(c, out):
 
 # ---------------------------------------------------------------- characters
 
-GREY_HAIR = {"H": "9aa0a8", "h": "b4bac2", "g": "d0d4da", "D": "7a808a", "d": "5e636c"}
-GREY_BEARD = {"B": "c4c9d0", "b": "e2e5ea", "q": "8e949e"}
-OLD_SKIN = {"S": "f4bf98", "s": "ffd2b0", "k": "e09a70", "K": "c8805a"}
-TAN_SKIN = {"S": "e8a878", "s": "f4bd8e", "k": "d08a5c", "K": "b86e44"}
+SKIN = {"S": "ffc79f", "s": "ffd6ae", "k": "efab82", "K": "de906c", "w": "c4cce4"}
+OLD_SKIN = {"S": "ffbc84", "s": "ffcc9c", "k": "eea16e", "K": "de8b5e", "w": "c4cce4"}
+TAN_SKIN = {"S": "e8a878", "s": "f4bd8e", "k": "d08a5c", "K": "b86e44", "w": "c4cce4"}
+WHITE_HAIR = {"H": "d2cfc6", "h": "dfddd6", "g": "ecebe6", "D": "c2bdb2", "d": "aea89d", "L": "9a958a"}
+CREAM = {"T": "ffe9b6", "t": "fff4d4", "u": "edd09b", "U": "d9b584"}
+DARK_BOOTS = {"A": "474651", "a": "514f59", "G": "3d3f45", "X": "34353c", "x": "2d2d35"}
+BROWN_BOOTS = {"A": "88553c", "a": "9a6647", "G": "693829", "X": "4e3027", "x": "3e241c"}
+GOLD = {"Y": "ffc143", "y": "ed9e2e"}
 
 CHARACTERS = {
-    # 항구장 한솔: grey-haired harbor master, white cap with an anchor badge, navy double-breasted
-    # coat with gold buttons and epaulettes, neat grey beard
+    # 항구 안내원 레오 (20대 남성): chestnut hair, cream shirt, navy vest, teal scarf, satchel strap
+    "reo": {
+        "hair": "short", "outer": "vest", "collar": "scarf", "sleeve": "rolled", "belt": True,
+        "cuffs": True,
+        "pal": {**SKIN, **CREAM, **BROWN_BOOTS, **GOLD,
+                "H": "e8863a", "h": "f6a453", "g": "ffc070", "D": "c8652a", "d": "9e4a20", "L": "8a4224",
+                "J": "1d6f6a", "I": "3fb2a2",
+                "N": "3f63a8", "n": "5a82c8", "M": "2e4a86", "O": "223868",
+                "C": "36b4a6", "c": "62d4c3", "E": "23857b",
+                "R": "a86438", "r": "c47e4a", "Q": "7c4422",
+                "P": "50689c", "p": "6683b8", "Z": "3e5384", "z": "31426b", "F": "86a0d0", "f": "6f8bc0"},
+        "details": [("jacket", "front", 5, 2, "rR"), ("jacket", "front", 4, 3, "rR"), ("jacket", "front", 3, 4, "rR"),
+                    ("jacket", "front", 2, 5, "rR"), ("jacket", "front", 1, 6, "rR"), ("jacket", "front", 0, 7, "rRQ"),
+                    ("jacket", "front", 0, 9, "rRR"), ("jacket", "front", 0, 10, "RYR"), ("jacket", "front", 0, 11, "QQQ"),
+                    ("jacket", "back", 1, 2, "Rr"), ("jacket", "back", 2, 3, "Rr"), ("jacket", "back", 3, 4, "Rr"),
+                    ("jacket", "back", 4, 5, "Rr"), ("jacket", "back", 5, 6, "Rr"), ("jacket", "back", 6, 7, "Rr")],
+    },
+    # 항구장 한솔 (60대 남성): white hair, grey brows, short white beard, navy officer coat with
+    # gold buttons and epaulettes, white collar
     "hansol": {
-        "hair": "short", "beard": "short", "headwear": "cap",
+        "hair": "short", "beard": "short",
         "outer": "coat", "buttons": True, "collar": "scarf", "sleeve": "long", "epaulettes": True,
-        "pal": {**GREY_HAIR, **OLD_SKIN, **GREY_BEARD, "J": "2b4a7a", "I": "5a86c8",
-                "V": "f4f4f0", "v": "ffffff", "m": "24365e",
+        "pal": {**OLD_SKIN, **WHITE_HAIR, **GOLD, **DARK_BOOTS,
+                "B": "dfddd6", "b": "ecebe6", "q": "c2bdb2", "J": "2b4a7a", "I": "5a86c8",
                 "N": "2e4a86", "n": "3f63a8", "M": "223868", "O": "1a2a50",
-                "C": "f4f4f0", "c": "ffffff", "E": "c8ccd4",
-                "P": "2e3a5e", "p": "3e4c74", "Z": "242e4a", "z": "1c2238",
-                "A": "34303a", "a": "4a4450", "G": "221e28", "X": "4a4450", "x": "34303a"},
-        "details": [
-            ("jacket", "front", 2, 9, "Y"), ("jacket", "front", 5, 9, "Y"),
-            ("rsleeve", "front", 0, 7, "YYYY"), ("lsleeve", "front", 0, 7, "YYYY"),
-            ("rsleeve", "right", 0, 7, "YYYY"), ("lsleeve", "left", 0, 7, "YYYY"),
-        ],
+                "C": "fff4e4", "c": "ffffff", "E": "dcd4c4",
+                "P": "2e3a5e", "p": "3e4c74", "Z": "242e4a", "z": "1c2238"},
+        "details": [("jacket", "front", 2, 9, "Y"), ("jacket", "front", 5, 9, "Y"),
+                    ("rsleeve", "front", 0, 7, "YYYY"), ("lsleeve", "front", 0, 7, "YYYY"),
+                    ("rsleeve", "right", 0, 7, "YYYY"), ("lsleeve", "left", 0, 7, "YYYY")],
     },
-    # 길드 마스터 석주: burly fisherman, red bandana, short dark beard, yellow oilskin vest with
-    # pockets, rolled blue shirt, knife on the belt, green rubber boots
+    # 길드 마스터 석주 (50대 남성): dark hair and full beard, tan, teal-striped shirt, leather
+    # dungaree apron, black belt with a gold buckle (after the striped bearded sailor example)
     "bawi": {
-        "hair": "short", "beard": "short", "headwear": "bandana",
-        "outer": "vest", "sleeve": "rolled", "belt": True, "placket": True, "knee_patch": True,
-        "pal": {**TAN_SKIN,
-                "H": "5a3a28", "h": "74503a", "g": "8e6a4e", "D": "40281a", "d": "2c1a10",
-                "B": "5a3826", "b": "7a5238", "q": "3c2416", "J": "4a2a14", "I": "8a5a30",
-                "C": "d4463a", "c": "ee6a5a", "E": "a02e28",
-                "N": "f2b632", "n": "ffd060", "M": "d08e1c", "O": "a86a10",
-                "T": "8fb6e0", "t": "b4d0f0", "u": "7096c4", "U": "587aa6",
-                "P": "5a5048", "p": "706458", "Z": "463e38", "z": "36302a", "F": "8a7c6e", "f": "706458",
-                "A": "3e6a48", "a": "528a5e", "G": "2a4a32", "X": "2a4a32", "x": "1e3624"},
-        "details": [
-            ("jacket", "front", 6, 9, "Q"), ("jacket", "front", 6, 10, "i"), ("jacket", "front", 6, 11, "j"),
-            ("jacket", "front", 1, 2, "MM"), ("jacket", "front", 6, 2, "M"),
-        ],
+        "hair": "short", "beard": "short", "stripes": True,
+        "outer": "apron", "strap": "R", "sleeve": "rolled", "belt": False,
+        "pal": {**TAN_SKIN, **CREAM, **GOLD, **DARK_BOOTS,
+                "H": "5a3a28", "h": "74503a", "g": "8e6a4e", "D": "40281a", "d": "2c1a10", "L": "2c1a10",
+                "B": "5a3826", "b": "74503a", "q": "3c2416", "J": "2e5a2a", "I": "5a8a3a",
+                "V": "4c938c", "m": "387277",
+                "N": "b96137", "n": "ca7744", "M": "9c643e", "O": "8d5132",
+                "R": "71432f", "r": "8d5132", "Q": "2d2d35",
+                "P": "6a5a4a", "p": "806e5c", "Z": "54483c", "z": "40362c"},
+        "details": [("jacket", "front", 0, 8, "QQQYyQQQ"), ("jacket", "back", 0, 8, "QQQQQQQQ"),
+                    ("jacket", "right", 0, 8, "QQQQ"), ("jacket", "left", 0, 8, "QQQQ")],
     },
-    # 수족관 관장 이슬: archivist, long navy hair with a shell pin, lavender cardigan with buttons,
-    # teal ribbon, long navy skirt (slim arms)
+    # 수족관 관장 이슬 (20대 후반 여성): long navy hair over the shoulders, cream blouse with a teal
+    # ribbon, lavender long cardigan, plum long skirt (slim arms)
     "iseul": {
-        "slim": True, "female": True, "hair": "long", "bangs": "fringe",
-        "outer": "coat", "coat_len": "hip", "lapels": False, "pockets": True, "buttons": True,
+        "slim": True, "female": True, "hair": "long", "bangs": "fringe", "locks": True,
+        "outer": "coat", "coat_len": "hip", "lapels": False, "buttons": True,
         "collar": "scarf", "sleeve": "long", "belt": False, "skirt": 10,
-        "pal": {"S": "ffd2b0", "s": "ffe0c6", "k": "f5ae86", "K": "e0927a",
-                "H": "3a3f6e", "h": "535a92", "g": "6e78b4", "D": "2a2c52", "d": "1c1d3a",
+        "pal": {**SKIN, **CREAM, **BROWN_BOOTS,
+                "H": "3a3f6e", "h": "535a92", "g": "6e78b4", "D": "2a2c52", "d": "1c1d3a", "L": "2a2c52",
                 "J": "5a3080", "I": "a070d0",
                 "N": "b89ae0", "n": "d0b8f4", "M": "9478c4", "O": "7a5ea8",
-                "Y": "ffffff", "y": "e8e0f4",
-                "C": "4ab4c8", "c": "6ad0e0", "E": "2a8a9e",
+                "Y": "fff4d4", "y": "edd09b",
+                "C": "4c938c", "c": "5cb0a8", "E": "387277",
                 "1": "5a4a8e", "2": "7262aa", "3": "40346c",
-                "P": "5a4a8e", "p": "7262aa", "Z": "40346c", "z": "302858",
-                "A": "6a3e28", "a": "8a5636", "G": "4a2a1a", "X": "4a2a1a", "x": "3a2014",
-                "o": "f4c0c8", "e": "fff0f2"},
-        "details": [("hat", "right", 5, 2, "eo"), ("hat", "left", 1, 2, "oe")],
+                "P": "5a4a8e", "p": "7262aa", "Z": "40346c", "z": "302858"},
     },
-    # 사육사 나린: cheerful young keeper, caramel bob with a hairpin, teal rubber apron with a fish
-    # badge, rolled sleeves, jeans with turned-up cuffs, yellow rubber boots
+    # 사육사 나린 (10대 후반 여성): orange bob with a teal clip, teal shirt, laced leather corset,
+    # teal shorts, tall brown boots (after the orange-haired girl example)
     "aquarium_keeper": {
-        "female": True, "hair": "bob", "bangs": "fringe", "hairpin": True,
-        "outer": "apron", "sleeve": "rolled", "belt": False, "cuffs": True, "collar": "open",
-        "pal": {"S": "ffcfa8", "s": "ffdfc0", "k": "f4aa80", "K": "e08e66",
-                "H": "b87444", "h": "d08f5a", "g": "e6ab76", "D": "965a30", "d": "74421e",
-                "J": "1e6a8a", "I": "4ab4d4",
-                "N": "3ab0b0", "n": "5cd0cc", "M": "278a8c", "O": "1c6a6c",
-                "T": "fff4e0", "t": "ffffff", "u": "e8dcc0", "U": "cfc0a0",
-                "P": "6a8cc8", "p": "86a6dc", "Z": "52709e", "z": "40587e",
-                "F": "a6c0ea", "f": "86a6dc",
-                "A": "f2c033", "a": "ffd85a", "G": "c8961c", "X": "c8961c", "x": "a87a10",
-                "o": "ff9a5a", "e": "ffc48a"},
-        "details": [("jacket", "front", 2, 3, "eoo"), ("jacket", "front", 2, 4, ".oe")],
+        "female": True, "hair": "bob", "bangs": "fringe", "locks": True,
+        "outer": "corset", "sleeve": "rolled", "belt": True, "shorts": True,
+        "pal": {**SKIN, **BROWN_BOOTS, **GOLD,
+                "H": "f48034", "h": "ff9a42", "g": "ffb866", "D": "e16827", "d": "cf521d", "L": "9c643e",
+                "J": "296320", "I": "8ba241",
+                "T": "438484", "t": "4c938c", "u": "387277", "U": "2b5b64",
+                "N": "b96137", "n": "ca7744", "M": "9c643e", "O": "8d5132", "X": "ffe9b6",
+                "R": "71432f", "r": "8d5132", "Q": "5a3424",
+                "C": "4c938c", "E": "387277",
+                "P": "438484", "p": "4c938c", "Z": "387277", "z": "2b5b64", "F": "4c938c", "f": "387277",
+                "A": "ca7744", "a": "dc8d52", "G": "b96137"},
+        "details": [("hat", "front", 5, 1, "CC"), ("hat", "front", 5, 2, "EE"), ("hat", "right", 6, 1, "CC")],
     },
-    # 어시장 상인 덕수: loud fishmonger, towel headband, stubble, orange tee, navy rubber apron with
-    # a pocket, tall white rubber boots
+    # 어시장 상인 덕수 (40대 남성): black hair, stubble, tan, orange tee, navy rubber apron, tall white boots
     "fish_market": {
-        "hair": "short", "beard": "stubble", "headwear": "towel",
+        "hair": "short", "beard": "stubble",
         "outer": "apron", "sleeve": "short", "belt": False, "boots": "tall",
-        "pal": {"S": "f0b082", "s": "fac498", "k": "dc9466", "K": "c27a4c",
-                "H": "2e2a2a", "h": "46403e", "g": "605854", "D": "1e1a1a", "d": "120f0f",
-                "b": "c8987a", "J": "3a2414", "I": "7a5030",
-                "V": "f4f4f4", "v": "ffffff", "m": "c8ccd4",
+        "pal": {**TAN_SKIN,
+                "H": "2e2a2a", "h": "46403e", "g": "605854", "D": "1e1a1a", "d": "120f0f", "L": "1e1a1a",
+                "b": "c08a6a", "J": "3a2414", "I": "7a5030",
                 "N": "2e4a6e", "n": "446a96", "M": "223852", "O": "182838",
                 "T": "e86a3a", "t": "f68a56", "u": "c8522a", "U": "a84020",
                 "P": "4a4a52", "p": "5e5e68", "Z": "3a3a40", "z": "2c2c32",
-                "A": "e8e8ec", "a": "ffffff", "G": "c4c4cc", "X": "8a8a94", "x": "6e6e78"},
+                "A": "e8e8ec", "a": "ffffff", "G": "c4c4cc", "X": "8a8a94", "x": "6e6e78",
+                "i": "c8ccd4", "j": "9aa0aa"},
         "details": [("jacket", "front", 5, 3, "ii"), ("jacket", "front", 5, 4, "j")],
     },
-    # 낚시용품점 주인 소이: friendly shopkeeper, chestnut ponytail, olive bucket hat with lures,
-    # khaki fishing vest full of pockets, mint shirt, jeans with cuffs
+    # 낚시용품점 주인 소이 (20대 여성): brown hair in a bun with locks over the shoulders, navy-striped
+    # shirt, cream apron with orange straps, brown trousers, dark boots (after the apron girl example)
     "tackle_keeper": {
-        "female": True, "hair": "ponytail", "headwear": "bucket",
-        "outer": "vest", "pockets": False, "sleeve": "rolled", "belt": True, "cuffs": True,
-        "pal": {"S": "ffcca4", "s": "ffdcbc", "k": "f4a87c", "K": "de8c62",
-                "H": "7a3e2a", "h": "98563c", "g": "b8744e", "D": "5a2a1c", "d": "3e1c12",
-                "J": "2e6a24", "I": "6aaa48",
-                "V": "8a9a4a", "v": "a8b866", "m": "6a7836",
-                "C": "e86a5a", "c": "f88a7a", "E": "c04e42",
-                "N": "c8a86a", "n": "dcc088", "M": "a8885a", "O": "886a44",
-                "T": "bfe6d0", "t": "d8f4e4", "u": "98c8ae", "U": "78a890",
-                "P": "4a5a8a", "p": "60729e", "Z": "3a4870", "z": "2c3858",
-                "F": "7a8cba", "f": "60729e", "o": "ff5a4a", "e": "ffffff"},
-        "details": [
-            # pocket flaps on the vest panels
-            ("jacket", "front", 0, 2, "MM"), ("jacket", "front", 6, 2, "MM"),
-            ("jacket", "front", 0, 3, "nn"), ("jacket", "front", 6, 3, "nn"),
-            ("jacket", "front", 0, 5, "MO"), ("jacket", "front", 6, 5, "MO"),
-            ("jacket", "front", 1, 6, "y"), ("jacket", "front", 6, 6, "y"),
-            # lures on the hat band
-            ("hat", "right", 3, 2, "oe"), ("hat", "front", 6, 2, "Y"),
-        ],
+        "female": True, "hair": "bun", "bangs": "fringe", "locks": True, "stripes": True,
+        "outer": "apron", "strap": "Y", "sleeve": "rolled", "belt": False,
+        "pal": {**SKIN, **CREAM, **DARK_BOOTS, **GOLD,
+                "H": "a9664b", "h": "b37453", "g": "c88a64", "D": "9b5741", "d": "8f5338", "L": "72433b",
+                "J": "324c92", "I": "466dab",
+                "V": "466dab", "m": "3c5d9e",
+                "N": "ffecbc", "n": "fff6dc", "M": "edd2a0", "O": "dcb88a",
+                "C": "466dab", "E": "324c92",
+                "P": "8f5338", "p": "a26d49", "Z": "72433b", "z": "5e352e"},
     },
-    # 조선공 태석: shipwright, messy black hair, orange bandana, white tank top, denim overalls,
-    # tool belt with a hammer, leather gloves, work boots
+    # 조선공 태석 (30대 남성): messy black hair, white tee, denim overalls, tool belt, leather gloves
     "shipwright": {
-        "hair": "messy", "bangs": "messy", "headwear": "bandana",
-        "top": "overall", "collar": None, "sleeve": "bare", "belt": False, "gloves": True,
+        "hair": "messy", "bangs": "messy",
+        "top": "overall", "collar": None, "sleeve": "short", "belt": False, "gloves": True,
         "knee_patch": True,
-        "pal": {"S": "eab08a", "s": "f6c4a0", "k": "d69468", "K": "bc7a50",
-                "H": "2c3040", "h": "444a5e", "g": "5e6680", "D": "1c1f2c", "d": "12141e",
+        "pal": {**TAN_SKIN, **BROWN_BOOTS,
+                "H": "2c3040", "h": "444a5e", "g": "5e6680", "D": "1c1f2c", "d": "12141e", "L": "12141e",
                 "J": "5a3a1e", "I": "a8743e",
-                "C": "ff8c2e", "c": "ffaa5a", "E": "d06a1a",
                 "T": "f4f4f0", "t": "ffffff", "u": "dcdcd4", "U": "c4c4bc",
                 "P": "4a6a9e", "p": "5e82b8", "Z": "3a5482", "z": "2c4066", "F": "7a98c8", "f": "5e82b8",
-                "A": "6a4a30", "a": "84603e", "G": "4e3420", "X": "3a2a1c", "x": "2a1e14"},
+                "R": "8a5a32", "r": "a8723e", "Q": "6a4224", "i": "c8ccd4", "j": "9aa0aa"},
         "details": [
-            # tool belt on the jacket layer with a hammer and a pouch
             ("jacket", "front", 0, 8, "QRRRRRRQ"), ("jacket", "front", 0, 9, "rR...Rr."),
             ("jacket", "front", 0, 10, "RQ....QR"), ("jacket", "front", 6, 9, "jR"), ("jacket", "front", 6, 10, "Ri"),
             ("jacket", "back", 0, 8, "QRRRRRRQ"), ("jacket", "right", 0, 8, "RRRQ"), ("jacket", "left", 0, 8, "QRRR"),
             ("jacket", "right", 1, 9, "Rr"), ("jacket", "right", 1, 10, "QR"),
         ],
     },
-    # 늪지 은둔자: ragged old man in a mossy hooded cloak with patches, long grey beard, rope belt
+    # 늪지 은둔자 (70대 남성): long messy grey hair, long grey beard down the chest, ragged moss cloak, rope belt
     "hermit": {
-        "hair": "long", "beard": "long", "headwear": "hood",
-        "outer": "cloak", "sleeve": "long", "belt": True, "boots": "boots",
-        "pal": {"S": "e8b894", "s": "f4caa8", "k": "d0986e", "K": "b07a54",
-                **GREY_HAIR, "B": "b4bcb0", "b": "d0d6cc", "q": "8a9488", "J": "3a4a3a", "I": "6a8a62",
-                "V": "4e6a3a", "v": "6a8a4e", "m": "344a26",
-                "N": "4e6a3a", "n": "6a8a4e", "M": "344a26", "O": "6e5c40",
+        "hair": "long", "bangs": "messy", "beard": "long",
+        "outer": "cloak", "sleeve": "long", "belt": True,
+        "pal": {**OLD_SKIN, **BROWN_BOOTS,
+                "H": "a6aca2", "h": "bcc2b8", "g": "d0d6cc", "D": "8a9488", "d": "6e786c", "L": "7a8478",
+                "B": "c2c8be", "b": "d8ddd4", "q": "9aa296", "J": "3a4a3a", "I": "6a8a62",
+                "N": "53603d", "n": "64714a", "M": "455434", "O": "6e5c40",
                 "T": "8a7656", "t": "a08c6a", "u": "6e5c40", "U": "54442e",
                 "R": "c8b07a", "r": "dcc896", "Q": "a8905e", "Y": "a8905e", "y": "8a7448",
-                "P": "6e5c40", "p": "866e50", "Z": "54442e", "z": "403422",
-                "A": "7a5a3a", "a": "94704a", "G": "5a4028", "X": "54442e", "x": "403422"},
-        "details": [
-            ("jacket", "front", 0, 8, "rR"), ("jacket", "front", 6, 8, "Rr"),
-            ("jacket", "front", 7, 9, "Q"), ("jacket", "front", 7, 10, "R"),
-        ],
+                "P": "6e5c40", "p": "866e50", "Z": "54442e", "z": "403422"},
+        "details": [("jacket", "front", 0, 8, "rR"), ("jacket", "front", 6, 8, "Rr"),
+                    ("jacket", "front", 7, 9, "Q"), ("jacket", "front", 7, 10, "R")],
     },
-    # 등대지기 한결: the hermit cleaned up, grey ponytail and beard, long brown coat with a white fur
-    # collar and trim, dark green shirt, lantern-brass buckle
+    # 등대지기 한결 (70대 남성): white hair tied back, long cream-white beard down the chest, brown
+    # long coat with cream trim (after the old scholar example)
     "hangyeol": {
-        "hair": "ponytail", "beard": "short",
+        "hair": "ponytail", "beard": "long",
         "outer": "coat", "coat_len": "knee", "trim": True, "sleeve": "long", "belt": True,
-        "placket": True,
-        "pal": {"S": "e8b894", "s": "f4caa8", "k": "d0986e", "K": "b07a54",
-                **GREY_HAIR, **GREY_BEARD, "J": "2a4a3a", "I": "5a8a6a",
-                "N": "7a5236", "n": "966a48", "M": "5e3e28", "O": "442c1c",
-                "C": "ece2ce", "c": "fbf6ea", "E": "cabca2",
-                "T": "4e6a3a", "t": "6a8a4e", "u": "3e5630", "U": "2e4224",
-                "P": "4a4a52", "p": "5e5e68", "Z": "3a3a40", "z": "2c2c32",
-                "A": "5a3a24", "a": "74503a", "G": "40281a", "X": "40281a", "x": "2c1a10"},
-        "details": [("jacket", "front", 2, 8, "QRRQ"), ("jacket", "front", 3, 8, "Yy")],
+        "pal": {**OLD_SKIN, **WHITE_HAIR, **BROWN_BOOTS, **GOLD,
+                "L": "8a8478", "B": "fff1d3", "b": "fff8e8", "q": "e6d1b3", "J": "395d87", "I": "67bcd8",
+                "N": "77543e", "n": "7e5d43", "M": "6d4a37", "O": "644031",
+                "C": "f2e1c2", "c": "fff1d3", "E": "e6d1b3",
+                "T": "64714a", "t": "737d52", "u": "53603d", "U": "455434",
+                "R": "aa885d", "r": "c0a070", "Q": "7e6f5b",
+                "P": "594c47", "p": "635650", "Z": "4f423e", "z": "453835"},
     },
-    # 산호섬 족장 해란: relaxed island chief, long black hair with a hibiscus, coral wrap top, shell
-    # necklace, gold sash, patterned teal sarong, bracelets, sandals
+    # 산호섬 족장 해란 (30대 여성): long black hair over the shoulders with a flower, tan, leather
+    # wrap top, gold sash and bracelets, patterned teal sarong, sandals
     "coral": {
-        "female": True, "hair": "long", "bangs": "parted", "flower": True, "necklace": True,
+        "female": True, "hair": "long", "bangs": "parted", "flower": True, "necklace": True, "locks": True,
         "outer": "sash", "top": "wrap", "sleeve": "bare", "belt": False, "bracelet": True,
         "skirt": 9, "skirt_pattern": "22", "boots": "sandals",
-        "pal": {"S": "d89068", "s": "e8a67c", "k": "c07650", "K": "a4603e",
-                "H": "2a2230", "h": "3e3448", "g": "584a64", "D": "1c1622", "d": "100c14",
+        "pal": {"S": "d89068", "s": "e8a67c", "k": "c07650", "K": "a4603e", "w": "c4cce4", "v": "e07a62",
+                "H": "3a3440", "h": "4e4656", "g": "665c70", "D": "2a2430", "d": "1c1622", "L": "2a2430",
                 "J": "1e5a4a", "I": "3aa88e",
-                "T": "ff7f6a", "t": "ff9e88", "u": "e05e4e", "U": "c0483c",
-                "C": "ffd166", "c": "ffe08a", "E": "e0a83a",
+                "T": "a86438", "t": "c47e4a", "u": "8a4e2a", "U": "6e3c20",
+                "C": "ffc143", "c": "ffd870", "E": "ed9e2e", **GOLD,
                 "1": "2aa8a0", "2": "6ad8c8", "3": "1e8a84",
                 "P": "2aa8a0", "p": "4cc8bc", "Z": "1e8a84", "z": "166a66",
                 "R": "a86438", "r": "c47e4a", "Q": "7c4422", "X": "c47e4a", "x": "a86438",
                 "o": "ff6a8a", "e": "ffd0dc"},
     },
-    # 협만 사냥꾼 설아: quiet hunter, silver hair, fur-lined hood, slate parka with toggles, a strap
-    # across the chest to the quiver on her back, leather gloves, white fur boots
+    # 협만 사냥꾼 설아 (20대 여성): long silver hair over the shoulders, ice-blue eyes, cream shirt,
+    # brown leather vest with gold buttons, olive trousers, boots with gold rings, gloves, quiver
+    # (after the backpack adventurer example)
     "seori": {
-        "female": True, "hair": "long", "headwear": "hood", "hood_fur": True,
-        "outer": "parka", "sleeve": "long", "belt": True, "gloves": True,
-        "pal": {"S": "ffd8c0", "s": "ffe6d4", "k": "f2b494", "K": "de9a7c",
-                "H": "dfe6f0", "h": "f2f6fa", "g": "ffffff", "D": "b8c4d4", "d": "96a4b8",
-                "J": "1e5a8a", "I": "5ab8e8",
-                "V": "3a5a7a", "v": "4e74a0", "m": "2a4460",
-                "N": "3a5a7a", "n": "4e74a0", "M": "2a4460", "O": "1c3048",
-                "C": "ece6da", "c": "fbf8f2", "E": "ccc4b4",
-                "T": "3a5a7a", "t": "4e74a0", "u": "2a4460", "U": "1c3048",
-                "R": "8a5a3a", "r": "a8744e", "Q": "6a4228", "Y": "d8c8a8", "y": "b0a080",
-                "P": "5a4a3c", "p": "74604e", "Z": "463a2e", "z": "362c22",
-                "A": "e0d6c4", "a": "f2ead8", "G": "bcb09c", "X": "6a5a4a", "x": "54463a"},
+        "female": True, "hair": "long", "locks": True,
+        "outer": "vest", "buttons": True, "sleeve": "long", "belt": True, "gloves": True, "boot_ring": True,
+        "pal": {"S": "ffd8c0", "s": "ffe6d4", "k": "f2b494", "K": "de9a7c", "w": "c4cce4", "v": "ffb4a8",
+                "H": "dfe6f0", "h": "f2f6fa", "g": "ffffff", "D": "b8c4d4", "d": "96a4b8", "L": "7a8aa4",
+                "J": "1e5a8a", "I": "5ab8e8", **CREAM, **GOLD, **BROWN_BOOTS,
+                "N": "965b37", "n": "a76e43", "M": "7a4632", "O": "693829",
+                "R": "88553c", "r": "9a6647", "Q": "693829",
+                "P": "7a7732", "p": "8c843c", "Z": "676828", "z": "50551e"},
         "details": [
-            # strap from the left shoulder to the right hip, quiver on the back
-            ("jacket", "front", 6, 2, "RQ"), ("jacket", "front", 5, 3, "RQ"), ("jacket", "front", 4, 4, "RQ"),
-            ("jacket", "front", 3, 5, "RQ"), ("jacket", "front", 2, 6, "RQ"), ("jacket", "front", 1, 7, "RQ"),
-            ("jacket", "back", 1, 1, "eo"), ("jacket", "back", 1, 2, "RR"), ("jacket", "back", 1, 3, "rR"),
+            ("jacket", "front", 5, 2, "RQ"), ("jacket", "front", 4, 3, "RQ"), ("jacket", "front", 3, 4, "RQ"),
+            ("jacket", "front", 2, 5, "RQ"), ("jacket", "front", 1, 6, "RQ"),
+            ("jacket", "back", 1, 1, "TT"), ("jacket", "back", 1, 2, "RR"), ("jacket", "back", 1, 3, "rR"),
             ("jacket", "back", 1, 4, "RR"), ("jacket", "back", 2, 5, "RR"), ("jacket", "back", 2, 6, "rR"),
-            ("jacket", "back", 3, 7, "RQ"), ("jacket", "back", 3, 8, "QQ"),
-        ],
-        "extra_pal": {},
+            ("jacket", "back", 3, 7, "RQ")],
     },
-    # 심해 연구원 지호: excitable young researcher, messy auburn hair, brass goggles, teal wetsuit
-    # shirt, white lab coat with pens in the pocket and an ID badge, dark boots with yellow soles
+    # 심해 연구원 지호 (20대 남성): messy auburn hair, cream shirt, white lab coat with teal trim,
+    # colored tool pouches on the belt, beige trousers, boots with gold rings (after the goggles example)
     "morae": {
-        "hair": "messy", "bangs": "messy", "headwear": "goggles",
-        "outer": "coat", "coat_len": "knee", "sleeve": "long", "belt": False, "collar": "vneck",
-        "pal": {"S": "ffcca0", "s": "ffdcb8", "k": "f2a678", "K": "dc8a5e",
-                "H": "8a4a2e", "h": "a8623e", "g": "c88050", "D": "6a3420", "d": "4a2214",
-                "J": "1e4a7a", "I": "4a9ad8",
-                "C": "4ab4d8", "c": "8ae0f4", "Q": "3a3a44", "Y": "d8a838", "y": "b08420",
+        "hair": "messy", "bangs": "messy",
+        "outer": "coat", "coat_len": "hip", "trim": True, "sleeve": "long", "belt": True, "boot_ring": True,
+        "pal": {**SKIN, **CREAM, **BROWN_BOOTS, **GOLD,
+                "H": "8a4a2e", "h": "a8623e", "g": "c88050", "D": "6a3420", "d": "4a2214", "L": "4a2214",
+                "J": "2e6a24", "I": "6aaa48",
                 "N": "f2f4f6", "n": "ffffff", "M": "d0d6de", "O": "b0b8c4",
-                "T": "2a8a9a", "t": "3aa8b8", "u": "1e6a78", "U": "145260",
-                "P": "3a4a5a", "p": "4c5e72", "Z": "2c3a48", "z": "222c38",
-                "A": "2a3a4a", "a": "3a4e62", "G": "1c2834", "X": "f2c033", "x": "c8961c",
-                "o": "e84a4a", "e": "4a7ae8"},
-        "details": [
-            ("jacket", "front", 0, 3, "OO"), ("jacket", "front", 0, 2, "oe"),
-            ("jacket", "front", 6, 3, "Ci"), ("jacket", "front", 6, 4, "cj"),
-        ],
+                "C": "4c938c", "c": "5cb0a8", "E": "387277",
+                "R": "6a4a3a", "r": "7e5a48", "Q": "4e3428",
+                "P": "a89a88", "p": "bcae9a", "Z": "8e8272", "z": "766a5c",
+                "o": "e05a5a", "e": "b070d8"},
+        "details": [("jacket", "front", 2, 9, "oo..ee"), ("jacket", "front", 2, 10, "oo..ee")],
     },
-    # 떠돌이 행상 만복: wandering peddler, straw hat with a red band, stubble, striped poncho, big
-    # backpack with a rolled blanket, brown trousers with a patch
+    # 떠돌이 행상 만복 (40대 남성): brown hair, stubble, red scarf, green-striped sleeves under a
+    # green vest, brown trousers, big backpack (after the green merchant example)
     "peddler": {
-        "hair": "short", "beard": "stubble", "headwear": "straw",
-        "outer": "poncho", "sleeve": "long", "belt": True, "knee_patch": True,
-        "pal": {"S": "f2b48a", "s": "fcc8a2", "k": "de9668", "K": "c47c50",
-                "H": "5a3a28", "h": "74503a", "g": "8e6a4e", "D": "40281a", "d": "2c1a10",
+        "hair": "short", "beard": "stubble", "stripes": True, "collar": "scarf",
+        "outer": "vest", "sleeve": "long", "belt": True, "knee_patch": True, "boot_ring": True,
+        "pal": {**SKIN, **CREAM, **BROWN_BOOTS, **GOLD,
+                "H": "6a4430", "h": "84583e", "g": "9e6e50", "D": "4e3020", "d": "36200f", "L": "4e3020",
                 "b": "d49a76", "J": "4a2a14", "I": "9a6a3a",
-                "V": "e8c66a", "v": "f6dc8e", "m": "c8a048",
+                "V": "8ba241", "m": "6a8030",
+                "N": "64714a", "n": "737d52", "M": "53603d", "O": "455434",
                 "C": "c9443a", "c": "e5675a", "E": "9a2e28",
-                "N": "8a6a3a", "n": "a8864e", "M": "6a4e2a", "O": "4e3820",
-                "T": "e8d8b0", "t": "f4e8c8", "u": "ccba90", "U": "b09e74",
                 "R": "8a5a32", "r": "a8723e", "Q": "6a4224",
-                "P": "6a5a44", "p": "847058", "Z": "564836", "z": "443828", "F": "a08868", "f": "847058"},
-        "details": [("jacket", "front", 2, 2, "y"), ("jacket", "front", 5, 2, "y")],
+                "P": "88553c", "p": "9a6647", "Z": "7a4632", "z": "693829", "F": "b17c4b", "f": "9a6647"},
+        "details": [("jacket", "back", 1, 1, "rrrrrQ"), ("jacket", "back", 1, 2, "rrrrrQ"), ("jacket", "back", 1, 3, "QQQQQQ"),
+                    ("jacket", "back", 1, 4, "RRRRRQ"), ("jacket", "back", 1, 5, "RRYyRQ"), ("jacket", "back", 1, 6, "RRRRRQ"),
+                    ("jacket", "back", 1, 7, "RRRRRQ"), ("jacket", "back", 1, 8, "RRRRRQ"), ("jacket", "back", 1, 9, "QQQQQQ"),
+                    ("jacket", "back", 1, 0, "CCCCCE"),
+                    ("jacket", "front", 0, 1, "R"), ("jacket", "front", 0, 2, "R"), ("jacket", "front", 0, 3, "Y"),
+                    ("jacket", "front", 7, 1, "Q"), ("jacket", "front", 7, 2, "Q"), ("jacket", "front", 7, 3, "y")],
     },
-    # 수상한 선장: ghostly captain of the old kingdom, pale green skin, long white hair and beard,
-    # tricorn with gold trim, long teal coat with gold edges and epaulettes, cravat, tall boots
+    # 수상한 선장 (노년 유령 남성): long white hair and beard, pale green skin, glowing eyes, long teal
+    # coat with gold edges and epaulettes, cravat, tall boots (after the pirate captain example)
     "captain": {
-        "hair": "long", "beard": "long", "headwear": "tricorn",
+        "hair": "long", "beard": "long", "locks": True,
         "outer": "coat", "coat_len": "knee", "gold_edge": True, "collar": "cravat",
         "sleeve": "long", "belt": True, "boots": "tall", "epaulettes": True,
-        "pal": {"S": "c8d8c0", "s": "dce8d4", "k": "a8bca0", "K": "8aa084",
-                "H": "c8ccd0", "h": "dfe2e6", "g": "f4f6f8", "D": "a0a6ae", "d": "7c838c",
-                "B": "dfe2e6", "b": "f4f6f8", "q": "a8aeb6", "J": "14604e", "I": "3ad8a8",
-                "V": "22303a", "v": "34444e", "m": "141e26",
+        "pal": {"S": "c8d8c0", "s": "dce8d4", "k": "a8bca0", "K": "8aa084", "w": "b8d8cc",
+                "H": "dfe2e6", "h": "eef0f2", "g": "ffffff", "D": "b8bec6", "d": "9aa0aa", "L": "8a949e",
+                "B": "dfe2e6", "b": "f4f6f8", "q": "b8bec6", "J": "14604e", "I": "3ad8a8", **GOLD,
                 "N": "1e4a52", "n": "2e6a72", "M": "143840", "O": "0c262c",
                 "C": "f0ecdc", "c": "ffffff", "E": "d0ccbc",
                 "T": "e8e4d4", "t": "f8f6ec", "u": "ccc6b2", "U": "b0aa96",
+                "R": "4e3428", "r": "6a4a3a", "Q": "2e1e18",
                 "P": "2a2a30", "p": "3a3a42", "Z": "1e1e24", "z": "16161a",
                 "A": "2a2228", "a": "3e343a", "G": "1a1418", "X": "1a1418", "x": "100c10"},
-        "details": [("jacket", "front", 2, 8, "QYyQ"), ("hat", "front", 3, 1, "Yy")],
+        "details": [("jacket", "front", 2, 8, "QYyQ")],
     },
 }
 
