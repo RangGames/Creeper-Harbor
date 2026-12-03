@@ -665,6 +665,9 @@ def arms(skin, c):
         put_limb(skin, part, (lay["front"], lay["outer"], lay["back"], lay["inner"]), mirror)
         if c.get("epaulettes"):
             skin.put(part, "top", ["Y" * w, "y" * w, "Y" * w, "y" * w])
+        elif kind == "vest":
+            # the vest's shoulder band needs a lid, or the overlay ring looks hollow from above
+            skin.put(part, "top", ["n" * w, "N" * w, "N" * w, "M" * w])
 
 
 def legs(skin, c):
