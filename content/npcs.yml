@@ -10,7 +10,7 @@
 # ---------------------------------------------------------------- 크리퍼 항구
 - id: npc/hansol
   name: 한솔
-  title: "<gold>항구장"
+  title: "<aqua>항구장"
   role: story
   location: {world: harbor_main, x: 12.5, y: 64, z: -8.5, yaw: 180}
   skin: harbor:entity/npc/hansol
@@ -37,7 +37,7 @@
 
 - id: npc/iseul
   name: 이슬
-  title: "<light_purple>수족관 관장"
+  title: "<aqua>수족관 관장"
   role: collect
   location: {world: harbor_main, x: -40.5, y: 64, z: 20.5, yaw: 270}
   skin: {texture: harbor:entity/npc/iseul, model: slim}
@@ -48,7 +48,7 @@
 
 - id: npc/aquarium_keeper
   name: 나린
-  title: "<light_purple>사육사"      # (추가 제안) 수족관 2단계에 상주하는 새 NPC
+  title: "<aqua>사육사"      # (추가 제안) 수족관 2단계에 상주하는 새 NPC
   role: collect
   location: {world: harbor_main, x: -46.5, y: 64, z: 26.5, yaw: 0}
   skin: harbor:entity/npc/aquarium_keeper
@@ -57,7 +57,7 @@
 
 - id: npc/fish_market
   name: 덕수
-  title: "<yellow>어시장 상인"
+  title: "<aqua>어시장 상인"
   role: shop
   location: {world: harbor_main, x: 4.5, y: 64, z: 30.5, yaw: 0}
   skin: harbor:entity/npc/fish_market
@@ -65,7 +65,7 @@
 
 - id: npc/tackle_keeper
   name: 소이
-  title: "<yellow>낚시용품점 주인"
+  title: "<aqua>낚시용품점 주인"
   role: shop
   location: {world: harbor_main, x: 16.5, y: 64, z: 30.5, yaw: 0}
   skin: harbor:entity/npc/tackle_keeper
@@ -75,7 +75,7 @@
 
 - id: npc/shipwright
   name: 태석
-  title: "<yellow>조선공"
+  title: "<aqua>조선공"
   role: shop
   location: {world: harbor_main, x: 52.5, y: 63, z: -20.5, yaw: 90}
   skin: harbor:entity/npc/shipwright
@@ -92,14 +92,14 @@
   # 클라이맥스 뒤 등대에 npc/hangyeol이 따로 서지만, 은둔자는 숨기지 않는다: 클라이맥스 뒤에 5·7장을 하는 사람이
   # 은둔자에게 말을 걸어야 해서 (예전 hide_flag: climax_done이면 늦게 온 사람의 메인 스토리가 막힌다, 추가 제안)
   name_variants:
-    - {player_flag: story/hermit_revealed, name: 한결, title: "<dark_green>등대지기"}   # 5장 이후 ('5. 서버 스토리' 3장)
+    - {player_flag: story/hermit_revealed, name: 한결, title: "<aqua>등대지기"}   # 5장 이후 ('5. 서버 스토리' 3장)
   gifts:
     fish/lighthouse_hairtail: 15
     fish/gunpowder_pufferfish: 15     # 폭뢰어를 원수로 보지 않는다
 
 - id: npc/hangyeol
   name: 한결
-  title: "<green>등대지기"
+  title: "<aqua>등대지기"
   role: story
   location: {world: harbor_main, x: -10.5, y: 82, z: -60.5, yaw: 0}
   skin: harbor:entity/npc/hangyeol
@@ -108,7 +108,7 @@
 
 - id: npc/coral
   name: 해란
-  title: "<green>산호섬 족장"
+  title: "<aqua>산호섬 족장"
   role: region
   location: {world: harbor_main, x: 380.5, y: 64, z: -260.5, yaw: 45}
   skin: harbor:entity/npc/coral
@@ -116,7 +116,7 @@
 
 - id: npc/seori
   name: 설아
-  title: "<white>협만 사냥꾼"
+  title: "<aqua>협만 사냥꾼"
   role: region
   location: {world: harbor_main, x: 390.5, y: 64, z: -2920.5, yaw: 135}   # 서리 협만 사냥꾼 야영지 (world/regions.yml hunter_camp, 메인 5장)
   skin: harbor:entity/npc/seori
@@ -125,7 +125,7 @@
 
 - id: npc/morae
   name: 지호
-  title: "<gray>심해 연구원"
+  title: "<aqua>심해 연구원"
   role: region
   location: {world: harbor_main, x: -2694.5, y: 64, z: 24.5, yaw: 90}    # 잿빛 해구 잠수 정류장 옆 (world/regions.yml trench_dive, 메인 6장)
   skin: harbor:entity/npc/morae
@@ -134,7 +134,7 @@
 # ---------------------------------------------------------------- 떠돌이 (Phase 3)
 - id: npc/peddler
   name: 만복
-  title: "<gold>떠돌이 행상"
+  title: "<aqua>떠돌이 행상"
   role: wanderer
   skin: harbor:entity/npc/peddler
   dialog: dialog/peddler
