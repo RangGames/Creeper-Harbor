@@ -12,9 +12,13 @@ import com.velocitypowered.api.util.GameProfile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -29,10 +33,15 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
  *   <li>Every player sees everyone connected to the proxy: players on the viewer's own server come
  *       from that backend, the proxy adds the players on other servers with their profile (skin
  *       head) and ping.
- *   <li>The list is padded with blank entries to 80 (4 columns of 20, the most the client shows): a
- *       dark gray skin, as name {@code tab.slot} (a wide space glyph, so every column is at least
- *       that wide), latency -1 (the pack's ping_unknown icon is transparent) and a lower list
- *       order, so real players come first.
+ *   <li>The list always has 80 entries (4 columns of 20, the most the client shows). Up to 80
+ *       players it is padded with blank entries, named {@code tab.slot} (a wide space glyph, so
+ *       every column is at least that wide). Over 80, 79 players are listed (the viewer, then their
+ *       own server, then by name; the rest are unlisted) and the last entry reads {@code tab.more}
+ *       with the number not shown, padded to keep the column width.
+ *   <li>Blank and "more" entries use a skin whose face is exactly RGB(13, 37, 251): the pack's
+ *       core/position_tex_color shader does not draw that colour, so their heads are invisible.
+ *       They have latency -1 (the pack's ping_unknown icon is transparent) and a lower list order,
+ *       so real players come first.
  *   <li>Header and footer are messages {@code tab.header} / {@code tab.footer} of harbor-proxy.yml
  *       (the logo glyph in the pack font {@code harbor:tab}, {@code <online>} in the footer); sent
  *       again only when they change or after a server move, which clears them.
@@ -47,30 +56,32 @@ final class GlobalTabList {
     private static final int SLOTS = 80;
     private static final int FILLER_ORDER = -1000;
 
-    private static final String BLANK_SKIN =
-            "ewogICJ0aW1lc3RhbXAiIDogMTY0NDcwNTExNjQ2OCwKICAicHJvZmlsZUlkIiA6ICJmZDQ3"
-                    + "Y2I4YjgzNjQ0YmY3YWIyYmUxODZkYjI1ZmMwZCIsCiAgInByb2ZpbGVOYW1lIiA6ICJDVUNG"
-                    + "TDEyIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewog"
+    /** Signed skin (MineSkin "tab-blank") with every base texel RGB(13, 37, 251). */
+    private static final String HIDDEN_SKIN =
+            "ewogICJ0aW1lc3RhbXAiIDogMTc5NjQxMTExODgwNywKICAicHJvZmlsZUlkIiA6ICIyYTYy"
+                    + "NjUyZjFlOTY0YTMyYjE0YWRjYjM1NzEwZjdkOSIsCiAgInByb2ZpbGVOYW1lIiA6ICJvazFl"
+                    + "X19fIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewog"
                     + "ICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0"
-                    + "Lm5ldC90ZXh0dXJlL2ZmOWJiOWU1NjEyNWM4MjI3Yjk0YmJkYTlmNmUwZjg2MjkzMWMyMjky"
-                    + "NTViYThmMTIwNWQxM2M0NGMxYmI1NjEiCiAgICB9CiAgfQp9";
+                    + "Lm5ldC90ZXh0dXJlLzY0NDhkNGJiMWNhODAyMTY3ODFkNWRjNjE1MDE5YmIzMGU4ZjkwY2Fj"
+                    + "NWViMGU3M2JlYTAyNzFjYzJjM2MyYmEiCiAgICB9CiAgfQp9";
 
-    private static final String BLANK_SKIN_SIGNATURE =
-            "D24yzbg+aBETxe5e+acQR8xJwBkhf8+CdkNYi1ufu3NgXk6YK67dIij8o3QtMx/y3rR6xupR"
-                    + "q7bKHUGGgkw+joCC/mtG6yDdLbD32s//VAhA+VVDbIQq/CJrJ8oYarerElTjOF08zxQCw8n9"
-                    + "7cfI10gkoZvdTDouRfTfQYIIo6vvG9kTGyAJv7mIriTvxE/nwP3m6WlwRmtKWOqDhiMRNoWw"
-                    + "o9btCp5JTZR9HVFaZdsNQvh6gUmjBqHoKtr/xWOVveEhQ5mc8WZh0dAiiC3Astfr0VIx7HW1"
-                    + "+xNu+Z7xvRMgbZ+SbKuRwotW2KHCN+BDymTbiQ3GBljjXDjwFao0sBHQ24DjafWQcuEEWNsD"
-                    + "nhDHtmG3tKdvGQbZ1bYhh97EjRYKXG+eZKMrFGG4jr9oCg0JD3JMBc88Z0mJWyKzPF9B+klF"
-                    + "ocmrFBF/UgkQnzkNShfkpC6RjUfCymrnAFAoV6XBcznbKQzyKKAMeNE3LPFZ3iS2Tygbrqo2"
-                    + "Sjmq9zGpjva04RxWHJ1oeKzROQkge0z96AOO7ChTFTXqnNnAjdkfW2TjK7pSIwS0vMGsUgm1"
-                    + "C/amzMpZdJuI0FXFEzz1jhFi5cdwHXSQY1gVpa4VTLNQvu1xgcnbOVJaV0Ty+AebI2s6CLt6"
-                    + "OcpI3QKY+KPlITuwj5HydMiQvfYldhiHPjc=";
+    private static final String HIDDEN_SKIN_SIGNATURE =
+            "PSm8H2GAqLGWssu6bO7ZU/ABcVQ46cQWAKJlsPQtxcHyM8HTBYMtsA6N3Ao5MrZj2YVb81ND"
+                    + "K1iHq+5Loyn1khki0XPjxiUBlY2DJu5CqfZn1jrj6rqfsi69RqWNls1DBOAXC7QZXB57jxzG"
+                    + "8SIiuo0ZaHu76S51iMB/UUCMPYLV6XD98LcGE5cpjZ9bHI6O1eiUywF/4OD10ZXRKiClmWww"
+                    + "wkjWwjVOYQBJJgxBpOj08ZtGC4qONX5qpFOWdqGUY6YIM7PPEMRRwIb/sTPeeo8Z4+dLpbXt"
+                    + "xfEaJwxQCwCa3kWny/m1qOAxDXMxrYITGbkFpbCC26zqnrxtXqHpRgp/qYTSxRvgJc1d3nQA"
+                    + "zwmyT1OeKO/pEApi+zejZkTzvuxgVrZRkGPWuv2UA153jtuU8XhZFGrkNtQ6h+2ZLitk9rR6"
+                    + "G+Rv1f3Ut+gjHd89dJ3UzwLlKSofP+gHfyyeQHMbSvZgrQ+IKkEUzNu7S8aNnIjyLLdp/MAj"
+                    + "i+tlcLlZ2bbgzLrWddFFXWKvB6PT2HF7t+5gVRYE4QbfxTjCRBLoGyL/w9siSDE7yA6yfR6W"
+                    + "9DUpwQzJn1XYecCFGjhfWPwW6nXQJUyMVhwaKJzb3fxcGLhF/IClOQy2K7+j89qwr9P4tKH4"
+                    + "lHr/dC/yqfEwtbHwrlIW5yTZ92ZNsxQ7qYk=";
 
     private final Object plugin;
     private final ProxyServer proxy;
     private final ProxyText text;
     private final List<GameProfile> fillers = new ArrayList<>();
+    private final GameProfile more;
 
     /** Last header and footer sent to each player (resent when changed or after a move). */
     private final Map<UUID, Component> sent = new ConcurrentHashMap<>();
@@ -80,13 +91,15 @@ final class GlobalTabList {
         this.proxy = proxy;
         this.text = text;
         List<GameProfile.Property> skin =
-                List.of(new GameProfile.Property("textures", BLANK_SKIN, BLANK_SKIN_SIGNATURE));
+                List.of(new GameProfile.Property("textures", HIDDEN_SKIN, HIDDEN_SKIN_SIGNATURE));
         for (int i = 0; i < SLOTS; i++) {
-            UUID id =
-                    UUID.nameUUIDFromBytes(
-                            ("harbor:tab/filler/" + i).getBytes(StandardCharsets.UTF_8));
-            fillers.add(new GameProfile(id, String.format("~slot%02d", i), skin));
+            fillers.add(new GameProfile(id("filler/" + i), String.format("~slot%02d", i), skin));
         }
+        more = new GameProfile(id("more"), "~more", skin);
+    }
+
+    private static UUID id(String name) {
+        return UUID.nameUUIDFromBytes(("harbor:tab/" + name).getBytes(StandardCharsets.UTF_8));
     }
 
     void start() {
@@ -126,41 +139,81 @@ final class GlobalTabList {
     private void syncAll() {
         Collection<Player> players = proxy.getAllPlayers();
         int online = players.size();
+        boolean overflow = online > SLOTS;
         Component header = text.get("tab.header");
         Component footer =
                 text.get("tab.footer", Placeholder.unparsed("online", String.valueOf(online)));
-        Component slot = text.get("tab.slot");
         Component both = header.append(Component.newline()).append(footer);
+        Component slot = text.get("tab.slot");
+        Component moreName =
+                text.get(
+                        "tab.more",
+                        Placeholder.unparsed("count", String.valueOf(online - (SLOTS - 1))));
         for (Player viewer : players) {
-            if (server(viewer).isEmpty()) {
+            String here = server(viewer);
+            if (here.isEmpty()) {
                 continue;
             }
             if (!both.equals(sent.get(viewer.getUniqueId()))) {
                 viewer.sendPlayerListHeaderAndFooter(header, footer);
                 sent.put(viewer.getUniqueId(), both);
             }
-            others(viewer, players);
-            fill(viewer.getTabList(), SLOTS - online, slot);
+            TabList tab = viewer.getTabList();
+            Set<UUID> shown = shown(viewer, here, players, overflow ? SLOTS - 1 : SLOTS);
+            others(viewer, here, players, shown);
+            fill(tab, overflow ? 0 : SLOTS - online, slot);
+            more(tab, overflow, moreName);
         }
     }
 
-    /** Adds (or refreshes the ping of) every player on another server to the viewer's list. */
-    private void others(Player viewer, Collection<Player> players) {
-        String here = server(viewer);
+    /** The players listed for the viewer: the viewer, their own server, then the rest by name. */
+    private static Set<UUID> shown(
+            Player viewer, String here, Collection<Player> players, int limit) {
+        Set<UUID> shown = new HashSet<>();
+        if (players.size() <= limit) {
+            players.forEach(p -> shown.add(p.getUniqueId()));
+            return shown;
+        }
+        players.stream()
+                .sorted(
+                        Comparator.comparing(
+                                        (Player p) -> !p.getUniqueId().equals(viewer.getUniqueId()))
+                                .thenComparing(p -> !here.equals(server(p)))
+                                .thenComparing(p -> p.getUsername().toLowerCase(Locale.ROOT)))
+                .limit(limit)
+                .forEach(p -> shown.add(p.getUniqueId()));
+        return shown;
+    }
+
+    /**
+     * Adds (or refreshes) every player on another server to the viewer's list and lists or unlists
+     * every player entry as {@code shown} says.
+     */
+    private void others(Player viewer, String here, Collection<Player> players, Set<UUID> shown) {
         TabList tab = viewer.getTabList();
         for (Player other : players) {
+            if (other.getUniqueId().equals(viewer.getUniqueId())) {
+                continue;
+            }
+            boolean listed = shown.contains(other.getUniqueId());
+            Optional<TabListEntry> found = tab.getEntry(other.getUniqueId());
             String there = server(other);
-            if (other.getUniqueId().equals(viewer.getUniqueId())
-                    || there.isEmpty()
-                    || there.equals(here)
-                    || !other.isActive()) {
+            if (there.equals(here)) {
+                // The backend's own entry: only list or unlist it.
+                found.filter(e -> e.isListed() != listed).ifPresent(e -> e.setListed(listed));
+                continue;
+            }
+            if (there.isEmpty() || !other.isActive()) {
                 continue;
             }
             int latency = (int) Math.max(0, other.getPing());
-            Optional<TabListEntry> entry = tab.getEntry(other.getUniqueId());
-            if (entry.isPresent()) {
-                if (entry.get().getLatency() != latency) {
-                    entry.get().setLatency(latency);
+            if (found.isPresent()) {
+                TabListEntry entry = found.get();
+                if (entry.getLatency() != latency) {
+                    entry.setLatency(latency);
+                }
+                if (entry.isListed() != listed) {
+                    entry.setListed(listed);
                 }
                 continue;
             }
@@ -171,7 +224,7 @@ final class GlobalTabList {
                             .displayName(Component.text(other.getUsername()))
                             .latency(latency)
                             .gameMode(0)
-                            .listed(true)
+                            .listed(listed)
                             .build());
         }
     }
@@ -182,20 +235,37 @@ final class GlobalTabList {
             GameProfile profile = fillers.get(i);
             boolean present = tab.containsEntry(profile.getId());
             if (i < count && !present) {
-                tab.addEntry(
-                        TabListEntry.builder()
-                                .tabList(tab)
-                                .profile(profile)
-                                .displayName(name)
-                                .latency(-1)
-                                .gameMode(0)
-                                .listed(true)
-                                .listOrder(FILLER_ORDER)
-                                .build());
+                tab.addEntry(blank(tab, profile, name));
             } else if (i >= count && present) {
                 tab.removeEntry(profile.getId());
             }
         }
+    }
+
+    /** The last entry over 80 players ("and N more playing"), absent otherwise. */
+    private void more(TabList tab, boolean overflow, Component name) {
+        Optional<TabListEntry> found = tab.getEntry(more.getId());
+        if (!overflow) {
+            found.ifPresent(e -> tab.removeEntry(more.getId()));
+            return;
+        }
+        if (found.isEmpty()) {
+            tab.addEntry(blank(tab, more, name));
+        } else if (!name.equals(found.get().getDisplayNameComponent().orElse(null))) {
+            found.get().setDisplayName(name);
+        }
+    }
+
+    private static TabListEntry blank(TabList tab, GameProfile profile, Component name) {
+        return TabListEntry.builder()
+                .tabList(tab)
+                .profile(profile)
+                .displayName(name)
+                .latency(-1)
+                .gameMode(0)
+                .listed(true)
+                .listOrder(FILLER_ORDER)
+                .build();
     }
 
     private static String server(Player player) {

@@ -68,13 +68,15 @@ limbo:                       # 림보 대기 서버 (추가 제안). 로비가 �
   return_delay_seconds: 3    # 로비가 다시 켜진 뒤 보내기 전 대기 (초)
 
 messages:
-  # 탭 목록 (프록시가 모든 서버의 탭을 맡는다). 로고는 팩 글꼴 harbor:tab의 \uE000 (높이 50, 글꼴 그림은 256x256 이하여야 한다).
+  # 탭 목록 (프록시가 모든 서버의 탭을 맡는다). 로고는 팩 글꼴 harbor:tab의 \uE000 (높이 44, 글꼴 그림은 256x256 이하여야 한다).
   # 로고 아래 빈 줄은 로고 높이만큼 자리를 잡는 것이라 로고 크기를 바꾸면 같이 맞춘다. <online> = 프록시 전체 접속자 수
   tab:
-    header: " <newline><font:harbor:tab>\uE000</font><newline> <newline> <newline> <newline> <newline> <newline> "
+    header: " <newline><font:harbor:tab>\uE000</font><newline> <newline> <newline> <newline> <newline> "
     footer: " <newline><font:harbor:small><white><online></white> <aqua>PLAYERS ONLINE</aqua></font><newline> "
     # 80칸을 채우는 빈 칸의 이름. 팩 글꼴 harbor:tab의 \uE001은 너비 90의 공백이라 모든 칸이 이 너비 이상이 된다
     slot: "<font:harbor:tab>\uE001</font>"
+    # 접속자가 80명을 넘을 때 마지막 칸 (<count> = 탭에 못 나온 인원). 뒤의 \uE002(너비 24 공백)는 칸 너비를 유지하려고 붙인다
+    more: "<aqua>외 <white><count></white>명이 플레이중</aqua><font:harbor:tab>\uE002</font>"
   common:
     permanent: "영구"
     none: "-"
