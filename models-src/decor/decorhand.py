@@ -298,6 +298,34 @@ NET_ROPE = {"lit": "d3c5b2", "body": "a69683", "under": "8f8070",
             "top": ["e2d6c4", "d9ccb9", "cfc1ad", "c4b5a1"], "hang": ["e2d6c4", "cfc1ad", "b8a896", "ab9b89"]}
 
 
+def dark_wood(part, face, W, H, axis_long):
+    """Timber cut from the same pack dark oak planks as the deck plank feet (boards along the
+    timber), shaded alike on every side: lit from above (a long upright fades from a bright top
+    to a darker foot, a beam has a lit top row and a dark underside row), both edge columns a
+    step darker so it reads square, tops brighter, undersides dark."""
+    base = pack_planks(face, W, H, axis_long)
+    size = [part["to"][k] - part["from"][k] for k in range(3)]
+    upright = size[1] >= max(size[0], size[2])
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if face == "up":
+                f = 1.12
+            elif face == "down":
+                f = 0.72
+            else:
+                if upright and H >= 4:
+                    f = 1.12 - 0.26 * y / (H - 1)
+                else:
+                    f = 1.1 if y == 0 else 0.82 if y == H - 1 and H >= 2 else 1.0
+                if W >= 3 and x in (0, W - 1):
+                    f *= 0.9
+            row.append(tuple(max(0, min(255, int(v * f))) for v in base[y][x][:3]))
+        out.append(row)
+    return out
+
+
 def anchor_rope(face, W, H, lit_first=True, pal=None):
     """Rope painted the way the user's anchor statue rope is (ref/anchor_statue.bbmodel): smooth,
     no strands, its own colours. Lying rope seen from the side: lit top row, darker body, the
@@ -350,6 +378,7 @@ TOWER = {
     "tcream": ("f3e8dc", "ebdccd", "dfcbba", "d3bca9", "c4a998", "998a7e"),
     # more colours for the harbour spawn pieces, shaded the same way
     "tbrass": ("f0cf78", "dcb456", "c79c43", "b08636", "93692a", "6e4c1f"),
+    "tbell": ("ffff80", "f7cb58", "e4b24e", "d19944", "ba7839", "82432c"),  # the pack bell's gold
     "tleaf": ("7fbf4f", "68a843", "579238", "477c2f", "386426", "284a1c"),
     "tpink": ("f7a8c4", "ec8bb0", "dc6f9a", "c85985", "a8456d", "7d3150"),
     "tyellow": ("ffe582", "f7d35a", "e8bd3d", "d1a42f", "b08726", "7f601b"),
@@ -637,12 +666,13 @@ def paint(part, face, axis_long, others):
     mat = part["mat"]
     if part.get("side_boards") and face not in ("up", "down"):
         axis_long = FACE_AXES[face][0]  # crate sides: boards run across every side
-    if mat in ("uplank", "uleg", "pplank", "ppost", "rope", "netrope", "bollard"):
+    if mat in ("uplank", "uleg", "pplank", "ppost", "rope", "netrope", "bollard", "dwood"):
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
         W, H = px(w), px(h)
         base = (anchor_rope(face, W, H, rope_lit_first(part, face)) if mat == "rope"
                 else anchor_rope(face, W, H, rope_lit_first(part, face), NET_ROPE) if mat == "netrope"
+                else dark_wood(part, face, W, H, axis_long) if mat == "dwood"
                 else bollard_iron(part, face, W, H) if mat == "bollard"
                 else paint_swatch(mat, face, W, H, axis_long))
         g = shade([[0] * W for _ in range(H)], part, face, others, light=False)
@@ -1154,12 +1184,12 @@ def dock_bench():
     return parts
 
 
-def crate(prefix, x0, z0, x1, z1, y0, y1, open_top=False):
+def crate(prefix, x0, z0, x1, z1, y0, y1, open_top=False, post="uleg"):
     """A crate of fishing chair boards with 2 x 2 corner posts wrapping its corners, the posts
     standing a pixel proud of the sides; open crates have 1 px walls and a floor."""
     parts = []
     for i, (x, z) in enumerate(((x0, z0), (x1 - 2, z0), (x0, z1 - 2), (x1 - 2, z1 - 2))):
-        parts.append(box(f"{prefix}_post{i}", (x, y0, z), (x + 2, y1, z + 2), "uleg"))
+        parts.append(box(f"{prefix}_post{i}", (x, y0, z), (x + 2, y1, z + 2), post))
     if not open_top:
         parts.append(box(f"{prefix}_body", (x0 + 1, y0, z0 + 1), (x1 - 1, y1 - 1, z1 - 1), "uplank", side_boards=True))
         parts.append(box(f"{prefix}_lid", (x0 + 1, y1 - 1, z0 + 1), (x1 - 1, y1, z1 - 1), "uplank"))
@@ -1351,8 +1381,8 @@ def signpost():
     # a harbour signpost 2 blocks tall: a post on a deck plank foot, two arrow boards pointing
     # opposite ways
     parts = [box("foot", (4, 0, 4), (12, 2, 12), "pplank"),
-             box("post", (7, 2, 7), (9, 30, 9), "rwood", fade=True),
-             box("cap", (6, 30, 6), (10, 31, 10), "rwood"),
+             box("post", (7, 2, 7), (9, 30, 9), "dwood", fade=True),
+             box("cap", (6, 30, 6), (10, 31, 10), "dwood"),
              box("board_r", (1, 22, 9), (13, 26, 10), "uplank", side_boards=True),
              box("tip_r", (13, 23, 9), (14, 25, 10), "uplank", side_boards=True),
              box("board_l", (3, 16, 9), (15, 20, 10), "uplank", side_boards=True),
@@ -1363,11 +1393,11 @@ def signpost():
 def notice_board():
     # a notice board two blocks wide: posts, a board of chair boards under a little roof beam,
     # three notices pinned on
-    return [box("post_l", (-6, 0, 7), (-4, 24, 9), "rwood", fade=True),
-            box("post_r", (20, 0, 7), (22, 24, 9), "rwood", fade=True),
-            box("roof", (-7, 24, 6), (23, 26, 10), "rwood"),
+    return [box("post_l", (-6, 0, 7), (-4, 24, 9), "dwood", fade=True),
+            box("post_r", (20, 0, 7), (22, 24, 9), "dwood", fade=True),
+            box("roof", (-7, 24, 6), (23, 26, 10), "dwood"),
             box("board", (-4, 8, 7), (20, 22, 8), "uplank", side_boards=True),
-            box("rail", (-4, 7, 7), (20, 8, 9), "rwood"),
+            box("rail", (-4, 7, 7), (20, 8, 9), "dwood"),
             box("note_a", (-2, 12, 8), (4, 20, 9), "paper"),
             box("note_b", (6, 14, 8), (11, 21, 9), "paper"),
             box("note_c", (13, 10, 8), (18, 17, 9), "paper")]
@@ -1390,10 +1420,10 @@ def rod_rack():
     # iron reels
     i = dict(even=True, pal="lantern")
     parts = [box("foot", (0, 0, 4), (16, 2, 12), "pplank"),
-             box("post_l", (0, 2, 6), (2, 26, 8), "rwood", fade=True),
-             box("post_r", (14, 2, 6), (16, 26, 8), "rwood", fade=True),
-             box("rail_low", (2, 4, 6), (14, 6, 8), "rwood"),
-             box("rail_high", (2, 22, 6), (14, 24, 8), "rwood")]
+             box("post_l", (0, 2, 6), (2, 26, 8), "dwood", fade=True),
+             box("post_r", (14, 2, 6), (16, 26, 8), "dwood", fade=True),
+             box("rail_low", (2, 4, 6), (14, 6, 8), "dwood"),
+             box("rail_high", (2, 22, 6), (14, 24, 8), "dwood")]
     for n, x in enumerate((4, 8, 12)):
         parts += [box(f"rod{n}", (x, 2, 8), (x + 1, 28, 9), "twood", fade=True),
                   box(f"tip{n}", (x, 28, 8), (x + 1, 30, 9), "tred", even=True),
@@ -1415,9 +1445,9 @@ def ship_bell():
     # bell with an iron clapper
     i = dict(even=True, pal="lantern")
     parts = [box("foot", (0, 0, 5), (16, 2, 11), "pplank"),
-             box("post_l", (1, 2, 7), (3, 28, 9), "rwood", fade=True),
-             box("post_r", (13, 2, 7), (15, 28, 9), "rwood", fade=True),
-             box("beam", (0, 28, 6), (16, 30, 10), "rwood"),
+             box("post_l", (1, 2, 7), (3, 28, 9), "dwood", fade=True),
+             box("post_r", (13, 2, 7), (15, 28, 9), "dwood", fade=True),
+             box("beam", (0, 28, 6), (16, 30, 10), "dwood"),
              box("hanger", (7, 26, 7), (9, 28, 9), "bollard", **i)]
     # the bell is the bell block's own shape and texture (body 6 x 7 x 6, lip 8 x 2 x 8)
     parts += [box("bell_body", (5, 19, 5), (11, 26, 11), "bell"),
@@ -1428,7 +1458,7 @@ def ship_bell():
 
 def flower_box():
     # an open crate of soil with leafy plants and pink and yellow flowers
-    parts = crate("box", 1, 3, 15, 13, 0, 7, open_top=True)
+    parts = crate("box", 1, 3, 15, 13, 0, 7, open_top=True, post="dwood")
     parts += [box("soil", (3, 1, 5), (13, 6, 11), "tsoil", flat_top=True),
               box("leaf_a", (3, 6, 5), (7, 10, 9), "tleaf"),
               box("leaf_b", (8, 6, 6), (12, 11, 10), "tleaf"),
@@ -1443,9 +1473,9 @@ def flower_box():
 
 def fish_drying_rack():
     # fish hung up to dry from a beam two blocks wide, each on a short string
-    parts = [box("post_l", (-6, 0, 7), (-4, 26, 9), "rwood", fade=True),
-             box("post_r", (20, 0, 7), (22, 26, 9), "rwood", fade=True),
-             box("beam", (-7, 24, 7), (23, 26, 9), "rwood")]
+    parts = [box("post_l", (-6, 0, 7), (-4, 26, 9), "dwood", fade=True),
+             box("post_r", (20, 0, 7), (22, 26, 9), "dwood", fade=True),
+             box("beam", (-7, 24, 7), (23, 26, 9), "dwood")]
     for n, x in enumerate((-2, 3, 8, 13, 17)):
         drop = (0, 2, 1, 3, 1)[n]
         parts += [box(f"string{n}", (x, 19 - drop, 7), (x + 1, 24, 8), "rope"),
@@ -1454,18 +1484,18 @@ def fish_drying_rack():
 
 
 def fish_scale():
-    # a hanging fish scale after the bell block: the dial a bell body (6 x 7, the bell's own
-    # texture) with a cream face, and a pan with the bell lip's rim, hung from a post's arm
+    # a hanging fish scale: a post with an arm, a dial in the bell block's gold with a cream face
+    # on a hook, an iron pan with a fish
     i = dict(even=True, pal="lantern")
     return [box("foot", (2, 0, 4), (10, 2, 12), "pplank"),
-            box("post", (4, 2, 7), (6, 28, 9), "rwood", fade=True),
-            box("arm", (6, 26, 7), (14, 28, 9), "rwood"),
+            box("post", (4, 2, 7), (6, 28, 9), "dwood"),
+            box("arm", (6, 26, 7), (14, 28, 9), "dwood"),
             box("hook", (11, 23, 7), (12, 26, 8), "bollard", **i),
-            box("dial_body", (8, 16, 6), (14, 23, 10), "bell"),
-            box("face", (9, 18, 10), (13, 21, 11), "tcream"),
+            box("dial", (9, 16, 7), (14, 23, 9), "tbell"),
+            box("face", (10, 18, 9), (13, 21, 10), "tcream"),
             box("chain", (11, 12, 7), (12, 16, 8), "bollard", **i),
-            box("pan_lip", (7, 11, 4), (15, 12, 12), "bell"),
-            box("fish", (8, 12, 7), (15, 14, 9), "fish", head=1)]
+            box("pan", (8, 11, 4), (15, 12, 11), "bollard", **i),
+            box("fish", (8, 12, 6), (15, 14, 8), "fish", head=1)]
 
 
 def tackle_box():
@@ -1514,21 +1544,21 @@ def dock_stool():
     # a plank stool: a seat of chair boards on four timber legs with rungs
     parts = [box("seat", (3, 8, 3), (13, 10, 13), "uplank")]
     for n, (x, z) in enumerate(((3, 3), (11, 3), (3, 11), (11, 11))):
-        parts.append(box(f"leg{n}", (x, 0, z), (x + 2, 8, z + 2), "rwood"))
-    parts += [box("rung_x", (5, 3, 4), (11, 4, 5), "rwood"),
-              box("rung_x2", (5, 3, 11), (11, 4, 12), "rwood")]
+        parts.append(box(f"leg{n}", (x, 0, z), (x + 2, 8, z + 2), "dwood"))
+    parts += [box("rung_x", (5, 3, 4), (11, 4, 5), "dwood"),
+              box("rung_x2", (5, 3, 11), (11, 4, 12), "dwood")]
     return parts
 
 
 def rope_fence():
     # a rope barrier two blocks wide and two tall: iron-capped timber posts and two ropes
-    # sagging between them
+    # sagging between them in a soft U (the middle level with its neighbours, not a V)
     parts = []
     for side, x in (("l", -6), ("r", 20)):
-        parts += [box(f"post_{side}", (x, 0, 7), (x + 2, 30, 9), "rwood", fade=True),
+        parts += [box(f"post_{side}", (x, 0, 7), (x + 2, 30, 9), "dwood", fade=True),
                   box(f"cap_{side}", (x - 1, 30, 6), (x + 3, 32, 10), "bollard", even=True, pal="lantern")]
     for row, top in (("hi", 26), ("lo", 14)):
-        for n, (x0, x1, dy) in enumerate(((-4, 1, 0), (1, 6, 1), (6, 10, 2), (10, 15, 1), (15, 20, 0))):
+        for n, (x0, x1, dy) in enumerate(((-4, 1, 0), (1, 6, 1), (6, 10, 1), (10, 15, 1), (15, 20, 0))):
             parts.append(box(f"rope_{row}{n}", (x0, top - dy, 7), (x1, top - dy + 2, 9), "rope"))
     return parts
 
