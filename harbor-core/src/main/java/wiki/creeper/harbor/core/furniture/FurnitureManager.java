@@ -21,6 +21,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -274,10 +275,22 @@ public final class FurnitureManager implements Listener {
                 cells.add(column.getRelative(BlockFace.UP, i));
             }
         }
-        Block light = def.light() > 0 ? target.getRelative(BlockFace.UP, def.solidCells()) : null;
+        // A top block (proposed) takes the light block's place, so the cell must be free
+        BlockData topData = topData(def);
+        Block topCell =
+                topData == null
+                        ? null
+                        : center.getBlock()
+                                .getRelative(BlockFace.UP, Math.max(1, def.solidCells()));
+        Block light =
+                def.light() > 0 && topCell == null
+                        ? target.getRelative(BlockFace.UP, def.solidCells())
+                        : null;
         List<Block> needed = new ArrayList<>(cells);
-        if (light != null && !needed.contains(light)) {
-            needed.add(light);
+        for (Block extra : new Block[] {light, topCell}) {
+            if (extra != null && !needed.contains(extra)) {
+                needed.add(extra);
+            }
         }
         for (Block b : needed) {
             if (!b.isReplaceable()) {
@@ -362,6 +375,9 @@ public final class FurnitureManager implements Listener {
                 cell.setType(Material.BARRIER, false);
             }
         }
+        if (topCell != null) {
+            topCell.setBlockData(topData, false);
+        }
         if (light != null) {
             light.setType(Material.LIGHT, false);
             if (light.getBlockData() instanceof Levelled level) {
@@ -371,6 +387,22 @@ public final class FurnitureManager implements Listener {
         }
         world.playSound(base, Sound.BLOCK_WOOD_PLACE, 1f, 1f);
         return PlaceResult.OK;
+    }
+
+    /**
+     * The block data of {@link FurnitureDef#topBlock()}, or null when the piece has none or it does
+     * not parse.
+     */
+    static @Nullable BlockData topData(FurnitureDef def) {
+        String spec = def.topBlock();
+        if (spec == null) {
+            return null;
+        }
+        try {
+            return Bukkit.createBlockData(spec);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**
@@ -525,7 +557,13 @@ public final class FurnitureManager implements Listener {
                 }
             }
         }
-        if (def.map(FurnitureDef::light).orElse(0) > 0) {
+        BlockData topData = def.map(FurnitureManager::topData).orElse(null);
+        if (topData != null) {
+            Block top = feet(box).getBlock().getRelative(BlockFace.UP, Math.max(1, solid));
+            if (top.getType() == topData.getMaterial()) {
+                top.setType(Material.AIR, false);
+            }
+        } else if (def.map(FurnitureDef::light).orElse(0) > 0) {
             Block light = block.getRelative(BlockFace.UP, solid);
             if (light.getType() == Material.LIGHT) {
                 light.setType(Material.AIR, false);
@@ -573,6 +611,26 @@ public final class FurnitureManager implements Listener {
                                 .orElse(0);
                 int up = block.getY() - base.getY();
                 return up >= 0 && up < cells ? box : Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Furniture whose top block (proposed) this block is: a hitbox one to four blocks below whose
+     * top block sits exactly here.
+     */
+    Optional<Interaction> boxOfTop(Block block) {
+        for (int i = 1; i <= 4; i++) {
+            Optional<Interaction> box = hitboxIn(block.getRelative(BlockFace.DOWN, i));
+            if (box.isPresent()) {
+                Optional<FurnitureDef> def =
+                        box.flatMap(FurnitureManager::furnitureOf).flatMap(this::def);
+                BlockData data = def.map(FurnitureManager::topData).orElse(null);
+                int up = def.map(d -> Math.max(1, d.solidCells())).orElse(0);
+                return data != null && up == i && block.getType() == data.getMaterial()
+                        ? box
+                        : Optional.empty();
             }
         }
         return Optional.empty();

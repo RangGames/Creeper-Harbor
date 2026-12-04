@@ -41,6 +41,10 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param span blocks the piece covers side by side (1~4, proposed): the placed block and the blocks
  *     to the placer's right; the model, hitbox and seats sit centred on them, solid fills them all.
  *     Only with rotation 4
+ * @param topBlock real block set on top of the piece when it is placed (proposed), such as {@code
+ *     minecraft:lantern}: the block above the hitbox (the light block's place, which it replaces)
+ *     must be free to place the piece; it cannot be broken on its own (breaking it picks the piece
+ *     up) and goes with the piece. null for none
  */
 public record FurnitureDef(
         HarborId id,
@@ -60,7 +64,8 @@ public record FurnitureDef(
         double seatSpacing,
         @Nullable Lie lie,
         boolean glow,
-        int span) {
+        int span,
+        @Nullable String topBlock) {
 
     /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
     public enum Lie {
@@ -73,6 +78,9 @@ public record FurnitureDef(
     public static final String PREFIX = "furniture/";
 
     private static final Pattern KEY = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+
+    private static final Pattern BLOCK =
+            Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+(\\[[a-z0-9_=,]*\\])?");
 
     private static final Set<Integer> ROTATIONS = Set.of(4, 8, 16);
 
@@ -117,7 +125,8 @@ public record FurnitureDef(
                         "seat_spacing",
                         "lie",
                         "glow",
-                        "span"));
+                        "span",
+                        "top_block"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -152,6 +161,10 @@ public record FurnitureDef(
         if (!ROTATIONS.contains(rotation)) {
             node.error("rotation은 4 · 8 · 16 중 하나여야 합니다: " + rotation);
         }
+        String topBlock = node.has("top_block") ? node.string("top_block") : null;
+        if (topBlock != null && !BLOCK.matcher(topBlock).matches()) {
+            node.error("top_block은 'minecraft:lantern' 같은 블록이어야 합니다: '" + topBlock + "'");
+        }
         int span = node.integer("span", 1, 1, 4);
         if (span > 1 && rotation != 4) {
             node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
@@ -174,7 +187,8 @@ public record FurnitureDef(
                 range(node, "seat_spacing", 0.9, 0.3, 2.0),
                 lie,
                 node.bool("glow", false),
-                span);
+                span,
+                topBlock);
     }
 
     private static double range(

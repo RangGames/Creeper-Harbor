@@ -39,7 +39,10 @@ import shipgen  # noqa: E402  (Atlas)
 
 CLEAR = (0, 0, 0, 0)
 REF = os.path.join(HERE, "ref")
-HAND_MADE = ["anchor_statue", "fishing_chair", "dock_lamp", "buoy"]
+# the user's hand-made models: all four lend swatches; the dock lamp and the buoy are made by
+# decorhand.py now, so only the anchor statue and the fishing chair are written to the pack
+REFS = ["anchor_statue", "fishing_chair", "dock_lamp", "buoy"]
+HAND_MADE = ["anchor_statue", "fishing_chair"]
 # ref/ship_wheel.bbmodel is hand-modelled too, but only its shape is used (painted here)
 
 
@@ -103,7 +106,7 @@ def load_ref(name):
 
 class Refs:
     def __init__(self):
-        self.px = {n: load_ref(n)[1] for n in HAND_MADE}
+        self.px = {n: load_ref(n)[1] for n in REFS}
 
     def crop(self, name, x0, y0, x1, y1):
         t = self.px[name]

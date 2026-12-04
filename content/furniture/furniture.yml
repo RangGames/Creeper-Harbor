@@ -11,6 +11,7 @@
 #   glow       true면 모델이 주변 빛과 상관없이 늘 밝다 (밤에도 밝은 간판·로고) (추가 제안)
 #   solid      true면 부딪힌다 (height만큼 방벽 블록을 채운다, 한 칸 너비)
 #   light      밝기 0~15 (빛 블록. solid면 가구 바로 위 칸)
+#   top_block  놓을 때 가구 바로 위 칸에 세우는 진짜 블록 (예: "minecraft:lantern"). 그 칸이 비어 있어야 놓이고, 그 블록을 캐면 가구째 주워지며 폭발·피스톤에도 안 빠진다. light 대신 쓴다 (추가 제안)
 #   rotation   회전 단계 4 · 8 · 16 (기본 8 = 45도)
 #   scale · offset_y  모델 크기 배율 (0.1~8) · 모델 높이 (기본 1 · 0.5)
 #   yaw        모델 자체 회전 (도, Y축, 기본 0). 옆을 보게 그려진 모델을 놓은 사람 쪽으로 돌린다 (추가 제안)
@@ -27,7 +28,7 @@
 - {id: furniture/crate_stack, name: 생선 상자 더미, model: "harbor:decor/crate_stack", height: 0.9, solid: true}
 - {id: furniture/ship_wheel, name: 조타륜, model: "harbor:decor/ship_wheel", height: 1.8, solid: true}
 - {id: furniture/life_ring_stand, name: 구명튜브 걸이, model: "harbor:decor/life_ring_stand", width: 0.9, height: 2.0}
-- {id: furniture/dock_lamp, name: 부두 가로등, model: "harbor:decor/dock_lamp", height: 2.0, solid: true, light: 15}
+- {id: furniture/dock_lamp, name: 부두 가로등, model: "harbor:decor/dock_lamp", height: 2.0, solid: true, top_block: "minecraft:lantern"}
 - {id: furniture/mooring_post, name: 계류주, model: "harbor:decor/mooring_post", width: 0.8, height: 1.5, solid: true}
 - {id: furniture/rope_coil, name: 밧줄 뭉치, model: "harbor:decor/rope_coil", height: 0.3}
 - {id: furniture/treasure_chest, name: 보물 상자, model: "harbor:decor/treasure_chest", height: 1.0, solid: true, rotation: 4}

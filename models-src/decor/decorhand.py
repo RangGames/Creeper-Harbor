@@ -352,6 +352,8 @@ def tower_paint(part, face, W, H):
     if face == "down":
         return [[rgb(deep)[:3]] * W for _ in range(H)]
     if face == "up":
+        if part.get("flat_top"):  # tops made of several pieces: one even tone, no seams
+            return [[rgb(sheen)[:3]] * W for _ in range(H)]
         return [[rgb(hi_ if min(x, y, W - 1 - x, H - 1 - y) == 0 else sheen)[:3] for x in range(W)]
                 for y in range(H)]
     ramp = [hi_, sheen, lit, base, dark]
@@ -434,6 +436,8 @@ def bollard_iron(part, face, W, H):
         sheen, lit, base, dark = "8a8386", "746d70", "655d62", "595256"
     elif name in ("cap", "dome"):  # the head lighter again: it catches the most light
         hi_, sheen, lit, base, dark, deep = "a6a096", "958e91", "807a7d", "6e676b", "5f585c", "4a4247"
+    if part.get("pal") == "lantern":  # the pack's lantern block iron (textures/block/lantern.png)
+        hi_, sheen, lit, base, dark, deep = "6f7882", "5f6770", "555961", "4b4d53", "3f3b42", "332b34"
     if face == "down":
         return [[rgb(deep)[:3]] * W for _ in range(H)]
     even = name in ("cap", "dome", "base") or part.get("even")  # the same from every side: a lit rim all round
@@ -649,7 +653,29 @@ def paint_fish(part, face, W, H):
 
 
 def paint_lamp(part, face, W, H):
-    """Lighthouse lantern: warm glass between dark iron corner bars, brightest in the middle."""
+    """Lighthouse lantern: warm glass between dark iron corner bars, brightest in the middle.
+    pal="lantern": the pack lantern block's flame colours and iron instead."""
+    if part.get("pal") == "lantern":
+        bar, rim, glow, core, hot = "332b34", "f86e19", "ffa719", "ffd940", "ffff80"
+        if face in ("up", "down"):
+            return [[bar] * W for _ in range(H)]
+        out = []
+        for y in range(H):
+            row = []
+            for x in range(W):
+                if x in (0, W - 1):
+                    c = bar
+                elif y in (0, H - 1):
+                    c = rim
+                elif 1 < x < W - 2 and y >= H // 2:
+                    c = hot
+                elif 1 < x < W - 2:
+                    c = core
+                else:
+                    c = glow
+                row.append(c)
+            out.append(row)
+        return out
     if face in ("up", "down"):
         return [["fff3c2" if 0 < x < W - 1 and 0 < y < H - 1 else "f2cd6a" for x in range(W)] for y in range(H)]
     out = []
@@ -1148,11 +1174,61 @@ def oar_rack():
     return parts
 
 
+def cross(name, y0, y1, r, mat, **kw):
+    """A stepped octagon column 2r wide: two boxes crossed, each a pixel in on its short side."""
+    return [box(f"{name}_x", (8 - r, y0, 9 - r), (8 + r, y1, 7 + r), mat, **kw),
+            box(f"{name}_z", (9 - r, y0, 8 - r), (7 + r, y1, 8 + r), mat, **kw)]
+
+
+def solid_octagon(name, y0, y1, R, half, t, mat):
+    """A solid octagon prism standing on the floor: an octagon ring (corners shared, see
+    octagon) filled with a square core that stays inside the diagonal sides."""
+    assert 2 * (R - t) <= R + half, "core would show through the diagonals"
+    parts = octagon(name, "xz", (8, 8), R, half, t, y0, y1, mat)
+    parts.append(box(f"{name}_core", (8 - R + t, y0, 8 - R + t), (8 + R - t, y1, 8 + R - t), mat))
+    for p in parts:
+        p["flat_top"] = True
+    return parts
+
+
+def buoy():
+    # the user's buoy (ref/buoy.bbmodel) remade: true octagon float, band and cone (corners
+    # shared) in deep buoy red and cream, lit from above alike on every side; an iron mast and a
+    # small lantern in the pack lantern's iron and flame colours
+    i = dict(even=True, pal="lantern")
+    parts = solid_octagon("float", 0, 6, 6, 3, 3, "tred")
+    parts += solid_octagon("band", 6, 8, 5, 2, 2, "tcream")
+    parts += solid_octagon("cone", 8, 12, 4, 2, 2, "tred")
+    parts += solid_octagon("cone_top", 12, 16, 3, 1, 2, "tcream")
+    parts += [box("mast", (7, 16, 7), (9, 20, 9), "bollard", **i),
+              box("cage_low", (5, 20, 5), (11, 21, 11), "bollard", **i),
+              box("light", (6, 21, 6), (10, 25, 10), "lamp", pal="lantern"),
+              box("cage_top", (5, 25, 5), (11, 26, 11), "bollard", **i),
+              box("finial", (7, 26, 7), (9, 28, 9), "bollard", **i)]
+    return parts
+
+
+def dock_lamp():
+    # a lamp post 2 blocks tall after the example street lamp's proportions (furniture_streetlamp:
+    # a stepped foot, a slender post with collars, a plate on top) in the user's dock lamp iron;
+    # the lantern on the plate is the real block (furniture top_block: minecraft:lantern); the
+    # post takes the pack lantern's own iron colours, every part even all round
+    i = dict(even=True, pal="lantern")
+    return [box("body_foot", (5, 0, 5), (11, 2, 11), "bollard", **i),
+            box("body_foot_step", (6, 2, 6), (10, 4, 10), "bollard", **i),
+            box("body_shaft_low", (7, 4, 7), (9, 10, 9), "bollard", **i),
+            box("body_collar_low", (6, 10, 6), (10, 12, 10), "bollard", **i),
+            box("body_shaft", (7, 12, 7), (9, 26, 9), "bollard", **i),
+            box("body_collar_high", (6, 26, 6), (10, 27, 10), "bollard", **i),
+            box("body_neck", (7, 27, 7), (9, 30, 9), "bollard", **i),
+            box("cap", (5, 30, 5), (11, 32, 11), "bollard", **i)]
+
+
 SPOKE = 2  # ship wheel spoke size (1 or 2)
 PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench,
           "life_ring_stand": life_ring_stand, "mooring_post": mooring_post, "rope_coil": rope_coil,
           "crate_stack": crate_stack, "lighthouse_model": lighthouse_model, "lobster_trap": lobster_trap,
-          "net_wall": net_wall, "oar_rack": oar_rack}
+          "net_wall": net_wall, "oar_rack": oar_rack, "buoy": buoy, "dock_lamp": dock_lamp}
 
 
 def item_model(name, bb):
