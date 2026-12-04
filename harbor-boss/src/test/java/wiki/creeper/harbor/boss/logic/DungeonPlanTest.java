@@ -43,16 +43,21 @@ class DungeonPlanTest {
         Set<List<String>> middles = new HashSet<>();
         for (long seed = 0; seed < 200; seed++) {
             List<DungeonPlan.Slot> plan = DungeonPlan.roll(def, seed);
-            assertEquals(6, plan.size());
+            assertEquals(7, plan.size());
             assertEquals("start", fixed(plan, 0).group());
             List<String> middle =
                     List.of(fixed(plan, 1).group(), fixed(plan, 2).group(), fixed(plan, 3).group());
             assertEquals(Set.of("puzzle", "course", "battle"), Set.copyOf(middle));
             middles.add(middle);
-            DungeonPlan.Branch branch = assertInstanceOf(DungeonPlan.Branch.class, plan.get(4));
+            DungeonDef.Room mid = fixed(plan, 4);
+            assertEquals("boss_mid", mid.group());
+            assertEquals(DungeonDef.Objective.BOSS, mid.objective());
+            DungeonPlan.Branch branch = assertInstanceOf(DungeonPlan.Branch.class, plan.get(5));
             assertEquals("vault", branch.first().group());
             assertEquals("crypt", branch.second().group());
-            assertEquals("finale", fixed(plan, 5).group());
+            DungeonDef.Room last = fixed(plan, 6);
+            assertEquals("finale", last.group());
+            assertEquals("harbor:boss/throne_kraken", String.valueOf(last.boss()));
             // no room twice in one run
             Set<String> ids = new HashSet<>();
             plan.forEach(s -> s.options().forEach(r -> assertTrue(ids.add(r.id()), r.id())));

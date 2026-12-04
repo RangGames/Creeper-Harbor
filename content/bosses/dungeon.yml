@@ -1,0 +1,211 @@
+# 던전 보스 (추가 제안): 해저 유적 던전 '가라앉은 왕궁'의 보스 방(objective: boss)이 보스 엔진으로 여는 보스.
+# arena.mode: dungeon — 슬롯 없이 던전 방의 경기장 표식(갑판 가운데, 수면 높이)에서 연다. 소환 미끼·필드 입장 없음.
+# 갑판 좌표는 경기장 표식 기준이고, 방 구조물(harbor-tools SunkenPalaceBosses)이 보스를 갑판 동쪽 14칸에 둔다.
+# 패턴·연출·리그는 같은 계열 해역 보스(난파선 수호 곰치·해구 대왕오징어)를 바탕으로 했다. 체력·선체는 1~4인 던전에 맞춘 제안값.
+# 전멸(선체 파괴·시간 초과)하면 던전 목숨이 하나 줄고 10초 뒤 보스가 처음부터 다시 시작한다 (dungeon/DungeonBosses).
+
+- id: boss/palace_gate_moray
+  name: "<aqua>왕궁 수문장 곰치"
+  type: sea
+  goal: capture
+  region: region/ash_trench
+  arena:
+    mode: dungeon                 # 던전 보스 방이 경기장 표식 자리에서 연다 (슬롯 없음, 소환 없음)
+    world: harbor_dungeon
+    radius: 26
+    deck:
+      spawn: [0, 1, 0]
+      boss: [14, -0.5, 0]
+      wheel: [-3, 1, 0]
+      repair: [[-1, 1, -3], [1, 1, -3], [-1, 1, 3], [1, 1, 3]]
+  party: {min: 1, max: 4, base: 2}
+  hp: {base: 1800}              # 제안값: 2인 기준 4~6분
+  rig: rig/boss/wreck_moray
+  rig_scale: 2.1                # 길이 약 6블록 (제안값)
+  parts:
+    - {id: head, bone: head, weakpoint: true}
+    - {id: body, bone: body_3}
+    - {id: tail, bone: body_7, armor: true}
+  hull: {max: 110, repair_per_action: 33}
+  # 셰이더 테마 (추가 제안): 산호빛 청록, 보물빛 금색
+  fx: {primary: "#4FE3C1", secondary: "#FFD36B", warning: "#FF4A6A", mist: false, aura: true, grade: 0.35}
+  phases:
+    - id: hook
+      hook_seconds: 18
+      patterns: [pillar_hide]
+    - id: counter
+      patterns: [gate_bite, pillar_hide, gate_tail]
+      weak_interval: 11
+      weak_seconds: 3.5
+    - id: final_tug
+      enter: {hp_below: 0.2}
+  patterns:
+    - id: gate_bite
+      name: "<red>수문 돌진"
+      animation: bite
+      telegraph: {shape: line, size: 5, length: 18, at: boss}
+      effect: {hull_damage: 20, knockback: 1.2}
+      cooldown: 10
+      weight: 3
+      charge: true
+      fx: {telegraph: slash, impact: slash, color: "#FF5577", impact_seconds: 0.6}
+    - id: pillar_hide
+      name: "<gray>기둥 뒤 매복"
+      animation: hide
+      telegraph: {shape: circle, size: 4, at: member}
+      effect: {hull_damage: 8, debuff: slow, debuff_seconds: 3, tension: 0.1}
+      cooldown: 8
+      weight: 2
+      fx: {telegraph: water, impact: wave, color: "#4FE3C1", impact_seconds: 1.0}
+    - id: gate_tail
+      name: "<aqua>철문 꼬리치기"
+      telegraph: {shape: cone, size: 9, angle: 70, at: boss}
+      effect: {hull_damage: 12, knockback: 0.9}
+      cooldown: 9
+      weight: 2
+      fx: {telegraph: slash, impact: slash, color: "#7FFFD4", impact_seconds: 0.5}
+  fish: fish/ruin_guardian_fish
+  loot:
+    drops:
+      - {item: item/material/deep_crystal, chance: 1.0, count: 1}
+      - {item: item/material/boss_scale, chance: 0.5, count: 1}
+    top_bonus:
+      - {item: item/material/deep_crystal, count: 1}
+    participation: {item: item/material/boss_scale, count: 1}
+  presentation:
+    intro: hide
+    music: "harbor:boss.wreck_moray"
+    roar: "harbor:boss.moray.roar"        # '15. 사운드' 4.3 (추가 제안)
+    announce: false
+
+- id: boss/throne_kraken
+  name: "<#FF6B8A>왕좌를 감은 대왕오징어"
+  type: sea
+  goal: capture
+  region: region/ash_trench
+  arena:
+    mode: dungeon                 # 던전 보스 방이 경기장 표식 자리에서 연다 (슬롯 없음, 소환 없음)
+    world: harbor_dungeon
+    radius: 26
+    deck:
+      spawn: [0, 1, 0]
+      boss: [14, -0.8, 0]
+      wheel: [-3, 1, 0]
+      repair: [[-1, 1, -3], [1, 1, -3], [-1, 1, 3], [1, 1, 3]]
+  party: {min: 1, max: 4, base: 2}
+  hp: {base: 2600}              # 제안값: 2인 기준 4~6분
+  rig: rig/boss/trench_giant_squid
+  rig_scale: 3.2                # 다리까지 약 8블록 (제안값)
+  parts:
+    - {id: head, bone: head, weakpoint: true}            # 눈
+    - {id: mantle, bone: mantle, armor: true}            # 단단한 외투막
+    - {id: tentacle_left, bone: tent_left_tip, weakpoint: true}    # 촉수: 붙잡기 때 작살로 끊는다
+    - {id: tentacle_right, bone: tent_right_tip, weakpoint: true}
+  hull: {max: 130, repair_per_action: 39}
+  # 셰이더 테마 (추가 제안): 심해의 붉은 발광, 짙은 물안개
+  fx: {primary: "#FF5C7A", secondary: "#7A4DFF", warning: "#FF3B5C", mist: true, aura: true, grade: 0.5}
+  phases:
+    - id: hook
+      hook_seconds: 20
+      patterns: [throne_ink_cloud]
+      assist:
+        snag: {interval: 5, window: 4.5, tension: 0.25, block: minecraft:black_concrete_powder, animation: arm_slam}   # 촉수 끝 먹물 덩이 (제안값)
+        harpoon: {gauge: 0.03, cooldown: 2}
+        pull: {interval: 6, window: 2.5, relief: 0.12, jolt: 0.2}
+    - id: counter
+      patterns: [throne_tentacle_grab, throne_ink_cloud, throne_arm_slam, throne_abyss_pull]
+      weak_interval: 12
+      weak_seconds: 3.5
+      stages:
+        # 55%: 심해가 어두워진다. 먹물 폭풍이 섞인다
+        - hp_below: 0.55
+          patterns: [throne_ink_storm]
+          pattern_gap: 4
+          weak_interval: 11
+          pause: 3
+          message: deep_dark
+          fx: {primary: "#FF3B6A", secondary: "#4A2BCC", warning: "#FF2B4C", mist: true, grade: 0.65}
+        # 25%: 광란. 다리 내리치기 대신 두 번 연속 붙잡기, 분노
+        - hp_below: 0.25
+          patterns: [throne_tentacle_frenzy]
+          remove: [throne_arm_slam]
+          pattern_gap: 3.5
+          weak_interval: 10
+          pause: 4
+          message: kraken_rage
+          enraged: true
+          fx: {primary: "#FF2050", secondary: "#B02BFF", warning: "#FF1030", mist: true, grade: 0.8}
+    - id: final_tug
+      enter: {hp_below: 0.2}
+      qte: {rounds: 3, inputs: 5}
+  patterns:
+    - id: throne_tentacle_grab
+      name: "<#FF6B8A>촉수로 배 붙잡기"
+      animation: grab
+      telegraph: {shape: line, size: 4, length: 18, at: boss, ticks: 50}   # 예고가 길다: 그동안 촉수를 끊는다
+      effect: {hull_damage: 25, knockback: 0.8, tension: 0.25}
+      cooldown: 14
+      weight: 3
+      fx: {telegraph: ink, impact: slash, color: "#FF4D6D", impact_seconds: 0.8}
+      # 반격 (추가 제안): 예고 중에 촉수(약점)를 작살로 세 번 맞히면 끊겨 나가 4초 그로기
+      counter: {by: harpoon_weak, groggy: 4, hits: 3, message: tentacle_cut}
+    - id: throne_ink_cloud
+      name: "<dark_purple>먹물"
+      animation: ink
+      telegraph: {shape: circle, size: 5, at: member, ticks: 28}
+      effect: {hull_damage: 6, debuff: darkness, debuff_seconds: 3}
+      cooldown: 9
+      weight: 3
+      fx: {telegraph: ink, impact: ink, color: "#5A2B7A", impact_seconds: 2.5}
+    - id: throne_arm_slam
+      name: "<#FF8FA3>다리 내리치기"
+      animation: arm_slam
+      telegraph: {shape: circle, size: 3, at: member, ticks: 24}
+      repeat: {count: 3, interval: 0.7}
+      effect: {hull_damage: 5, knockback: 0.7}
+      cooldown: 10
+      weight: 2
+      fx: {telegraph: water, impact: wave, color: "#FF7A90", impact_seconds: 0.9}
+    - id: throne_abyss_pull
+      name: "<#7A4DFF>심해 끌어당김"
+      animation: pull
+      telegraph: {shape: ring, size: 12, inner: 4, at: deck, ticks: 36}
+      effect: {hull_damage: 12, knockback: 1.0, tension: 0.25}
+      cooldown: 15
+      weight: 2
+      expose_weak: 4
+      fx: {telegraph: ink, impact: wave, color: "#7A4DFF", impact_seconds: 1.3}
+      # 반격 (추가 제안): 예고 시간의 70% 동안 줄을 모두 초록 구간에 두면 끌려가지 않고 4초 그로기
+      counter: {by: anchors_hold, groggy: 4, hold: 0.7, message: pull_held}
+    - id: throne_ink_storm                 # 55% 단계 전용 (추가 제안)
+      name: "<dark_purple>먹물 폭풍"
+      animation: ink
+      telegraph: {shape: circle, size: 3.5, at: member, ticks: 24}
+      repeat: {count: 3, interval: 0.6}
+      effect: {hull_damage: 4, debuff: darkness, debuff_seconds: 2}
+      cooldown: 12
+      weight: 3
+      fx: {telegraph: ink, impact: ink, color: "#3A1B5A", impact_seconds: 2.0}
+    - id: throne_tentacle_frenzy           # 25% 단계 전용 (추가 제안)
+      name: "<red>촉수 광란"
+      animation: grab
+      telegraph: {shape: line, size: 5, length: 20, at: boss, ticks: 34}   # 두 번 연속 (같은 방향, 피한 뒤 다시)
+      repeat: {count: 2, interval: 1.2}
+      effect: {hull_damage: 14, knockback: 1.1, tension: 0.2}
+      cooldown: 14
+      weight: 3
+      fx: {telegraph: ink, impact: slash, color: "#FF2050", impact_seconds: 0.7}
+      counter: {by: harpoon_weak, groggy: 4.5, hits: 3, message: tentacle_cut}
+  fish: fish/royal_guard_armorfish
+  loot:
+    drops:
+      - {item: item/material/boss_scale, chance: 1.0, count: [1, 2]}
+      - {item: item/material/deep_crystal, chance: 1.0, count: [1, 2]}
+    top_bonus:
+      - {item: item/material/boss_scale, count: 1}
+    participation: {item: item/material/boss_scale, count: 1}
+  presentation:
+    intro: rise
+    music: "harbor:boss.trench_giant_squid"
+    roar: "harbor:boss.trench_squid.roar"     # '15. 사운드' 4.3
+    announce: false

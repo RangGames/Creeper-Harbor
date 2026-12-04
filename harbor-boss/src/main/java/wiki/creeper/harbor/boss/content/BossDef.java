@@ -98,7 +98,12 @@ public record BossDef(
         /** Arena cell on an instance server (raids). */
         INSTANCE,
         /** Fixed location on the main server, visible to everyone (world boss). */
-        WORLD;
+        WORLD,
+        /**
+         * Boss room of a dungeon run (proposed): started by the dungeon at the room's arena marker
+         * for the run's party; no slots, never summoned.
+         */
+        DUNGEON;
 
         @Override
         public String key() {

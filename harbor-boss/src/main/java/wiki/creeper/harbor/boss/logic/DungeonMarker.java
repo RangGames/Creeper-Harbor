@@ -36,7 +36,9 @@ public record DungeonMarker(Kind kind, int index, String arg) {
         RING,
         MOB,
         ELITE,
-        CHEST;
+        CHEST,
+        /** Boss room: arena center on the deck, at the water surface (proposed). */
+        ARENA;
 
         @Override
         public String key() {

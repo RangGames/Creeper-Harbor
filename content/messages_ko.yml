@@ -3314,6 +3314,7 @@ dungeon:
     guardians: "<gray>방을 지키는 수호어를 모두 물리치세요."
     elite: "<gray>이곳을 지키는 파수꾼을 쓰러뜨리세요."
     treasure: "<gray>보물 상자를 여세요."
+    boss: "<gray>갑판에 올라 역할을 고르고, 이 방의 주인을 쓰러뜨리세요."
   enter:
     started: "<aqua>던전 입장을 준비합니다."
     preparing: "<aqua><dungeon></aqua><gray>(으)로 잠수할 준비를 합니다..."
@@ -3377,6 +3378,12 @@ dungeon:
     admin: "<yellow>운영진이 던전을 종료했습니다. 입장 횟수는 돌려받습니다."
     shutdown: "<yellow>서버가 꺼져 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
     error: "<red>방을 짓지 못해 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
+  boss:
+    start: "<red>⚔</red> <boss><gray>이(가) 깨어났습니다! 물 위로 올라와 갑판에서 싸우세요."
+    defeated: "<gold>☠</gold> <boss><gray>을(를) 쓰러뜨렸습니다!"
+    wipe: "<red>전멸했습니다.</red> <gray>목숨 <white><lives></white> 남음 · <white><seconds></white>초 뒤 보스가 다시 시작합니다."
+    retry: "<yellow>보스전을 열지 못해 잠시 뒤 다시 시도합니다."
+    reset_in: "<yellow>보스 재도전까지 <seconds>초"
   tracker:
     title: "<white>방 <n>/<total></white> <room> <dark_gray>|</dark_gray> <goal> <dark_gray>|</dark_gray> <gray>⏱ <time> · ❤ <lives>"
     goal:
@@ -3391,6 +3398,9 @@ dungeon:
       rings: "<aqua>고리 <done>/<total> <gray>· <seconds>초"
       guardians: "<red>웨이브 <wave>/<waves> <gray>· 남은 적 <white><left>"
       elite: "<red>파수꾼 처치 <gray>· 부하 <white><left>"
+      boss: "<red>보스 체력 <white><hp>%</white> <gray>· 선체 <white><hull>/<hull_max>"
+      boss_ready: "<yellow>보스전 준비: 갑판에서 역할을 고르세요"
+      boss_reset: "<yellow>보스가 <seconds>초 뒤 다시 깨어납니다"
   branch:
     open: "<aqua>갈림길!</aqua> <gray><first></gray> <dark_gray>또는</dark_gray> <gray><second></gray><gray>. 파티장이 <white><seconds></white>초 안에 고릅니다 <dark_gray>(/던전 갈림길)"
     title: "갈림길 · <seconds>초 안에 고르세요"

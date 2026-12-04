@@ -189,7 +189,7 @@ final class BossDefParser {
                     new Deck(Vec3.ZERO, Vec3.ZERO, null, List.of()));
         }
         YamlNode arena = a.get();
-        arena.allowOnly(Set.of("mode", "world", "slots", "deck"));
+        arena.allowOnly(Set.of("mode", "world", "slots", "deck", "radius"));
         ArenaMode mode = arena.enumValue("mode", ArenaMode.class).orElse(ArenaMode.FIELD);
         List<Slot> slots = new ArrayList<>();
         for (YamlNode s : arena.list("slots")) {
@@ -203,7 +203,10 @@ final class BossDefParser {
                             s.get("center").map(BossDefParser::vec).orElseGet(() -> required(s)),
                             radius));
         }
-        if (slots.isEmpty()) {
+        if (slots.isEmpty() && mode == ArenaMode.DUNGEON) {
+            // The dungeon room gives the place; one nominal slot keeps slot lookups valid
+            slots.add(new Slot(Vec3.ZERO, arena.number("radius", 24)));
+        } else if (slots.isEmpty()) {
             arena.error("slots가 하나 이상 있어야 합니다");
             slots.add(new Slot(Vec3.ZERO, 16));
         }

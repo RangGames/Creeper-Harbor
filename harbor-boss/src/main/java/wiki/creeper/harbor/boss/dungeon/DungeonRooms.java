@@ -92,6 +92,7 @@ final class DungeonRooms {
                 run.eliteScale = 1 + run.random.nextDouble() * 0.25;
                 startElite(run, room);
             }
+            case BOSS -> mgr.bosses.start(run);
             case TREASURE -> done(run);
             default -> {
                 // explore and rings are checked by fast()

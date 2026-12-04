@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -154,6 +155,33 @@ final class DungeonTracker {
                                                 "left",
                                                 String.valueOf(Math.max(0, run.mobs.size() - 1))));
                 case TREASURE -> goal = msg.get("dungeon.tracker.goal.chest");
+                case BOSS -> {
+                    var fight =
+                            run.encounter == null
+                                    ? Optional.<wiki.creeper.harbor.boss.encounter.Encounter>empty()
+                                    : mgr.encounters.encounter(run.encounter);
+                    if (fight.isPresent()) {
+                        var info = fight.get().info();
+                        part = 1 - info.hpRatio();
+                        goal =
+                                msg.get(
+                                        info.state().fighting()
+                                                ? "dungeon.tracker.goal.boss"
+                                                : "dungeon.tracker.goal.boss_ready",
+                                        Placeholder.unparsed(
+                                                "hp",
+                                                String.valueOf(Math.round(info.hpRatio() * 100))),
+                                        Placeholder.unparsed("hull", String.valueOf(info.hull())),
+                                        Placeholder.unparsed(
+                                                "hull_max", String.valueOf(info.hullMax())));
+                    } else {
+                        goal =
+                                msg.get(
+                                        "dungeon.tracker.goal.boss_reset",
+                                        Placeholder.unparsed(
+                                                "seconds", String.valueOf(run.bossRetry)));
+                    }
+                }
                 default -> goal = msg.get("dungeon.tracker.goal.explore");
             }
         }

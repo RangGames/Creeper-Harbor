@@ -127,7 +127,12 @@ public record DungeonDef(
         /** Defeat the elite (elite marker) while adds keep coming, then open the chest. */
         ELITE,
         /** Open the chest. */
-        TREASURE;
+        TREASURE,
+        /**
+         * A boss fight on the room's deck (proposed): the boss engine runs {@code boss} at the
+         * room's arena marker; a wipe costs a life and the boss resets.
+         */
+        BOSS;
 
         @Override
         public String key() {
@@ -137,6 +142,11 @@ public record DungeonDef(
         /** Whether the room ends with the treasure chest (only allowed as the last room). */
         public boolean endsWithChest() {
             return this == ELITE || this == TREASURE;
+        }
+
+        /** Whether the room can be the last one (its clear places the treasure chest). */
+        public boolean canEnd() {
+            return endsWithChest() || this == BOSS;
         }
     }
 
@@ -151,6 +161,7 @@ public record DungeonDef(
      * @param tip one-line description shown on the branch choice
      * @param bonus extra share of the clear reward for clearing this room (branch rooms)
      * @param icon item shown for the room on the branch choice (minecraft material key)
+     * @param boss boss of a boss room (bosses/*.yml, arena mode dungeon)
      */
     public record Room(
             String id,
@@ -163,7 +174,8 @@ public record DungeonDef(
             String group,
             String tip,
             double bonus,
-            String icon) {}
+            String icon,
+            @Nullable HarborId boss) {}
 
     /**
      * Elite fight.

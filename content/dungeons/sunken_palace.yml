@@ -15,6 +15,8 @@
 #              branch: [묶음 A, 묶음 B] 갈림길 (파티장이 상자 창에서 고르고, 고른 방을 그때 짓는다)
 #              마지막 단계는 pick이고 그 묶음의 방은 elite·treasure여야 한다. 첫 단계는 branch일 수 없다
 #   중간의 elite·treasure 방은 보너스 방: 상자를 열면 bonus만큼 클리어 보상이 늘어난다 (0.15 = +15%)
+#   objective: boss  보스 엔진 보스전 (boss: bosses/*.yml의 arena.mode: dungeon 보스). 방 구조물의 arena 표식(갑판 가운데)에서 열고,
+#              깨면 방 클리어(마지막 방이면 보물 상자), 전멸하면 목숨 하나를 잃고 10초 뒤 보스가 다시 시작한다
 #   tip·icon   갈림길 창에 보이는 설명·아이콘 (icon: 마인크래프트 아이템 키, 없으면 목표 종류별 기본)
 #   방 안 변화 (코드): 문양 순서가 0~2번 길어짐(같은 문양 반복 가능) · 고리 순서 정방향 50%·역방향 25%·섞임 25%(시간 +25%) ·
 #              전투 방 40%는 웨이브 +1, 몬스터 자리마다 30%는 다른 작은 몬스터 · 정예 체력 +0~25%
@@ -31,15 +33,16 @@
   entry: {world: harbor_main, x: -3150, y: 0, z: 450, radius: 48}
   party: {min: 1, max: 4}
   daily: 2                                  # 하루 입장 횟수 (게임 일자 기준, 실패해도 차감, 비정상 종료는 환급)
-  time_limit: 1800                          # 초 (랜덤 배치는 방 6개)
+  time_limit: 2400                          # 초 (방 7개, 보스 2마리)
   lives: 3                                  # 파티 공용 목숨 (쓰러지면 방 입구에서 다시 시작)
   requires:
     items: [item/gear/diving_helmet]        # 잠수 장비 (갖고만 있으면 됨, 쓰면 산소 소모 절반)
   layout:
     - {pick: start}                           # 입구 방
     - {shuffle: [puzzle, course, battle]}      # 퍼즐·코스·전투 하나씩, 순서는 판마다 다름
+    - {pick: boss_mid}                        # 첫 보스: 왕궁 수문장 곰치 (보스 엔진)
     - {branch: [vault, crypt]}                # 갈림길: 보물 창고(쉬움) 또는 파수꾼의 묘실(어려움, 보상 큼)
-    - {pick: finale}                          # 가라앉은 왕좌
+    - {pick: finale}                          # 마지막 보스: 왕좌를 감은 대왕오징어 (보스 엔진)
   affixes_per_day: 2
   affixes:
     - {id: strong_current, name: "<aqua>거센 물살", tip: "산소가 1.5배 빨리 줄어듭니다", reward: 0.15}
@@ -111,11 +114,24 @@
       bonus: 0.4
       icon: prismarine_crystals
       elite: {hp: 60, per_player: 0.5, add_interval: 25, max_adds: 2}
+    - id: warden_cistern
+      name: "<aqua>수문장의 저수조"
+      structure: dungeon/sunken_palace/warden_cistern
+      objective: boss
+      boss: boss/palace_gate_moray
+      group: boss_mid
+    - id: throne_hall
+      name: "<gold>가라앉은 왕좌의 대전당"
+      structure: dungeon/sunken_palace/throne_hall
+      objective: boss
+      boss: boss/throne_kraken
+      group: finale
+    # 예전 마지막 방 (엘더 가디언 정예). 랜덤 배치에서는 쓰지 않는다 (group 없음)
     - id: throne_room
       name: "<gold>가라앉은 왕좌"
       structure: dungeon/sunken_palace/throne_room
       objective: elite
-      group: finale
+      group: legacy
       # 유적의 파수꾼 (바닐라 엘더 가디언). 보스 정의(bosses/*.yml)가 아닌 던전 전용 정예라 보스 패턴 코드와 무관하다
       elite: {hp: 160, per_player: 0.5, add_interval: 20, max_adds: 3}
   loot:

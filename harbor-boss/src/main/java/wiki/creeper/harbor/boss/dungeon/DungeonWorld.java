@@ -281,6 +281,21 @@ final class DungeonWorld {
         if (structure.getPalettes().isEmpty()) {
             return 0;
         }
+        // Clear the box first: placing over water left by an earlier room (cells are reused)
+        // makes vanilla waterlog fences, bars and lanterns, which then spill into dry boss halls
+        BlockVector size = structure.getSize();
+        World world = origin.getWorld();
+        for (int dy = 0; dy < size.getBlockY(); dy++) {
+            for (int dz = 0; dz < size.getBlockZ(); dz++) {
+                for (int dx = 0; dx < size.getBlockX(); dx++) {
+                    world.getBlockAt(
+                                    origin.getBlockX() + dx,
+                                    origin.getBlockY() + dy,
+                                    origin.getBlockZ() + dz)
+                            .setType(Material.AIR, false);
+                }
+            }
+        }
         structure.place(origin, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0f, random);
         return structure.getPalettes().getFirst().getBlockCount();
     }
@@ -367,12 +382,24 @@ final class DungeonWorld {
                     switch (kind) {
                         case GATE -> setWaterlogged(block, gate);
                         case GLYPH -> block.setType(glyph, false);
-                        default -> block.setType(Material.WATER, false);
+                        // The arena marker sits in the boss room's deck: keep the deck whole
+                        case ARENA -> block.setType(Material.SPRUCE_PLANKS, false);
+                        // A marker in the dry part of a boss hall must not leave a water source
+                        default -> block.setType(dry(block) ? Material.AIR : Material.WATER, false);
                     }
                 }
             }
         }
         return out;
+    }
+
+    /** Whether a marker block is in a dry part (the first non-marker block above it is air). */
+    private static boolean dry(Block block) {
+        Block above = block.getRelative(0, 1, 0);
+        while (above.getType() == Material.STRUCTURE_BLOCK) {
+            above = above.getRelative(0, 1, 0);
+        }
+        return above.getType().isAir();
     }
 
     /** Sets a block, waterlogged when the block can be. */

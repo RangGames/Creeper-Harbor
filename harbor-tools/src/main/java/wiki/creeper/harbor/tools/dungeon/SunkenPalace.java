@@ -36,6 +36,8 @@ public final class SunkenPalace {
         rooms.put("drowned_barracks", SunkenPalaceExtra.drownedBarracks());
         rooms.put("treasure_vault", SunkenPalaceExtra.treasureVault());
         rooms.put("warden_crypt", SunkenPalaceExtra.wardenCrypt());
+        rooms.put("warden_cistern", SunkenPalaceBosses.wardenCistern());
+        rooms.put("throne_hall", SunkenPalaceBosses.throneHall());
         rooms.put("throne_room", throneRoom());
         return rooms;
     }

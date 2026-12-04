@@ -97,6 +97,7 @@ public final class HarborBossPlugin extends HarborModule {
                 new DungeonManager(api, this, ctx.tasks(), getSLF4JLogger(), mgr, parties);
         dungeons = dungeon;
         ctx.listen(new DungeonListener(dungeon));
+        ctx.listen(dungeon.bossListener());
         ctx.handoffBlocker(
                 (player, destination) ->
                         dungeon.inDungeon(player.getUniqueId())

@@ -161,6 +161,7 @@ final class DungeonPaths {
             case GUARDIANS -> Material.TRIDENT;
             case ELITE -> Material.PRISMARINE_SHARD;
             case TREASURE -> Material.CHEST;
+            case BOSS -> Material.NAUTILUS_SHELL;
         };
     }
 

@@ -13,6 +13,7 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -320,6 +321,13 @@ public final class DungeonCommands {
             mgr.messages().send(sender, "dungeon.leave.not_in");
             return 0;
         }
+        UUID fight = run.get().encounter;
+        if (fight != null) {
+            // Boss room: end the fight as cleared (the end event clears the room)
+            mgr.encounters.forceEnd(fight, wiki.creeper.harbor.boss.api.EncounterState.CLEARED);
+            return Command.SINGLE_SUCCESS;
+        }
+        run.get().bossRetry = 0;
         mgr.rooms.clearMobs(run.get());
         mgr.rooms.done(run.get());
         return Command.SINGLE_SUCCESS;

@@ -55,6 +55,9 @@ public final class DungeonListener implements Listener {
             event.setCancelled(true);
             return;
         }
+        if (mgr.encounters.inEncounter(p.getUniqueId())) {
+            return; // the boss fight handles lethal hits (back onto the deck)
+        }
         if (event.getFinalDamage() >= p.getHealth()) {
             event.setCancelled(true);
             mgr.downed(run.get(), p);

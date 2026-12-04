@@ -97,7 +97,7 @@ final class DungeonDefParser {
             }
         }
         List<Step> layout = layout(node);
-        List<Room> rooms = rooms(node, !layout.isEmpty());
+        List<Room> rooms = rooms(node, !layout.isEmpty(), ctx);
         checkLayout(node, layout, rooms);
         List<Affix> affixes = affixes(node);
         return new DungeonDef(
@@ -191,11 +191,26 @@ final class DungeonDefParser {
             node.error("layout의 마지막 단계는 pick이어야 합니다 (보물 상자가 있는 마지막 방)");
         } else {
             for (Room r : rooms) {
-                if (r.group().equals(last.groups().getFirst()) && !r.objective().endsWithChest()) {
-                    node.error("마지막 그룹의 방 " + r.id() + "은 elite 또는 treasure여야 합니다");
+                if (r.group().equals(last.groups().getFirst()) && !r.objective().canEnd()) {
+                    node.error("마지막 그룹의 방 " + r.id() + "은 elite·treasure·boss여야 합니다");
                 }
             }
         }
+    }
+
+    private static @Nullable HarborId boss(YamlNode r, Objective objective, ParseContext ctx) {
+        Optional<YamlNode> b = r.get("boss");
+        if (objective != Objective.BOSS) {
+            b.ifPresent(n -> n.error("boss는 objective: boss에서만 씁니다"));
+            return null;
+        }
+        if (b.isEmpty()) {
+            r.error("objective: boss에는 boss가 필요합니다");
+            return null;
+        }
+        Optional<HarborId> id = b.get().asId("boss/");
+        id.ifPresent(i -> ctx.ref("boss", i, b.get().pos()));
+        return id.orElse(null);
     }
 
     private static List<Affix> affixes(YamlNode node) {
@@ -231,7 +246,7 @@ final class DungeonDefParser {
                 radius);
     }
 
-    private static List<Room> rooms(YamlNode node, boolean layout) {
+    private static List<Room> rooms(YamlNode node, boolean layout, ParseContext ctx) {
         List<Room> rooms = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         List<YamlNode> list = node.list("rooms");
@@ -249,7 +264,8 @@ final class DungeonDefParser {
                             "group",
                             "tip",
                             "bonus",
-                            "icon"));
+                            "icon",
+                            "boss"));
             String id = r.string("id");
             if (!ids.add(id)) {
                 r.error("방 ID가 겹칩니다: " + id);
@@ -262,10 +278,10 @@ final class DungeonDefParser {
                     r.enumValue("objective", Objective.class).orElse(Objective.EXPLORE);
             boolean last = i == list.size() - 1;
             // With a layout, chest rooms may also be bonus rooms in the middle (checkLayout)
-            if (!layout && objective.endsWithChest() != last) {
+            if (!layout && (last ? !objective.canEnd() : objective.endsWithChest())) {
                 r.error(
                         last
-                                ? "마지막 방의 objective는 elite 또는 treasure여야 합니다 (보물 상자)"
+                                ? "마지막 방의 objective는 elite·treasure·boss여야 합니다 (보물 상자)"
                                 : "elite·treasure는 마지막 방에서만 쓸 수 있습니다");
             }
             @Nullable Elite elite = null;
@@ -302,7 +318,8 @@ final class DungeonDefParser {
                             r.string("group", ""),
                             r.string("tip", ""),
                             r.number("bonus", 0),
-                            r.string("icon", "")));
+                            r.string("icon", ""),
+                            boss(r, objective, ctx)));
         }
         if (rooms.isEmpty()) {
             node.error("rooms가 하나 이상 있어야 합니다");

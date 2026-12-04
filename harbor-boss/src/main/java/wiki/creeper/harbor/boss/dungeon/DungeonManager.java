@@ -62,6 +62,7 @@ public final class DungeonManager {
     final DungeonRooms rooms;
     final DungeonPaths paths;
     final DungeonTracker tracker;
+    final DungeonBosses bosses;
     final DungeonRewards rewards;
     final DungeonEntry entry;
     private final DungeonVitals vitals;
@@ -92,6 +93,7 @@ public final class DungeonManager {
         this.rooms = new DungeonRooms(this);
         this.paths = new DungeonPaths(this);
         this.tracker = new DungeonTracker(this);
+        this.bosses = new DungeonBosses(this);
         this.rewards = new DungeonRewards(this);
         this.entry = new DungeonEntry(this);
         this.vitals = new DungeonVitals(this);
@@ -156,6 +158,11 @@ public final class DungeonManager {
 
     MessageService messages() {
         return api.messages();
+    }
+
+    /** Boss room listener (boss fight ends). */
+    public org.bukkit.event.Listener bossListener() {
+        return bosses;
     }
 
     public boolean inDungeon(UUID player) {
@@ -260,6 +267,7 @@ public final class DungeonManager {
             rooms.second(run);
             paths.second(run);
             tracker.second(run);
+            bosses.second(run);
             updateBar(run);
             vitals.hud(run, b);
         }
@@ -354,6 +362,7 @@ public final class DungeonManager {
                 Placeholder.parsed("dungeon", run.def.name()),
                 Placeholder.unparsed("time", clock((int) (duration / 1000))));
         rooms.clearMobs(run);
+        bosses.abort(run);
         tracker.close(run);
         BossBar bar = bars.remove(run.id);
         if (bar != null) {

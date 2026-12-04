@@ -73,6 +73,12 @@ final class DungeonRun {
 
     int chooseLeft;
 
+    /** Boss fight of the current boss room (null when none is on). */
+    @Nullable UUID encounter;
+
+    /** Seconds until the room's boss (re)starts after a wipe or a failed start (0 = none). */
+    int bossRetry;
+
     /** Affix hazards (jellyfish) of the run, outside the room's own mobs. */
     final Set<UUID> hazards = new HashSet<>();
 

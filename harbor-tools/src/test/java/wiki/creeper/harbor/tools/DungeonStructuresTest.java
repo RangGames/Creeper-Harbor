@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.boss.logic.DungeonMarker;
 import wiki.creeper.harbor.boss.logic.DungeonMarker.Kind;
@@ -81,8 +82,8 @@ class DungeonStructuresTest {
             List<Kind> kinds = room.markers().stream().map(DungeonMarker::kind).toList();
             assertEquals(1, kinds.stream().filter(k -> k == Kind.SPAWN).count(), names.get(i));
             assertTrue(kinds.contains(Kind.AIR), names.get(i) + " needs an air pocket");
-            boolean last = i == names.size() - 1;
-            // 3 wide x 4 tall exit gate, none in the last room
+            // Finales have no exit; every other room a 3 wide x 4 tall exit gate
+            boolean last = Set.of("throne_room", "throne_hall").contains(names.get(i));
             assertEquals(
                     last ? 0 : 12,
                     kinds.stream().filter(k -> k == Kind.GATE).count(),
@@ -106,6 +107,11 @@ class DungeonStructuresTest {
         assertTrue(kinds(rooms, "warden_crypt").contains(Kind.ELITE));
         assertTrue(kinds(rooms, "warden_crypt").contains(Kind.CHEST));
         assertEquals("throne_room", names.getLast(), "the finale stays the last room");
+        // Boss halls: an arena marker on the deck at the water surface, the final one a chest
+        for (String hall : List.of("warden_cistern", "throne_hall")) {
+            assertEquals(1, kinds(rooms, hall).stream().filter(k -> k == Kind.ARENA).count(), hall);
+        }
+        assertTrue(kinds(rooms, "throne_hall").contains(Kind.CHEST));
     }
 
     private static List<Kind> kinds(Map<String, RoomCanvas> rooms, String room) {
