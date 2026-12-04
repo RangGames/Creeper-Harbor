@@ -11,109 +11,111 @@
   camera:
     # 1. 쓰러진 표류자를 바로 위에서, 천천히 내려가며 돈다
     - {t: 0, pos: [-13.5, 50, -88.5], yaw: 0, pitch: 90}
-    - {t: 160, pos: [-13.5, 46.5, -88.5], yaw: 35, pitch: 90}
+    - {t: 216, pos: [-13.5, 46.5, -88.5], yaw: 35, pitch: 90}
     # 2. 부두 서쪽에서 걸어오는 한솔을 옆에서 따라간다
-    - {t: 161, pos: [-34.5, 43.4, -91.8], yaw: 20, pitch: 4}
-    - {t: 290, pos: [-27.5, 43.4, -91.8], yaw: 335, pitch: 4}
+    - {t: 217, pos: [-34.5, 43.4, -91.8], yaw: 20, pitch: 4}
+    - {t: 392, pos: [-27.5, 43.4, -91.8], yaw: 335, pitch: 4}
     # 3. 표류자 곁 낮은 자리에서, 달려오는 한솔
-    - {t: 291, pos: [-11.0, 42.6, -87.0], yaw: 96, pitch: -4}
-    - {t: 378, pos: [-11.2, 42.6, -87.1], yaw: 94, pitch: -6}
+    - {t: 393, pos: [-11.0, 42.6, -87.0], yaw: 96, pitch: -4}
+    - {t: 510, pos: [-11.2, 42.6, -87.1], yaw: 94, pitch: -6}
     # 4. 표류자의 눈: 깨어나며 한솔을 올려다본다
-    - {t: 379, pos: [-13.4, 42.35, -88.5], yaw: 95, pitch: -36}
-    - {t: 560, pos: [-13.5, 42.4, -88.5], yaw: 88, pitch: -28}
+    - {t: 511, pos: [-13.4, 42.35, -88.5], yaw: 95, pitch: -36}
+    - {t: 756, pos: [-13.5, 42.4, -88.5], yaw: 88, pitch: -28}
     # 5. 조금 떨어져서: 석주와 덕수가 달려온다
-    - {t: 561, pos: [-6.5, 46.5, -82.5], yaw: 120, pitch: 22}
-    - {t: 700, pos: [-7.5, 46.0, -83.5], yaw: 118, pitch: 20}
+    - {t: 757, pos: [-6.5, 46.5, -82.5], yaw: 120, pitch: 22}
+    - {t: 945, pos: [-7.5, 46.0, -83.5], yaw: 118, pitch: 20}
     # 6. 한솔 정면 가까이: 경고
-    - {t: 701, pos: [-12.8, 43.1, -88.2], yaw: 98, pitch: 4}
-    - {t: 830, pos: [-12.6, 43.0, -88.1], yaw: 96, pitch: 3}
+    - {t: 946, pos: [-12.8, 43.1, -88.2], yaw: 98, pitch: 4}
+    - {t: 1120, pos: [-12.6, 43.0, -88.1], yaw: 96, pitch: 3}
     # 7. 하늘로 올라가며 해 뜨는 항구 전경 (오른쪽 위 등대)
-    - {t: 831, pos: [-14, 47, -95], yaw: 20, pitch: 34}
-    - {t: 1020, pos: [15, 100, -172], yaw: 8, pitch: 26}
+    - {t: 1121, pos: [-14, 47, -95], yaw: 20, pitch: 34}
+    - {t: 1377, pos: [15, 100, -172], yaw: 8, pitch: 26}
   actors:
     - id: drifter
       viewer: true
       pose: sleeping
       path: [{t: 0, pos: [-13.5, 42, -88.5, 90, 0]}]
-    # 서서 걷고 달리는 한솔 (t 378에 숨김)
+    # 서서 걷고 달리는 한솔 (t 510에 숨김)
     - id: hansol
       npc: npc/hansol
       name: "<#6fa8ff>한솔"
       path:
         - {t: 0, pos: [-35.5, 40, -88.5, 230, 10]}
-        - {t: 160, pos: [-35.5, 40, -88.5, 230, 10]}
-        - {t: 190, pos: [-33.2, 40, -88.5, 270, 5]}
-        - {t: 205, pos: [-31.5, 41, -88.5, 270, 0]}
-        - {t: 220, pos: [-30.0, 42, -88.5, 270, 0]}
-        - {t: 250, pos: [-29.5, 42, -88.5, 270, 0]}
-        - {t: 268, pos: [-29.5, 42, -88.5, 270, 20]}
-        - {t: 300, pos: [-25.5, 42, -88.5, 270, 15]}
-        - {t: 360, pos: [-15.5, 42, -88.5, 270, 30]}
-        - {t: 377, pos: [-15.5, 42, -88.5, 270, 40]}
-        - {t: 378, pos: [-15.5, 10, -88.5, 270, 40]}
-    # 무릎 꿇은 한솔 (t 378에 나타남)
+        - {t: 216, pos: [-35.5, 40, -88.5, 230, 10]}
+        - {t: 256, pos: [-33.2, 40, -88.5, 270, 5]}
+        - {t: 277, pos: [-31.5, 41, -88.5, 270, 0]}
+        - {t: 297, pos: [-30.0, 42, -88.5, 270, 0]}
+        - {t: 338, pos: [-29.5, 42, -88.5, 270, 0]}
+        - {t: 362, pos: [-29.5, 42, -88.5, 270, 20]}
+        - {t: 405, pos: [-25.5, 42, -88.5, 270, 15]}
+        - {t: 486, pos: [-15.5, 42, -88.5, 270, 30]}
+        - {t: 509, pos: [-15.5, 42, -88.5, 270, 40]}
+        - {t: 510, pos: [-15.5, 10, -88.5, 270, 40]}
+    # 무릎 꿇은 한솔 (t 510에 나타남)
     - id: hansol_kneel
       npc: npc/hansol
       name: "<#6fa8ff>한솔"
       pose: sneaking
       path:
         - {t: 0, pos: [-15.0, 10, -88.5, 270, 40]}
-        - {t: 377, pos: [-15.0, 10, -88.5, 270, 40]}
-        - {t: 378, pos: [-15.0, 42, -88.5, 270, 40]}
-        - {t: 700, pos: [-15.0, 42, -88.5, 265, 25]}
-        - {t: 730, pos: [-15.0, 42, -88.5, 270, 10]}
-        - {t: 1020, pos: [-15.0, 42, -88.5, 270, 10]}
-    # 소리를 듣고 달려오는 석주와 덕수 (t 580까지 숨김)
+        - {t: 509, pos: [-15.0, 10, -88.5, 270, 40]}
+        - {t: 510, pos: [-15.0, 42, -88.5, 270, 40]}
+        - {t: 945, pos: [-15.0, 42, -88.5, 265, 25]}
+        - {t: 986, pos: [-15.0, 42, -88.5, 270, 10]}
+        - {t: 1377, pos: [-15.0, 42, -88.5, 270, 10]}
+    # 소리를 듣고 달려오는 석주와 덕수 (t 783까지 숨김)
     - id: bawi
       npc: npc/bawi
       name: "<#ffad5c>석주"
       path:
         - {t: 0, pos: [-35.5, 10, -87.0, 270, 0]}
-        - {t: 579, pos: [-35.5, 10, -87.0, 270, 0]}
-        - {t: 580, pos: [-35.5, 40, -87.0, 270, 0]}
-        - {t: 592, pos: [-33.2, 40, -87.0, 270, 0]}
-        - {t: 598, pos: [-31.5, 41, -87.0, 270, 0]}
-        - {t: 604, pos: [-30.0, 42, -87.0, 270, 0]}
-        - {t: 650, pos: [-18.5, 42, -86.5, 250, 20]}
-        - {t: 1020, pos: [-18.5, 42, -86.5, 250, 25]}
+        - {t: 782, pos: [-35.5, 10, -87.0, 270, 0]}
+        - {t: 783, pos: [-35.5, 40, -87.0, 270, 0]}
+        - {t: 799, pos: [-33.2, 40, -87.0, 270, 0]}
+        - {t: 807, pos: [-31.5, 41, -87.0, 270, 0]}
+        - {t: 815, pos: [-30.0, 42, -87.0, 270, 0]}
+        - {t: 878, pos: [-18.5, 42, -86.5, 250, 20]}
+        - {t: 1377, pos: [-18.5, 42, -86.5, 250, 25]}
     - id: duksu
       npc: npc/fish_market
       name: "<#e8d070>덕수"
       path:
         - {t: 0, pos: [-35.5, 10, -90.0, 270, 0]}
-        - {t: 589, pos: [-35.5, 10, -90.0, 270, 0]}
-        - {t: 590, pos: [-35.5, 40, -90.0, 270, 0]}
-        - {t: 602, pos: [-33.2, 40, -90.0, 270, 0]}
-        - {t: 608, pos: [-31.5, 41, -90.0, 270, 0]}
-        - {t: 614, pos: [-30.0, 42, -90.0, 270, 0]}
-        - {t: 665, pos: [-19.0, 42, -90.5, 290, 20]}
-        - {t: 1020, pos: [-19.0, 42, -90.5, 290, 25]}
+        - {t: 795, pos: [-35.5, 10, -90.0, 270, 0]}
+        - {t: 796, pos: [-35.5, 40, -90.0, 270, 0]}
+        - {t: 813, pos: [-33.2, 40, -90.0, 270, 0]}
+        - {t: 821, pos: [-31.5, 41, -90.0, 270, 0]}
+        - {t: 829, pos: [-30.0, 42, -90.0, 270, 0]}
+        - {t: 898, pos: [-19.0, 42, -90.5, 290, 20]}
+        - {t: 1377, pos: [-19.0, 42, -90.5, 290, 25]}
   lines:
-    - {t: 25, text: npc.cutscene.prologue.narration_1, ticks: 65}
-    - {t: 95, text: npc.cutscene.prologue.narration_2, ticks: 62}
-    - {t: 175, actor: hansol, text: npc.cutscene.prologue.hansol_morning, ticks: 60}
-    - {t: 255, actor: hansol, text: npc.cutscene.prologue.hansol_notice, ticks: 35}
-    - {t: 300, actor: hansol, text: npc.cutscene.prologue.hansol_call, ticks: 55}
-    - {t: 395, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_1, ticks: 55}
-    - {t: 455, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_3, ticks: 95}
-    - {t: 605, actor: bawi, text: npc.cutscene.prologue.bawi_1, ticks: 50}
-    - {t: 660, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_order, ticks: 40}
-    - {t: 705, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_2, ticks: 120}
-    - {t: 845, text: npc.cutscene.prologue.narration_3, ticks: 70}
+    - {t: 34, text: npc.cutscene.prologue.narration_1, ticks: 78}
+    - {t: 128, text: npc.cutscene.prologue.narration_2, ticks: 74}
+    - {t: 236, actor: hansol, text: npc.cutscene.prologue.hansol_morning, ticks: 72}
+    - {t: 344, actor: hansol, text: npc.cutscene.prologue.hansol_notice, ticks: 42}
+    - {t: 405, actor: hansol, text: npc.cutscene.prologue.hansol_call, ticks: 66}
+    - {t: 475, actor: hansol, text: npc.cutscene.prologue.hansol_run, ticks: 50}
+    - {t: 533, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_1, ticks: 66}
+    - {t: 614, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_3, ticks: 114}
+    - {t: 735, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_where, ticks: 70}
+    - {t: 816, actor: bawi, text: npc.cutscene.prologue.bawi_1, ticks: 60}
+    - {t: 891, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_order, ticks: 48}
+    - {t: 952, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_2, ticks: 144}
+    - {t: 1141, text: npc.cutscene.prologue.narration_3, ticks: 84}
   titles:
-    - {t: 925, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 70, fade_out: 20}
+    - {t: 1249, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 94, fade_out: 20}
   sounds:
     - {t: 0, sound: "minecraft:ambient.underwater.exit", volume: 0.5, pitch: 0.6}
-    - {t: 10, sound: "minecraft:block.water.ambient", volume: 0.8}
-    - {t: 300, sound: "minecraft:entity.player.attack.nodamage", volume: 0.4, pitch: 0.7}
-    - {t: 379, sound: "minecraft:entity.player.breath", volume: 0.8, pitch: 0.8}
-    - {t: 385, sound: "minecraft:entity.player.hurt_drown", volume: 0.4, pitch: 0.7}
-    - {t: 560, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.8}
-    - {t: 831, sound: "minecraft:block.water.ambient", volume: 0.6}
-    - {t: 925, sound: "minecraft:block.bell.resonate", volume: 0.6, pitch: 0.9}
-  duration: 1040
+    - {t: 14, sound: "minecraft:block.water.ambient", volume: 0.8}
+    - {t: 405, sound: "minecraft:entity.player.attack.nodamage", volume: 0.4, pitch: 0.7}
+    - {t: 511, sound: "minecraft:entity.player.breath", volume: 0.8, pitch: 0.8}
+    - {t: 520, sound: "minecraft:entity.player.hurt_drown", volume: 0.4, pitch: 0.7}
+    - {t: 756, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.8}
+    - {t: 1121, sound: "minecraft:block.water.ambient", volume: 0.6}
+    - {t: 1249, sound: "minecraft:block.bell.resonate", volume: 0.6, pitch: 0.9}
+  duration: 1404
   end: {return: origin}
   # 셰이더 연출: 검은 화면에서 천천히 열리는 새벽, 따뜻한 해돋이 색보정. 표류자가 눈을 뜰 때 하얀 섬광
   look: {letterbox: true, grade: "#ffc89a", grade_strength: 0.35, grain: 0.25, vignette: 0.5, transition: fade, fade_in: 60, fade_out: 30, fade_color: "#000000"}
   fx:
-    - {t: 379, cue: flash, color: "#ffffff", ticks: 30}
+    - {t: 511, cue: flash, color: "#ffffff", ticks: 30}

@@ -1,6 +1,6 @@
 # 클라이맥스 · 등대가 다시 켜지는 날 (Boss가 월드 보스 뒤 playGroup으로 재생, 보는 사람마다 따로 재생된다).
 # 등실(바닥 y82, 사람은 y83)에서 한결이 홀로 북쪽 바다를 보고 있고, 한솔과 플레이어(viewer)가 사다리 구멍
-# [-101, -43]으로 올라온다. 셋이 이야기를 나눈 뒤 형제가 등불 [-104, 85, -40] 앞에 서서 함께 불을 켠다 (t 860).
+# [-101, -43]으로 올라온다. 셋이 이야기를 나눈 뒤 형제가 등불 [-104, 85, -40] 앞에 서서 함께 불을 켠다 (t 1161).
 # 숨긴 배우는 y 10 땅속. 사다리를 오를 때는 사다리 칸 [-100.5, y, -42.5]에서 동쪽(yaw 270)을 보고 올라온다.
 - id: cutscene/climax_lighthouse
   world: harbor_main
@@ -9,31 +9,31 @@
   camera:
     # 1. 노을 진 바다 위에서 꺼진 등대를 향해 천천히
     - {t: 0, pos: [60, 95, -170], yaw: 40, pitch: 10}
-    - {t: 170, pos: [20, 92, -150], yaw: 45, pitch: 9}
+    - {t: 230, pos: [20, 92, -150], yaw: 45, pitch: 9}
     # 2. 등실 안 남동쪽에서: 홀로 선 한결, 사다리로 올라오는 한솔과 플레이어
-    - {t: 171, pos: [-99.5, 85.2, -37.5], yaw: 151, pitch: 6}
-    - {t: 300, pos: [-99.8, 85.0, -38.0], yaw: 152, pitch: 6}
+    - {t: 231, pos: [-99.5, 85.2, -37.5], yaw: 151, pitch: 6}
+    - {t: 405, pos: [-99.8, 85.0, -38.0], yaw: 152, pitch: 6}
     # 3. 한결의 어깨 너머로 바다 (한솔과 플레이어가 양옆에 서 있다)
-    - {t: 301, pos: [-103.75, 85.02, -44.4], yaw: 177, pitch: 2}
-    - {t: 400, pos: [-103.75, 85.02, -44.2], yaw: 177, pitch: 1}
+    - {t: 406, pos: [-103.75, 85.02, -44.4], yaw: 177, pitch: 2}
+    - {t: 540, pos: [-103.75, 85.02, -44.2], yaw: 177, pitch: 1}
     # 4. 한솔의 어깨 너머로 한결
-    - {t: 401, pos: [-107.92, 85.02, -41.27], yaw: 218, pitch: 4}
-    - {t: 560, pos: [-108.07, 85.02, -41.14], yaw: 219, pitch: 4}
+    - {t: 541, pos: [-107.92, 85.02, -41.27], yaw: 218, pitch: 4}
+    - {t: 756, pos: [-108.07, 85.02, -41.14], yaw: 219, pitch: 4}
     # 5. 플레이어의 어깨 너머로 한결
-    - {t: 561, pos: [-99.42, 85.02, -43.11], yaw: 116, pitch: 4}
-    - {t: 640, pos: [-99.25, 85.02, -43.0], yaw: 116, pitch: 4}
+    - {t: 757, pos: [-99.42, 85.02, -43.11], yaw: 116, pitch: 4}
+    - {t: 864, pos: [-99.25, 85.02, -43.0], yaw: 116, pitch: 4}
     # 6. 한결의 어깨 너머로 한솔
-    - {t: 641, pos: [-103.01, 85.02, -45.78], yaw: 57, pitch: 5}
-    - {t: 760, pos: [-102.94, 85.02, -45.85], yaw: 57, pitch: 5}
-    # 7. 등불 동쪽 옆에서: 형제가 등불 앞에 나란히 선다, 점등 (t 860)
-    - {t: 761, pos: [-99.6, 85.3, -43.6], yaw: 64, pitch: 8}
-    - {t: 900, pos: [-100.0, 85.4, -43.9], yaw: 62, pitch: 8}
+    - {t: 865, pos: [-103.01, 85.02, -45.78], yaw: 57, pitch: 5}
+    - {t: 1026, pos: [-102.94, 85.02, -45.85], yaw: 57, pitch: 5}
+    # 7. 등불 동쪽 옆에서: 형제가 등불 앞에 나란히 선다, 점등 (t 1161)
+    - {t: 1027, pos: [-99.6, 85.3, -43.6], yaw: 64, pitch: 8}
+    - {t: 1215, pos: [-100.0, 85.4, -43.9], yaw: 62, pitch: 8}
     # 8. 바다 쪽에서 빛줄기가 도는 등대
-    - {t: 901, pos: [-45, 72, -105], yaw: 42, pitch: 4}
-    - {t: 1040, pos: [-15, 82, -145], yaw: 40, pitch: 8}
+    - {t: 1216, pos: [-45, 72, -105], yaw: 42, pitch: 4}
+    - {t: 1404, pos: [-15, 82, -145], yaw: 40, pitch: 8}
     # 9. 저녁 항구 전체를 높이서
-    - {t: 1041, pos: [60, 120, 40], yaw: 120, pitch: 22}
-    - {t: 1180, pos: [70, 130, 10], yaw: 110, pitch: 24}
+    - {t: 1405, pos: [60, 120, 40], yaw: 120, pitch: 22}
+    - {t: 1593, pos: [70, 130, 10], yaw: 110, pitch: 24}
   actors:
     # 한결: 북쪽 난간 앞 [-104.5, -45.6]에서 바다를 보다가 한솔(yaw 46)과 플레이어(yaw 304)를 번갈아 본다
     - id: hangyeol
@@ -41,74 +41,77 @@
       name: "<#7fe0a0>한결"
       path:
         - {t: 0, pos: [-104.5, 83, -45.6, 180, 5]}
-        - {t: 400, pos: [-104.5, 83, -45.6, 180, 5]}
-        - {t: 412, pos: [-104.5, 83, -45.6, 46, 0]}
-        - {t: 560, pos: [-104.5, 83, -45.6, 46, 5]}
-        - {t: 570, pos: [-104.5, 83, -45.6, 304, 0]}
-        - {t: 636, pos: [-104.5, 83, -45.6, 304, 0]}
-        - {t: 645, pos: [-104.5, 83, -45.6, 46, 0]}
-        - {t: 765, pos: [-104.5, 83, -45.6, 46, 0]}
-        - {t: 775, pos: [-104.5, 83, -45.6, 20, 0]}
-        - {t: 805, pos: [-103.0, 83, -42.4, 0, -10]}
-        - {t: 1180, pos: [-103.0, 83, -42.4, 0, -15]}
+        - {t: 540, pos: [-104.5, 83, -45.6, 180, 5]}
+        - {t: 556, pos: [-104.5, 83, -45.6, 46, 0]}
+        - {t: 756, pos: [-104.5, 83, -45.6, 46, 5]}
+        - {t: 770, pos: [-104.5, 83, -45.6, 304, 0]}
+        - {t: 859, pos: [-104.5, 83, -45.6, 304, 0]}
+        - {t: 871, pos: [-104.5, 83, -45.6, 46, 0]}
+        - {t: 1033, pos: [-104.5, 83, -45.6, 46, 0]}
+        - {t: 1046, pos: [-104.5, 83, -45.6, 20, 0]}
+        - {t: 1087, pos: [-103.0, 83, -42.4, 0, -10]}
+        - {t: 1593, pos: [-103.0, 83, -42.4, 0, -15]}
     # 한솔: 사다리로 올라와 형의 서쪽 [-107, -43.2]에 선다
     - id: hansol
       npc: npc/hansol
       name: "<#6fa8ff>한솔"
       path:
         - {t: 0, pos: [-100.5, 10, -42.5, 270, 0]}
-        - {t: 199, pos: [-100.5, 10, -42.5, 270, 0]}
-        - {t: 200, pos: [-100.5, 79, -42.5, 270, -20]}
-        - {t: 232, pos: [-100.5, 83, -42.5, 270, 0]}
-        - {t: 240, pos: [-101.8, 83, -43.4, 120, 0]}
-        - {t: 285, pos: [-107.0, 83, -43.2, 150, 0]}
-        - {t: 295, pos: [-107.0, 83, -43.2, 180, 5]}
-        - {t: 400, pos: [-107.0, 83, -43.2, 180, 5]}
-        - {t: 412, pos: [-107.0, 83, -43.2, 226, 0]}
-        - {t: 765, pos: [-107.0, 83, -43.2, 226, 0]}
-        - {t: 775, pos: [-107.0, 83, -43.2, 330, 0]}
-        - {t: 805, pos: [-105.0, 83, -42.4, 0, -10]}
-        - {t: 1180, pos: [-105.0, 83, -42.4, 0, -15]}
+        - {t: 269, pos: [-100.5, 10, -42.5, 270, 0]}
+        - {t: 270, pos: [-100.5, 79, -42.5, 270, -20]}
+        - {t: 313, pos: [-100.5, 83, -42.5, 270, 0]}
+        - {t: 324, pos: [-101.8, 83, -43.4, 120, 0]}
+        - {t: 385, pos: [-107.0, 83, -43.2, 150, 0]}
+        - {t: 398, pos: [-107.0, 83, -43.2, 180, 5]}
+        - {t: 540, pos: [-107.0, 83, -43.2, 180, 5]}
+        - {t: 556, pos: [-107.0, 83, -43.2, 226, 0]}
+        - {t: 1033, pos: [-107.0, 83, -43.2, 226, 0]}
+        - {t: 1046, pos: [-107.0, 83, -43.2, 330, 0]}
+        - {t: 1087, pos: [-105.0, 83, -42.4, 0, -10]}
+        - {t: 1593, pos: [-105.0, 83, -42.4, 0, -15]}
     # 플레이어(viewer): 한솔을 따라 올라와 형의 남동쪽 [-101.5, -43.6]에 선다
     - id: player
       viewer: true
       path:
         - {t: 0, pos: [-100.5, 10, -42.5, 270, 0]}
-        - {t: 249, pos: [-100.5, 10, -42.5, 270, 0]}
-        - {t: 250, pos: [-100.5, 79, -42.5, 270, -20]}
-        - {t: 282, pos: [-100.5, 83, -42.5, 270, 0]}
-        - {t: 298, pos: [-101.5, 83, -43.6, 124, 0]}
-        - {t: 775, pos: [-101.5, 83, -43.6, 124, 0]}
-        - {t: 805, pos: [-104.0, 83, -44.6, 0, -5]}
-        - {t: 1180, pos: [-104.0, 83, -44.6, 0, -10]}
+        - {t: 336, pos: [-100.5, 10, -42.5, 270, 0]}
+        - {t: 337, pos: [-100.5, 79, -42.5, 270, -20]}
+        - {t: 381, pos: [-100.5, 83, -42.5, 270, 0]}
+        - {t: 402, pos: [-101.5, 83, -43.6, 124, 0]}
+        - {t: 1046, pos: [-101.5, 83, -43.6, 124, 0]}
+        - {t: 1087, pos: [-104.0, 83, -44.6, 0, -5]}
+        - {t: 1593, pos: [-104.0, 83, -44.6, 0, -10]}
   lines:
-    - {t: 30, text: npc.cutscene.climax.narration_1, ticks: 75}
-    - {t: 180, text: npc.cutscene.climax.narration_lone, ticks: 50}
-    - {t: 240, actor: hansol, text: npc.cutscene.climax.hansol_arrive, ticks: 45}
-    - {t: 305, actor: hangyeol, text: npc.cutscene.climax.hangyeol_1, ticks: 70}
-    - {t: 415, actor: hangyeol, text: npc.cutscene.climax.hangyeol_2, ticks: 50}
-    - {t: 470, actor: hangyeol, text: npc.cutscene.climax.hangyeol_3, ticks: 85}
-    - {t: 572, actor: hangyeol, text: npc.cutscene.climax.hangyeol_player, ticks: 65}
-    - {t: 650, actor: hansol, text: npc.cutscene.climax.hansol_1, ticks: 48}
-    - {t: 702, actor: hansol, text: npc.cutscene.climax.hansol_2, ticks: 55}
-    - {t: 815, actor: hangyeol, text: npc.cutscene.climax.hangyeol_4, ticks: 40}
-    - {t: 1050, text: npc.cutscene.climax.narration_2, ticks: 90}
+    - {t: 40, text: npc.cutscene.climax.narration_1, ticks: 90}
+    - {t: 140, text: npc.cutscene.climax.narration_stairs, ticks: 84}
+    - {t: 243, text: npc.cutscene.climax.narration_lone, ticks: 60}
+    - {t: 324, actor: hansol, text: npc.cutscene.climax.hansol_arrive, ticks: 54}
+    - {t: 412, actor: hangyeol, text: npc.cutscene.climax.hangyeol_1, ticks: 84}
+    - {t: 500, actor: hansol, text: npc.cutscene.climax.hansol_knew, ticks: 54}
+    - {t: 560, actor: hangyeol, text: npc.cutscene.climax.hangyeol_2, ticks: 60}
+    - {t: 634, actor: hangyeol, text: npc.cutscene.climax.hangyeol_3, ticks: 102}
+    - {t: 772, actor: hangyeol, text: npc.cutscene.climax.hangyeol_player, ticks: 78}
+    - {t: 878, actor: hansol, text: npc.cutscene.climax.hansol_1, ticks: 58}
+    - {t: 948, actor: hansol, text: npc.cutscene.climax.hansol_2, ticks: 66}
+    - {t: 1022, actor: hangyeol, text: npc.cutscene.climax.hangyeol_wait, ticks: 66}
+    - {t: 1100, actor: hangyeol, text: npc.cutscene.climax.hangyeol_4, ticks: 48}
+    - {t: 1418, text: npc.cutscene.climax.narration_2, ticks: 108}
   titles:
-    - {t: 920, title: npc.cutscene.climax.title, subtitle: npc.cutscene.climax.subtitle, fade_in: 20, stay: 90, fade_out: 20}
+    - {t: 1242, title: npc.cutscene.climax.title, subtitle: npc.cutscene.climax.subtitle, fade_in: 20, stay: 122, fade_out: 20}
   sounds:
     - {t: 0, sound: "minecraft:ambient.basalt_deltas.mood", volume: 0.3, pitch: 1.4}
-    - {t: 200, sound: "minecraft:block.ladder.step", volume: 0.6}
-    - {t: 215, sound: "minecraft:block.ladder.step", volume: 0.6}
-    - {t: 255, sound: "minecraft:block.ladder.step", volume: 0.6}
     - {t: 270, sound: "minecraft:block.ladder.step", volume: 0.6}
-    - {t: 780, sound: "minecraft:block.beacon.ambient", volume: 0.8, pitch: 0.8}
-    - {t: 860, sound: "minecraft:block.beacon.activate", volume: 1.0}
-    - {t: 862, sound: "minecraft:block.bell.resonate", volume: 0.7, pitch: 0.8}
-    - {t: 1041, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.7}
-  duration: 1180
+    - {t: 290, sound: "minecraft:block.ladder.step", volume: 0.6}
+    - {t: 344, sound: "minecraft:block.ladder.step", volume: 0.6}
+    - {t: 364, sound: "minecraft:block.ladder.step", volume: 0.6}
+    - {t: 1053, sound: "minecraft:block.beacon.ambient", volume: 0.8, pitch: 0.8}
+    - {t: 1161, sound: "minecraft:block.beacon.activate", volume: 1.0}
+    - {t: 1164, sound: "minecraft:block.bell.resonate", volume: 0.7, pitch: 0.8}
+    - {t: 1405, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.7}
+  duration: 1593
   end: {return: origin}
-  # 셰이더 연출: 노을빛 주황 색보정. t 860에 등대 점등 (섬광 + Quest의 lighthouse_ignite: 점등 폭발·충격파·빛줄기)
+  # 셰이더 연출: 노을빛 주황 색보정. t 1161에 등대 점등 (섬광 + Quest의 lighthouse_ignite: 점등 폭발·충격파·빛줄기)
   look: {letterbox: true, grade: "#ffb07a", grade_strength: 0.45, grain: 0.2, vignette: 0.35, transition: fade, fade_in: 30, fade_out: 40}
   fx:
-    - {t: 860, cue: flash, color: "#e8fff0", ticks: 20}
-    - {t: 860, cue: lighthouse_ignite}
+    - {t: 1161, cue: flash, color: "#e8fff0", ticks: 20}
+    - {t: 1161, cue: lighthouse_ignite}

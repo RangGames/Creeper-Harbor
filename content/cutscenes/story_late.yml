@@ -13,82 +13,83 @@
   camera:
     # 1. 동굴 입구에서 안쪽으로: 앞서 걷는 설아와 뒤따르는 플레이어
     - {t: 0, pos: [-180, 62, -2930], yaw: 135, pitch: 14}
-    - {t: 150, pos: [-185, 59, -2935], yaw: 135, pitch: 13}
+    - {t: 202, pos: [-185, 59, -2935], yaw: 135, pitch: 13}
     # 2. 옆에서 두 사람: 설아가 돌아서 조용히 하라고 한다
-    - {t: 151, pos: [-192.0, 56.6, -2947.0], yaw: 40, pitch: 2}
-    - {t: 260, pos: [-192.3, 56.6, -2947.3], yaw: 40, pitch: 2}
+    - {t: 203, pos: [-192.0, 56.6, -2947.0], yaw: 40, pitch: 2}
+    - {t: 351, pos: [-192.3, 56.6, -2947.3], yaw: 40, pitch: 2}
     # 3. 플레이어 어깨 너머로, 알 앞에 무릎 꿇은 설아
-    - {t: 261, pos: [-192.06, 57.22, -2942.12], yaw: 126, pitch: 12}
-    - {t: 420, pos: [-191.91, 57.22, -2941.97], yaw: 126, pitch: 11}
+    - {t: 352, pos: [-192.06, 57.22, -2942.12], yaw: 126, pitch: 12}
+    - {t: 567, pos: [-191.91, 57.22, -2941.97], yaw: 126, pitch: 11}
     # 4. 얼음 속 알을 내려다보며 다가간다 (불씨가 깜빡인다)
-    - {t: 421, pos: [-196.6, 57.4, -2946.2], yaw: 135, pitch: 35}
-    - {t: 500, pos: [-197.3, 56.6, -2946.9], yaw: 135, pitch: 45}
+    - {t: 568, pos: [-196.6, 57.4, -2946.2], yaw: 135, pitch: 35}
+    - {t: 675, pos: [-197.3, 56.6, -2946.9], yaw: 135, pitch: 45}
     # 5. 플레이어 어깨 너머로, 일어나 돌아선 설아의 부탁
-    - {t: 501, pos: [-192.06, 57.02, -2942.12], yaw: 126, pitch: 5}
-    - {t: 620, pos: [-191.91, 57.02, -2941.97], yaw: 126, pitch: 5}
+    - {t: 676, pos: [-192.06, 57.02, -2942.12], yaw: 126, pitch: 5}
+    - {t: 837, pos: [-191.91, 57.02, -2941.97], yaw: 126, pitch: 5}
     # 6. 동굴 밖으로 물러나며
-    - {t: 621, pos: [-188, 59, -2938], yaw: 135, pitch: 14}
-    - {t: 730, pos: [-182, 65, -2932], yaw: 135, pitch: 20}
+    - {t: 838, pos: [-188, 59, -2938], yaw: 135, pitch: 14}
+    - {t: 986, pos: [-182, 65, -2932], yaw: 135, pitch: 20}
   actors:
     - id: seori
       npc: npc/seori
       name: "<#a8ecff>설아"
       path:
         - {t: 0, pos: [-187.5, 55, -2936.5, 135, 0]}
-        - {t: 30, pos: [-187.5, 55, -2936.5, 135, 0]}
-        - {t: 110, pos: [-195.5, 55, -2944.5, 135, 0]}
-        - {t: 160, pos: [-195.5, 55, -2944.5, 135, 0]}
-        - {t: 168, pos: [-195.5, 55, -2944.5, 315, 0]}
-        - {t: 255, pos: [-195.5, 55, -2944.5, 315, 0]}
-        - {t: 262, pos: [-195.5, 55, -2944.5, 135, 20]}
-        - {t: 269, pos: [-195.5, 55, -2944.5, 135, 20]}
-        - {t: 270, pos: [-195.5, 0, -2944.5, 135, 20]}
-        - {t: 504, pos: [-195.5, 0, -2944.5, 135, 20]}
-        - {t: 505, pos: [-195.8, 55, -2944.8, 135, 20]}
-        - {t: 515, pos: [-195.8, 55, -2944.8, 315, 0]}
+        - {t: 40, pos: [-187.5, 55, -2936.5, 135, 0]}
+        - {t: 148, pos: [-195.5, 55, -2944.5, 135, 0]}
+        - {t: 216, pos: [-195.5, 55, -2944.5, 135, 0]}
+        - {t: 227, pos: [-195.5, 55, -2944.5, 315, 0]}
+        - {t: 344, pos: [-195.5, 55, -2944.5, 315, 0]}
+        - {t: 353, pos: [-195.5, 55, -2944.5, 135, 20]}
+        - {t: 363, pos: [-195.5, 55, -2944.5, 135, 20]}
+        - {t: 364, pos: [-195.5, 0, -2944.5, 135, 20]}
+        - {t: 680, pos: [-195.5, 0, -2944.5, 135, 20]}
+        - {t: 681, pos: [-195.8, 55, -2944.8, 135, 20]}
+        - {t: 695, pos: [-195.8, 55, -2944.8, 315, 0]}
     - id: seori_kneel
       npc: npc/seori
       name: "<#a8ecff>설아"
       pose: sneaking
       path:
         - {t: 0, pos: [-195.8, 0, -2944.8, 135, 30]}
-        - {t: 269, pos: [-195.8, 0, -2944.8, 135, 30]}
-        - {t: 270, pos: [-195.8, 55, -2944.8, 135, 30]}
-        - {t: 504, pos: [-195.8, 55, -2944.8, 135, 40]}
-        - {t: 505, pos: [-195.8, 0, -2944.8, 135, 40]}
+        - {t: 363, pos: [-195.8, 0, -2944.8, 135, 30]}
+        - {t: 364, pos: [-195.8, 55, -2944.8, 135, 30]}
+        - {t: 680, pos: [-195.8, 55, -2944.8, 135, 40]}
+        - {t: 681, pos: [-195.8, 0, -2944.8, 135, 40]}
     - id: player
       viewer: true
       path:
         - {t: 0, pos: [-185.5, 55, -2934.5, 135, 0]}
-        - {t: 45, pos: [-185.5, 55, -2934.5, 135, 0]}
-        - {t: 125, pos: [-194.0, 55, -2943.0, 135, 0]}
-        - {t: 730, pos: [-194.0, 55, -2943.0, 135, 15]}
+        - {t: 61, pos: [-185.5, 55, -2934.5, 135, 0]}
+        - {t: 169, pos: [-194.0, 55, -2943.0, 135, 0]}
+        - {t: 986, pos: [-194.0, 55, -2943.0, 135, 15]}
   lines:
-    - {t: 20, text: npc.cutscene.ice_egg.narration_1, ticks: 75}
-    - {t: 100, actor: seori, text: npc.cutscene.ice_egg.seori_lead, ticks: 45}
-    - {t: 172, actor: seori, text: npc.cutscene.ice_egg.seori_3, ticks: 60}
-    - {t: 280, actor: seori_kneel, text: npc.cutscene.ice_egg.seori_1, ticks: 70}
-    - {t: 352, actor: seori_kneel, text: npc.cutscene.ice_egg.seori_2, ticks: 66}
-    - {t: 430, text: npc.cutscene.ice_egg.narration_2, ticks: 65}
-    - {t: 520, actor: seori, text: npc.cutscene.ice_egg.seori_4, ticks: 95}
+    - {t: 27, text: npc.cutscene.ice_egg.narration_1, ticks: 90}
+    - {t: 135, actor: seori, text: npc.cutscene.ice_egg.seori_lead, ticks: 54}
+    - {t: 232, actor: seori, text: npc.cutscene.ice_egg.seori_3, ticks: 72}
+    - {t: 310, actor: seori, text: npc.cutscene.ice_egg.seori_look, ticks: 50}
+    - {t: 378, actor: seori_kneel, text: npc.cutscene.ice_egg.seori_1, ticks: 84}
+    - {t: 475, actor: seori_kneel, text: npc.cutscene.ice_egg.seori_2, ticks: 79}
+    - {t: 580, text: npc.cutscene.ice_egg.narration_2, ticks: 78}
+    - {t: 702, actor: seori, text: npc.cutscene.ice_egg.seori_4, ticks: 114}
   titles:
-    - {t: 640, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 50}
+    - {t: 864, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 68}
   sounds:
     - {t: 0, sound: "minecraft:block.amethyst_block.chime", volume: 0.6, pitch: 0.6}
-    - {t: 40, sound: "minecraft:block.snow.step", volume: 0.5}
-    - {t: 80, sound: "minecraft:block.snow.step", volume: 0.5}
-    - {t: 151, sound: "minecraft:block.amethyst_block.resonate", volume: 0.5, pitch: 0.7}
-    - {t: 270, sound: "minecraft:block.powder_snow.step", volume: 0.6}
-    - {t: 430, sound: "minecraft:block.beacon.ambient", volume: 0.5, pitch: 1.4}
-    - {t: 445, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.7, pitch: 1.2}
-    - {t: 480, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.5, pitch: 1.4}
-  duration: 730
+    - {t: 54, sound: "minecraft:block.snow.step", volume: 0.5}
+    - {t: 108, sound: "minecraft:block.snow.step", volume: 0.5}
+    - {t: 203, sound: "minecraft:block.amethyst_block.resonate", volume: 0.5, pitch: 0.7}
+    - {t: 364, sound: "minecraft:block.powder_snow.step", volume: 0.6}
+    - {t: 580, sound: "minecraft:block.beacon.ambient", volume: 0.5, pitch: 1.4}
+    - {t: 601, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.7, pitch: 1.2}
+    - {t: 648, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.5, pitch: 1.4}
+  duration: 986
   end: {return: origin}
   # 셰이더 연출: 차가운 청록 색보정, 알이 깜빡이는 순간 초록 섬광
   look: {letterbox: true, grade: "#9fe6ff", grade_strength: 0.45, grain: 0.2, vignette: 0.4, transition: fade, fade_in: 30, fade_out: 30}
   fx:
-    - {t: 445, cue: flash, color: "#b8ffcc", ticks: 10}
-    - {t: 480, cue: flash, color: "#b8ffcc", ticks: 6}
+    - {t: 601, cue: flash, color: "#b8ffcc", ticks: 10}
+    - {t: 648, cue: flash, color: "#b8ffcc", ticks: 6}
 
 # 6장 · 가라앉은 왕관: 해저 유적 옥좌의 방. 지호와 플레이어가 무너진 옥좌로 내려가, 왕관(바닥 [-3198.5, -10, 498.5])에 새겨진
 # 마지막 왕의 기록을 읽는다. 왕관을 드는 순간 해구가 울린다.
@@ -98,83 +99,84 @@
   camera:
     # 1. 무너진 옥좌의 방으로 내려간다: 앞서 헤엄치는 지호와 플레이어
     - {t: 0, pos: [-3183, -2, 483], yaw: 45, pitch: 15}
-    - {t: 150, pos: [-3187, -6, 487], yaw: 45, pitch: 12}
+    - {t: 202, pos: [-3187, -6, 487], yaw: 45, pitch: 12}
     # 2. 옆에서: 왕관 앞에 무릎 꿇은 지호
-    - {t: 151, pos: [-3195.0, -8.6, 499.5], yaw: 141, pitch: 6}
-    - {t: 260, pos: [-3195.2, -8.6, 499.3], yaw: 141, pitch: 6}
+    - {t: 203, pos: [-3195.0, -8.6, 499.5], yaw: 141, pitch: 6}
+    - {t: 351, pos: [-3195.2, -8.6, 499.3], yaw: 141, pitch: 6}
     # 3. 왕관 너머로 지호: 안쪽 글씨를 읽는다
-    - {t: 261, pos: [-3200.2, -8.0, 500.2], yaw: 225, pitch: 40}
-    - {t: 440, pos: [-3199.6, -8.6, 499.6], yaw: 225, pitch: 45}
+    - {t: 352, pos: [-3200.2, -8.0, 500.2], yaw: 225, pitch: 40}
+    - {t: 594, pos: [-3199.6, -8.6, 499.6], yaw: 225, pitch: 45}
     # 4. 해구가 울린다: 위에서 내려다본 두 사람이 위를 올려다본다
-    - {t: 441, pos: [-3196, 2, 496], yaw: 45, pitch: 80}
-    - {t: 520, pos: [-3196, 0, 496], yaw: 50, pitch: 82}
+    - {t: 595, pos: [-3196, 2, 496], yaw: 45, pitch: 80}
+    - {t: 702, pos: [-3196, 0, 496], yaw: 50, pitch: 82}
     # 5. 플레이어 어깨 너머로, 겁에 질린 지호
-    - {t: 521, pos: [-3193.72, -7.98, 492.66], yaw: 38, pitch: 4}
-    - {t: 640, pos: [-3193.57, -7.98, 492.51], yaw: 38, pitch: 4}
+    - {t: 703, pos: [-3193.72, -7.98, 492.66], yaw: 38, pitch: 4}
+    - {t: 864, pos: [-3193.57, -7.98, 492.51], yaw: 38, pitch: 4}
     # 6. 위로 물러난다
-    - {t: 641, pos: [-3192, -4, 491], yaw: 45, pitch: 25}
-    - {t: 720, pos: [-3186, 2, 485], yaw: 45, pitch: 27}
+    - {t: 865, pos: [-3192, -4, 491], yaw: 45, pitch: 25}
+    - {t: 972, pos: [-3186, 2, 485], yaw: 45, pitch: 27}
   actors:
     - id: morae
       npc: npc/morae
       name: "<#e3b583>지호"
       path:
         - {t: 0, pos: [-3189.5, -10, 489.5, 45, 0]}
-        - {t: 30, pos: [-3189.5, -10, 489.5, 45, 0]}
-        - {t: 120, pos: [-3196.0, -10, 496.0, 45, 20]}
-        - {t: 150, pos: [-3196.0, -10, 496.0, 45, 30]}
-        - {t: 151, pos: [-3196.0, -40, 496.0, 45, 30]}
-        - {t: 449, pos: [-3196.0, -40, 496.0, 45, -30]}
-        - {t: 450, pos: [-3197.2, -10, 497.2, 45, -40]}
-        - {t: 520, pos: [-3197.2, -10, 497.2, 45, -40]}
-        - {t: 530, pos: [-3197.2, -10, 497.2, 225, 0]}
-        - {t: 720, pos: [-3197.2, -10, 497.2, 225, -10]}
+        - {t: 40, pos: [-3189.5, -10, 489.5, 45, 0]}
+        - {t: 162, pos: [-3196.0, -10, 496.0, 45, 20]}
+        - {t: 202, pos: [-3196.0, -10, 496.0, 45, 30]}
+        - {t: 203, pos: [-3196.0, -40, 496.0, 45, 30]}
+        - {t: 606, pos: [-3196.0, -40, 496.0, 45, -30]}
+        - {t: 607, pos: [-3197.2, -10, 497.2, 45, -40]}
+        - {t: 702, pos: [-3197.2, -10, 497.2, 45, -40]}
+        - {t: 716, pos: [-3197.2, -10, 497.2, 225, 0]}
+        - {t: 972, pos: [-3197.2, -10, 497.2, 225, -10]}
     - id: morae_kneel
       npc: npc/morae
       name: "<#e3b583>지호"
       pose: sneaking
       path:
         - {t: 0, pos: [-3197.2, -40, 497.2, 45, 40]}
-        - {t: 150, pos: [-3197.2, -40, 497.2, 45, 40]}
-        - {t: 151, pos: [-3197.2, -10, 497.2, 45, 40]}
-        - {t: 449, pos: [-3197.2, -10, 497.2, 45, 45]}
-        - {t: 450, pos: [-3197.2, -40, 497.2, 45, 45]}
+        - {t: 202, pos: [-3197.2, -40, 497.2, 45, 40]}
+        - {t: 203, pos: [-3197.2, -10, 497.2, 45, 40]}
+        - {t: 606, pos: [-3197.2, -10, 497.2, 45, 45]}
+        - {t: 607, pos: [-3197.2, -40, 497.2, 45, 45]}
     - id: player
       viewer: true
       path:
         - {t: 0, pos: [-3187.5, -10, 487.5, 45, 0]}
-        - {t: 45, pos: [-3187.5, -10, 487.5, 45, 0]}
-        - {t: 135, pos: [-3194.6, -10, 494.6, 45, 10]}
-        - {t: 449, pos: [-3194.6, -10, 494.6, 45, 15]}
-        - {t: 458, pos: [-3194.6, -10, 494.6, 45, -45]}
-        - {t: 520, pos: [-3194.6, -10, 494.6, 30, -40]}
-        - {t: 535, pos: [-3194.6, -10, 494.6, 45, 0]}
+        - {t: 61, pos: [-3187.5, -10, 487.5, 45, 0]}
+        - {t: 182, pos: [-3194.6, -10, 494.6, 45, 10]}
+        - {t: 606, pos: [-3194.6, -10, 494.6, 45, 15]}
+        - {t: 618, pos: [-3194.6, -10, 494.6, 45, -45]}
+        - {t: 702, pos: [-3194.6, -10, 494.6, 30, -40]}
+        - {t: 722, pos: [-3194.6, -10, 494.6, 45, 0]}
   lines:
-    - {t: 20, text: npc.cutscene.last_king.narration_1, ticks: 75}
-    - {t: 160, actor: morae_kneel, text: npc.cutscene.last_king.morae_2, ticks: 60}
-    - {t: 225, actor: morae_kneel, text: npc.cutscene.last_king.morae_read, ticks: 35}
-    - {t: 270, text: npc.cutscene.last_king.record_1, ticks: 80}
-    - {t: 352, text: npc.cutscene.last_king.record_2, ticks: 85}
-    - {t: 455, text: npc.cutscene.last_king.narration_2, ticks: 60}
-    - {t: 535, actor: morae, text: npc.cutscene.last_king.morae_1, ticks: 60}
-    - {t: 598, actor: morae, text: npc.cutscene.last_king.morae_3, ticks: 45}
+    - {t: 27, text: npc.cutscene.last_king.narration_1, ticks: 90}
+    - {t: 216, actor: morae_kneel, text: npc.cutscene.last_king.morae_2, ticks: 72}
+    - {t: 304, actor: morae_kneel, text: npc.cutscene.last_king.morae_read, ticks: 42}
+    - {t: 364, text: npc.cutscene.last_king.record_1, ticks: 96}
+    - {t: 475, text: npc.cutscene.last_king.record_2, ticks: 102}
+    - {t: 614, text: npc.cutscene.last_king.narration_2, ticks: 72}
+    - {t: 722, actor: morae, text: npc.cutscene.last_king.morae_1, ticks: 72}
+    - {t: 807, actor: morae, text: npc.cutscene.last_king.morae_3, ticks: 54}
+    - {t: 870, text: npc.cutscene.last_king.narration_3, ticks: 84}
   titles:
-    - {t: 90, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 50}
+    - {t: 122, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 68}
   sounds:
     - {t: 0, sound: "minecraft:ambient.underwater.loop", volume: 0.8}
-    - {t: 151, sound: "minecraft:block.sand.step", volume: 0.5, pitch: 0.7}
-    - {t: 270, sound: "minecraft:block.enchantment_table.use", volume: 0.5, pitch: 0.6}
-    - {t: 440, sound: "minecraft:item.armor.equip_gold", volume: 0.6, pitch: 0.7}
-    - {t: 450, sound: "minecraft:entity.elder_guardian.curse", volume: 0.5, pitch: 0.6}
-    - {t: 458, sound: "minecraft:entity.warden.heartbeat", volume: 0.8, pitch: 0.6}
-    - {t: 520, sound: "minecraft:entity.warden.roar", volume: 0.4, pitch: 0.5}
-  duration: 720
+    - {t: 203, sound: "minecraft:block.sand.step", volume: 0.5, pitch: 0.7}
+    - {t: 364, sound: "minecraft:block.enchantment_table.use", volume: 0.5, pitch: 0.6}
+    - {t: 594, sound: "minecraft:item.armor.equip_gold", volume: 0.6, pitch: 0.7}
+    - {t: 607, sound: "minecraft:entity.elder_guardian.curse", volume: 0.5, pitch: 0.6}
+    - {t: 618, sound: "minecraft:entity.warden.heartbeat", volume: 0.8, pitch: 0.6}
+    - {t: 702, sound: "minecraft:entity.warden.roar", volume: 0.4, pitch: 0.5}
+  duration: 972
   end: {return: origin}
   # 셰이더 연출: 깊은 바다의 어두운 남색, 군주가 깨어나는 순간 섬광 · 임팩트 프레임
   look: {letterbox: true, grade: "#6f86b8", grade_strength: 0.55, grain: 0.3, vignette: 0.6, transition: fade, fade_in: 30, fade_out: 25}
   fx:
-    - {t: 450, cue: flash, color: "#8fb0ff", ticks: 10}
-    - {t: 450, cue: impact, ticks: 8}
+    - {t: 607, cue: flash, color: "#8fb0ff", ticks: 10}
+    - {t: 607, cue: impact, ticks: 8}
 
 # 7장 · 공허의 고래가 보여준 기억 (회상): 30년 전 항구 앞바다. 해일 앞으로 헤엄쳐 가는 폭뢰어 떼와 초록 폭발.
 # 고래의 눈: 아주 높은 곳에서 내려다보다가 바다로 내려가고, 등실의 젊은 한결을 보여 준 뒤 다시 하늘로 올라간다.
@@ -186,68 +188,70 @@
   camera:
     # 1. 구름 위에서 내려다보는 항구 (고래의 시선)
     - {t: 0, pos: [-40, 230, -60], yaw: 0, pitch: 80}
-    - {t: 180, pos: [-40, 160, -70], yaw: 10, pitch: 72}
+    - {t: 243, pos: [-40, 160, -70], yaw: 10, pitch: 72}
     # 2. 북쪽 먼바다, 해일이 오는 쪽에서 항구를 본다
-    - {t: 181, pos: [-120, 31, -330], yaw: 200, pitch: -10}
-    - {t: 320, pos: [-110, 32, -260], yaw: 185, pitch: -4}
+    - {t: 244, pos: [-120, 31, -330], yaw: 200, pitch: -10}
+    - {t: 432, pos: [-110, 32, -260], yaw: 185, pitch: -4}
     # 3. 해일을 향해 헤엄치는 무리를 따라 낮게 달린다
-    - {t: 321, pos: [-60, 34, -190], yaw: 190, pitch: -4}
-    - {t: 460, pos: [-75, 31, -300], yaw: 180, pitch: -6}
+    - {t: 433, pos: [-60, 34, -190], yaw: 190, pitch: -4}
+    - {t: 621, pos: [-75, 31, -300], yaw: 180, pitch: -6}
     # 4. 난간 밖에서 젊은 한결 정면: 난간을 붙잡고 무리를 부른다
-    - {t: 461, pos: [-104.5, 88.0, -50.6], yaw: 0, pitch: 34}
-    - {t: 590, pos: [-104.5, 87.9, -50.1], yaw: 0, pitch: 34}
+    - {t: 622, pos: [-104.5, 88.0, -50.6], yaw: 0, pitch: 34}
+    - {t: 796, pos: [-104.5, 87.9, -50.1], yaw: 0, pitch: 34}
     # 5. 초록 폭발
-    - {t: 591, pos: [-60, 60, -200], yaw: 200, pitch: 5}
-    - {t: 670, pos: [-62, 62, -205], yaw: 200, pitch: 6}
+    - {t: 797, pos: [-60, 60, -200], yaw: 200, pitch: 5}
+    - {t: 905, pos: [-62, 62, -205], yaw: 200, pitch: 6}
     # 6. 주저앉은 한결에서 하늘로 곧게 올라간다
-    - {t: 671, pos: [-104.5, 88.0, -50.4], yaw: 0, pitch: 38}
-    - {t: 900, pos: [-104.5, 190, -72], yaw: 0, pitch: 72}
+    - {t: 906, pos: [-104.5, 88.0, -50.4], yaw: 0, pitch: 38}
+    - {t: 1215, pos: [-104.5, 190, -72], yaw: 0, pitch: 72}
   actors:
     - id: hangyeol
       npc: npc/hangyeol
       name: "<#7fe0a0>젊은 등대지기 한결"
       path:
         - {t: 0, pos: [-104.5, 83, -45.0, 180, 0]}
-        - {t: 470, pos: [-104.5, 83, -45.0, 180, 0]}
-        - {t: 490, pos: [-104.5, 83, -46.6, 180, 10]}
-        - {t: 540, pos: [-104.5, 83, -46.6, 175, 15]}
-        - {t: 550, pos: [-104.5, 83, -46.6, 180, -5]}
-        - {t: 600, pos: [-104.5, 83, -46.6, 180, -5]}
-        - {t: 601, pos: [-104.5, 10, -46.6, 180, -5]}
+        - {t: 634, pos: [-104.5, 83, -45.0, 180, 0]}
+        - {t: 662, pos: [-104.5, 83, -46.6, 180, 10]}
+        - {t: 729, pos: [-104.5, 83, -46.6, 175, 15]}
+        - {t: 742, pos: [-104.5, 83, -46.6, 180, -5]}
+        - {t: 810, pos: [-104.5, 83, -46.6, 180, -5]}
+        - {t: 811, pos: [-104.5, 10, -46.6, 180, -5]}
     - id: hangyeol_low
       npc: npc/hangyeol
       name: "<#7fe0a0>젊은 등대지기 한결"
       pose: sneaking
       path:
         - {t: 0, pos: [-104.5, 10, -45.8, 180, 30]}
-        - {t: 600, pos: [-104.5, 10, -45.8, 180, 30]}
-        - {t: 601, pos: [-104.5, 83, -45.8, 180, 30]}
-        - {t: 900, pos: [-104.5, 83, -45.8, 180, 45]}
+        - {t: 810, pos: [-104.5, 10, -45.8, 180, 30]}
+        - {t: 811, pos: [-104.5, 83, -45.8, 180, 30]}
+        - {t: 1215, pos: [-104.5, 83, -45.8, 180, 45]}
   lines:
-    - {t: 20, text: npc.cutscene.void_memory.whale_1, ticks: 90}
-    - {t: 115, text: npc.cutscene.void_memory.whale_3, ticks: 60}
-    - {t: 190, text: npc.cutscene.void_memory.narration_1, ticks: 80}
-    - {t: 330, text: npc.cutscene.void_memory.narration_2, ticks: 75}
-    - {t: 408, text: npc.cutscene.void_memory.whale_4, ticks: 50}
-    - {t: 475, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_1, ticks: 65}
-    - {t: 548, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_2, ticks: 40}
-    - {t: 690, text: npc.cutscene.void_memory.whale_2, ticks: 90}
-    - {t: 785, text: npc.cutscene.void_memory.whale_5, ticks: 70}
+    - {t: 27, text: npc.cutscene.void_memory.whale_1, ticks: 108}
+    - {t: 155, text: npc.cutscene.void_memory.whale_3, ticks: 72}
+    - {t: 256, text: npc.cutscene.void_memory.narration_1, ticks: 96}
+    - {t: 360, text: npc.cutscene.void_memory.whale_6, ticks: 78}
+    - {t: 446, text: npc.cutscene.void_memory.narration_2, ticks: 90}
+    - {t: 551, text: npc.cutscene.void_memory.whale_4, ticks: 60}
+    - {t: 641, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_1, ticks: 78}
+    - {t: 740, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_2, ticks: 48}
+    - {t: 820, text: npc.cutscene.void_memory.narration_3, ticks: 84}
+    - {t: 932, text: npc.cutscene.void_memory.whale_2, ticks: 108}
+    - {t: 1060, text: npc.cutscene.void_memory.whale_5, ticks: 84}
   titles:
-    - {t: 820, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 60}
+    - {t: 1107, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 81}
   sounds:
     - {t: 0, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.6, pitch: 0.5}
-    - {t: 181, sound: "minecraft:weather.rain", volume: 0.9}
-    - {t: 190, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
-    - {t: 330, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
-    - {t: 600, sound: "minecraft:entity.generic.explode", volume: 0.9, pitch: 0.6}
-    - {t: 603, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.7, pitch: 0.7}
-    - {t: 671, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.5, pitch: 0.6}
-  duration: 900
+    - {t: 244, sound: "minecraft:weather.rain", volume: 0.9}
+    - {t: 256, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
+    - {t: 446, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
+    - {t: 810, sound: "minecraft:entity.generic.explode", volume: 0.9, pitch: 0.6}
+    - {t: 814, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.7, pitch: 0.7}
+    - {t: 906, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.5, pitch: 0.6}
+  duration: 1215
   end: {return: origin}
   # 셰이더 연출: 회상 · 녹색 기운 색보정과 강한 그레인 (green_night와 같은 결), 폭발 순간 초록 섬광 · 임팩트 프레임
   look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 30, fade_out: 30, fade_color: "#06140c"}
   fx:
-    - {t: 190, cue: flash, color: "#c8d8ff", ticks: 5}
-    - {t: 600, cue: flash, color: "#c8ffd8", ticks: 18}
-    - {t: 600, cue: impact, ticks: 6}
+    - {t: 256, cue: flash, color: "#c8d8ff", ticks: 5}
+    - {t: 810, cue: flash, color: "#c8ffd8", ticks: 18}
+    - {t: 810, cue: impact, ticks: 6}

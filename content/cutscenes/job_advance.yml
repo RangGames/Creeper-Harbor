@@ -1,57 +1,57 @@
 # 전직 컷씬 (Jobs가 CutsceneService.play로 재생). 어시장 앞 광장(바닥 y51, 사람은 y52)에서 플레이어(viewer)가
-# 석주(실제 위치 [0.75, 52, -40.5])에게 걸어가 인정받는다. 자주 보는 컷씬이라 20초 안쪽으로 둔다 (언제나 건너뛰기 가능).
+# 석주(실제 위치 [0.75, 52, -40.5])에게 걸어가 인정받는다. 자주 보는 컷씬이라 26초쯤으로 짧게 둔다 (언제나 건너뛰기 가능).
 - id: cutscene/job_advance
   world: harbor_main
   skippable: always
   camera:
     # 1. 비스듬히 위에서: 석주에게 걸어가는 플레이어
     - {t: 0, pos: [-14, 56, -30], yaw: 231, pitch: 13}
-    - {t: 90, pos: [-10, 55, -31], yaw: 228, pitch: 12}
+    - {t: 122, pos: [-10, 55, -31], yaw: 228, pitch: 12}
     # 2. 플레이어 어깨 너머로 석주
-    - {t: 91, pos: [-3.58, 54.02, -38.5], yaw: 245, pitch: 5}
-    - {t: 200, pos: [-3.74, 54.02, -38.39], yaw: 245, pitch: 5}
+    - {t: 123, pos: [-3.58, 54.02, -38.5], yaw: 245, pitch: 5}
+    - {t: 270, pos: [-3.74, 54.02, -38.39], yaw: 245, pitch: 5}
     # 3. 석주 어깨 너머로 플레이어
-    - {t: 201, pos: [1.99, 54.02, -42.26], yaw: 47, pitch: 5}
-    - {t: 280, pos: [2.15, 54.02, -42.37], yaw: 47, pitch: 5}
+    - {t: 271, pos: [1.99, 54.02, -42.26], yaw: 47, pitch: 5}
+    - {t: 378, pos: [2.15, 54.02, -42.37], yaw: 47, pitch: 5}
     # 4. 금빛 섬광과 함께 플레이어 앞에서 하늘로 올라간다
-    - {t: 281, pos: [-5, 53.2, -41.5], yaw: 305, pitch: 0}
-    - {t: 380, pos: [-9, 63, -46], yaw: 313, pitch: 42}
+    - {t: 379, pos: [-5, 53.2, -41.5], yaw: 305, pitch: 0}
+    - {t: 513, pos: [-9, 63, -46], yaw: 313, pitch: 42}
   actors:
     - id: player
       viewer: true
       path:
         - {t: 0, pos: [-8.5, 52, -34.5, 237, 0]}
-        - {t: 15, pos: [-8.5, 52, -34.5, 237, 0]}
-        - {t: 90, pos: [-1.5, 52, -39.0, 237, 0]}
-        - {t: 300, pos: [-1.5, 52, -39.0, 237, -5]}
-        - {t: 320, pos: [-1.5, 52, -39.0, 300, -15]}
+        - {t: 20, pos: [-8.5, 52, -34.5, 237, 0]}
+        - {t: 122, pos: [-1.5, 52, -39.0, 237, 0]}
+        - {t: 405, pos: [-1.5, 52, -39.0, 237, -5]}
+        - {t: 432, pos: [-1.5, 52, -39.0, 300, -15]}
     - id: bawi
       npc: npc/bawi
       name: "<#ffad5c>석주"
       path:
         - {t: 0, pos: [0.75, 52, -40.52, 21, 0]}
-        - {t: 60, pos: [0.75, 52, -40.52, 21, 0]}
-        - {t: 72, pos: [0.75, 52, -40.52, 56, 0]}
+        - {t: 81, pos: [0.75, 52, -40.52, 21, 0]}
+        - {t: 97, pos: [0.75, 52, -40.52, 56, 0]}
     - id: duksu
       npc: npc/fish_market
       name: "<#e8d070>덕수"
       path:
         - {t: 0, pos: [5.55, 52, -37.64, 90, 0]}
-        - {t: 100, pos: [5.55, 52, -37.64, 90, 0]}
-        - {t: 115, pos: [5.55, 52, -37.64, 80, 5]}
+        - {t: 135, pos: [5.55, 52, -37.64, 90, 0]}
+        - {t: 155, pos: [5.55, 52, -37.64, 80, 5]}
   lines:
-    - {t: 95, actor: bawi, text: npc.cutscene.job_advance.bawi_greet, ticks: 45}
-    - {t: 142, actor: bawi, text: npc.cutscene.job_advance.bawi_1, ticks: 58}
-    - {t: 205, actor: bawi, text: npc.cutscene.job_advance.bawi_2, ticks: 72}
+    - {t: 128, actor: bawi, text: npc.cutscene.job_advance.bawi_greet, ticks: 54}
+    - {t: 192, actor: bawi, text: npc.cutscene.job_advance.bawi_1, ticks: 70}
+    - {t: 277, actor: bawi, text: npc.cutscene.job_advance.bawi_2, ticks: 86}
   titles:
-    - {t: 288, title: npc.cutscene.job_advance.title, subtitle: npc.cutscene.job_advance.subtitle, stay: 60}
+    - {t: 389, title: npc.cutscene.job_advance.title, subtitle: npc.cutscene.job_advance.subtitle, stay: 81}
   sounds:
     - {t: 0, sound: "minecraft:block.water.ambient", volume: 0.4}
-    - {t: 285, sound: "harbor:ui.job_change"}   # 팩이 없으면 sounds.yml 대체 소리 (ui.toast.challenge_complete)
-    - {t: 288, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 1.2}
-  duration: 380
+    - {t: 385, sound: "harbor:ui.job_change"}   # 팩이 없으면 sounds.yml 대체 소리 (ui.toast.challenge_complete)
+    - {t: 389, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 1.2}
+  duration: 513
   end: {return: origin}
   # 셰이더 연출: 따뜻한 오후 빛, 사선 와이프 전환, 전직 순간 금빛 섬광
   look: {letterbox: true, grade: "#ffd9a0", grade_strength: 0.3, grain: 0.15, vignette: 0.25, transition: wipe, fade_in: 12, fade_out: 14}
   fx:
-    - {t: 285, cue: flash, color: "#ffe6a8", ticks: 10}
+    - {t: 385, cue: flash, color: "#ffe6a8", ticks: 10}
