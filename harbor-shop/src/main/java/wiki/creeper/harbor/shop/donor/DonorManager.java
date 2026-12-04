@@ -52,7 +52,15 @@ public final class DonorManager implements DonorService {
     }
 
     public void start() {
-        var _ = rt.tasks().async(this::reconcile);
+        // First tick, not now: while modules are still enabling, the shop_settings content this
+        // reads may not be in the snapshot yet
+        var _ =
+                rt.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    var _ = rt.tasks().async(this::reconcile);
+                                });
         var _ =
                 rt.tasks()
                         .timer(
