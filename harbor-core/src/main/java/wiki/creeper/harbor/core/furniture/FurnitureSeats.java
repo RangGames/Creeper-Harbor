@@ -175,6 +175,12 @@ final class FurnitureSeats implements Listener {
                                             .set(SEAT, PersistentDataType.STRING, boxId);
                                 });
         taken[index] = seat.getUniqueId();
+        if (lie == null) {
+            // Sit down facing away from where the player was looking (they look at the seat to
+            // click it, so they turn round to sit)
+            Location look = feet(player);
+            player.setRotation(look.getYaw() + 180f, look.getPitch());
+        }
         seat.addPassenger(player);
         if (lie != null && seat.getPassengers().contains(player)) {
             Location body = spot.clone();

@@ -32,7 +32,7 @@
 - {id: furniture/mooring_post, name: 계류주, model: "harbor:decor/mooring_post", width: 0.8, height: 1.5, solid: true}
 - {id: furniture/rope_coil, name: 밧줄 뭉치, model: "harbor:decor/rope_coil", height: 0.3}
 - {id: furniture/treasure_chest, name: 보물 상자, model: "harbor:decor/treasure_chest", height: 1.0, solid: true, rotation: 4}
-- {id: furniture/dock_bench, name: 부두 벤치, model: "harbor:decor/dock_bench", width: 1.9, height: 1.2, seat: 0.56, seats: 2, span: 2, solid: true, rotation: 4}
+- {id: furniture/dock_bench, name: 부두 벤치, model: "harbor:decor/dock_bench", width: 1.9, height: 1.0, seat: 0.56, seats: 2, span: 2, solid: true, rotation: 4}
 - {id: furniture/buoy, name: 부표, model: "harbor:decor/buoy", width: 0.8, height: 1.0, solid: true, top_block: "minecraft:lantern"}
 - {id: furniture/oar_rack, name: 노 거치대, model: "harbor:decor/oar_rack", height: 1.8, solid: true, rotation: 4}
 - {id: furniture/lobster_trap, name: 장식 통발, model: "harbor:decor/lobster_trap", height: 0.9, solid: true}
