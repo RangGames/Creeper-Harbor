@@ -29,6 +29,7 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.npc.Worlds;
+import wiki.creeper.harbor.npc.api.ActionResult;
 import wiki.creeper.harbor.npc.api.DialogAction;
 import wiki.creeper.harbor.npc.api.DialogCondition;
 import wiki.creeper.harbor.npc.api.DialogContext;
@@ -68,6 +69,7 @@ public final class DialogManager implements DialogService, Listener {
     private final DialogRegistry registry;
     private final Presenters presenters;
     private final ActionRunner actions;
+    private final Logger log;
     private final Map<UUID, ActiveSession> sessions = new HashMap<>();
     private long nonceSeq = System.nanoTime();
 
@@ -84,6 +86,7 @@ public final class DialogManager implements DialogService, Listener {
         this.registry = registry;
         this.presenters = presenters;
         this.actions = new ActionRunner(api, tasks, registry, log, this);
+        this.log = log;
     }
 
     public void start() {
@@ -224,6 +227,59 @@ public final class DialogManager implements DialogService, Listener {
     @Override
     public void registerCondition(Plugin owner, String key, DialogCondition condition) {
         registry.condition(owner, key, condition);
+    }
+
+    /**
+     * NPC quick click: runs one registered action outside a dialog (no session). Quest work for
+     * this NPC (quest:pending, when registered) opens the dialog instead.
+     *
+     * @return false if the dialog should open instead
+     */
+    public boolean quick(Player player, NpcId npc, String key) {
+        Optional<wiki.creeper.harbor.npc.api.DialogAction> action = registry.action(key);
+        if (action.isEmpty()) {
+            return false;
+        }
+        HarborId dialog =
+                npcs.def(npc).map(wiki.creeper.harbor.npc.content.NpcDef::dialog).orElse(npc.id());
+        DialogContext ctx =
+                new DialogContext(player, npc, dialog == null ? npc.id() : dialog, "click");
+        Optional<wiki.creeper.harbor.npc.api.DialogCondition> pending =
+                registry.condition("quest:pending");
+        if (pending.isPresent()
+                && pending.get().test(ctx, wiki.creeper.harbor.npc.api.DialogArgs.EMPTY)) {
+            return false;
+        }
+        ActionResult result;
+        try {
+            result = action.get().run(ctx, wiki.creeper.harbor.npc.api.DialogArgs.EMPTY);
+        } catch (RuntimeException e) {
+            this.log.error("NPC 바로 열기 액션 {} 실행 오류", key, e);
+            result = ActionResult.failMessage("npc.dialog.error");
+        }
+        quickResult(player, result);
+        return true;
+    }
+
+    private void quickResult(Player player, ActionResult result) {
+        switch (result) {
+            case ActionResult.Fail(String node, String msgKey) -> {
+                if (msgKey != null) {
+                    api.messages().send(player, msgKey);
+                }
+            }
+            case ActionResult.Async(var future) -> {
+                var _ =
+                        future.thenAcceptAsync(
+                                r -> {
+                                    if (player.isOnline() && r != null) {
+                                        quickResult(player, r);
+                                    }
+                                },
+                                tasks.main());
+            }
+            default -> {}
+        }
     }
 
     @Override

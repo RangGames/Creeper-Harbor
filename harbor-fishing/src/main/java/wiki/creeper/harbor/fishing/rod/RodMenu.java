@@ -7,31 +7,31 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Material;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
-import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.fishing.Locs;
 
 /**
  * /낚싯대: attach and detach the line, float and reel of the rod in the main hand (proposed UI for "8.
- * System design" 2 rod attachments). A Dialog lists the attached parts (choose one to detach it,
- * the item comes back) and the parts carried in the inventory (choose one to attach it; the part
+ * System design" 2 rod attachments). A chest menu shows the attached parts (click one to detach it,
+ * the item comes back) and the parts carried in the inventory (click one to attach it; the part
  * already in that slot comes back). Main thread only.
  */
 public final class RodMenu {
-
-    private record Option(ItemDef.Type slot, ItemDef def, boolean detach) {}
 
     private final HarborApi api;
     private final RodParts rods;
@@ -62,98 +62,136 @@ public final class RodMenu {
         ItemStack snapshot = rod.clone();
         Map<ItemDef.Type, ItemDef> attached = rods.parts(rod);
 
-        List<Component> body = new ArrayList<>();
-        body.add(
-                msg.get(
-                        "fishing.rod.menu.rod",
-                        Placeholder.component("name", rod.effectiveName())));
+        // Chest menu (proposed, was a Dialog): the rod at the top, its three part slots (click to
+        // detach), and the parts in the bag below (click to attach; the old part comes back)
+        Menu menu = new Menu(msg.get("fishing.rod.menu.title"), 6);
+        List<Component> rodLore = new ArrayList<>();
         rods.enchants(rod)
                 .forEach(
                         (e, level) ->
-                                body.add(
+                                rodLore.add(
                                         msg.get(
                                                 "fishing.rod.lore.enchant",
                                                 Placeholder.component("name", rods.enchantName(e)),
                                                 Placeholder.component(
                                                         "level", rods.levelName(level)))));
-        for (ItemDef.Type slot : RodParts.SLOTS) {
+        rodLore.add(msg.get("fishing.rod.menu.body"));
+        menu.button(
+                4,
+                MenuIcons.of(
+                        rod,
+                        msg.get(
+                                "fishing.rod.menu.rod",
+                                Placeholder.component("name", rod.effectiveName())),
+                        rodLore),
+                null);
+        int[] partSlots = {20, 22, 24};
+        for (int i = 0; i < RodParts.SLOTS.size(); i++) {
+            ItemDef.Type slot = RodParts.SLOTS.get(i);
             ItemDef part = attached.get(slot);
-            body.add(
-                    part == null
-                            ? msg.get(
-                                    "fishing.rod.menu.slot_empty",
-                                    Placeholder.component("slot", rods.slotName(slot)))
-                            : msg.get(
-                                    "fishing.rod.lore.part",
-                                    Placeholder.component("slot", rods.slotName(slot)),
-                                    Placeholder.component("name", rods.itemName(part))));
-        }
-        body.add(msg.get("fishing.rod.menu.body"));
-
-        List<Option> options = new ArrayList<>();
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        for (ItemDef.Type slot : RodParts.SLOTS) {
-            ItemDef part = attached.get(slot);
-            if (part != null) {
-                options.add(new Option(slot, part, true));
-                choices.add(
-                        new Dialogs.Choice(
+            if (part == null) {
+                menu.button(
+                        partSlots[i],
+                        MenuIcons.of(
+                                Material.LIGHT_GRAY_STAINED_GLASS_PANE,
                                 msg.get(
-                                        "fishing.rod.menu.detach",
-                                        Placeholder.component("slot", rods.slotName(slot)),
-                                        Placeholder.component("name", rods.itemName(part))),
-                                tooltip(api.items().create(part, 1))));
+                                        "fishing.rod.menu.slot_empty",
+                                        Placeholder.component("slot", rods.slotName(slot))),
+                                List.of(msg.get("fishing.rod.menu.slot_hint"))),
+                        null);
+                continue;
             }
+            menu.button(
+                    partSlots[i],
+                    withLore(
+                            api.items().create(part, 1),
+                            msg.get(
+                                    "fishing.rod.menu.detach",
+                                    Placeholder.component("slot", rods.slotName(slot)),
+                                    Placeholder.component("name", rods.itemName(part))),
+                            msg.get("fishing.rod.menu.click_detach")),
+                    e ->
+                            act(
+                                    player,
+                                    heldSlot,
+                                    snapshot,
+                                    () -> detach(player, inv.getItemInMainHand(), slot)));
         }
+        int next = 36;
         for (Map.Entry<ItemId, ItemDef> e : carried(inv).entrySet()) {
             ItemDef def = e.getValue();
             ItemDef current = attached.get(def.type());
-            if (current != null && current.id().equals(def.id())) {
+            if ((current != null && current.id().equals(def.id())) || next > 44) {
                 continue;
             }
-            options.add(new Option(def.type(), def, false));
-            choices.add(
-                    new Dialogs.Choice(
+            menu.button(
+                    next++,
+                    withLore(
+                            api.items().create(def, 1),
                             msg.get(
                                     "fishing.rod.menu.attach",
                                     Placeholder.component("slot", rods.slotName(def.type())),
                                     Placeholder.component("name", rods.itemName(def))),
-                            tooltip(api.items().create(def, 1))));
+                            msg.get("fishing.rod.menu.click_attach")),
+                    click ->
+                            act(
+                                    player,
+                                    heldSlot,
+                                    snapshot,
+                                    () -> attach(player, inv.getItemInMainHand(), def)));
         }
-        if (options.isEmpty()) {
-            body.add(msg.get("fishing.rod.menu.empty"));
+        if (next == 36) {
+            menu.button(
+                    40,
+                    MenuIcons.of(Material.BARRIER, msg.get("fishing.rod.menu.empty"), List.of()),
+                    null);
         }
-        choices.add(new Dialogs.Choice(msg.get("fishing.rod.menu.close"), Component.empty()));
+        ItemStack sep = MenuIcons.filler(Material.GRAY_STAINED_GLASS_PANE);
+        for (int i = 27; i < 36; i++) {
+            menu.button(i, sep, null);
+        }
+        menu.button(
+                31, MenuIcons.of(Material.CHEST, msg.get("fishing.rod.menu.bag"), List.of()), null);
+        menu.button(
+                49,
+                MenuIcons.of(Material.OAK_DOOR, msg.get("fishing.rod.menu.close"), List.of()),
+                e -> player.closeInventory());
+        MenuIcons.frame(menu, Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+        menu.open(player);
+    }
 
-        api.dialogs()
-                .choose(
-                        player,
-                        msg.get("fishing.rod.menu.title"),
-                        body,
-                        choices,
-                        1,
-                        index -> {
-                            if (index < 0 || index >= options.size() || !player.isOnline()) {
-                                return;
-                            }
-                            ItemStack now = inv.getItemInMainHand();
-                            if (inv.getHeldItemSlot() != heldSlot || !now.isSimilar(snapshot)) {
-                                msg.send(player, "fishing.rod.changed");
-                                return;
-                            }
-                            if (busy.test(player)) {
-                                msg.send(player, "fishing.rod.busy");
-                                return;
-                            }
-                            Option o = options.get(index);
-                            boolean done =
-                                    o.detach()
-                                            ? detach(player, now, o.slot())
-                                            : attach(player, now, o.def());
-                            if (done) {
-                                open(player);
-                            }
-                        });
+    /** Re-checks the rod in hand and the fishing state, runs the change, then redraws. */
+    private void act(Player player, int heldSlot, ItemStack snapshot, BooleanSupplier change) {
+        PlayerInventory inv = player.getInventory();
+        if (!player.isOnline()) {
+            return;
+        }
+        ItemStack now = inv.getItemInMainHand();
+        if (inv.getHeldItemSlot() != heldSlot || !now.isSimilar(snapshot)) {
+            api.messages().send(player, "fishing.rod.changed");
+            player.closeInventory();
+            return;
+        }
+        if (busy.test(player)) {
+            api.messages().send(player, "fishing.rod.busy");
+            player.closeInventory();
+            return;
+        }
+        if (change.getAsBoolean()) {
+            open(player);
+        }
+    }
+
+    /** The item itself as the icon, with its own lore and one click hint. */
+    private static ItemStack withLore(ItemStack item, Component name, Component hint) {
+        List<Component> lore = new ArrayList<>();
+        ItemLore own = item.getData(DataComponentTypes.LORE);
+        if (own != null) {
+            lore.addAll(own.lines());
+        }
+        lore.add(Component.empty());
+        lore.add(hint);
+        return MenuIcons.of(item, name, lore);
     }
 
     /** Takes one part of the definition from the inventory and attaches it (swapping). */
@@ -244,12 +282,5 @@ public final class RodMenu {
                                 dropped.setOwner(player.getUniqueId());
                             }
                         });
-    }
-
-    private static Component tooltip(ItemStack sample) {
-        ItemLore lore = sample.getData(DataComponentTypes.LORE);
-        return lore == null
-                ? Component.empty()
-                : Component.join(JoinConfiguration.newlines(), lore.lines());
     }
 }

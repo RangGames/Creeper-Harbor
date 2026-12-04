@@ -8,6 +8,7 @@
       pages: [npc.dialog.tackle_keeper.greet.1]
       options:
         - {label: npc.dialog.option.shop, actions: [shop:open]}
+        - {label: npc.dialog.option.quests, actions: [quest:list]}   # 지역 퀘스트 '낚시용품점 심부름'을 받고 넘기는 곳
         - {label: fishing.rod.enchant.option_label, actions: [fishing:enchant]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: npc.dialog.option.bye, actions: [close]}

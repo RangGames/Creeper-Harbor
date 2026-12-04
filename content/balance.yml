@@ -340,6 +340,7 @@ npc:
     gift_default: 1        # gifts 표에 없는 아이템
     gift_quality_bonus: 0.25   # 어종 선물 × (1 + 0.25 × (★ − 1))
     gifts_per_day: 1       # NPC당
+    gift_preview: true     # 선물 창에서 NPC가 좋아할지 미리 보여 주기 (끄면 취향을 직접 알아내야 함)
     reactions: {love: 15, like: 5}
   dialog:
     timeout_seconds: 300

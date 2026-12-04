@@ -25,8 +25,9 @@ import wiki.creeper.harbor.quest.ui.QuestDialogs;
 
 /**
  * NPC integration (docs 20 5.2·6.2): dialog actions quest:list · quest:offer · quest:accept ·
- * quest:turn_in · quest:talk, conditions quest:state · quest:available, overhead markers
- * (MarkerProvider), blocking NPC clicks during the fishing minigame (busy check "minigame").
+ * quest:turn_in · quest:talk, conditions quest:state · quest:available · quest:pending, overhead
+ * markers (MarkerProvider), blocking NPC clicks during the fishing minigame (busy check
+ * "minigame").
  */
 public final class NpcLink {
 
@@ -82,6 +83,17 @@ public final class NpcLink {
                                                                         def.id())
                                                                 == QuestState.AVAILABLE)
                                         .orElse(false)));
+        // quest:pending (proposed): a quest to offer or turn in at this NPC. Service NPCs with a
+        // quick click (npcs.yml click) open their dialog instead while it holds
+        d.registerCondition(
+                plugin,
+                "quest:pending",
+                (ctx, args) -> {
+                    QuestMarker m = marker(ctx.player(), ctx.npc());
+                    return m == QuestMarker.AVAILABLE
+                            || m == QuestMarker.AVAILABLE_MAIN
+                            || m == QuestMarker.TURN_IN;
+                });
         engine.deps.markers().register(plugin, this::marker);
         // NPC busy check: blocks NPC clicks and cutscenes during the fishing minigame (message
         // npc.busy.minigame)

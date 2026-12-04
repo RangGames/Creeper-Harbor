@@ -8,7 +8,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -49,12 +48,14 @@ public final class AffinityManager implements AffinityService {
     private final NpcManager npcs;
     private final Logger log;
     private final PlayerComponent<NpcData> component;
+    private final GiftMenu giftMenu;
 
     public AffinityManager(HarborApi api, Tasks tasks, NpcManager npcs, Logger log) {
         this.api = api;
         this.tasks = tasks;
         this.npcs = npcs;
         this.log = log;
+        this.giftMenu = new GiftMenu(api, this);
         this.component =
                 new PlayerComponent<>(
                         "npc",
@@ -198,59 +199,93 @@ public final class AffinityManager implements AffinityService {
 
     // ------------------------------------------------------------------ gifts
 
-    /** Dialog action gift:open: gifts one of the held item (docs 20 5.4 gift steps 1-4). */
+    /**
+     * Dialog action gift:open: opens the gift chest (inventory items with the NPC's expected
+     * reaction); a click gifts one of that item (docs 20 5.4 gift steps 1-4).
+     */
     public ActionResult openGift(Player player, NpcId npc) {
         Optional<NpcDef> def = npcs.def(npc);
         if (def.isEmpty()) {
             return ActionResult.CLOSE;
         }
-        ItemStack held = player.getInventory().getItemInMainHand();
-        if (held.getType() == Material.AIR || held.getAmount() <= 0) {
-            return ActionResult.failMessage("npc.gift.empty_hand");
-        }
         HarborPlayer hp = api.players().get(player);
         LocalDate today = api.time().gameDay();
-        NpcBalance balance = balance();
-        if (hp.get(component).affinity(npc).giftsOn(today) >= balance.giftsPerDay()) {
+        if (hp.get(component).affinity(npc).giftsOn(today) >= balance().giftsPerDay()) {
             return ActionResult.failMessage("npc.gift.already");
         }
-        Optional<HarborItem> item = api.items().read(held);
+        player.closeDialog();
+        giftMenu.open(player, def.get());
+        return ActionResult.HANDOFF;
+    }
+
+    net.kyori.adventure.text.Component displayName(Player player, NpcId npc) {
+        return npcs.displayName(player, npc);
+    }
+
+    int giftsLeft(Player player, NpcDef def, LocalDate today) {
+        HarborPlayer hp = api.players().get(player);
+        return Math.max(
+                0, balance().giftsPerDay() - hp.get(component).affinity(def.id()).giftsOn(today));
+    }
+
+    /** Affinity base points this NPC gives for the item (gifts table, else gift_default). */
+    int baseFor(NpcDef def, @Nullable HarborId id) {
+        return id == null
+                ? balance().giftDefault()
+                : def.gifts().getOrDefault(id, balance().giftDefault());
+    }
+
+    GiftReaction reactionFor(int base) {
+        NpcBalance b = balance();
+        return AffinityMath.reaction(base, b.reactionLove(), b.reactionLike());
+    }
+
+    Optional<HarborItem> read(ItemStack stack) {
+        return api.items().read(stack);
+    }
+
+    /** Gift chest click: one of the item in inventory slot {@code slot}. */
+    void giftFromSlot(Player player, NpcDef def, int slot) {
+        ItemStack stack = player.getInventory().getItem(slot);
+        if (stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
+            api.messages().send(player, "npc.gift.changed");
+            return;
+        }
+        Optional<HarborItem> item = api.items().read(stack);
         HarborId id = item.map(AffinityManager::idOf).orElse(null);
         int stars =
                 item.filter(HarborItem.Fish.class::isInstance)
                         .map(i -> ((HarborItem.Fish) i).quality().stars())
                         .orElse(0);
-        int base =
-                id == null
-                        ? balance.giftDefault()
-                        : def.get().gifts().getOrDefault(id, balance.giftDefault());
+        int base = baseFor(def, id);
         UUID uid =
                 item.filter(HarborItem.Fish.class::isInstance)
                         .map(i -> ((HarborItem.Fish) i).uid())
                         .orElse(null);
         if (uid != null) {
             // Items with a unique ID go through a confirmation Dialog
+            player.closeInventory();
             api.dialogs()
                     .confirm(
                             player,
-                            npcs.displayName(player, npc),
+                            npcs.displayName(player, def.id()),
                             List.of(
                                     api.messages()
                                             .get(
                                                     "npc.gift.confirm_unique",
                                                     Placeholder.component(
-                                                            "item", held.effectiveName()))),
+                                                            "item", stack.effectiveName()))),
                             api.messages().get("npc.gift.confirm_yes"),
                             api.messages().get("npc.gift.confirm_no"),
                             yes -> {
                                 if (yes) {
-                                    give(player, def.get(), id, stars, base, uid);
+                                    give(player, def, id, stars, base, uid, slot);
                                 }
                             });
-            return ActionResult.HANDOFF;
+            return;
         }
-        give(player, def.get(), id, stars, base, null);
-        return ActionResult.HANDOFF;
+        player.closeInventory();
+        give(player, def, id, stars, base, null, slot);
     }
 
     private static @Nullable HarborId idOf(HarborItem item) {
@@ -270,7 +305,8 @@ public final class AffinityManager implements AffinityService {
             @Nullable HarborId id,
             int stars,
             int base,
-            @Nullable UUID uid) {
+            @Nullable UUID uid,
+            int slot) {
         if (!player.isOnline()) {
             return;
         }
@@ -283,7 +319,11 @@ public final class AffinityManager implements AffinityService {
             api.messages().send(player, "npc.gift.already");
             return;
         }
-        ItemStack held = player.getInventory().getItemInMainHand();
+        ItemStack held = player.getInventory().getItem(slot);
+        if (held == null) {
+            api.messages().send(player, "npc.gift.changed");
+            return;
+        }
         Optional<HarborItem> now = api.items().read(held);
         HarborId nowId = now.map(AffinityManager::idOf).orElse(null);
         boolean same =
@@ -298,7 +338,7 @@ public final class AffinityManager implements AffinityService {
             return;
         }
         held.setAmount(held.getAmount() - 1);
-        player.getInventory().setItem(EquipmentSlot.HAND, held.getAmount() <= 0 ? null : held);
+        player.getInventory().setItem(slot, held.getAmount() <= 0 ? null : held);
         if (uid != null) {
             // The ledger becomes GIFTED right away, so also save the inventory without the gifted
             // item soon. If the server

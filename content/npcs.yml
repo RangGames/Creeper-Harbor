@@ -53,6 +53,7 @@
   location: {world: harbor_main, x: 6.5, y: 42, z: -66.5, yaw: 90}   # 수족관 안, 가운데 통로
   skin: {texture: harbor:entity/npc/aquarium_keeper, model: slim}
   dialog: dialog/aquarium_keeper
+  click: aquarium:donate                  # 우클릭은 바로 열기, 웅크리고 우클릭은 대화 (퀘스트가 있으면 대화)
   spawn_flag: aquarium_stage_2
 
 - id: npc/fish_market
@@ -62,6 +63,7 @@
   location: {world: harbor_main, x: 4.5, y: 64, z: 30.5, yaw: 0}
   skin: harbor:entity/npc/fish_market
   dialog: dialog/fish_market
+  click: shop:open                  # 우클릭은 바로 열기, 웅크리고 우클릭은 대화 (퀘스트가 있으면 대화)
 
 - id: npc/tackle_keeper
   name: 소이
@@ -70,6 +72,7 @@
   location: {world: harbor_main, x: 16.5, y: 64, z: 30.5, yaw: 0}
   skin: {texture: harbor:entity/npc/tackle_keeper, model: slim}
   dialog: dialog/tackle_keeper
+  click: shop:open                  # 우클릭은 바로 열기, 웅크리고 우클릭은 대화 (퀘스트가 있으면 대화)
   dialog_style: chat                   # 채팅 대사 + 버튼 (추가 제안)
   shop: shop/tackle
 
@@ -77,9 +80,10 @@
   name: 태석
   title: "<aqua>조선공"
   role: shop
-  location: {world: harbor_main, x: 52.5, y: 63, z: -20.5, yaw: 90}
+  location: {world: harbor_main, x: 0.42, y: 51.94, z: 7.79, yaw: 150}   # 여관 앞 광장, 조선소 작업대 옆
   skin: harbor:entity/npc/shipwright
   dialog: dialog/shipwright
+  click: world:shipyard                  # 우클릭은 바로 열기, 웅크리고 우클릭은 대화 (퀘스트가 있으면 대화)
   pose: sneaking
 
 # ---------------------------------------------------------------- 지역
@@ -138,6 +142,7 @@
   role: wanderer
   skin: harbor:entity/npc/peddler
   dialog: dialog/peddler
+  click: shop:open                  # 우클릭은 바로 열기, 웅크리고 우클릭은 대화 (퀘스트가 있으면 대화)
   dialog_style: hologram               # 머리 위 말풍선 + 채팅 버튼 (재클릭으로 넘김, 추가 제안)
   schedule:
     slot_hours: 3

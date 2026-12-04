@@ -9,21 +9,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
-import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 
 /**
  * /미끼: choose which bait type in the inventory casts use, without holding it in the off hand
- * (proposed). Lists the bait types the player carries with their counts and effects (the item
- * lore). Off-hand bait still comes first ({@link BaitStacks}).
+ * (proposed). A chest menu of the bait types the player carries with their counts and effects (the
+ * item lore). Off-hand bait still comes first ({@link BaitStacks}).
  */
 final class BaitMenu {
 
@@ -51,62 +52,87 @@ final class BaitMenu {
             return;
         }
 
-        List<Component> body = new ArrayList<>();
         Optional<ItemDef> chosenDef =
                 chosen.flatMap(id -> api.content().snapshot().get(ItemDef.TYPE, id.id()));
-        body.add(
-                chosenDef.isPresent()
-                        ? msg.get(
-                                "fishing.bait.menu.current",
-                                Placeholder.component("name", name(chosenDef.get())))
-                        : msg.get("fishing.bait.menu.current_none"));
+        List<Component> info = new ArrayList<>();
         baits.bait(player.getInventory().getItemInOffHand())
                 .ifPresent(
                         d ->
-                                body.add(
+                                info.add(
                                         msg.get(
                                                 "fishing.bait.menu.offhand",
                                                 Placeholder.component("name", name(d)))));
-        body.add(msg.get("fishing.bait.menu.body"));
+        info.add(msg.get("fishing.bait.menu.body"));
 
+        // Chest menu (proposed, was a Dialog): one icon per bait type, the chosen one glowing
+        Menu menu = new Menu(msg.get("fishing.bait.menu.title"), 4);
+        menu.button(
+                4,
+                MenuIcons.of(
+                        chosenDef.isPresent() ? Material.FISHING_ROD : Material.STRING,
+                        chosenDef.isPresent()
+                                ? msg.get(
+                                        "fishing.bait.menu.current",
+                                        Placeholder.component("name", name(chosenDef.get())))
+                                : msg.get("fishing.bait.menu.current_none"),
+                        info),
+                null);
         List<Entry> entries = List.copyOf(carried.values());
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        for (Entry e : entries) {
+        for (int i = 0; i < entries.size() && i < 18; i++) {
+            Entry e = entries.get(i);
             boolean selected = chosen.map(e.def().id()::equals).orElse(false);
-            choices.add(
-                    new Dialogs.Choice(
+            List<Component> lore = new ArrayList<>();
+            ItemLore own = e.sample().getData(DataComponentTypes.LORE);
+            if (own != null) {
+                lore.addAll(own.lines());
+            }
+            lore.add(Component.empty());
+            lore.add(
+                    msg.get(
+                            selected
+                                    ? "fishing.bait.menu.click_selected"
+                                    : "fishing.bait.menu.click"));
+            ItemStack icon =
+                    MenuIcons.of(
+                            e.sample(),
                             msg.get(
                                     selected
                                             ? "fishing.bait.menu.entry_selected"
                                             : "fishing.bait.menu.entry",
                                     Placeholder.component("name", name(e.def())),
                                     Placeholder.unparsed("count", String.valueOf(e.count()))),
-                            tooltip(e.sample())));
+                            lore);
+            icon.setAmount(Math.max(1, Math.min(64, e.count())));
+            if (selected) {
+                icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            }
+            ItemDef def = e.def();
+            menu.button(
+                    9 + i,
+                    icon,
+                    click -> {
+                        player.closeInventory();
+                        save(player, def.id(), "fishing.bait.chosen", name(def));
+                    });
         }
-        int clearIndex = chosen.isPresent() ? choices.size() : -1;
         if (chosen.isPresent()) {
-            choices.add(
-                    new Dialogs.Choice(
+            menu.button(
+                    30,
+                    MenuIcons.of(
+                            Material.BARRIER,
                             msg.get("fishing.bait.menu.clear"),
-                            msg.get("fishing.bait.menu.clear_tip")));
+                            List.of(msg.get("fishing.bait.menu.clear_tip"))),
+                    click -> {
+                        player.closeInventory();
+                        save(player, null, "fishing.bait.cleared", Component.empty());
+                    });
         }
-        choices.add(new Dialogs.Choice(msg.get("fishing.bait.menu.close"), Component.empty()));
-
-        api.dialogs()
-                .choose(
-                        player,
-                        msg.get("fishing.bait.menu.title"),
-                        body,
-                        choices,
-                        1,
-                        index -> {
-                            if (index >= 0 && index < entries.size()) {
-                                ItemDef def = entries.get(index).def();
-                                save(player, def.id(), "fishing.bait.chosen", name(def));
-                            } else if (index == clearIndex) {
-                                save(player, null, "fishing.bait.cleared", Component.empty());
-                            }
-                        });
+        menu.button(
+                32,
+                MenuIcons.of(Material.OAK_DOOR, msg.get("fishing.bait.menu.close"), List.of()),
+                click -> player.closeInventory());
+        MenuIcons.frame(menu, Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+        menu.open(player);
     }
 
     private void save(Player player, @Nullable ItemId bait, String key, Component name) {
@@ -142,13 +168,5 @@ final class BaitMenu {
     private Component name(ItemDef def) {
         return api.messages()
                 .get("item.name." + def.grade().key(), Placeholder.unparsed("name", def.name()));
-    }
-
-    /** The item's lore (description and effect lines) as the button tooltip. */
-    private static Component tooltip(ItemStack sample) {
-        ItemLore lore = sample.getData(DataComponentTypes.LORE);
-        return lore == null
-                ? Component.empty()
-                : Component.join(JoinConfiguration.newlines(), lore.lines());
     }
 }

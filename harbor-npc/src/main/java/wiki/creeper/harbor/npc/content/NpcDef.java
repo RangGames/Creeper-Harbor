@@ -61,7 +61,8 @@ public record NpcDef(
         List<NameVariant> nameVariants,
         @Nullable Schedule schedule,
         boolean greet,
-        @Nullable DialogStyle dialogStyle) {
+        @Nullable DialogStyle dialogStyle,
+        @Nullable String click) {
 
     public static final ContentType.Entries<NpcDef> TYPE =
             new ContentType.Entries<>(
@@ -153,7 +154,8 @@ public record NpcDef(
                     "name_variants",
                     "schedule",
                     "greet",
-                    "dialog_style");
+                    "dialog_style",
+                    "click");
 
     static NpcDef parse(YamlNode node, ParseContext ctx) {
         node.allowOnly(FIELDS);
@@ -227,7 +229,22 @@ public record NpcDef(
                 parseVariants(node),
                 schedule,
                 node.bool("greet", true),
-                DialogDef.parseStyle(node, "dialog_style"));
+                DialogDef.parseStyle(node, "dialog_style"),
+                click(node));
+    }
+
+    /**
+     * click (proposed): a dialog action key run on a plain right-click instead of opening the
+     * dialog (e.g. shop:open); sneak + right-click still opens the dialog.
+     */
+    private static @Nullable String click(YamlNode node) {
+        String value = node.optString("click").orElse(null);
+        if (value != null && !DialogRef.KEY.matcher(value).matches()) {
+            node.get("click")
+                    .ifPresent(n -> n.error("대화 액션 키 형식이 틀렸습니다 (모듈:이름): '" + n.asString() + "'"));
+            return null;
+        }
+        return value;
     }
 
     private static @Nullable String flag(YamlNode node, String key) {

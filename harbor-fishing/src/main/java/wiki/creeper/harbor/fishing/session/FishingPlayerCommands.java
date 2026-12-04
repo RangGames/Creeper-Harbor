@@ -9,14 +9,16 @@ import java.util.Locale;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.model.Grade;
-import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.api.FishEarnings;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
@@ -190,57 +192,77 @@ final class FishingPlayerCommands {
                                 tasks.main());
     }
 
-    /** Settings screen: toggles the clicked item and reopens it. */
+    /** Settings chest (proposed, was a Dialog): click an icon to change it; the menu redraws. */
     private void settings(Player player) {
         FishingSettings s = FishingSettings.of(api.flags(), player.getUniqueId());
         MessageService msg = api.messages();
-        List<Dialogs.Choice> choices =
-                List.of(
-                        new Dialogs.Choice(
-                                msg.get(
-                                        s.lookMode()
-                                                ? "fishing.settings.direction_look"
-                                                : "fishing.settings.direction_move"),
-                                msg.get("fishing.settings.direction_tip")),
-                        new Dialogs.Choice(
-                                msg.get(
-                                        s.dialog()
-                                                ? "fishing.settings.dialog_on"
-                                                : "fishing.settings.dialog_off"),
-                                msg.get("fishing.settings.dialog_tip")),
-                        new Dialogs.Choice(
-                                msg.get("fishing.settings.intensity_" + s.intensity()),
-                                msg.get("fishing.settings.intensity_tip")),
-                        new Dialogs.Choice(msg.get("fishing.settings.close"), Component.empty()));
-        api.dialogs()
-                .choose(
-                        player,
-                        msg.get("fishing.settings.title"),
-                        List.of(msg.get("fishing.settings.body")),
-                        choices,
-                        1,
-                        index -> {
-                            FishingSettings next =
-                                    switch (index) {
-                                        case 0 ->
-                                                new FishingSettings(
-                                                        !s.lookMode(), s.dialog(), s.intensity());
-                                        case 1 ->
-                                                new FishingSettings(
-                                                        s.lookMode(), !s.dialog(), s.intensity());
-                                        case 2 ->
-                                                new FishingSettings(
-                                                        s.lookMode(),
-                                                        s.dialog(),
-                                                        (s.intensity() + 2) % 3);
-                                        default -> null;
-                                    };
-                            if (next != null) {
-                                var _ =
-                                        FishingSettings.save(
-                                                        api.flags(), player.getUniqueId(), next)
-                                                .thenRun(() -> settings(player));
-                            }
-                        });
+        Menu menu = new Menu(msg.get("fishing.settings.title"), 3);
+        menu.button(
+                11,
+                MenuIcons.of(
+                        s.lookMode() ? Material.SPYGLASS : Material.LEATHER_BOOTS,
+                        msg.get(
+                                s.lookMode()
+                                        ? "fishing.settings.direction_look"
+                                        : "fishing.settings.direction_move"),
+                        List.of(
+                                msg.get("fishing.settings.direction_tip"),
+                                msg.get("fishing.settings.click"))),
+                e -> save(player, new FishingSettings(!s.lookMode(), s.dialog(), s.intensity())));
+        menu.button(
+                13,
+                MenuIcons.toggle(
+                        s.dialog(),
+                        msg.get(
+                                s.dialog()
+                                        ? "fishing.settings.dialog_on"
+                                        : "fishing.settings.dialog_off"),
+                        List.of(
+                                msg.get("fishing.settings.dialog_tip"),
+                                msg.get("fishing.settings.click"))),
+                e -> save(player, new FishingSettings(s.lookMode(), !s.dialog(), s.intensity())));
+        menu.button(
+                15,
+                MenuIcons.of(
+                        s.intensity() == 0
+                                ? Material.REDSTONE_TORCH
+                                : s.intensity() == 1 ? Material.TORCH : Material.GLOWSTONE,
+                        msg.get("fishing.settings.intensity_" + s.intensity()),
+                        List.of(
+                                msg.get("fishing.settings.intensity_tip"),
+                                msg.get("fishing.settings.click"))),
+                e ->
+                        save(
+                                player,
+                                new FishingSettings(
+                                        s.lookMode(), s.dialog(), (s.intensity() + 2) % 3)));
+        menu.button(
+                26,
+                MenuIcons.of(
+                        Material.ENDER_EYE,
+                        msg.get("fishing.settings.graphics_link"),
+                        List.of(msg.get("fishing.settings.graphics_link_tip"))),
+                e -> {
+                    player.closeInventory();
+                    player.performCommand("설정");
+                });
+        menu.button(
+                22,
+                MenuIcons.of(Material.BARRIER, msg.get("fishing.settings.close"), List.of()),
+                e -> player.closeInventory());
+        MenuIcons.frame(menu, Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+        menu.open(player);
+    }
+
+    private void save(Player player, FishingSettings next) {
+        var _ =
+                FishingSettings.save(api.flags(), player.getUniqueId(), next)
+                        .thenRunAsync(
+                                () -> {
+                                    if (player.isOnline()) {
+                                        settings(player);
+                                    }
+                                },
+                                tasks.main());
     }
 }

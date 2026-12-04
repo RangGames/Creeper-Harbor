@@ -135,6 +135,11 @@ public final class InteractionListener implements Listener {
             return;
         }
         affinity.greet(player, def.get());
+        String quick = def.get().click();
+        if (right && quick != null && !player.isSneaking() && dialogs.quick(player, id, quick)) {
+            api.ui().actionBar(player, api.messages().get("npc.quick_hint"));
+            return;
+        }
         if (def.get().dialog() != null && !dialogs.open(player, id)) {
             api.messages().send(player, "npc.dialog.nothing");
         }

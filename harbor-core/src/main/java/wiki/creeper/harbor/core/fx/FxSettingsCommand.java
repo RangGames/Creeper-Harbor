@@ -8,7 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.ContentService;
@@ -16,21 +19,20 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 
 /**
- * Player /설정 (proposed): graphics settings for weak PCs. A Dialog with the presets (High, Medium,
- * Low, off), the presentation intensity and one button per {@link FxOption} with its GPU cost.
- * Clicking saves, applies at once ({@link FxManager#refresh}) and reopens the screen.
+ * Player /설정 (proposed): graphics settings for weak PCs. A chest menu with the presets (High,
+ * Medium, Low, off), the presentation intensity and one on/off icon per {@link FxOption} with its
+ * GPU cost. Clicking saves, applies at once ({@link FxManager#refresh}) and redraws the menu.
  */
 public final class FxSettingsCommand {
 
-    private static final int COLUMNS = 2;
-    private static final int BUTTON_WIDTH = 200;
     private static final FxSettings.Preset[] PRESETS = FxSettings.Preset.values();
 
     private final FlagService flags;
     private final MessageService messages;
-    private final Dialogs dialogs;
     private final ContentService content;
     private final FxManager fx;
 
@@ -42,7 +44,6 @@ public final class FxSettingsCommand {
             FxManager fx) {
         this.flags = flags;
         this.messages = messages;
-        this.dialogs = dialogs;
         this.content = content;
         this.fx = fx;
     }
@@ -62,86 +63,117 @@ public final class FxSettingsCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    /** Shows the settings screen. */
+    /** Option slots: two rows of seven in the middle of the chest. */
+    private static final int[] OPTION_SLOTS = {
+        19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34
+    };
+
+    private static final int[] PRESET_SLOTS = {10, 12, 14, 16};
+
+    /**
+     * Shows the settings chest (proposed, was a Dialog): presets on the first row, one on/off icon
+     * per {@link FxOption} below, intensity and a link to the fishing settings at the bottom.
+     */
     public void open(Player player) {
         Balance balance = content.snapshot().single(Balance.TYPE);
         FxSettings s = FxSettings.of(flags, player.getUniqueId());
         FxSettings.@Nullable Preset current = s.matching(balance);
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        for (FxSettings.Preset p : PRESETS) {
-            choices.add(
-                    new Dialogs.Choice(
-                            messages.get(
-                                    p == current
-                                            ? "fx_settings.preset_current"
-                                            : "fx_settings.preset",
-                                    Placeholder.component(
-                                            "name",
-                                            messages.get(
-                                                    "fx_settings.presets." + p.key() + ".name"))),
-                            messages.get("fx_settings.presets." + p.key() + ".tip")));
+        Menu menu = new Menu(messages.get("fx_settings.title"), 6);
+        // Info icon: current preset and the explanation
+        List<Component> info = new ArrayList<>();
+        info.add(messages.get("fx_settings.body"));
+        if (s.intensity() == 0) {
+            info.add(messages.get("fx_settings.off_note"));
         }
-        choices.add(
-                new Dialogs.Choice(
-                        messages.get("fx_settings.intensity." + s.intensity()),
-                        messages.get("fx_settings.intensity_tip")));
-        choices.add(new Dialogs.Choice(messages.get("fx_settings.close"), Component.empty()));
+        menu.button(
+                4,
+                MenuIcons.of(
+                        Material.SPYGLASS,
+                        messages.get(
+                                "fx_settings.current",
+                                Placeholder.component(
+                                        "preset",
+                                        current == null
+                                                ? messages.get("fx_settings.custom")
+                                                : messages.get(
+                                                        "fx_settings.presets."
+                                                                + current.key()
+                                                                + ".name"))),
+                        info),
+                null);
+        Material[] presetIcons = {
+            Material.DIAMOND, Material.GOLD_INGOT, Material.IRON_INGOT, Material.COAL
+        };
+        for (int i = 0; i < PRESETS.length && i < PRESET_SLOTS.length; i++) {
+            FxSettings.Preset p = PRESETS[i];
+            Component name =
+                    messages.get(
+                            p == current ? "fx_settings.preset_current" : "fx_settings.preset",
+                            Placeholder.component(
+                                    "name",
+                                    messages.get("fx_settings.presets." + p.key() + ".name")));
+            ItemStack icon =
+                    MenuIcons.of(
+                            presetIcons[i],
+                            name,
+                            List.of(
+                                    messages.get("fx_settings.presets." + p.key() + ".tip"),
+                                    messages.get("fx_settings.click_preset")));
+            if (p == current) {
+                icon.setData(
+                        io.papermc.paper.datacomponent.DataComponentTypes
+                                .ENCHANTMENT_GLINT_OVERRIDE,
+                        true);
+            }
+            menu.button(PRESET_SLOTS[i], icon, e -> save(player, s.preset(p, balance)));
+        }
         FxOption[] options = FxOption.values();
-        for (FxOption o : options) {
+        for (int i = 0; i < options.length && i < OPTION_SLOTS.length; i++) {
+            FxOption o = options[i];
             Component cost = messages.get(o.cost().messageKey());
-            choices.add(
-                    new Dialogs.Choice(
+            menu.button(
+                    OPTION_SLOTS[i],
+                    MenuIcons.toggle(
+                            s.on(o),
                             messages.get(
                                     s.on(o) ? "fx_settings.row_on" : "fx_settings.row_off",
                                     Placeholder.component("name", messages.get(o.nameKey())),
                                     Placeholder.component("cost", cost)),
-                            messages.get(
-                                    "fx_settings.row_tip",
-                                    Placeholder.component("tip", messages.get(o.tipKey())),
-                                    Placeholder.component("cost", cost))));
+                            List.of(
+                                    messages.get(
+                                            "fx_settings.row_tip",
+                                            Placeholder.component("tip", messages.get(o.tipKey())),
+                                            Placeholder.component("cost", cost)))),
+                    e -> save(player, s.toggle(o)));
         }
-        List<Component> body = new ArrayList<>();
-        body.add(
-                messages.get(
-                        "fx_settings.current",
-                        Placeholder.component(
-                                "preset",
-                                current == null
-                                        ? messages.get("fx_settings.custom")
-                                        : messages.get(
-                                                "fx_settings.presets."
-                                                        + current.key()
-                                                        + ".name"))));
-        body.add(messages.get("fx_settings.body"));
-        if (s.intensity() == 0) {
-            body.add(messages.get("fx_settings.off_note"));
+        menu.button(
+                46,
+                MenuIcons.of(
+                        s.intensity() == 0
+                                ? Material.REDSTONE_TORCH
+                                : s.intensity() == 1 ? Material.TORCH : Material.GLOWSTONE,
+                        messages.get("fx_settings.intensity." + s.intensity()),
+                        List.of(messages.get("fx_settings.intensity_tip"))),
+                // Same cycle as /낚시 설정: full → off → reduced → full
+                e -> save(player, s.withIntensity((s.intensity() + 2) % 3)));
+        if (Bukkit.getCommandMap().getCommand("낚시") != null) {
+            menu.button(
+                    52,
+                    MenuIcons.of(
+                            Material.FISHING_ROD,
+                            messages.get("fx_settings.fishing_link"),
+                            List.of(messages.get("fx_settings.fishing_link_tip"))),
+                    e -> {
+                        player.closeInventory();
+                        player.performCommand("낚시 설정");
+                    });
         }
-        int presetCount = PRESETS.length;
-        dialogs.choose(
-                player,
-                messages.get("fx_settings.title"),
-                body,
-                choices,
-                COLUMNS,
-                BUTTON_WIDTH,
-                index -> {
-                    FxSettings next;
-                    if (index < presetCount) {
-                        next = s.preset(PRESETS[index], balance);
-                    } else if (index == presetCount) {
-                        // Same cycle as /낚시 설정: full → reduced → off → full
-                        next = s.withIntensity((s.intensity() + 2) % 3);
-                    } else if (index == presetCount + 1) {
-                        return;
-                    } else {
-                        int o = index - presetCount - 2;
-                        if (o >= options.length) {
-                            return;
-                        }
-                        next = s.toggle(options[o]);
-                    }
-                    save(player, next);
-                });
+        menu.button(
+                49,
+                MenuIcons.of(Material.BARRIER, messages.get("fx_settings.close"), List.of()),
+                e -> player.closeInventory());
+        MenuIcons.frame(menu, Material.BLACK_STAINED_GLASS_PANE);
+        menu.open(player);
     }
 
     private void save(Player player, FxSettings next) {
