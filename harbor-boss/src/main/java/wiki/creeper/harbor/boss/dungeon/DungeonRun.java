@@ -117,6 +117,10 @@ final class DungeonRun {
     int wave;
     int waveGap;
     final Set<UUID> mobs = new HashSet<>();
+
+    /** Where each room enemy spawned (put back there if it leaves the room). */
+    final Map<UUID, Location> mobHome = new HashMap<>();
+
     @Nullable UUID elite;
     int addTimer;
     int adds;
@@ -196,6 +200,7 @@ final class DungeonRun {
         wave = 0;
         waveGap = 0;
         mobs.clear();
+        mobHome.clear();
         elite = null;
         addTimer = 0;
         adds = 0;

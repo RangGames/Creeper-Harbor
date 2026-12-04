@@ -3377,6 +3377,20 @@ dungeon:
     admin: "<yellow>운영진이 던전을 종료했습니다. 입장 횟수는 돌려받습니다."
     shutdown: "<yellow>서버가 꺼져 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
     error: "<red>방을 짓지 못해 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
+  tracker:
+    title: "<white>방 <n>/<total></white> <room> <dark_gray>|</dark_gray> <goal> <dark_gray>|</dark_gray> <gray>⏱ <time> · ❤ <lives>"
+    goal:
+      starting: "<yellow><seconds>초 뒤 시작"
+      branch: "<yellow>갈림길 선택 중 <seconds>초"
+      next: "<green>문이 열렸습니다 · 다음 방으로"
+      chest: "<gold>보물 상자를 여세요"
+      explore: "<aqua>빛나는 곳까지 헤엄치기"
+      glyphs_watch: "<aqua>문양 순서를 보세요"
+      glyphs: "<aqua>문양 <done>/<total>"
+      rings_start: "<aqua>첫 고리를 통과하세요 <gray>(0/<total>)"
+      rings: "<aqua>고리 <done>/<total> <gray>· <seconds>초"
+      guardians: "<red>웨이브 <wave>/<waves> <gray>· 남은 적 <white><left>"
+      elite: "<red>파수꾼 처치 <gray>· 부하 <white><left>"
   branch:
     open: "<aqua>갈림길!</aqua> <gray><first></gray> <dark_gray>또는</dark_gray> <gray><second></gray><gray>. 파티장이 <white><seconds></white>초 안에 고릅니다 <dark_gray>(/던전 갈림길)"
     title: "갈림길 · <seconds>초 안에 고르세요"

@@ -61,6 +61,7 @@ public final class DungeonManager {
     final DungeonWorld world;
     final DungeonRooms rooms;
     final DungeonPaths paths;
+    final DungeonTracker tracker;
     final DungeonRewards rewards;
     final DungeonEntry entry;
     private final DungeonVitals vitals;
@@ -90,6 +91,7 @@ public final class DungeonManager {
         this.world = new DungeonWorld(plugin, log, api.content().root());
         this.rooms = new DungeonRooms(this);
         this.paths = new DungeonPaths(this);
+        this.tracker = new DungeonTracker(this);
         this.rewards = new DungeonRewards(this);
         this.entry = new DungeonEntry(this);
         this.vitals = new DungeonVitals(this);
@@ -210,6 +212,7 @@ public final class DungeonManager {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p != null) {
                 BossItems.teleport(p, run.rooms.getFirst().spawn());
+                tracker.show(run, p);
                 api.messages()
                         .send(
                                 p,
@@ -256,6 +259,7 @@ public final class DungeonManager {
             }
             rooms.second(run);
             paths.second(run);
+            tracker.second(run);
             updateBar(run);
             vitals.hud(run, b);
         }
@@ -350,6 +354,7 @@ public final class DungeonManager {
                 Placeholder.parsed("dungeon", run.def.name()),
                 Placeholder.unparsed("time", clock((int) (duration / 1000))));
         rooms.clearMobs(run);
+        tracker.close(run);
         BossBar bar = bars.remove(run.id);
         if (bar != null) {
             for (Player p : run.players()) {
@@ -433,6 +438,9 @@ public final class DungeonManager {
         if (p != null && bar != null) {
             p.hideBossBar(bar);
         }
+        if (p != null) {
+            tracker.hide(run, p);
+        }
         if (p != null && p.isOnline() && p.getWorld().equals(run.world)) {
             sendBack(p, m.back);
         } else if (p == null) {
@@ -472,6 +480,7 @@ public final class DungeonManager {
                 m.online = true;
                 BossItems.teleport(p, run.current().spawn());
                 api.messages().send(p, "dungeon.rejoin");
+                tracker.show(run, p);
                 BossBar bar = bars.get(run.id);
                 if (bar != null) {
                     p.showBossBar(bar);

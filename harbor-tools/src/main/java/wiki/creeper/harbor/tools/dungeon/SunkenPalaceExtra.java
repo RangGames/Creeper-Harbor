@@ -172,7 +172,8 @@ final class SunkenPalaceExtra {
             cv.set(x, 3, c, LANTERN);
         }
         RuinParts.collapse(cv, 15, 4, 18, 7);
-        RuinParts.kelpBed(cv, 1, 8, 2, 12, 5, 4, 6, 3, 5, 4, 3, 6, 5, 4);
+        // Kelp in the far corners, clear of both doorways
+        RuinParts.kelpBed(cv, 21, 1, 23, 3, 5, 4, 6, 3, 5, 4, 3, 6, 5);
         RuinParts.bell(cv, 12, c);
         cv.marker(8, 3, c - 5, Kind.MOB, 0, "drowned");
         cv.marker(8, 3, c + 5, Kind.MOB, 0, "drowned");

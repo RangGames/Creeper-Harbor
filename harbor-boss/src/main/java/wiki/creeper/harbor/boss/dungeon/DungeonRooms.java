@@ -231,6 +231,7 @@ final class DungeonRooms {
             return;
         }
         Location target = center(rings.get(run.ringNext).at());
+        mgr.tracker.guide(run, target, players);
         run.world.spawnParticle(Particle.BUBBLE_POP, target, 10, 1.2, 1.2, 1.2, 0.02);
         run.world.spawnParticle(Particle.GLOW, target, 3, 0.4, 0.4, 0.4, 0);
         if (!near(players, target, b().ringRadius())) {
@@ -455,6 +456,7 @@ final class DungeonRooms {
                             }
                         });
         run.mobs.add(mob.getUniqueId());
+        run.mobHome.put(mob.getUniqueId(), at.clone());
         List<Player> players = run.players();
         if (mob instanceof Mob ai && !players.isEmpty()) {
             ai.setTarget(players.get(run.random.nextInt(players.size())));
