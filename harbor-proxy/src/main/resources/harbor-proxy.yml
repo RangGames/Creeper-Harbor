@@ -68,6 +68,11 @@ limbo:                       # 림보 대기 서버 (추가 제안). 로비가 �
   return_delay_seconds: 3    # 로비가 다시 켜진 뒤 보내기 전 대기 (초)
 
 messages:
+  # 탭 목록 (프록시가 모든 서버의 탭을 맡는다). 로고는 팩 글꼴 harbor:tab의 \uE000 (높이 50).
+  # 로고 아래 빈 줄은 로고 높이만큼 자리를 잡는 것이라 로고 크기를 바꾸면 같이 맞춘다. <online> = 프록시 전체 접속자 수
+  tab:
+    header: " <newline><font:harbor:tab>\uE000</font><newline> <newline> <newline> <newline> <newline> <newline> "
+    footer: " <newline><font:harbor:small><white><online></white> <aqua>PLAYERS ONLINE</aqua></font><newline> "
   common:
     permanent: "영구"
     none: "-"

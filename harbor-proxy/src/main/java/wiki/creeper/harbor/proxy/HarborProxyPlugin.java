@@ -184,7 +184,7 @@ public final class HarborProxyPlugin {
         proxy.getEventManager()
                 .register(this, new ServerListPing(proxy, config, text, maintenance, queue));
         proxy.getEventManager().register(this, new NetworkPresence(messageBus));
-        GlobalTabList tabList = new GlobalTabList(this, proxy);
+        GlobalTabList tabList = new GlobalTabList(this, proxy, text);
         proxy.getEventManager().register(this, tabList);
         tabList.start();
         new ProxyCommands(
