@@ -184,7 +184,9 @@ final class CutsceneTicker {
                                     return true;
                                 });
             }
-            if (body != null && pb.entities.size() < balance().cutsceneMaxEntities()) {
+            if (body != null
+                    && balance().cutsceneLineHolograms()
+                    && pb.entities.size() < balance().cutsceneMaxEntities()) {
                 Location above = above(body);
                 TextDisplay display =
                         above.getWorld()

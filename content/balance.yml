@@ -378,6 +378,7 @@ npc:
     skip_window_ticks: 10
     max_entities: 20
     camera_step_ticks: 40
+    line_holograms: false   # true면 말하는 배우 머리 위에도 대사를 띄운다. 끄면 하단 자막만 (이름 색으로 화자 구분, 제안값)
 
 # Harbor-Season (docs 20 11.4·11.6). 모두 제안값
 season:

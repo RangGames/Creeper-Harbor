@@ -32,6 +32,7 @@
   actors:
     - id: seori
       npc: npc/seori
+      name: "<#a8ecff>설아"
       path:
         - {t: 0, pos: [-187.5, 55, -2936.5, 135, 0]}
         - {t: 30, pos: [-187.5, 55, -2936.5, 135, 0]}
@@ -47,6 +48,7 @@
         - {t: 515, pos: [-195.8, 55, -2944.8, 315, 0]}
     - id: seori_kneel
       npc: npc/seori
+      name: "<#a8ecff>설아"
       pose: sneaking
       path:
         - {t: 0, pos: [-195.8, 0, -2944.8, 135, 30]}
@@ -115,6 +117,7 @@
   actors:
     - id: morae
       npc: npc/morae
+      name: "<#e3b583>지호"
       path:
         - {t: 0, pos: [-3189.5, -10, 489.5, 45, 0]}
         - {t: 30, pos: [-3189.5, -10, 489.5, 45, 0]}
@@ -128,6 +131,7 @@
         - {t: 720, pos: [-3197.2, -10, 497.2, 225, -10]}
     - id: morae_kneel
       npc: npc/morae
+      name: "<#e3b583>지호"
       pose: sneaking
       path:
         - {t: 0, pos: [-3197.2, -40, 497.2, 45, 40]}
@@ -201,7 +205,7 @@
   actors:
     - id: hangyeol
       npc: npc/hangyeol
-      name: "<green>젊은 등대지기 한결"
+      name: "<#7fe0a0>젊은 등대지기 한결"
       path:
         - {t: 0, pos: [-104.5, 83, -45.0, 180, 0]}
         - {t: 470, pos: [-104.5, 83, -45.0, 180, 0]}
@@ -212,7 +216,7 @@
         - {t: 601, pos: [-104.5, 10, -46.6, 180, -5]}
     - id: hangyeol_low
       npc: npc/hangyeol
-      name: "<green>젊은 등대지기 한결"
+      name: "<#7fe0a0>젊은 등대지기 한결"
       pose: sneaking
       path:
         - {t: 0, pos: [-104.5, 10, -45.8, 180, 30]}

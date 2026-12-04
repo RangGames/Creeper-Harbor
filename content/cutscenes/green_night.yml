@@ -35,7 +35,7 @@
     # 서 있는 한결 (t 700~850 숨김)
     - id: hangyeol
       npc: npc/hangyeol
-      name: "<green>젊은 등대지기 한결"
+      name: "<#7fe0a0>젊은 등대지기 한결"
       path:
         - {t: 0, pos: [-104.5, 83, -42.5, 342, -15]}
         - {t: 285, pos: [-104.5, 83, -42.5, 342, -15]}
@@ -54,7 +54,7 @@
     # 폭발에 주저앉은 한결 (t 700~850)
     - id: hangyeol_low
       npc: npc/hangyeol
-      name: "<green>젊은 등대지기 한결"
+      name: "<#7fe0a0>젊은 등대지기 한결"
       pose: sneaking
       path:
         - {t: 0, pos: [-104.5, 10, -45.8, 180, 30]}

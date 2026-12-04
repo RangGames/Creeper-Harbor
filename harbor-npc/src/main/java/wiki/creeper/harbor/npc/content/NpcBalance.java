@@ -285,6 +285,14 @@ public record NpcBalance(Balance balance) {
     }
 
     /**
+     * Whether a speaking actor also gets its line as a hologram over the head (off: the subtitle
+     * alone, speakers told apart by name color; proposed).
+     */
+    public boolean cutsceneLineHolograms() {
+        return balance.bool("npc.cutscene.line_holograms", false);
+    }
+
+    /**
      * Maximum length of one camera interpolation (within the teleport_duration cap of 59 ticks).
      */
     public int cameraStepTicks() {
