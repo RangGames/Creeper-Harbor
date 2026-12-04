@@ -36,6 +36,21 @@
 - {id: furniture/buoy, name: 부표, model: "harbor:decor/buoy", width: 0.8, height: 1.0, solid: true, top_block: "minecraft:lantern"}
 - {id: furniture/oar_rack, name: 노 거치대, model: "harbor:decor/oar_rack", height: 1.8, solid: true, rotation: 4}
 - {id: furniture/lobster_trap, name: 장식 통발, model: "harbor:decor/lobster_trap", height: 0.9, solid: true}
+- {id: furniture/fish_barrel, name: 생선 통, model: "harbor:decor/fish_barrel", height: 1.0, solid: true}
+- {id: furniture/signpost, name: 항구 이정표, model: "harbor:decor/signpost", height: 1.9, solid: true, rotation: 4}
+- {id: furniture/notice_board, name: 게시판, model: "harbor:decor/notice_board", width: 1.9, height: 1.6, span: 2, solid: true, rotation: 4}
+- {id: furniture/bait_bucket, name: 미끼 양동이, model: "harbor:decor/bait_bucket", height: 0.8, solid: true}
+- {id: furniture/rod_rack, name: 낚싯대 거치대, model: "harbor:decor/rod_rack", height: 1.9, solid: true, rotation: 4}
+- {id: furniture/dock_cleat, name: 계선 클리트, model: "harbor:decor/dock_cleat", height: 0.3, rotation: 4}
+- {id: furniture/ship_bell, name: 항구 종, model: "harbor:decor/ship_bell", height: 1.9, solid: true, rotation: 4}
+- {id: furniture/flower_box, name: 꽃 상자, model: "harbor:decor/flower_box", height: 0.8, solid: true, rotation: 4}
+- {id: furniture/fish_drying_rack, name: 생선 건조대, model: "harbor:decor/fish_drying_rack", width: 1.9, height: 1.6, span: 2, solid: true, rotation: 4}
+- {id: furniture/fish_scale, name: 생선 저울, model: "harbor:decor/fish_scale", height: 1.8, solid: true, rotation: 4}
+- {id: furniture/tackle_box, name: 낚시 도구 상자, model: "harbor:decor/tackle_box", height: 0.7, solid: true, rotation: 4}
+- {id: furniture/fish_grill, name: 생선 화로, model: "harbor:decor/fish_grill", height: 0.9, solid: true, light: 12}
+- {id: furniture/net_pile, name: 그물 더미, model: "harbor:decor/net_pile", height: 0.5, solid: true}
+- {id: furniture/dock_stool, name: 나무 걸상, model: "harbor:decor/dock_stool", height: 0.7, seat: 0.62, solid: true}
+- {id: furniture/rope_fence, name: 밧줄 난간, model: "harbor:decor/rope_fence", width: 1.9, height: 2.0, span: 2, solid: true, rotation: 4}
 
 # 손으로 만든 예시 가구 (models-src/decor/eximport.py가 모델을 옮겨 넣고 아래 크기·높이·회전을 계산한다)
 - {id: furniture/bed, name: 침대, model: "harbor:decor/bed", width: 2.85, height: 1.44, seat: 0.9, lie: front, solid: true, scale: 1.25, offset_y: 0.624}
