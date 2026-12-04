@@ -261,9 +261,18 @@ public final class FurnitureManager implements Listener {
             Block target,
             float rawYaw,
             @Nullable UUID owner) {
+        float yaw = snap(rawYaw, def.rotation());
+        Location base = target.getLocation().add(0.5, 0, 0.5);
+        base.setYaw(yaw);
+        // A piece spanning several blocks (proposed) stands centred on them: the placed block
+        // and the ones to the placer's right
+        Location center = spanCenter(base, def);
+        List<Block> columns = columns(center, def);
         List<Block> cells = new ArrayList<>();
-        for (int i = 0; i < Math.max(1, def.solidCells()); i++) {
-            cells.add(target.getRelative(BlockFace.UP, i));
+        for (Block column : columns) {
+            for (int i = 0; i < Math.max(1, def.solidCells()); i++) {
+                cells.add(column.getRelative(BlockFace.UP, i));
+            }
         }
         Block light = def.light() > 0 ? target.getRelative(BlockFace.UP, def.solidCells()) : null;
         List<Block> needed = new ArrayList<>(cells);
@@ -275,10 +284,11 @@ public final class FurnitureManager implements Listener {
                 return PlaceResult.NO_SPACE;
             }
         }
-        Location base = target.getLocation().add(0.5, 0, 0.5);
         World world = target.getWorld();
-        if (hitboxIn(target).isPresent()) {
-            return PlaceResult.OCCUPIED;
+        for (Block column : columns) {
+            if (hitboxIn(column).isPresent()) {
+                return PlaceResult.OCCUPIED;
+            }
         }
         ItemStack stored = hand != null ? hand.clone() : item(def);
         stored.setAmount(1);
@@ -296,8 +306,6 @@ public final class FurnitureManager implements Listener {
                 return PlaceResult.NO_PERMISSION;
             }
         }
-        float yaw = snap(rawYaw, def.rotation());
-        base.setYaw(yaw);
         if (!new FurniturePlaceEvent(actor, base, def.id(), yaw).callEvent()) {
             return PlaceResult.CANCELLED;
         }
@@ -307,7 +315,7 @@ public final class FurnitureManager implements Listener {
         float modelYaw = (float) Math.toRadians(def.yaw());
         // Item displays render the model's front opposite to the entity's facing, so the display
         // is turned half a turn to show the front toward the piece's facing (the placer)
-        Location shown = base.clone().add(0, def.offsetY(), 0);
+        Location shown = center.clone().add(0, def.offsetY(), 0);
         shown.setYaw(yaw + 180f);
         ItemDisplay display =
                 world.spawn(
@@ -334,7 +342,7 @@ public final class FurnitureManager implements Listener {
         byte[] bytes = stored.serializeAsBytes();
         String ownerId = owner == null ? null : owner.toString();
         world.spawn(
-                base,
+                center,
                 Interaction.class,
                 e -> {
                     e.setInteractionWidth((float) def.width());
@@ -349,8 +357,10 @@ public final class FurnitureManager implements Listener {
                         pdc.set(OWNER, PersistentDataType.STRING, ownerId);
                     }
                 });
-        for (int i = 0; i < def.solidCells(); i++) {
-            cells.get(i).setType(Material.BARRIER, false);
+        if (def.solidCells() > 0) {
+            for (Block cell : cells) {
+                cell.setType(Material.BARRIER, false);
+            }
         }
         if (light != null) {
             light.setType(Material.LIGHT, false);
@@ -361,6 +371,42 @@ public final class FurnitureManager implements Listener {
         }
         world.playSound(base, Sound.BLOCK_WOOD_PLACE, 1f, 1f);
         return PlaceResult.OK;
+    }
+
+    /**
+     * Centre of a piece facing {@code base}'s yaw that spans {@link FurnitureDef#span()} blocks
+     * from {@code base}'s block to the placer's right. For two blocks the centre stops just short
+     * of the block edge, so the hitbox still stands in the placed block (pick-up, barriers and the
+     * occupied check find it there).
+     */
+    static Location spanCenter(Location base, FurnitureDef def) {
+        double shift = def.spanShift();
+        if (shift == 0) {
+            return base.clone();
+        }
+        if (shift % 1.0 != 0) {
+            shift -= 0.01;
+        }
+        double yaw = Math.toRadians(base.getYaw());
+        // Facing (-sin, cos) toward the placer; the placer's right is (cos, sin)
+        return base.clone().add(Math.cos(yaw) * shift, 0, Math.sin(yaw) * shift);
+    }
+
+    /** The blocks a piece centred at {@code center} stands in, from the placed block rightward. */
+    static List<Block> columns(Location center, FurnitureDef def) {
+        double yaw = Math.toRadians(center.getYaw());
+        double rx = Math.round(Math.cos(yaw));
+        double rz = Math.round(Math.sin(yaw));
+        double first = -def.spanShift();
+        if (def.spanShift() % 1.0 != 0) {
+            first += 0.01; // undo the nudge of spanCenter
+        }
+        List<Block> out = new ArrayList<>();
+        for (int j = 0; j < def.span(); j++) {
+            double d = first + j;
+            out.add(center.clone().add(rx * d, 0, rz * d).getBlock());
+        }
+        return out;
     }
 
     /** Snaps the player's facing to the rotation step (rotation 4 = 90 degrees). */
@@ -470,10 +516,13 @@ public final class FurnitureManager implements Listener {
         entity(displayId).ifPresent(Entity::remove);
         seats.clear(box.getUniqueId());
         int solid = def.map(FurnitureDef::solidCells).orElse(0);
-        for (int i = 0; i < Math.max(solid, 1); i++) {
-            Block cell = block.getRelative(BlockFace.UP, i);
-            if (cell.getType() == Material.BARRIER) {
-                cell.setType(Material.AIR, false);
+        List<Block> columns = def.map(d -> columns(base, d)).orElse(List.of(block));
+        for (Block column : columns) {
+            for (int i = 0; i < Math.max(solid, 1); i++) {
+                Block cell = column.getRelative(BlockFace.UP, i);
+                if (cell.getType() == Material.BARRIER) {
+                    cell.setType(Material.AIR, false);
+                }
             }
         }
         if (def.map(FurnitureDef::light).orElse(0) > 0) {

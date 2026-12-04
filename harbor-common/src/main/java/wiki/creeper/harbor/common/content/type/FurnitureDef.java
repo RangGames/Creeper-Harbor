@@ -38,6 +38,9 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param lie where the head points when lying (proposed): null = sit, otherwise the piece is a bed
  *     and {@code seat} is the height of the mattress top
  * @param glow whether the model ignores world light (full brightness at night, proposed)
+ * @param span blocks the piece covers side by side (1~4, proposed): the placed block and the blocks
+ *     to the placer's right; the model, hitbox and seats sit centred on them, solid fills them all.
+ *     Only with rotation 4
  */
 public record FurnitureDef(
         HarborId id,
@@ -56,7 +59,8 @@ public record FurnitureDef(
         int seats,
         double seatSpacing,
         @Nullable Lie lie,
-        boolean glow) {
+        boolean glow,
+        int span) {
 
     /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
     public enum Lie {
@@ -79,6 +83,14 @@ public record FurnitureDef(
                     PREFIX,
                     FurnitureDef::parse,
                     FurnitureDef::id);
+
+    /**
+     * How far the piece's centre sits from the placed block's centre toward the placer's right
+     * (blocks): half a block per extra block it spans.
+     */
+    public double spanShift() {
+        return (span - 1) / 2.0;
+    }
 
     /** Number of blocks filled with barriers when solid (hitbox height rounded up, at least 1). */
     public int solidCells() {
@@ -104,7 +116,8 @@ public record FurnitureDef(
                         "seats",
                         "seat_spacing",
                         "lie",
-                        "glow"));
+                        "glow",
+                        "span"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -139,6 +152,10 @@ public record FurnitureDef(
         if (!ROTATIONS.contains(rotation)) {
             node.error("rotation은 4 · 8 · 16 중 하나여야 합니다: " + rotation);
         }
+        int span = node.integer("span", 1, 1, 4);
+        if (span > 1 && rotation != 4) {
+            node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
+        }
         return new FurnitureDef(
                 id,
                 node.string("name"),
@@ -156,7 +173,8 @@ public record FurnitureDef(
                 node.integer("seats", 1, 1, 4),
                 range(node, "seat_spacing", 0.9, 0.3, 2.0),
                 lie,
-                node.bool("glow", false));
+                node.bool("glow", false),
+                span);
     }
 
     private static double range(
