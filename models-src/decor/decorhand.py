@@ -1192,19 +1192,15 @@ def solid_octagon(name, y0, y1, R, half, t, mat):
 
 
 def buoy():
-    # the user's buoy (ref/buoy.bbmodel) remade: true octagon float, band and cone (corners
-    # shared) in deep buoy red and cream, lit from above alike on every side; an iron mast and a
-    # small lantern in the pack lantern's iron and flame colours
-    i = dict(even=True, pal="lantern")
-    parts = solid_octagon("float", 0, 6, 6, 3, 3, "tred")
-    parts += solid_octagon("band", 6, 8, 5, 2, 2, "tcream")
-    parts += solid_octagon("cone", 8, 12, 4, 2, 2, "tred")
-    parts += solid_octagon("cone_top", 12, 16, 3, 1, 2, "tcream")
-    parts += [box("mast", (7, 16, 7), (9, 20, 9), "bollard", **i),
-              box("cage_low", (5, 20, 5), (11, 21, 11), "bollard", **i),
-              box("light", (6, 21, 6), (10, 25, 10), "lamp", pal="lantern"),
-              box("cage_top", (5, 25, 5), (11, 26, 11), "bollard", **i),
-              box("finial", (7, 26, 7), (9, 28, 9), "bollard", **i)]
+    # the user's buoy (ref/buoy.bbmodel) remade one block tall: true octagon float, band and cone
+    # (corners shared) in deep buoy red and cream, lit from above alike on every side, an iron
+    # plate on top in the pack lantern's iron; the lantern in the block above is the real block
+    # (furniture top_block: minecraft:lantern), like the dock lamp's
+    parts = solid_octagon("float", 0, 5, 6, 3, 3, "tred")
+    parts += solid_octagon("band", 5, 7, 5, 2, 2, "tcream")
+    parts += solid_octagon("cone", 7, 11, 4, 2, 2, "tred")
+    parts += solid_octagon("cone_top", 11, 15, 3, 1, 2, "tcream")
+    parts.append(box("plate", (5, 15, 5), (11, 16, 11), "bollard", even=True, pal="lantern"))
     return parts
 
 

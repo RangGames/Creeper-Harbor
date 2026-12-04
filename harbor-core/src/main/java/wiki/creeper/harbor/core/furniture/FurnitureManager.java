@@ -618,7 +618,9 @@ public final class FurnitureManager implements Listener {
 
     /**
      * Furniture whose top block (proposed) this block is: a hitbox one to four blocks below whose
-     * top block sits exactly here.
+     * top block sits exactly here. The hitbox is found by its box, which for a tall piece reaches
+     * up into the blocks above its feet, so the height is counted from its feet, not from the block
+     * it was found in.
      */
     Optional<Interaction> boxOfTop(Block block) {
         for (int i = 1; i <= 4; i++) {
@@ -627,8 +629,9 @@ public final class FurnitureManager implements Listener {
                 Optional<FurnitureDef> def =
                         box.flatMap(FurnitureManager::furnitureOf).flatMap(this::def);
                 BlockData data = def.map(FurnitureManager::topData).orElse(null);
-                int up = def.map(d -> Math.max(1, d.solidCells())).orElse(0);
-                return data != null && up == i && block.getType() == data.getMaterial()
+                int cells = def.map(d -> Math.max(1, d.solidCells())).orElse(0);
+                int up = block.getY() - feet(box.get()).getBlockY();
+                return data != null && up == cells && block.getType() == data.getMaterial()
                         ? box
                         : Optional.empty();
             }
