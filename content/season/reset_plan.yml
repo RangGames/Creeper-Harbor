@@ -70,7 +70,7 @@ gate:                     # 새 시즌 첫 접속 정리 (SeasonGate)
   keep_vanilla: false     # season_reset 표시가 없는 바닐라 아이템도 지운다 (제안)
   keep_old_fish: false    # 지난 시즌 어종 아이템은 지운다 (★5·전설은 fish_ledger ARCHIVED)
   reset_vanilla_state: true
-  spawn: {world: harbor_main, x: 0.5, y: 64, z: 0.5, yaw: 0, pitch: 0}   # 크리퍼 항구 시작 지점 (제안값)
+  spawn: {world: harbor_main, x: 0.5, y: 52, z: 0.5, yaw: 0, pitch: 0}   # 크리퍼 항구 시작 지점 (여관 앞 광장)
 
 transition:               # 제안값
   notice_minutes: [30, 10, 5, 1]   # 2단계 NOTICE 카운트다운

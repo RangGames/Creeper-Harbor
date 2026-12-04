@@ -62,14 +62,16 @@ class ChartArtTest {
         assertEquals(terrain.surveyed(), decoded.surveyed());
 
         ChartArt.Art art = ChartArt.render(e, decoded);
-        assertEquals(ChartArt.SAND_DARK, art.at(64, 64)); // island top
-        assertEquals(ChartArt.WOOD_DARK, art.at(64, 64 - 19)); // coastline
+        assertEquals(
+                ChartArt.SAND_DARK, art.at(64 + 4, 64 - 4)); // island top (clear of station marks)
+        assertEquals(
+                ChartArt.WOOD_DARK, art.at(64 + 19, 64)); // coastline (east, clear of dock marks)
         assertEquals(ChartArt.SHOAL, art.at(64 + 21, 64 + 1)); // shoal next to the coast
         assertEquals(ChartArt.WOOD_DARK, art.at(0, 50)); // neat line
         assertTrue(art.isFixed(0, 50));
-        assertTrue(!art.isFixed(64, 64));
+        assertTrue(!art.isFixed(64 + 4, 64 - 4));
         // Without a survey the same spot is open water
-        assertNotEquals(ChartArt.SAND_DARK, ChartArt.render(e, null).at(64, 64));
+        assertNotEquals(ChartArt.SAND_DARK, ChartArt.render(e, null).at(64 + 4, 64 - 4));
 
         BufferedImage img = new BufferedImage(128, 128, BufferedImage.TYPE_INT_RGB);
         img.setRGB(0, 0, 128, 128, art.rgb(), 0, 128);

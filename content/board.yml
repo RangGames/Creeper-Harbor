@@ -1,5 +1,5 @@
 # 어부 길드 게시판 (추가 제안, docs 20 6.3). 금액은 '13. 제작 · 상점 가격' 6장, 물비늘은 '7. 밸런스 기획' 7장, 평판은 docs 20 5.4 (제안값).
-location: {world: harbor_main, x: 24.5, y: 64, z: 10.5, yaw: 180}   # 게시판 Interaction 위치 (제안값, 길드 앞)
+location: {world: harbor_main, x: -6.5, y: 52, z: -44.5, yaw: 0}   # 게시판 Interaction 위치 (어시장 광장 북쪽, 석주 앞)
 collect_npc: npc/iseul        # 수집 의뢰를 주는 NPC (quest:list에 수집 의뢰 게시판이 붙는다)
 daily:   {offers: 3, pick: 1, mulbineul: 1, reputation: 10}
 weekly:  {offers: 3, pick: 3, mulbineul: 1, reputation: 30}

@@ -10,8 +10,8 @@
     mode: field
     world: harbor_main
     slots:
-      - {center: [0, 62, 2000], radius: 22}
-      - {center: [300, 62, 2200], radius: 22}
+      - {center: [0, 28, 2000], radius: 22}
+      - {center: [300, 28, 2200], radius: 22}
     deck:
       spawn: [0, 1, 0]
       boss: [0, -0.5, -13]
@@ -92,8 +92,8 @@
     mode: field
     world: harbor_main
     slots:
-      - {center: [0, 62, -2500], radius: 22}
-      - {center: [260, 62, -2250], radius: 22}
+      - {center: [0, 28, -2500], radius: 22}
+      - {center: [260, 28, -2250], radius: 22}
     deck:
       spawn: [0, 1, 0]
       boss: [0, -0.5, -13]
@@ -230,8 +230,8 @@
     mode: field
     world: harbor_main
     slots:
-      - {center: [-2500, 62, -350], radius: 24}
-      - {center: [-2900, 62, 350], radius: 24}
+      - {center: [-2500, 28, -350], radius: 24}
+      - {center: [-2900, 28, 350], radius: 24}
     deck:
       spawn: [0, 1, 0]
       boss: [0, -0.8, -14]

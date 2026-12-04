@@ -11,8 +11,8 @@
     mode: field
     world: harbor_main
     slots:
-      - {center: [230, 62, 150], radius: 20}
-      - {center: [900, 62, -900], radius: 20}
+      - {center: [230, 28, 150], radius: 20}
+      - {center: [900, 28, -900], radius: 20}
     deck:
       spawn: [0, 1, 0]          # 고정 갑판 위 (슬롯 중심 기준)
       boss: [0, -0.5, -12]      # 보스 등장 위치

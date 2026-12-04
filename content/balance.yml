@@ -753,7 +753,7 @@ wildlife:
     bob_period_s: 4
   grid:
     default: {min_y: 0, max_y: 96}
-    harbor_main: {min_y: 20, max_y: 80}
+    harbor_main: {min_y: 10, max_y: 80}   # 이 맵의 바다는 수면 y28, 바닥 y16 안팎
     harbor_nether: {min_y: 10, max_y: 60}
     harbor_end: {min_y: 30, max_y: 120}
     chunks_per_tick: 4

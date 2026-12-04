@@ -1,31 +1,31 @@
 # 제작 스테이션·경매 게시판 (추가 제안, docs 20 7.4). 좌표에 Interaction 엔티티를 두고, 누르면 그 장소의 레시피(경매 게시판은 경매장)를 연다.
 # type: workshop · cooking · shipyard · auction · market_board. 경매 등록·취소는 auction 게시판 반경 economy.auction.board_radius 안에서만.
 # market_board: 어시장 시세 게시판. 위에 현재 시세 Text Display를 띄우고(매시 갱신), 누르면 시세판 화면을 연다 (docs 20 7.4, 추가 제안).
-# 좌표는 항구 맵 확정 전 제안값 (npcs.yml 상점 NPC 근처).
+# 좌표는 실제 항구 맵에 맞췄다: 작업대·경매·시세 게시판은 석주·덕수가 있는 어시장 광장(사람 y52), 화로는 여관 앞 광장, 조선소 작업대는 태석 옆.
 
 - id: station/guild_workbench
   type: workshop
   name: 어부 길드 작업대
-  location: {world: harbor_main, x: 10.5, y: 64, z: 34.5}
+  location: {world: harbor_main, x: -3.5, y: 52, z: -43.5}
 
 - id: station/harbor_stove
   type: cooking
   name: 항구 요리 화로
-  location: {world: harbor_main, x: -2.5, y: 64, z: 34.5}
+  location: {world: harbor_main, x: 3.5, y: 52, z: 3.5}
 
 - id: station/shipyard_bench
   type: shipyard
   name: 조선소 작업대
-  location: {world: harbor_main, x: 50.5, y: 63, z: -16.5}
+  location: {world: harbor_main, x: -0.5, y: 52, z: 10.5}
 
 - id: station/auction_board
   type: auction
   name: 어시장 경매 게시판
-  location: {world: harbor_main, x: 6.5, y: 64, z: 28.5}
+  location: {world: harbor_main, x: -7.5, y: 52, z: -37.5}
   size: {width: 1.5, height: 2}
 
 - id: station/market_board
   type: market_board
   name: 항구 어시장 시세 게시판
-  location: {world: harbor_main, x: 2.5, y: 64, z: 28.5}
+  location: {world: harbor_main, x: 1.5, y: 52, z: -33.5}
   size: {width: 1.5, height: 2}

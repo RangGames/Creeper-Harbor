@@ -11,7 +11,7 @@
     mode: world
     world: harbor_main
     slots:
-      - {center: [0, 62, 320], radius: 64}
+      - {center: [0, 28, 320], radius: 64}
     deck:
       spawn: [0, 1, -20]
       boss: [0, 0, 10]
