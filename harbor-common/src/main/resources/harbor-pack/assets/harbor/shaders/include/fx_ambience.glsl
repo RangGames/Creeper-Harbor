@@ -556,15 +556,16 @@ bool ambienceEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
 
 /**
  * Tonemap shaped like BSL's (white roll-off, then a toe that deepens the shadows), fitted to the
- * display-referred vanilla image: black and white stay put, mid grey barely moves, shadows get
- * darker instead of lifted (0.1 -> 0.06, 0.2 -> 0.14, 0.5 -> 0.49, 0.8 -> 0.83).
+ * display-referred vanilla image for a bright, cozy look: black and white stay put, shadows keep
+ * their depth (no haze) while the midtones open up (0.1 -> 0.09, 0.2 -> 0.20, 0.5 -> 0.56,
+ * 0.8 -> 0.87).
  */
 vec3 ambTonemap(vec3 c) {
-    const float K = 0.7;
+    const float K = 1.0;
     vec3 x = pow(max(c, 0.0), vec3(2.2));
     x = x * sqrt(K * K + 1.0) / sqrt(x * x * K * K + 1.0);
     x = clamp(x, 0.0, 1.0);
-    x = pow(x, mix(vec3(1.35), vec3(1.0), sqrt(x)));
+    x = pow(x, mix(vec3(1.15), vec3(1.0), sqrt(x)));
     return pow(x, vec3(1.0 / 2.2));
 }
 
@@ -579,7 +580,7 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     if (g > 0.0) {
         float l = luma(color);
         // Split toning: shadows toward the region color, highlights toward the light of the hour
-        vec3 hiTint = mix(vec3(0.78, 0.88, 1.15), mix(vec3(1.05, 1.0, 0.95), vec3(1.20, 0.95, 0.80), a.dusk), a.dayL);
+        vec3 hiTint = mix(vec3(0.78, 0.88, 1.15), mix(vec3(1.08, 1.01, 0.92), vec3(1.20, 0.96, 0.80), a.dusk), a.dayL);
         hiTint = mix(hiTint, vec3(1.0), a.skyless * 0.6);
         // The shadow tint only takes light away (normalized by its brightest channel) and stays
         // in the darks, so it does not spread into the midtones
@@ -587,10 +588,10 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         shTint = mix(vec3(1.0), shTint, 0.3);
         vec3 toned = color * mix(shTint, hiTint, smoothstep(0.05, 0.45, l));
         float lt = luma(toned);
-        // The per channel curve below already adds saturation
-        toned = max(mix(vec3(lt), toned, 1.06), 0.0);
+        // Lively but not harsh: the per channel curve below adds a little saturation too
+        toned = max(mix(vec3(lt), toned, 1.14), 0.0);
         toned = ambTonemap(toned);
-        toned *= mix(vec3(1.0), vec3(0.80, 0.88, 1.08), a.night * 0.6 * (1.0 - a.skyless));
+        toned *= mix(vec3(1.0), vec3(0.86, 0.91, 1.06), a.night * 0.5 * (1.0 - a.skyless));
         color = mix(color, toned, g);
     }
     if (s.underwater) {
@@ -598,7 +599,7 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     }
     vec2 d = (s.uv - 0.5) * vec2(aspect, 1.0);
     float vig = smoothstep(0.45, 1.1, length(d));
-    color *= 1.0 - vig * (0.18 * g + 0.45 * wt + (s.underwater ? 0.25 : 0.0)) * cam * s.fade;
+    color *= 1.0 - vig * (0.12 * g + 0.45 * wt + (s.underwater ? 0.25 : 0.0)) * cam * s.fade;
     // The abyss swallows light: darker midtones, deeper blacks
     if (wt > 0.0) color = mix(color, color * color * 1.4, wt * 0.35 * s.fade);
 }
