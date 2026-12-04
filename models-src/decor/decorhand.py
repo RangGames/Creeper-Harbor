@@ -293,7 +293,12 @@ def pack_planks(face, W, H, axis_long):
     return [[t[y % 16][x % 16][:3] for x in range(W)] for y in range(H)]
 
 
-def anchor_rope(face, W, H, lit_first=True):
+# the rope coil's colours turned to the net's (the trap net's pale cobweb colours, a step deeper)
+NET_ROPE = {"lit": "d3c5b2", "body": "a69683", "under": "8f8070",
+            "top": ["e2d6c4", "d9ccb9", "cfc1ad", "c4b5a1"], "hang": ["e2d6c4", "cfc1ad", "b8a896", "ab9b89"]}
+
+
+def anchor_rope(face, W, H, lit_first=True, pal=None):
     """Rope painted the way the user's anchor statue rope is (ref/anchor_statue.bbmodel): smooth,
     no strands, its own colours. Lying rope seen from the side: lit top row, darker body, the
     underside darker still; seen from above: lit on the side the light comes from (lit_first: the
@@ -301,6 +306,8 @@ def anchor_rope(face, W, H, lit_first=True):
     lit, body, under = "b27849", "7e4d34", "6c422c"
     top = ["b27849", "ac6f46", "a56544", "9c5f40"]  # softer than the anchor's 6 px top: 2 px ropes lie side by side
     hang = ["c78652", "aa7246", "8d563a", "855137"]
+    if pal:
+        lit, body, under, top, hang = pal["lit"], pal["body"], pal["under"], pal["top"], pal["hang"]
     if face in ("up", "down"):
         across_u = W < H  # the rope runs along the longer side
         n = W if across_u else H
@@ -630,11 +637,12 @@ def paint(part, face, axis_long, others):
     mat = part["mat"]
     if part.get("side_boards") and face not in ("up", "down"):
         axis_long = FACE_AXES[face][0]  # crate sides: boards run across every side
-    if mat in ("uplank", "uleg", "pplank", "ppost", "rope", "bollard"):
+    if mat in ("uplank", "uleg", "pplank", "ppost", "rope", "netrope", "bollard"):
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
         W, H = px(w), px(h)
         base = (anchor_rope(face, W, H, rope_lit_first(part, face)) if mat == "rope"
+                else anchor_rope(face, W, H, rope_lit_first(part, face), NET_ROPE) if mat == "netrope"
                 else bollard_iron(part, face, W, H) if mat == "bollard"
                 else paint_swatch(mat, face, W, H, axis_long))
         g = shade([[0] * W for _ in range(H)], part, face, others, light=False)
@@ -1487,12 +1495,18 @@ def fish_grill():
 
 
 def net_pile():
-    # a heap of net in three folds, two red floats caught in it
-    return [box("fold_low", (1, 0, 2), (15, 3, 14), "netpile"),
-            box("fold_mid", (3, 3, 3), (13, 5, 12), "netpile"),
-            box("fold_top", (5, 5, 5), (11, 6, 10), "netpile"),
-            box("float_a", (1, 3, 3), (3, 5, 5), "tred", even=True),
-            box("float_b", (12, 5, 9), (14, 7, 11), "tred", even=True)]
+    # a coil of net laid down like the rope coil (the same octagon rings, three turns high) in the
+    # net's pale colours, two red floats caught on top
+    c = (8, 8)
+    parts = []
+    parts += octagon("coil_a", "xz", c, 7, 3, 2, 0, 2, "netrope")
+    parts += octagon("coil_b", "xz", c, 5, 2, 2, 0, 2, "netrope")
+    parts += octagon("coil_c", "xz", c, 7, 3, 2, 2, 4, "netrope")
+    parts += octagon("coil_d", "xz", c, 5, 2, 2, 2, 4, "netrope")
+    parts += octagon("coil_e", "xz", c, 6, 2, 2, 4, 6, "netrope")
+    parts += [box("float_a", (1, 4, 7), (3, 6, 9), "tred", even=True),
+              box("float_b", (9, 6, 1), (11, 8, 3), "tred", even=True)]
+    return parts
 
 
 def dock_stool():
@@ -1506,13 +1520,15 @@ def dock_stool():
 
 
 def rope_fence():
-    # a rope barrier two blocks wide: iron-capped timber posts and a rope sagging between them
+    # a rope barrier two blocks wide and two tall: iron-capped timber posts and two ropes
+    # sagging between them
     parts = []
     for side, x in (("l", -6), ("r", 20)):
-        parts += [box(f"post_{side}", (x, 0, 7), (x + 2, 15, 9), "rwood", fade=True),
-                  box(f"cap_{side}", (x - 1, 15, 6), (x + 3, 17, 10), "bollard", even=True, pal="lantern")]
-    for n, (x0, x1, y) in enumerate(((-4, 1, 12), (1, 6, 11), (6, 10, 10), (10, 15, 11), (15, 20, 12))):
-        parts.append(box(f"rope{n}", (x0, y, 7), (x1, y + 2, 9), "rope"))
+        parts += [box(f"post_{side}", (x, 0, 7), (x + 2, 30, 9), "rwood", fade=True),
+                  box(f"cap_{side}", (x - 1, 30, 6), (x + 3, 32, 10), "bollard", even=True, pal="lantern")]
+    for row, top in (("hi", 26), ("lo", 14)):
+        for n, (x0, x1, dy) in enumerate(((-4, 1, 0), (1, 6, 1), (6, 10, 2), (10, 15, 1), (15, 20, 0))):
+            parts.append(box(f"rope_{row}{n}", (x0, top - dy, 7), (x1, top - dy + 2, 9), "rope"))
     return parts
 
 
