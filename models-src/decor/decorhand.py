@@ -116,6 +116,13 @@ FACE = {
 }
 
 
+def px(w):
+    """Texture pixels for a face side: whole sides as they are; a side just over a whole number
+    (a 45 degree piece, 7.07 long) gets that many pixels, slightly stretched, instead of one cut."""
+    n = round(w)
+    return max(1, n if abs(w - n) < 0.2 else math.ceil(w - 1e-6))
+
+
 def face_dims(face, size):
     a, b = FACE_AXES[face]
     return size[a], size[b]
@@ -299,7 +306,7 @@ def paint(part, face, axis_long, others):
     if mat in ("uplank", "uleg", "pplank", "ppost"):
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
-        W, H = max(1, math.ceil(w - 1e-6)), max(1, math.ceil(h - 1e-6))
+        W, H = px(w), px(h)
         base = paint_swatch(mat, face, W, H, axis_long)
         g = shade([[0] * W for _ in range(H)], part, face, others, light=False)
         out = []
@@ -319,7 +326,7 @@ def paint(part, face, axis_long, others):
 def paint_hoop(part, face):
     size = [part["to"][k] - part["from"][k] for k in range(3)]
     w, h = face_dims(face, size)
-    W, H = max(1, math.ceil(w - 1e-6)), max(1, math.ceil(h - 1e-6))
+    W, H = px(w), px(h)
     if face == "up":
         return [["4a4247" if min(x, y, W - 1 - x, H - 1 - y) == 0 else "3a3237" for x in range(W)] for y in range(H)]
     if face == "down":
@@ -342,7 +349,7 @@ def paint_hoop(part, face):
 def paint_ramp(part, face, axis_long, others):
     size = [part["to"][k] - part["from"][k] for k in range(3)]
     w, h = face_dims(face, size)
-    W, H = max(1, math.ceil(w - 1e-6)), max(1, math.ceil(h - 1e-6))
+    W, H = px(w), px(h)
     mat = part["mat"]
     g = shade(pattern(mat, face, W, H, axis_long), part, face, others)
     ramp = RAMPS[mat]
@@ -454,13 +461,71 @@ def box(name, lo, hi, mat, **kw):
 
 
 def ship_wheel():
+    """The user's ship wheel (ref/ship_wheel.bbmodel: foot, post, size) with the wheel rebuilt in
+    whole pixels: an octagon rim 2 thick and 2 deep (the hand-made one was 1.5, which cut pixels),
+    1 px spokes with handles 2 past the rim, a 2 x 2 hub."""
     m = json.load(open(os.path.join(HERE, "ref", "ship_wheel.bbmodel"), encoding="utf-8"))
     parts = []
     for e in m["elements"]:
-        n = e["name"]
-        mat = "pplank" if n == "foot" else "ppost" if n == "post" else "iron" if n == "hub" else "plank"
-        parts.append(box(n, e["from"], e["to"], mat, origin=e.get("origin", e["from"]),
-                         rotation=e.get("rotation", [0, 0, 0])))
+        if e["name"] == "foot":
+            parts.append(box("foot", e["from"], e["to"], "pplank"))
+        elif e["name"] == "post":
+            parts.append(box("post", e["from"], e["to"], "ppost"))
+    cx, cy, z0, z1 = 8, 19, 9, 11
+    R, half, t = 8, 3, 2  # outer edge 8 from the hub, straight sides 6 long, rim 2 thick
+    # Straight sides on the axes, whole pixels: outer corners at (+-3, +-8) and (+-8, +-3)
+    parts.append(box("rim_top", (cx - half, cy + R - t, z0), (cx + half, cy + R, z1), "plank"))
+    parts.append(box("rim_bottom", (cx - half, cy - R, z0), (cx + half, cy - R + t, z1), "plank"))
+    parts.append(box("rim_left", (cx - R, cy - half, z0), (cx - R + t, cy + half, z1), "plank"))
+    parts.append(box("rim_right", (cx + R - t, cy - half, z0), (cx + R, cy + half, z1), "plank"))
+    # Diagonal sides: the outer edge runs exactly from one straight side's outer corner to the
+    # next, e.g. (3, 8) to (8, 3), so every outer corner is shared and nothing sticks out; the
+    # inner ends run inside the straight sides. Each is turned 45 degrees about its own centre.
+    L = math.sqrt(2) * (R - half)  # 7.071
+    for name, sx, sy in (("rim_tr", 1, 1), ("rim_br", 1, -1), ("rim_bl", -1, -1), ("rim_tl", -1, 1)):
+        mx, my = (R + half) / 2, (R + half) / 2  # middle of the outer edge (5.5, 5.5)
+        k = t / 2 / math.sqrt(2)
+        px_, py_ = cx + sx * (mx - k), cy + sy * (my - k)
+        ang = -45 if sx * sy > 0 else 45
+        parts.append(box(name, (round(px_ - L / 2, 5), round(py_ - t / 2, 5), z0),
+                         (round(px_ + L / 2, 5), round(py_ + t / 2, 5), z1),
+                         "plank", origin=[round(px_, 5), round(py_, 5), (z0 + z1) / 2], rotation=[0, 0, ang]))
+    if SPOKE == 1:
+        # spokes 1 px through the middle of the rim, handles 2 past its outer edge
+        parts.append(box("spoke_v", (7.5, cy - 10, 9.5), (8.5, cy + 10, 10.5), "plank"))
+        parts.append(box("spoke_h", (-2, cy - 0.5, 9.5), (18, cy + 0.5, 10.5), "plank"))
+        for name, ang in (("spoke_d1", 45), ("spoke_d2", -45)):
+            parts.append(box(name, (7.5, cy - 10, 9.5), (8.5, cy + 10, 10.5), "plank",
+                             origin=[cx, cy, 10], rotation=[0, 0, ang]))
+        parts.append(box("hub", (7, cy - 1, 8), (9, cy + 1, 12), "iron"))
+    else:
+        # 2 x 2 spokes as deep as the rim, so they stop at the rim instead of running through it
+        # (same depth through would fight with the rim's faces): an inner piece from inside the hub
+        # to the rim's inner edge and a handle from the rim's outer edge 2 out. The spoke's end
+        # face lies flat on the rim side it meets, so both its corners touch that side.
+        w = 2
+        r_in_diag = (R + half) / math.sqrt(2) - t  # 5.778: inner edge of a diagonal side
+        r_out_diag = (R + half) / math.sqrt(2)     # 7.778
+        for k, (dx, dy) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1))):
+            diag = dx and dy
+            ri, ro = (r_in_diag, r_out_diag) if diag else (R - t, R)
+            for seg, (a0, a1) in (("spoke", (1, ri)), ("handle", (ro, ro + 2))):
+                name = f"{seg}{k}"
+                if not diag:
+                    lo_ = [cx + min(dx * a0, dx * a1) if dx else cx - w / 2,
+                           cy + min(dy * a0, dy * a1) if dy else cy - w / 2, z0]
+                    hi_ = [cx + max(dx * a0, dx * a1) if dx else cx + w / 2,
+                           cy + max(dy * a0, dy * a1) if dy else cy + w / 2, z1]
+                    parts.append(box(name, tuple(lo_), tuple(hi_), "plank"))
+                else:
+                    mid = (a0 + a1) / 2
+                    ox, oy = cx + dx * mid / math.sqrt(2), cy + dy * mid / math.sqrt(2)
+                    ln = a1 - a0
+                    ang = 45 if dx * dy > 0 else -45
+                    parts.append(box(name, (round(ox - ln / 2, 5), round(oy - w / 2, 5), z0),
+                                     (round(ox + ln / 2, 5), round(oy + w / 2, 5), z1), "plank",
+                                     origin=[round(ox, 5), round(oy, 5), (z0 + z1) / 2], rotation=[0, 0, ang]))
+        parts.append(box("hub", (cx - 2, cy - 2, 8), (cx + 2, cy + 2, 12), "iron"))
     return parts
 
 
@@ -490,6 +555,7 @@ def dock_bench():
     return parts
 
 
+SPOKE = 2  # ship wheel spoke size (1 or 2)
 PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench}
 
 
