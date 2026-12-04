@@ -529,8 +529,8 @@ def ship_wheel(S, P):
     return m
 
 
-BUILT = [ship_wheel, net_wall, lighthouse_model, barrel_table, crate_stack, life_ring_stand, mooring_post, rope_coil,
-         dock_bench, oar_rack, lobster_trap]
+# ship_wheel, barrel_table and dock_bench are made by decorhand.py now
+BUILT = [net_wall, lighthouse_model, crate_stack, life_ring_stand, mooring_post, rope_coil, oar_rack, lobster_trap]
 
 
 # ---------------------------------------------------------------------- output

@@ -23,6 +23,10 @@ Generators and sources for the hand-styled item models in the resource pack.
   furniture's build and light from above laid over them (no outlines); rope and net drawn by rule. `eximport.py <example folder> <out assets/harbor>` brings the
   example furniture in as it is (moved to stand on the floor; prints scale, height and yaw for
   furniture.yml). Both separate coplanar faces (0.02 smaller, moved 0.01 in, per level).
+  `decorhand.py <out dir> [piece ...] --pack <out assets/harbor>` makes the pieces the user's hand-fixed
+  furniture set the rules for (whole units, 64 px textures, the fishing chair's own planks and legs):
+  ship wheel, barrel table, dock bench. `bbpreview.py <out.png> <model ...> [--texture]` draws
+  models four ways next to a player, with the texture blown up.
   `bbimport.py <model.bbmodel> <out assets/harbor> <id> <width> <depth>` turns a Blockbench free
   model (embedded textures, group rotations, inside-out outline boxes) into furniture of a given
   width in blocks, keeping its proportions; it prints scale, offset_y and height. The output stays

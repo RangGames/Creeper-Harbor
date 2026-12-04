@@ -1,0 +1,559 @@
+"""Furniture in the style of the user's hand-fixed pieces (Desktop/가구_수정후, ref/).
+
+What the user's fixes showed (2026-12-04): whole-unit sizes and positions (0.5 at most), bigger
+pieces, small textures (32 or 64 px, 1 px = 1 unit) and few colours. Colours here are taken from
+the user's own textures (fishing chair planks and legs, dock lamp iron, buoy red and cream).
+
+Every face gets its own spot in the texture and is painted by rule, never at random:
+- plank: boards run along the part's long side, 3 px each (light top row, mid row, dark seam),
+  short grain dashes at fixed steps; end faces show rings.
+- dark: legs and posts, vertical grain lines, light top row and dark bottom row.
+- iron: flat dark metal, lit top row and left column, darkest bottom row.
+
+    python3 decorhand.py <out dir> [piece ...] [--pack <assets/harbor>] [--harbor <server Harbor dir>]
+
+writes <piece>.bbmodel for each piece (Blockbench free format, per-face UVs), and with --pack the
+item model, item definition and texture (harbor:item/decor/<piece>) into the server pack. The ship
+wheel's foot uses the server pack's dark oak planks (read from <Harbor dir>/pack/), so that output
+stays in the server pack like the ships'. The ship wheel keeps
+the user's shape (ref/ship_wheel.bbmodel) and is only painted.
+"""
+import base64
+import json
+import math
+import os
+import struct
+import sys
+import uuid
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+RAMPS = {
+    # dark -> light; the middle values are the user's own colours, one step added at each end
+    "plank": ["3e2219", "552f27", "663b2a", "77482a", "965c3e", "ac7447", "be864b", "cb9d5e", "d9ae70"],
+    "dark": ["24100f", "34191c", "40201d", "4d291f", "5c3321", "6a3d27", "7a4a30"],
+    "iron": ["171215", "211a1f", "2a2227", "31292e", "3a3237", "4a4247", "5c5458"],
+}
+RAMPS["stave"] = RAMPS["plank"]
+BASE = {"plank": 5, "stave": 4, "dark": 3, "iron": 3}
+
+
+def rgb(h):
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+
+
+# ------------------------------------------------------------------------------- painting
+# Painters return grids of ramp steps relative to the material's base; shading adds to them and
+# the result is clamped to the ramp. Seen from outside, row 0 is the top of a side face.
+
+
+def paint_plank(w, h, along_u, seed):
+    """Boards along u (or along v when along_u is False), 3 px each: lit top row, two body rows
+    with thin grain lines (one row at a time, staggered), dark seam row between boards."""
+    if not along_u:
+        g = paint_plank(h, w, True, seed)
+        return [[g[x][y] for x in range(w)] for y in range(h)]
+    g = []
+    for y in range(h):
+        k = y % 3
+        board = y // 3 + seed
+        tone = 0 if board % 2 == 0 else -1
+        last_board = y // 3 == (h - 1) // 3
+        row = []
+        for x in range(w):
+            if k == 2 and not last_board:
+                v = -3  # seam between boards
+            elif k == 0:
+                v = tone + 1
+            else:
+                v = tone
+                start = (board * 5 + (0 if k == 1 else 6)) % 11
+                if w >= 8 and (x - start) % 11 in (0, 1, 2, 3):
+                    v = tone - 1
+            row.append(v)
+        g.append(row)
+    return g
+
+
+def paint_rings(w, h):
+    return [[-2 if min(x, y, w - 1 - x, h - 1 - y) == 0 else (1 if min(x, y, w - 1 - x, h - 1 - y) % 2 else 0)
+             for x in range(w)] for y in range(h)]
+
+
+def paint_dark(w, h):
+    return [[-1 if (w >= 3 and x % 3 == 1 and (y // 2) % 3 != 0) else 0 for x in range(w)] for y in range(h)]
+
+
+def paint_stave(w, h, seed):
+    """Barrel staves: vertical boards 2 px wide, alternating tone."""
+    g = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            st = (x + seed) // 2
+            v = 1 if st % 2 == 0 else 0
+            if (x + seed) % 2 == 1:
+                v -= 1
+            row.append(v)
+        g.append(row)
+    return g
+
+
+def paint_flat(w, h):
+    return [[0] * w for _ in range(h)]
+
+
+FACE_AXES = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
+# face: corner at the face's top-left seen from outside, u direction, v direction, normal
+FACE = {
+    "north": (lambda lo, hi: (hi[0], hi[1], lo[2]), (-1, 0, 0), (0, -1, 0), (0, 0, -1)),
+    "south": (lambda lo, hi: (lo[0], hi[1], hi[2]), (1, 0, 0), (0, -1, 0), (0, 0, 1)),
+    "east": (lambda lo, hi: (hi[0], hi[1], hi[2]), (0, 0, -1), (0, -1, 0), (1, 0, 0)),
+    "west": (lambda lo, hi: (lo[0], hi[1], lo[2]), (0, 0, 1), (0, -1, 0), (-1, 0, 0)),
+    "up": (lambda lo, hi: (lo[0], hi[1], lo[2]), (1, 0, 0), (0, 0, 1), (0, 1, 0)),
+    "down": (lambda lo, hi: (lo[0], lo[1], hi[2]), (1, 0, 0), (0, 0, -1), (0, -1, 0)),
+}
+
+
+def face_dims(face, size):
+    a, b = FACE_AXES[face]
+    return size[a], size[b]
+
+
+def pattern(mat, face, W, H, axis_long):
+    u_axis, v_axis = FACE_AXES[face]
+    if mat == "plank":
+        if axis_long not in (u_axis, v_axis):
+            return paint_rings(W, H)
+        return paint_plank(W, H, axis_long == u_axis, seed={"north": 0, "south": 1, "east": 0, "west": 1, "up": 0, "down": 1}[face])
+    if mat == "stave":
+        if face in ("up", "down"):
+            return paint_rings(W, H)
+        return paint_stave(W, H, seed={"north": 0, "south": 1, "east": 2, "west": 3}[face])
+    if mat == "dark":
+        return paint_rings(W, H) if face in ("up", "down") else paint_dark(W, H)
+    return paint_flat(W, H)
+
+
+def inside(p, part):
+    return all(part["from"][k] + 1e-6 < p[k] < part["to"][k] - 1e-6 for k in range(3))
+
+
+def shade(g, part, face, others, light=True):
+    """Light and shadow on top of the pattern, the way the example textures do it:
+    - the ends along the part's long side darker, the middle of big faces lighter;
+    - side faces: top row lit, bottom row darkest; narrow parts lit down the middle column;
+    - ambient occlusion: pixels right next to another part -2, under an overhang -1."""
+    H, W = len(g), len(g[0])
+    side = face not in ("up", "down")
+    lo, hi = part["from"], part["to"]
+    size = [hi[k] - lo[k] for k in range(3)]
+    w, h = face_dims(face, size)
+    corner_fn, ua, va, n = FACE[face]
+    c0 = corner_fn(lo, hi)
+    rotated = any(part.get("rotation", [0, 0, 0]))
+    long_axis = max(range(3), key=lambda k: size[k])
+    u_axis, v_axis = FACE_AXES[face]
+    along = "u" if long_axis == u_axis else "v" if long_axis == v_axis else ""
+    for y in range(H):
+        for x in range(W):
+            v = 0
+            end = (along == "u" and x in (0, W - 1) and W >= 4) or (along == "v" and y in (0, H - 1) and H >= 4)
+            if end:
+                v -= 1
+            elif light and min(W, H) >= 5 and W // 3 <= x < W - W // 3 and H // 3 <= y < H - H // 3:
+                v += 1
+            if light and side and H >= 3:
+                if y == 0:
+                    v += 2
+                elif y == H - 1:
+                    v -= 1
+            if light and W <= 3 and W >= 2 and side:
+                v += 1 if x == W // 2 - (1 if W == 2 else 0) else 0
+            if not rotated and others:
+                p = [c0[k] + ua[k] * (x + 0.5) * w / W + va[k] * (y + 0.5) * h / H + n[k] * 0.5 for k in range(3)]
+                if any(inside(p, o) for o in others):
+                    v -= 2
+                elif side and any(inside([p[0], p[1] + dy, p[2]], o) for o in others for dy in (1, 2, 3)):
+                    v -= 1
+            g[y][x] += v
+    return g
+
+
+# ---- swatches cut straight from the user's fishing chair texture (ref/fishing_chair.bbmodel)
+_CHAIR = None
+
+
+def chair_tex():
+    global _CHAIR
+    if _CHAIR is None:
+        sys.path.insert(0, HERE)
+        import bbpreview
+        m = json.load(open(os.path.join(HERE, "ref", "fishing_chair.bbmodel"), encoding="utf-8"))
+        _CHAIR = bbpreview.read_png(base64.b64decode(m["textures"][0]["source"].split(",", 1)[1]))
+    return _CHAIR
+
+
+SWATCH = {
+    # (x0, y0, x1, y1) in the chair texture; boards / grain run along x in every swatch
+    "board": (0, 0, 15, 14),      # seat top: boards with grain
+    "board2": (29, 2, 39, 4),     # back slat side, 2 rows
+    "board1": (29, 4, 44, 5),     # seat edge, 1 row
+    "leg": (25, 0, 29, 17),       # back leg sides, grain down the leg (runs along y here)
+    "leg_end": (25, 17, 27, 19),  # leg top
+}
+
+
+def swatch(name, W, H, along_u):
+    """W x H tile of a swatch, mirrored at each repeat so no seam shows; along_u turns the grain."""
+    x0, y0, x1, y1 = SWATCH[name]
+    sw, sh = x1 - x0, y1 - y0
+    tex = chair_tex()
+    if name == "leg":  # its grain runs along y: turn it so it runs along x like the others
+        def get(i, j):
+            return tex[y0 + i][x0 + j]
+        sw, sh = sh, sw
+    else:
+        def get(i, j):
+            return tex[y0 + j][x0 + i]
+
+    def pick(n, size):
+        k, r = divmod(n, size)
+        return r if k % 2 == 0 else size - 1 - r
+
+    if not along_u:
+        g = swatch(name, H, W, True)
+        return [[g[x][y] for x in range(W)] for y in range(H)]
+    return [[get(pick(x, sw), pick(y, sh))[:3] for x in range(W)] for y in range(H)]
+
+
+_PLANKS = None
+HARBOR = None
+
+
+def harbor_dir():
+    """The server's Harbor plugin folder (its pack holds the block textures); --harbor or found nearby."""
+    if HARBOR:
+        return HARBOR
+    for up in ("../..", "../../../.."):
+        d = os.path.normpath(os.path.join(HERE, up, "lobby", "plugins", "Harbor"))
+        if os.path.isdir(d):
+            return d
+    raise SystemExit("server Harbor folder not found: pass --harbor <lobby/plugins/Harbor>")
+
+
+def pack_planks(face, W, H, axis_long):
+    """The resource pack's dark oak planks block texture, 1 px per unit, boards along the long side."""
+    global _PLANKS
+    if _PLANKS is None:
+        sys.path.insert(0, HERE)
+        import bbpreview
+        path = os.path.join(harbor_dir(), "pack", "assets", "minecraft", "textures", "block", "dark_oak_planks.png")
+        _PLANKS = bbpreview.read_png(open(path, "rb").read())
+    t = _PLANKS
+    u_axis, v_axis = FACE_AXES[face]
+    if axis_long == v_axis:
+        return [[t[x % 16][y % 16][:3] for x in range(W)] for y in range(H)]
+    return [[t[y % 16][x % 16][:3] for x in range(W)] for y in range(H)]
+
+
+def paint_swatch(mat, face, W, H, axis_long):
+    u_axis, v_axis = FACE_AXES[face]
+    end = axis_long not in (u_axis, v_axis)
+    if mat in ("uleg", "ppost"):
+        # plain square timber, lit from the upper left like the user's chair legs:
+        # first column lit, the rest body; upright parts get a lit top row and a dark foot row,
+        # lying parts a lit top row and a dark underside row. No grain marks.
+        if mat == "ppost":
+            hi_, lit, body, dark = "6b4429", "5c3321", "4d291f", "34191c"
+        else:
+            hi_, lit, body, dark = "6a3d27", "5c3321", "4d291f", "34191c"
+        if end:
+            return [[rgb(hi_ if x == 0 or y == 0 else lit)[:3] for x in range(W)] for y in range(H)]
+        upright = axis_long == v_axis
+        g = []
+        for y in range(H):
+            row = []
+            for x in range(W):
+                if upright:
+                    c = hi_ if y == 0 else dark if y == H - 1 else lit if x == 0 else body
+                else:
+                    c = lit if y == 0 else dark if y == H - 1 and H >= 2 else body
+                row.append(rgb(c)[:3])
+            g.append(row)
+        return g
+    if mat == "pplank":
+        return pack_planks(face, W, H, axis_long)
+    # uplank
+    along_u = axis_long == u_axis
+    if end:
+        return swatch("board1", W, H, H <= W)
+    thick = H if along_u else W
+    name = "board" if thick >= 3 else "board2" if thick == 2 else "board1"
+    return swatch(name, W, H, along_u)
+
+
+def paint(part, face, axis_long, others):
+    mat = part["mat"]
+    if mat in ("uplank", "uleg", "pplank", "ppost"):
+        size = [part["to"][k] - part["from"][k] for k in range(3)]
+        w, h = face_dims(face, size)
+        W, H = max(1, math.ceil(w - 1e-6)), max(1, math.ceil(h - 1e-6))
+        base = paint_swatch(mat, face, W, H, axis_long)
+        g = shade([[0] * W for _ in range(H)], part, face, others, light=False)
+        out = []
+        for y in range(H):
+            row = []
+            for x in range(W):
+                f = 1 + 0.13 * max(-3, min(2, g[y][x]))
+                c = base[y][x]
+                row.append("%02x%02x%02x" % tuple(max(0, min(255, int(v * f))) for v in c))
+            out.append(row)
+        return out
+    if mat == "hoop":
+        return paint_hoop(part, face)
+    return paint_ramp(part, face, axis_long, others)
+
+
+def paint_hoop(part, face):
+    size = [part["to"][k] - part["from"][k] for k in range(3)]
+    w, h = face_dims(face, size)
+    W, H = max(1, math.ceil(w - 1e-6)), max(1, math.ceil(h - 1e-6))
+    if face == "up":
+        return [["4a4247" if min(x, y, W - 1 - x, H - 1 - y) == 0 else "3a3237" for x in range(W)] for y in range(H)]
+    if face == "down":
+        return [["211a1f"] * W for _ in range(H)]
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if y == 0:
+                c = "6e666a" if x % 5 == 2 else "5c5458"
+            elif y == H - 1:
+                c = "2a2227"
+            else:
+                c = "3a3237"
+            row.append(c)
+        out.append(row)
+    return out
+
+
+def paint_ramp(part, face, axis_long, others):
+    size = [part["to"][k] - part["from"][k] for k in range(3)]
+    w, h = face_dims(face, size)
+    W, H = max(1, math.ceil(w - 1e-6)), max(1, math.ceil(h - 1e-6))
+    mat = part["mat"]
+    g = shade(pattern(mat, face, W, H, axis_long), part, face, others)
+    ramp = RAMPS[mat]
+    return [[ramp[max(0, min(len(ramp) - 1, BASE[mat] + v))] for v in row] for row in g]
+
+
+# ------------------------------------------------------------------------------- packing
+
+
+def pack(rects, start):
+    """Shelf packing of (key, w, h); returns {key: (x, y)} and the square texture size."""
+    side = start
+    while True:
+        pos, x, y, shelf = {}, 0, 0, 0
+        ok = True
+        for key, w, h in sorted(rects, key=lambda r: (-r[2], -r[1])):
+            if w > side:
+                ok = False
+                break
+            if x + w > side:
+                x, y, shelf = 0, y + shelf, 0
+            if y + h > side:
+                ok = False
+                break
+            pos[key] = (x, y)
+            x += w
+            shelf = max(shelf, h)
+        if ok:
+            return pos, side
+        side *= 2
+
+
+def write_png(rows):
+    h, w = len(rows), len(rows[0])
+    raw = b"".join(b"\0" + bytes(v for px in r for v in px) for r in rows)
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+# ------------------------------------------------------------------------------- building
+
+
+def build(name, parts):
+    """parts: dicts with name, from, to, mat, and optional rotation [rx, ry, rz] + origin."""
+    rects, images = [], {}
+    for i, p in enumerate(parts):
+        size = [p["to"][k] - p["from"][k] for k in range(3)]
+        long_axis = max(range(3), key=lambda k: size[k])
+        for f in ("north", "south", "east", "west", "up", "down"):
+            w, h = face_dims(f, size)
+            if w <= 0 or h <= 0:
+                continue
+            others = [o for j, o in enumerate(parts) if j != i and not any(o.get("rotation", [0, 0, 0]))]
+            img = paint(p, f, long_axis, others)
+            images[(i, f)] = (img, w, h)
+            rects.append(((i, f), len(img[0]), len(img)))
+    pos, side = pack(rects, 32)
+    tex = [[(0, 0, 0, 0)] * side for _ in range(side)]
+    for key, (x, y) in pos.items():
+        img = images[key][0]
+        for j, row in enumerate(img):
+            for k, c in enumerate(row):
+                tex[y + j][x + k] = rgb(c)
+    elements, outliner = [], []
+    for i, p in enumerate(parts):
+        faces = {}
+        for f in ("north", "south", "east", "west", "up", "down"):
+            if (i, f) not in images:
+                faces[f] = {"uv": [0, 0, 0, 0], "texture": None}
+                continue
+            x, y = pos[(i, f)]
+            _, w, h = images[(i, f)]
+            faces[f] = {"uv": [x, y, x + w, y + h], "texture": 0}
+        uid = str(uuid.uuid4())
+        elements.append({
+            "name": p["name"], "box_uv": False, "rescale": False, "locked": False, "render_order": "default",
+            "allow_mirror_modeling": True, "from": p["from"], "to": p["to"], "autouv": 0, "color": i % 8,
+            "origin": p.get("origin", p["from"]), "rotation": p.get("rotation", [0, 0, 0]),
+            "faces": faces, "type": "cube", "uuid": uid})
+        outliner.append(uid)
+    png = write_png(tex)
+    return {
+        "meta": {"format_version": "4.10", "model_format": "free", "box_uv": False},
+        "name": name, "model_identifier": "", "visible_box": [1, 1, 0], "variable_placeholders": "",
+        "variable_placeholder_buttons": [], "timeline_setups": [], "unhandled_root_fields": {},
+        "resolution": {"width": side, "height": side},
+        "elements": elements, "outliner": outliner,
+        "textures": [{
+            "path": "", "name": name + ".png", "folder": "", "namespace": "", "id": "0", "group": "",
+            "width": side, "height": side, "uv_width": side, "uv_height": side, "particle": False,
+            "use_as_default": False, "layers_enabled": False, "sync_to_project": "", "render_mode": "default",
+            "render_sides": "auto", "frame_time": 1, "frame_order_type": "loop", "frame_order": "",
+            "frame_interpolate": False, "visible": True, "internal": True, "saved": False,
+            "uuid": str(uuid.uuid4()), "source": "data:image/png;base64," + base64.b64encode(png).decode()}],
+    }
+
+
+def box(name, lo, hi, mat, **kw):
+    d = {"name": name, "from": list(lo), "to": list(hi), "mat": mat}
+    d.update(kw)
+    return d
+
+
+# ------------------------------------------------------------------------------- pieces
+
+
+def ship_wheel():
+    m = json.load(open(os.path.join(HERE, "ref", "ship_wheel.bbmodel"), encoding="utf-8"))
+    parts = []
+    for e in m["elements"]:
+        n = e["name"]
+        mat = "pplank" if n == "foot" else "ppost" if n == "post" else "iron" if n == "hub" else "plank"
+        parts.append(box(n, e["from"], e["to"], mat, origin=e.get("origin", e["from"]),
+                         rotation=e.get("rotation", [0, 0, 0])))
+    return parts
+
+
+def barrel_table():
+    # a barrel (12 x 14 x 12, 13 wide in the middle) with two iron hoops and a plank top (16 x 2 x 16); table height 16
+    return [
+        box("barrel", (2, 0, 2), (14, 14, 14), "stave"),
+        box("belly", (1.5, 4, 1.5), (14.5, 10, 14.5), "stave"),
+        box("hoop_low", (1, 2, 1), (15, 4, 15), "hoop"),
+        box("hoop_high", (1, 10, 1), (15, 12, 15), "hoop"),
+        box("top", (0, 14, 0), (16, 16, 16), "uplank"),
+    ]
+
+
+def dock_bench():
+    # two-seat bench, 30 long on x (-7..23), front +z; seat at 9, back to 18
+    parts = []
+    for x0 in (-6, 20):
+        parts.append(box(f"leg_front_{x0}", (x0, 0, 11), (x0 + 2, 8, 13), "uleg"))
+        parts.append(box(f"leg_back_{x0}", (x0, 0, 3), (x0 + 2, 19, 5), "uleg"))
+        parts.append(box(f"foot_rail_{x0}", (x0, 2, 5), (x0 + 2, 3, 11), "uleg"))
+        parts.append(box(f"rail_{x0}", (x0, 7, 5), (x0 + 2, 8, 11), "uleg"))
+    for i, z0 in enumerate((3, 6.5, 10)):
+        parts.append(box(f"seat_{i}", (-7, 8, z0), (23, 9, z0 + 3), "uplank"))
+    for i, y0 in enumerate((11, 15)):
+        parts.append(box(f"back_{i}", (-4, y0, 3.5), (20, y0 + 3, 4.5), "uplank"))
+    return parts
+
+
+PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench}
+
+
+def item_model(name, bb):
+    """The bbmodel as a Java item model (harbor:item/decor/<name>) and its texture bytes."""
+    sys.path.insert(0, HERE)
+    import decorgen
+    W, H = bb["resolution"]["width"], bb["resolution"]["height"]
+    tex = f"harbor:item/decor/{name}"
+    elements = []
+    for el in bb["elements"]:
+        faces = {}
+        for f, d in el["faces"].items():
+            u0, v0, u1, v1 = d["uv"]
+            faces[f] = {"uv": [round(u0 * 16 / W, 4), round(v0 * 16 / H, 4), round(u1 * 16 / W, 4),
+                               round(v1 * 16 / H, 4)], "texture": "#0"}
+        e = {"name": el["name"], "from": el["from"], "to": el["to"], "faces": faces}
+        rot = el.get("rotation") or [0, 0, 0]
+        if any(rot):
+            i = [k for k in range(3) if rot[k]][0]
+            e["rotation"] = {"angle": rot[i], "axis": "xyz"[i], "origin": el["origin"]}
+        for v in e["from"] + e["to"]:
+            if v < -16 or v > 32:
+                raise ValueError(f"{name}/{el['name']} out of range")
+        elements.append(e)
+
+    class M:
+        boxes = [{"to": e["to"]} for e in elements]
+
+    model = {"texture_size": [W, H], "textures": {"0": tex, "particle": tex}, "elements": elements,
+             "display": decorgen.display(M)}
+    return model, base64.b64decode(bb["textures"][0]["source"].split(",", 1)[1])
+
+
+def write_pack(out, name, bb):
+    model, png = item_model(name, bb)
+    for d in ("textures/item/decor", "models/item/decor", "items/decor"):
+        os.makedirs(os.path.join(out, d), exist_ok=True)
+    with open(os.path.join(out, f"textures/item/decor/{name}.png"), "wb") as fh:
+        fh.write(png)
+    with open(os.path.join(out, f"models/item/decor/{name}.json"), "w", newline="\n") as fh:
+        json.dump(model, fh, separators=(",", ":"))
+    with open(os.path.join(out, f"items/decor/{name}.json"), "w", newline="\n") as fh:
+        json.dump({"model": {"type": "minecraft:model", "model": f"harbor:item/decor/{name}"}}, fh, indent=2)
+        fh.write("\n")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    pack_out = None
+    if "--harbor" in args:
+        i = args.index("--harbor")
+        HARBOR = args[i + 1]
+        del args[i:i + 2]
+    if "--pack" in args:
+        i = args.index("--pack")
+        pack_out = args[i + 1]
+        del args[i:i + 2]
+    out = args[0]
+    os.makedirs(out, exist_ok=True)
+    for name in args[1:] or PIECES:
+        model = build(name, PIECES[name]())
+        with open(os.path.join(out, name + ".bbmodel"), "w", encoding="utf-8") as f:
+            json.dump(model, f)
+        if pack_out:
+            write_pack(pack_out, name, model)
+        print(name, model["resolution"]["width"])
