@@ -114,6 +114,7 @@ public final class HarborWorldPlugin extends HarborModule {
         DecorManager decor = new DecorManager(kit, housing, payments, bestTier);
         this.decorManager = decor;
         housing.useDecor(decor::openPalette, decor::openShop);
+        housing.usePayments(payments);
         RideManager ride = new RideManager(kit, regions);
         this.ships = ship;
         this.rides = ride;
@@ -155,6 +156,7 @@ public final class HarborWorldPlugin extends HarborModule {
                     housing,
                     housing.protection(),
                     housing.presence(),
+                    housing.plates(),
                     decor,
                     decor.placement(),
                     decor.crafting(),

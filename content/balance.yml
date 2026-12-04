@@ -658,6 +658,11 @@ world:
     anchor_limit: 12          # 플롯당 수조 자리 (Collection 전시 칸 수와 별개)
     name_max: 24              # 부두 이름 글자 수 (제안값)
     greeting_max: 60          # 입장 인사말 글자 수 (제안값)
+    guestbook_max: 80         # 방명록 한마디 글자 수 (제안값)
+    border_seconds: 15        # /부두 경계 표시 시간
+    expand_step: 4            # 골드 확장 한 단계 (24 → 28 → 32)
+    expand_price_28: 30000    # 28×28로 넓히는 값 (제안값, 원장 HOUSING_EXPAND)
+    expand_price_32: 80000    # 32×32로 넓히는 값 (제안값). 평판 4등급이면 32×32 무료
   occupancy:
     publish_s: 60
     stale_s: 180

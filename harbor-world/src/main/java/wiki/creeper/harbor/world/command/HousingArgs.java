@@ -16,11 +16,11 @@ final class HousingArgs {
 
     private HousingArgs() {}
 
-    /** /부두 둘러보기 [인기|방문|새]. */
+    /** /부두 둘러보기 [주간|인기|방문|새]. */
     static LiteralArgumentBuilder<CommandSourceStack> browse(HousingManager housing) {
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("둘러보기").executes(ctx -> player(ctx, p -> housing.browse(p, "인기")));
-        for (String sort : List.of("인기", "방문", "새")) {
+        for (String sort : List.of("주간", "인기", "방문", "새")) {
             root.then(
                     Commands.literal(sort)
                             .executes(ctx -> player(ctx, p -> housing.browse(p, sort))));

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.world.housing;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.bukkit.WeatherType;
@@ -13,12 +14,42 @@ import org.jspecify.annotations.Nullable;
  * @param greeting subtitle shown on entry ("" = none)
  * @param visits unique visitors per day, summed
  * @param banned players who may not enter
+ * @param visitorFlags what visitors may use ({@link #DOORS}, {@link #SWITCHES}, {@link #MUSIC})
  */
 record PlotProfile(
-        String name, String greeting, Time time, Weather weather, int visits, Set<UUID> banned) {
+        String name,
+        String greeting,
+        Time time,
+        Weather weather,
+        int visits,
+        Set<UUID> banned,
+        int visitorFlags) {
+
+    /** Doors, trapdoors and fence gates. */
+    static final int DOORS = 1;
+
+    /** Buttons and levers. */
+    static final int SWITCHES = 2;
+
+    /** Note blocks and jukeboxes. */
+    static final int MUSIC = 4;
+
+    static final List<Integer> FLAGS = List.of(DOORS, SWITCHES, MUSIC);
 
     static final PlotProfile EMPTY =
-            new PlotProfile("", "", Time.DEFAULT, Weather.DEFAULT, 0, Set.of());
+            new PlotProfile("", "", Time.DEFAULT, Weather.DEFAULT, 0, Set.of(), DOORS);
+
+    boolean visitorsMay(int flag) {
+        return (visitorFlags & flag) != 0;
+    }
+
+    static String flagKey(int flag) {
+        return switch (flag) {
+            case DOORS -> "doors";
+            case SWITCHES -> "switches";
+            default -> "music";
+        };
+    }
 
     PlotProfile {
         banned = Set.copyOf(banned);
@@ -89,22 +120,26 @@ record PlotProfile(
     }
 
     PlotProfile withText(String name, String greeting) {
-        return new PlotProfile(name, greeting, time, weather, visits, banned);
+        return new PlotProfile(name, greeting, time, weather, visits, banned, visitorFlags);
     }
 
     PlotProfile withTime(Time time) {
-        return new PlotProfile(name, greeting, time, weather, visits, banned);
+        return new PlotProfile(name, greeting, time, weather, visits, banned, visitorFlags);
     }
 
     PlotProfile withWeather(Weather weather) {
-        return new PlotProfile(name, greeting, time, weather, visits, banned);
+        return new PlotProfile(name, greeting, time, weather, visits, banned, visitorFlags);
     }
 
     PlotProfile withVisits(int visits) {
-        return new PlotProfile(name, greeting, time, weather, visits, banned);
+        return new PlotProfile(name, greeting, time, weather, visits, banned, visitorFlags);
     }
 
     PlotProfile withBanned(Set<UUID> banned) {
-        return new PlotProfile(name, greeting, time, weather, visits, banned);
+        return new PlotProfile(name, greeting, time, weather, visits, banned, visitorFlags);
+    }
+
+    PlotProfile withVisitorFlags(int visitorFlags) {
+        return new PlotProfile(name, greeting, time, weather, visits, banned, visitorFlags);
     }
 }

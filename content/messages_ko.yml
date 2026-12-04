@@ -2968,6 +2968,39 @@ world:
     ban_self: "<red>나를 차단할 수는 없습니다."
     banned: "<red><name>님의 출입을 막았습니다. <gray>(공동 건축자였다면 함께 뺐습니다)"
     unbanned: "<green><name>님의 출입 금지를 풀었습니다."
+    border_shown: "<aqua>부두 경계를 <seconds>초 동안 보여 줍니다 <gray>(하늘색 = 지을 수 있는 곳)"
+    random_none: "<gray>아직 둘러볼 다른 공개 부두가 없습니다."
+    plate_open: "<aqua><bold><name></bold></aqua>\n<gray><owner></gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <aqua>방문 <visits></aqua> <dark_gray>·</dark_gray> <green><policy>"
+    plate_closed: "<gray><bold><name></bold></gray>\n<dark_gray><owner></dark_gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <red>🔒 <policy>"
+    flag_on: "<green>방문객 허용: <flag> 켬"
+    flag_off: "<gray>방문객 허용: <flag> 끔"
+    flag:
+      doors: "문·다락문·울타리 문"
+      switches: "버튼·레버"
+      music: "소리 블록·주크박스·종"
+    expand:
+      max: "<gray>이미 가장 넓은 부두입니다."
+      title: "부두 넓히기"
+      body: "<white><from>×<from></white> → <aqua><to>×<to></aqua> 로 넓힙니다.\n<gold><price>G</gold>를 냅니다. <gray>(항구 평판 4등급이 되면 가장 넓은 크기를 무료로 받습니다)"
+      yes: "넓힌다"
+      no: "그만둔다"
+      done: "<green>부두가 <size>×<size>로 넓어졌습니다! <gray>새 경계를 보여 줍니다"
+    guestbook:
+      ask_title: "<name> 방명록"
+      ask_body: "<gray>주인에게 남길 한마디. 부두 한 곳에 하루 한 번 쓸 수 있습니다."
+      ask_label: "한마디"
+      own: "<gray>내 부두 방명록에는 쓸 수 없습니다."
+      already: "<gray>오늘은 이미 이 부두에 방명록을 남겼습니다."
+      written: "<green><name> 방명록에 남겼습니다."
+      notify: "<aqua>✎ <name>님이 방명록을 남겼습니다: <white><text></white> <dark_gray>(/부두 방명록)"
+      title: "<name> 방명록 (<count>)"
+      author: "<white><name>"
+      line: "<gray><text>"
+      date: "<dark_gray><day>"
+      delete_hint: "<red>쉬프트 우클릭: 지우기"
+      empty: "<gray>아직 방명록이 비어 있습니다"
+      write_button: "<green>방명록 쓰기"
+      write_hint: "<gray>주인에게 한마디 남기기 (하루 한 번)"
     info: |-
       <dark_aqua>⚓ <white><name></white> <gray>(<owner>)
       <gray>크기 <white><size>×<size></white> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits></aqua> · 건축자 <white><builders></white>
@@ -3026,8 +3059,44 @@ world:
       visitors:
         name: "<white>지금 방문객"
         lore: "<gray><count>명 · 추방·차단·건축자 추가"
+      random:
+        name: "<light_purple>랜덤 방문"
+        lore: "<gray>공개 부두 한 곳으로 무작위로 갑니다"
+      border:
+        name: "<aqua>경계 보기"
+        lore: "<gray>부두 경계를 잠시 빛으로 보여 줍니다"
+      expand:
+        name: "<gold>부두 넓히기"
+        lore: "<gray><from>×<from> → <to>×<to> · <gold><price>G"
+      expand_max:
+        name: "<gold>부두 크기 <size>×<size>"
+        lore: "<gray>가장 넓은 크기입니다"
+      guestbook:
+        name: "<white>방명록"
+        lore: "<gray>방문객이 남긴 글 보기"
+      flags:
+        name: "<white>방문객 허용"
+        lore: "<gray>방문객이 문·버튼·소리 블록을 쓸 수 있게"
+      flags_title: "방문객 허용"
+      flag_on: "<green>● 켜짐 <gray>(클릭해 끄기)"
+      flag_off: "<red>○ 꺼짐 <gray>(클릭해 켜기)"
+      flag_tip:
+        doors: "<gray>문을 열고 정원·집 안을 둘러볼 수 있습니다"
+        switches: "<gray>버튼·레버로 장치를 써 볼 수 있습니다"
+        music: "<gray>소리 블록·주크박스·종을 울릴 수 있습니다"
+      visit_title: "⚓ <name>"
+      like:
+        name: "<light_purple>♥ 좋아요"
+        lore: "<gray>하루 한 번 누를 수 있습니다"
+      write:
+        name: "<green>방명록 쓰기"
+        lore: "<gray>주인에게 한마디 남기기"
+      read:
+        name: "<white>방명록 보기"
+        lore: "<gray>다른 방문객이 남긴 글"
       browse_title: "부두 둘러보기 · <sort> (<page>/<pages>)"
       sort:
+        week: "<gold>이번 주 인기"
         likes: "<light_purple>인기순"
         visits: "<aqua>방문순"
         new: "<green>새 부두"

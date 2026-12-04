@@ -222,6 +222,73 @@ final class PlotPresence implements Listener {
         return out;
     }
 
+    // ------------------------------------------------------------------ border
+
+    /** /부두 경계: outlines the plot the player stands in (or their own) with particles. */
+    void showBorder(Player player) {
+        Optional<PlotState> s = store.stateAt(WorldKit.loc(player));
+        if (s.isEmpty()) {
+            s = Optional.ofNullable(store.ofOwner(player.getUniqueId()));
+        }
+        if (s.isEmpty() || !store.isHousingWorld(player.getWorld())) {
+            kit.send(player, "world.housing.not_in_plot");
+            return;
+        }
+        PlotInfo plot = s.get().info;
+        boolean mine = plot.isMember(player.getUniqueId());
+        org.bukkit.Particle.DustOptions dust =
+                new org.bukkit.Particle.DustOptions(
+                        mine
+                                ? org.bukkit.Color.fromRGB(0x7f, 0xd4, 0xff)
+                                : org.bukkit.Color.fromRGB(0xff, 0x9a, 0x6a),
+                        1.2f);
+        double y = kit.balance().housingFloorY() + 1.1;
+        int[] runs = {0};
+        int seconds = kit.balance().b().integer("world.housing.border_seconds", 15);
+        org.bukkit.scheduler.BukkitTask[] task = new org.bukkit.scheduler.BukkitTask[1];
+        task[0] =
+                kit.tasks()
+                        .timer(
+                                0,
+                                10,
+                                () -> {
+                                    if (!player.isOnline() || ++runs[0] > seconds * 2) {
+                                        task[0].cancel();
+                                        return;
+                                    }
+                                    outline(player, plot, y, dust);
+                                });
+        kit.send(
+                player,
+                "world.housing.border_shown",
+                Placeholder.unparsed("seconds", String.valueOf(seconds)));
+    }
+
+    private static void outline(
+            Player player, PlotInfo plot, double y, org.bukkit.Particle.DustOptions dust) {
+        double x0 = plot.minX();
+        double z0 = plot.minZ();
+        double x1 = plot.maxX() + 1;
+        double z1 = plot.maxZ() + 1;
+        World world = player.getWorld();
+        for (double d = 0; d <= x1 - x0; d += 0.5) {
+            for (double h : new double[] {0, 1.2}) {
+                player.spawnParticle(
+                        org.bukkit.Particle.DUST, new Location(world, x0 + d, y + h, z0), 1, dust);
+                player.spawnParticle(
+                        org.bukkit.Particle.DUST, new Location(world, x0 + d, y + h, z1), 1, dust);
+            }
+        }
+        for (double d = 0; d <= z1 - z0; d += 0.5) {
+            for (double h : new double[] {0, 1.2}) {
+                player.spawnParticle(
+                        org.bukkit.Particle.DUST, new Location(world, x0, y + h, z0 + d), 1, dust);
+                player.spawnParticle(
+                        org.bukkit.Particle.DUST, new Location(world, x1, y + h, z0 + d), 1, dust);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ enter and leave
 
     private void update(Player player, @Nullable PlotState target) {

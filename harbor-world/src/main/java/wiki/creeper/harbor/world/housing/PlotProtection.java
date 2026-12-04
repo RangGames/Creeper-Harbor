@@ -162,9 +162,44 @@ public final class PlotProtection implements Listener {
             return;
         }
         if (!allowedAt(event.getPlayer(), block.getLocation())) {
-            event.setUseInteractedBlock(Event.Result.DENY);
             event.setUseItemInHand(Event.Result.DENY);
+            if (!visitorMay(event.getPlayer(), block)) {
+                event.setUseInteractedBlock(Event.Result.DENY);
+            }
         }
+    }
+
+    /**
+     * Blocks a visitor may still use inside a plot the owner opened them for (doors, switches,
+     * music; never containers). Not outside plots and not where the visit policy excludes them.
+     */
+    private boolean visitorMay(Player player, Block block) {
+        Optional<PlotState> s = store.stateAt(block.getLocation());
+        if (s.isEmpty() || !PlotPresence.allowed(player, s.get())) {
+            return false;
+        }
+        int flag = flagOf(block.getType());
+        return flag != 0 && s.get().profile.visitorsMay(flag);
+    }
+
+    static int flagOf(Material m) {
+        String n = m.name();
+        if (m == Material.IRON_DOOR || m == Material.IRON_TRAPDOOR) {
+            return 0;
+        }
+        if (n.endsWith("_DOOR") || n.endsWith("_TRAPDOOR") || n.endsWith("_FENCE_GATE")) {
+            return PlotProfile.DOORS;
+        }
+        if (n.endsWith("_BUTTON") || m == Material.LEVER) {
+            return PlotProfile.SWITCHES;
+        }
+        if (m == Material.NOTE_BLOCK
+                || m == Material.JUKEBOX
+                || n.endsWith("_BELL")
+                || m == Material.BELL) {
+            return PlotProfile.MUSIC;
+        }
+        return 0;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

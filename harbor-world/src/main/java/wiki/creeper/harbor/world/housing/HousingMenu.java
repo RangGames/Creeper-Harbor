@@ -2,6 +2,7 @@ package wiki.creeper.harbor.world.housing;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,8 @@ final class HousingMenu {
     private final PlotActions actions;
     private final PlotSettings settings;
     private final PlotPresence presence;
+    private final PlotGuestbook guestbook;
+    private final PlotExpansion expansion;
     private Consumer<Player> palette = p -> {};
     private Consumer<Player> shop = p -> {};
 
@@ -44,13 +47,17 @@ final class HousingMenu {
             PlotStore store,
             PlotActions actions,
             PlotSettings settings,
-            PlotPresence presence) {
+            PlotPresence presence,
+            PlotGuestbook guestbook,
+            PlotExpansion expansion) {
         this.kit = kit;
         this.housing = housing;
         this.store = store;
         this.actions = actions;
         this.settings = settings;
         this.presence = presence;
+        this.guestbook = guestbook;
+        this.expansion = expansion;
     }
 
     void useDecor(Consumer<Player> palette, Consumer<Player> shop) {
@@ -86,8 +93,15 @@ final class HousingMenu {
 
     // ------------------------------------------------------------------ hub
 
-    /** /부두 메뉴. */
+    /** /부두 메뉴: the visitor menu inside someone else's plot, otherwise the owner hub. */
     void hub(Player player) {
+        if (store.isHousingWorld(player.getWorld())) {
+            var here = store.stateAt(WorldKit.loc(player));
+            if (here.isPresent() && !here.get().info.owner().equals(player.getUniqueId())) {
+                visitorHub(player, here.get());
+                return;
+            }
+        }
         PlotState own = store.ofOwner(player.getUniqueId());
         if (own == null) {
             // Load first (a returning player may simply not be cached yet)
@@ -99,140 +113,249 @@ final class HousingMenu {
         showHub(player, own);
     }
 
+    private void frame(Menu menu, int rows) {
+        ItemStack filler =
+                Icons.of(Material.LIGHT_BLUE_STAINED_GLASS_PANE, Component.empty(), List.of());
+        for (int i = 0; i < 9; i++) {
+            menu.button(i, filler, null);
+            menu.button((rows - 1) * 9 + i, filler, null);
+        }
+    }
+
+    private ItemStack infoIcon(PlotState own) {
+        var msg = kit.api().messages();
+        PlotInfo p = own.info;
+        List<Component> info = new ArrayList<>();
+        info.add(t("info.owner", Placeholder.unparsed("owner", p.ownerName())));
+        info.add(t("info.size", Placeholder.unparsed("size", String.valueOf(p.size()))));
+        info.add(
+                t(
+                        "info.stats",
+                        Placeholder.unparsed("likes", String.valueOf(p.likes())),
+                        Placeholder.unparsed("visits", String.valueOf(own.profile.visits()))));
+        info.add(
+                t(
+                        "info.policy",
+                        Placeholder.component(
+                                "policy",
+                                msg.get("world.housing.policy." + p.visitPolicy().key()))));
+        if (!own.profile.greeting().isEmpty()) {
+            info.add(t("info.greeting", Placeholder.unparsed("greeting", own.profile.greeting())));
+        }
+        return head(
+                Icons.of(
+                        Material.PLAYER_HEAD,
+                        t("info.name", Placeholder.unparsed("name", presence.displayName(own))),
+                        info),
+                p.owner());
+    }
+
     private void showHub(Player player, @Nullable PlotState own) {
         if (!player.isOnline()) {
             return;
         }
         var msg = kit.api().messages();
-        Menu menu = new Menu(t("hub_title"), 5);
-        ItemStack filler =
-                Icons.of(Material.LIGHT_BLUE_STAINED_GLASS_PANE, Component.empty(), List.of());
-        for (int i = 0; i < 9; i++) {
-            menu.button(i, filler, null);
-            menu.button(36 + i, filler, null);
-        }
-        if (own != null) {
-            PlotInfo p = own.info;
-            List<Component> info = new ArrayList<>();
-            info.add(t("info.owner", Placeholder.unparsed("owner", p.ownerName())));
-            info.add(t("info.size", Placeholder.unparsed("size", String.valueOf(p.size()))));
-            info.add(
-                    t(
-                            "info.stats",
-                            Placeholder.unparsed("likes", String.valueOf(p.likes())),
-                            Placeholder.unparsed("visits", String.valueOf(own.profile.visits()))));
-            info.add(
-                    t(
-                            "info.policy",
-                            Placeholder.component(
-                                    "policy",
-                                    msg.get("world.housing.policy." + p.visitPolicy().key()))));
-            if (!own.profile.greeting().isEmpty()) {
-                info.add(
-                        t(
-                                "info.greeting",
-                                Placeholder.unparsed("greeting", own.profile.greeting())));
-            }
-            menu.button(
-                    4,
-                    head(
-                            Icons.of(
-                                    Material.PLAYER_HEAD,
-                                    t(
-                                            "info.name",
-                                            Placeholder.unparsed(
-                                                    "name", presence.displayName(own))),
-                                    info),
-                            p.owner()),
-                    null);
-        } else {
+        Menu menu = new Menu(t("hub_title"), 6);
+        frame(menu, 6);
+        if (own == null) {
             menu.button(4, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
+            menu.button(22, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
+            menu.button(
+                    24,
+                    icon(Material.COMPASS, "browse"),
+                    e -> browse(player, ProfileRepository.Sort.WEEK, 0));
+            menu.open(player);
+            return;
         }
+        PlotProfile pr = own.profile;
+        menu.button(4, infoIcon(own), null);
+        // Row 1: travel and decor
         menu.button(10, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
         menu.button(
                 11,
                 icon(Material.COMPASS, "browse"),
-                e -> browse(player, ProfileRepository.Sort.LIKES, 0));
-        menu.button(12, icon(Material.CHEST, "palette"), e -> close(player, palette));
-        menu.button(13, icon(Material.EMERALD, "shop"), e -> close(player, shop));
-        menu.button(14, icon(Material.ENDER_PEARL, "spawn"), e -> close(player, housing::setSpawn));
+                e -> browse(player, ProfileRepository.Sort.WEEK, 0));
+        menu.button(
+                12,
+                icon(Material.HEART_OF_THE_SEA, "random"),
+                e -> close(player, this::randomVisit));
+        menu.button(13, icon(Material.CHEST, "palette"), e -> close(player, palette));
+        menu.button(14, icon(Material.EMERALD, "shop"), e -> close(player, shop));
+        menu.button(15, icon(Material.ENDER_PEARL, "spawn"), e -> close(player, housing::setSpawn));
         menu.button(16, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
-        if (own != null) {
-            PlotProfile pr = own.profile;
-            menu.button(
-                    19,
-                    icon(
-                            Material.OAK_FENCE_GATE,
-                            "policy",
-                            Placeholder.component(
-                                    "policy",
-                                    msg.get(
-                                            "world.housing.policy."
-                                                    + own.info.visitPolicy().key()))),
-                    e -> close(player, actions::settings));
-            menu.button(
-                    20,
-                    icon(
-                            Material.NAME_TAG,
-                            "name",
-                            Placeholder.unparsed("name", presence.displayName(own))),
-                    e -> close(player, p -> settings.askText(p, true)));
-            menu.button(
-                    21,
-                    icon(
-                            Material.WRITABLE_BOOK,
-                            "greeting",
-                            Placeholder.unparsed(
-                                    "greeting", pr.greeting().isEmpty() ? "-" : pr.greeting())),
-                    e -> close(player, p -> settings.askText(p, false)));
-            menu.button(
-                    22,
-                    icon(
-                            Material.CLOCK,
-                            "time",
-                            Placeholder.component(
-                                    "value", msg.get("world.housing.time." + pr.time().key()))),
-                    e -> {
-                        int step = e.getClick() == ClickType.RIGHT ? -1 : 1;
-                        settings.setTime(player, pr.time().cycle(step));
-                        var _ = kit.tasks().later(3, () -> hub(player));
-                    });
-            menu.button(
-                    23,
-                    icon(
-                            Material.WATER_BUCKET,
-                            "weather",
-                            Placeholder.component(
-                                    "value",
-                                    msg.get("world.housing.weather." + pr.weather().key()))),
-                    e -> {
-                        settings.setWeather(player, pr.weather().cycle(1));
-                        var _ = kit.tasks().later(3, () -> hub(player));
-                    });
-            menu.button(
-                    24,
-                    icon(
-                            Material.BRICKS,
-                            "builders",
-                            Placeholder.unparsed(
-                                    "count", String.valueOf(own.info.members().size()))),
-                    e -> people(player, own, false, 0));
-            menu.button(
-                    25,
-                    icon(
-                            Material.BARRIER,
-                            "bans",
-                            Placeholder.unparsed("count", String.valueOf(pr.banned().size()))),
-                    e -> people(player, own, true, 0));
-            menu.button(
-                    31,
-                    icon(
-                            Material.SPYGLASS,
-                            "visitors",
-                            Placeholder.unparsed("count", String.valueOf(visitors(own).size()))),
-                    e -> visitorsMenu(player, own));
-        }
+        // Row 2: how the plot looks
+        menu.button(
+                19,
+                icon(
+                        Material.NAME_TAG,
+                        "name",
+                        Placeholder.unparsed("name", presence.displayName(own))),
+                e -> close(player, p -> settings.askText(p, true)));
+        menu.button(
+                20,
+                icon(
+                        Material.WRITABLE_BOOK,
+                        "greeting",
+                        Placeholder.unparsed(
+                                "greeting", pr.greeting().isEmpty() ? "-" : pr.greeting())),
+                e -> close(player, p -> settings.askText(p, false)));
+        menu.button(
+                21,
+                icon(
+                        Material.CLOCK,
+                        "time",
+                        Placeholder.component(
+                                "value", msg.get("world.housing.time." + pr.time().key()))),
+                e -> {
+                    settings.setTime(
+                            player, pr.time().cycle(e.getClick() == ClickType.RIGHT ? -1 : 1));
+                    var _ = kit.tasks().later(3, () -> hub(player));
+                });
+        menu.button(
+                22,
+                icon(
+                        Material.WATER_BUCKET,
+                        "weather",
+                        Placeholder.component(
+                                "value", msg.get("world.housing.weather." + pr.weather().key()))),
+                e -> {
+                    settings.setWeather(player, pr.weather().cycle(1));
+                    var _ = kit.tasks().later(3, () -> hub(player));
+                });
+        menu.button(
+                23,
+                icon(Material.GLOWSTONE_DUST, "border"),
+                e -> close(player, presence::showBorder));
+        int next = expansion.nextSize(own.info.size());
+        menu.button(
+                24,
+                next < 0
+                        ? icon(
+                                Material.GOLD_BLOCK,
+                                "expand_max",
+                                Placeholder.unparsed("size", "" + own.info.size()))
+                        : icon(
+                                Material.GOLD_INGOT,
+                                "expand",
+                                Placeholder.unparsed("from", String.valueOf(own.info.size())),
+                                Placeholder.unparsed("to", String.valueOf(next)),
+                                Placeholder.unparsed(
+                                        "price", String.valueOf(expansion.price(next)))),
+                next < 0 ? null : e -> close(player, expansion::ask));
+        menu.button(25, icon(Material.FEATHER, "guestbook"), e -> close(player, guestbook::open));
+        // Row 3: people
+        menu.button(
+                28,
+                icon(
+                        Material.OAK_FENCE_GATE,
+                        "policy",
+                        Placeholder.component(
+                                "policy",
+                                msg.get("world.housing.policy." + own.info.visitPolicy().key()))),
+                e -> close(player, actions::settings));
+        menu.button(29, icon(Material.LEVER, "flags"), e -> flagsMenu(player, own));
+        menu.button(
+                30,
+                icon(
+                        Material.BRICKS,
+                        "builders",
+                        Placeholder.unparsed("count", "" + own.info.members().size())),
+                e -> people(player, own, false, 0));
+        menu.button(
+                31,
+                icon(
+                        Material.BARRIER,
+                        "bans",
+                        Placeholder.unparsed("count", "" + pr.banned().size())),
+                e -> people(player, own, true, 0));
+        menu.button(
+                32,
+                icon(
+                        Material.SPYGLASS,
+                        "visitors",
+                        Placeholder.unparsed("count", "" + visitors(own).size())),
+                e -> visitorsMenu(player, own));
         menu.open(player);
+    }
+
+    /** Menu inside someone else's plot: like, guestbook, info, border, leave. */
+    private void visitorHub(Player player, PlotState here) {
+        Menu menu =
+                new Menu(
+                        t("visit_title", Placeholder.unparsed("name", presence.displayName(here))),
+                        3);
+        menu.button(4, infoIcon(here), null);
+        menu.button(10, icon(Material.PINK_TULIP, "like"), e -> close(player, actions::like));
+        menu.button(11, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
+        menu.button(12, icon(Material.BOOK, "read"), e -> close(player, guestbook::open));
+        menu.button(
+                13,
+                icon(Material.GLOWSTONE_DUST, "border"),
+                e -> close(player, presence::showBorder));
+        menu.button(
+                14,
+                icon(Material.COMPASS, "browse"),
+                e -> browse(player, ProfileRepository.Sort.WEEK, 0));
+        menu.button(
+                15,
+                icon(Material.HEART_OF_THE_SEA, "random"),
+                e -> close(player, this::randomVisit));
+        menu.button(16, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
+        menu.button(22, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
+        menu.open(player);
+    }
+
+    /** What visitors may use in my plot. */
+    private void flagsMenu(Player player, PlotState own) {
+        Menu menu = new Menu(t("flags_title"), 3);
+        Material[] icons = {Material.OAK_DOOR, Material.STONE_BUTTON, Material.NOTE_BLOCK};
+        int slot = 11;
+        for (int i = 0; i < PlotProfile.FLAGS.size(); i++) {
+            int flag = PlotProfile.FLAGS.get(i);
+            boolean on = own.profile.visitorsMay(flag);
+            String key = PlotProfile.flagKey(flag);
+            menu.button(
+                    slot,
+                    Icons.of(
+                            icons[i],
+                            kit.api().messages().get("world.housing.flag." + key),
+                            List.of(t(on ? "flag_on" : "flag_off"), t("flag_tip." + key))),
+                    e -> {
+                        settings.toggleFlag(player, flag);
+                        var _ = kit.tasks().later(3, () -> flagsMenu(player, own));
+                    });
+            slot += 2;
+        }
+        menu.button(18, icon(Material.ARROW, "back"), e -> hub(player));
+        menu.open(player);
+    }
+
+    /** A random public plot other than the player's own. */
+    void randomVisit(Player player) {
+        LocalDate week = kit.api().time().gameDay().minusDays(7);
+        var _ =
+                kit.api()
+                        .database()
+                        .async(
+                                c ->
+                                        ProfileRepository.browse(
+                                                c, ProfileRepository.Sort.NEW, BROWSE_LIMIT, week))
+                        .thenAcceptAsync(
+                                rows -> {
+                                    List<ProfileRepository.BrowseRow> others =
+                                            new ArrayList<>(rows);
+                                    others.removeIf(r -> r.owner().equals(player.getUniqueId()));
+                                    if (others.isEmpty()) {
+                                        kit.send(player, "world.housing.random_none");
+                                        return;
+                                    }
+                                    var pick =
+                                            others.get(
+                                                    java.util.concurrent.ThreadLocalRandom.current()
+                                                            .nextInt(others.size()));
+                                    var _ = housing.visit(player, pick.owner(), false);
+                                },
+                                kit.tasks().main());
     }
 
     private List<Player> visitors(PlotState s) {
@@ -252,7 +375,13 @@ final class HousingMenu {
         var _ =
                 kit.api()
                         .database()
-                        .async(c -> ProfileRepository.browse(c, sort, BROWSE_LIMIT))
+                        .async(
+                                c ->
+                                        ProfileRepository.browse(
+                                                c,
+                                                sort,
+                                                BROWSE_LIMIT,
+                                                kit.api().time().gameDay().minusDays(7)))
                         .thenAcceptAsync(
                                 rows -> showBrowse(player, sort, rows, page), kit.tasks().main());
     }
@@ -321,6 +450,10 @@ final class HousingMenu {
         if (rows.isEmpty()) {
             menu.button(22, icon(Material.MAP, "empty"), null);
         }
+        menu.button(
+                49,
+                icon(Material.HEART_OF_THE_SEA, "random"),
+                e -> close(player, this::randomVisit));
         if (pg > 0) {
             menu.button(
                     45,
@@ -331,14 +464,14 @@ final class HousingMenu {
             menu.button(
                     53, icon(Material.ARROW, "next"), e -> showBrowse(player, sort, rows, pg + 1));
         }
-        int slot = 47;
+        int slot = 46;
         for (ProfileRepository.Sort s : ProfileRepository.Sort.values()) {
             Material m = s == sort ? Material.LIME_DYE : Material.GRAY_DYE;
             menu.button(
                     slot,
                     Icons.of(m, t("sort." + s.key()), lore(s == sort ? "sort_on" : "sort_off")),
                     e -> browse(player, s, 0));
-            slot += 2;
+            slot += slot == 48 ? 2 : 1;
         }
         menu.open(player);
     }

@@ -55,6 +55,8 @@ public enum LedgerReason {
     // World
     TREASURE,
     HOUSING_DECOR,
+    // (proposed) Housing plot expansion bought with gold
+    HOUSING_EXPAND,
     // (proposed) Shipyard ship purchase/upgrade, sea chart stage rewards, weekly fishing tournament
     // rank rewards. Ship repair uses the same REPAIR as Economy
     SHIP_PURCHASE,

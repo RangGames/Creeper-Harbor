@@ -113,7 +113,7 @@ currency:
   gold:
     sound: "harbor:ui.coin"
     reasons: [FISH_SELL, ITEM_SELL, SHOP_BUY, BIG_DEAL_SELL, AUCTION_BUY, AUCTION_SALE, CRAFT_COST, REPAIR,
-              SHIP_PURCHASE, SHIP_UPGRADE, HOUSING_DECOR, TRAP_SLOT_EXPAND]
+              SHIP_PURCHASE, SHIP_UPGRADE, HOUSING_DECOR, HOUSING_EXPAND, TRAP_SLOT_EXPAND]
   mulbineul:
     sound: "harbor:ui.mulbineul"
     gain_only: true

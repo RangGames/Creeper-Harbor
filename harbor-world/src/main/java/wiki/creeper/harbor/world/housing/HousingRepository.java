@@ -394,6 +394,7 @@ public final class HousingRepository {
                         "DELETE FROM housing_anchor WHERE plot_id = ?",
                         "DELETE FROM housing_like WHERE plot_id = ?",
                         "DELETE FROM housing_ban WHERE plot_id = ?",
+                        "DELETE FROM housing_guestbook WHERE plot_id = ?",
                         "DELETE FROM housing_profile WHERE plot_id = ?",
                         "UPDATE housing_plot SET likes = 0, redstone = 0, visit_policy = 'PUBLIC' WHERE plot_id = ?")) {
             try (PreparedStatement ps = c.prepareStatement(sql)) {

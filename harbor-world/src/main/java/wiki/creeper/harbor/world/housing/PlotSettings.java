@@ -183,6 +183,37 @@ final class PlotSettings {
                 });
     }
 
+    // ------------------------------------------------------------------ visitor flags
+
+    /** Turns one visitor permission on or off. */
+    void toggleFlag(Player player, int flag) {
+        Optional<PlotState> own = own(player);
+        if (own.isEmpty()) {
+            return;
+        }
+        PlotState s = own.get();
+        int flags = s.profile.visitorFlags() ^ flag;
+        long id = s.info.plotId();
+        save(
+                s,
+                c -> ProfileRepository.saveFlags(c, id, flags),
+                () -> {
+                    s.profile = s.profile.withVisitorFlags(flags);
+                    kit.send(
+                            player,
+                            (flags & flag) != 0
+                                    ? "world.housing.flag_on"
+                                    : "world.housing.flag_off",
+                            Placeholder.component(
+                                    "flag",
+                                    kit.api()
+                                            .messages()
+                                            .get(
+                                                    "world.housing.flag."
+                                                            + PlotProfile.flagKey(flag))));
+                });
+    }
+
     // ------------------------------------------------------------------ kick and ban
 
     /** /부두 추방 &lt;name&gt;: puts a visitor standing in my plot on the road. */

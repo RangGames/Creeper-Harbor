@@ -116,6 +116,15 @@ public final class WorldCommands {
                                         .executes(ctx -> player(ctx, housing::openMenu)))
                         .then(Commands.literal("정보").executes(ctx -> player(ctx, housing::info)))
                         .then(HousingArgs.browse(housing))
+                        .then(Commands.literal("경계").executes(ctx -> player(ctx, housing::border)))
+                        .then(Commands.literal("확장").executes(ctx -> player(ctx, housing::expand)))
+                        .then(
+                                Commands.literal("랜덤")
+                                        .executes(ctx -> player(ctx, housing::randomVisit)))
+                        .then(
+                                Commands.literal("방명록")
+                                        .executes(ctx -> player(ctx, housing::guestbook))
+                                        .then(HousingArgs.text("쓰기", housing::writeGuestbook)))
                         .then(HousingArgs.text("이름", housing::setName))
                         .then(HousingArgs.text("인사말", housing::setGreeting))
                         .then(

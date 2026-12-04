@@ -79,6 +79,9 @@ public final class HousingManager implements HousingService, Listener {
     private final PlotPresence presence;
     private final PlotSettings plotSettings;
     private final HousingMenu menu;
+    private final PlotPlates plates;
+    private final PlotGuestbook guestbook;
+    private final PlotExpansion expansion;
     private final Map<UUID, GameMode> savedMode = new HashMap<>();
 
     /**
@@ -97,8 +100,14 @@ public final class HousingManager implements HousingService, Listener {
         this.protection = new PlotProtection(kit, store);
         this.returns = new HousingReturn(kit, router);
         this.plotSettings = new PlotSettings(kit, store, presence);
-        this.menu = new HousingMenu(kit, this, store, actions, plotSettings, presence);
+        this.plates = new PlotPlates(kit, store);
+        this.guestbook = new PlotGuestbook(kit, store, presence);
+        this.expansion = new PlotExpansion(kit, store, presence);
+        this.menu =
+                new HousingMenu(
+                        kit, this, store, actions, plotSettings, presence, guestbook, expansion);
         store.onChanged(presence::refresh);
+        store.onTouched(plates::touch);
     }
 
     /** Plot protection Listener (register it right after this object). */
@@ -111,6 +120,16 @@ public final class HousingManager implements HousingService, Listener {
         return presence;
     }
 
+    /** Plot nameplates Listener (chunk loads in the housing world). */
+    public Listener plates() {
+        return plates;
+    }
+
+    /** Gold payments for paid plot expansion. */
+    public void usePayments(wiki.creeper.harbor.world.bridge.Payments payments) {
+        expansion.usePayments(payments);
+    }
+
     /** Decor palette and shop for the /부두 메뉴 buttons. */
     public void useDecor(
             java.util.function.Consumer<Player> palette, java.util.function.Consumer<Player> shop) {
@@ -121,6 +140,7 @@ public final class HousingManager implements HousingService, Listener {
         HousingWorld.ensure(kit);
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);
         store.subscribe();
+        plates.start();
         for (Player p : Bukkit.getOnlinePlayers()) {
             var _ = loadOwner(p.getUniqueId());
         }
@@ -370,6 +390,7 @@ public final class HousingManager implements HousingService, Listener {
         ProfileRepository.Sort s =
                 switch (sort) {
                     case "방문" -> ProfileRepository.Sort.VISITS;
+                    case "주간" -> ProfileRepository.Sort.WEEK;
                     case "새" -> ProfileRepository.Sort.NEW;
                     default -> ProfileRepository.Sort.LIKES;
                 };
@@ -418,6 +439,31 @@ public final class HousingManager implements HousingService, Listener {
 
     public void info(Player player) {
         plotSettings.info(player);
+    }
+
+    /** /부두 경계. */
+    public void border(Player player) {
+        presence.showBorder(player);
+    }
+
+    /** /부두 방명록. */
+    public void guestbook(Player player) {
+        guestbook.open(player);
+    }
+
+    /** /부두 방명록 쓰기 &lt;글&gt;. */
+    public void writeGuestbook(Player player, String text) {
+        guestbook.write(player, text);
+    }
+
+    /** /부두 확장. */
+    public void expand(Player player) {
+        expansion.ask(player);
+    }
+
+    /** /부두 랜덤: a random public plot other than the player's own. */
+    public void randomVisit(Player player) {
+        menu.randomVisit(player);
     }
 
     // ------------------------------------------------------------------ settings and likes

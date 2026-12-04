@@ -37,6 +37,7 @@ final class PlotStore {
     private final Map<UUID, Long> byOwner = new HashMap<>();
     private final Set<Long> loading = new HashSet<>();
     private java.util.function.Consumer<PlotState> changed = s -> {};
+    private Runnable touched = () -> {};
 
     /**
      * Notice that plot settings changed (harbor:housing, proposed). Other servers keep holding
@@ -68,6 +69,11 @@ final class PlotStore {
 
     // ------------------------------------------------------------------ cross-server sync
 
+    /** Called on the main thread after any plot setting changed here or elsewhere. */
+    void onTouched(Runnable hook) {
+        this.touched = hook;
+    }
+
     /** Called on the main thread after another server changed a loaded plot. */
     void onChanged(java.util.function.Consumer<PlotState> hook) {
         this.changed = hook;
@@ -90,9 +96,11 @@ final class PlotStore {
     /** Call after committing to the DB (any thread). */
     void publishChanged(long plotId, boolean drop) {
         kit.api().bus().publish(CHANGED, new PlotChanged(plotId, drop));
+        kit.tasks().main().execute(touched);
     }
 
     private void onChanged(PlotChanged change) {
+        touched.run();
         long plotId = change.plotId();
         PlotState state = loaded.get(plotId);
         if (state == null) {
@@ -302,6 +310,37 @@ final class PlotStore {
                                     }
                                 },
                                 kit.tasks().main());
+    }
+
+    /** Replaces the cached plot bounds after a size change (the DB row is already updated). */
+    void resize(PlotState state, int size) {
+        PlotInfo old = state.info;
+        PlotGrid.Bounds bounds =
+                PlotGrid.bounds(
+                        new PlotGrid.Cell(old.gridX(), old.gridZ()),
+                        kit.balance().housingCell(),
+                        size);
+        state.info =
+                new PlotInfo(
+                        old.plotId(),
+                        old.owner(),
+                        old.ownerName(),
+                        old.gridX(),
+                        old.gridZ(),
+                        size,
+                        old.theme(),
+                        old.visitPolicy(),
+                        old.likes(),
+                        old.world(),
+                        bounds.minX(),
+                        bounds.minZ(),
+                        bounds.maxX(),
+                        bounds.maxZ(),
+                        old.spawnX(),
+                        old.spawnY(),
+                        old.spawnZ(),
+                        old.spawnYaw(),
+                        old.members());
     }
 
     /** Every minute: unloads plots whose owner is absent and that have nobody inside. */

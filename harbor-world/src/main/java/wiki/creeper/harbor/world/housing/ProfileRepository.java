@@ -31,6 +31,7 @@ final class ProfileRepository {
 
     /** Browser order. */
     enum Sort {
+        WEEK("COALESCE(w.likes, 0) DESC, p.likes DESC"),
         LIKES("p.likes DESC, COALESCE(f.visits, 0) DESC"),
         VISITS("COALESCE(f.visits, 0) DESC, p.likes DESC"),
         NEW("p.created_at DESC");
@@ -50,7 +51,7 @@ final class ProfileRepository {
         PlotProfile profile = PlotProfile.EMPTY;
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT name, greeting, time_mode, weather, visits FROM housing_profile WHERE plot_id = ?")) {
+                        "SELECT name, greeting, time_mode, weather, visits, visitor_flags FROM housing_profile WHERE plot_id = ?")) {
             ps.setLong(1, plotId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -61,7 +62,8 @@ final class ProfileRepository {
                                     PlotProfile.Time.parse(rs.getString(3)),
                                     PlotProfile.Weather.parse(rs.getString(4)),
                                     rs.getInt(5),
-                                    Set.of());
+                                    Set.of(),
+                                    rs.getInt(6));
                 }
             }
         }
@@ -110,6 +112,140 @@ final class ProfileRepository {
             ps.setString(2, weather.name());
             ps.setLong(3, plotId);
             ps.executeUpdate();
+        }
+    }
+
+    static void saveFlags(Connection c, long plotId, int flags) throws SQLException {
+        ensure(c, plotId);
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE housing_profile SET visitor_flags = ? WHERE plot_id = ?")) {
+            ps.setInt(1, flags);
+            ps.setLong(2, plotId);
+            ps.executeUpdate();
+        }
+    }
+
+    // ------------------------------------------------------------------ guestbook
+
+    /** One guestbook entry. */
+    record GuestEntry(long id, UUID author, String name, String message, LocalDate day) {}
+
+    /**
+     * Writes a guestbook entry (once per visitor per plot per day).
+     *
+     * @return false if this visitor already wrote today
+     */
+    static boolean write(
+            Connection c, long plotId, UUID uuid, String name, String message, LocalDate day)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT IGNORE INTO housing_guestbook (plot_id, uuid, name, message, day) "
+                                + "VALUES (?, ?, ?, ?, ?)")) {
+            ps.setLong(1, plotId);
+            ps.setObject(2, uuid);
+            ps.setString(3, name);
+            ps.setString(4, message);
+            ps.setObject(5, day);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** Newest entries first. */
+    static List<GuestEntry> guestbook(Connection c, long plotId, int limit) throws SQLException {
+        List<GuestEntry> out = new ArrayList<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT entry_id, uuid, name, message, day FROM housing_guestbook "
+                                + "WHERE plot_id = ? ORDER BY entry_id DESC LIMIT ?")) {
+            ps.setLong(1, plotId);
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(
+                            new GuestEntry(
+                                    rs.getLong(1),
+                                    rs.getObject(2, UUID.class),
+                                    rs.getString(3),
+                                    rs.getString(4),
+                                    rs.getObject(5, LocalDate.class)));
+                }
+            }
+        }
+        return out;
+    }
+
+    static void deleteEntry(Connection c, long plotId, long entryId) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "DELETE FROM housing_guestbook WHERE plot_id = ? AND entry_id = ?")) {
+            ps.setLong(1, plotId);
+            ps.setLong(2, entryId);
+            ps.executeUpdate();
+        }
+    }
+
+    // ------------------------------------------------------------------ directory
+
+    /** Directory line for plot nameplates: every plot, lightweight. */
+    record PlateRow(
+            long plotId,
+            int gridX,
+            int gridZ,
+            int size,
+            String ownerName,
+            String name,
+            int likes,
+            int visits,
+            VisitPolicy policy) {}
+
+    static List<PlateRow> plates(Connection c) throws SQLException {
+        List<PlateRow> out = new ArrayList<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT p.plot_id, p.grid_x, p.grid_z, p.size, COALESCE(pl.name, ''), "
+                                + "COALESCE(f.name, ''), p.likes, COALESCE(f.visits, 0), p.visit_policy "
+                                + "FROM housing_plot p LEFT JOIN players pl ON pl.uuid = p.owner "
+                                + "LEFT JOIN housing_profile f ON f.plot_id = p.plot_id")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    VisitPolicy policy;
+                    try {
+                        policy = VisitPolicy.valueOf(rs.getString(9));
+                    } catch (IllegalArgumentException e) {
+                        policy = VisitPolicy.PUBLIC;
+                    }
+                    out.add(
+                            new PlateRow(
+                                    rs.getLong(1),
+                                    rs.getInt(2),
+                                    rs.getInt(3),
+                                    rs.getInt(4),
+                                    rs.getString(5),
+                                    rs.getString(6),
+                                    rs.getInt(7),
+                                    rs.getInt(8),
+                                    policy));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Grows the plot if it still has the expected size (paid expansion, same transaction). */
+    static void expand(Connection c, long plotId, int from, int to) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE housing_plot SET size = ? WHERE plot_id = ? AND size = ?")) {
+            ps.setInt(1, to);
+            ps.setLong(2, plotId);
+            ps.setInt(3, from);
+            if (ps.executeUpdate() == 0) {
+                throw new wiki.creeper.harbor.common.ledger.LedgerException(
+                        wiki.creeper.harbor.common.ledger.LedgerError.REJECTED,
+                        "plot size changed");
+            }
         }
     }
 
@@ -162,7 +298,8 @@ final class ProfileRepository {
     }
 
     /** Public plots for the browser, best first. */
-    static List<BrowseRow> browse(Connection c, Sort sort, int limit) throws SQLException {
+    static List<BrowseRow> browse(Connection c, Sort sort, int limit, LocalDate weekStart)
+            throws SQLException {
         List<BrowseRow> out = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
@@ -171,11 +308,14 @@ final class ProfileRepository {
                                 + "FROM housing_plot p "
                                 + "LEFT JOIN players pl ON pl.uuid = p.owner "
                                 + "LEFT JOIN housing_profile f ON f.plot_id = p.plot_id "
+                                + "LEFT JOIN (SELECT plot_id, COUNT(*) likes FROM housing_like "
+                                + "WHERE day >= ? GROUP BY plot_id) w ON w.plot_id = p.plot_id "
                                 + "WHERE p.visit_policy = ? ORDER BY "
                                 + sort.order
                                 + " LIMIT ?")) {
-            ps.setString(1, VisitPolicy.PUBLIC.name());
-            ps.setInt(2, limit);
+            ps.setObject(1, weekStart);
+            ps.setString(2, VisitPolicy.PUBLIC.name());
+            ps.setInt(3, limit);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     out.add(
