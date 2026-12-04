@@ -27,6 +27,9 @@ import wiki.creeper.harbor.common.rig.Vec3;
  * @param daily entries per account per game day (Season WeeklyLimitService day key)
  * @param timeLimit seconds for the whole run
  * @param lives shared party lives (a member who would die is pulled back to the room spawn)
+ * @param layout random room plan (proposed; empty = the rooms in file order)
+ * @param affixes daily modifiers this dungeon can roll (proposed)
+ * @param affixesPerDay how many affixes are active on a game day
  */
 public record DungeonDef(
         HarborId id,
@@ -42,7 +45,10 @@ public record DungeonDef(
         List<ItemId> requiredItems,
         List<String> requiredFlags,
         List<Room> rooms,
-        Loot loot) {
+        Loot loot,
+        List<Step> layout,
+        List<Affix> affixes,
+        int affixesPerDay) {
 
     public static final String PREFIX = "dungeon/";
 
@@ -50,6 +56,59 @@ public record DungeonDef(
         requiredItems = List.copyOf(requiredItems);
         requiredFlags = List.copyOf(requiredFlags);
         rooms = List.copyOf(rooms);
+        layout = List.copyOf(layout);
+        affixes = List.copyOf(affixes);
+    }
+
+    /**
+     * One step of the random room plan (proposed).
+     *
+     * @param kind pick = one room of the group; shuffle = one room of each group in random order;
+     *     branch = the party chooses between one room of each group
+     */
+    public record Step(StepKind kind, List<String> groups) {
+        public Step {
+            groups = List.copyOf(groups);
+        }
+    }
+
+    /** Layout step kinds. */
+    public enum StepKind implements Keyed {
+        PICK,
+        SHUFFLE,
+        BRANCH;
+
+        @Override
+        public String key() {
+            return Keyed.keyOf(this);
+        }
+    }
+
+    /**
+     * Daily modifier (proposed). Its effect is chosen by {@code id} (see {@link #AFFIX_IDS}).
+     *
+     * @param reward extra share of the clear reward while it is active (0.2 = +20% gold)
+     */
+    public record Affix(String id, String name, String tip, double reward) {}
+
+    /** Affix effects the dungeon code knows. */
+    public static final List<String> AFFIX_IDS =
+            List.of(
+                    "strong_current",
+                    "darkness",
+                    "jellyfish",
+                    "armored",
+                    "swift_tide",
+                    "brittle_glyphs",
+                    "treasure_scent");
+
+    /** Rooms of a layout group, in file order. */
+    public List<Room> group(String group) {
+        return rooms.stream().filter(r -> r.group().equals(group)).toList();
+    }
+
+    public Optional<Room> roomById(String roomId) {
+        return rooms.stream().filter(r -> r.id().equals(roomId)).findFirst();
     }
 
     /** Entry point in the overworld (proposed). */
@@ -88,6 +147,10 @@ public record DungeonDef(
      * @param seconds ring course time (rings)
      * @param waves mob waves (guardians)
      * @param elite elite settings (elite)
+     * @param group layout group ("" = not in a layout)
+     * @param tip one-line description shown on the branch choice
+     * @param bonus extra share of the clear reward for clearing this room (branch rooms)
+     * @param icon item shown for the room on the branch choice (minecraft material key)
      */
     public record Room(
             String id,
@@ -96,7 +159,11 @@ public record DungeonDef(
             Objective objective,
             int seconds,
             int waves,
-            @Nullable Elite elite) {}
+            @Nullable Elite elite,
+            String group,
+            String tip,
+            double bonus,
+            String icon) {}
 
     /**
      * Elite fight.

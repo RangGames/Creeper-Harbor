@@ -22,13 +22,20 @@ public final class SunkenPalace {
 
     private SunkenPalace() {}
 
-    /** Room structure name → canvas (insertion order = dungeon order). */
+    /** Room structure name → canvas (the fixed order; the finale last). */
     public static Map<String, RoomCanvas> rooms() {
         Map<String, RoomCanvas> rooms = new LinkedHashMap<>();
         rooms.put("gate_hall", gateHall());
         rooms.put("glyph_hall", glyphHall());
         rooms.put("current_hall", currentHall());
         rooms.put("guardian_court", guardianCourt());
+        // Random layout extras (proposed); the last entry stays the finale
+        rooms.put("flooded_stair", SunkenPalaceExtra.floodedStair());
+        rooms.put("glyph_gallery", SunkenPalaceExtra.glyphGallery());
+        rooms.put("ring_shaft", SunkenPalaceExtra.ringShaft());
+        rooms.put("drowned_barracks", SunkenPalaceExtra.drownedBarracks());
+        rooms.put("treasure_vault", SunkenPalaceExtra.treasureVault());
+        rooms.put("warden_crypt", SunkenPalaceExtra.wardenCrypt());
         rooms.put("throne_room", throneRoom());
         return rooms;
     }

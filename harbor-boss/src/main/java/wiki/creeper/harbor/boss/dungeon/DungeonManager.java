@@ -60,6 +60,7 @@ public final class DungeonManager {
     final BossItems items;
     final DungeonWorld world;
     final DungeonRooms rooms;
+    final DungeonPaths paths;
     final DungeonRewards rewards;
     final DungeonEntry entry;
     private final DungeonVitals vitals;
@@ -88,6 +89,7 @@ public final class DungeonManager {
         this.items = new BossItems(api);
         this.world = new DungeonWorld(plugin, log, api.content().root());
         this.rooms = new DungeonRooms(this);
+        this.paths = new DungeonPaths(this);
         this.rewards = new DungeonRewards(this);
         this.entry = new DungeonEntry(this);
         this.vitals = new DungeonVitals(this);
@@ -215,6 +217,7 @@ public final class DungeonManager {
                                 Placeholder.parsed("dungeon", run.def.name()),
                                 Placeholder.unparsed("lives", String.valueOf(run.lives)),
                                 Placeholder.unparsed("time", clock(run.timeLeft)));
+                paths.announce(run, p);
             }
         }
     }
@@ -252,6 +255,7 @@ public final class DungeonManager {
                 continue;
             }
             rooms.second(run);
+            paths.second(run);
             updateBar(run);
             vitals.hud(run, b);
         }
@@ -305,9 +309,20 @@ public final class DungeonManager {
         var _ = api.database().asyncVoid(c -> DungeonRepository.updateRoom(c, id, room));
     }
 
-    /** A member opened the treasure chest of the last room. */
+    /**
+     * A member opened a treasure chest: the last room's ends the run, a bonus room's adds its
+     * bonus.
+     */
     void treasure(DungeonRun run, Player opener) {
-        if (run.state != DungeonRun.State.RUNNING || !run.roomCleared || !run.lastRoom()) {
+        if (run.state != DungeonRun.State.RUNNING) {
+            return;
+        }
+        if (run.chestBonus > 0) {
+            // A bonus chest still counts after the party moved on to the next room
+            paths.bonusChest(run, opener);
+            return;
+        }
+        if (!run.roomCleared || !run.lastRoom()) {
             return;
         }
         broadcast(run, "dungeon.end.cleared_by", Placeholder.unparsed("player", opener.getName()));

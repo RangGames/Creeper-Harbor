@@ -52,7 +52,31 @@ final class DungeonRun {
     final DungeonDef def;
     final int cell;
     final World world;
+
+    /** Rooms placed so far (a branch room is placed when the party chooses it). */
     final List<DungeonWorld.PlacedRoom> rooms;
+
+    /** The run's room plan (one slot per room position). */
+    final List<wiki.creeper.harbor.boss.logic.DungeonPlan.Slot> plan;
+
+    /** Affixes of the day the run started. */
+    final List<DungeonDef.Affix> affixes;
+
+    /** Sum of the bonus of opened bonus chests (reward multiplier). */
+    double bonus;
+
+    /** Bonus of the bonus chest waiting in the run (0 = none or the last room's chest). */
+    double chestBonus;
+
+    /** Branch choice open (the cleared room's gate stays shut until a room is chosen). */
+    boolean choosing;
+
+    int chooseLeft;
+
+    /** Affix hazards (jellyfish) of the run, outside the room's own mobs. */
+    final Set<UUID> hazards = new HashSet<>();
+
+    int hazardTimer;
     final long seed;
     final SplittableRandom random;
     final UUID leader;
@@ -78,6 +102,18 @@ final class DungeonRun {
     int retryIn;
     int ringNext;
     int ringTimer;
+
+    /** Ring visiting order of this room (ring marker numbers), varied per run. */
+    List<Integer> ringOrder = List.of();
+
+    int ringSeconds;
+
+    /** Waves of this room (the room's waves, sometimes one more). */
+    int waveTotal;
+
+    /** Elite health scale of this room (varied per run). */
+    double eliteScale = 1;
+
     int wave;
     int waveGap;
     final Set<UUID> mobs = new HashSet<>();
@@ -92,13 +128,17 @@ final class DungeonRun {
             int cell,
             World world,
             List<DungeonWorld.PlacedRoom> rooms,
+            List<wiki.creeper.harbor.boss.logic.DungeonPlan.Slot> plan,
+            List<DungeonDef.Affix> affixes,
             long seed,
             UUID leader) {
         this.id = id;
         this.def = def;
         this.cell = cell;
         this.world = world;
-        this.rooms = List.copyOf(rooms);
+        this.rooms = new ArrayList<>(rooms);
+        this.plan = List.copyOf(plan);
+        this.affixes = List.copyOf(affixes);
         this.seed = seed;
         this.random = new SplittableRandom(seed);
         this.leader = leader;
@@ -112,7 +152,16 @@ final class DungeonRun {
     }
 
     boolean lastRoom() {
-        return room >= rooms.size() - 1;
+        return room >= plan.size() - 1;
+    }
+
+    /** Room positions of the whole run. */
+    int roomCount() {
+        return plan.size();
+    }
+
+    boolean affix(String id) {
+        return wiki.creeper.harbor.boss.logic.DungeonPlan.has(affixes, id);
     }
 
     /** Online members that are in the dungeon world. */
@@ -140,6 +189,10 @@ final class DungeonRun {
         retryIn = 0;
         ringNext = 0;
         ringTimer = 0;
+        ringOrder = List.of();
+        ringSeconds = 0;
+        waveTotal = 0;
+        eliteScale = 1;
         wave = 0;
         waveGap = 0;
         mobs.clear();

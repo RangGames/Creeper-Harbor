@@ -253,9 +253,23 @@ public final class DungeonEntry {
         DungeonBalance b = mgr.balance();
         UUID id = UuidV7.next();
         long seed = new Random().nextLong();
+        // Random plan (layout) and the day's affixes; rooms up to the first branch go in now
+        List<wiki.creeper.harbor.boss.logic.DungeonPlan.Slot> plan =
+                wiki.creeper.harbor.boss.logic.DungeonPlan.roll(def, seed);
+        List<DungeonDef.Affix> affixes =
+                wiki.creeper.harbor.boss.logic.DungeonPlan.today(def, mgr.api.time().gameDay());
+        List<DungeonDef.Room> first = new ArrayList<>();
+        for (wiki.creeper.harbor.boss.logic.DungeonPlan.Slot slot : plan) {
+            if (!(slot instanceof wiki.creeper.harbor.boss.logic.DungeonPlan.Fixed f)) {
+                break;
+            }
+            first.add(f.room());
+        }
         List<DungeonWorld.PlacedRoom> rooms;
         try {
-            rooms = mgr.world.build(def, world, b, free, new Random(seed));
+            mgr.world.clearEntities(
+                    world, mgr.world.cellBox(def, DungeonWorld.cellOrigin(world, b, free)));
+            rooms = mgr.world.place(first, world, b, free, 0, new Random(seed));
         } catch (RuntimeException e) {
             mgr.log.error("던전 {} 배치 실패: {}", def.id(), String.valueOf(e.getMessage()));
             for (Player p : online) {
@@ -266,7 +280,7 @@ public final class DungeonEntry {
             }
             return;
         }
-        DungeonRun run = new DungeonRun(id, def, free, world, rooms, seed, leader);
+        DungeonRun run = new DungeonRun(id, def, free, world, rooms, plan, affixes, seed, leader);
         List<DungeonRepository.Member> rows = new ArrayList<>();
         for (Player p : online) {
             Location at = BossItems.loc(p);

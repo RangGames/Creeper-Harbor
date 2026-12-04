@@ -3308,12 +3308,12 @@ web:
 # 해저 유적 던전 (Harbor-Boss dungeon/, 추가 제안)
 dungeon:
   objective:
-    explore: "<gray>회랑 끝까지 헤엄쳐 가세요."
+    explore: "<gray>방 끝의 빛나는 곳까지 헤엄쳐 가세요."
     glyphs: "<gray>벽화가 보여 주는 순서대로 문양 기둥을 누르세요."
     rings: "<gray>빛나는 고리를 순서대로 통과하세요. 첫 고리부터 시간이 흐릅니다."
-    guardians: "<gray>뜰을 지키는 수호어를 모두 물리치세요."
-    elite: "<gray>왕좌를 지키는 유적의 파수꾼을 쓰러뜨리세요."
-    treasure: "<gray>왕좌 앞의 보물 상자를 여세요."
+    guardians: "<gray>방을 지키는 수호어를 모두 물리치세요."
+    elite: "<gray>이곳을 지키는 파수꾼을 쓰러뜨리세요."
+    treasure: "<gray>보물 상자를 여세요."
   enter:
     started: "<aqua>던전 입장을 준비합니다."
     preparing: "<aqua><dungeon></aqua><gray>(으)로 잠수할 준비를 합니다..."
@@ -3332,6 +3332,7 @@ dungeon:
     missing_flag: "<red><white><player></white>님은 아직 이 던전에 들어갈 수 없습니다."
   start:
     arrived: "<aqua><dungeon></aqua><gray>에 도착했습니다. 목숨 <white><lives></white> · 제한 시간 <white><time></white>. 산소를 조심하세요."
+    plan: "<gray>이번 왕궁은 방 <white><rooms></white>개, 갈림길 <white><branches></white>곳. 방 순서는 들어갈 때마다 바뀝니다."
     countdown: "<aqua>탐사 시작까지 <white><seconds></white>초"
   hud:
     line: "<oxygen> <gray>| <white><time></white> | 목숨 <red><lives></red> | 방 <white><room></white>/<rooms>"
@@ -3344,6 +3345,8 @@ dungeon:
   room:
     cleared: "<green><room></green><gray>을(를) 통과했습니다. 다음 방의 문이 열렸습니다."
     treasure: "<gold>왕좌 앞에 보물 상자가 떠올랐습니다! 상자를 여세요."
+    bonus_chest: "<yellow>보너스 상자가 나타났습니다! 열면 클리어 보상이 늘어납니다."
+    bonus_opened: "<gold><player></gold><gray>님이 보너스 상자를 열었습니다: 보상 <gold>+<percent>%</gold> <dark_gray>(지금까지 +<total>%)"
   glyphs:
     watch: "<aqua>벽화의 문양이 빛납니다. 순서를 기억하세요."
     your_turn: "<aqua>이제 같은 순서로 문양 기둥을 누르세요."
@@ -3364,6 +3367,7 @@ dungeon:
     elder_guardian: "<aqua>늙은 수호어"
     drowned: "<dark_aqua>가라앉은 근위병"
     pufferfish: "<yellow>복어"
+    jellyfish: "<light_purple>떠도는 복어"
   end:
     cleared: "<gold><dungeon></gold><gray> 탐사 성공! 기록 <white><time></white>. 잠시 뒤 원래 자리로 돌아갑니다."
     cleared_by: "<gold><player></gold><gray>님이 보물 상자를 열었습니다."
@@ -3372,6 +3376,22 @@ dungeon:
     empty: "<red>던전에 남은 사람이 없어 탐사가 끝났습니다."
     admin: "<yellow>운영진이 던전을 종료했습니다. 입장 횟수는 돌려받습니다."
     shutdown: "<yellow>서버가 꺼져 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
+    error: "<red>방을 짓지 못해 던전이 종료됩니다. 입장 횟수는 돌려받습니다."
+  branch:
+    open: "<aqua>갈림길!</aqua> <gray><first></gray> <dark_gray>또는</dark_gray> <gray><second></gray><gray>. 파티장이 <white><seconds></white>초 안에 고릅니다 <dark_gray>(/던전 갈림길)"
+    title: "갈림길 · <seconds>초 안에 고르세요"
+    bonus: "<gold>클리어 보상 +<percent>%"
+    click: "<yellow>클릭해 이 길로 가기"
+    wait: "<gray>파티장이 고르는 중입니다"
+    info: "<white>어느 길로 갈까요?"
+    info_tip: "<gray>고른 방이 그 자리에 지어지고 문이 열립니다"
+    chosen: "<aqua><player></aqua><gray>님이 <room></gray><gray>(으)로 가는 길을 골랐습니다. 문이 열립니다."
+    none: "<gray>지금은 고를 갈림길이 없습니다."
+    random: "물살"
+    countdown: "<yellow>갈림길: <seconds>초 남음 <gray>(/던전 갈림길)"
+  affix:
+    today: "<aqua>오늘의 왕궁 변수"
+    line: "<gray> • <name></gray> <dark_gray>—</dark_gray> <gray><tip></gray> <gold>(보상 +<reward>%)"
   reward:
     summary: "<gold>던전 보상: <white><gold></white>G · 아이템 <white><count></white>개 (가방이 가득 차면 /보스 보상)"
   leave:

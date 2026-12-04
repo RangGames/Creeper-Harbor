@@ -63,12 +63,13 @@ public final class GlyphSequence {
         if (solved()) {
             return Press.REPEAT;
         }
-        if (lit(glyph)) {
-            return Press.REPEAT;
-        }
+        // The expected glyph first: a longer order may use a glyph again (DungeonPlan.glyphOrder)
         if (order.get(progress) == glyph) {
             progress++;
             return solved() ? Press.SOLVED : Press.CORRECT;
+        }
+        if (lit(glyph)) {
+            return Press.REPEAT;
         }
         progress = 0;
         return Press.WRONG;

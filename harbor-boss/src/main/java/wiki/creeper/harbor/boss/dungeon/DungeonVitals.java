@@ -65,6 +65,10 @@ final class DungeonVitals {
                             hasHelmet,
                             b.oxygenRecover(),
                             b.oxygenNoHelmetMult());
+            if (run.affix("strong_current") && m.oxygen < before) {
+                // strong_current affix: oxygen drains half again as fast
+                m.oxygen = Math.max(0, m.oxygen - (before - m.oxygen) * 0.5);
+            }
             double warn = b.oxygenMax() * b.oxygenWarnRatio();
             if (m.oxygen <= warn && before > warn && !m.warned) {
                 m.warned = true;
@@ -112,7 +116,7 @@ final class DungeonVitals {
                                     Placeholder.unparsed("lives", String.valueOf(run.lives)),
                                     Placeholder.unparsed("room", String.valueOf(run.room + 1)),
                                     Placeholder.unparsed(
-                                            "rooms", String.valueOf(run.rooms.size()))));
+                                            "rooms", String.valueOf(run.roomCount()))));
         }
     }
 }

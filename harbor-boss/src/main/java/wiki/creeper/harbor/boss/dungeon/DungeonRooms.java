@@ -72,16 +72,26 @@ final class DungeonRooms {
                     done(run);
                     return;
                 }
+                int length = DungeonVariations.glyphLength(run, numbers.size());
                 run.glyphs =
-                        GlyphSequence.shuffled(
-                                numbers, run.seed ^ (run.room * 0x9E3779B97F4A7C15L));
+                        new GlyphSequence(
+                                wiki.creeper.harbor.boss.logic.DungeonPlan.glyphOrder(
+                                        numbers,
+                                        length,
+                                        run.seed ^ (run.room * 0x9E3779B97F4A7C15L)));
                 run.retryIn = 2;
             }
             case GUARDIANS -> {
                 run.wave = 0;
                 run.waveGap = 2;
+                // Variation: 40% of runs face one more wave
+                run.waveTotal = def.waves() + (run.random.nextDouble() < 0.4 ? 1 : 0);
             }
-            case ELITE -> startElite(run, room);
+            case RINGS -> DungeonVariations.ringPlan(run, room);
+            case ELITE -> {
+                run.eliteScale = 1 + run.random.nextDouble() * 0.25;
+                startElite(run, room);
+            }
             case TREASURE -> done(run);
             default -> {
                 // explore and rings are checked by fast()
@@ -113,7 +123,7 @@ final class DungeonRooms {
                 if (!run.mobs.isEmpty()) {
                     return;
                 }
-                if (run.wave >= room.def().waves()) {
+                if (run.wave >= run.waveTotal) {
                     done(run);
                 } else if (run.waveGap > 0) {
                     run.waveGap--;
@@ -124,7 +134,7 @@ final class DungeonRooms {
                             run,
                             "dungeon.guardians.wave",
                             Placeholder.unparsed("wave", String.valueOf(run.wave)),
-                            Placeholder.unparsed("waves", String.valueOf(room.def().waves())));
+                            Placeholder.unparsed("waves", String.valueOf(run.waveTotal)));
                     run.waveGap = b().waveGapSeconds();
                 }
             }
@@ -163,7 +173,7 @@ final class DungeonRooms {
     void fast(DungeonRun run) {
         List<Player> players = run.players();
         if (run.roomCleared) {
-            if (!run.lastRoom()) {
+            if (!run.lastRoom() && run.rooms.size() > run.room + 1) {
                 PlacedRoom next = run.rooms.get(run.room + 1);
                 for (Player p : players) {
                     if (next.box().contains(BossItems.loc(p).toVector())) {
@@ -211,7 +221,11 @@ final class DungeonRooms {
                 rings.add(m);
             }
         }
-        rings.sort((a, c) -> Integer.compare(a.marker().index(), c.marker().index()));
+        rings.sort(
+                (a, c) ->
+                        Integer.compare(
+                                DungeonVariations.orderOf(run, a.marker().index()),
+                                DungeonVariations.orderOf(run, c.marker().index())));
         if (rings.isEmpty() || run.ringNext >= rings.size()) {
             done(run);
             return;
@@ -223,11 +237,11 @@ final class DungeonRooms {
             return;
         }
         if (run.ringNext == 0) {
-            run.ringTimer = room.def().seconds();
+            run.ringTimer = run.ringSeconds;
             mgr.broadcast(
                     run,
                     "dungeon.rings.start",
-                    Placeholder.unparsed("seconds", String.valueOf(room.def().seconds())));
+                    Placeholder.unparsed("seconds", String.valueOf(run.ringSeconds)));
         }
         run.ringNext++;
         run.world.playSound(target, Sound.BLOCK_CONDUIT_ACTIVATE, SoundCategory.PLAYERS, 1f, 1.4f);
@@ -315,7 +329,10 @@ final class DungeonRooms {
                 setAllGlyphs(run, false);
                 run.world.playSound(
                         block, Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.PLAYERS, 1f, 0.7f);
-                mgr.penalty(run, player, b().glyphPenaltyOxygen());
+                mgr.penalty(
+                        run,
+                        player,
+                        b().glyphPenaltyOxygen() * (run.affix("brittle_glyphs") ? 1.5 : 1));
                 mgr.broadcast(
                         run,
                         "dungeon.glyphs.wrong",
@@ -369,7 +386,7 @@ final class DungeonRooms {
     private void spawnWave(DungeonRun run, PlacedRoom room) {
         for (PlacedMarker m : room.markers()) {
             if (m.marker().kind() == Kind.MOB) {
-                spawn(run, m.marker().mobType(), m.at(), false);
+                spawn(run, DungeonVariations.waveMob(run, m.marker().mobType()), m.at(), false);
             }
         }
     }
@@ -427,7 +444,10 @@ final class DungeonRooms {
                                 double base = elite && e != null ? e.hp() : hp.getBaseValue();
                                 double per =
                                         elite && e != null ? e.perPlayer() : b().mobHpPerPlayer();
-                                hp.setBaseValue(Math.min(2048, base * (1 + per * extra)));
+                                double scale =
+                                        (run.affix("armored") ? 1.4 : 1)
+                                                * (elite ? run.eliteScale : 1);
+                                hp.setBaseValue(Math.min(2048, base * (1 + per * extra) * scale));
                                 m.setHealth(hp.getValue());
                             }
                             if (m instanceof Drowned d && d.getEquipment() != null) {
@@ -469,9 +489,24 @@ final class DungeonRooms {
         PlacedRoom room = run.current();
         if (run.lastRoom()) {
             placeChest(run, room);
+            run.chestBonus = 0;
             mgr.broadcast(run, "dungeon.room.treasure");
             return;
         }
+        if (room.def().objective().endsWithChest()) {
+            // Bonus room in the middle: its chest adds to the clear reward (DungeonPaths)
+            placeChest(run, room);
+            run.chestBonus = room.def().bonus();
+            mgr.broadcast(run, "dungeon.room.bonus_chest");
+        }
+        if (mgr.paths.afterClear(run)) {
+            return; // the gate opens once the party picks the next room
+        }
+        openGate(run, room);
+    }
+
+    /** Opens the room's gates toward the next room. */
+    void openGate(DungeonRun run, PlacedRoom room) {
         for (Location gate : room.all(Kind.GATE)) {
             gate.getBlock().setType(Material.WATER, false);
         }
@@ -484,7 +519,7 @@ final class DungeonRooms {
         mgr.broadcast(run, "dungeon.room.cleared", Placeholder.parsed("room", room.def().name()));
     }
 
-    private void placeChest(DungeonRun run, PlacedRoom room) {
+    void placeChest(DungeonRun run, PlacedRoom room) {
         Optional<PlacedMarker> marker = room.first(Kind.CHEST);
         Location at =
                 marker.map(PlacedMarker::at)

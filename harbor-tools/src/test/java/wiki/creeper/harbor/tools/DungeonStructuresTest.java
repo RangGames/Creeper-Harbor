@@ -96,6 +96,16 @@ class DungeonStructuresTest {
         assertTrue(kinds(rooms, "guardian_court").contains(Kind.MOB));
         assertTrue(kinds(rooms, "throne_room").contains(Kind.ELITE));
         assertTrue(kinds(rooms, "throne_room").contains(Kind.CHEST));
+        // Random layout extras: one more room per group and the two branch rooms
+        assertTrue(kinds(rooms, "flooded_stair").contains(Kind.GOAL));
+        assertEquals(
+                6, kinds(rooms, "glyph_gallery").stream().filter(k -> k == Kind.GLYPH).count());
+        assertEquals(5, kinds(rooms, "ring_shaft").stream().filter(k -> k == Kind.RING).count());
+        assertTrue(kinds(rooms, "drowned_barracks").contains(Kind.MOB));
+        assertTrue(kinds(rooms, "treasure_vault").contains(Kind.CHEST));
+        assertTrue(kinds(rooms, "warden_crypt").contains(Kind.ELITE));
+        assertTrue(kinds(rooms, "warden_crypt").contains(Kind.CHEST));
+        assertEquals("throne_room", names.getLast(), "the finale stays the last room");
     }
 
     private static List<Kind> kinds(Map<String, RoomCanvas> rooms, String room) {

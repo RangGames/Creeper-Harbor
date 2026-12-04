@@ -42,17 +42,23 @@ final class DungeonRewards {
         int season = mgr.season();
         DungeonDef def = run.def;
         String flag = FlagService.requireName("dungeon_clear/" + def.id().name());
+        // Affixes of the day and bonus rooms raise gold and the ruin fish chances (up to double)
+        double mult =
+                wiki.creeper.harbor.boss.logic.DungeonPlan.rewardMultiplier(run.affixes, run.bonus);
         for (DungeonRun.Member m : run.members.values()) {
             UUID uuid = m.uuid;
             SplittableRandom random = new SplittableRandom(LootRoller.seed(run.seed, uuid));
-            long gold = LootRoller.gold(def.loot().goldMin(), def.loot().goldMax(), random);
+            long gold =
+                    Math.round(
+                            LootRoller.gold(def.loot().goldMin(), def.loot().goldMax(), random)
+                                    * mult);
             List<PendingReward.Entry> entries = new ArrayList<>();
             for (LootRoller.Rolled r :
                     LootRoller.roll(def.loot().drops(), random, 0, Map.of(), 0).items()) {
                 entries.add(new PendingReward.Entry("item", r.item().toString(), r.count(), null));
             }
             for (DungeonDef.FishDrop f : def.loot().fish()) {
-                if (random.nextDouble() < f.chance()) {
+                if (random.nextDouble() < Math.min(1, f.chance() * Math.min(2, mult))) {
                     entries.add(new PendingReward.Entry("fish", f.fish().toString(), 1, null));
                 }
             }

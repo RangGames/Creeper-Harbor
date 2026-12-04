@@ -52,6 +52,10 @@ public final class DungeonCommands {
                                 Commands.literal("나가기")
                                         .requires(DungeonCommands::isPlayer)
                                         .executes(this::leave))
+                        .then(
+                                Commands.literal("갈림길")
+                                        .requires(DungeonCommands::isPlayer)
+                                        .executes(this::branch))
                         .then(Commands.literal("정보").then(dungeonArg().executes(this::info)))
                         .then(Commands.literal("기록").then(dungeonArg().executes(this::records)));
         commands.register(root.build(), "해저 유적 던전 입장·정보·기록", List.of());
@@ -110,6 +114,18 @@ public final class DungeonCommands {
         return Command.SINGLE_SUCCESS;
     }
 
+    /** /던전 갈림길: reopens the branch choice (the chooser picks, others can look). */
+    private int branch(CommandContext<CommandSourceStack> ctx) {
+        Player p = (Player) ctx.getSource().getSender();
+        Optional<DungeonRun> run = mgr.runOf(p.getUniqueId());
+        if (run.isEmpty()) {
+            mgr.messages().send(p, "dungeon.leave.not_in");
+            return 0;
+        }
+        mgr.paths.open(p, run.get());
+        return Command.SINGLE_SUCCESS;
+    }
+
     private int info(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
         Optional<DungeonDef> def = dungeon(ctx);
@@ -129,6 +145,7 @@ public final class DungeonCommands {
                         Placeholder.unparsed("time", DungeonManager.clock(d.timeLimit())),
                         Placeholder.unparsed("lives", String.valueOf(d.lives())),
                         Placeholder.unparsed("daily", String.valueOf(d.daily())));
+        mgr.paths.affixLine(sender, d);
         if (sender instanceof Player p) {
             String key = WeeklyLimitService.requireKey(d.dayKey(mgr.api.time().gameDay()));
             var _ =
@@ -374,8 +391,13 @@ public final class DungeonCommands {
                 + " room="
                 + (run.room + 1)
                 + "/"
-                + run.rooms.size()
+                + run.roomCount()
                 + (run.roomCleared ? "(clear)" : "")
+                + (run.choosing ? "(branch)" : "")
+                + " affixes="
+                + run.affixes.stream().map(DungeonDef.Affix::id).toList()
+                + " bonus="
+                + run.bonus
                 + " lives="
                 + run.lives
                 + " time="

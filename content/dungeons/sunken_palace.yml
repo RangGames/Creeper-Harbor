@@ -7,7 +7,21 @@
 #   spawn [yaw] · air · gate · goal · glyph <n> · ring <n> · mob <guardian|drowned|pufferfish|elder_guardian> ·
 #   elite <종류> · chest [north|south|east|west])
 # objective: explore(목표 지점 도달) · glyphs(문양 순서 맞추기) · rings(고리 순서대로 통과, seconds 안에) ·
-#   guardians(waves 차례 처치) · elite(정예 처치 뒤 보물 상자) · treasure(보물 상자만). elite·treasure는 마지막 방만.
+#   guardians(waves 차례 처치) · elite(정예 처치 뒤 보물 상자) · treasure(보물 상자만).
+#
+# 랜덤 던전 (추가 제안):
+#   group      방 묶음 이름. layout이 이 묶음에서 방을 뽑는다 (한 판에 같은 방은 두 번 안 나옴)
+#   layout     판마다 방 순서를 정하는 규칙. pick: 묶음에서 하나 · shuffle: [묶음들] 각 하나씩 섞은 순서 ·
+#              branch: [묶음 A, 묶음 B] 갈림길 (파티장이 상자 창에서 고르고, 고른 방을 그때 짓는다)
+#              마지막 단계는 pick이고 그 묶음의 방은 elite·treasure여야 한다. 첫 단계는 branch일 수 없다
+#   중간의 elite·treasure 방은 보너스 방: 상자를 열면 bonus만큼 클리어 보상이 늘어난다 (0.15 = +15%)
+#   tip·icon   갈림길 창에 보이는 설명·아이콘 (icon: 마인크래프트 아이템 키, 없으면 목표 종류별 기본)
+#   방 안 변화 (코드): 문양 순서가 0~2번 길어짐(같은 문양 반복 가능) · 고리 순서 정방향 50%·역방향 25%·섞임 25%(시간 +25%) ·
+#              전투 방 40%는 웨이브 +1, 몬스터 자리마다 30%는 다른 작은 몬스터 · 정예 체력 +0~25%
+#   affixes    오늘의 변수 후보. 게임 날짜로 affixes_per_day개를 골라 그날 모든 판에 같게 붙는다.
+#              id는 코드가 아는 효과: strong_current(산소 1.5배 소모) · darkness(어둠 효과) · jellyfish(15초마다 복어가 다가옴) ·
+#              armored(몬스터 체력 ×1.4) · swift_tide(고리 시간 −25%) · brittle_glyphs(문양 +1, 틀리면 산소 벌칙 ×1.5) ·
+#              treasure_scent(효과 없이 보상만). reward = 붙었을 때 늘어나는 보상 (골드 배율, 유적 어종 확률은 최대 2배까지)
 - id: dungeon/sunken_palace
   name: "<aqua>가라앉은 왕궁"
   region: region/ash_trench
@@ -17,33 +31,91 @@
   entry: {world: harbor_main, x: -3150, y: 0, z: 450, radius: 48}
   party: {min: 1, max: 4}
   daily: 2                                  # 하루 입장 횟수 (게임 일자 기준, 실패해도 차감, 비정상 종료는 환급)
-  time_limit: 1500                          # 초
+  time_limit: 1800                          # 초 (랜덤 배치는 방 6개)
   lives: 3                                  # 파티 공용 목숨 (쓰러지면 방 입구에서 다시 시작)
   requires:
     items: [item/gear/diving_helmet]        # 잠수 장비 (갖고만 있으면 됨, 쓰면 산소 소모 절반)
+  layout:
+    - {pick: start}                           # 입구 방
+    - {shuffle: [puzzle, course, battle]}      # 퍼즐·코스·전투 하나씩, 순서는 판마다 다름
+    - {branch: [vault, crypt]}                # 갈림길: 보물 창고(쉬움) 또는 파수꾼의 묘실(어려움, 보상 큼)
+    - {pick: finale}                          # 가라앉은 왕좌
+  affixes_per_day: 2
+  affixes:
+    - {id: strong_current, name: "<aqua>거센 물살", tip: "산소가 1.5배 빨리 줄어듭니다", reward: 0.15}
+    - {id: darkness, name: "<dark_gray>칠흑", tip: "시야가 어둠에 잠깁니다", reward: 0.2}
+    - {id: jellyfish, name: "<light_purple>복어 떼", tip: "15초마다 복어가 파티원 곁으로 다가옵니다", reward: 0.15}
+    - {id: armored, name: "<gray>단단한 비늘", tip: "몬스터 체력이 1.4배입니다", reward: 0.2}
+    - {id: swift_tide, name: "<blue>빠른 조류", tip: "고리 코스 시간이 25% 짧습니다", reward: 0.1}
+    - {id: brittle_glyphs, name: "<yellow>흐려진 문양", tip: "문양이 하나 더 길고, 틀리면 산소를 더 잃습니다", reward: 0.15}
+    - {id: treasure_scent, name: "<gold>보물 냄새", tip: "오늘은 왕궁의 보물이 더 많이 나옵니다", reward: 0.3}
   rooms:
     - id: gate_hall
       name: "<aqua>무너진 회랑"
       structure: dungeon/sunken_palace/gate_hall
       objective: explore
+      group: start
+    - id: flooded_stair
+      name: "<aqua>잠긴 대계단"
+      structure: dungeon/sunken_palace/flooded_stair
+      objective: explore
+      group: start
     - id: glyph_hall
       name: "<aqua>문양의 방"
       structure: dungeon/sunken_palace/glyph_hall
       objective: glyphs
+      group: puzzle
+    - id: glyph_gallery
+      name: "<aqua>문장의 회랑"
+      structure: dungeon/sunken_palace/glyph_gallery
+      objective: glyphs
+      group: puzzle
     - id: current_hall
       name: "<aqua>물살 회랑"
       structure: dungeon/sunken_palace/current_hall
       objective: rings
       seconds: 40                           # 첫 고리부터 마지막 고리까지
+      group: course
+    - id: ring_shaft
+      name: "<aqua>솟구치는 수직굴"
+      structure: dungeon/sunken_palace/ring_shaft
+      objective: rings
+      seconds: 45
+      group: course
     - id: guardian_court
       name: "<aqua>수호어의 뜰"
       structure: dungeon/sunken_palace/guardian_court
       objective: guardians
       waves: 2
+      group: battle
+    - id: drowned_barracks
+      name: "<aqua>익사한 근위대 막사"
+      structure: dungeon/sunken_palace/drowned_barracks
+      objective: guardians
+      waves: 2
+      group: battle
+    - id: treasure_vault
+      name: "<gold>왕실 보물 창고"
+      structure: dungeon/sunken_palace/treasure_vault
+      objective: treasure
+      group: vault
+      tip: "싸움 없이 상자를 열 수 있는 쉬운 길"
+      bonus: 0.15
+      icon: gold_ingot
+    - id: warden_crypt
+      name: "<red>파수꾼의 묘실"
+      structure: dungeon/sunken_palace/warden_crypt
+      objective: elite
+      group: crypt
+      tip: "작은 파수꾼을 쓰러뜨려야 하는 어려운 길, 보상이 크다"
+      bonus: 0.4
+      icon: prismarine_crystals
+      elite: {hp: 60, per_player: 0.5, add_interval: 25, max_adds: 2}
     - id: throne_room
       name: "<gold>가라앉은 왕좌"
       structure: dungeon/sunken_palace/throne_room
       objective: elite
+      group: finale
       # 유적의 파수꾼 (바닐라 엘더 가디언). 보스 정의(bosses/*.yml)가 아닌 던전 전용 정예라 보스 패턴 코드와 무관하다
       elite: {hp: 160, per_player: 0.5, add_interval: 20, max_adds: 3}
   loot:

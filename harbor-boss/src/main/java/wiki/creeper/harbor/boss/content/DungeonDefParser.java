@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.boss.content.DungeonDef.Affix;
 import wiki.creeper.harbor.boss.content.DungeonDef.Elite;
 import wiki.creeper.harbor.boss.content.DungeonDef.Entry;
 import wiki.creeper.harbor.boss.content.DungeonDef.FishDrop;
 import wiki.creeper.harbor.boss.content.DungeonDef.Loot;
 import wiki.creeper.harbor.boss.content.DungeonDef.Objective;
 import wiki.creeper.harbor.boss.content.DungeonDef.Room;
+import wiki.creeper.harbor.boss.content.DungeonDef.Step;
+import wiki.creeper.harbor.boss.content.DungeonDef.StepKind;
 import wiki.creeper.harbor.common.content.ParseContext;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -39,7 +42,10 @@ final class DungeonDefParser {
                     "lives",
                     "requires",
                     "rooms",
-                    "loot");
+                    "loot",
+                    "layout",
+                    "affixes",
+                    "affixes_per_day");
 
     /** Structure path under content/structures/ (no extension). */
     static final String STRUCTURE_PATTERN = "[a-z0-9_]+(/[a-z0-9_]+)*";
@@ -90,7 +96,10 @@ final class DungeonDefParser {
                 flags.add(flag);
             }
         }
-        List<Room> rooms = rooms(node);
+        List<Step> layout = layout(node);
+        List<Room> rooms = rooms(node, !layout.isEmpty());
+        checkLayout(node, layout, rooms);
+        List<Affix> affixes = affixes(node);
         return new DungeonDef(
                 id,
                 node.string("name"),
@@ -105,7 +114,109 @@ final class DungeonDefParser {
                 items,
                 flags,
                 rooms,
-                loot(node, ctx));
+                loot(node, ctx),
+                layout,
+                affixes,
+                node.integer("affixes_per_day", affixes.isEmpty() ? 0 : 2, 0, 5));
+    }
+
+    private static List<Step> layout(YamlNode node) {
+        List<Step> out = new ArrayList<>();
+        for (YamlNode s : node.list("layout")) {
+            s.allowOnly(Set.of("pick", "shuffle", "branch"));
+            List<String> keys = new ArrayList<>();
+            StepKind kind = null;
+            for (StepKind k : StepKind.values()) {
+                if (s.has(k.key())) {
+                    if (kind != null) {
+                        s.error("layout 한 단계에는 pick·shuffle·branch 중 하나만 씁니다");
+                    }
+                    kind = k;
+                    YamlNode v = s.get(k.key()).orElseThrow();
+                    if (v.isList()) {
+                        v.asList().forEach(g -> keys.add(g.asString()));
+                    } else {
+                        keys.add(v.asString());
+                    }
+                }
+            }
+            if (kind == null) {
+                s.error("layout 단계에 pick·shuffle·branch가 필요합니다");
+                continue;
+            }
+            if (kind == StepKind.PICK && keys.size() != 1) {
+                s.error("pick은 그룹 하나만 받습니다");
+            }
+            if (kind == StepKind.BRANCH && keys.size() != 2) {
+                s.error("branch는 그룹 두 개를 받습니다 (갈림길 두 갈래)");
+            }
+            out.add(new Step(kind, keys));
+        }
+        return out;
+    }
+
+    /**
+     * Every layout group has rooms, rooms are not reused within one run, the last step ends with a
+     * chest.
+     */
+    private static void checkLayout(YamlNode node, List<Step> layout, List<Room> rooms) {
+        if (layout.isEmpty()) {
+            return;
+        }
+        java.util.Map<String, Integer> need = new java.util.HashMap<>();
+        for (Step s : layout) {
+            for (String g : s.groups()) {
+                need.merge(g, 1, Integer::sum);
+            }
+        }
+        need.forEach(
+                (group, count) -> {
+                    long have = rooms.stream().filter(r -> r.group().equals(group)).count();
+                    if (have < count) {
+                        node.error(
+                                "layout이 그룹 '"
+                                        + group
+                                        + "' 방을 "
+                                        + count
+                                        + "개 쓰는데 "
+                                        + have
+                                        + "개뿐입니다");
+                    }
+                });
+        if (layout.getFirst().kind() == StepKind.BRANCH) {
+            node.error("layout의 첫 단계는 갈림길(branch)일 수 없습니다 (입장할 방이 정해져 있어야 함)");
+        }
+        Step last = layout.getLast();
+        if (last.kind() != StepKind.PICK) {
+            node.error("layout의 마지막 단계는 pick이어야 합니다 (보물 상자가 있는 마지막 방)");
+        } else {
+            for (Room r : rooms) {
+                if (r.group().equals(last.groups().getFirst()) && !r.objective().endsWithChest()) {
+                    node.error("마지막 그룹의 방 " + r.id() + "은 elite 또는 treasure여야 합니다");
+                }
+            }
+        }
+    }
+
+    private static List<Affix> affixes(YamlNode node) {
+        List<Affix> out = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (YamlNode a : node.list("affixes")) {
+            a.allowOnly(Set.of("id", "name", "tip", "reward"));
+            String id = a.string("id");
+            if (!DungeonDef.AFFIX_IDS.contains(id)) {
+                a.error("모르는 변수입니다: " + id + " (" + String.join(", ", DungeonDef.AFFIX_IDS) + ")");
+            }
+            if (!ids.add(id)) {
+                a.error("변수가 겹칩니다: " + id);
+            }
+            double reward = a.number("reward", 0.15);
+            if (reward < 0 || reward > 2) {
+                a.error("reward는 0~2여야 합니다");
+            }
+            out.add(new Affix(id, a.string("name"), a.string("tip", ""), reward));
+        }
+        return out;
     }
 
     private static Entry entry(YamlNode e) {
@@ -120,14 +231,25 @@ final class DungeonDefParser {
                 radius);
     }
 
-    private static List<Room> rooms(YamlNode node) {
+    private static List<Room> rooms(YamlNode node, boolean layout) {
         List<Room> rooms = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         List<YamlNode> list = node.list("rooms");
         for (int i = 0; i < list.size(); i++) {
             YamlNode r = list.get(i);
             r.allowOnly(
-                    Set.of("id", "name", "structure", "objective", "seconds", "waves", "elite"));
+                    Set.of(
+                            "id",
+                            "name",
+                            "structure",
+                            "objective",
+                            "seconds",
+                            "waves",
+                            "elite",
+                            "group",
+                            "tip",
+                            "bonus",
+                            "icon"));
             String id = r.string("id");
             if (!ids.add(id)) {
                 r.error("방 ID가 겹칩니다: " + id);
@@ -139,7 +261,8 @@ final class DungeonDefParser {
             Objective objective =
                     r.enumValue("objective", Objective.class).orElse(Objective.EXPLORE);
             boolean last = i == list.size() - 1;
-            if (objective.endsWithChest() != last) {
+            // With a layout, chest rooms may also be bonus rooms in the middle (checkLayout)
+            if (!layout && objective.endsWithChest() != last) {
                 r.error(
                         last
                                 ? "마지막 방의 objective는 elite 또는 treasure여야 합니다 (보물 상자)"
@@ -175,7 +298,11 @@ final class DungeonDefParser {
                             objective,
                             r.integer("seconds", 45, 5, 600),
                             r.integer("waves", 2, 1, 10),
-                            elite));
+                            elite,
+                            r.string("group", ""),
+                            r.string("tip", ""),
+                            r.number("bonus", 0),
+                            r.string("icon", "")));
         }
         if (rooms.isEmpty()) {
             node.error("rooms가 하나 이상 있어야 합니다");

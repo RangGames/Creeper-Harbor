@@ -176,6 +176,48 @@ final class DungeonWorld {
         return true;
     }
 
+    /**
+     * Places the given rooms in the cell, starting {@code x} blocks along +X from the cell origin
+     * (main thread). Rooms of a run are placed in order; a branch room is placed after the choice.
+     */
+    List<PlacedRoom> place(
+            List<DungeonDef.Room> list,
+            World world,
+            DungeonBalance b,
+            int cell,
+            int startX,
+            Random random) {
+        Location base = cellOrigin(world, b, cell);
+        List<PlacedRoom> rooms = new ArrayList<>();
+        int x = startX;
+        for (DungeonDef.Room r : list) {
+            Optional<Structure> s = structure(r.structure());
+            if (s.isEmpty()) {
+                throw new IllegalStateException("structure missing: " + r.structure());
+            }
+            BlockVector size = s.get().getSize();
+            Location origin = base.clone().add(x, 0, -Math.floorDiv(size.getBlockZ(), 2));
+            keepLoaded(world, origin, size, true);
+            int placed = place(s.get(), origin, random);
+            if (placed <= 0) {
+                throw new IllegalStateException("structure has no blocks: " + r.structure());
+            }
+            List<PlacedMarker> markers = readMarkers(origin, size, b);
+            rooms.add(new PlacedRoom(r, origin, size, markers));
+            x += size.getBlockX();
+        }
+        return rooms;
+    }
+
+    /** X offset after the rooms already placed (where the next room goes). */
+    static int nextX(List<PlacedRoom> placed) {
+        int x = 0;
+        for (PlacedRoom r : placed) {
+            x += r.size().getBlockX();
+        }
+        return x;
+    }
+
     /** Structures of the dungeon that are missing (empty = ready). */
     List<String> missing(DungeonDef def) {
         List<String> out = new ArrayList<>();
@@ -248,6 +290,7 @@ final class DungeonWorld {
         int width = 0;
         int height = 0;
         int depth = 0;
+        // Every room of the dungeon side by side: an upper bound for any random plan
         for (DungeonDef.Room r : def.rooms()) {
             Optional<Structure> s = structure(r.structure());
             if (s.isPresent()) {
