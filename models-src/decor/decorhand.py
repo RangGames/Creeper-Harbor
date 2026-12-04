@@ -45,6 +45,8 @@ BASE = {"plank": 5, "stave": 4, "dark": 3, "iron": 3, "rope": 4, "red": 4, "crea
 
 
 def rgb(h):
+    if h is None:
+        return (0, 0, 0, 0)
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
 
 
@@ -335,6 +337,85 @@ def rope_lit_first(part, face):
     return f[0] + f[2] <= l_[0] + l_[2]
 
 
+TOWER = {
+    # hi, sheen, lit, base, dark, deep: the buoy's red and cream (ref/buoy.bbmodel)
+    "tred": ("c4483a", "b53c30", "a6342a", "982e25", "852720", "651d19"),
+    "tcream": ("f3e8dc", "ebdccd", "dfcbba", "d3bca9", "c4a998", "998a7e"),
+}
+
+
+def tower_paint(part, face, W, H):
+    """The lighthouse tiers and roof, the same from every side: light from above, so each side
+    face fades from a bright lip row down to a dark foot row, both edge columns a step darker so
+    the tier reads round; top faces a lit rim all round with an even middle."""
+    hi_, sheen, lit, base, dark, deep = TOWER[part["mat"]]
+    if face == "down":
+        return [[rgb(deep)[:3]] * W for _ in range(H)]
+    if face == "up":
+        return [[rgb(hi_ if min(x, y, W - 1 - x, H - 1 - y) == 0 else sheen)[:3] for x in range(W)]
+                for y in range(H)]
+    ramp = [hi_, sheen, lit, base, dark]
+    # a tier face split round a doorway is shaded as one face: rows counted from the tier's top,
+    # edge columns only at the tier face's own ends (kw tier=(y0, y1), span=(u0, u1) in world)
+    tier, span = part.get("tier"), part.get("span")
+    u_axis = FACE_AXES[face][0]
+    g = []
+    for y in range(H):
+        p = world_at(part, face, W, H, 0, y)
+        if tier:
+            HH, yy = tier[1] - tier[0], tier[1] - 1 - math.floor(p[1])
+        else:
+            HH, yy = H, y
+        if HH <= 2:
+            k = 1 if yy == 0 else 3
+        elif yy == 0:
+            k = 0
+        elif yy == HH - 1:
+            k = 4
+        else:  # sheen near the top, base toward the foot
+            k = 1 + min(2, (3 * yy) // HH)
+        row = []
+        for x in range(W):
+            if span and u_axis == 0 and face in ("north", "south"):
+                wx = math.floor(world_at(part, face, W, H, x, y)[0])
+                e = 1 if wx in (span[0], span[1] - 1) else 0
+            else:
+                e = 1 if W >= 3 and x in (0, W - 1) else 0
+            row.append(rgb(ramp[min(4, k + e)])[:3])
+        g.append(row)
+    return g
+
+
+def paint_doorway(part, face, W, H):
+    """A dark opening, flush with the wall: near-black, a step lighter round its edge."""
+    return [["2a2227" if min(x, y, W - 1 - x) == 0 else "1d1720" for x in range(W)] for y in range(H)]
+
+
+def trap_wood(part, face, W, H):
+    """The trap's 1 px timbers, weathered light: tops brightest, sides a step down, undersides
+    dark; each timber a step darker where it meets the next (its ends), posts lit at the top."""
+    hi_, lit, body, dark = "a3714a", "8e5f3c", "7a4f32", "553522"
+    size = [part["to"][k] - part["from"][k] for k in range(3)]
+    upright = size[1] > max(size[0], size[2])
+    if face == "down":
+        return [[rgb(dark)[:3]] * W for _ in range(H)]
+    g = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if face == "up":
+                c = hi_
+                if max(W, H) > 2 and (x in (0, W - 1) if W > H else y in (0, H - 1)) and not upright:
+                    c = lit
+            elif upright:
+                c = hi_ if y == 0 else body if y == H - 1 else lit
+            else:
+                c = body if W > 2 and x in (0, W - 1) else lit
+            row.append(rgb(c)[:3])
+        g.append(row)
+    return g
+
+
 def bollard_iron(part, face, W, H):
     """Cast iron, lit from the north-west like the rest: side faces a lit edge column and a sheen
     column beside it, the far column and the bottom row dark, the top row of wide rims lit; top
@@ -348,7 +429,7 @@ def bollard_iron(part, face, W, H):
         hi_, sheen, lit, base, dark, deep = "a6a096", "958e91", "807a7d", "6e676b", "5f585c", "4a4247"
     if face == "down":
         return [[rgb(deep)[:3]] * W for _ in range(H)]
-    even = name in ("cap", "dome", "base")  # the same from every side: a lit rim all round
+    even = name in ("cap", "dome", "base") or part.get("even")  # the same from every side: a lit rim all round
     if face == "up":
         g = []
         for y in range(H):
@@ -433,6 +514,8 @@ def paint_swatch(mat, face, W, H, axis_long):
 
 def paint(part, face, axis_long, others):
     mat = part["mat"]
+    if part.get("side_boards") and face not in ("up", "down"):
+        axis_long = FACE_AXES[face][0]  # crate sides: boards run across every side
     if mat in ("uplank", "uleg", "pplank", "ppost", "rope", "bollard"):
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
@@ -453,7 +536,129 @@ def paint(part, face, axis_long, others):
         return out
     if mat == "hoop":
         return paint_hoop(part, face)
+    if mat in ("net", "fish", "lamp", "tred", "tcream", "twood", "doorway"):
+        size = [part["to"][k] - part["from"][k] for k in range(3)]
+        w, h = face_dims(face, size)
+        W, H = px(w), px(h)
+        g = {"net": paint_net, "fish": paint_fish, "lamp": paint_lamp, "tred": tower_paint, "tcream": tower_paint,
+             "twood": trap_wood, "doorway": paint_doorway}[mat](part, face, W, H)
+        return [[c if c is None or isinstance(c, str) else "%02x%02x%02x" % tuple(c[:3]) for c in r] for r in g]
     return paint_ramp(part, face, axis_long, others)
+
+
+def world_at(part, face, W, H, x, y):
+    lo, hi = part["from"], part["to"]
+    size = [hi[k] - lo[k] for k in range(3)]
+    w, h = face_dims(face, size)
+    corner_fn, ua, va, _ = FACE[face]
+    c0 = corner_fn(lo, hi)
+    return [c0[k] + ua[k] * (x + 0.5) * w / W + va[k] * (y + 0.5) * h / H for k in range(3)]
+
+
+def paint_net(part, face, W, H):
+    """Net mesh shaded like the pack's cobweb item (its pale colours, steps kept close): the knots brightest,
+    each strand fading from its knot toward the next (away from the north-west light), the
+    lower half of the trap a step darker and the side of a panel facing into the trap a step
+    darker again; open (clear) between strands. The grid is laid in world pixels, so the strands
+    run on from one panel to the next."""
+    steps = ["efe5d5", "e2d6c4", "d3c5b2", "c0b09e", "a8978a"]  # the cobweb's pale end, softened
+    top_y = part.get("top", 9)
+    lo, hi = part["from"], part["to"]
+    mid = [(lo[k] + hi[k]) / 2 for k in range(3)]
+    n = FACE[face][3]
+    inner = sum(n[k] * ((8, 5, 8)[k] - mid[k]) for k in range(3)) > 0
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            p = world_at(part, face, W, H, x, y)
+            i = [math.floor(v) for v in p]
+            flat = face in ("up", "down")
+            a_ = i[0] if face in ("north", "south", "up", "down") else i[2]
+            b_ = i[2] if flat else i[1]
+            on_a, on_b = a_ % 4 == 0, b_ % 4 == 0
+            if not (on_a or on_b):
+                row.append(None)
+                continue
+            if on_a and on_b:
+                k = 0
+            elif on_b:  # along a: fades eastward / southward from the knot
+                k = a_ % 4 if face not in ("west",) else (4 - a_ % 4) % 4
+                k = min(k, 3) if k else 0
+            else:  # along b
+                k = b_ % 4 if flat else (4 - b_ % 4) % 4
+            k = {0: 0, 1: 1, 2: 1, 3: 2}[k]
+            if not flat and p[1] < top_y / 2:
+                k += 1
+            if inner or face == "down":
+                k += 1
+            row.append(steps[min(4, k)])
+        out.append(row)
+    return out
+
+
+def paint_fish(part, face, W, H):
+    """A silver fish lying along x, head at part['head'] (-1 = low x, +1 = high x): dark barred
+    back, silver flank, pale belly, a darker tail fin at the other end and an eye by the head."""
+    head = part.get("head", 1)
+    back, bar, flank, belly, fin, fin2, eye, snout = ("3f5866", "33495a", "8fa3ab", "c9d3d6",
+                                                       "56707c", "7f949d", "1d1720", "7d9099")
+    lo, hi = part["from"], part["to"]
+    n = int(round(hi[0] - lo[0]))
+
+    def along(x):  # 0 at the head, n-1 at the tail
+        wx = int(math.floor(world_at(part, face, W, H, x, 0)[0] - lo[0]))
+        return wx if head < 0 else n - 1 - wx
+
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if face in ("east", "west"):
+                end_head = (face == "east") == (head > 0)
+                c = (snout if end_head else fin) if y < H - 1 else (flank if end_head else fin2)
+                row.append(c)
+                continue
+            k = along(x)
+            if face == "down":
+                c = belly if k < n - 2 else fin2
+            elif face == "up":
+                c = fin if k >= n - 2 else snout if k == 0 else bar if k % 2 == 0 else back
+            else:
+                if k >= n - 2:
+                    c = fin if y == 0 else fin2
+                elif k == 0:
+                    c = snout
+                elif y == 0:
+                    c = eye if k == 1 else bar if k % 2 == 0 else back
+                elif y == H - 1:
+                    c = belly
+                else:
+                    c = flank
+            row.append(c)
+        out.append(row)
+    return out
+
+
+def paint_lamp(part, face, W, H):
+    """Lighthouse lantern: warm glass between dark iron corner bars, brightest in the middle."""
+    if face in ("up", "down"):
+        return [["fff3c2" if 0 < x < W - 1 and 0 < y < H - 1 else "f2cd6a" for x in range(W)] for y in range(H)]
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if x in (0, W - 1):
+                c = "4a4247"
+            elif y == 0:
+                c = "f2cd6a"
+            elif y == H - 1:
+                c = "d9a94a"
+            else:
+                c = "fff3c2" if 1 < x < W - 2 else "f7dd8a"
+            row.append(c)
+        out.append(row)
+    return out
 
 
 def paint_hoop(part, face):
@@ -798,9 +1003,110 @@ def dock_bench():
     return parts
 
 
+def crate(prefix, x0, z0, x1, z1, y0, y1, open_top=False):
+    """A crate of fishing chair boards with 2 x 2 corner posts wrapping its corners, the posts
+    standing a pixel proud of the sides; open crates have 1 px walls and a floor."""
+    parts = []
+    for i, (x, z) in enumerate(((x0, z0), (x1 - 2, z0), (x0, z1 - 2), (x1 - 2, z1 - 2))):
+        parts.append(box(f"{prefix}_post{i}", (x, y0, z), (x + 2, y1, z + 2), "uleg"))
+    if not open_top:
+        parts.append(box(f"{prefix}_body", (x0 + 1, y0, z0 + 1), (x1 - 1, y1 - 1, z1 - 1), "uplank", side_boards=True))
+        parts.append(box(f"{prefix}_lid", (x0 + 1, y1 - 1, z0 + 1), (x1 - 1, y1, z1 - 1), "uplank"))
+        return parts
+    parts.append(box(f"{prefix}_floor", (x0 + 1, y0, z0 + 1), (x1 - 1, y0 + 1, z1 - 1), "uplank"))
+    parts.append(box(f"{prefix}_wall_n", (x0 + 2, y0, z0 + 1), (x1 - 2, y1, z0 + 2), "uplank", side_boards=True))
+    parts.append(box(f"{prefix}_wall_s", (x0 + 2, y0, z1 - 2), (x1 - 2, y1, z1 - 1), "uplank", side_boards=True))
+    parts.append(box(f"{prefix}_wall_w", (x0 + 1, y0, z0 + 2), (x0 + 2, y1, z1 - 2), "uplank", side_boards=True))
+    parts.append(box(f"{prefix}_wall_e", (x1 - 2, y0, z0 + 2), (x1 - 1, y1, z1 - 2), "uplank", side_boards=True))
+    return parts
+
+
+def crate_stack():
+    # a closed crate on the deck and a low open one heaped with fish on top, set back a pixel
+    parts = crate("low", 1, 1, 15, 15, 0, 8)
+    parts += crate("top", 2, 2, 14, 13, 8, 13, open_top=True)
+    parts += [box("fish_a", (4, 9, 4), (12, 11, 6), "fish", head=1),
+              box("fish_b", (4, 9, 7), (12, 11, 9), "fish", head=-1),
+              box("fish_c", (5, 9, 9), (13, 11, 11), "fish", head=1),
+              box("fish_d", (3, 11, 5), (11, 13, 7), "fish", head=-1),
+              box("fish_e", (5, 11, 8), (13, 13, 10), "fish", head=1)]
+    return parts
+
+
+def lighthouse_model():
+    # a red and cream lighthouse 1.8 blocks tall on a deck plank base: three octagon (stepped)
+    # tiers narrowing upward, an iron gallery with a rail, a glowing lantern and a red roof;
+    # every part shaded the same from all sides
+    def tier(name, y0, y1, r, mat):  # r = half width; the cross's short side is a pixel in
+        return [box(f"{name}_x", (8 - r, y0, 9 - r), (8 + r, y1, 7 + r), mat),
+                box(f"{name}_z", (9 - r, y0, 8 - r), (7 + r, y1, 8 + r), mat)]
+
+    parts = [box("base", (1, 0, 1), (15, 2, 15), "pplank")]
+    # the front of each tier is cut round its opening so the door and window sit flush and dark
+    t1 = tier("tier1", 2, 9, 5, "tred")
+    t1[1]["to"][2] = 12
+    sp = dict(tier=(2, 9), span=(4, 12))
+    t1 += [box("tier1_fl", (4, 2, 12), (6, 9, 13), "tred", **sp),
+           box("tier1_fr", (10, 2, 12), (12, 9, 13), "tred", **sp),
+           box("tier1_ft", (6, 7, 12), (10, 9, 13), "tred", **sp),
+           box("door", (6, 2, 12), (10, 7, 13), "doorway")]
+    t2 = tier("tier2", 9, 15, 4, "tcream")
+    t2[1]["to"][2] = 11
+    sp = dict(tier=(9, 15), span=(5, 11))
+    t2 += [box("tier2_fl", (5, 9, 11), (7, 15, 12), "tcream", **sp),
+           box("tier2_fr", (9, 9, 11), (11, 15, 12), "tcream", **sp),
+           box("tier2_fb", (7, 9, 11), (9, 11, 12), "tcream", **sp),
+           box("tier2_ft", (7, 13, 11), (9, 15, 12), "tcream", **sp),
+           box("window", (7, 11, 11), (9, 13, 12), "doorway")]
+    parts += t1 + t2
+    parts += tier("tier3", 15, 20, 3, "tred")
+    parts += [
+              box("gallery", (3, 20, 3), (13, 21, 13), "bollard", even=True),
+              box("rail_n", (3, 21, 3), (13, 23, 4), "bollard", even=True),
+              box("rail_s", (3, 21, 12), (13, 23, 13), "bollard", even=True),
+              box("rail_w", (3, 21, 4), (4, 23, 12), "bollard", even=True),
+              box("rail_e", (12, 21, 4), (13, 23, 12), "bollard", even=True),
+              box("lamp", (6, 21, 6), (10, 25, 10), "lamp"),
+              box("roof", (5, 25, 5), (11, 26, 11), "tred"),
+              box("roof_top", (6, 26, 6), (10, 27, 10), "tred"),
+              box("finial", (7, 27, 7), (9, 29, 9), "bollard", even=True)]
+    return parts
+
+
+def lobster_trap():
+    # a wooden frame trap (1 px timbers) on a plank floor, cobweb-shaded net on every side, a
+    # rope-ringed mouth in front and a rope handle on top
+    parts = [box("floor", (2, 0, 4), (14, 1, 12), "uplank")]
+    for i, (x, z) in enumerate(((1, 3), (14, 3), (1, 12), (14, 12))):
+        parts.append(box(f"post{i}", (x, 0, z), (x + 1, 10, z + 1), "twood"))
+    for y in (0, 9):
+        parts += [box(f"rail_n{y}", (2, y, 3), (14, y + 1, 4), "twood"),
+                  box(f"rail_s{y}", (2, y, 12), (14, y + 1, 13), "twood"),
+                  box(f"rail_w{y}", (1, y, 4), (2, y + 1, 12), "twood"),
+                  box(f"rail_e{y}", (14, y, 4), (15, y + 1, 12), "twood")]
+    parts.append(box("hoop", (7, 9, 4), (9, 10, 12), "twood"))
+    parts += [box("net_n", (2, 1, 3.5), (14, 9, 3.5), "net"),
+              box("net_w", (1.5, 1, 4), (1.5, 9, 12), "net"),
+              box("net_e", (14.5, 1, 4), (14.5, 9, 12), "net"),
+              box("net_top", (2, 9.5, 4), (14, 9.5, 12), "net"),
+              box("net_s_l", (2, 1, 12.5), (5, 9, 12.5), "net"),
+              box("net_s_r", (11, 1, 12.5), (14, 9, 12.5), "net"),
+              box("net_s_b", (5, 1, 12.5), (11, 2, 12.5), "net"),
+              box("net_s_t", (5, 8, 12.5), (11, 9, 12.5), "net")]
+    parts += [box("mouth_b", (6, 2, 12), (10, 3, 13), "rope"),
+              box("mouth_t", (6, 7, 12), (10, 8, 13), "rope"),
+              box("mouth_l", (5, 2, 12), (6, 8, 13), "rope"),
+              box("mouth_r", (10, 2, 12), (11, 8, 13), "rope")]
+    parts += [box("handle_l", (5, 10, 7), (7, 12, 9), "rope"),
+              box("handle_r", (9, 10, 7), (11, 12, 9), "rope"),
+              box("handle_t", (5, 12, 7), (11, 14, 9), "rope")]
+    return parts
+
+
 SPOKE = 2  # ship wheel spoke size (1 or 2)
 PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench,
-          "life_ring_stand": life_ring_stand, "mooring_post": mooring_post, "rope_coil": rope_coil}
+          "life_ring_stand": life_ring_stand, "mooring_post": mooring_post, "rope_coil": rope_coil,
+          "crate_stack": crate_stack, "lighthouse_model": lighthouse_model, "lobster_trap": lobster_trap}
 
 
 def item_model(name, bb):
