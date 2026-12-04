@@ -25,10 +25,10 @@
 - {id: furniture/barrel_table, name: 통 탁자, model: "harbor:decor/barrel_table", height: 1.0, solid: true}
 - {id: furniture/crate_stack, name: 생선 상자 더미, model: "harbor:decor/crate_stack", height: 0.8, solid: true}
 - {id: furniture/ship_wheel, name: 조타륜, model: "harbor:decor/ship_wheel", height: 1.8, solid: true}
-- {id: furniture/life_ring_stand, name: 구명튜브 걸이, model: "harbor:decor/life_ring_stand", width: 0.8, height: 1.4}
+- {id: furniture/life_ring_stand, name: 구명튜브 걸이, model: "harbor:decor/life_ring_stand", width: 0.9, height: 2.0}
 - {id: furniture/dock_lamp, name: 부두 가로등, model: "harbor:decor/dock_lamp", height: 2.0, solid: true, light: 15}
-- {id: furniture/mooring_post, name: 계류주, model: "harbor:decor/mooring_post", width: 0.7, height: 0.9, solid: true}
-- {id: furniture/rope_coil, name: 밧줄 뭉치, model: "harbor:decor/rope_coil", height: 0.4}
+- {id: furniture/mooring_post, name: 계류주, model: "harbor:decor/mooring_post", width: 0.8, height: 1.5, solid: true}
+- {id: furniture/rope_coil, name: 밧줄 뭉치, model: "harbor:decor/rope_coil", height: 0.3}
 - {id: furniture/treasure_chest, name: 보물 상자, model: "harbor:decor/treasure_chest", height: 1.0, solid: true, rotation: 4}
 - {id: furniture/dock_bench, name: 부두 벤치, model: "harbor:decor/dock_bench", width: 1.9, height: 1.2, seat: 0.56, seats: 2, solid: true, rotation: 4}
 - {id: furniture/buoy, name: 부표, model: "harbor:decor/buoy", width: 0.8, height: 1.7, solid: true, light: 7}

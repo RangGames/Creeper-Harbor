@@ -36,7 +36,12 @@ RAMPS = {
     "iron": ["171215", "211a1f", "2a2227", "31292e", "3a3237", "4a4247", "5c5458"],
 }
 RAMPS["stave"] = RAMPS["plank"]
-BASE = {"plank": 5, "stave": 4, "dark": 3, "iron": 3}
+RAMPS["rope"] = ["552f27", "6b4429", "84562c", "96683a", "ac7447", "be864b", "cb9d5e"]  # pack rope colours
+RAMPS["bollard"] = RAMPS["iron"]
+# the user's buoy (ref/buoy.bbmodel): red bands and cream
+RAMPS["red"] = ["5a1f1b", "6d2621", "772d22", "8c312a", "993a2b", "a34431", "b85240"]
+RAMPS["cream"] = ["8e796f", "998a7e", "b9a090", "c7aa9b", "cfb6a5", "d7c2b0", "e3d2c2"]
+BASE = {"plank": 5, "stave": 4, "dark": 3, "iron": 3, "rope": 4, "red": 4, "cream": 4, "bollard": 5}
 
 
 def rgb(h):
@@ -140,6 +145,27 @@ def pattern(mat, face, W, H, axis_long):
         return paint_stave(W, H, seed={"north": 0, "south": 1, "east": 2, "west": 3}[face])
     if mat == "dark":
         return paint_rings(W, H) if face in ("up", "down") else paint_dark(W, H)
+    if mat == "rope":
+        # twisted strands: a lit and a dark diagonal every 3 px, running along the rope
+        # Laid rope: the rope is round (lit along one side, dark along the other) and its strands
+        # wind round it, so every 4 px along it a strand ends in a dark groove with a lit crown
+        # just before; the groove steps one pixel per row, so it runs at a slant like a twist.
+        if axis_long not in (u_axis, v_axis):  # cut end: the strands seen end on
+            return [[1 if (x + y) % 2 == 0 else -1 for x in range(W)] for y in range(H)]
+        along_u = axis_long == u_axis
+        n_across = H if along_u else W
+        out = []
+        for y in range(H):
+            row = []
+            for x in range(W):
+                a_, c_ = (x, y) if along_u else (y, x)
+                k = (a_ + c_) % 4
+                v = 1 if k == 0 else -2 if k == 3 else 0
+                if n_across >= 2:
+                    v += 1 if c_ == 0 else -1 if c_ == n_across - 1 else 0
+                row.append(v)
+            out.append(row)
+        return out
     return paint_flat(W, H)
 
 
@@ -147,7 +173,7 @@ def inside(p, part):
     return all(part["from"][k] + 1e-6 < p[k] < part["to"][k] - 1e-6 for k in range(3))
 
 
-def shade(g, part, face, others, light=True):
+def shade(g, part, face, others, light=True, ends=True):
     """Light and shadow on top of the pattern, the way the example textures do it:
     - the ends along the part's long side darker, the middle of big faces lighter;
     - side faces: top row lit, bottom row darkest; narrow parts lit down the middle column;
@@ -167,7 +193,7 @@ def shade(g, part, face, others, light=True):
         for x in range(W):
             v = 0
             end = (along == "u" and x in (0, W - 1) and W >= 4) or (along == "v" and y in (0, H - 1) and H >= 4)
-            if end:
+            if end and ends:
                 v -= 1
             elif light and min(W, H) >= 5 and W // 3 <= x < W - W // 3 and H // 3 <= y < H - H // 3:
                 v += 1
@@ -265,6 +291,110 @@ def pack_planks(face, W, H, axis_long):
     return [[t[y % 16][x % 16][:3] for x in range(W)] for y in range(H)]
 
 
+def anchor_rope(face, W, H, lit_first=True):
+    """Rope painted the way the user's anchor statue rope is (ref/anchor_statue.bbmodel): smooth,
+    no strands, its own colours. Lying rope seen from the side: lit top row, darker body, the
+    underside darker still; seen from above: lit on the side the light comes from (lit_first: the
+    first row or column across), darker on the other; hanging rope: lit at the top, darker below."""
+    lit, body, under = "b27849", "7e4d34", "6c422c"
+    top = ["b27849", "ac6f46", "a56544", "9c5f40"]  # softer than the anchor's 6 px top: 2 px ropes lie side by side
+    hang = ["c78652", "aa7246", "8d563a", "855137"]
+    if face in ("up", "down"):
+        across_u = W < H  # the rope runs along the longer side
+        n = W if across_u else H
+        ramp = [top[min(3, round(i * 3 / max(1, n - 1)))] for i in range(n)]
+        if not lit_first:
+            ramp.reverse()
+        if face == "down":
+            ramp = [under] * n
+        return [[rgb(ramp[x if across_u else y])[:3] for x in range(W)] for y in range(H)]
+    if H > W and H > 3:  # hanging: lit at the top fading down, the shaded column a step darker
+        return [[rgb(hang[min(3, y // 2 + (1 if x == W - 1 else 0))])[:3] for x in range(W)] for y in range(H)]
+    return [[rgb(lit if y == 0 else under if y == H - 1 and H >= 3 else body)[:3] for x in range(W)]
+            for y in range(H)]
+
+
+def rope_lit_first(part, face):
+    """Seen from above, which side of a rope the light (from the north-west) falls on: compares
+    where the first and the last row across sit in the world, rotation included."""
+    if face not in ("up", "down"):
+        return True
+    sys.path.insert(0, HERE)
+    import bbpreview
+    lo, hi = part["from"], part["to"]
+    size = [hi[k] - lo[k] for k in range(3)]
+    across_x = size[0] < size[2]  # across the rope = the shorter of x and z
+    mid = [(lo[k] + hi[k]) / 2 for k in range(3)]
+    first, last = list(mid), list(mid)
+    k = 0 if across_x else 2
+    first[k], last[k] = lo[k] + 0.5, hi[k] - 0.5
+    o = part.get("origin", lo)
+    r = part.get("rotation", [0, 0, 0])
+    f = bbpreview.rot_point(first, o, *r)
+    l_ = bbpreview.rot_point(last, o, *r)
+    return f[0] + f[2] <= l_[0] + l_[2]
+
+
+def bollard_iron(part, face, W, H):
+    """Cast iron, lit from the north-west like the rest: side faces a lit edge column and a sheen
+    column beside it, the far column and the bottom row dark, the top row of wide rims lit; top
+    faces lit along the north and west edges, dark along the south and east, the dome a bright
+    spot in the middle. Colours from the user's dock lamp iron."""
+    hi_, sheen, lit, base, dark, deep = "7f786c", "6e666a", "5c5458", "4a4247", "433c41", "3a3237"
+    name = part["name"]
+    if name.startswith("body"):  # the column a step lighter than the cap and base, its dark side soft
+        sheen, lit, base, dark = "8a8386", "746d70", "655d62", "595256"
+    elif name in ("cap", "dome"):  # the head lighter again: it catches the most light
+        hi_, sheen, lit, base, dark, deep = "a6a096", "958e91", "807a7d", "6e676b", "5f585c", "4a4247"
+    if face == "down":
+        return [[rgb(deep)[:3]] * W for _ in range(H)]
+    even = name in ("cap", "dome", "base")  # the same from every side: a lit rim all round
+    if face == "up":
+        g = []
+        for y in range(H):
+            row = []
+            for x in range(W):
+                if even and min(x, y, W - 1 - x, H - 1 - y) == 0:
+                    c = sheen
+                elif y == 0 or x == 0:
+                    c = sheen
+                elif y == H - 1 or x == W - 1:
+                    c = dark
+                elif name == "dome" and abs(x - (W - 1) / 2) < 1 and abs(y - (H - 1) / 2) < 1:
+                    c = hi_
+                else:
+                    c = lit
+                row.append(rgb(c)[:3])
+            g.append(row)
+        return g
+    # the lit edge is on the west or north side, whichever this face shows on its left
+    lit_left = face in ("south", "east")
+    g = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            xl = x if lit_left else W - 1 - x
+            if even:
+                # rims: lit top row, dark bottom row, the same on all four sides
+                row.append(rgb(sheen if y == 0 else dark if y == H - 1 and H >= 2 else base)[:3])
+                continue
+            if y == H - 1 and H >= 2:
+                c = dark
+            elif y == 0 and H <= 2:
+                c = sheen  # rims: the top edge catches the light
+            elif xl == 0:
+                c = lit
+            elif xl == 1 and W >= 5:
+                c = sheen
+            elif xl == W - 1:
+                c = dark
+            else:
+                c = base
+            row.append(rgb(c)[:3])
+        g.append(row)
+    return g
+
+
 def paint_swatch(mat, face, W, H, axis_long):
     u_axis, v_axis = FACE_AXES[face]
     end = axis_long not in (u_axis, v_axis)
@@ -303,17 +433,20 @@ def paint_swatch(mat, face, W, H, axis_long):
 
 def paint(part, face, axis_long, others):
     mat = part["mat"]
-    if mat in ("uplank", "uleg", "pplank", "ppost"):
+    if mat in ("uplank", "uleg", "pplank", "ppost", "rope", "bollard"):
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
         W, H = px(w), px(h)
-        base = paint_swatch(mat, face, W, H, axis_long)
+        base = (anchor_rope(face, W, H, rope_lit_first(part, face)) if mat == "rope"
+                else bollard_iron(part, face, W, H) if mat == "bollard"
+                else paint_swatch(mat, face, W, H, axis_long))
         g = shade([[0] * W for _ in range(H)], part, face, others, light=False)
         out = []
         for y in range(H):
             row = []
             for x in range(W):
-                f = 1 + 0.13 * max(-3, min(2, g[y][x]))
+                # iron: shadows held to one soft step so no near-black shows
+                f = 1 + 0.13 * max(-1 if mat == "bollard" else -3, min(2, g[y][x]))
                 c = base[y][x]
                 row.append("%02x%02x%02x" % tuple(max(0, min(255, int(v * f))) for v in c))
             out.append(row)
@@ -346,12 +479,45 @@ def paint_hoop(part, face):
     return out
 
 
+def rope_grid(part, face, W, H, axis_long):
+    """Rope: a round tube (side faces lit along the top, dark along the bottom; the top face lit
+    down the middle) with one thin dark groove every 4 px where the strands meet, stepping one
+    pixel per row so it runs at a slant round the rope. Counted from the part's start in the
+    world so the rhythm runs on along a rope."""
+    u_axis, v_axis = FACE_AXES[face]
+    if max(W, H) <= 3:  # cut end: lit middle, dark rim
+        return [[1 if 0 < x < W - 1 and 0 < y < H - 1 else -1 for x in range(W)] for y in range(H)]
+    # the rope runs along the face's longer side (a wrap round a post is as long in x as in z)
+    along_u = W >= H
+    start = int(round(part["from"][u_axis if along_u else v_axis]))
+    n = H if along_u else W
+    if face == "up":
+        prof = [0] * n if n < 3 else [0] + [1] * (n - 2) + [0]
+    elif face == "down":
+        prof = [-1] * n
+    else:
+        prof = [1] + [0] * (n - 2) + [-1] if n >= 3 else [1, -1][:n]
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            a_, c_ = (x, y) if along_u else (y, x)
+            v = prof[c_]
+            if (a_ + start + c_) % 4 == 0:
+                v -= 2
+            row.append(v)
+        out.append(row)
+    return out
+
+
 def paint_ramp(part, face, axis_long, others):
     size = [part["to"][k] - part["from"][k] for k in range(3)]
     w, h = face_dims(face, size)
     W, H = px(w), px(h)
     mat = part["mat"]
-    g = shade(pattern(mat, face, W, H, axis_long), part, face, others)
+    # rope carries its own light in the strands: only occlusion and a lit top row on top of it
+    g = rope_grid(part, face, W, H, axis_long) if mat == "rope" else pattern(mat, face, W, H, axis_long)
+    g = shade(g, part, face, others, light=mat != "rope", ends=mat != "rope")
     ramp = RAMPS[mat]
     return [[ramp[max(0, min(len(ramp) - 1, BASE[mat] + v))] for v in row] for row in g]
 
@@ -529,6 +695,83 @@ def ship_wheel():
     return parts
 
 
+def octagon(prefix, plane, c, R, half, t, d0, d1, mat_axis, mat_diag=None):
+    """An octagon ring of boxes, every outer corner shared ([[furniture-joints-meet]]): straight
+    sides 2*half long on the axes with the outer edge R from the centre; diagonal sides whose outer
+    edge runs exactly from one straight side's outer corner, (half, R), to the next, (R, half),
+    turned 45 degrees about their own centre, inner ends buried in the straight sides.
+    plane "xy" stands up facing +z (depth d0..d1 along z); plane "xz" lies flat (height d0..d1)."""
+    mat_diag = mat_diag or mat_axis
+    a0, b0 = c
+    parts = []
+
+    def put(name, u0, v0, u1, v1, mat, origin=None, ang=0):
+        if plane == "xy":
+            lo, hi = (u0, v0, d0), (u1, v1, d1)
+            o = None if origin is None else [origin[0], origin[1], (d0 + d1) / 2]
+            rot = [0, 0, ang]
+        else:
+            lo, hi = (u0, d0, v0), (u1, d1, v1)
+            o = None if origin is None else [origin[0], (d0 + d1) / 2, origin[1]]
+            rot = [0, -ang, 0]  # about y the same turn has the other sign
+        kw = {} if o is None else {"origin": o, "rotation": rot}
+        parts.append(box(prefix + name, tuple(round(v, 5) for v in lo), tuple(round(v, 5) for v in hi), mat, **kw))
+
+    put("_n", a0 - half, b0 + R - t, a0 + half, b0 + R, mat_axis)
+    put("_s", a0 - half, b0 - R, a0 + half, b0 - R + t, mat_axis)
+    put("_w", a0 - R, b0 - half, a0 - R + t, b0 + half, mat_axis)
+    put("_e", a0 + R - t, b0 - half, a0 + R, b0 + half, mat_axis)
+    L = math.sqrt(2) * (R - half)
+    k = t / 2 / math.sqrt(2)
+    m = (R + half) / 2
+    for name, su, sv in (("_ne", 1, 1), ("_se", 1, -1), ("_sw", -1, -1), ("_nw", -1, 1)):
+        pu, pv = a0 + su * (m - k), b0 + sv * (m - k)
+        put(name, pu - L / 2, pv - t / 2, pu + L / 2, pv + t / 2, mat_diag, origin=(pu, pv),
+            ang=-45 if su * sv > 0 else 45)
+    return parts
+
+
+def life_ring_stand():
+    # the ship wheel's foot and post, 2 blocks tall, a life ring (octagon, 3 thick and deep) hung
+    # on a peg near the top
+    cx, cy = 8, 21
+    parts = [box("foot", (4, 0, 5), (12, 2, 11), "pplank"),
+             box("post", (7, 2, 7), (9, 31, 9), "ppost"),
+             box("cap", (6, 31, 6), (10, 32, 10), "ppost"),
+             box("peg", (7, cy + 7 - 3 - 2, 9), (9, cy + 7 - 3, 13), "ppost")]
+    parts += octagon("ring", "xy", (cx, cy), 7, 3, 3, 9, 12, "cream", "red")
+    return parts
+
+
+def mooring_post():
+    # an iron bollard 1.5 blocks tall: base plate, a stepped octagon column, a wide cap with a dome;
+    # rope wound round it twice, turns a pixel apart like the anchor statue's
+    return [
+        box("base", (2, 0, 2), (14, 2, 14), "bollard"),
+        box("body_x", (4, 2, 5), (12, 20, 11), "bollard"),
+        box("body_z", (5, 2, 4), (11, 20, 12), "bollard"),
+        box("cap", (3, 20, 3), (13, 22, 13), "bollard"),
+        box("dome", (5, 22, 5), (11, 24, 11), "bollard"),
+    ] + octagon("rope_1", "xz", (8, 8), 5, 2, 2, 10, 12, "rope") + octagon(
+        "rope_2", "xz", (8, 8), 5, 2, 2, 13, 15, "rope") + [
+        # the wraps are octagons round the column like the rope coil's rings (2 px rope, the
+        # column's corners touch their diagonal sides)
+    ]
+
+
+def rope_coil():
+    # a flat coil of 2 px rope: two rings side by side on the floor, two more on top, the end
+    # running out along the deck
+    c = (8, 8)
+    parts = []
+    parts += octagon("coil_a", "xz", c, 7, 3, 2, 0, 2, "rope")
+    parts += octagon("coil_b", "xz", c, 5, 2, 2, 0, 2, "rope")
+    parts += octagon("coil_d", "xz", c, 7, 3, 2, 2, 4, "rope")
+    parts += octagon("coil_e", "xz", c, 5, 2, 2, 2, 4, "rope")
+    parts.append(box("end", (15, 0, 9), (20, 2, 11), "rope"))
+    return parts
+
+
 def barrel_table():
     # a barrel (12 x 14 x 12, 13 wide in the middle) with two iron hoops and a plank top (16 x 2 x 16); table height 16
     return [
@@ -556,7 +799,8 @@ def dock_bench():
 
 
 SPOKE = 2  # ship wheel spoke size (1 or 2)
-PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench}
+PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench,
+          "life_ring_stand": life_ring_stand, "mooring_post": mooring_post, "rope_coil": rope_coil}
 
 
 def item_model(name, bb):
