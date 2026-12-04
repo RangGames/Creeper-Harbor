@@ -18,11 +18,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.redis.Channel;
-import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.data.FishingRepository;
 
@@ -30,10 +32,10 @@ import wiki.creeper.harbor.fishing.data.FishingRepository;
  * Anti-macro and anti-AFK (docs 20 3.4 MacroGuard). Scores are proposed values. Signals: regular
  * cast intervals +25, identical view angles +25, inhumanly fast bite reactions +20, reel/release
  * switch intervals constant to the tick +20, three hours of fishing without moving or chatting +10.
- * At 60 or above a confirmation Dialog is shown (random button order, 30 seconds); on failure or
- * timeout fishing is blocked for 5 minutes and it is recorded in fishing_flags. From the third
- * failure of the day (fishing.daily_zone) online admins on every server are alerted. No automatic
- * sanctions.
+ * At 60 or above a confirmation chest is shown (pick the named fish among look-alikes, 30 seconds);
+ * on failure or timeout fishing is blocked for 5 minutes and it is recorded in fishing_flags. From
+ * the third failure of the day (fishing.daily_zone) online admins on every server are alerted. No
+ * automatic sanctions.
  */
 final class MacroGuard {
 
@@ -153,6 +155,7 @@ final class MacroGuard {
 
     void reset(UUID player) {
         stats.remove(player);
+        open.remove(player);
         activity.remove(player);
     }
 
@@ -201,7 +204,7 @@ final class MacroGuard {
         s.reasons.clear();
         s.reasons.addAll(reasons);
         if (s.score >= THRESHOLD && !s.challenging) {
-            challenge(player, s);
+            challenge(player, s, false, result -> {});
         }
     }
 
@@ -217,49 +220,157 @@ final class MacroGuard {
         return Math.sqrt(variance);
     }
 
-    /** A simple multiple-choice question. The correct button position is random. */
-    private void challenge(Player player, Stats s) {
+    /** Fish the question can ask for. */
+    private static final List<Material> FISH =
+            List.of(Material.COD, Material.SALMON, Material.TROPICAL_FISH, Material.PUFFERFISH);
+
+    /**
+     * Look-alike decoys (sea and fishing things, so "any fish" or "any sea item" is not enough).
+     */
+    private static final List<Material> DECOYS =
+            List.of(
+                    Material.KELP,
+                    Material.STICK,
+                    Material.BONE,
+                    Material.STRING,
+                    Material.LILY_PAD,
+                    Material.NAUTILUS_SHELL,
+                    Material.PRISMARINE_SHARD,
+                    Material.INK_SAC,
+                    Material.SEA_PICKLE,
+                    Material.BOWL,
+                    Material.FEATHER,
+                    Material.CLAY_BALL,
+                    Material.COBBLESTONE,
+                    Material.LEATHER_BOOTS);
+
+    /** The open challenge of a player (to reopen it after an accidental close). */
+    private final Map<UUID, Menu> open = new HashMap<>();
+
+    /**
+     * Challenge (proposed, chest menu instead of a three-button Dialog): the title names one fish
+     * ("복어를 고르세요", localized item name), and the chest shows it among the other fish and look-alike
+     * decoys in random slots, every icon named "?" so the answer has to be recognized by its
+     * picture. A closed menu is reopened on the next cast.
+     *
+     * @param test admin test: no block or record on failure, the result goes to {@code report}
+     */
+    private void challenge(
+            Player player, Stats s, boolean test, java.util.function.Consumer<String> report) {
         s.challenging = true;
-        List<Integer> order = new ArrayList<>(List.of(0, 1, 2));
-        Collections.shuffle(order);
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        for (int index : order) {
-            choices.add(
-                    new Dialogs.Choice(
-                            api.messages().get("fishing.macro.answer." + index),
-                            Component.empty()));
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        Material answer = FISH.get(r.nextInt(FISH.size()));
+        List<Material> shown = new ArrayList<>();
+        for (Material f : FISH) {
+            if (f != answer) {
+                shown.add(f);
+            }
         }
+        List<Material> decoys = new ArrayList<>(DECOYS);
+        Collections.shuffle(decoys);
+        shown.addAll(decoys.subList(0, 5));
+        shown.add(answer);
+        List<Integer> slots = new ArrayList<>();
+        for (int i = 0; i < 27; i++) {
+            slots.add(i);
+        }
+        Collections.shuffle(slots);
+        Menu menu =
+                new Menu(
+                        api.messages()
+                                .get(
+                                        "fishing.macro.pick",
+                                        Placeholder.component(
+                                                "item",
+                                                Component.translatable(answer.translationKey()))),
+                        3);
         boolean[] answered = {false};
-        api.dialogs()
-                .choose(
-                        player,
-                        api.messages().get("fishing.macro.title"),
-                        List.of(api.messages().get("fishing.macro.question")),
-                        choices,
-                        3,
-                        picked -> {
-                            answered[0] = true;
-                            s.challenging = false;
-                            if (order.get(picked) == 0) {
-                                s.score = 0;
-                                s.castTimes.clear();
-                                s.reactions.clear();
-                                s.looks.clear();
-                                s.reelIntervals.clear();
-                                api.messages().send(player, "fishing.macro.passed");
-                            } else {
-                                fail(player, s, "wrong_answer");
-                            }
-                        });
+        for (int i = 0; i < shown.size(); i++) {
+            Material m = shown.get(i);
+            boolean right = m == answer;
+            menu.button(
+                    slots.get(i),
+                    MenuIcons.of(m, Component.text("?"), List.of()),
+                    e -> {
+                        if (answered[0]) {
+                            return;
+                        }
+                        answered[0] = true;
+                        s.challenging = false;
+                        open.remove(player.getUniqueId());
+                        player.closeInventory();
+                        if (right) {
+                            pass(player, s);
+                            report.accept("passed");
+                        } else if (test) {
+                            api.messages().send(player, "fishing.macro.test_failed");
+                            report.accept("wrong_answer");
+                        } else {
+                            fail(player, s, "wrong_answer");
+                            report.accept("wrong_answer");
+                        }
+                    });
+        }
+        open.put(player.getUniqueId(), menu);
+        menu.open(player);
+        api.messages().send(player, "fishing.macro.question");
         var _ =
                 tasks.later(
                         ANSWER_TIME.toSeconds() * 20,
                         () -> {
-                            if (!answered[0]) {
-                                s.challenging = false;
+                            if (answered[0]) {
+                                return;
+                            }
+                            answered[0] = true;
+                            s.challenging = false;
+                            open.remove(player.getUniqueId());
+                            if (player.isOnline()
+                                    && player.getOpenInventory().getTopInventory().getHolder(false)
+                                            instanceof Menu shownMenu
+                                    && shownMenu.equals(menu)) {
+                                player.closeInventory();
+                            }
+                            if (test) {
+                                report.accept("timeout");
+                            } else {
                                 fail(player, s, "timeout");
+                                report.accept("timeout");
                             }
                         });
+    }
+
+    private void pass(Player player, Stats s) {
+        s.score = 0;
+        s.castTimes.clear();
+        s.reactions.clear();
+        s.looks.clear();
+        s.reelIntervals.clear();
+        api.messages().send(player, "fishing.macro.passed");
+    }
+
+    /**
+     * Cast while a challenge is waiting (the menu was closed): reopens it.
+     *
+     * @return true if the cast should be cancelled
+     */
+    boolean reopen(Player player) {
+        Menu menu = open.get(player.getUniqueId());
+        if (menu == null) {
+            return false;
+        }
+        menu.open(player);
+        api.messages().send(player, "fishing.macro.question");
+        return true;
+    }
+
+    /** Admin test (/harbor fishing macro &lt;player&gt; test): shows the challenge now. */
+    boolean test(Player player, java.util.function.Consumer<String> report) {
+        Stats s = stats.computeIfAbsent(player.getUniqueId(), k -> new Stats());
+        if (s.challenging) {
+            return false;
+        }
+        challenge(player, s, true, report);
+        return true;
     }
 
     private void fail(Player player, Stats s, String action) {

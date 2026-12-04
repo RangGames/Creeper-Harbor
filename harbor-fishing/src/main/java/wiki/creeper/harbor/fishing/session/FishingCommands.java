@@ -160,8 +160,10 @@ public final class FishingCommands {
                                         target().executes(ctx -> macro(ctx, false))
                                                 .then(
                                                         Commands.literal("reset")
-                                                                .executes(
-                                                                        ctx -> macro(ctx, true)))));
+                                                                .executes(ctx -> macro(ctx, true)))
+                                                .then(
+                                                        Commands.literal("test")
+                                                                .executes(this::macroTest))));
     }
 
     private int roll(CommandContext<CommandSourceStack> ctx, int count)
@@ -352,6 +354,29 @@ public final class FishingCommands {
                         "fishing.admin.forced",
                         Placeholder.unparsed("player", p.getName()),
                         Placeholder.unparsed("fish", fish.get().id().toString()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Shows the anti-macro challenge to the player now (no block or record on failure). */
+    private int macroTest(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Player p = player(ctx);
+        CommandSender sender = ctx.getSource().getSender();
+        boolean started =
+                fishing.macro()
+                        .test(
+                                p,
+                                result ->
+                                        api.messages()
+                                                .send(
+                                                        sender,
+                                                        "fishing.admin.macro_test_result",
+                                                        Placeholder.unparsed("player", p.getName()),
+                                                        Placeholder.unparsed("result", result)));
+        api.messages()
+                .send(
+                        sender,
+                        started ? "fishing.admin.macro_test" : "fishing.admin.macro_test_busy",
+                        Placeholder.unparsed("player", p.getName()));
         return Command.SINGLE_SUCCESS;
     }
 

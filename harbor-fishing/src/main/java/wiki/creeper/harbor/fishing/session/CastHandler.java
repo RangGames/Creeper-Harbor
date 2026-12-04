@@ -94,6 +94,10 @@ final class CastHandler {
             event.setCancelled(true);
             return;
         }
+        if (macro.reopen(player)) {
+            event.setCancelled(true);
+            return;
+        }
         if (macro.blocked(player)) {
             event.setCancelled(true);
             api.messages().send(player, "fishing.macro.blocked");
