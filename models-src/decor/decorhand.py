@@ -395,6 +395,30 @@ def paint_netpile(part, face, W, H):
     return out
 
 
+_BELL = None
+
+
+def paint_bell(part, face, W, H):
+    """The pack's bell block texture (textures/entity/bell/bell_body.png), cut the way the bell
+    entity lays it out: the body 6 x 7 x 6 (every side the same strip: the band at the top, the
+    lit stripes below), the lip 8 x 2 x 8 (its underside the dark mouth)."""
+    global _BELL
+    if _BELL is None:
+        sys.path.insert(0, HERE)
+        import bbpreview
+        path = os.path.join(harbor_dir(), "pack", "assets", "minecraft", "textures", "entity", "bell", "bell_body.png")
+        _BELL = bbpreview.read_png(open(path, "rb").read())
+    t = _BELL
+    lip = part["name"].endswith("lip")
+    if face == "up":
+        u0, v0, w, h = (16, 13, 8, 8) if lip else (6, 0, 6, 6)
+    elif face == "down":
+        u0, v0, w, h = (8, 13, 8, 8) if lip else (12, 0, 6, 6)
+    else:
+        u0, v0, w, h = (0, 21, 8, 2) if lip else (0, 6, 6, 7)
+    return [["%02x%02x%02x" % t[v0 + (y * h) // H][u0 + (x * w) // W][:3] for x in range(W)] for y in range(H)]
+
+
 def paint_hfish(part, face, W, H):
     """A fish hung up by its tail (along y, head down): tail fin at the top, barred dark back on
     the first column, silver flank, pale belly column, an eye just above the head."""
@@ -627,7 +651,8 @@ def paint(part, face, axis_long, others):
     if mat == "hoop":
         return paint_hoop(part, face)
     painters = {"net": paint_net, "fish": paint_fish, "lamp": paint_lamp, "twood": trap_wood, "rwood": trap_wood,
-                "doorway": paint_doorway, "paper": paint_paper, "netpile": paint_netpile, "hfish": paint_hfish}
+                "doorway": paint_doorway, "paper": paint_paper, "netpile": paint_netpile, "hfish": paint_hfish,
+                "bell": paint_bell}
     if mat in painters or mat in TOWER:
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
@@ -1378,18 +1403,18 @@ def dock_cleat():
 
 
 def ship_bell():
-    # a harbour bell under a timber frame: two posts on a plank foot, a beam, a brass bell in
-    # stepped rings with an iron clapper
+    # a harbour bell under a timber frame: two posts on a plank foot, a beam, the bell block's
+    # bell with an iron clapper
     i = dict(even=True, pal="lantern")
     parts = [box("foot", (0, 0, 5), (16, 2, 11), "pplank"),
              box("post_l", (1, 2, 7), (3, 28, 9), "rwood", fade=True),
              box("post_r", (13, 2, 7), (15, 28, 9), "rwood", fade=True),
              box("beam", (0, 28, 6), (16, 30, 10), "rwood"),
              box("hanger", (7, 26, 7), (9, 28, 9), "bollard", **i)]
-    parts += cross("bell_top", 23, 26, 2, "tbrass")
-    parts += cross("bell_mid", 19, 23, 3, "tbrass")
-    parts += cross("bell_lip", 17, 19, 4, "tbrass")
-    parts.append(box("clapper", (7, 15, 7), (9, 17, 9), "bollard", **i))
+    # the bell is the bell block's own shape and texture (body 6 x 7 x 6, lip 8 x 2 x 8)
+    parts += [box("bell_body", (5, 19, 5), (11, 26, 11), "bell"),
+              box("bell_lip", (4, 17, 4), (12, 19, 12), "bell"),
+              box("clapper", (7, 15, 7), (9, 17, 9), "bollard", **i)]
     return parts
 
 
