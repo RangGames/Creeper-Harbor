@@ -341,7 +341,86 @@ TOWER = {
     # hi, sheen, lit, base, dark, deep: the buoy's red and cream (ref/buoy.bbmodel)
     "tred": ("c4483a", "b53c30", "a6342a", "982e25", "852720", "651d19"),
     "tcream": ("f3e8dc", "ebdccd", "dfcbba", "d3bca9", "c4a998", "998a7e"),
+    # more colours for the harbour spawn pieces, shaded the same way
+    "tbrass": ("f0cf78", "dcb456", "c79c43", "b08636", "93692a", "6e4c1f"),
+    "tleaf": ("7fbf4f", "68a843", "579238", "477c2f", "386426", "284a1c"),
+    "tpink": ("f7a8c4", "ec8bb0", "dc6f9a", "c85985", "a8456d", "7d3150"),
+    "tyellow": ("ffe582", "f7d35a", "e8bd3d", "d1a42f", "b08726", "7f601b"),
+    "tsoil": ("6b4a33", "5c3f2b", "4f3524", "432c1e", "372418", "281a11"),
+    "tember": ("ffe08a", "ffb347", "f7882f", "e0601f", "b8441a", "7a2a12"),
+    "tbait": ("c98a7c", "b5766a", "a0635a", "8b524b", "73433d", "57322e"),
+    "tblue": ("6f9cc4", "5a87b0", "4a749b", "3e6385", "33526e", "263d52"),
+    "tnet": ("b9a996", "a69683", "938472", "817363", "6d6154", "524940"),
 }
+
+
+def paint_paper(part, face, W, H):
+    """A notice pinned up: cream paper, faint writing lines, a red pin at the top middle."""
+    if face not in ("north", "south"):
+        return [["d9ccb6"] * W for _ in range(H)]
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if y == 0 and x == W // 2:
+                c = "c4483a"
+            elif min(x, W - 1 - x) == 0 or y == H - 1:
+                c = "d9ccb6"
+            elif y >= 2 and y % 2 == 0 and x < W - 1 - (y % 3):
+                c = "a89a86"
+            else:
+                c = "efe5d2"
+            row.append(c)
+        out.append(row)
+    return out
+
+
+def paint_netpile(part, face, W, H):
+    """A heap of net: the folds shaded like the other pieces (tnet, lit from above, the same on
+    every side) with a pale strand (the trap net's cobweb colours) every 4 px on one diagonal,
+    so it reads as mesh without a checker pattern."""
+    g = tower_paint(dict(part, mat="tnet", flat_top=True), face, W, H)
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            p = world_at(part, face, W, H, x, y)
+            i = [math.floor(v) for v in p]
+            a_, b_ = (i[0], i[2]) if face in ("up", "down") else ((i[0] if face in ("north", "south") else i[2]), i[1])
+            c = "%02x%02x%02x" % tuple(g[y][x][:3])
+            if face != "down" and (a_ + b_) % 4 == 0:
+                c = "e2d6c4" if face == "up" else "d3c5b2"
+            row.append(c)
+        out.append(row)
+    return out
+
+
+def paint_hfish(part, face, W, H):
+    """A fish hung up by its tail (along y, head down): tail fin at the top, barred dark back on
+    the first column, silver flank, pale belly column, an eye just above the head."""
+    back, bar, flank, belly, fin, fin2, eye, snout = ("3f5866", "33495a", "8fa3ab", "c9d3d6",
+                                                       "56707c", "7f949d", "1d1720", "7d9099")
+    if face in ("up", "down"):
+        return [[fin if face == "up" else snout] * W for _ in range(H)]
+    out = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            if y < 2:
+                c = fin if x == 0 else fin2
+            elif y == H - 1:
+                c = snout
+            elif y == H - 2 and x == 0:
+                c = eye
+            elif x == 0:
+                c = bar if y % 2 == 0 else back
+            elif x == W - 1:
+                c = belly
+            else:
+                c = flank
+            row.append(c)
+        out.append(row)
+    return out
 
 
 def tower_paint(part, face, W, H):
@@ -547,13 +626,13 @@ def paint(part, face, axis_long, others):
         return out
     if mat == "hoop":
         return paint_hoop(part, face)
-    if mat in ("net", "fish", "lamp", "tred", "tcream", "twood", "rwood", "doorway"):
+    painters = {"net": paint_net, "fish": paint_fish, "lamp": paint_lamp, "twood": trap_wood, "rwood": trap_wood,
+                "doorway": paint_doorway, "paper": paint_paper, "netpile": paint_netpile, "hfish": paint_hfish}
+    if mat in painters or mat in TOWER:
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
         W, H = px(w), px(h)
-        g = {"net": paint_net, "fish": paint_fish, "lamp": paint_lamp, "tred": tower_paint, "tcream": tower_paint,
-             "twood": trap_wood, "rwood": trap_wood,
-             "doorway": paint_doorway}[mat](part, face, W, H)
+        g = (tower_paint if mat in TOWER else painters[mat])(part, face, W, H)
         return [[c if c is None or isinstance(c, str) else "%02x%02x%02x" % tuple(c[:3]) for c in r] for r in g]
     return paint_ramp(part, face, axis_long, others)
 
@@ -1220,11 +1299,208 @@ def dock_lamp():
             box("cap", (5, 30, 5), (11, 32, 11), "bollard", **i)]
 
 
+# ------------------------------------------------------------- harbour spawn pieces (batch 6)
+
+
+def fish_barrel():
+    # a stave barrel with two iron hoops, silver fish heaped on its open top
+    return [box("barrel", (2, 0, 2), (14, 12, 14), "stave"),
+            box("hoop_low", (1, 2, 1), (15, 4, 15), "hoop"),
+            box("hoop_high", (1, 8, 1), (15, 10, 15), "hoop"),
+            box("fish_a", (3, 12, 3), (11, 14, 5), "fish", head=1),
+            box("fish_b", (5, 12, 6), (13, 14, 8), "fish", head=-1),
+            box("fish_c", (3, 12, 9), (11, 14, 11), "fish", head=1),
+            box("fish_d", (4, 14, 5), (12, 16, 7), "fish", head=-1),
+            box("fish_e", (5, 12, 11), (13, 14, 13), "fish", head=-1)]
+
+
+def signpost():
+    # a harbour signpost 2 blocks tall: a post on a deck plank foot, two arrow boards pointing
+    # opposite ways
+    parts = [box("foot", (4, 0, 4), (12, 2, 12), "pplank"),
+             box("post", (7, 2, 7), (9, 30, 9), "rwood", fade=True),
+             box("cap", (6, 30, 6), (10, 31, 10), "rwood"),
+             box("board_r", (1, 22, 9), (13, 26, 10), "uplank", side_boards=True),
+             box("tip_r", (13, 23, 9), (14, 25, 10), "uplank", side_boards=True),
+             box("board_l", (3, 16, 9), (15, 20, 10), "uplank", side_boards=True),
+             box("tip_l", (2, 17, 9), (3, 19, 10), "uplank", side_boards=True)]
+    return parts
+
+
+def notice_board():
+    # a notice board two blocks wide: posts, a board of chair boards under a little roof beam,
+    # three notices pinned on
+    return [box("post_l", (-6, 0, 7), (-4, 24, 9), "rwood", fade=True),
+            box("post_r", (20, 0, 7), (22, 24, 9), "rwood", fade=True),
+            box("roof", (-7, 24, 6), (23, 26, 10), "rwood"),
+            box("board", (-4, 8, 7), (20, 22, 8), "uplank", side_boards=True),
+            box("rail", (-4, 7, 7), (20, 8, 9), "rwood"),
+            box("note_a", (-2, 12, 8), (4, 20, 9), "paper"),
+            box("note_b", (6, 14, 8), (11, 21, 9), "paper"),
+            box("note_c", (13, 10, 8), (18, 17, 9), "paper")]
+
+
+def bait_bucket():
+    # a small stave bucket with two hoops, bait heaped in it and an iron bail handle
+    i = dict(even=True, pal="lantern")
+    return [box("bucket", (4, 0, 4), (12, 8, 12), "stave"),
+            box("hoop_low", (3, 1, 3), (13, 2, 13), "hoop"),
+            box("hoop_high", (3, 6, 3), (13, 7, 13), "hoop"),
+            box("bait", (5, 8, 5), (11, 9, 11), "tbait", flat_top=True),
+            box("bail_l", (3, 7, 7), (4, 12, 9), "bollard", **i),
+            box("bail_r", (12, 7, 7), (13, 12, 9), "bollard", **i),
+            box("bail_t", (4, 11, 7), (12, 12, 9), "bollard", **i)]
+
+
+def rod_rack():
+    # three fishing rods standing in a rack: posts and rails, 1 px rods with red tips and small
+    # iron reels
+    i = dict(even=True, pal="lantern")
+    parts = [box("foot", (0, 0, 4), (16, 2, 12), "pplank"),
+             box("post_l", (0, 2, 6), (2, 26, 8), "rwood", fade=True),
+             box("post_r", (14, 2, 6), (16, 26, 8), "rwood", fade=True),
+             box("rail_low", (2, 4, 6), (14, 6, 8), "rwood"),
+             box("rail_high", (2, 22, 6), (14, 24, 8), "rwood")]
+    for n, x in enumerate((4, 8, 12)):
+        parts += [box(f"rod{n}", (x, 2, 8), (x + 1, 28, 9), "twood", fade=True),
+                  box(f"tip{n}", (x, 28, 8), (x + 1, 30, 9), "tred", even=True),
+                  box(f"reel{n}", (x - 1, 8, 9), (x + 1, 10, 11), "bollard", **i)]
+    return parts
+
+
+def dock_cleat():
+    # an iron mooring cleat on a base plate, a turn of rope round its horns
+    return [box("base", (4, 0, 6), (12, 1, 10), "bollard", even=True),
+            box("body_stem", (6, 1, 7), (10, 3, 9), "bollard"),
+            box("cap", (2, 3, 7), (14, 4, 9), "bollard", even=True),
+            box("rope", (5, 1, 5), (11, 3, 7), "rope"),
+            box("rope_b", (5, 1, 9), (11, 3, 11), "rope")]
+
+
+def ship_bell():
+    # a harbour bell under a timber frame: two posts on a plank foot, a beam, a brass bell in
+    # stepped rings with an iron clapper
+    i = dict(even=True, pal="lantern")
+    parts = [box("foot", (0, 0, 5), (16, 2, 11), "pplank"),
+             box("post_l", (1, 2, 7), (3, 28, 9), "rwood", fade=True),
+             box("post_r", (13, 2, 7), (15, 28, 9), "rwood", fade=True),
+             box("beam", (0, 28, 6), (16, 30, 10), "rwood"),
+             box("hanger", (7, 26, 7), (9, 28, 9), "bollard", **i)]
+    parts += cross("bell_top", 23, 26, 2, "tbrass")
+    parts += cross("bell_mid", 19, 23, 3, "tbrass")
+    parts += cross("bell_lip", 17, 19, 4, "tbrass")
+    parts.append(box("clapper", (7, 15, 7), (9, 17, 9), "bollard", **i))
+    return parts
+
+
+def flower_box():
+    # an open crate of soil with leafy plants and pink and yellow flowers
+    parts = crate("box", 1, 3, 15, 13, 0, 7, open_top=True)
+    parts += [box("soil", (3, 1, 5), (13, 6, 11), "tsoil", flat_top=True),
+              box("leaf_a", (3, 6, 5), (7, 10, 9), "tleaf"),
+              box("leaf_b", (8, 6, 6), (12, 11, 10), "tleaf"),
+              box("leaf_c", (5, 6, 9), (9, 9, 11), "tleaf"),
+              box("leaf_d", (10, 6, 5), (13, 8, 7), "tleaf"),
+              box("bloom_a", (4, 10, 6), (6, 12, 8), "tpink"),
+              box("bloom_b", (9, 11, 7), (11, 13, 9), "tyellow"),
+              box("bloom_c", (6, 9, 9), (8, 11, 11), "tpink"),
+              box("bloom_d", (11, 8, 5), (13, 10, 7), "tyellow")]
+    return parts
+
+
+def fish_drying_rack():
+    # fish hung up to dry from a beam two blocks wide, each on a short string
+    parts = [box("post_l", (-6, 0, 7), (-4, 26, 9), "rwood", fade=True),
+             box("post_r", (20, 0, 7), (22, 26, 9), "rwood", fade=True),
+             box("beam", (-7, 24, 7), (23, 26, 9), "rwood")]
+    for n, x in enumerate((-2, 3, 8, 13, 17)):
+        drop = (0, 2, 1, 3, 1)[n]
+        parts += [box(f"string{n}", (x, 19 - drop, 7), (x + 1, 24, 8), "rope"),
+                  box(f"fish{n}", (x, 10 - drop, 7), (x + 2, 19 - drop, 9), "hfish")]
+    return parts
+
+
+def fish_scale():
+    # a hanging fish scale: a post with an arm, a brass dial on a hook, a pan with a fish
+    i = dict(even=True, pal="lantern")
+    return [box("foot", (2, 0, 4), (10, 2, 12), "pplank"),
+            box("post", (4, 2, 7), (6, 28, 9), "rwood", fade=True),
+            box("arm", (6, 26, 7), (14, 28, 9), "rwood"),
+            box("hook", (11, 23, 7), (12, 26, 8), "bollard", **i),
+            box("dial", (9, 16, 7), (14, 23, 9), "tbrass"),
+            box("face", (10, 18, 9), (13, 21, 10), "tcream"),
+            box("chain", (11, 12, 7), (12, 16, 8), "bollard", **i),
+            box("pan", (8, 11, 4), (15, 12, 11), "bollard", **i),
+            box("fish", (8, 12, 6), (15, 14, 8), "fish", head=1)]
+
+
+def tackle_box():
+    # a red tackle box with an iron handle and latch, a tray of lures open on top
+    i = dict(even=True, pal="lantern")
+    return [box("body", (2, 0, 4), (14, 6, 12), "tred"),
+            box("lid", (2, 6, 4), (14, 8, 12), "tred", flat_top=True),
+            box("latch", (7, 4, 12), (9, 6, 13), "bollard", **i),
+            box("handle_l", (5, 8, 7), (6, 10, 9), "bollard", **i),
+            box("handle_r", (10, 8, 7), (11, 10, 9), "bollard", **i),
+            box("handle_t", (5, 10, 7), (11, 11, 9), "bollard", **i),
+            box("lure_a", (3, 8, 5), (4, 9, 6), "tyellow"),
+            box("lure_b", (12, 8, 10), (13, 9, 11), "tblue")]
+
+
+def fish_grill():
+    # an iron brazier on four legs, glowing coals, a grate and two fish grilling
+    i = dict(even=True, pal="lantern")
+    parts = [box(f"leg{n}", (x, 0, z), (x + 2, 6, z + 2), "bollard", **i)
+             for n, (x, z) in enumerate(((3, 3), (11, 3), (3, 11), (11, 11)))]
+    parts += [box("bowl", (2, 6, 2), (14, 10, 14), "bollard", **i),
+              box("coals", (3, 10, 3), (13, 11, 13), "tember", flat_top=True)]
+    for n, z in enumerate((3, 6, 9, 12)):
+        parts.append(box(f"bar{n}", (2, 11, z), (14, 12, z + 1), "bollard", **i))
+    parts += [box("fish_a", (4, 12, 4), (12, 14, 6), "fish", head=1),
+              box("fish_b", (4, 12, 9), (12, 14, 11), "fish", head=-1)]
+    return parts
+
+
+def net_pile():
+    # a heap of net in three folds, two red floats caught in it
+    return [box("fold_low", (1, 0, 2), (15, 3, 14), "netpile"),
+            box("fold_mid", (3, 3, 3), (13, 5, 12), "netpile"),
+            box("fold_top", (5, 5, 5), (11, 6, 10), "netpile"),
+            box("float_a", (1, 3, 3), (3, 5, 5), "tred", even=True),
+            box("float_b", (12, 5, 9), (14, 7, 11), "tred", even=True)]
+
+
+def dock_stool():
+    # a plank stool: a seat of chair boards on four timber legs with rungs
+    parts = [box("seat", (3, 8, 3), (13, 10, 13), "uplank")]
+    for n, (x, z) in enumerate(((3, 3), (11, 3), (3, 11), (11, 11))):
+        parts.append(box(f"leg{n}", (x, 0, z), (x + 2, 8, z + 2), "rwood"))
+    parts += [box("rung_x", (5, 3, 4), (11, 4, 5), "rwood"),
+              box("rung_x2", (5, 3, 11), (11, 4, 12), "rwood")]
+    return parts
+
+
+def rope_fence():
+    # a rope barrier two blocks wide: iron-capped timber posts and a rope sagging between them
+    parts = []
+    for side, x in (("l", -6), ("r", 20)):
+        parts += [box(f"post_{side}", (x, 0, 7), (x + 2, 15, 9), "rwood", fade=True),
+                  box(f"cap_{side}", (x - 1, 15, 6), (x + 3, 17, 10), "bollard", even=True, pal="lantern")]
+    for n, (x0, x1, y) in enumerate(((-4, 1, 12), (1, 6, 11), (6, 10, 10), (10, 15, 11), (15, 20, 12))):
+        parts.append(box(f"rope{n}", (x0, y, 7), (x1, y + 2, 9), "rope"))
+    return parts
+
+
 SPOKE = 2  # ship wheel spoke size (1 or 2)
 PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench,
           "life_ring_stand": life_ring_stand, "mooring_post": mooring_post, "rope_coil": rope_coil,
           "crate_stack": crate_stack, "lighthouse_model": lighthouse_model, "lobster_trap": lobster_trap,
-          "net_wall": net_wall, "oar_rack": oar_rack, "buoy": buoy, "dock_lamp": dock_lamp}
+          "net_wall": net_wall, "oar_rack": oar_rack, "buoy": buoy, "dock_lamp": dock_lamp,
+          "fish_barrel": fish_barrel, "signpost": signpost, "notice_board": notice_board,
+          "bait_bucket": bait_bucket, "rod_rack": rod_rack, "dock_cleat": dock_cleat, "ship_bell": ship_bell,
+          "flower_box": flower_box, "fish_drying_rack": fish_drying_rack, "fish_scale": fish_scale,
+          "tackle_box": tackle_box, "fish_grill": fish_grill, "net_pile": net_pile, "dock_stool": dock_stool,
+          "rope_fence": rope_fence}
 
 
 def item_model(name, bb):
