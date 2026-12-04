@@ -1,25 +1,65 @@
 # 클라이맥스 · 등대가 다시 켜지는 날 (Boss가 월드 보스 뒤 playGroup으로 재생). 처음 보는 사람도 건너뛸 수 없다.
+# 실제 등대: 등실 바닥 y82 (사람은 y83), 등불 [-104, 85, -40], 난간 위 덮개 y84. 두 형제가 등실에서 마주 본다.
 - id: cutscene/climax_lighthouse
   world: harbor_main
   skippable: seen
   time: dusk
   camera:
-    - {t: 0, pos: [0, 70, 10], yaw: 180, pitch: -10}
-    - {t: 120, pos: [-8, 78, -40], yaw: 180, pitch: -20}
-    - {t: 240, pos: [-10, 95, -20], yaw: 180, pitch: 15}
+    # 1. 노을 진 바다 위에서 등대를 향해 천천히
+    - {t: 0, pos: [60, 95, -170], yaw: 40, pitch: 10}
+    - {t: 160, pos: [20, 92, -150], yaw: 45, pitch: 9}
+    # 2. 등실 바깥 남쪽에서 두 형제를 함께 (난간 덮개 위로 내려다본다)
+    - {t: 161, pos: [-104.5, 88.2, -25.5], yaw: 180, pitch: 17}
+    - {t: 300, pos: [-104.5, 87.6, -28.5], yaw: 180, pitch: 18}
+    # 3. 한솔 어깨 너머로 한결
+    - {t: 301, pos: [-108.2, 84.7, -37.6], yaw: 280, pitch: 2}
+    - {t: 400, pos: [-108.0, 84.7, -37.8], yaw: 282, pitch: 2}
+    # 4. 한결 어깨 너머로 한솔
+    - {t: 401, pos: [-100.8, 84.7, -35.8], yaw: 95, pitch: 2}
+    - {t: 500, pos: [-101.0, 84.7, -35.6], yaw: 92, pitch: 2}
+    # 5. 꺼진 등불에 다가간다 (t 590 점등)
+    - {t: 501, pos: [-103.5, 86.0, -45.0], yaw: 0, pitch: 6}
+    - {t: 600, pos: [-103.5, 85.9, -43.6], yaw: 0, pitch: 8}
+    # 6. 바다 쪽에서 빛줄기가 도는 등대
+    - {t: 601, pos: [-45, 72, -105], yaw: 42, pitch: 4}
+    - {t: 760, pos: [-15, 82, -145], yaw: 40, pitch: 8}
+    # 7. 저녁 항구 전체를 높이서
+    - {t: 761, pos: [60, 120, 40], yaw: 120, pitch: 22}
+    - {t: 900, pos: [70, 130, 10], yaw: 110, pitch: 24}
   actors:
-    - {id: hansol, npc: npc/hansol, path: [{t: 0, pos: [-12.5, 82, -58.5, 180, 0]}]}
-    - {id: hangyeol, npc: npc/hermit, name: "<green>등대지기 한결", path: [{t: 0, pos: [-8.5, 82, -58.5, 180, 0]}]}
+    - id: hansol
+      npc: npc/hansol
+      path:
+        - {t: 0, pos: [-106.5, 83, -36.5, 270, 0]}
+        - {t: 500, pos: [-106.5, 83, -36.5, 270, 0]}
+        - {t: 540, pos: [-106.5, 83, -36.5, 200, -10]}
+    - id: hangyeol
+      npc: npc/hermit
+      name: "<green>등대지기 한결"
+      path:
+        - {t: 0, pos: [-102.5, 83, -36.5, 90, 0]}
+        - {t: 500, pos: [-102.5, 83, -36.5, 90, 0]}
+        - {t: 540, pos: [-102.5, 83, -36.5, 160, -10]}
   lines:
-    - {t: 40, actor: hangyeol, text: npc.cutscene.climax.hangyeol_1, ticks: 70}
-    - {t: 120, actor: hansol, text: npc.cutscene.climax.hansol_1, ticks: 60}
+    - {t: 30, text: npc.cutscene.climax.narration_1, ticks: 75}
+    - {t: 175, actor: hangyeol, text: npc.cutscene.climax.hangyeol_1, ticks: 70}
+    - {t: 250, actor: hangyeol, text: npc.cutscene.climax.hangyeol_2, ticks: 50}
+    - {t: 310, actor: hangyeol, text: npc.cutscene.climax.hangyeol_3, ticks: 80}
+    - {t: 405, actor: hansol, text: npc.cutscene.climax.hansol_1, ticks: 48}
+    - {t: 455, actor: hansol, text: npc.cutscene.climax.hansol_2, ticks: 45}
+    - {t: 775, text: npc.cutscene.climax.narration_2, ticks: 85}
   titles:
-    - {t: 200, title: npc.cutscene.climax.title, subtitle: npc.cutscene.climax.subtitle, stay: 80}
+    - {t: 640, title: npc.cutscene.climax.title, subtitle: npc.cutscene.climax.subtitle, fade_in: 20, stay: 90, fade_out: 20}
   sounds:
-    - {t: 200, sound: "minecraft:block.beacon.activate", volume: 1.0}
+    - {t: 0, sound: "minecraft:ambient.basalt_deltas.mood", volume: 0.3, pitch: 1.4}
+    - {t: 510, sound: "minecraft:block.beacon.ambient", volume: 0.8, pitch: 0.8}
+    - {t: 590, sound: "minecraft:block.beacon.activate", volume: 1.0}
+    - {t: 592, sound: "minecraft:block.bell.resonate", volume: 0.7, pitch: 0.8}
+    - {t: 761, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.7}
+  duration: 900
   end: {return: origin}
-  # 셰이더 연출 (추가 제안): 노을빛 주황-보라 색보정. t 200에 등대 점등 (섬광 + Quest의 lighthouse_ignite: 점등 폭발·충격파·임팩트 프레임)
-  look: {letterbox: true, grade: "#ffb07a", grade_strength: 0.45, grain: 0.2, vignette: 0.35, transition: fade, fade_in: 20, fade_out: 30}
+  # 셰이더 연출: 노을빛 주황 색보정. t 590에 등대 점등 (섬광 + Quest의 lighthouse_ignite: 점등 폭발·충격파·빛줄기)
+  look: {letterbox: true, grade: "#ffb07a", grade_strength: 0.45, grain: 0.2, vignette: 0.35, transition: fade, fade_in: 20, fade_out: 40}
   fx:
-    - {t: 200, cue: flash, color: "#e8fff0", ticks: 18}
-    - {t: 200, cue: lighthouse_ignite}
+    - {t: 590, cue: flash, color: "#e8fff0", ticks: 18}
+    - {t: 590, cue: lighthouse_ignite}

@@ -1,5 +1,6 @@
-# 메인 5~7장 컷씬 ('5. 서버 스토리' 3장, 5장 감정선). 좌표는 world/regions.yml 세부 구역에 맞춘 제안값 (맵 확정 전).
-# 퀘스트 cutscene 목표로 재생하고, /연대기에서 다시 볼 수 있다 (chronicle.yml cutscene).
+# 메인 5~7장 컷씬 ('5. 서버 스토리' 3장, 5장 감정선). 퀘스트 cutscene 목표로 재생하고, /연대기에서 다시 볼 수 있다 (chronicle.yml cutscene).
+# ice_egg·last_king은 서리 협만·잿빛 해구 맵이 아직 없어 world/regions.yml 세부 구역에 맞춘 제안값이다 (맵을 지은 뒤 world-mcp로 다시 맞춘다).
+# void_memory는 실제 항구 맵에 맞춘 좌표다 (해일은 등대가 내려다보는 북쪽 먼바다에서 온다, green_night와 같은 무대).
 
 # 5장 · 얼음 속의 알: 서리 협만 얼음 동굴. 얼음 속에서 초록 불씨가 깜빡인다.
 - id: cutscene/ice_egg
@@ -8,87 +9,147 @@
   time: night
   weather: clear
   camera:
-    - {t: 0, pos: [-188, 60, -2938], yaw: 135, pitch: 15}
-    - {t: 120, pos: [-196, 57, -2946], yaw: 135, pitch: 25}
-    - {t: 220, pos: [-198, 56, -2948], yaw: 135, pitch: 35}
+    # 1. 동굴 입구에서 안쪽으로
+    - {t: 0, pos: [-180, 64, -2930], yaw: 135, pitch: 12}
+    - {t: 150, pos: [-188, 60, -2938], yaw: 135, pitch: 15}
+    # 2. 설아 옆모습
+    - {t: 151, pos: [-200, 56.5, -2941], yaw: 225, pitch: 8}
+    - {t: 300, pos: [-199, 56.3, -2943], yaw: 228, pitch: 8}
+    # 3. 얼음 속 알을 내려다보며 천천히 다가간다
+    - {t: 301, pos: [-196, 57, -2946], yaw: 135, pitch: 30}
+    - {t: 380, pos: [-197.5, 56, -2947.5], yaw: 135, pitch: 40}
+    # 4. 알 앞에서 돌아보는 설아 정면
+    - {t: 381, pos: [-197.3, 56.7, -2946.3], yaw: 315, pitch: 3}
+    - {t: 460, pos: [-197.0, 56.65, -2946.0], yaw: 315, pitch: 3}
+    # 5. 동굴 밖으로 물러나며
+    - {t: 461, pos: [-188, 62, -2936], yaw: 135, pitch: 20}
+    - {t: 540, pos: [-182, 68, -2930], yaw: 135, pitch: 22}
   actors:
     - id: seori
       npc: npc/seori
       path: [{t: 0, pos: [-195.5, 55, -2944.5, 135, 0]}]
   lines:
-    - {t: 20, text: npc.cutscene.ice_egg.narration_1, ticks: 70}
-    - {t: 100, actor: seori, text: npc.cutscene.ice_egg.seori_1, ticks: 70}
-    - {t: 180, actor: seori, text: npc.cutscene.ice_egg.seori_2, ticks: 80}
+    - {t: 20, text: npc.cutscene.ice_egg.narration_1, ticks: 75}
+    - {t: 100, actor: seori, text: npc.cutscene.ice_egg.seori_3, ticks: 55}
+    - {t: 165, actor: seori, text: npc.cutscene.ice_egg.seori_1, ticks: 75}
+    - {t: 240, actor: seori, text: npc.cutscene.ice_egg.seori_2, ticks: 75}
+    - {t: 388, actor: seori, text: npc.cutscene.ice_egg.seori_4, ticks: 70}
   titles:
-    - {t: 230, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 50}
+    - {t: 465, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 50}
   sounds:
     - {t: 0, sound: "minecraft:block.amethyst_block.chime", volume: 0.6, pitch: 0.6}
-    - {t: 140, sound: "minecraft:block.beacon.ambient", volume: 0.5, pitch: 1.4}
+    - {t: 151, sound: "minecraft:block.amethyst_block.resonate", volume: 0.5, pitch: 0.7}
+    - {t: 310, sound: "minecraft:block.beacon.ambient", volume: 0.5, pitch: 1.4}
+    - {t: 330, sound: "minecraft:block.amethyst_cluster.hit", volume: 0.7, pitch: 1.2}
+  duration: 545
   end: {return: origin}
-  # 셰이더 연출 (추가 제안): 차가운 청록 색보정, 알이 깜빡이는 순간 초록 섬광
-  look: {letterbox: true, grade: "#9fe6ff", grade_strength: 0.45, grain: 0.2, vignette: 0.4, transition: fade, fade_in: 24, fade_out: 24}
+  # 셰이더 연출: 차가운 청록 색보정, 알이 깜빡이는 순간 초록 섬광
+  look: {letterbox: true, grade: "#9fe6ff", grade_strength: 0.45, grain: 0.2, vignette: 0.4, transition: fade, fade_in: 24, fade_out: 30}
   fx:
-    - {t: 150, cue: flash, color: "#b8ffcc", ticks: 10}
+    - {t: 330, cue: flash, color: "#b8ffcc", ticks: 10}
+    - {t: 400, cue: flash, color: "#b8ffcc", ticks: 6}
 
 # 6장 · 가라앉은 왕관: 해저 유적 옥좌의 방. 왕관에 새겨진 마지막 왕의 기록.
 - id: cutscene/last_king
   world: harbor_main
   skippable: seen
   camera:
-    - {t: 0, pos: [-3190, -4, 490], yaw: 135, pitch: 10}
-    - {t: 140, pos: [-3196, -7, 496], yaw: 135, pitch: 25}
-    - {t: 260, pos: [-3198, -8, 498], yaw: 135, pitch: 40}
+    # 1. 무너진 옥좌로 내려간다
+    - {t: 0, pos: [-3185, 0, 485], yaw: 135, pitch: 15}
+    - {t: 150, pos: [-3190, -4, 490], yaw: 135, pitch: 12}
+    # 2. 지호 옆모습
+    - {t: 151, pos: [-3199, -8, 488], yaw: 339, pitch: 3}
+    - {t: 260, pos: [-3198.6, -8.1, 489], yaw: 336, pitch: 3}
+    # 3. 왕관 안쪽 글씨를 가까이
+    - {t: 261, pos: [-3196, -7, 496], yaw: 135, pitch: 30}
+    - {t: 420, pos: [-3198, -8, 498], yaw: 135, pitch: 45}
+    # 4. 해구가 울리며 위로 물러났다가, 겁에 질린 지호
+    - {t: 421, pos: [-3190, -2, 490], yaw: 135, pitch: 25}
+    - {t: 480, pos: [-3188, 0, 488], yaw: 135, pitch: 27}
+    - {t: 481, pos: [-3193.5, -8, 491.5], yaw: 45, pitch: 3}
+    - {t: 570, pos: [-3192.5, -7.5, 490.5], yaw: 45, pitch: 5}
   actors:
     - id: morae
       npc: npc/morae
       path: [{t: 0, pos: [-3196.5, -10, 494.5, 160, 0]}]
   lines:
-    - {t: 20, text: npc.cutscene.last_king.narration_1, ticks: 70}
-    - {t: 100, text: npc.cutscene.last_king.record_1, ticks: 80}
-    - {t: 190, text: npc.cutscene.last_king.record_2, ticks: 80}
-    - {t: 280, actor: morae, text: npc.cutscene.last_king.morae_1, ticks: 60}
+    - {t: 20, text: npc.cutscene.last_king.narration_1, ticks: 75}
+    - {t: 160, actor: morae, text: npc.cutscene.last_king.morae_2, ticks: 60}
+    - {t: 270, text: npc.cutscene.last_king.record_1, ticks: 75}
+    - {t: 345, text: npc.cutscene.last_king.record_2, ticks: 75}
+    - {t: 425, text: npc.cutscene.last_king.narration_2, ticks: 60}
+    - {t: 490, actor: morae, text: npc.cutscene.last_king.morae_1, ticks: 60}
   titles:
-    - {t: 250, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 50}
+    - {t: 95, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 50}
   sounds:
     - {t: 0, sound: "minecraft:ambient.underwater.loop", volume: 0.8}
-    - {t: 250, sound: "minecraft:entity.elder_guardian.curse", volume: 0.4, pitch: 0.6}
+    - {t: 270, sound: "minecraft:block.enchantment_table.use", volume: 0.5, pitch: 0.6}
+    - {t: 420, sound: "minecraft:entity.elder_guardian.curse", volume: 0.5, pitch: 0.6}
+    - {t: 430, sound: "minecraft:entity.warden.heartbeat", volume: 0.8, pitch: 0.6}
+  duration: 570
   end: {return: origin}
-  # 셰이더 연출 (추가 제안): 깊은 바다의 어두운 남색, 마지막에 군주가 깨어나는 진동
-  look: {letterbox: true, grade: "#6f86b8", grade_strength: 0.55, grain: 0.3, vignette: 0.6, transition: fade, fade_in: 30, fade_out: 20}
+  # 셰이더 연출: 깊은 바다의 어두운 남색, 군주가 깨어나는 순간 섬광 · 임팩트 프레임
+  look: {letterbox: true, grade: "#6f86b8", grade_strength: 0.55, grain: 0.3, vignette: 0.6, transition: fade, fade_in: 30, fade_out: 25}
   fx:
-    - {t: 270, cue: flash, color: "#8fb0ff", ticks: 8}
+    - {t: 420, cue: flash, color: "#8fb0ff", ticks: 10}
+    - {t: 420, cue: impact, ticks: 6}
 
 # 7장 · 공허의 고래가 보여준 기억 (회상): 30년 전 항구 앞바다. 해일 앞으로 헤엄쳐 가는 폭뢰어 떼와 초록 폭발.
+# 고래의 눈: 아주 높은 곳에서 내려다보다가 바다로 내려가고, 마지막에 다시 하늘로 올라간다.
 - id: cutscene/void_memory
   world: harbor_main
   skippable: seen
   time: night
   weather: thunder
   camera:
-    - {t: 0, pos: [0, 90, 200], yaw: 180, pitch: 25}
-    - {t: 140, pos: [0, 75, 300], yaw: 180, pitch: 5}
-    - {t: 260, pos: [0, 70, 360], yaw: 0, pitch: -5}
-    - {t: 360, pos: [-10, 92, -20], yaw: 180, pitch: 10}
+    # 1. 구름 위에서 내려다보는 항구 (고래의 시선)
+    - {t: 0, pos: [-40, 230, -60], yaw: 0, pitch: 80}
+    - {t: 180, pos: [-40, 160, -70], yaw: 10, pitch: 72}
+    # 2. 북쪽 먼바다, 해일이 오는 쪽에서 항구를 본다
+    - {t: 181, pos: [-120, 31, -330], yaw: 200, pitch: -10}
+    - {t: 320, pos: [-110, 32, -260], yaw: 185, pitch: -4}
+    # 3. 해일을 향해 헤엄치는 무리를 따라 낮게 달린다
+    - {t: 321, pos: [-60, 34, -190], yaw: 190, pitch: -4}
+    - {t: 460, pos: [-75, 31, -300], yaw: 180, pitch: -6}
+    # 4. 등실의 젊은 한결
+    - {t: 461, pos: [-104.5, 84.6, -42.3], yaw: 180, pitch: 4}
+    - {t: 580, pos: [-104.5, 84.9, -42.9], yaw: 182, pitch: 3}
+    # 5. 초록 폭발
+    - {t: 581, pos: [-60, 60, -200], yaw: 200, pitch: 5}
+    - {t: 660, pos: [-62, 62, -205], yaw: 200, pitch: 6}
+    # 6. 등대 위에서 하늘로 올라간다
+    - {t: 661, pos: [-104.5, 100, -10], yaw: 175, pitch: 30}
+    - {t: 900, pos: [-104.5, 200, -10], yaw: 175, pitch: 60}
   actors:
     - id: hangyeol
       npc: npc/hermit
       name: "<green>젊은 등대지기 한결"
-      path: [{t: 0, pos: [-10.5, 82, -60.5, 0, 0]}]
+      path: [{t: 0, pos: [-104.5, 83, -45.5, 180, 0]}]
   lines:
-    - {t: 20, text: npc.cutscene.void_memory.whale_1, ticks: 80}
-    - {t: 120, text: npc.cutscene.void_memory.narration_1, ticks: 80}
-    - {t: 220, text: npc.cutscene.void_memory.narration_2, ticks: 70}
-    - {t: 300, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_1, ticks: 60}
-    - {t: 370, text: npc.cutscene.void_memory.whale_2, ticks: 90}
+    - {t: 20, text: npc.cutscene.void_memory.whale_1, ticks: 90}
+    - {t: 115, text: npc.cutscene.void_memory.whale_3, ticks: 60}
+    - {t: 190, text: npc.cutscene.void_memory.narration_1, ticks: 80}
+    - {t: 330, text: npc.cutscene.void_memory.narration_2, ticks: 75}
+    - {t: 408, text: npc.cutscene.void_memory.whale_4, ticks: 50}
+    - {t: 470, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_1, ticks: 70}
+    - {t: 543, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_2, ticks: 36}
+    - {t: 690, text: npc.cutscene.void_memory.whale_2, ticks: 90}
+    - {t: 785, text: npc.cutscene.void_memory.whale_5, ticks: 70}
   titles:
-    - {t: 400, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 60}
+    - {t: 820, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 60}
   sounds:
     - {t: 0, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.6, pitch: 0.5}
-    - {t: 120, sound: "minecraft:weather.rain", volume: 0.8}
-    - {t: 250, sound: "minecraft:entity.generic.explode", volume: 0.8, pitch: 0.6}
-    - {t: 260, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.7}
+    - {t: 181, sound: "minecraft:weather.rain", volume: 0.9}
+    - {t: 190, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
+    - {t: 330, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
+    - {t: 600, sound: "minecraft:entity.generic.explode", volume: 0.9, pitch: 0.6}
+    - {t: 603, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.7, pitch: 0.7}
+    - {t: 661, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.5, pitch: 0.6}
+  duration: 900
   end: {return: origin}
-  # 셰이더 연출 (추가 제안): 회상 · 녹색 기운 색보정과 강한 그레인 (green_night와 같은 결), 폭발 순간 초록 섬광
+  # 셰이더 연출: 회상 · 녹색 기운 색보정과 강한 그레인 (green_night와 같은 결), 폭발 순간 초록 섬광 · 임팩트 프레임
   look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 30, fade_out: 30, fade_color: "#06140c"}
   fx:
-    - {t: 250, cue: flash, color: "#c8ffd8", ticks: 18}
+    - {t: 190, cue: flash, color: "#c8d8ff", ticks: 5}
+    - {t: 600, cue: flash, color: "#c8ffd8", ticks: 18}
+    - {t: 600, cue: impact, ticks: 6}

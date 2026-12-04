@@ -1,18 +1,30 @@
-# 전직 컷씬 (Jobs가 CutsceneService.play로 재생). 길드 앞에서 석주가 축하한다.
+# 전직 컷씬 (Jobs가 CutsceneService.play로 재생). 어시장 앞 부두에서 석주(실제 위치 [0.75, 52, -40.5])가 축하한다.
+# 자주 보는 컷씬이라 15초 안쪽으로 둔다 (언제나 건너뛰기 가능).
 - id: cutscene/job_advance
   world: harbor_main
   skippable: always
   camera:
-    - {t: 0, pos: [36, 66, 4], yaw: 90, pitch: 5}
-    - {t: 60, pos: [33, 65.5, 4], yaw: 90, pitch: 2}
+    # 1. 비스듬히 위에서 석주에게 다가간다
+    - {t: 0, pos: [-13.4, 59.6, -26.4], yaw: 225, pitch: 16}
+    - {t: 90, pos: [-6.5, 56.5, -31], yaw: 222, pitch: 13}
+    # 2. 석주 정면 가까이
+    - {t: 91, pos: [0.0, 53.9, -36.1], yaw: 190, pitch: 1}
+    - {t: 190, pos: [0.3, 53.8, -37.0], yaw: 188, pitch: 0}
+    # 3. 석주 뒤에서 하늘로 올라가며 항구를 내려다본다
+    - {t: 191, pos: [1.5, 55, -45.5], yaw: 15, pitch: 6}
+    - {t: 300, pos: [-2, 74, -62], yaw: 12, pitch: 24}
   actors:
-    - {id: bawi, npc: npc/bawi, path: [{t: 0, pos: [30.5, 64, 4.5, 270, 0]}]}
+    - {id: bawi, npc: npc/bawi, path: [{t: 0, pos: [0.75, 52, -40.52, 21, 0]}]}
   lines:
-    - {t: 10, actor: bawi, text: npc.cutscene.job_advance.bawi_1, ticks: 60}
+    - {t: 100, actor: bawi, text: npc.cutscene.job_advance.bawi_1, ticks: 60}
+    - {t: 163, actor: bawi, text: npc.cutscene.job_advance.bawi_2, ticks: 50}
   titles:
-    - {t: 40, title: npc.cutscene.job_advance.title, subtitle: npc.cutscene.job_advance.subtitle, stay: 40}
+    - {t: 200, title: npc.cutscene.job_advance.title, subtitle: npc.cutscene.job_advance.subtitle, stay: 60}
   sounds:
-    - {t: 40, sound: "harbor:ui.job_change"}   # 팩이 없으면 sounds.yml 대체 소리 (ui.toast.challenge_complete)
+    - {t: 200, sound: "harbor:ui.job_change"}   # 팩이 없으면 sounds.yml 대체 소리 (ui.toast.challenge_complete)
+  duration: 300
   end: {return: origin}
-  # 셰이더 연출 (추가 제안): 따뜻한 오후 빛, 사선 와이프 전환
-  look: {letterbox: true, grade: "#ffd9a0", grade_strength: 0.3, grain: 0.15, vignette: 0.25, transition: wipe, fade_in: 12, fade_out: 12}
+  # 셰이더 연출: 따뜻한 오후 빛, 사선 와이프 전환, 전직 순간 금빛 섬광
+  look: {letterbox: true, grade: "#ffd9a0", grade_strength: 0.3, grain: 0.15, vignette: 0.25, transition: wipe, fade_in: 12, fade_out: 14}
+  fx:
+    - {t: 200, cue: flash, color: "#ffe6a8", ticks: 8}

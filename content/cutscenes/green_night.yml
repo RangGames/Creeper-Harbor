@@ -1,28 +1,59 @@
-# 회상 · 초록 폭발의 밤 (5장 은둔자 정체 공개 뒤 다시 보기). 등대 언덕에서 앞바다를 내려다본다.
+# 회상 · 초록 폭발의 밤 (2장 끝, /연대기에서 다시 보기). 30년 전 북쪽 먼바다에서 해일이 밀려오고,
+# 등대 꼭대기(등실 바닥 y82)의 젊은 한결이 초록 불빛의 무리를 본다. 실제 항구 맵에 맞춘 좌표.
 - id: cutscene/green_night
   world: harbor_main
   skippable: seen
   time: night
   weather: thunder
   camera:
-    - {t: 0, pos: [-10, 90, -70], yaw: 0, pitch: 20}
-    - {t: 120, pos: [-10, 86, -30], yaw: 0, pitch: 10}
+    # 1. 폭풍의 북쪽 먼바다에서 등대 쪽을 본다
+    - {t: 0, pos: [-85, 32, -300], yaw: 6, pitch: -6}
+    - {t: 150, pos: [-90, 33, -230], yaw: 6, pitch: -8}
+    # 2. 등대 꼭대기를 크게 돈다
+    - {t: 151, pos: [-125, 88, -75], yaw: 210, pitch: 6}
+    - {t: 300, pos: [-70, 90, -78], yaw: 140, pitch: 6}
+    # 3. 등실 안, 한결의 어깨 너머로 북쪽 바다
+    - {t: 301, pos: [-104.5, 84.6, -42.3], yaw: 180, pitch: 4}
+    - {t: 460, pos: [-104.5, 84.8, -42.8], yaw: 182, pitch: 2}
+    # 4. 파도 위를 낮게 달려 해일로 향하는 무리를 따라간다
+    - {t: 461, pos: [-70, 31, -150], yaw: 180, pitch: -3}
+    - {t: 560, pos: [-85, 31.5, -290], yaw: 178, pitch: -5}
+    # 5. 폭발 뒤 고요: 등대 앞에서 한결을 보며 물러난다
+    - {t: 561, pos: [-104.5, 88.2, -53.5], yaw: 0, pitch: 22}
+    - {t: 780, pos: [-104.5, 95, -70], yaw: 0, pitch: 24}
   actors:
     - id: hangyeol
       npc: npc/hermit
       name: "<green>젊은 등대지기 한결"
       path:
-        - {t: 0, pos: [-10.5, 82, -60.5, 0, 0]}
-        - {t: 120, pos: [-10.5, 82, -55.5, 0, 0]}
+        - {t: 0, pos: [-104.5, 83, -45.5, 180, 0]}
+        - {t: 560, pos: [-104.5, 83, -45.5, 180, 0]}
+        - {t: 600, pos: [-104.5, 83, -45.5, 180, 20]}
   lines:
-    - {t: 20, text: npc.cutscene.green_night.narration_1, ticks: 60}
-    - {t: 90, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_1, ticks: 70}
+    - {t: 20, text: npc.cutscene.green_night.narration_1, ticks: 70}
+    - {t: 165, text: npc.cutscene.green_night.narration_2, ticks: 70}
+    - {t: 240, text: npc.cutscene.green_night.narration_3, ticks: 58}
+    - {t: 310, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_2, ticks: 52}
+    - {t: 365, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_3, ticks: 45}
+    - {t: 413, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_1, ticks: 47}
+    - {t: 470, text: npc.cutscene.green_night.narration_4, ticks: 72}
+    - {t: 590, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_4, ticks: 60}
+    - {t: 655, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_5, ticks: 60}
   titles:
-    - {t: 160, title: npc.cutscene.green_night.title, stay: 50}
+    - {t: 715, title: npc.cutscene.green_night.title, fade_in: 15, stay: 50, fade_out: 15}
   sounds:
-    - {t: 140, sound: "minecraft:entity.generic.explode", volume: 0.6, pitch: 0.7}
+    - {t: 0, sound: "minecraft:weather.rain", volume: 0.9}
+    - {t: 10, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
+    - {t: 240, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.4, pitch: 0.5}
+    - {t: 470, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
+    - {t: 545, sound: "minecraft:entity.generic.explode", volume: 0.9, pitch: 0.6}
+    - {t: 548, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.7, pitch: 0.6}
+    - {t: 561, sound: "minecraft:weather.rain", volume: 0.35}
+  duration: 800
   end: {return: origin}
-  # 셰이더 연출 (추가 제안): 회상 · 녹색 기운의 색보정 · 강한 그레인과 비네트, 폭발 순간 섬광
-  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 24, fade_out: 24, fade_color: "#06140c"}
+  # 셰이더 연출: 회상 · 녹색 기운의 색보정 · 강한 그레인과 비네트, 번개와 초록 폭발 순간 섬광 · 임팩트 프레임
+  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 24, fade_out: 30, fade_color: "#06140c"}
   fx:
-    - {t: 140, cue: flash, color: "#c8ffd8", ticks: 16}
+    - {t: 10, cue: flash, color: "#c8d8ff", ticks: 5}
+    - {t: 545, cue: flash, color: "#c8ffd8", ticks: 18}
+    - {t: 545, cue: impact, ticks: 6}
