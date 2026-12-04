@@ -11,6 +11,7 @@ import com.velocitypowered.api.proxy.player.TabListEntry;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 
 /**
@@ -19,10 +20,21 @@ import net.kyori.adventure.text.Component;
  * names and formats them); the proxy adds the players on other servers with their profile (skin
  * head) and ping. Synced on every server move and quit, and every 2 seconds, which also puts back
  * an entry the old backend removed after a move.
+ *
+ * <p>The header is the CreeperLand logo (pack font {@code harbor:tab}, glyph U+E000, 40 px tall
+ * from the top of the first line) followed by empty lines that make room for it; the footer is
+ * empty. Backends must not send a header or footer of their own (CMI TabList addTabListHeader /
+ * addTabListFooter off). Resent on every sync, since Velocity clears it on a server move.
  */
 final class GlobalTabList {
 
     private static final long PERIOD_MILLIS = 2000;
+
+    private static final Component HEADER =
+            Component.text()
+                    .append(Component.text("\uE000").font(Key.key("harbor", "tab")))
+                    .append(Component.text("\n\n\n\n"))
+                    .build();
 
     private final Object plugin;
     private final ProxyServer proxy;
@@ -78,6 +90,7 @@ final class GlobalTabList {
             return;
         }
         TabList tab = viewer.getTabList();
+        viewer.sendPlayerListHeaderAndFooter(HEADER, Component.empty());
         for (Player other : players) {
             String there = server(other);
             if (other.getUniqueId().equals(viewer.getUniqueId())
