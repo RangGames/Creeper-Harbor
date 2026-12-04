@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /** GET route matching ("/players/{id}/collection" style, no server API). */
 public final class Router {
@@ -112,7 +113,8 @@ public final class Router {
         }
     }
 
-    private record Route(List<String> parts, Handler handler, String description) {}
+    private record Route(
+            List<String> parts, Handler handler, String description, @Nullable String scope) {}
 
     /** Route list (GET /v1 index). */
     public record RouteInfo(String path, String description) {}
@@ -123,7 +125,36 @@ public final class Router {
     private final List<Route> routes = new ArrayList<>();
 
     public void get(String path, String description, Handler handler) {
-        routes.add(new Route(split(path), handler, description));
+        routes.add(new Route(split(path), handler, description, null));
+    }
+
+    /** Route only tokens with {@code scope} may call (proposed: admin data such as the ledger). */
+    public void get(String path, String description, String scope, Handler handler) {
+        routes.add(new Route(split(path), handler, description, scope));
+    }
+
+    /** Scope the route matching {@code path} needs (empty if public to every token). */
+    public Optional<String> scope(String path) {
+        List<String> parts = split(path);
+        for (Route r : routes) {
+            if (matches(r.parts(), parts)) {
+                return Optional.ofNullable(r.scope());
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean matches(List<String> route, List<String> parts) {
+        if (route.size() != parts.size()) {
+            return false;
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            String p = route.get(i);
+            if (!(p.startsWith("{") && p.endsWith("}")) && !p.equals(parts.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public List<RouteInfo> list() {

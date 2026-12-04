@@ -116,7 +116,12 @@ webhooks:
 | `GET /v1/auctions?category=all&limit=50&cursor=` | 경매 진행 중 목록 (`{items, next}`, `next`를 다음 `cursor`로) — Economy |
 | `GET /v1/records?fish=<어종 ID>&league=all&limit=10` | 어종 서버 기록 TOP — Collection |
 | `GET /v1/rankings` · `GET /v1/rankings/{board}?league=all` | 랭킹 보드와 순위표 (10분 주기 집계 캐시) — Season |
+| `GET /v1/ledger?player=&currency=gold\|mulbineul\|all&reason=a,b&since=&until=&min_abs=&before_id=&limit=100` | **[scope `ledger`]** 서버 전체 원장 검색 (새것부터, 최대 1000, `next_before_id`로 다음 쪽) |
+| `GET /v1/ledger/summary?group=player\|reason&order=net\|gained\|spent\|count&currency=gold&since=24h&until=&limit=20` | **[scope `ledger`]** 기간 합계 순위 (플레이어별·사유별 수입·지출·순·건수) |
+| `GET /v1/ledger/reasons` | **[scope `ledger`]** 원장 사유 키 목록 |
 
+- **권한 범위 (scope, 추가 제안):** `http.tokens[].scopes`에 적은 범위가 있어야 부를 수 있는 경로가 있다 (없으면 403 `forbidden`). 지금은 `ledger`(서버 전체 원장) 하나. 범위가 없는 토큰은 예전처럼 공개 경로만 쓴다. 원장은 개인 자료라 `ledger` 토큰은 운영 도구에만 준다.
+- **시각:** `since`·`until`은 `24h`·`7d`·`30m` 같은 기간, `2026-12-04`, `2026-12-04T18:00`(서버 시간대) 또는 ISO 시각. 원장 시각은 DB에서 epoch로 바꿔 읽고 비교한다 (DB 세션 시간대와 JVM 시간대가 달라도 어긋나지 않게).
 - **자료 출처:** 플레이어 자료는 DB에서 읽기만 한다. 접속 중인 플레이어는 지연 쓰기 때문에 몇 분 늦을 수 있다.
 - **모듈 자료:** 모두 그 모듈의 `api` 서비스로 읽는다 (다른 모듈 테이블을 직접 읽지 않는다). 시세·기록·랭킹은 모듈 캐시, 경매 목록·플레이어 도감·퀘스트는 모듈이 자기 테이블을 읽어 준다 (캐시 없음).
 - **응답 시간:** 5초 안에 답하지 못하면 503이다.

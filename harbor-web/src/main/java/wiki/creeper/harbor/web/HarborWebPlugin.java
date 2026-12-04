@@ -112,6 +112,7 @@ public final class HarborWebPlugin extends HarborModule {
             Calls calls = new Calls(api, ctx.tasks(), getSLF4JLogger());
             Router router = new Router();
             CoreRoutes.register(router, calls, events, network);
+            wiki.creeper.harbor.web.http.LedgerRoutes.register(router, calls);
             if (CoreRoutes.enabled("Harbor-Economy")) {
                 ModuleRoutes.economy(router, calls);
             }
@@ -125,8 +126,14 @@ public final class HarborWebPlugin extends HarborModule {
             for (Map<?, ?> t : config.getMapList("http.tokens")) {
                 Object name = t.get("name");
                 Object token = t.get("token");
+                java.util.Set<String> scopes = new java.util.HashSet<>();
+                if (t.get("scopes") instanceof java.util.List<?> list) {
+                    list.forEach(o -> scopes.add(String.valueOf(o)));
+                }
                 if (name != null && token != null) {
-                    tokens.add(new ApiServer.Token(String.valueOf(name), String.valueOf(token)));
+                    tokens.add(
+                            new ApiServer.Token(
+                                    String.valueOf(name), String.valueOf(token), scopes));
                 }
             }
             ApiServer server =

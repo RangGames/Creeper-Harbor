@@ -36,3 +36,4 @@ http:
   tokens: []
   # - name: website
   #   token: 긴-임의-문자열      # 요청 헤더 Authorization: Bearer <token>
+  #   scopes: []                # 추가 권한 범위. ledger = /v1/ledger* (서버 전체 원장, 운영 도구 전용)

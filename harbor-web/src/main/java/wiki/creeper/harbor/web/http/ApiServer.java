@@ -29,7 +29,16 @@ import wiki.creeper.harbor.common.util.Json;
 public final class ApiServer {
 
     /** One token. */
-    public record Token(String name, String token) {}
+    public record Token(String name, String token, java.util.Set<String> scopes) {
+
+        public Token {
+            scopes = java.util.Set.copyOf(scopes);
+        }
+
+        public Token(String name, String token) {
+            this(name, token, java.util.Set.of());
+        }
+    }
 
     private final Router router;
     private final List<Token> tokens;
@@ -120,6 +129,18 @@ public final class ApiServer {
             }
             if (match.isEmpty()) {
                 write(ex, 404, error("not_found", "없는 경로입니다: " + path));
+                return;
+            }
+            Optional<String> scope = router.scope(path);
+            if (scope.isPresent() && !token.get().scopes().contains(scope.get())) {
+                write(
+                        ex,
+                        403,
+                        error(
+                                "forbidden",
+                                "이 토큰에는 '"
+                                        + scope.get()
+                                        + "' 권한이 없습니다 (config.yml http.tokens[].scopes)"));
                 return;
             }
             Router.Request request = new Router.Request(match.get().getValue(), query);
