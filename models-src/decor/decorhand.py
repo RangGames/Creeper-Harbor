@@ -1454,17 +1454,18 @@ def fish_drying_rack():
 
 
 def fish_scale():
-    # a hanging fish scale: a post with an arm, a brass dial on a hook, a pan with a fish
+    # a hanging fish scale after the bell block: the dial a bell body (6 x 7, the bell's own
+    # texture) with a cream face, and a pan with the bell lip's rim, hung from a post's arm
     i = dict(even=True, pal="lantern")
     return [box("foot", (2, 0, 4), (10, 2, 12), "pplank"),
             box("post", (4, 2, 7), (6, 28, 9), "rwood", fade=True),
             box("arm", (6, 26, 7), (14, 28, 9), "rwood"),
             box("hook", (11, 23, 7), (12, 26, 8), "bollard", **i),
-            box("dial", (9, 16, 7), (14, 23, 9), "tbrass"),
-            box("face", (10, 18, 9), (13, 21, 10), "tcream"),
+            box("dial_body", (8, 16, 6), (14, 23, 10), "bell"),
+            box("face", (9, 18, 10), (13, 21, 11), "tcream"),
             box("chain", (11, 12, 7), (12, 16, 8), "bollard", **i),
-            box("pan", (8, 11, 4), (15, 12, 11), "bollard", **i),
-            box("fish", (8, 12, 6), (15, 14, 8), "fish", head=1)]
+            box("pan_lip", (7, 11, 4), (15, 12, 12), "bell"),
+            box("fish", (8, 12, 7), (15, 14, 9), "fish", head=1)]
 
 
 def tackle_box():
