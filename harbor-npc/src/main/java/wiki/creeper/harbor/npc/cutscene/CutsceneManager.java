@@ -322,6 +322,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
 
             // player: invulnerable · spectator · locked view · personal time · weather
             pb.begun = true;
+            npcs.curtain(player);
             player.closeDialog();
             player.setGameMode(GameMode.SPECTATOR);
             player.teleport(cameraAt);
@@ -373,6 +374,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         }
         pb.entities.clear();
         pb.lineDisplays.clear();
+        npcs.uncurtain(player);
         if (pb.begun) {
             try {
                 restore.restorePlayer(player, pb.restore, true, pb.def.end());

@@ -1,59 +1,98 @@
-# 회상 · 초록 폭발의 밤 (2장 끝, /연대기에서 다시 보기). 30년 전 북쪽 먼바다에서 해일이 밀려오고,
-# 등대 꼭대기(등실 바닥 y82)의 젊은 한결이 초록 불빛의 무리를 본다. 실제 항구 맵에 맞춘 좌표.
+# 회상 · 초록 폭발의 밤 (2장 끝, /연대기에서 다시 보기). 30년 전 폭풍의 밤, 등대 꼭대기(등실 바닥 y82, 사람은 y83)의
+# 젊은 한결이 북쪽 먼바다에서 밀려오는 해일과, 그 앞으로 헤엄쳐 가는 초록 불빛의 무리를 본다.
+# 등실: 등불 [-104, 85, -40] 둘레 3x3 받침, 북쪽 난간 z -48, 사다리 구멍 [-101, -43]. 숨긴 배우는 y 10 땅속.
 - id: cutscene/green_night
   world: harbor_main
   skippable: seen
   time: night
   weather: thunder
   camera:
-    # 1. 폭풍의 북쪽 먼바다에서 등대 쪽을 본다
-    - {t: 0, pos: [-85, 32, -300], yaw: 6, pitch: -6}
-    - {t: 150, pos: [-90, 33, -230], yaw: 6, pitch: -8}
-    # 2. 등대 꼭대기를 크게 돈다
-    - {t: 151, pos: [-125, 88, -75], yaw: 210, pitch: 6}
-    - {t: 300, pos: [-70, 90, -78], yaw: 140, pitch: 6}
-    # 3. 등실 안, 한결의 어깨 너머로 북쪽 바다
-    - {t: 301, pos: [-104.5, 84.6, -42.3], yaw: 180, pitch: 4}
-    - {t: 460, pos: [-104.5, 84.8, -42.8], yaw: 182, pitch: 2}
-    # 4. 파도 위를 낮게 달려 해일로 향하는 무리를 따라간다
-    - {t: 461, pos: [-70, 31, -150], yaw: 180, pitch: -3}
-    - {t: 560, pos: [-85, 31.5, -290], yaw: 178, pitch: -5}
-    # 5. 폭발 뒤 고요: 등대 앞에서 한결을 보며 물러난다
-    - {t: 561, pos: [-104.5, 88.2, -53.5], yaw: 0, pitch: 22}
-    - {t: 780, pos: [-104.5, 95, -70], yaw: 0, pitch: 24}
+    # 1. 폭풍의 북쪽 먼바다에서 어둠 속 등대를 본다
+    - {t: 0, pos: [-85, 32, -300], yaw: 4, pitch: -8}
+    - {t: 150, pos: [-90, 33, -230], yaw: 4, pitch: -9}
+    # 2. 등실 안: 등불을 돌보는 젊은 한결
+    - {t: 151, pos: [-107.5, 84.8, -37.0], yaw: 209, pitch: 2}
+    - {t: 280, pos: [-107.0, 84.7, -37.8], yaw: 206, pitch: 3}
+    # 3. 한결을 뒤따라 북쪽 난간으로 (바다가 열린다)
+    - {t: 281, pos: [-106.5, 84.9, -41.0], yaw: 170, pitch: 0}
+    - {t: 400, pos: [-105.6, 85.0, -43.6], yaw: 176, pitch: -2}
+    # 4. 난간 밖에서 한결 정면: 해일을 보고 달려가다, 초록 불빛에 멈춰 돌아선다
+    - {t: 401, pos: [-104.5, 88.0, -50.6], yaw: 0, pitch: 34}
+    - {t: 520, pos: [-104.5, 88.3, -50.9], yaw: 0, pitch: 34}
+    # 5. 한결의 어깨 너머로 먼바다
+    - {t: 521, pos: [-104.0, 84.9, -44.6], yaw: 182, pitch: 3}
+    - {t: 590, pos: [-104.1, 84.9, -45.0], yaw: 181, pitch: 2}
+    # 6. 파도 위를 낮게 달려 해일로 향하는 무리를 따라간다
+    - {t: 591, pos: [-70, 31, -150], yaw: 180, pitch: -3}
+    - {t: 700, pos: [-85, 31.5, -290], yaw: 178, pitch: -5}
+    # 7. 초록 폭발: 바다 쪽 낮은 곳에서 올려다본 등대
+    - {t: 701, pos: [-95, 40, -130], yaw: 6, pitch: -25}
+    - {t: 780, pos: [-96, 41, -126], yaw: 6, pitch: -26}
+    # 8. 폭발 뒤 고요: 주저앉은 한결 정면에서 천천히 물러난다
+    - {t: 781, pos: [-104.5, 88.0, -50.2], yaw: 0, pitch: 38}
+    - {t: 1020, pos: [-104.5, 96, -72], yaw: 0, pitch: 24}
   actors:
+    # 서 있는 한결 (t 700~850 숨김)
     - id: hangyeol
-      npc: npc/hermit
+      npc: npc/hangyeol
       name: "<green>젊은 등대지기 한결"
       path:
-        - {t: 0, pos: [-104.5, 83, -45.5, 180, 0]}
-        - {t: 560, pos: [-104.5, 83, -45.5, 180, 0]}
-        - {t: 600, pos: [-104.5, 83, -45.5, 180, 20]}
+        - {t: 0, pos: [-104.5, 83, -42.5, 342, -15]}
+        - {t: 285, pos: [-104.5, 83, -42.5, 342, -15]}
+        - {t: 292, pos: [-104.5, 83, -42.5, 180, 0]}
+        - {t: 330, pos: [-104.5, 83, -46.5, 180, 0]}
+        - {t: 455, pos: [-104.5, 83, -46.5, 180, 5]}
+        - {t: 460, pos: [-104.5, 83, -46.5, 20, 0]}
+        - {t: 474, pos: [-103.0, 83, -44.6, 30, 0]}
+        - {t: 480, pos: [-103.0, 83, -44.6, 190, -5]}
+        - {t: 500, pos: [-104.5, 83, -46.5, 180, 5]}
+        - {t: 699, pos: [-104.5, 83, -46.5, 180, 5]}
+        - {t: 700, pos: [-104.5, 10, -46.5, 180, 5]}
+        - {t: 849, pos: [-104.5, 10, -46.5, 180, 30]}
+        - {t: 850, pos: [-104.5, 83, -46.5, 180, 30]}
+        - {t: 900, pos: [-104.5, 83, -46.5, 180, 10]}
+    # 폭발에 주저앉은 한결 (t 700~850)
+    - id: hangyeol_low
+      npc: npc/hangyeol
+      name: "<green>젊은 등대지기 한결"
+      pose: sneaking
+      path:
+        - {t: 0, pos: [-104.5, 10, -45.8, 180, 30]}
+        - {t: 699, pos: [-104.5, 10, -45.8, 180, 30]}
+        - {t: 700, pos: [-104.5, 83, -45.8, 180, 30]}
+        - {t: 849, pos: [-104.5, 83, -45.8, 180, 40]}
+        - {t: 850, pos: [-104.5, 10, -45.8, 180, 40]}
   lines:
     - {t: 20, text: npc.cutscene.green_night.narration_1, ticks: 70}
-    - {t: 165, text: npc.cutscene.green_night.narration_2, ticks: 70}
-    - {t: 240, text: npc.cutscene.green_night.narration_3, ticks: 58}
-    - {t: 310, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_2, ticks: 52}
-    - {t: 365, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_3, ticks: 45}
-    - {t: 413, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_1, ticks: 47}
-    - {t: 470, text: npc.cutscene.green_night.narration_4, ticks: 72}
-    - {t: 590, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_4, ticks: 60}
-    - {t: 655, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_5, ticks: 60}
+    - {t: 165, text: npc.cutscene.green_night.narration_2, ticks: 55}
+    - {t: 222, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_trim, ticks: 55}
+    - {t: 335, text: npc.cutscene.green_night.narration_3, ticks: 60}
+    - {t: 405, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_2, ticks: 50}
+    - {t: 478, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_3, ticks: 42}
+    - {t: 528, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_1, ticks: 60}
+    - {t: 600, text: npc.cutscene.green_night.narration_4, ticks: 90}
+    - {t: 795, actor: hangyeol_low, text: npc.cutscene.green_night.hangyeol_4, ticks: 50}
+    - {t: 860, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_5, ticks: 55}
+    - {t: 920, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_6, ticks: 55}
   titles:
-    - {t: 715, title: npc.cutscene.green_night.title, fade_in: 15, stay: 50, fade_out: 15}
+    - {t: 960, title: npc.cutscene.green_night.title, fade_in: 15, stay: 45, fade_out: 15}
   sounds:
     - {t: 0, sound: "minecraft:weather.rain", volume: 0.9}
     - {t: 10, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
-    - {t: 240, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.4, pitch: 0.5}
-    - {t: 470, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
-    - {t: 545, sound: "minecraft:entity.generic.explode", volume: 0.9, pitch: 0.6}
-    - {t: 548, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.7, pitch: 0.6}
-    - {t: 561, sound: "minecraft:weather.rain", volume: 0.35}
-  duration: 800
+    - {t: 151, sound: "minecraft:block.fire.ambient", volume: 0.6, pitch: 0.8}
+    - {t: 290, sound: "minecraft:entity.elder_guardian.ambient", volume: 0.5, pitch: 0.5}
+    - {t: 340, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.5, pitch: 0.6}
+    - {t: 478, sound: "minecraft:block.beacon.ambient", volume: 0.6, pitch: 1.6}
+    - {t: 591, sound: "minecraft:block.beacon.power_select", volume: 0.5, pitch: 1.4}
+    - {t: 700, sound: "minecraft:entity.generic.explode", volume: 1.0, pitch: 0.6}
+    - {t: 703, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.8, pitch: 0.6}
+    - {t: 781, sound: "minecraft:weather.rain", volume: 0.3}
+  duration: 1020
   end: {return: origin}
   # 셰이더 연출: 회상 · 녹색 기운의 색보정 · 강한 그레인과 비네트, 번개와 초록 폭발 순간 섬광 · 임팩트 프레임
-  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 24, fade_out: 30, fade_color: "#06140c"}
+  look: {letterbox: true, grade: "#8fe0a8", grade_strength: 0.6, grain: 0.5, vignette: 0.55, transition: fade, fade_in: 30, fade_out: 35, fade_color: "#06140c"}
   fx:
     - {t: 10, cue: flash, color: "#c8d8ff", ticks: 5}
-    - {t: 545, cue: flash, color: "#c8ffd8", ticks: 18}
-    - {t: 545, cue: impact, ticks: 6}
+    - {t: 340, cue: flash, color: "#c8d8ff", ticks: 4}
+    - {t: 700, cue: flash, color: "#c8ffd8", ticks: 22}
+    - {t: 700, cue: impact, ticks: 8}

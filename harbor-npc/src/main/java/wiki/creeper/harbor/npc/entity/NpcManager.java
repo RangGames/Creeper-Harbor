@@ -5,9 +5,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
@@ -80,6 +82,9 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
 
     /** Markers currently shown to each player. */
     private final Map<UUID, Map<NpcId, QuestMarker>> shown = new HashMap<>();
+
+    /** Players watching a cutscene: world NPCs stay hidden from them (proposed). */
+    private final Set<UUID> curtained = new HashSet<>();
 
     /**
      * Placement override from {@link #spawn} · {@link #despawn} (memory only).
@@ -443,6 +448,9 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
     }
 
     private void updateViewer(Player player, SpawnedNpc npc) {
+        if (curtained.contains(player.getUniqueId())) {
+            return;
+        }
         if (npc.names().size() > 1) {
             int chosen = variantIndex(player, npc.def());
             for (int i = 0; i < npc.names().size(); i++) {
@@ -467,6 +475,35 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
     @Override
     public void register(Plugin owner, MarkerProvider provider) {
         providers.add(new Registered<>(owner, provider));
+    }
+
+    /**
+     * Hides every world NPC (body, hitbox, names, markers) from a player, so a cutscene's own
+     * actors are the only people on screen.
+     */
+    public void curtain(Player player) {
+        curtained.add(player.getUniqueId());
+        for (SpawnedNpc npc : spawned.values()) {
+            show(player, npc.body().entity(), false);
+            show(player, npc.hitbox(), false);
+            npc.names().forEach(n -> show(player, n, false));
+            npc.markers().values().forEach(m -> show(player, m, false));
+        }
+    }
+
+    /** Undoes {@link #curtain}: shows the NPCs again with the right name variant and marker. */
+    public void uncurtain(Player player) {
+        if (!curtained.remove(player.getUniqueId())) {
+            return;
+        }
+        for (SpawnedNpc npc : spawned.values()) {
+            show(player, npc.body().entity(), true);
+            show(player, npc.hitbox(), true);
+            if (npc.names().size() == 1) {
+                show(player, npc.names().getFirst(), true);
+            }
+            updateViewer(player, npc);
+        }
     }
 
     @Override
