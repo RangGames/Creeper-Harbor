@@ -11,9 +11,18 @@
     },
     "scene": {},
     "final": {},
-    "bright": {},
-    "bloom_a": {},
-    "bloom_b": {},
+    "bright": {
+      "width": 480,
+      "height": 270
+    },
+    "bloom_a": {
+      "width": 480,
+      "height": 270
+    },
+    "bloom_b": {
+      "width": 480,
+      "height": 270
+    },
     "layers": {},
     "final2": {}
   },
@@ -111,7 +120,8 @@
       "inputs": [
         {
           "sampler_name": "In",
-          "target": "layers"
+          "target": "layers",
+          "bilinear": true
         },
         {
           "sampler_name": "Bus",
@@ -144,7 +154,7 @@
           {
             "name": "Radius",
             "type": "float",
-            "value": 10.0
+            "value": 2.0
           }
         ]
       }
@@ -173,7 +183,7 @@
           {
             "name": "Radius",
             "type": "float",
-            "value": 10.0
+            "value": 2.0
           }
         ]
       }
@@ -202,7 +212,7 @@
           {
             "name": "Radius",
             "type": "float",
-            "value": 22.0
+            "value": 4.0
           }
         ]
       }
@@ -231,7 +241,7 @@
           {
             "name": "Radius",
             "type": "float",
-            "value": 22.0
+            "value": 4.0
           }
         ]
       }

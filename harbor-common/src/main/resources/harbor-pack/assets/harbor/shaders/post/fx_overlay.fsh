@@ -57,7 +57,7 @@ void main() {
     // The boss screen pass adds bloom while its page is live; otherwise it is ours
     // (the lite post effect, bloom off in /설정, feeds a black Bloom target)
     if (!busLive(BusSampler) && sceneOpt(s, SH_O_BLOOM)) {
-        color += texture(BloomSampler, texCoord).rgb * 0.85 * s.fade;
+        color += texture(BloomSampler, texCoord).rgb * 0.6 * s.fade;
     }
     ambienceScreen(BusSampler, s, aspect, color);
     seaScreen(BusSampler, s, aspect, color);

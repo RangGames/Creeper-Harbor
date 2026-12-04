@@ -281,7 +281,7 @@ vec3 ambFogLit(Amb a, vec3 rd) {
 
 /** Height fog along the view ray up to t (exponential falloff above the water). */
 float ambFog(Amb a, Scene s, float t) {
-    float k = a.fogDensity * a.fogDensity * 0.075;
+    float k = a.fogDensity * a.fogDensity * 0.06;
     if (k <= 0.0) return 0.0;
     float h = mix(0.01, 0.30, a.fogHeight);
     float y0 = clamp(s.ro.y - s.waterY, -4.0, 400.0);
@@ -554,8 +554,18 @@ bool ambienceEffect(ShFx f, Scene s, inout vec3 color, inout vec3 add) {
     return false;
 }
 
-vec3 ambAces(vec3 x) {
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+/**
+ * Tonemap shaped like BSL's (white roll-off, then a toe that deepens the shadows), fitted to the
+ * display-referred vanilla image: black and white stay put, mid grey barely moves, shadows get
+ * darker instead of lifted (0.1 -> 0.06, 0.2 -> 0.14, 0.5 -> 0.49, 0.8 -> 0.83).
+ */
+vec3 ambTonemap(vec3 c) {
+    const float K = 0.7;
+    vec3 x = pow(max(c, 0.0), vec3(2.2));
+    x = x * sqrt(K * K + 1.0) / sqrt(x * x * K * K + 1.0);
+    x = clamp(x, 0.0, 1.0);
+    x = pow(x, mix(vec3(1.35), vec3(1.0), sqrt(x)));
+    return pow(x, vec3(1.0 / 2.2));
 }
 
 /** Screen space pass (after bloom): color grade, tonemap, vignette, abyss darkness. */
@@ -571,12 +581,15 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         // Split toning: shadows toward the region color, highlights toward the light of the hour
         vec3 hiTint = mix(vec3(0.78, 0.88, 1.15), mix(vec3(1.05, 1.0, 0.95), vec3(1.20, 0.95, 0.80), a.dusk), a.dayL);
         hiTint = mix(hiTint, vec3(1.0), a.skyless * 0.6);
-        vec3 shTint = a.gradeCol / max(luma(a.gradeCol), 0.05);
-        shTint = mix(vec3(1.0), shTint, 0.6);
-        vec3 toned = color * mix(shTint, hiTint, smoothstep(0.1, 0.7, l));
+        // The shadow tint only takes light away (normalized by its brightest channel) and stays
+        // in the darks, so it does not spread into the midtones
+        vec3 shTint = a.gradeCol / max(max(a.gradeCol.r, a.gradeCol.g), max(a.gradeCol.b, 0.05));
+        shTint = mix(vec3(1.0), shTint, 0.3);
+        vec3 toned = color * mix(shTint, hiTint, smoothstep(0.05, 0.45, l));
         float lt = luma(toned);
-        toned = max(mix(vec3(lt), toned, 1.25), 0.0);
-        toned = ambAces(toned * 1.35);
+        // The per channel curve below already adds saturation
+        toned = max(mix(vec3(lt), toned, 1.06), 0.0);
+        toned = ambTonemap(toned);
         toned *= mix(vec3(1.0), vec3(0.80, 0.88, 1.08), a.night * 0.6 * (1.0 - a.skyless));
         color = mix(color, toned, g);
     }

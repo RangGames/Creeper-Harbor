@@ -24,6 +24,18 @@ ShFx readShFx(sampler2D bus, int i, float now) {
     int k = shU(bus, b + SH_FX_KIND);
     f.kind = k & 255;
     f.style = (k >> 8) & 255;
+    // Empty rows (most of the table, most of the time) skip the other nine slot reads
+    if (f.kind == 0) {
+        f.p = vec3(0.0);
+        f.size = 0.05;
+        f.aux = 0.0;
+        f.dir = vec2(0.0, 1.0);
+        f.ticks = 1.0;
+        f.age = 1.0e6;
+        f.prog = 1.0;
+        f.col = vec3(0.0);
+        return f;
+    }
     f.p = vec3(shPos(bus, b + SH_FX_X), shPos(bus, b + SH_FX_Y), shPos(bus, b + SH_FX_Z));
     f.size = max(shLen(bus, b + SH_FX_SIZE), 0.05);
     f.aux = shLen(bus, b + SH_FX_AUX);
