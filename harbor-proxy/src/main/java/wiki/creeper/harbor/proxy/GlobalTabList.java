@@ -14,11 +14,11 @@ import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 
 /**
- * Network-wide tab list (proposed): every player sees everyone connected to the proxy, not only
- * the players on their own backend. Players on the viewer's own server are left to that backend
- * (CMI names and formats them); the proxy adds the players on other servers with their profile
- * (skin head) and ping. Synced on every server move and quit, and every 2 seconds, which also puts
- * back an entry the old backend removed after a move.
+ * Network-wide tab list (proposed): every player sees everyone connected to the proxy, not only the
+ * players on their own backend. Players on the viewer's own server are left to that backend (CMI
+ * names and formats them); the proxy adds the players on other servers with their profile (skin
+ * head) and ping. Synced on every server move and quit, and every 2 seconds, which also puts back
+ * an entry the old backend removed after a move.
  */
 final class GlobalTabList {
 
@@ -57,7 +57,8 @@ final class GlobalTabList {
         Player leaver = event.getPlayer();
         String server = server(leaver);
         for (Player viewer : proxy.getAllPlayers()) {
-            if (viewer != leaver && !server.equals(server(viewer))) {
+            if (!viewer.getUniqueId().equals(leaver.getUniqueId())
+                    && !server.equals(server(viewer))) {
                 viewer.getTabList().removeEntry(leaver.getUniqueId());
             }
         }
@@ -79,7 +80,10 @@ final class GlobalTabList {
         TabList tab = viewer.getTabList();
         for (Player other : players) {
             String there = server(other);
-            if (other == viewer || there.isEmpty() || there.equals(here) || !other.isActive()) {
+            if (other.getUniqueId().equals(viewer.getUniqueId())
+                    || there.isEmpty()
+                    || there.equals(here)
+                    || !other.isActive()) {
                 continue;
             }
             int latency = (int) Math.max(0, other.getPing());
