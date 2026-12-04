@@ -229,9 +229,10 @@ public final class RankingManager implements RankingService {
             RankingBoardDef def, League league, int season, @Nullable String schema) {
         RankingSource source = sources.get(def.source());
         if (source == null) {
-            warnOnce(
-                    "source:" + def.source(),
-                    "랭킹 원천 '" + def.source() + "'이(가) 등록되지 않아 보드 " + def.id() + "를 건너뜁니다");
+            // Expected on a server without the module that owns the source (e.g. the lobby)
+            if (warned.add("source:" + def.source())) {
+                log.info("랭킹 원천 '{}'을(를) 등록한 모듈이 이 서버에 없어 보드 {}를 건너뜁니다", def.source(), def.id());
+            }
             return Optional.empty();
         }
         try {

@@ -130,19 +130,29 @@ public final class DialogRegistry {
         };
     }
 
-    /** After all modules are enabled: warn about unregistered keys (those choices are hidden). */
+    /**
+     * After all modules are enabled: one summary line for unregistered keys (those choices are
+     * hidden). A server that runs only some modules, such as the lobby, hides many choices by
+     * design, so they are not listed one per line.
+     */
     public void warnMissing(Iterable<DialogDef> dialogs) {
+        java.util.Map<String, Integer> missing = new java.util.TreeMap<>();
         for (DialogDef dialog : dialogs) {
             for (DialogRef ref : dialog.allActions()) {
-                if (!actions.containsKey(ref.key())) {
-                    warnOnce(ref, "액션");
+                if (!actions.containsKey(ref.key()) && warned.add("액션" + ref.key() + ref.pos())) {
+                    missing.merge(ref.key(), 1, Integer::sum);
                 }
             }
             for (DialogRef ref : dialog.allConditions()) {
-                if (!conditions.containsKey(ref.key())) {
-                    warnOnce(ref, "조건");
+                if (!conditions.containsKey(ref.key())
+                        && warned.add("조건" + ref.key() + ref.pos())) {
+                    missing.merge(ref.key(), 1, Integer::sum);
                 }
             }
+        }
+        if (!missing.isEmpty()) {
+            int total = missing.values().stream().mapToInt(Integer::intValue).sum();
+            log.info("이 서버에 없는 모듈의 대화 선택지 {}개를 숨깁니다 (키별 개수: {})", total, missing);
         }
     }
 

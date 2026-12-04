@@ -90,6 +90,7 @@ events:
   music.fjord: {source: music, loop: 2400}
   music.trench: {source: music, loop: 2400}
   music.void_sea: {source: music, loop: 2400}
+  music.aquarium: {source: music, loop: 3000}                        # 수족관 건물 안 배경음 (Collection AquariumMusic, balance.yml collection.aquarium.music)
   ambient.harbor: {source: ambient, loop: 400}
   ambient.swamp: {source: ambient, loop: 400}
   ambient.coral: {source: ambient, loop: 400}

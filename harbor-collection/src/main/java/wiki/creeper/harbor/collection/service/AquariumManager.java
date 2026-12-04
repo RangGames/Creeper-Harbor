@@ -78,6 +78,7 @@ public final class AquariumManager implements AquariumService, Listener {
     private final Logger log;
     private final ItemReturns returns;
     private final AquariumTanks tanks;
+    private final wiki.creeper.harbor.collection.aquarium.AquariumMusic music;
     private final AquariumDonationFlow flow;
     private final Map<UUID, CompletableFuture<?>> busy = new ConcurrentHashMap<>();
     private volatile AquariumState state = AquariumState.EMPTY;
@@ -92,12 +93,19 @@ public final class AquariumManager implements AquariumService, Listener {
         this.log = log;
         this.returns = returns;
         this.tanks = new AquariumTanks(api, tasks, log);
+        this.music =
+                new wiki.creeper.harbor.collection.aquarium.AquariumMusic(
+                        api,
+                        tasks,
+                        org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(
+                                AquariumManager.class));
         this.flow = new AquariumDonationFlow(this, api, tasks, returns);
     }
 
     public void start() {
         refresh();
         tanks.start();
+        music.start();
         api.bus()
                 .subscribe(
                         UPDATES,
@@ -115,6 +123,7 @@ public final class AquariumManager implements AquariumService, Listener {
     public void stop() {
         flow.stop();
         tanks.stop();
+        music.stop();
     }
 
     /** Reloads from the DB and replaces buffs and tanks (call on the main thread). */

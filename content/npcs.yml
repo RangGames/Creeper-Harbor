@@ -50,7 +50,7 @@
   name: 나린
   title: "<aqua>사육사"      # (추가 제안) 수족관 2단계에 상주하는 새 NPC
   role: collect
-  location: {world: harbor_main, x: -46.5, y: 64, z: 26.5, yaw: 0}
+  location: {world: harbor_main, x: 6.5, y: 42, z: -66.5, yaw: 90}   # 수족관 안, 가운데 통로
   skin: {texture: harbor:entity/npc/aquarium_keeper, model: slim}
   dialog: dialog/aquarium_keeper
   spawn_flag: aquarium_stage_2

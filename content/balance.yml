@@ -779,6 +779,8 @@ collection:
   toast:                     # 도감 등록 토스트 (서버 시작 때 메모리에만 등록하는 발전과제, 데이터팩 없음. 추가 제안)
     enabled: true            # false면 예전처럼 제목 알림 (끄기는 리로드로 바로, 켜기는 등록이 시작 때라 재시작 뒤)
     keep_ticks: 20           # 토스트를 띄운 뒤 발전과제를 다시 회수하기까지 (발전과제 화면에 남지 않게, 제안값)
+  aquarium:
+    music: "harbor:music.aquarium"   # 수족관 건물(aquarium.yml display.view) 안에서 지역 배경음 대신 내는 곡. 비우면 끔
 
 # Harbor-Skript (추가 제안)
 skript:
