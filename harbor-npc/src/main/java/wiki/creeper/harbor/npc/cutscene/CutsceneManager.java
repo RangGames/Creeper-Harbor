@@ -426,7 +426,8 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
     /** Sneaking in spectator mode releases the locked view, so block it. */
     @EventHandler(ignoreCancelled = true)
     public void onStopSpectating(PlayerStopSpectatingEntityEvent event) {
-        if (playing.containsKey(event.getPlayer().getUniqueId())) {
+        Playback pb = playing.get(event.getPlayer().getUniqueId());
+        if (pb != null && !pb.releasing) {
             event.setCancelled(true);
         }
     }

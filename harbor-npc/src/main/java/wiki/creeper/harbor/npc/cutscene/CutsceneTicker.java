@@ -43,6 +43,9 @@ final class CutsceneTicker {
         return new NpcBalance(api.content().snapshot().single(Balance.TYPE));
     }
 
+    /** Camera moves longer than this (blocks, in one step) are treated as cuts. */
+    private static final double JUMP = 24;
+
     static Location location(World world, Spot spot) {
         return new Location(world, spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
     }
@@ -53,6 +56,9 @@ final class CutsceneTicker {
 
     void attach(Playback pb) {
         ItemDisplay camera = pb.camera;
+        if (pb.tick < pb.attachAfter) {
+            return;
+        }
         if (camera != null && !camera.equals(pb.player.getSpectatorTarget())) {
             pb.player.setSpectatorTarget(camera);
         }
@@ -73,7 +79,12 @@ final class CutsceneTicker {
         // one
         // tick ahead
         while (pb.moveIndex < pb.moves.size() && pb.moves.get(pb.moveIndex).tick() <= t) {
-            camera.teleport(location(world, pb.moves.get(pb.moveIndex).target()));
+            Location target = location(world, pb.moves.get(pb.moveIndex).target());
+            if (target.distanceSquared(camera.getLocation()) > JUMP * JUMP) {
+                cut(pb, camera, target, t);
+            } else {
+                camera.teleport(target);
+            }
             pb.moveIndex++;
         }
         if (pb.moveIndex < pb.moves.size() && pb.moves.get(pb.moveIndex).tick() == t + 1) {
@@ -86,6 +97,8 @@ final class CutsceneTicker {
                 body.moveTo(location(world, CameraPlan.at(actor.path(), t)));
             }
         }
+        // line holograms stay above their (possibly moving) speaker
+        pb.lineOwners.forEach((display, body) -> display.teleport(above(body)));
         // lines
         while (pb.lineIndex < def.lines().size() && def.lines().get(pb.lineIndex).t() <= t) {
             line(pb, def.lines().get(pb.lineIndex++), t);
@@ -107,6 +120,7 @@ final class CutsceneTicker {
                             if (t >= e.getValue()) {
                                 e.getKey().remove();
                                 pb.entities.remove(e.getKey());
+                                pb.lineOwners.remove(e.getKey());
                                 return true;
                             }
                             return false;
@@ -155,8 +169,23 @@ final class CutsceneTicker {
                                     Placeholder.component("name", name),
                                     Placeholder.component("text", text));
             MannequinBody body = pb.actors.get(actorId);
+            if (body != null) {
+                // a new line replaces the speaker's previous hologram instead of stacking on it
+                pb.lineOwners
+                        .entrySet()
+                        .removeIf(
+                                e -> {
+                                    if (e.getValue() != body) {
+                                        return false;
+                                    }
+                                    e.getKey().remove();
+                                    pb.entities.remove(e.getKey());
+                                    pb.lineDisplays.remove(e.getKey());
+                                    return true;
+                                });
+            }
             if (body != null && pb.entities.size() < balance().cutsceneMaxEntities()) {
-                Location above = Worlds.loc(body.entity()).add(0, 2.2, 0);
+                Location above = above(body);
                 TextDisplay display =
                         above.getWorld()
                                 .spawn(
@@ -165,6 +194,7 @@ final class CutsceneTicker {
                                         d -> {
                                             d.setPersistent(false);
                                             d.setVisibleByDefault(false);
+                                            d.setTeleportDuration(2);
                                             d.setBillboard(Display.Billboard.CENTER);
                                             d.text(text);
                                             d.setLineWidth(200);
@@ -174,11 +204,37 @@ final class CutsceneTicker {
                 player.showEntity(plugin, display);
                 pb.entities.add(display);
                 pb.lineDisplays.put(display, t + line.ticks());
+                pb.lineOwners.put(display, body);
             }
         }
         pb.subtitle = subtitle;
         pb.subtitleUntil = t + line.ticks();
         api.ui().actionBar(player, subtitle);
+    }
+
+    /** Hologram spot over an actor's head (lower when crouching). */
+    private static Location above(MannequinBody body) {
+        double height = body.entity().getPose() == org.bukkit.entity.Pose.SNEAKING ? 1.9 : 2.2;
+        return Worlds.loc(body.entity()).add(0, height, 0);
+    }
+
+    /**
+     * A cut further than the entity tracking range: the client would lose the camera entity and the
+     * view would freeze where it was. Release the view, bring the viewer to the new spot with the
+     * camera, and lock it again a few ticks later once the client has the camera there.
+     */
+    private void cut(Playback pb, ItemDisplay camera, Location target, int t) {
+        Player player = pb.player;
+        pb.releasing = true;
+        try {
+            player.setSpectatorTarget(null);
+        } finally {
+            pb.releasing = false;
+        }
+        camera.setTeleportDuration(0);
+        camera.teleport(target);
+        player.teleport(target);
+        pb.attachAfter = t + 3;
     }
 
     private Component actorName(CutsceneDef def, String actorId, Player viewer) {

@@ -28,6 +28,10 @@ final class Playback {
     final List<Entity> entities = new ArrayList<>();
     final Map<String, MannequinBody> actors = new LinkedHashMap<>();
     final Map<TextDisplay, Integer> lineDisplays = new HashMap<>();
+
+    /** Speaker of each line hologram, so the hologram follows a moving actor. */
+    final Map<TextDisplay, MannequinBody> lineOwners = new HashMap<>();
+
     @Nullable ItemDisplay camera;
     List<CameraPlan.Move> moves = List.of();
     Sequence.@Nullable Handle handle;
@@ -43,6 +47,13 @@ final class Playback {
     int titleIndex;
     int soundIndex;
     int cueIndex;
+
+    /** Tick before which the view is not re-locked onto the camera (after a long cut). */
+    int attachAfter;
+
+    /** True while the plugin itself releases the locked view (a long cut re-anchors it). */
+    boolean releasing;
+
     @Nullable Component subtitle;
     int subtitleUntil;
 
