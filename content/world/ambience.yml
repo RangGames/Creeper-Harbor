@@ -48,7 +48,7 @@
     sky_blend: 0.85
     sky_tint: "#fff2e4"
     fog_color: "#c9d6e6"
-    fog_density: 0.18
+    fog_density: 0.1
     fog_height: 0.6
     grade_color: "#6a7fb8"
     grade: 0.55
