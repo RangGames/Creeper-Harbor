@@ -391,10 +391,16 @@ def paint_doorway(part, face, W, H):
     return [["2a2227" if min(x, y, W - 1 - x) == 0 else "1d1720" for x in range(W)] for y in range(H)]
 
 
+WOOD = {
+    "twood": ("a3714a", "8e5f3c", "7a4f32", "553522"),  # weathered, light
+    "rwood": ("7a4a30", "6a3d27", "5c3321", "40201d"),  # the chair timber's colours, every side alike
+}
+
+
 def trap_wood(part, face, W, H):
     """The trap's 1 px timbers, weathered light: tops brightest, sides a step down, undersides
     dark; each timber a step darker where it meets the next (its ends), posts lit at the top."""
-    hi_, lit, body, dark = "a3714a", "8e5f3c", "7a4f32", "553522"
+    hi_, lit, body, dark = WOOD[part["mat"]]
     size = [part["to"][k] - part["from"][k] for k in range(3)]
     upright = size[1] > max(size[0], size[2])
     if face == "down":
@@ -408,7 +414,8 @@ def trap_wood(part, face, W, H):
                 if max(W, H) > 2 and (x in (0, W - 1) if W > H else y in (0, H - 1)) and not upright:
                     c = lit
             elif upright:
-                c = hi_ if y == 0 else body if y == H - 1 else lit
+                # long uprights fade from the lit top down to the body colour at the foot
+                c = hi_ if y == 0 else body if y == H - 1 or (H >= 8 and y >= H * 3 // 4) else lit
             else:
                 c = body if W > 2 and x in (0, W - 1) else lit
             row.append(rgb(c)[:3])
@@ -536,12 +543,13 @@ def paint(part, face, axis_long, others):
         return out
     if mat == "hoop":
         return paint_hoop(part, face)
-    if mat in ("net", "fish", "lamp", "tred", "tcream", "twood", "doorway"):
+    if mat in ("net", "fish", "lamp", "tred", "tcream", "twood", "rwood", "doorway"):
         size = [part["to"][k] - part["from"][k] for k in range(3)]
         w, h = face_dims(face, size)
         W, H = px(w), px(h)
         g = {"net": paint_net, "fish": paint_fish, "lamp": paint_lamp, "tred": tower_paint, "tcream": tower_paint,
-             "twood": trap_wood, "doorway": paint_doorway}[mat](part, face, W, H)
+             "twood": trap_wood, "rwood": trap_wood,
+             "doorway": paint_doorway}[mat](part, face, W, H)
         return [[c if c is None or isinstance(c, str) else "%02x%02x%02x" % tuple(c[:3]) for c in r] for r in g]
     return paint_ramp(part, face, axis_long, others)
 
@@ -1103,10 +1111,43 @@ def lobster_trap():
     return parts
 
 
+def net_wall():
+    # a fishing net hung to dry between two posts (the ship wheel's post timber on deck plank
+    # feet) under a top bar; red floats along its head, iron sinkers along its foot
+    parts = [box("foot_l", (0, 0, 5), (4, 2, 11), "pplank"),
+             box("foot_r", (12, 0, 5), (16, 2, 11), "pplank"),
+             box("post_l", (1, 2, 7), (3, 20, 9), "ppost"),
+             box("post_r", (13, 2, 7), (15, 20, 9), "ppost"),
+             box("bar", (0, 20, 7), (16, 22, 9), "ppost"),
+             box("net", (3, 3, 8), (13, 20, 8), "net", top=20)]
+    for i, x in enumerate((4, 7, 10)):
+        parts.append(box(f"float{i}", (x, 16, 7), (x + 2, 18, 9), "tred", even=True))
+        parts.append(box(f"sinker{i}", (x, 3, 7), (x + 2, 5, 9), "bollard", even=True))
+    return parts
+
+
+def oar_rack():
+    # two oars standing in a rack: posts and rails of the chair timber shaded alike on every
+    # side, oars with 1 px weathered shafts, 5 wide blades of chair boards with a red painted
+    # tip and dark grips
+    parts = [box("post_l", (1, 0, 5), (3, 20, 7), "rwood"),
+             box("post_r", (13, 0, 5), (15, 20, 7), "rwood"),
+             box("rail_low", (3, 5, 5), (13, 7, 7), "rwood"),
+             box("rail_high", (3, 16, 5), (13, 18, 7), "rwood")]
+    for i, x in enumerate((2, 9)):
+        parts += [box(f"tip{i}", (x, 0, 7), (x + 5, 2, 8), "tred", even=True),
+                  box(f"blade{i}", (x, 2, 7), (x + 5, 10, 8), "uplank"),
+                  box(f"neck{i}", (x + 1, 10, 7), (x + 4, 11, 8), "uplank"),
+                  box(f"shaft{i}", (x + 2, 11, 7), (x + 3, 26, 8), "twood"),
+                  box(f"grip{i}", (x + 2, 26, 7), (x + 3, 28, 8), "rwood")]
+    return parts
+
+
 SPOKE = 2  # ship wheel spoke size (1 or 2)
 PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": dock_bench,
           "life_ring_stand": life_ring_stand, "mooring_post": mooring_post, "rope_coil": rope_coil,
-          "crate_stack": crate_stack, "lighthouse_model": lighthouse_model, "lobster_trap": lobster_trap}
+          "crate_stack": crate_stack, "lighthouse_model": lighthouse_model, "lobster_trap": lobster_trap,
+          "net_wall": net_wall, "oar_rack": oar_rack}
 
 
 def item_model(name, bb):

@@ -529,9 +529,8 @@ def ship_wheel(S, P):
     return m
 
 
-# ship_wheel, barrel_table, dock_bench, life_ring_stand, mooring_post, rope_coil, crate_stack,
-# lighthouse_model and lobster_trap are made by decorhand.py now
-BUILT = [net_wall, oar_rack]
+# every piece but the treasure chest is made by decorhand.py now
+BUILT = []
 
 
 # ---------------------------------------------------------------------- output
