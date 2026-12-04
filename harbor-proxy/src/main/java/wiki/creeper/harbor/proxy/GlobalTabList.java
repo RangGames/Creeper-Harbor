@@ -30,8 +30,9 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
  *       from that backend, the proxy adds the players on other servers with their profile (skin
  *       head) and ping.
  *   <li>The list is padded with blank entries to 80 (4 columns of 20, the most the client shows): a
- *       dark gray skin, no name, latency -1 (the pack's ping_unknown icon is transparent) and a
- *       lower list order, so real players come first.
+ *       dark gray skin, as name {@code tab.slot} (a wide space glyph, so every column is at least
+ *       that wide), latency -1 (the pack's ping_unknown icon is transparent) and a lower list
+ *       order, so real players come first.
  *   <li>Header and footer are messages {@code tab.header} / {@code tab.footer} of harbor-proxy.yml
  *       (the logo glyph in the pack font {@code harbor:tab}, {@code <online>} in the footer); sent
  *       again only when they change or after a server move, which clears them.
@@ -128,6 +129,7 @@ final class GlobalTabList {
         Component header = text.get("tab.header");
         Component footer =
                 text.get("tab.footer", Placeholder.unparsed("online", String.valueOf(online)));
+        Component slot = text.get("tab.slot");
         Component both = header.append(Component.newline()).append(footer);
         for (Player viewer : players) {
             if (server(viewer).isEmpty()) {
@@ -138,7 +140,7 @@ final class GlobalTabList {
                 sent.put(viewer.getUniqueId(), both);
             }
             others(viewer, players);
-            fill(viewer.getTabList(), SLOTS - online);
+            fill(viewer.getTabList(), SLOTS - online, slot);
         }
     }
 
@@ -175,7 +177,7 @@ final class GlobalTabList {
     }
 
     /** Keeps exactly {@code count} blank entries in the list. */
-    private void fill(TabList tab, int count) {
+    private void fill(TabList tab, int count, Component name) {
         for (int i = 0; i < SLOTS; i++) {
             GameProfile profile = fillers.get(i);
             boolean present = tab.containsEntry(profile.getId());
@@ -184,7 +186,7 @@ final class GlobalTabList {
                         TabListEntry.builder()
                                 .tabList(tab)
                                 .profile(profile)
-                                .displayName(Component.empty())
+                                .displayName(name)
                                 .latency(-1)
                                 .gameMode(0)
                                 .listed(true)
