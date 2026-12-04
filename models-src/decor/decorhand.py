@@ -414,8 +414,8 @@ def trap_wood(part, face, W, H):
                 if max(W, H) > 2 and (x in (0, W - 1) if W > H else y in (0, H - 1)) and not upright:
                     c = lit
             elif upright:
-                # long uprights fade from the lit top down to the body colour at the foot
-                c = hi_ if y == 0 else body if y == H - 1 or (H >= 8 and y >= H * 3 // 4) else lit
+                # oar shafts (fade) go from the lit top down to the body colour at the foot
+                c = hi_ if y == 0 else body if y == H - 1 or (part.get("fade") and y >= H * 3 // 4) else lit
             else:
                 c = body if W > 2 and x in (0, W - 1) else lit
             row.append(rgb(c)[:3])
@@ -777,6 +777,11 @@ def write_png(rows):
 
 def build(name, parts):
     """parts: dicts with name, from, to, mat, and optional rotation [rx, ry, rz] + origin."""
+    import copy
+    import zfight
+    # faces sharing a plane flicker in game: pull one of each pair back 0.001 (zfight.py)
+    parts = copy.deepcopy(parts)
+    zfight.separate(parts)
     rects, images = [], {}
     for i, p in enumerate(parts):
         size = [p["to"][k] - p["from"][k] for k in range(3)]
@@ -1021,7 +1026,7 @@ def crate(prefix, x0, z0, x1, z1, y0, y1, open_top=False):
         parts.append(box(f"{prefix}_body", (x0 + 1, y0, z0 + 1), (x1 - 1, y1 - 1, z1 - 1), "uplank", side_boards=True))
         parts.append(box(f"{prefix}_lid", (x0 + 1, y1 - 1, z0 + 1), (x1 - 1, y1, z1 - 1), "uplank"))
         return parts
-    parts.append(box(f"{prefix}_floor", (x0 + 1, y0, z0 + 1), (x1 - 1, y0 + 1, z1 - 1), "uplank"))
+    parts.append(box(f"{prefix}_floor", (x0 + 2, y0, z0 + 2), (x1 - 2, y0 + 1, z1 - 2), "uplank"))
     parts.append(box(f"{prefix}_wall_n", (x0 + 2, y0, z0 + 1), (x1 - 2, y1, z0 + 2), "uplank", side_boards=True))
     parts.append(box(f"{prefix}_wall_s", (x0 + 2, y0, z1 - 2), (x1 - 2, y1, z1 - 1), "uplank", side_boards=True))
     parts.append(box(f"{prefix}_wall_w", (x0 + 1, y0, z0 + 2), (x0 + 2, y1, z1 - 2), "uplank", side_boards=True))
@@ -1035,9 +1040,9 @@ def crate_stack():
     parts += crate("top", 2, 2, 14, 13, 8, 13, open_top=True)
     parts += [box("fish_a", (4, 9, 4), (12, 11, 6), "fish", head=1),
               box("fish_b", (4, 9, 7), (12, 11, 9), "fish", head=-1),
-              box("fish_c", (5, 9, 9), (13, 11, 11), "fish", head=1),
-              box("fish_d", (3, 11, 5), (11, 13, 7), "fish", head=-1),
-              box("fish_e", (5, 11, 8), (13, 13, 10), "fish", head=1)]
+              box("fish_c", (4, 9, 9), (12, 11, 11), "fish", head=1),
+              box("fish_d", (4, 11, 5), (12, 13, 7), "fish", head=-1),
+              box("fish_e", (4, 11, 8), (12, 13, 10), "fish", head=1)]
     return parts
 
 
@@ -1130,15 +1135,15 @@ def oar_rack():
     # two oars standing in a rack: posts and rails of the chair timber shaded alike on every
     # side, oars with 1 px weathered shafts, 5 wide blades of chair boards with a red painted
     # tip and dark grips
-    parts = [box("post_l", (1, 0, 5), (3, 20, 7), "rwood"),
-             box("post_r", (13, 0, 5), (15, 20, 7), "rwood"),
+    parts = [box("post_l", (1, 0, 5), (3, 20, 7), "rwood", fade=True),
+             box("post_r", (13, 0, 5), (15, 20, 7), "rwood", fade=True),
              box("rail_low", (3, 5, 5), (13, 7, 7), "rwood"),
              box("rail_high", (3, 16, 5), (13, 18, 7), "rwood")]
     for i, x in enumerate((2, 9)):
         parts += [box(f"tip{i}", (x, 0, 7), (x + 5, 2, 8), "tred", even=True),
                   box(f"blade{i}", (x, 2, 7), (x + 5, 10, 8), "uplank"),
                   box(f"neck{i}", (x + 1, 10, 7), (x + 4, 11, 8), "uplank"),
-                  box(f"shaft{i}", (x + 2, 11, 7), (x + 3, 26, 8), "twood"),
+                  box(f"shaft{i}", (x + 2, 11, 7), (x + 3, 26, 8), "twood", fade=True),
                   box(f"grip{i}", (x + 2, 26, 7), (x + 3, 28, 8), "rwood")]
     return parts
 
