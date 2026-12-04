@@ -577,6 +577,10 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         float lt = luma(toned);
         toned = max(mix(vec3(lt), toned, 1.25), 0.0);
         toned = ambAces(toned * 1.35);
+        // Vibrance: the tonemap washes colors out; bring them back, pale colors the most
+        float tl = luma(toned);
+        float ts = max(max(toned.r, toned.g), toned.b) - min(min(toned.r, toned.g), toned.b);
+        toned = clamp(mix(vec3(tl), toned, 1.0 + 0.5 * (1.0 - ts)), 0.0, 1.0);
         toned *= mix(vec3(1.0), vec3(0.80, 0.88, 1.08), a.night * 0.6 * (1.0 - a.skyless));
         color = mix(color, toned, g);
     }
