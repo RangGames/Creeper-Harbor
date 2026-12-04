@@ -112,7 +112,26 @@ public final class WorldCommands {
                         .requires(src -> src.getSender().hasPermission("harbor.world.housing"))
                         .executes(ctx -> player(ctx, housing::home))
                         .then(
+                                Commands.literal("메뉴")
+                                        .executes(ctx -> player(ctx, housing::openMenu)))
+                        .then(Commands.literal("정보").executes(ctx -> player(ctx, housing::info)))
+                        .then(HousingArgs.browse(housing))
+                        .then(HousingArgs.text("이름", housing::setName))
+                        .then(HousingArgs.text("인사말", housing::setGreeting))
+                        .then(
+                                HousingArgs.choice(
+                                        "시간",
+                                        List.of("새벽", "낮", "노을", "밤", "기본"),
+                                        housing::setTime))
+                        .then(
+                                HousingArgs.choice(
+                                        "날씨", List.of("맑음", "비", "기본"), housing::setWeather))
+                        .then(HousingArgs.name("추방", (p, n) -> housing.kick(p, n)))
+                        .then(HousingArgs.name("차단", (p, n) -> housing.ban(p, n, true)))
+                        .then(HousingArgs.name("차단해제", (p, n) -> housing.ban(p, n, false)))
+                        .then(
                                 Commands.literal("방문")
+                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "인기")))
                                         .then(
                                                 Commands.argument("name", StringArgumentType.word())
                                                         .executes(

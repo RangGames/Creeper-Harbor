@@ -2925,6 +2925,155 @@ world:
     no_build: "<red>여기에는 지을 수 없습니다"
     redstone_limit: "<red>레드스톤 부품은 <limit>개까지입니다"
     entity_limit: "<red>엔티티는 <limit>개까지입니다"
+    # 부두 꾸미기·방문 관리 (/부두 메뉴, 둘러보기, 이름, 인사말, 시간, 날씨, 추방, 차단)
+    default_name: "<owner>의 부두"
+    entry_denied: "<red>⛔ <name>에는 들어갈 수 없습니다"
+    ejected_banned: "<red><name>에 출입이 금지되어 길로 나왔습니다."
+    ejected_closed: "<gray><name>이(가) 방문을 받지 않아 길로 나왔습니다."
+    ejected_kick: "<gray><name>의 주인이 내보냈습니다."
+    enter_title: "<gradient:#7fd4ff:#c9f2ff><name></gradient>"
+    enter_subtitle: "<gray><owner> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits>"
+    enter_greeting: "<white><greeting>"
+    visitor: "<aqua>⚓ <name>님이 부두에 들렀습니다"
+    text_too_long: "<red><max>자까지 쓸 수 있습니다."
+    name_set: "<green>부두 이름: <white><text>"
+    name_cleared: "<gray>부두 이름을 지웠습니다."
+    greeting_set: "<green>인사말: <white><text>"
+    greeting_cleared: "<gray>인사말을 지웠습니다."
+    ask_name_title: "부두 이름"
+    ask_name_body: "<gray>들어오는 사람에게 크게 보이는 이름입니다. 비우면 기본 이름으로 돌아갑니다."
+    ask_name_label: "이름"
+    ask_greeting_title: "인사말"
+    ask_greeting_body: "<gray>이름 아래에 작게 보이는 한 줄입니다. 비우면 지웁니다."
+    ask_greeting_label: "인사말"
+    ask_player: "플레이어 이름"
+    ask_confirm: "확인"
+    ask_cancel: "취소"
+    bad_name: "<red>플레이어 이름이 올바르지 않습니다."
+    time_set: "<green>부두 시간: <value>"
+    weather_set: "<green>부두 날씨: <value>"
+    time:
+      default: "서버와 같게"
+      dawn: "새벽"
+      day: "낮"
+      sunset: "노을"
+      night: "밤"
+    weather:
+      default: "서버와 같게"
+      clear: "맑음"
+      rain: "비"
+    kick_absent: "<red><name>님은 내 부두 안에 없습니다."
+    kick_bypass: "<red><name>님은 내보낼 수 없습니다."
+    kicked: "<gray><name>님을 길로 내보냈습니다."
+    ban_self: "<red>나를 차단할 수는 없습니다."
+    banned: "<red><name>님의 출입을 막았습니다. <gray>(공동 건축자였다면 함께 뺐습니다)"
+    unbanned: "<green><name>님의 출입 금지를 풀었습니다."
+    info: |-
+      <dark_aqua>⚓ <white><name></white> <gray>(<owner>)
+      <gray>크기 <white><size>×<size></white> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits></aqua> · 건축자 <white><builders></white>
+      <gray>방문 <white><policy></white> · 시간 <white><time></white> · 날씨 <white><weather></white>
+    menu:
+      hub_title: "⚓ 개인 부두"
+      info:
+        name: "<aqua><name>"
+        owner: "<gray>주인 <white><owner>"
+        size: "<gray>크기 <white><size>×<size>"
+        stats: "<light_purple>♥ <likes></light_purple> <gray>· <aqua>방문 <visits>"
+        policy: "<gray>방문 <white><policy>"
+        greeting: "<gray>“<white><greeting></white>”"
+      none:
+        name: "<green>부두 만들기"
+        lore: "<gray>클릭하면 내 부두가 생기고 바로 이동합니다"
+      home:
+        name: "<green>내 부두로"
+        lore: "<gray>내 부두 입구로 이동합니다"
+      browse:
+        name: "<aqua>부두 둘러보기"
+        lore: "<gray>공개된 부두를 인기순·방문순·새 부두 순으로 봅니다"
+      palette:
+        name: "<yellow>장식 보관함"
+        lore: "<gray>산 장식을 꺼내 설치합니다 (부두 안에서)"
+      shop:
+        name: "<gold>장식 상점"
+        lore: "<gray>골드로 블록·가구·수조를 삽니다"
+      spawn:
+        name: "<white>입구를 여기로"
+        lore: "<gray>지금 서 있는 자리를 내 부두 입구로 정합니다"
+      leave:
+        name: "<red>부두 나가기"
+        lore: "<gray>부두에 들어오기 전 자리로 돌아갑니다"
+      policy:
+        name: "<white>방문 설정"
+        lore: "<gray>지금: <white><policy>"
+      name:
+        name: "<white>부두 이름"
+        lore: "<gray>지금: <white><name>"
+      greeting:
+        name: "<white>인사말"
+        lore: "<gray>지금: <white><greeting>"
+      time:
+        name: "<white>부두 시간"
+        lore: "<gray>지금: <white><value></white> <dark_gray>(클릭 다음 · 우클릭 이전)"
+      weather:
+        name: "<white>부두 날씨"
+        lore: "<gray>지금: <white><value></white> <dark_gray>(클릭해 바꾸기)"
+      builders:
+        name: "<white>공동 건축자"
+        lore: "<gray><count>명 · 클릭해 관리"
+      bans:
+        name: "<white>출입 금지"
+        lore: "<gray><count>명 · 클릭해 관리"
+      visitors:
+        name: "<white>지금 방문객"
+        lore: "<gray><count>명 · 추방·차단·건축자 추가"
+      browse_title: "부두 둘러보기 · <sort> (<page>/<pages>)"
+      sort:
+        likes: "<light_purple>인기순"
+        visits: "<aqua>방문순"
+        new: "<green>새 부두"
+      sort_on: "<gray>지금 보는 순서"
+      sort_off: "<yellow>클릭해 이 순서로 보기"
+      plot:
+        name: "<white><rank>. <aqua><name>"
+        owner: "<gray>주인 <white><owner>"
+        stats: "<light_purple>♥ <likes></light_purple> <gray>· <aqua>방문 <visits></aqua> <gray>· <size>×<size>"
+        greeting: "<gray>“<white><greeting></white>”"
+        click: "<yellow>클릭해 방문하기"
+      empty:
+        name: "<gray>아직 공개된 부두가 없습니다"
+        lore: "<gray>/부두로 첫 부두를 만들어 보세요"
+      previous:
+        name: "<white>이전 쪽"
+        lore: ""
+      next:
+        name: "<white>다음 쪽"
+        lore: ""
+      back:
+        name: "<white>뒤로"
+        lore: "<gray>부두 메뉴로"
+      builders_title: "공동 건축자"
+      bans_title: "출입 금지"
+      visitors_title: "지금 방문객"
+      person: "<white><name>"
+      builders_remove: "<red>클릭해 건축자에서 빼기"
+      bans_remove: "<green>클릭해 출입 금지 풀기"
+      builders_empty:
+        name: "<gray>공동 건축자가 없습니다"
+        lore: "<gray>아래 버튼으로 추가하세요"
+      bans_empty:
+        name: "<gray>출입 금지한 사람이 없습니다"
+        lore: "<gray>아래 버튼이나 방문객 목록에서 막을 수 있습니다"
+      builders_add:
+        name: "<green>건축자 추가"
+        lore: "<gray>함께 지을 사람의 이름을 적습니다"
+      bans_add:
+        name: "<red>출입 금지 추가"
+        lore: "<gray>막을 사람의 이름을 적습니다"
+      visitor_member: "<gray>공동 건축자 · <yellow>클릭 추방 · 쉬프트 클릭 차단"
+      visitor_actions: "<yellow>클릭 추방 · 우클릭 건축자 추가 · 쉬프트 클릭 차단"
+      visitors_empty:
+        name: "<gray>지금 부두에 방문객이 없습니다"
+        lore: ""
   decor:
     shop_title: "하우징 장식 상점"
     palette_title: "장식 보관함"

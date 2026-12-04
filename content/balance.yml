@@ -656,6 +656,8 @@ world:
     entity_limit: 30
     redstone_limit: 20
     anchor_limit: 12          # 플롯당 수조 자리 (Collection 전시 칸 수와 별개)
+    name_max: 24              # 부두 이름 글자 수 (제안값)
+    greeting_max: 60          # 입장 인사말 글자 수 (제안값)
   occupancy:
     publish_s: 60
     stale_s: 180

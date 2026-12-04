@@ -383,13 +383,18 @@ public final class HousingRepository {
         }
     }
 
-    /** Admin reset: deletes co-builders, tanks and likes (keeps the plot row and owned decor). */
+    /**
+     * Admin reset: deletes co-builders, tanks, likes, bans and the profile (name, greeting, time,
+     * weather, visits). Keeps the plot row and owned decor.
+     */
     public static void reset(Connection c, long plotId) throws SQLException {
         for (String sql :
                 List.of(
                         "DELETE FROM housing_member WHERE plot_id = ?",
                         "DELETE FROM housing_anchor WHERE plot_id = ?",
                         "DELETE FROM housing_like WHERE plot_id = ?",
+                        "DELETE FROM housing_ban WHERE plot_id = ?",
+                        "DELETE FROM housing_profile WHERE plot_id = ?",
                         "UPDATE housing_plot SET likes = 0, redstone = 0, visit_policy = 'PUBLIC' WHERE plot_id = ?")) {
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setLong(1, plotId);

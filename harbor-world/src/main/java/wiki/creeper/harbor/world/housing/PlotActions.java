@@ -28,10 +28,12 @@ final class PlotActions {
 
     private final WorldKit kit;
     private final PlotStore store;
+    private final PlotPresence presence;
 
-    PlotActions(WorldKit kit, PlotStore store) {
+    PlotActions(WorldKit kit, PlotStore store, PlotPresence presence) {
         this.kit = kit;
         this.store = store;
+        this.presence = presence;
     }
 
     void settings(Player player) {
@@ -82,6 +84,7 @@ final class PlotActions {
             return;
         }
         var _ = applyPolicy(s, policy);
+        presence.refresh(s);
         kit.send(
                 player,
                 "world.housing.policy_set",
@@ -167,6 +170,7 @@ final class PlotActions {
                         o.spawnZ(),
                         o.spawnYaw(),
                         members);
+        presence.refresh(s);
     }
 
     /** /부두 건축자 추가·제거 &lt;name&gt; (add/remove builder). */

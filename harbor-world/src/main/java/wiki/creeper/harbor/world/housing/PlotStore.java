@@ -36,6 +36,7 @@ final class PlotStore {
     private final Map<Long, PlotState> loaded = new HashMap<>();
     private final Map<UUID, Long> byOwner = new HashMap<>();
     private final Set<Long> loading = new HashSet<>();
+    private java.util.function.Consumer<PlotState> changed = s -> {};
 
     /**
      * Notice that plot settings changed (harbor:housing, proposed). Other servers keep holding
@@ -66,6 +67,11 @@ final class PlotStore {
     }
 
     // ------------------------------------------------------------------ cross-server sync
+
+    /** Called on the main thread after another server changed a loaded plot. */
+    void onChanged(java.util.function.Consumer<PlotState> hook) {
+        this.changed = hook;
+    }
 
     void subscribe() {
         kit.api()
@@ -99,9 +105,21 @@ final class PlotStore {
         var _ =
                 kit.api()
                         .database()
-                        .async(c -> HousingRepository.byId(c, plotId))
+                        .async(
+                                c -> {
+                                    Optional<HousingRepository.PlotRow> r =
+                                            HousingRepository.byId(c, plotId);
+                                    return r.isEmpty()
+                                            ? Optional.<Object[]>empty()
+                                            : Optional.of(
+                                                    new Object[] {
+                                                        r.get(), ProfileRepository.load(c, plotId)
+                                                    });
+                                })
                         .thenAcceptAsync(
-                                row -> {
+                                raw -> {
+                                    Optional<HousingRepository.PlotRow> row =
+                                            raw.map(o -> (HousingRepository.PlotRow) o[0]);
                                     if (loaded.get(plotId) != state) {
                                         return; // It was unloaded or reloaded in the meantime
                                     }
@@ -111,6 +129,8 @@ final class PlotStore {
                                         return;
                                     }
                                     state.info = info(row.get());
+                                    state.profile = (PlotProfile) raw.get()[1];
+                                    changed.accept(state);
                                 },
                                 kit.tasks().main());
     }
@@ -165,7 +185,9 @@ final class PlotStore {
                                     ? Optional.<Object[]>empty()
                                     : Optional.of(
                                             new Object[] {
-                                                row.get(), HousingRepository.anchors(c, plotId)
+                                                row.get(),
+                                                HousingRepository.anchors(c, plotId),
+                                                ProfileRepository.load(c, plotId)
                                             });
                         })
                 .thenApplyAsync(this::install, kit.tasks().main());
@@ -187,7 +209,8 @@ final class PlotStore {
                                     : Optional.of(
                                             new Object[] {
                                                 row.get(),
-                                                HousingRepository.anchors(c, row.get().plotId())
+                                                HousingRepository.anchors(c, row.get().plotId()),
+                                                ProfileRepository.load(c, row.get().plotId())
                                             });
                         })
                 .thenApplyAsync(this::install, kit.tasks().main());
@@ -205,6 +228,7 @@ final class PlotStore {
             return Optional.of(existing);
         }
         PlotState state = new PlotState(info(row), anchors, row.redstone());
+        state.profile = (PlotProfile) raw.get()[2];
         loaded.put(row.plotId(), state);
         byOwner.put(row.owner(), row.plotId());
         Bukkit.getPluginManager().callEvent(new PlotLoadedEvent(state.info));

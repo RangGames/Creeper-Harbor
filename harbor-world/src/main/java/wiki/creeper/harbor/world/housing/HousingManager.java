@@ -60,6 +60,7 @@ public final class HousingManager implements HousingService, Listener {
         PlotInfo info;
         List<DisplayAnchor> anchors;
         int redstone;
+        PlotProfile profile = PlotProfile.EMPTY;
 
         PlotState(PlotInfo info, List<DisplayAnchor> anchors, int redstone) {
             this.info = info;
@@ -75,6 +76,9 @@ public final class HousingManager implements HousingService, Listener {
     private final PlotActions actions;
     private final PlotProtection protection;
     private final HousingReturn returns;
+    private final PlotPresence presence;
+    private final PlotSettings plotSettings;
+    private final HousingMenu menu;
     private final Map<UUID, GameMode> savedMode = new HashMap<>();
 
     /**
@@ -88,14 +92,29 @@ public final class HousingManager implements HousingService, Listener {
         this.router = router;
         this.bestTier = bestTier;
         this.store = new PlotStore(kit, bestTier);
-        this.actions = new PlotActions(kit, store);
+        this.presence = new PlotPresence(kit, store);
+        this.actions = new PlotActions(kit, store, presence);
         this.protection = new PlotProtection(kit, store);
         this.returns = new HousingReturn(kit, router);
+        this.plotSettings = new PlotSettings(kit, store, presence);
+        this.menu = new HousingMenu(kit, this, store, actions, plotSettings, presence);
+        store.onChanged(presence::refresh);
     }
 
     /** Plot protection Listener (register it right after this object). */
     public Listener protection() {
         return protection;
+    }
+
+    /** Plot entry Listener: names, greetings, personal time and weather, bans. */
+    public Listener presence() {
+        return presence;
+    }
+
+    /** Decor palette and shop for the /부두 메뉴 buttons. */
+    public void useDecor(
+            java.util.function.Consumer<Player> palette, java.util.function.Consumer<Player> shop) {
+        menu.useDecor(palette, shop);
     }
 
     public void start() {
@@ -250,7 +269,7 @@ public final class HousingManager implements HousingService, Listener {
                                                 Placeholder.unparsed("name", name));
                                         return;
                                     }
-                                    if (!can(player, s.get().info, PlotPermission.VISIT)) {
+                                    if (!PlotPresence.allowed(player, s.get())) {
                                         kit.send(player, "world.housing.closed");
                                         return;
                                     }
@@ -266,7 +285,7 @@ public final class HousingManager implements HousingService, Listener {
                             if (s.isEmpty() || !player.isOnline()) {
                                 return VisitResult.NO_PLOT;
                             }
-                            if (!bypassPolicy && !can(player, s.get().info, PlotPermission.VISIT)) {
+                            if (!bypassPolicy && !PlotPresence.allowed(player, s.get())) {
                                 kit.send(player, "world.housing.closed");
                                 return VisitResult.CLOSED;
                             }
@@ -337,6 +356,68 @@ public final class HousingManager implements HousingService, Listener {
                 kit.balance().housingFloorY() + 1,
                 plot.maxZ() + 0.5,
                 180);
+    }
+
+    // ------------------------------------------------------------------ menus and owner settings
+
+    /** /부두 메뉴. */
+    public void openMenu(Player player) {
+        menu.hub(player);
+    }
+
+    /** /부두 둘러보기 [인기|방문|새]. */
+    public void browse(Player player, String sort) {
+        ProfileRepository.Sort s =
+                switch (sort) {
+                    case "방문" -> ProfileRepository.Sort.VISITS;
+                    case "새" -> ProfileRepository.Sort.NEW;
+                    default -> ProfileRepository.Sort.LIKES;
+                };
+        menu.browse(player, s, 0);
+    }
+
+    public void setName(Player player, String text) {
+        plotSettings.setName(player, text);
+    }
+
+    public void setGreeting(Player player, String text) {
+        plotSettings.setGreeting(player, text);
+    }
+
+    /** /부두 시간 &lt;새벽|낮|노을|밤|기본&gt;. */
+    public void setTime(Player player, String value) {
+        PlotProfile.Time time =
+                switch (value) {
+                    case "새벽" -> PlotProfile.Time.DAWN;
+                    case "낮" -> PlotProfile.Time.DAY;
+                    case "노을" -> PlotProfile.Time.SUNSET;
+                    case "밤" -> PlotProfile.Time.NIGHT;
+                    default -> PlotProfile.Time.DEFAULT;
+                };
+        plotSettings.setTime(player, time);
+    }
+
+    /** /부두 날씨 &lt;맑음|비|기본&gt;. */
+    public void setWeather(Player player, String value) {
+        PlotProfile.Weather weather =
+                switch (value) {
+                    case "맑음" -> PlotProfile.Weather.CLEAR;
+                    case "비" -> PlotProfile.Weather.RAIN;
+                    default -> PlotProfile.Weather.DEFAULT;
+                };
+        plotSettings.setWeather(player, weather);
+    }
+
+    public void kick(Player player, String name) {
+        plotSettings.kick(player, name);
+    }
+
+    public void ban(Player player, String name, boolean add) {
+        plotSettings.ban(player, name, add);
+    }
+
+    public void info(Player player) {
+        plotSettings.info(player);
     }
 
     // ------------------------------------------------------------------ settings and likes
