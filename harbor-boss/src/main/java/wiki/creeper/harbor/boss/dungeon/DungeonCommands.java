@@ -139,7 +139,12 @@ public final class DungeonCommands {
                         sender,
                         "dungeon.cmd.info",
                         Placeholder.parsed("dungeon", d.name()),
-                        Placeholder.unparsed("rooms", String.valueOf(d.rooms().size())),
+                        Placeholder.unparsed(
+                                "rooms",
+                                // Rooms of one run (a random layout draws from a bigger pool)
+                                String.valueOf(
+                                        wiki.creeper.harbor.boss.logic.DungeonPlan.roll(d, 0)
+                                                .size())),
                         Placeholder.unparsed("min", String.valueOf(d.partyMin())),
                         Placeholder.unparsed("max", String.valueOf(d.partyMax())),
                         Placeholder.unparsed("time", DungeonManager.clock(d.timeLimit())),
