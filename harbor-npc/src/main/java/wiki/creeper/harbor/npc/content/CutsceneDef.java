@@ -88,6 +88,7 @@ public record CutsceneDef(
      * override.
      *
      * @param path position keyframes (interpolated every tick in between)
+     * @param viewer wears the watching player's own skin (the player as a character, proposed)
      */
     public record Actor(
             String id,
@@ -95,7 +96,8 @@ public record CutsceneDef(
             @Nullable Skin skin,
             @Nullable String name,
             @Nullable String pose,
-            List<CameraKey> path) {
+            List<CameraKey> path,
+            boolean viewer) {
 
         public Actor {
             path = List.copyOf(path);
@@ -187,7 +189,7 @@ public record CutsceneDef(
         List<Actor> actors = new ArrayList<>();
         Set<String> actorIds = new HashSet<>();
         for (YamlNode a : node.list("actors")) {
-            a.allowOnly(Set.of("id", "npc", "skin", "name", "pose", "path"));
+            a.allowOnly(Set.of("id", "npc", "skin", "viewer", "name", "pose", "path"));
             String actorId = a.string("id");
             if (!ACTOR.matcher(actorId).matches()) {
                 a.error("배우 ID는 소문자·숫자·밑줄이어야 합니다: '" + actorId + "'");
@@ -205,8 +207,9 @@ public record CutsceneDef(
                 }
             }
             Skin skin = a.get("skin").flatMap(Skin::parse).orElse(null);
-            if (npc == null && skin == null) {
-                a.error("배우에는 npc 또는 skin이 있어야 합니다");
+            boolean viewer = a.bool("viewer", false);
+            if (npc == null && skin == null && !viewer) {
+                a.error("배우에는 npc · skin · viewer: true 중 하나가 있어야 합니다");
             }
             List<CameraKey> path = keys(a.list("path"), world, "path");
             if (path.isEmpty()) {
@@ -219,7 +222,8 @@ public record CutsceneDef(
                             skin,
                             a.optString("name").orElse(null),
                             a.optString("pose").orElse(null),
-                            path));
+                            path,
+                            viewer));
         }
 
         int end = camera.isEmpty() ? 0 : camera.getLast().t();

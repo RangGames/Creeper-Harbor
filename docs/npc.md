@@ -88,7 +88,7 @@ NPC 엔티티는 본 서버(`role: main`)와 로비(`role: lobby`)에 세운다.
 |---|---|---|
 | `npcs.yml` | NPC | `id` `name` `title`(머리 위 이름표에서 이름 윗줄에 뜨는 칭호·직업, 대화창·메시지엔 안 씀) `role`(story·job·collect·shop·region·wanderer, 생략 시 story) `server`(main·lobby, 생략 시 main) `location` `skin` `pose` `dialog` `dialog_style` `gifts` `gift_lines` `affinity_levels` `spawn_flag` `hide_flag` `shop` `look_radius` `interact_radius` `schedule`(`slot_hours` `announce` `candidates`) |
 | `dialogs/*.yml` | 대화 트리 | `id`(dialog/…) `entries`(`conditions` `node`) `nodes.<이름>`(`pages` `options`(`label` `actions` `goto` `conditions`) `style` `auto`) |
-| `cutscenes/*.yml` | 컷씬 | `id` `world` `skippable` `time` `weather` `camera`(`t` `pos` `yaw` `pitch`) `actors` `titles` `lines` `sounds` `duration` `end` `look`(`letterbox` `grade` `grade_strength` `grain` `vignette` `transition`(fade·wipe) `fade_in` `fade_out` `fade_color`) `fx`(`t` `cue` `color` `ticks`) |
+| `cutscenes/*.yml` | 컷씬 | `id` `world` `skippable` `time` `weather` `camera`(`t` `pos` `yaw` `pitch`) `actors`(`id` `npc` `skin` `viewer`(true면 보는 플레이어 자신의 스킨) `name` `pose` `path`) `titles` `lines` `sounds` `duration` `end` `look`(`letterbox` `grade` `grade_strength` `grain` `vignette` `transition`(fade·wipe) `fade_in` `fade_out` `fade_color`) `fx`(`t` `cue` `color` `ticks`) |
 
 대사·버튼 문구는 `messages_ko.yml` 키로 쓴다. 키가 없으면 콘텐츠 검사에서 거부한다.
 

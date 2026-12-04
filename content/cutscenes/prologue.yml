@@ -1,58 +1,114 @@
-# 프롤로그 · 표류 ('5. 서버 스토리' 3장). 실제 항구 맵에 맞춘 좌표 (북쪽 부두 갑판 y41, 수면 y28, 등대 [-104, 85, -40]).
-# 컷 구성: 폭풍의 먼바다 → 불 꺼진 등대 → 부두로 걸어오는 한솔 → 쓰러진 표류자의 눈높이 → 항구 전경으로 올라가며 끝.
-# 같은 틱에 가까운 두 키(t, t+1)는 컷 전환이다.
+# 프롤로그 · 표류 ('5. 서버 스토리' 3장). 폭풍이 지나간 새벽, 북쪽 부두 끝(갑판 y41, 사람은 y42)에 표류자(= 보는 플레이어 자신)가 쓰러져 있다.
+# 컷 구성: 쓰러진 표류자를 위에서 → 부두를 걷던 한솔이 발견 → 달려온다 → 표류자의 눈으로 본 한솔 → 석주·덕수가 달려온다
+#          → 한솔의 경고 → 하늘로 올라가며 해 뜨는 항구 전경, 마지막에 제목.
+# 같은 틱에 붙은 두 키(t, t+1)는 컷 전환. 자세를 바꾸는 배우는 둘로 나눠, 안 쓰는 쪽을 해저 모래 속(y 10)에 숨긴다.
 - id: cutscene/prologue_drift
   world: harbor_main
   skippable: seen
-  time: 22000
-  weather: thunder
+  time: 23300
+  weather: clear
   camera:
-    # 1. 북쪽 먼바다, 파도 높이에서 항구 쪽으로 천천히 다가간다
-    - {t: 0, pos: [-40, 34, -240], yaw: 350, pitch: -4}
-    - {t: 160, pos: [-31, 33.5, -200], yaw: 352, pitch: -6}
-    # 2. 불 꺼진 등대를 끼고 크게 돈다
-    - {t: 161, pos: [-165, 98, -95], yaw: 305, pitch: 14}
-    - {t: 300, pos: [-150, 92, 5], yaw: 230, pitch: 10}
-    # 3. 부두 갑판: 한솔이 서쪽 다리에서 걸어온다
-    - {t: 301, pos: [-7.5, 43.0, -89.0], yaw: 85, pitch: -3}
-    - {t: 440, pos: [-8.5, 43.2, -89.3], yaw: 78, pitch: -6}
-    # 4. 갑판에 쓰러진 표류자의 눈높이에서 한솔을 올려다본다
-    - {t: 441, pos: [-11.6, 42.35, -89.6], yaw: 48, pitch: -30}
-    - {t: 580, pos: [-11.5, 42.45, -89.5], yaw: 42, pitch: -24}
-    # 5. 부두에서 하늘로 올라가며 항구 전경 (오른쪽 위에 등대)
-    - {t: 581, pos: [-10, 47, -95], yaw: 30, pitch: 18}
-    - {t: 740, pos: [15, 100, -172], yaw: 8, pitch: 26}
+    # 1. 쓰러진 표류자를 바로 위에서, 천천히 내려가며 돈다
+    - {t: 0, pos: [-13.5, 50, -88.5], yaw: 0, pitch: 90}
+    - {t: 160, pos: [-13.5, 46.5, -88.5], yaw: 35, pitch: 90}
+    # 2. 부두 서쪽에서 걸어오는 한솔을 옆에서 따라간다
+    - {t: 161, pos: [-34.5, 43.4, -91.8], yaw: 20, pitch: 4}
+    - {t: 290, pos: [-27.5, 43.4, -91.8], yaw: 335, pitch: 4}
+    # 3. 표류자 곁 낮은 자리에서, 달려오는 한솔
+    - {t: 291, pos: [-11.0, 42.6, -87.0], yaw: 96, pitch: -4}
+    - {t: 378, pos: [-11.2, 42.6, -87.1], yaw: 94, pitch: -6}
+    # 4. 표류자의 눈: 깨어나며 한솔을 올려다본다
+    - {t: 379, pos: [-13.4, 42.35, -88.5], yaw: 95, pitch: -36}
+    - {t: 560, pos: [-13.5, 42.4, -88.5], yaw: 88, pitch: -28}
+    # 5. 조금 떨어져서: 석주와 덕수가 달려온다
+    - {t: 561, pos: [-6.5, 46.5, -82.5], yaw: 120, pitch: 22}
+    - {t: 700, pos: [-7.5, 46.0, -83.5], yaw: 118, pitch: 20}
+    # 6. 한솔 정면 가까이: 경고
+    - {t: 701, pos: [-12.8, 43.1, -88.2], yaw: 98, pitch: 4}
+    - {t: 830, pos: [-12.6, 43.0, -88.1], yaw: 96, pitch: 3}
+    # 7. 하늘로 올라가며 해 뜨는 항구 전경 (오른쪽 위 등대)
+    - {t: 831, pos: [-14, 47, -95], yaw: 20, pitch: 34}
+    - {t: 1020, pos: [15, 100, -172], yaw: 8, pitch: 26}
   actors:
+    - id: drifter
+      viewer: true
+      pose: sleeping
+      path: [{t: 0, pos: [-13.5, 42, -88.5, 90, 0]}]
+    # 서서 걷고 달리는 한솔 (t 378에 숨김)
     - id: hansol
       npc: npc/hansol
       path:
-        - {t: 0, pos: [-26.5, 42, -87.5, 270, 0]}
-        - {t: 310, pos: [-26.5, 42, -87.5, 270, 0]}
-        - {t: 420, pos: [-13.5, 42, -87.5, 270, 10]}
-        - {t: 440, pos: [-13.5, 42, -87.5, 230, 35]}
-        - {t: 740, pos: [-13.5, 42, -87.5, 230, 30]}
-  titles:
-    - {t: 20, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 80, fade_out: 20}
+        - {t: 0, pos: [-35.5, 40, -88.5, 230, 10]}
+        - {t: 160, pos: [-35.5, 40, -88.5, 230, 10]}
+        - {t: 190, pos: [-33.2, 40, -88.5, 270, 5]}
+        - {t: 205, pos: [-31.5, 41, -88.5, 270, 0]}
+        - {t: 220, pos: [-30.0, 42, -88.5, 270, 0]}
+        - {t: 250, pos: [-29.5, 42, -88.5, 270, 0]}
+        - {t: 268, pos: [-29.5, 42, -88.5, 270, 20]}
+        - {t: 300, pos: [-25.5, 42, -88.5, 270, 15]}
+        - {t: 360, pos: [-15.5, 42, -88.5, 270, 30]}
+        - {t: 377, pos: [-15.5, 42, -88.5, 270, 40]}
+        - {t: 378, pos: [-15.5, 10, -88.5, 270, 40]}
+    # 무릎 꿇은 한솔 (t 378에 나타남)
+    - id: hansol_kneel
+      npc: npc/hansol
+      pose: sneaking
+      path:
+        - {t: 0, pos: [-15.0, 10, -88.5, 270, 40]}
+        - {t: 377, pos: [-15.0, 10, -88.5, 270, 40]}
+        - {t: 378, pos: [-15.0, 42, -88.5, 270, 40]}
+        - {t: 700, pos: [-15.0, 42, -88.5, 265, 25]}
+        - {t: 730, pos: [-15.0, 42, -88.5, 270, 10]}
+        - {t: 1020, pos: [-15.0, 42, -88.5, 270, 10]}
+    # 소리를 듣고 달려오는 석주와 덕수 (t 580까지 숨김)
+    - id: bawi
+      npc: npc/bawi
+      path:
+        - {t: 0, pos: [-35.5, 10, -87.0, 270, 0]}
+        - {t: 579, pos: [-35.5, 10, -87.0, 270, 0]}
+        - {t: 580, pos: [-35.5, 40, -87.0, 270, 0]}
+        - {t: 592, pos: [-33.2, 40, -87.0, 270, 0]}
+        - {t: 598, pos: [-31.5, 41, -87.0, 270, 0]}
+        - {t: 604, pos: [-30.0, 42, -87.0, 270, 0]}
+        - {t: 650, pos: [-18.5, 42, -86.5, 250, 20]}
+        - {t: 1020, pos: [-18.5, 42, -86.5, 250, 25]}
+    - id: duksu
+      npc: npc/fish_market
+      path:
+        - {t: 0, pos: [-35.5, 10, -90.0, 270, 0]}
+        - {t: 589, pos: [-35.5, 10, -90.0, 270, 0]}
+        - {t: 590, pos: [-35.5, 40, -90.0, 270, 0]}
+        - {t: 602, pos: [-33.2, 40, -90.0, 270, 0]}
+        - {t: 608, pos: [-31.5, 41, -90.0, 270, 0]}
+        - {t: 614, pos: [-30.0, 42, -90.0, 270, 0]}
+        - {t: 665, pos: [-19.0, 42, -90.5, 290, 20]}
+        - {t: 1020, pos: [-19.0, 42, -90.5, 290, 25]}
   lines:
-    - {t: 170, text: npc.cutscene.prologue.narration_1, ticks: 65}
-    - {t: 240, text: npc.cutscene.prologue.narration_2, ticks: 58}
-    - {t: 330, actor: hansol, text: npc.cutscene.prologue.hansol_call, ticks: 55}
-    - {t: 450, actor: hansol, text: npc.cutscene.prologue.hansol_1, ticks: 58}
-    - {t: 512, actor: hansol, text: npc.cutscene.prologue.hansol_3, ticks: 68}
-    - {t: 585, actor: hansol, text: npc.cutscene.prologue.hansol_2, ticks: 68}
-    - {t: 660, text: npc.cutscene.prologue.narration_3, ticks: 70}
+    - {t: 25, text: npc.cutscene.prologue.narration_1, ticks: 65}
+    - {t: 95, text: npc.cutscene.prologue.narration_2, ticks: 62}
+    - {t: 175, actor: hansol, text: npc.cutscene.prologue.hansol_morning, ticks: 60}
+    - {t: 255, actor: hansol, text: npc.cutscene.prologue.hansol_notice, ticks: 35}
+    - {t: 300, actor: hansol, text: npc.cutscene.prologue.hansol_call, ticks: 55}
+    - {t: 395, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_1, ticks: 55}
+    - {t: 455, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_3, ticks: 95}
+    - {t: 605, actor: bawi, text: npc.cutscene.prologue.bawi_1, ticks: 50}
+    - {t: 660, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_order, ticks: 40}
+    - {t: 705, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_2, ticks: 120}
+    - {t: 845, text: npc.cutscene.prologue.narration_3, ticks: 70}
+  titles:
+    - {t: 925, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 70, fade_out: 20}
   sounds:
-    - {t: 0, sound: "minecraft:weather.rain", volume: 0.9}
-    - {t: 28, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.6, pitch: 0.8}
-    - {t: 161, sound: "minecraft:weather.rain.above", volume: 0.7}
-    - {t: 196, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.45, pitch: 0.7}
-    - {t: 301, sound: "minecraft:weather.rain", volume: 0.6}
-    - {t: 441, sound: "minecraft:entity.player.breath", volume: 0.6, pitch: 0.8}
-    - {t: 600, sound: "minecraft:entity.lightning_bolt.thunder", volume: 0.25, pitch: 0.6}
-  duration: 760
+    - {t: 0, sound: "minecraft:ambient.underwater.exit", volume: 0.5, pitch: 0.6}
+    - {t: 10, sound: "minecraft:block.water.ambient", volume: 0.8}
+    - {t: 300, sound: "minecraft:entity.player.attack.nodamage", volume: 0.4, pitch: 0.7}
+    - {t: 379, sound: "minecraft:entity.player.breath", volume: 0.8, pitch: 0.8}
+    - {t: 385, sound: "minecraft:entity.player.hurt_drown", volume: 0.4, pitch: 0.7}
+    - {t: 560, sound: "minecraft:block.bell.use", volume: 0.5, pitch: 0.8}
+    - {t: 831, sound: "minecraft:block.water.ambient", volume: 0.6}
+    - {t: 925, sound: "minecraft:block.bell.resonate", volume: 0.6, pitch: 0.9}
+  duration: 1040
   end: {return: origin}
-  # 셰이더 연출 (연출 세기 0이면 없음): 폭풍 밤의 차가운 청색 · 진한 필름 그레인, 번개 순간 흰 섬광
-  look: {letterbox: true, grade: "#7fa8ff", grade_strength: 0.5, grain: 0.35, vignette: 0.45, transition: fade, fade_in: 30, fade_out: 30}
+  # 셰이더 연출: 검은 화면에서 천천히 열리는 새벽, 따뜻한 해돋이 색보정. 표류자가 눈을 뜰 때 하얀 섬광
+  look: {letterbox: true, grade: "#ffc89a", grade_strength: 0.35, grain: 0.25, vignette: 0.5, transition: fade, fade_in: 60, fade_out: 30, fade_color: "#000000"}
   fx:
-    - {t: 28, cue: flash, color: "#dfe8ff", ticks: 6}
-    - {t: 196, cue: flash, color: "#dfe8ff", ticks: 5}
+    - {t: 379, cue: flash, color: "#ffffff", ticks: 30}

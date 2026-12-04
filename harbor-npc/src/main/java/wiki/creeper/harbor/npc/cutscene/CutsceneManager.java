@@ -302,6 +302,13 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
                                 m -> {
                                     m.setVisibleByDefault(false);
                                     NpcKeys.tag(m, NpcKeys.CUTSCENE, tag);
+                                    if (actor.viewer()) {
+                                        // the watching player plays themselves
+                                        m.setProfile(
+                                                io.papermc.paper.datacomponent.item
+                                                        .ResolvableProfile.resolvableProfile(
+                                                        player.getPlayerProfile()));
+                                    }
                                 });
                 pb.actors.put(actor.id(), body);
                 pb.entities.add(body.entity());
