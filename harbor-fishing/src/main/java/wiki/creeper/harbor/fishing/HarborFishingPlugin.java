@@ -5,6 +5,7 @@ import java.util.Objects;
 import org.bukkit.Particle;
 import org.bukkit.plugin.ServicePriority;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
@@ -72,29 +73,37 @@ public final class HarborFishingPlugin extends HarborModule {
                         "Harbor-Jobs가 켜져 있어야 합니다");
         fishing = new FishingManager(this, api, ctx.tasks(), jobs, getSLF4JLogger());
         FoodManager food = fishing.food();
-        ctx.listen(fishing);
-        ctx.listen(fishing.guards());
-        ctx.listen(fishing.trapManager());
-        ctx.listen(fishing.trapManager().views());
-        ctx.listen(food);
-        ctx.handoffBlocker(fishing.handoffBlocker());
-        fishing.start();
-        fishing.trapManager().registerSeasonHook(this);
+        // Lobby (proposed): there is no fishing there. The module only loads its content and
+        // player data and offers its services, so that the modules that show them (collection,
+        // aquarium) can run in the lobby; no listeners, timers, traps or player commands
+        boolean lobby = api.infra().role() == ServerRole.LOBBY;
+        if (!lobby) {
+            ctx.listen(fishing);
+            ctx.listen(fishing.guards());
+            ctx.listen(fishing.trapManager());
+            ctx.listen(fishing.trapManager().views());
+            ctx.listen(food);
+            ctx.handoffBlocker(fishing.handoffBlocker());
+            fishing.start();
+            fishing.trapManager().registerSeasonHook(this);
+        }
         FishingManager f = fishing;
         RodMenu rodMenu = new RodMenu(api, f.rods(), f::busy);
         RodEnchanter enchanter =
                 new RodEnchanter(
                         this, api, f.rods(), f::busy, ctx.tasks().main(), getSLF4JLogger());
         var npc = getServer().getPluginManager().getPlugin("Harbor-Npc");
-        if (npc != null && npc.isEnabled()) {
+        if (!lobby && npc != null && npc.isEnabled()) {
             RodNpcHooks.register(this, api, enchanter);
         }
         FishingCommands commands = new FishingCommands(api, ctx.tasks(), f, food, rodMenu);
         ctx.adminCommand(commands.adminCommand());
-        getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> commands.registerPlayerCommands(event.registrar()));
+        if (!lobby) {
+            getLifecycleManager()
+                    .registerEventHandler(
+                            LifecycleEvents.COMMANDS,
+                            event -> commands.registerPlayerCommands(event.registrar()));
+        }
         var services = getServer().getServicesManager();
         services.register(FishingService.class, fishing, this, ServicePriority.Normal);
         services.register(TrapService.class, fishing.trapManager(), this, ServicePriority.Normal);

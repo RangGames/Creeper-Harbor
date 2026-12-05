@@ -105,7 +105,7 @@ final class AquariumMenu {
             menu.button(
                     speciesSlot(i),
                     species(viewer.getUniqueId(), def, row, mine, rules),
-                    row.inInventory()
+                    row.inInventory() && !aquarium.viewOnly()
                             ? e -> donate(viewer, row.inventorySlot(), filter, shown)
                             : null);
         }
@@ -247,17 +247,9 @@ final class AquariumMenu {
 
     /** Bottom row: the donation box and the filter between the paging arrows. */
     private void controls(Menu menu, Player viewer, AquariumView.Filter filter) {
-        menu.button(
-                47,
-                MenuItems.icon(
-                        Material.CHEST,
-                        msg().get("collection.aquarium.menu.box"),
-                        List.of(msg().get("collection.aquarium.menu.box_hint")),
-                        false),
-                e -> {
-                    viewer.closeInventory();
-                    aquarium.openDonationBox(viewer);
-                });
+        if (!aquarium.viewOnly()) {
+            box(menu, viewer);
+        }
         menu.button(
                 51,
                 MenuItems.icon(
@@ -272,6 +264,20 @@ final class AquariumMenu {
                         List.of(msg().get("collection.menu.cycle_hint")),
                         false),
                 e -> open(viewer, filter.next(), 0));
+    }
+
+    private void box(Menu menu, Player viewer) {
+        menu.button(
+                47,
+                MenuItems.icon(
+                        Material.CHEST,
+                        msg().get("collection.aquarium.menu.box"),
+                        List.of(msg().get("collection.aquarium.menu.box_hint")),
+                        false),
+                e -> {
+                    viewer.closeInventory();
+                    aquarium.openDonationBox(viewer);
+                });
     }
 
     private ItemStack species(
@@ -305,7 +311,7 @@ final class AquariumMenu {
                                                 mine.donations().getOrDefault(fish.id(), 0))),
                                 Placeholder.unparsed(
                                         "cap", String.valueOf(rules.perPlayerSpeciesCap()))));
-        if (row.inInventory()) {
+        if (row.inInventory() && !aquarium.viewOnly()) {
             lore.add(Component.empty());
             lore.add(
                     msg().get(

@@ -58,6 +58,7 @@ public final class ReleaseManager implements ReleaseService, Listener {
     private final Logger log;
     private final ItemReturns returns;
     private final NpcBridge npc;
+    private boolean viewOnly;
 
     public ReleaseManager(
             HarborApi api, Tasks tasks, Logger log, ItemReturns returns, NpcBridge npc) {
@@ -77,6 +78,11 @@ public final class ReleaseManager implements ReleaseService, Listener {
         return api.flags().hasServer(rules().flag());
     }
 
+    /** Lobby (proposed): the release ceremony belongs to the main server's world. */
+    public void viewOnly() {
+        viewOnly = true;
+    }
+
     /** Releases the item in hand (/방류). */
     public CompletableFuture<Result> releaseHeld(Player player) {
         return release(player, player.getInventory().getItemInMainHand());
@@ -84,6 +90,10 @@ public final class ReleaseManager implements ReleaseService, Listener {
 
     @Override
     public CompletableFuture<Result> release(Player player, ItemStack stack) {
+        if (viewOnly) {
+            api.messages().send(player, "collection.main_only");
+            return CompletableFuture.completedFuture(Result.LOCKED);
+        }
         ReleaseRules rules = rules();
         Optional<HarborItem.Fish> item = fishOf(stack);
         Optional<FishDef> fish =

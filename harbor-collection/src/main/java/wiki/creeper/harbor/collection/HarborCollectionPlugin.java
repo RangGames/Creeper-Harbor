@@ -23,6 +23,7 @@ import wiki.creeper.harbor.collection.service.CollectionCommands;
 import wiki.creeper.harbor.collection.service.CollectionManager;
 import wiki.creeper.harbor.collection.service.ItemReturns;
 import wiki.creeper.harbor.collection.service.SeasonLink;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
@@ -52,22 +53,33 @@ public final class HarborCollectionPlugin extends HarborModule {
         CollectionContent.TYPES.forEach(ctx::contentType);
         ctx.playerComponent(CollectionManager.COMPONENT);
 
+        // Lobby (proposed): the collection, record and aquarium screens only. Nothing that belongs
+        // to the main server's world or changes the shared state runs here: no catches, tanks,
+        // music, billboard, donations, releases or season hook
+        boolean lobby = api.infra().role() == ServerRole.LOBBY;
         ItemReturns returns = new ItemReturns(api, getSLF4JLogger());
         SeasonLink season = new SeasonLink(api, getSLF4JLogger());
-        season.registerHook(this);
+        if (!lobby) {
+            season.registerHook(this);
+        }
         CollectionManager collection =
                 new CollectionManager(api, ctx.tasks(), getSLF4JLogger(), season);
         AquariumManager aquarium = new AquariumManager(api, ctx.tasks(), getSLF4JLogger(), returns);
         this.aquarium = aquarium;
         ctx.listen(collection);
-        // Trap harvests (collection only) and release_only boss fish (Harbor-Boss, by class name)
-        ctx.listen(new CatchSources(this, api, getSLF4JLogger(), collection));
-        ctx.listen(aquarium);
-        ctx.handoffBlocker(aquarium.handoffBlocker());
-        ctx.itemCustody(aquarium::held);
         collection.start();
-        aquarium.start();
-        var _ = ctx.tasks().timer(20L * 300, 20L * 300, season::retryAll);
+        if (lobby) {
+            aquarium.startViewOnly();
+        } else {
+            // Trap harvests (collection only) and release_only boss fish (Harbor-Boss, by class
+            // name)
+            ctx.listen(new CatchSources(this, api, getSLF4JLogger(), collection));
+            ctx.listen(aquarium);
+            ctx.handoffBlocker(aquarium.handoffBlocker());
+            ctx.itemCustody(aquarium::held);
+            aquarium.start();
+            var _ = ctx.tasks().timer(20L * 300, 20L * 300, season::retryAll);
+        }
         Objects.requireNonNull(
                         getServer().getServicesManager().load(FishingService.class),
                         "Harbor-Fishing이 켜져 있어야 합니다")
@@ -77,14 +89,18 @@ public final class HarborCollectionPlugin extends HarborModule {
         // reputation
         // tier (aquarium slots), release reputation
         NpcBridge npc = NpcBridge.NONE;
-        if (enabled("Harbor-Npc")) {
+        if (!lobby && enabled("Harbor-Npc")) {
             npc =
                     wiki.creeper.harbor.collection.hook.NpcHooks.install(
                             this, api, aquarium, collection);
         }
         ReleaseManager release =
                 new ReleaseManager(api, ctx.tasks(), getSLF4JLogger(), returns, npc);
-        ctx.listen(release);
+        if (lobby) {
+            release.viewOnly();
+        } else {
+            ctx.listen(release);
+        }
 
         // Optional World dependency: personal aquarium displays. Shop (aquarium theme ownership)
         // enables after Collection, so it is looked up on use
@@ -97,10 +113,12 @@ public final class HarborCollectionPlugin extends HarborModule {
                             this, api, ctx.tasks(), getSLF4JLogger(), npc, themes);
         }
 
-        Billboard board = new Billboard(api, ctx.tasks(), collection);
-        board.start();
-        this.billboard = board;
-        ctx.listen(board);
+        if (!lobby) {
+            Billboard board = new Billboard(api, ctx.tasks(), collection);
+            board.start();
+            this.billboard = board;
+            ctx.listen(board);
+        }
 
         CollectionCommands commands =
                 new CollectionCommands(api, collection, aquarium, release, () -> display);

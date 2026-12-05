@@ -83,6 +83,7 @@ public final class AquariumManager implements AquariumService, Listener {
     private final Map<UUID, CompletableFuture<?>> busy = new ConcurrentHashMap<>();
     private volatile AquariumState state = AquariumState.EMPTY;
     private volatile Set<FishId> donatedSpecies = Set.of();
+    private boolean viewOnly;
 
     /** One fish to donate. */
     record Candidate(ItemStack stack, HarborItem.Fish item, FishDef fish, boolean counted) {}
@@ -102,10 +103,34 @@ public final class AquariumManager implements AquariumService, Listener {
         this.flow = new AquariumDonationFlow(this, api, tasks, returns);
     }
 
+    /**
+     * Lobby (proposed): the progress screen only. The state is read and kept in step with the main
+     * server, but there are no tanks or music in this world and nothing can be donated.
+     */
+    public void startViewOnly() {
+        viewOnly = true;
+        start();
+    }
+
+    /** Whether this server only shows the aquarium (donations are made on the main server). */
+    public boolean viewOnly() {
+        return viewOnly;
+    }
+
+    /** Tells the player a donation needs the main server. True if this server is view-only. */
+    private boolean refuse(Player player) {
+        if (viewOnly) {
+            api.messages().send(player, "collection.main_only");
+        }
+        return viewOnly;
+    }
+
     public void start() {
         refresh();
-        tanks.start();
-        music.start();
+        if (!viewOnly) {
+            tanks.start();
+            music.start();
+        }
         api.bus()
                 .subscribe(
                         UPDATES,
@@ -146,7 +171,9 @@ public final class AquariumManager implements AquariumService, Listener {
                                     rows.forEach(r -> ids.add(r.fish()));
                                     donatedSpecies = Set.copyOf(ids);
                                     applyBuffs(s.stage());
-                                    tanks.update(rows, s.stage());
+                                    if (!viewOnly) {
+                                        tanks.update(rows, s.stage());
+                                    }
                                 },
                                 tasks.main())
                         .exceptionally(
@@ -232,6 +259,9 @@ public final class AquariumManager implements AquariumService, Listener {
      */
     CompletableFuture<Boolean> donateSlot(
             Player player, int slot, String source, String changedKey) {
+        if (refuse(player)) {
+            return CompletableFuture.completedFuture(false);
+        }
         return flow.donateSlot(player, slot, source, changedKey);
     }
 
@@ -252,6 +282,9 @@ public final class AquariumManager implements AquariumService, Listener {
 
     @Override
     public void openDonationBox(Player player) {
+        if (refuse(player)) {
+            return;
+        }
         flow.open(player);
     }
 
@@ -543,7 +576,9 @@ public final class AquariumManager implements AquariumService, Listener {
     @EventHandler
     public void onReload(ContentReloadedEvent event) {
         applyBuffs(state.stage());
-        tanks.reload();
+        if (!viewOnly) {
+            tanks.reload();
+        }
     }
 
     /** Admin: recount from the donation records. */
