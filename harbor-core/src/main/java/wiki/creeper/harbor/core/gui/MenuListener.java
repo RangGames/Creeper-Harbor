@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.core.gui;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -7,8 +8,13 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.plugin.java.JavaPlugin;
 
-/** While a Harbor GUI is open, blocks all item movement and handles only button clicks. */
+/**
+ * While a Harbor GUI is open, blocks all item movement and handles only button clicks. Closing a
+ * menu that was opened from another menu shows that menu again.
+ */
 public final class MenuListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
@@ -34,6 +40,20 @@ public final class MenuListener implements Listener {
         if (event.getInventory().getHolder(false) instanceof Menu menu
                 && event.getPlayer() instanceof Player player) {
             menu.handleClose(player);
+            // Esc on a menu opened from another menu goes back one step. Only when the player
+            // closed it: a plugin close or another screen opening is not "back"
+            if (event.getReason() == InventoryCloseEvent.Reason.PLAYER) {
+                Bukkit.getScheduler()
+                        .runTask(
+                                JavaPlugin.getProvidingPlugin(MenuListener.class),
+                                () -> {
+                                    if (player.isOnline()
+                                            && player.getOpenInventory().getTopInventory().getType()
+                                                    == InventoryType.CRAFTING) {
+                                        menu.back(player);
+                                    }
+                                });
+            }
         }
     }
 }

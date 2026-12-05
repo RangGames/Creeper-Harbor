@@ -38,11 +38,18 @@ public class Menu implements InventoryHolder {
     private final Map<Integer, ClickHandler> handlers = new HashMap<>();
     private @Nullable Consumer<Player> onClose;
 
+    /** Which screen this is: the code that built it (see {@link #screenOf}). */
+    private final String screen;
+
+    /** The menu this one was opened from; closing with Esc goes back to it. */
+    private @Nullable Menu parent;
+
     public Menu(Component title, int rows) {
         if (rows < 1 || rows > 6) {
             throw new IllegalArgumentException("상자 GUI는 1~6줄입니다: " + rows);
         }
         this.title = title;
+        this.screen = screenOf();
         this.inventory = Bukkit.createInventory(this, rows * 9, title);
     }
 
@@ -91,8 +98,74 @@ public class Menu implements InventoryHolder {
         if (!opened) {
             opened = true;
             applyBands();
+            parent = parentFor(player);
         }
         player.openInventory(inventory);
+    }
+
+    /**
+     * Shows the menu this one was opened from again (proposed): called when the player closes the
+     * menu themselves. The earlier menu comes back as it was; its buttons redraw it as usual.
+     *
+     * @return false if this menu was not opened from another one
+     */
+    boolean back(Player player) {
+        Menu to = parent;
+        if (to == null) {
+            return false;
+        }
+        player.openInventory(to.inventory);
+        return true;
+    }
+
+    /**
+     * The menu to go back to, decided when this menu first opens over the one the player is looking
+     * at:
+     *
+     * <ul>
+     *   <li>the same screen drawn again (another page, tab or filter): its parent is kept
+     *   <li>a screen the player already came through (a back button): that screen's parent
+     *   <li>any other screen: the menu being looked at
+     * </ul>
+     */
+    private @Nullable Menu parentFor(Player player) {
+        if (!(player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu current)
+                || current.equals(this)) {
+            return null;
+        }
+        for (Menu m = current; m != null; m = m.parent) {
+            if (m.screen.equals(screen)) {
+                return m.parent;
+            }
+        }
+        return current;
+    }
+
+    /**
+     * Class and method that created this menu, outside this package (a lambda counts as the method
+     * it is written in). Menus are rebuilt on every redraw, so the instance cannot tell "the same
+     * screen again" from "a screen opened from this one"; the place in the code can.
+     */
+    private static String screenOf() {
+        return StackWalker.getInstance()
+                .walk(
+                        frames ->
+                                frames.filter(
+                                                f ->
+                                                        !f.getClassName()
+                                                                .startsWith(
+                                                                        Menu.class
+                                                                                .getPackageName()))
+                                        .findFirst()
+                                        .map(
+                                                f ->
+                                                        f.getClassName()
+                                                                + "#"
+                                                                + f.getMethodName()
+                                                                        .replaceAll(
+                                                                                "^lambda\\$(.+)\\$\\d+$",
+                                                                                "$1"))
+                                        .orElse(""));
     }
 
     /**
