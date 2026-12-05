@@ -44,6 +44,9 @@ public class Menu implements InventoryHolder {
     /** The menu this one was opened from; closing with Esc goes back to it. */
     private @Nullable Menu parent;
 
+    private boolean detached;
+    private boolean oneShot;
+
     public Menu(Component title, int rows) {
         if (rows < 1 || rows > 6) {
             throw new IllegalArgumentException("상자 GUI는 1~6줄입니다: " + rows);
@@ -94,6 +97,25 @@ public class Menu implements InventoryHolder {
         return this;
     }
 
+    /**
+     * A menu that appears on its own (a prompt the server shows, such as a vote or a check) and so
+     * never goes back to whatever the player happened to be looking at.
+     */
+    public Menu detached() {
+        detached = true;
+        return this;
+    }
+
+    /**
+     * A menu that is used once (a picker whose choice is applied on click): a menu opened from it
+     * goes back to this menu's parent instead, so the choice cannot be made a second time from a
+     * stale copy.
+     */
+    public Menu oneShot() {
+        oneShot = true;
+        return this;
+    }
+
     public void open(Player player) {
         if (!opened) {
             opened = true;
@@ -129,9 +151,15 @@ public class Menu implements InventoryHolder {
      * </ul>
      */
     private @Nullable Menu parentFor(Player player) {
-        if (!(player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu current)
-                || current.equals(this)) {
+        if (detached
+                || !(player.getOpenInventory().getTopInventory().getHolder(false)
+                        instanceof Menu shown)
+                || shown.equals(this)) {
             return null;
+        }
+        Menu current = shown;
+        while (current != null && current.oneShot) {
+            current = current.parent;
         }
         for (Menu m = current; m != null; m = m.parent) {
             if (m.screen.equals(screen)) {

@@ -100,7 +100,8 @@ final class ObjectiveEditor {
      * @param index -1 for a new objective
      */
     void chooseType(Player admin, QuestDraft d, int index) {
-        Menu menu = new Menu(text("title.objective_type"), 2);
+        // Picking a type adds the objective at once; going back must not offer the picker again
+        Menu menu = new Menu(text("title.objective_type"), 2).oneShot();
         int slot = 0;
         for (String type : TYPES) {
             menu.button(

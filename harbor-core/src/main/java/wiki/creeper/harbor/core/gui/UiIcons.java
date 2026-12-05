@@ -38,11 +38,16 @@ public final class UiIcons {
     private static final Key FONT = Key.key("harbor", "ui");
 
     /**
-     * Controls the pack's item art has no picture for. Real objects (books, maps, chests...) keep
-     * the pack's own item textures, which the icons are drawn to match.
+     * Materials that always mean a control. None at the moment: dyes are also used as content
+     * (locked entries, income marks), so the on/off switch is set by {@link MenuIcons#toggle}
+     * instead. Real objects (books, maps, chests...) keep the pack's own item textures.
      */
-    private static final Map<Material, String> ICONS =
-            Map.of(Material.LIME_DYE, "toggle_on", Material.GRAY_DYE, "toggle_off");
+    private static final Map<Material, String> ICONS = Map.of();
+
+    /** On/off switch models, set directly by {@link MenuIcons#toggle}. */
+    static final String TOGGLE_ON = "harbor:ui/toggle_on";
+
+    static final String TOGGLE_OFF = "harbor:ui/toggle_off";
 
     /** Colour blocks menus use as markers (tabs, states): suffix → colour chip. */
     private static final Set<String> CHIP_KINDS =

@@ -109,7 +109,8 @@ final class DungeonPaths {
                                 "dungeon.branch.title",
                                 Placeholder.unparsed("seconds", String.valueOf(run.chooseLeft))),
                         3);
-        menu.band(0).band(2);
+        // A vote the server opens for the whole party: no menu to go back to
+        menu.band(0).band(2).detached();
         List<DungeonDef.Room> options = branch.options();
         int[] slots = {11, 15};
         for (int i = 0; i < options.size(); i++) {

@@ -8,6 +8,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
+import wiki.creeper.harbor.core.api.ItemModels;
 
 /**
  * Icons for chest menus (proposed): name and lore without the default italics, lore lines split at
@@ -45,9 +46,11 @@ public final class MenuIcons {
         return c.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
-    /** Lime dye when on, gray dye when off. */
+    /** An on/off switch (lime or gray dye without the resource pack). */
     public static ItemStack toggle(boolean on, Component name, List<Component> lore) {
-        return of(on ? Material.LIME_DYE : Material.GRAY_DYE, name, lore);
+        ItemStack stack = of(on ? Material.LIME_DYE : Material.GRAY_DYE, name, lore);
+        ItemModels.apply(stack, on ? UiIcons.TOGGLE_ON : UiIcons.TOGGLE_OFF);
+        return stack;
     }
 
     /** Invisible filler slot; the pane shows only without the resource pack. */

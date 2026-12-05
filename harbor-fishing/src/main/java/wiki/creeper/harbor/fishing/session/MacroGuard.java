@@ -284,6 +284,8 @@ final class MacroGuard {
                                                 "item",
                                                 Component.translatable(answer.translationKey()))),
                         3);
+        // Shown by the server over whatever the player has open: Esc must not lead back there
+        menu.detached();
         boolean[] answered = {false};
         for (int i = 0; i < shown.size(); i++) {
             Material m = shown.get(i);
