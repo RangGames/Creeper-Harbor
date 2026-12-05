@@ -2,13 +2,17 @@ package wiki.creeper.harbor.core.gui;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.ItemModels;
 
 /**
@@ -26,6 +30,11 @@ public final class UiIcons {
     public static final String BLANK = "harbor:ui/blank";
 
     private static final String PREFIX = "harbor:ui/";
+
+    /** Marker model of packs that also carry the {@code harbor:ui} font (menu row bands). */
+    private static final String BAND_MARKER = "harbor:ui/band";
+
+    private static final Key FONT = Key.key("harbor", "ui");
 
     private static final Map<Material, String> ICONS =
             Map.ofEntries(
@@ -67,6 +76,42 @@ public final class UiIcons {
                     Map.entry(Material.NAUTILUS_SHELL, "shell"),
                     Map.entry(Material.BUCKET, "bucket"),
                     Map.entry(Material.WATER_BUCKET, "water_bucket"),
+                    Map.entry(Material.TRIDENT, "trident"),
+                    Map.entry(Material.TNT, "tnt"),
+                    Map.entry(Material.VILLAGER_SPAWN_EGG, "person"),
+                    Map.entry(Material.TROPICAL_FISH, "tropical_fish"),
+                    Map.entry(Material.SALMON, "salmon"),
+                    Map.entry(Material.TROPICAL_FISH_BUCKET, "fish_bucket"),
+                    Map.entry(Material.POPPY, "flower"),
+                    Map.entry(Material.PINK_TULIP, "flower"),
+                    Map.entry(Material.PINK_PETALS, "flower"),
+                    Map.entry(Material.TORCH, "torch"),
+                    Map.entry(Material.REDSTONE_TORCH, "redstone_torch"),
+                    Map.entry(Material.STRING, "string"),
+                    Map.entry(Material.BLAZE_POWDER, "fire"),
+                    Map.entry(Material.FIRE_CHARGE, "fire"),
+                    Map.entry(Material.IRON_INGOT, "ingot"),
+                    Map.entry(Material.ENDER_PEARL, "pearl"),
+                    Map.entry(Material.SHIELD, "shield"),
+                    Map.entry(Material.PAINTING, "painting"),
+                    Map.entry(Material.OAK_BOAT, "boat"),
+                    Map.entry(Material.KELP, "kelp"),
+                    Map.entry(Material.COMPARATOR, "gear"),
+                    Map.entry(Material.LEVER, "lever"),
+                    Map.entry(Material.NOTE_BLOCK, "note"),
+                    Map.entry(Material.LEATHER_BOOTS, "boots"),
+                    Map.entry(Material.LEATHER_CHESTPLATE, "shirt"),
+                    Map.entry(Material.IRON_CHESTPLATE, "shirt"),
+                    Map.entry(Material.GOLDEN_HELMET, "crown"),
+                    Map.entry(Material.WHITE_BANNER, "flag"),
+                    Map.entry(Material.LIME_BANNER, "flag_green"),
+                    Map.entry(Material.OAK_SAPLING, "sapling"),
+                    Map.entry(Material.TARGET, "target"),
+                    Map.entry(Material.PRISMARINE_SHARD, "shard"),
+                    Map.entry(Material.ECHO_SHARD, "echo_shard"),
+                    Map.entry(Material.PRISMARINE_CRYSTALS, "crystal"),
+                    Map.entry(Material.ENDER_CHEST, "ender_chest"),
+                    Map.entry(Material.IRON_BARS, "lock"),
                     Map.entry(Material.FIREWORK_ROCKET, "rocket"));
 
     /** Colour blocks menus use as markers (tabs, states): suffix → colour chip. */
@@ -131,6 +176,39 @@ public final class UiIcons {
         hideTooltip(stack);
         ItemModels.apply(stack, BLANK);
         return stack;
+    }
+
+    /** Whether the item shows one of these icons (a control, not menu content). */
+    static boolean isIcon(@Nullable ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return false;
+        }
+        Key model = item.getData(DataComponentTypes.ITEM_MODEL);
+        return model != null
+                && model.namespace().equals("harbor")
+                && model.value().startsWith("ui/");
+    }
+
+    /**
+     * The menu title with a tinted band drawn behind each given row (0-5): control bars such as the
+     * paging row. The band is a glyph of the {@code harbor:ui} font placed through the title (it
+     * moves left to the panel edge, draws, and moves back to where the title starts). Without that
+     * font in the served pack the title is returned unchanged.
+     */
+    static Component banded(Component title, Collection<Integer> rows) {
+        if (rows.isEmpty()
+                || !ItemModels.available(Harbor.api().content().snapshot(), BAND_MARKER)) {
+            return title;
+        }
+        StringBuilder glyphs = new StringBuilder();
+        for (int row : rows) {
+            if (row >= 0 && row < 6) {
+                glyphs.append('\uE0F0').append((char) (0xE100 + row)).append('\uE0F1');
+            }
+        }
+        return Component.empty()
+                .append(Component.text(glyphs.toString(), NamedTextColor.WHITE).font(FONT))
+                .append(title);
     }
 
     private static @Nullable String icon(Material material, int slot, boolean nameless) {

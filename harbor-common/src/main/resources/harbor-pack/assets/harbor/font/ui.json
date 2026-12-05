@@ -1,0 +1,65 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue0f0": -7,
+        "\ue0f1": -168
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/ui_band.png",
+      "height": 19,
+      "ascent": -3,
+      "chars": [
+        "\ue100"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/ui_band.png",
+      "height": 19,
+      "ascent": -21,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/ui_band.png",
+      "height": 19,
+      "ascent": -39,
+      "chars": [
+        "\ue102"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/ui_band.png",
+      "height": 19,
+      "ascent": -57,
+      "chars": [
+        "\ue103"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/ui_band.png",
+      "height": 19,
+      "ascent": -75,
+      "chars": [
+        "\ue104"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/ui_band.png",
+      "height": 19,
+      "ascent": -93,
+      "chars": [
+        "\ue105"
+      ]
+    }
+  ]
+}

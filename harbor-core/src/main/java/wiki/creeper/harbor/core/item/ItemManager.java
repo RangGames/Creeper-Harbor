@@ -293,9 +293,14 @@ public final class ItemManager implements ItemService {
         Balance balance = snapshot.single(Balance.TYPE);
         ItemModels.apply(stack, model, snapshot);
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
-        balance.string("items.tooltip_style." + grade.key())
-                .ifPresent(
-                        style -> stack.setData(DataComponentTypes.TOOLTIP_STYLE, Key.key(style)));
+        // Styles are pack sprites: without the pack the client would draw a missing texture
+        if (ItemModels.enabled(balance)) {
+            balance.string("items.tooltip_style." + grade.key())
+                    .ifPresent(
+                            style ->
+                                    stack.setData(
+                                            DataComponentTypes.TOOLTIP_STYLE, Key.key(style)));
+        }
     }
 
     /**

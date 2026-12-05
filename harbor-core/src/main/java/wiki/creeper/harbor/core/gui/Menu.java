@@ -2,6 +2,8 @@ package wiki.creeper.harbor.core.gui;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -29,7 +31,10 @@ public class Menu implements InventoryHolder {
     @FunctionalInterface
     public interface ClickHandler extends Consumer<InventoryClickEvent> {}
 
-    private final Inventory inventory;
+    private final Component title;
+    private final Set<Integer> bands = new TreeSet<>();
+    private Inventory inventory;
+    private boolean opened;
     private final Map<Integer, ClickHandler> handlers = new HashMap<>();
     private @Nullable Consumer<Player> onClose;
 
@@ -37,6 +42,7 @@ public class Menu implements InventoryHolder {
         if (rows < 1 || rows > 6) {
             throw new IllegalArgumentException("상자 GUI는 1~6줄입니다: " + rows);
         }
+        this.title = title;
         this.inventory = Bukkit.createInventory(this, rows * 9, title);
     }
 
@@ -71,8 +77,62 @@ public class Menu implements InventoryHolder {
         return this;
     }
 
+    /**
+     * Draws this row (0-based) as a control bar: a tinted band behind it. The first and last rows
+     * of menus with three or more rows get one on their own when they hold only controls. Call
+     * before the menu is first opened.
+     */
+    public Menu band(int row) {
+        bands.add(row);
+        return this;
+    }
+
     public void open(Player player) {
+        if (!opened) {
+            opened = true;
+            applyBands();
+        }
         player.openInventory(inventory);
+    }
+
+    /**
+     * The bands are part of the title, which is fixed when an inventory is created; so the
+     * inventory is made again with the same contents once the layout is known (first open).
+     */
+    private void applyBands() {
+        int rows = size() / 9;
+        Set<Integer> marked = new TreeSet<>(bands);
+        if (rows >= 3) {
+            if (controlRow(0)) {
+                marked.add(0);
+            }
+            if (controlRow(rows - 1)) {
+                marked.add(rows - 1);
+            }
+        }
+        Component banded = UiIcons.banded(title, marked);
+        if (banded.equals(title)) {
+            return;
+        }
+        Inventory next = Bukkit.createInventory(this, size(), banded);
+        next.setContents(inventory.getContents());
+        inventory = next;
+    }
+
+    /** A row with at least one item, all of them menu icons or filler. */
+    private boolean controlRow(int row) {
+        boolean any = false;
+        for (int i = row * 9; i < row * 9 + 9; i++) {
+            ItemStack item = inventory.getItem(i);
+            if (item == null || item.isEmpty()) {
+                continue;
+            }
+            if (!UiIcons.isIcon(item)) {
+                return false;
+            }
+            any = true;
+        }
+        return any;
     }
 
     void handleClick(InventoryClickEvent event) {

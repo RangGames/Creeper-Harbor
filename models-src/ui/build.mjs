@@ -232,6 +232,141 @@ const water = icons.bucket.replace(
     `<ellipse cx="16" cy="11" rx="10.500" ry="3" fill="${SKY}" ${S}/><path d="M11 10.800q2.500-1.200 5 0t5 0" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round"/>`);
 icons.water_bucket = water;
 
+
+// ---- more icons ----
+const gemShard = (light, mid, dark) =>
+    `<path d="M13 3l9 7-4 19-9-8z" fill="${mid}" ${S}/>` +
+    `<path d="M13 3l9 7-7 3z" fill="${light}"/><path d="M15 13l7-3-4 19z" fill="${dark}"/>` +
+    `<path d="M13 3l2 10-6 8M15 13l3 16" fill="none" stroke="${O}" stroke-width="1.200" opacity=".5"/>` +
+    `<path d="M13 3l9 7-4 19-9-8z" fill="none" ${S}/>`;
+const fishBody = (body, dark, belly) =>
+    `<path d="M21.500 16l6.500-6v12z" fill="${dark}" ${S}/>` +
+    `<path d="M14 9.500l4-4 2 5z" fill="${dark}" ${S}/>` +
+    `<ellipse cx="13.500" cy="16" rx="10" ry="7" fill="${body}" ${S}/>` +
+    `<path d="M4.500 18.500a10 6.500 0 0 0 18 0a12 7 0 0 1-18 0z" fill="${belly}"/>` +
+    `<circle cx="9" cy="14.300" r="1.700" fill="${O}"/>`;
+const flag = (fill, dark) =>
+    `<path d="M8 4v25" fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M8 4v25" fill="none" stroke="${WOOD}" stroke-width="2.200" stroke-linecap="round"/>` +
+    `<path d="M9.500 6c5-2.500 9 2.500 16 0v12c-7 2.500-11-2.500-16 0z" fill="${fill}" ${S}/>` +
+    `<path d="M10.500 14.500c5-2.300 8.500 2.300 14 .600v2.200c-6 1.800-9.500-2.300-14-.400z" fill="${dark}" opacity=".6"/>`;
+const torch = (flame, core) =>
+    `<path d="M16 15v13" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="M16 15v13" fill="none" stroke="${WOOD}" stroke-width="3.600" stroke-linecap="round"/>` +
+    `<path d="M16 3c4 4 6 6.500 6 9.500a6 6 0 0 1-12 0c0-2 1-3.500 2.500-5 .500 1.500 1 2 2 2.500C14 8 14.500 5.500 16 3z" fill="${flame}" ${S}/>` +
+    `<path d="M16 9.500c1.500 1.500 2.300 2.500 2.300 3.800a2.300 2.300 0 0 1-4.600 0c0-1.300.800-2.300 2.300-3.800z" fill="${core}"/>`;
+const chestBody = (fill, dark, lock) => icons.chest.replaceAll(WOOD_D, dark).replaceAll(WOOD, fill).replace(`fill="${YEL}"`, `fill="${lock}"`);
+Object.assign(icons, {
+    trident:
+        `<path d="M16 9v19" fill="none" stroke="${O}" stroke-width="5.500" stroke-linecap="round"/>` +
+        `<path d="M16 9v19" fill="none" stroke="#4CC4CE" stroke-width="2.400" stroke-linecap="round"/>` +
+        `<path d="M8 4v6a8 8 0 0 0 16 0V4M16 3v10" fill="none" stroke="${O}" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M8 4v6a8 8 0 0 0 16 0V4M16 3v10" fill="none" stroke="#7FE0E6" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`,
+    tnt:
+        `<path d="M19 8c0-3 2-4.500 4.500-4.500" fill="none" stroke="${O}" stroke-width="2" stroke-linecap="round"/>` +
+        spark(25.500, 4.500, 3.200, YEL) +
+        `<rect x="6" y="8" width="20" height="20" rx="3.500" fill="${CORAL}" ${S}/>` +
+        `<rect x="6" y="14" width="20" height="8" fill="#fff" ${S}/>` +
+        `<path d="M10.500 16.500h3M12 16.500v3.500M15 20v-3.500l2.500 3.500v-3.500M19 16.500h3M20.500 16.500v3.500" fill="none" stroke="${O}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/>`,
+    person:
+        `<path d="M5.500 28c0-6.500 4.500-10 10.500-10s10.500 3.500 10.500 10z" fill="${SKY}" ${S}/>` +
+        `<circle cx="16" cy="10.500" r="6.500" fill="#FFE1C4" ${S}/>` +
+        `<path d="M9.700 9.500a6.500 6.500 0 0 1 12.600 0c-2 .500-4.500-.500-6.300-2.500-1.800 2-4.300 3-6.300 2.500z" fill="${WOOD_D}"/>`,
+    tropical_fish: fishBody('#FFA95A', '#E5852F', '#FFD9B0') + `<path d="M12.500 9.500v13M17.500 10.500v11" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>`,
+    salmon: fishBody('#F58C8C', '#D95F6A', '#FFD3D3'),
+    fish_bucket:
+        `<path d="M7 13c0-9 18-9 18 0" fill="none" stroke="${O}" stroke-width="2" stroke-linecap="round"/>` +
+        `<path d="M5.500 13h21l-2.300 12.500a2.500 2.500 0 0 1-2.500 2h-11.400a2.500 2.500 0 0 1-2.500-2z" fill="#DCE3EC" ${S}/>` +
+        `<ellipse cx="16" cy="13" rx="10.500" ry="3" fill="${SKY}" ${S}/>` +
+        `<path d="M19 11.500l3.500-3v6zM19.500 11.500a4 3 0 1 1-8 0a4 3 0 0 1 8 0z" fill="#FFA95A" stroke="${O}" stroke-width="1.400" stroke-linejoin="round"/>`,
+    flower:
+        `<path d="M16 17v11M16 24c-3 0-5-1.500-6-4M16 22c3 0 5-1.500 6-4" fill="none" stroke="${O}" stroke-width="4.500" stroke-linecap="round"/>` +
+        `<path d="M16 17v11M16 24c-3 0-5-1.500-6-4M16 22c3 0 5-1.500 6-4" fill="none" stroke="${MINT}" stroke-width="2" stroke-linecap="round"/>` +
+        [0, 72, 144, 216, 288].map(a => `<circle cx="16" cy="6" r="4.200" fill="#FF9BB3" ${S} transform="rotate(${a} 16 11.500)"/>`).join('') +
+        `<circle cx="16" cy="11.500" r="3" fill="${YEL}" stroke="${O}" stroke-width="1.600"/>`,
+    torch: torch('#FFA53A', '#FFE08A'),
+    redstone_torch: torch(CORAL, '#FFC2C2'),
+    string:
+        `<circle cx="16" cy="16" r="11" fill="#F3F6FA" ${S}/>` +
+        `<path d="M7.500 12c5 1 12 5.500 15 11M6.500 18c5 0 9 3 12 8M11 7c5 2 11 7 13.500 13M17 5.500c3 2 6.500 6 8.500 10" fill="none" stroke="${GRAY}" stroke-width="1.600" stroke-linecap="round"/>` +
+        `<path d="M24 23c2 1 3.500 3 3.500 5.500" fill="none" stroke="${O}" stroke-width="1.800" stroke-linecap="round"/>`,
+    fire:
+        `<path d="M16 3c6 5 9.500 9 9.500 15a9.500 9.500 0 0 1-19 0c0-3.500 1.500-6 4-8.500.500 2.500 1.500 3.500 3 4C13 10 14 6.500 16 3z" fill="#FF8A3D" ${S}/>` +
+        `<path d="M16 14c3 2.500 4.500 4.500 4.500 7a4.500 4.500 0 0 1-9 0c0-2.500 1.500-4.500 4.500-7z" fill="${YEL}"/>`,
+    ingot:
+        `<path d="M9 10h14l5 12H4z" fill="#DCE3EC" ${S}/>` +
+        `<path d="M4 22h24v3a1.500 1.500 0 0 1-1.500 1.500h-21A1.500 1.500 0 0 1 4 25z" fill="${GRAY}" ${S}/>` +
+        `<path d="M10.500 12.500h7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+    pearl:
+        `<circle cx="16" cy="16" r="12" fill="#2FB8A6" ${S}/>` +
+        `<path d="M6 19a10.500 10.500 0 0 0 20 0a11 11 0 0 1-20 0z" fill="#1F8D80"/>` +
+        `<circle cx="16" cy="16" r="4.500" fill="#165F58" opacity=".7"/>` +
+        `<path d="M9.500 12a7.500 7.500 0 0 1 5-4.500" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>`,
+    shield:
+        `<path d="M16 3.500l10.500 3.500v8c0 7-4.500 11-10.500 13.500C10 26 5.500 22 5.500 15V7z" fill="${SKY}" ${S}/>` +
+        `<path d="M16 3.500l10.500 3.500v8c0 7-4.500 11-10.500 13.500z" fill="${SKY_D}"/>` +
+        `<path d="M16 3.500l10.500 3.500v8c0 7-4.500 11-10.500 13.500C10 26 5.500 22 5.500 15V7z" fill="none" ${S}/>` +
+        `<path d="M16 9v13M11 14.500h10" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>`,
+    painting:
+        `<rect x="4" y="6" width="24" height="20" rx="2" fill="${WOOD}" ${S}/>` +
+        `<rect x="7.500" y="9.500" width="17" height="13" fill="#BFE0FF" stroke="${O}" stroke-width="1.400"/>` +
+        `<path d="M8.200 21.800l5-6 3.500 4 2.500-2.500 4.600 4.500z" fill="${MINT}"/><circle cx="20.500" cy="13" r="1.800" fill="${YEL}"/>`,
+    boat:
+        `<path d="M16 4v15" fill="none" stroke="${O}" stroke-width="2.200" stroke-linecap="round"/>` +
+        `<path d="M17.500 5c5 2.500 7.500 6.500 8 12h-8z" fill="#fff" ${S}/>` +
+        `<path d="M14.500 8c-3 2-5 5-5.500 9h5.500z" fill="#CFE3FA" ${S}/>` +
+        `<path d="M3.500 20h25l-3 6.500a2 2 0 0 1-1.800 1.200H8.300a2 2 0 0 1-1.800-1.200z" fill="${WOOD}" ${S}/>` +
+        `<path d="M5 23.500h22" fill="none" stroke="${WOOD_D}" stroke-width="1.600"/>`,
+    kelp:
+        `<path d="M11 29c-4-5 3-7-1-12s3-7 0-13M21 29c4-4-3-6 1-10s-2-6 0-9" fill="none" stroke="${O}" stroke-width="6.500" stroke-linecap="round"/>` +
+        `<path d="M11 29c-4-5 3-7-1-12s3-7 0-13" fill="none" stroke="${MINT}" stroke-width="3" stroke-linecap="round"/>` +
+        `<path d="M21 29c4-4-3-6 1-10s-2-6 0-9" fill="none" stroke="#27A871" stroke-width="3" stroke-linecap="round"/>`,
+    gear:
+        `<path d="M13.500 3h5l.800 3.300 2.400 1 2.900-1.800 3.500 3.500-1.800 2.900 1 2.400 3.300.800v5l-3.300.800-1 2.400 1.800 2.900-3.500 3.500-2.900-1.800-2.400 1-.800 3.300h-5l-.800-3.300-2.400-1-2.900 1.800-3.500-3.500 1.800-2.900-1-2.400L1.400 18.500v-5l3.300-.800 1-2.400L3.900 7.400l3.500-3.500 2.900 1.800 2.400-1z" fill="${GRAY}" ${S} transform="translate(1.600 1.600) scale(.9)"/>` +
+        `<circle cx="16" cy="16" r="4.500" fill="#fff" ${S}/>`,
+    lever:
+        `<rect x="5" y="20" width="22" height="8" rx="3" fill="${GRAY}" ${S}/>` +
+        `<path d="M16 22L23 8" fill="none" stroke="${O}" stroke-width="6" stroke-linecap="round"/>` +
+        `<path d="M16 22L23 8" fill="none" stroke="${WOOD}" stroke-width="2.600" stroke-linecap="round"/>` +
+        `<circle cx="23.500" cy="7" r="3.500" fill="${CORAL}" ${S}/>`,
+    note:
+        `<path d="M12 22V7l13-3v15" fill="none" stroke="${O}" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M12 22V7l13-3v15" fill="none" stroke="${SKY}" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<ellipse cx="8.500" cy="23" rx="4.500" ry="3.800" fill="${SKY}" ${S}/><ellipse cx="21.500" cy="20" rx="4.500" ry="3.800" fill="${SKY}" ${S}/>`,
+    boots:
+        `<path d="M9 4h9v13l7.500 3.500a3.500 3.500 0 0 1 2 3.200V27H9z" fill="${WOOD}" ${S}/>` +
+        `<path d="M9 23h18.500v4H9z" fill="${WOOD_D}" ${S}/>` +
+        `<path d="M9 8.500h9" fill="none" stroke="#E5B27C" stroke-width="2.600"/>`,
+    shirt:
+        `<path d="M11 4l-8 5 3 6 3-1.500V28h14V13.500l3 1.500 3-6-8-5c-1 2-2.500 3-5 3s-4-1-5-3z" fill="${SKY}" ${S}/>` +
+        `<path d="M9 23h14v5H9z" fill="${SKY_D}" opacity=".6"/>` +
+        `<path d="M11 4l-8 5 3 6 3-1.500V28h14V13.500l3 1.500 3-6-8-5c-1 2-2.500 3-5 3s-4-1-5-3z" fill="none" ${S}/>`,
+    crown:
+        `<path d="M4 9l6 6 6-9 6 9 6-6-2.500 15h-19z" fill="${YEL}" ${S}/>` +
+        `<path d="M6.500 24h19l-.500 3h-18z" fill="${YEL_D}" ${S}/>` +
+        `<circle cx="16" cy="17.500" r="2.200" fill="${CORAL}" stroke="${O}" stroke-width="1.200"/>` +
+        `<circle cx="9.500" cy="19" r="1.300" fill="${SKY}"/><circle cx="22.500" cy="19" r="1.300" fill="${SKY}"/>`,
+    flag: flag('#fff', GRAY),
+    flag_green: flag(MINT, '#27A871'),
+    sapling:
+        `<path d="M16 28V14" fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round"/>` +
+        `<path d="M16 28V14" fill="none" stroke="${WOOD}" stroke-width="2.200" stroke-linecap="round"/>` +
+        `<path d="M16 15C8 15 5 11 5 5c7 0 11 3 11 10zM16 19c6 0 9.500-3 10-8.500-6 0-10 2.500-10 8.500z" fill="${MINT}" ${S}/>` +
+        `<path d="M8 8l6 5M23 13l-5 4" fill="none" stroke="#27A871" stroke-width="1.500" stroke-linecap="round"/>`,
+    target:
+        `<circle cx="16" cy="16" r="12.500" fill="#fff" ${S}/>` +
+        `<circle cx="16" cy="16" r="8.500" fill="${CORAL}" stroke="${O}" stroke-width="1.400"/>` +
+        `<circle cx="16" cy="16" r="4.800" fill="#fff" stroke="${O}" stroke-width="1.400"/><circle cx="16" cy="16" r="2" fill="${CORAL}"/>`,
+    shard: gemShard('#C9F3F0', '#5CC9C0', '#2E9FA9'),
+    echo_shard: gemShard('#9FD9E6', '#2C6E86', '#1B4B60'),
+    crystal:
+        `<path d="M10 28L7 14l4-6 4 6-2 14zM22 28l-3-16 4-7 4 7-2 16z" fill="#8FE6DA" ${S}/>` +
+        `<path d="M11 8l4 6-2 14h-1.500zM23 5l4 7-2 16h-1.500z" fill="#49BFB2"/>` +
+        `<path d="M10 28L7 14l4-6 4 6-2 14zM22 28l-3-16 4-7 4 7-2 16z" fill="none" ${S}/>` +
+        `<path d="M5 28h22" fill="none" ${S}/>`,
+});
+icons.ender_chest = chestBody('#3F5A6E', '#22343F', '#3CCB8E');
+
 const chips = {
     lime: ['#7BDD8E', '#4FBE66'],
     green: ['#3CB371', '#278A53'],
@@ -281,6 +416,8 @@ for (const [name, body] of Object.entries(icons)) {
         json({ model: { type: 'minecraft:model', model: `harbor:item/ui/${name}` } }));
 }
 write(path.join(packDir, 'assets/harbor/items/ui/blank.json'), json({ model: { type: 'minecraft:empty' } }));
+// Marker: a pack with this model also has the harbor:ui font (menu row bands).
+write(path.join(packDir, 'assets/harbor/items/ui/band.json'), json({ model: { type: 'minecraft:empty' } }));
 
 // ---- container panels (256x256 sheets, vanilla layouts) ----
 const EDGE = '#2B3654';
@@ -377,9 +514,60 @@ const panels = {};
         },
     ]);
 }
+
+// ---- remaining vanilla screens ----
+const DECO = '#A3B2C8';
+const big = (x, y) => `<rect x="${x + 0.500}" y="${y + 0.500}" width="25" height="25" rx="4" fill="#DDEBFB" stroke="#B3CEEE"/>`;
+const arrowR = (cx, cy, len = 9) =>
+    `<path d="M${cx - len} ${cy}h${len * 2 - 1}M${cx + len - 4.500} ${cy - 4}l4 4-4 4" fill="none" stroke="${DECO}" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`;
+const plus = (cx, cy) =>
+    `<path d="M${cx - 4} ${cy}h8M${cx} ${cy - 4}v8" fill="none" stroke="${DECO}" stroke-width="2.400" stroke-linecap="round"/>`;
+const well = (x, y, w, h) =>
+    `<rect x="${x + 0.500}" y="${y + 0.500}" width="${w - 1}" height="${h - 1}" rx="3" fill="#DDE5EF" stroke="#C3CFDE"/>`;
+const dark = (x, y, w, h) =>
+    `<rect x="${x + 0.500}" y="${y + 0.500}" width="${w - 1}" height="${h - 1}" rx="3" fill="#33405E" stroke="${EDGE}"/>`;
+function screen(name, body, { h = 166, invY = 83, head = true } = {}) {
+    const c = card(0, 0, 176, h);
+    panels[name] = sheet([
+        { card: c, body: (head ? header(0, 0, 176, c) : '') + playerInv(0, invY - 12, h, 176, invY, c) + body },
+    ]);
+}
+screen('crafting_table', grid(29, 16, 3, 3, 'top') + big(119, 30) + arrowR(101, 43));
+const furnace =
+    slot(55, 16) + slot(55, 52) + big(111, 30) +
+    `<path d="M63 37.500c2.500 2.500 4 4.300 4 6.800a4 4 0 0 1-8 0c0-1.600.700-2.800 1.700-3.800.400 1 .900 1.400 1.500 1.600-.300-1.700.100-3.200.800-4.600z" fill="none" stroke="${DECO}" stroke-width="1.400" stroke-linejoin="round"/>` +
+    arrowR(91, 42, 11);
+for (const n of ['furnace', 'blast_furnace', 'smoker']) screen(n, furnace);
+screen('anvil', slot(26, 46) + slot(75, 46) + slot(133, 46) + plus(60, 55) + arrowR(113, 55, 8));
+screen('grindstone', slot(48, 18) + slot(48, 39) + slot(128, 33) + arrowR(97, 42, 8));
+screen('smithing', slot(7, 47) + slot(25, 47) + slot(43, 47) + slot(97, 47) + arrowR(79, 56, 8));
+screen('stonecutter', slot(19, 32) + slot(142, 32, 'hot') + well(51, 13, 66, 57) + well(118, 13, 14, 57));
+screen('loom', slot(12, 25) + slot(32, 25) + slot(22, 44) + slot(142, 56, 'hot') + well(59, 12, 58, 58) + well(118, 12, 14, 58));
+screen('enchanting_table',
+    slot(14, 46) + slot(34, 46) +
+    `<path d="M40 52h6l3 3.500-6 7-6-7z" fill="none" stroke="#9CC4F2" stroke-width="1.300" stroke-linejoin="round"/>`);
+screen('brewing_stand',
+    `<path d="M25 34v12h34M87 34v23M64 50v-6h46v6" fill="none" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<rect x="59.500" y="43.500" width="19" height="5" rx="2" fill="#DDE5EF" stroke="#C3CFDE"/>` +
+    `<path d="M101.500 17v24M97.500 38l4 4.500 4-4.500" fill="none" stroke="${DECO}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>` +
+    slot(16, 16) + slot(78, 16) + slot(55, 50, 'hot') + slot(78, 57, 'hot') + slot(101, 50, 'hot'));
+screen('cartography_table', slot(14, 14) + slot(14, 51) + slot(144, 38, 'hot') + plus(23, 42) + arrowR(50, 42, 7) + well(66, 12, 68, 68));
+screen('crafter', grid(25, 16, 3, 3, 'top') + big(129, 30));
+screen('horse', slot(7, 17) + slot(7, 35) + dark(25, 17, 54, 54));
+{
+    // villager: 276x166 on a 512x256 sheet, player inventory at x=108
+    const c = card(0, 0, 276, 166);
+    const body =
+        header(0, 0, 276, c) +
+        well(4, 17, 90, 142) + well(94, 17, 8, 142) +
+        slot(135, 36) + slot(161, 36) + slot(219, 36, 'hot') + arrowR(198, 45, 10) +
+        `<rect x="104" y="71" width="171" height="1" fill="${LINE}"/>` +
+        grid(107, 83, 9, 3, 'inv') + grid(107, 141, 9, 1, 'hot');
+    panels.villager = svg(512, 256, `<defs>${c.defs + c.inner}</defs>${c.open}${body}${c.close}`);
+}
 for (const [name, text] of Object.entries(panels)) {
     write(path.join(svgDir, 'panels', `${name}.svg`), text);
-    write(path.join(packDir, `assets/minecraft/textures/gui/container/${name}.png`), png(text, 256));
+    write(path.join(packDir, `assets/minecraft/textures/gui/container/${name}.png`), png(text, name === 'villager' ? 512 : 256));
 }
 
 // ---- slot highlight (24x24, drawn 4px around the 16px item) ----
@@ -391,6 +579,78 @@ for (const [name, body] of Object.entries(hl)) {
     const text = svg(24, 24, body);
     write(path.join(svgDir, 'panels', `${name}.svg`), text);
     write(path.join(packDir, `assets/minecraft/textures/gui/sprites/container/${name}.png`), png(text, 24));
+}
+
+
+// ---- nine-slice sprites: tooltips, buttons, text field, slider ----
+const meta = (w, h, border, more = {}) => json({ gui: { scaling: { type: 'nine_slice', width: w, height: h, border, ...more } } });
+function sprite(ns, name, w, h, body, border, more) {
+    const text = svg(w, h, body);
+    write(path.join(svgDir, 'sprites', `${name.replaceAll('/', '_')}.svg`), text);
+    const file = path.join(packDir, `assets/${ns}/textures/gui/sprites/${name}.png`);
+    write(file, png(text, w));
+    if (border !== undefined) write(file + '.mcmeta', meta(w, h, border, more));
+}
+// The client draws both tooltip sprites 9px around the text; the visible box starts 5px in.
+const tipBg = tint =>
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint}" stop-opacity=".22"/><stop offset=".35" stop-color="${tint}" stop-opacity="0"/></linearGradient></defs>` +
+    `<rect x="5" y="5" width="90" height="90" rx="4" fill="#161D31" fill-opacity=".95"/>` +
+    `<rect x="5" y="5" width="90" height="90" rx="4" fill="url(#g)"/>`;
+const tipFrame = (line, glow) =>
+    `<rect x="5.500" y="5.500" width="89" height="89" rx="4" fill="none" stroke="${line}"/>` +
+    `<rect x="6.500" y="6.500" width="87" height="87" rx="3" fill="none" stroke="${glow}" stroke-opacity=".25"/>`;
+sprite('minecraft', 'tooltip/background', 100, 100, tipBg('#4AA3F5'), 9, { stretch_inner: true });
+sprite('minecraft', 'tooltip/frame', 100, 100, tipFrame('#5C76A8', '#9CC4F2'), 10, { stretch_inner: true });
+const grades = {
+    common: ['#8D99AB', '#C5CDD9'],
+    uncommon: ['#3CCB8E', '#A4F0C6'],
+    rare: ['#4AA3F5', '#BFE0FF'],
+    epic: ['#A98BF0', '#E2D4FF'],
+    legendary: ['#FFC940', '#FFE9A6'],
+    mythic: ['#F26D6D', '#FFC2C2'],
+};
+for (const [g, [line, glow]] of Object.entries(grades)) {
+    sprite('harbor', `tooltip/${g}_background`, 100, 100, tipBg(line), 9, { stretch_inner: true });
+    sprite('harbor', `tooltip/${g}_frame`, 100, 100, tipFrame(line, glow), 10, { stretch_inner: true });
+}
+const btn = (fill, top, line, w = 200) =>
+    `<rect x=".500" y=".500" width="${w - 1}" height="19" rx="4" fill="${fill}" stroke="${line}"/>` +
+    `<rect x="2" y="1.500" width="${w - 4}" height="1" rx=".500" fill="${top}"/>` +
+    `<rect x="2" y="16.500" width="${w - 4}" height="2" rx="1" fill="#000" fill-opacity=".18"/>`;
+const wide = { left: 20, top: 4, right: 20, bottom: 4 };
+sprite('minecraft', 'widget/button', 200, 20, btn('#3A4B74', '#5C70A0', '#1C2438'), wide);
+sprite('minecraft', 'widget/button_highlighted', 200, 20, btn('#3D8BFD', '#8FC0FF', '#FFFFFF'), wide);
+sprite('minecraft', 'widget/button_disabled', 200, 20, btn('#262E45', '#30395A', '#1C2438'), wide);
+const field = line =>
+    `<rect x=".500" y=".500" width="199" height="19" rx="3" fill="#141B2E" stroke="${line}"/>`;
+sprite('minecraft', 'widget/text_field', 200, 20, field('#5C76A8'), 3);
+sprite('minecraft', 'widget/text_field_highlighted', 200, 20, field('#8FC0FF'), 3);
+sprite('minecraft', 'widget/slider', 200, 20, field('#3A4B74'), wide);
+sprite('minecraft', 'widget/slider_highlighted', 200, 20, field('#8FC0FF'), wide);
+sprite('minecraft', 'widget/slider_handle', 8, 20, btn('#5C76A8', '#8FA6D0', '#1C2438', 8), 3);
+sprite('minecraft', 'widget/slider_handle_highlighted', 8, 20, btn('#3D8BFD', '#8FC0FF', '#FFFFFF', 8), 3);
+
+// ---- menu row band (drawn through the title with the harbor:ui font) ----
+{
+    let body = `<rect width="174" height="19" fill="${HEAD}"/><rect width="174" height="1" fill="${LINE}"/>`;
+    for (let c = 0; c < 9; c++) {
+        body += `<rect x="${6 + c * 18 + 1.500}" y="2.500" width="15" height="15" rx="2.500" fill="#FFFFFF" stroke="#C3D5EA"/>`;
+    }
+    const text = svg(174, 19, body);
+    write(path.join(svgDir, 'panels', 'row_band.svg'), text);
+    write(path.join(packDir, 'assets/harbor/textures/font/ui_band.png'), png(text, 174));
+    const providers = [{ type: 'space', advances: { '': -7, '': -168 } }];
+    for (let r = 0; r < 6; r++) {
+        // Title text starts at (8, 6) with ascent 7; the band of row r starts at y = 16 + 18r.
+        providers.push({
+            type: 'bitmap',
+            file: 'harbor:font/ui_band.png',
+            height: 19,
+            ascent: -3 - 18 * r,
+            chars: [String.fromCharCode(0xe100 + r)],
+        });
+    }
+    write(path.join(packDir, 'assets/harbor/font/ui.json'), JSON.stringify({ providers }, null, 2).replace(/[-]/g, ch => '\\u' + ch.charCodeAt(0).toString(16)) + '\n');
 }
 
 // ---- preview sheet (not part of the pack) ----
@@ -409,7 +669,7 @@ for (const [name, body] of Object.entries(hl)) {
     const h = Math.ceil(names.length / cols) * cell + 8;
     write(path.join(svgDir, 'preview_icons.png'), png(svg(w, h, body), w * 2));
     for (const name of Object.keys(panels)) {
-        write(path.join(svgDir, `preview_${name}.png`), png(panels[name], 768));
+        write(path.join(svgDir, `preview_${name}.png`), png(panels[name], name === 'villager' ? 1024 : 512));
     }
 }
 console.log(Object.keys(icons).length, 'icons');

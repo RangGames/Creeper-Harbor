@@ -40,6 +40,7 @@ public final class PagedMenu<T> extends Menu {
         this.previous = previous;
         this.next = next;
         this.perPage = (rows - 1) * 9;
+        band(rows - 1);
     }
 
     public int pageCount() {
