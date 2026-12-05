@@ -2795,7 +2795,7 @@ boss:
     no_slot: "<red>지금은 빈 레이드 경기장이 없습니다. 잠시 후 다시 시도하세요."
     move_failed: "<red>일부 파티원을 경기장으로 옮기지 못했습니다."
     arrived: "<aqua>경기장 도착 <gray>(<count>/<total>)"
-    returning: "<gray>10초 뒤 원래 서버로 돌아갑니다."
+    returning: "<gray>10초 뒤 원래 자리로 돌아갑니다."
     unknown_boss: "<red>인스턴스 레이드 보스가 아닙니다."
     not_leader: "<red>파티장만 입장을 요청할 수 있습니다."
     party_size: "<red>파티 인원이 맞지 않습니다."

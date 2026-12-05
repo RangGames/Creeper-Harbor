@@ -130,7 +130,15 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
 
     public void start() {
         api.bus().subscribe(OFFER, env -> tasks.sync(() -> onOffer(env.payload())));
-        if (isInstanceServer()) {
+        if (hostsInstances()) {
+            if (!isInstanceServer()) {
+                // This server is its own instance server: the raid worlds live here
+                for (BossDef def : encounters.definitions()) {
+                    if (def.arena().mode() == BossDef.ArenaMode.INSTANCE) {
+                        InstanceWorld.ensure(def.arena().world(), log);
+                    }
+                }
+            }
             api.bus().subscribe(REQUEST, env -> tasks.sync(() -> onRequest(env.payload())));
             api.bus().subscribe(CONFIRM, env -> tasks.sync(() -> onConfirm(env.payload())));
         }
@@ -139,6 +147,19 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
 
     private boolean isInstanceServer() {
         return api.infra().role() == ServerRole.INSTANCE;
+    }
+
+    /**
+     * Whether this server takes raid requests: an instance server, or the main server when it hosts
+     * instances itself (balance.yml boss.instance.local, proposed: no instance server needed).
+     */
+    private boolean hostsInstances() {
+        return isInstanceServer()
+                || (api.infra().role() == ServerRole.MAIN && bb().instanceLocal());
+    }
+
+    private boolean local(String server) {
+        return server.equals(api.infra().serverId());
     }
 
     private BossBalance bb() {
@@ -248,9 +269,22 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                                 })
                         .thenComposeAsync(
                                 v ->
-                                        api.proxy()
-                                                .requestInstance(
-                                                        party, offer.server(), offer.requestId()),
+                                        // Hosted here: the party is already on this server and the
+                                        // confirmed reservation teleports it into the cell
+                                        local(offer.server())
+                                                ? java.util.concurrent.CompletableFuture
+                                                        .completedFuture(
+                                                                new wiki.creeper.harbor.common.proxy
+                                                                        .ProxyMessages.MoveResult(
+                                                                        offer.requestId(),
+                                                                        party.getFirst(),
+                                                                        true,
+                                                                        ""))
+                                                : api.proxy()
+                                                        .requestInstance(
+                                                                party,
+                                                                offer.server(),
+                                                                offer.requestId()),
                                 tasks.main())
                         .thenAcceptAsync(
                                 r -> {
@@ -528,12 +562,44 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                         () -> {
                             for (UUID u : members) {
                                 String origin = origins.get(u);
-                                if (origin == null || Bukkit.getPlayer(u) == null) {
+                                Player p = Bukkit.getPlayer(u);
+                                if (origin == null || p == null) {
+                                    continue;
+                                }
+                                if (local(origin)) {
+                                    returnLocal(p);
                                     continue;
                                 }
                                 var _ = api.proxy().requestMove(u, origin, "boss_return");
                             }
                         });
+    }
+
+    /** A raid hosted on the party's own server: back to where the player was before it. */
+    private void returnLocal(Player p) {
+        HarborPlayer hp = api.players().get(p);
+        BossProfile profile = hp.get(EncounterManager.PROFILE);
+        BossProfile.ReturnPoint point = profile.returnPoint();
+        if (point == null) {
+            return;
+        }
+        items.world(point.world())
+                .ifPresent(
+                        w ->
+                                BossItems.teleport(
+                                        p,
+                                        new Location(
+                                                w,
+                                                point.x(),
+                                                point.y(),
+                                                point.z(),
+                                                point.yaw(),
+                                                point.pitch())));
+        BossProfile cleared = profile.withReturn(null);
+        hp.set(EncounterManager.PROFILE, cleared);
+        UUID uuid = p.getUniqueId();
+        var season = hp.season();
+        var _ = api.database().asyncVoid(c -> BossRepository.saveProfile(c, uuid, season, cleared));
     }
 
     @Override

@@ -501,6 +501,14 @@ public record BossBalance(Balance balance) {
 
     // ------------------------------------------------------------------ Instances
 
+    /**
+     * The main server hosts raid instances itself, in its own raid world (proposed; set false once
+     * a separate instance server runs).
+     */
+    public boolean instanceLocal() {
+        return balance.bool("boss.instance.local", false);
+    }
+
     public int instanceSlots() {
         return balance.integer("boss.instance.slots", 4);
     }

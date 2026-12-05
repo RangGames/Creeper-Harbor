@@ -559,6 +559,7 @@ boss:
     max_anchors: 20
     climax_boss: boss/green_thunder_fish        # Quest 서버 플래그 climax_start로 시작할 월드 보스
   instance:
+    local: true                                 # 메인 서버가 자기 레이드 월드(harbor_instance, 평평한 깊은 바다)에서 직접 연다 (추가 제안). 인스턴스 서버를 따로 두면 false
     slots: 4                                    # 경기장 칸 수
     spacing: 1000                               # 칸 간격 (블록, X축)
     reply_seconds: 10                           # 배정 응답 대기 → "자리 없음"
