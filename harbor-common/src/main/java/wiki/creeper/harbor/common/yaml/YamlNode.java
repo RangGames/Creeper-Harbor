@@ -120,6 +120,13 @@ public final class YamlNode {
         return node instanceof ScalarNode;
     }
 
+    /** Whether it is a quoted empty string ({@code ""}): empty on purpose, unlike a bare key. */
+    public boolean isEmptyString() {
+        return node instanceof ScalarNode scalar
+                && scalar.getValue().isEmpty()
+                && !scalar.isPlain();
+    }
+
     /** Whether it is null, ~ or empty. */
     public boolean isNull() {
         return node instanceof ScalarNode scalar

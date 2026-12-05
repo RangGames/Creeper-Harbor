@@ -66,6 +66,8 @@ class ContentLoaderTest {
                 harbor:
                   reload:
                     ok: "<green>리로드 완료"
+                    blank: ""
+                    bare:
                 """);
     }
 
@@ -83,6 +85,9 @@ class ContentLoaderTest {
         assertEquals(
                 "<green>리로드 완료",
                 snapshot.single(Messages.TYPE).get("harbor.reload.ok").orElseThrow());
+        // "" is an empty message on purpose; a bare key is a missing one
+        assertEquals("", snapshot.single(Messages.TYPE).get("harbor.reload.blank").orElseThrow());
+        assertTrue(snapshot.single(Messages.TYPE).get("harbor.reload.bare").isEmpty());
     }
 
     @Test

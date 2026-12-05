@@ -49,6 +49,9 @@ public final class Messages {
                     .forEach((k, v) -> flatten(prefix.isEmpty() ? k : prefix + "." + k, v, out));
         } else if (node.isList()) {
             out.put(prefix, String.join("\n", node.asStringOrList()));
+        } else if (node.isEmptyString()) {
+            // "" is a message left empty on purpose (boss.bar.hud), not a missing key
+            out.put(prefix, "");
         } else if (!node.isNull()) {
             out.put(prefix, node.asString());
         }
