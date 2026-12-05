@@ -57,7 +57,7 @@ public class Menu implements InventoryHolder {
 
     /** Puts a button in a slot. If handler is null, it is display-only. */
     public Menu button(int slot, ItemStack item, @Nullable ClickHandler handler) {
-        inventory.setItem(slot, UiIcons.style(item, slot));
+        inventory.setItem(slot, MenuLore.wrap(UiIcons.style(item, slot)));
         if (handler == null) {
             handlers.remove(slot);
         } else {

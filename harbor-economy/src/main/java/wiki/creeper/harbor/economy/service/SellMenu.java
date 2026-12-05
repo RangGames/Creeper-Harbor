@@ -212,7 +212,7 @@ public final class SellMenu implements Listener {
                                                             TextDecoration.State.FALSE))
                                     .toList()));
         }
-        return UiIcons.style(stack, -1);
+        return wiki.creeper.harbor.core.gui.MenuLore.wrap(UiIcons.style(stack, -1));
     }
 
     private static ItemStack filler() {

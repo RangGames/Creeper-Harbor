@@ -1,0 +1,175 @@
+package wiki.creeper.harbor.core.gui;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.flattener.ComponentFlattener;
+import net.kyori.adventure.text.flattener.FlattenerListener;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.inventory.ItemStack;
+
+/**
+ * Keeps menu tooltips narrow (proposed): a lore line wider than {@link #MAX_WIDTH} is split at
+ * spaces into lines of about equal width, each piece keeping its colour. {@link Menu#button}
+ * applies it to every button, so messages do not have to be broken by hand.
+ */
+public final class MenuLore {
+
+    /** Widest lore line in GUI pixels (about 21 Hangul characters). Proposed value. */
+    static final int MAX_WIDTH = 190;
+
+    private MenuLore() {}
+
+    private record Piece(String text, Style style) {}
+
+    /** The item with its long lore lines wrapped (the same item when none is long). */
+    public static ItemStack wrap(ItemStack item) {
+        if (item.isEmpty()) {
+            return item;
+        }
+        ItemLore lore = item.getData(DataComponentTypes.LORE);
+        if (lore == null || lore.lines().isEmpty()) {
+            return item;
+        }
+        List<Component> out = new ArrayList<>();
+        boolean changed = false;
+        for (Component line : lore.lines()) {
+            List<Component> wrapped = wrap(line);
+            changed |= wrapped.size() != 1;
+            out.addAll(wrapped);
+        }
+        if (!changed) {
+            return item;
+        }
+        ItemStack copy = item.clone();
+        copy.setData(DataComponentTypes.LORE, ItemLore.lore(out));
+        return copy;
+    }
+
+    /** One lore line as one or more lines no wider than {@link #MAX_WIDTH}. */
+    static List<Component> wrap(Component line) {
+        if (!textOnly(line)) {
+            return List.of(line);
+        }
+        List<Piece> pieces = pieces(line);
+        int total = 0;
+        for (Piece p : pieces) {
+            total += width(p.text());
+        }
+        if (total <= MAX_WIDTH) {
+            return List.of(line);
+        }
+        // Even lines read better than one full line and a short tail
+        int lines = (total + MAX_WIDTH - 1) / MAX_WIDTH;
+        int limit = Math.min(MAX_WIDTH, total / lines + 24);
+        List<Component> out = new ArrayList<>();
+        List<Piece> current = new ArrayList<>();
+        int used = 0;
+        for (Piece word : words(pieces)) {
+            int w = width(word.text());
+            if (used > 0 && used + w > limit && !word.text().isBlank()) {
+                out.add(build(current));
+                current = new ArrayList<>();
+                used = 0;
+            }
+            if (used == 0 && word.text().isBlank()) {
+                continue; // no leading space on a new line
+            }
+            current.add(word);
+            used += w;
+        }
+        if (!current.isEmpty()) {
+            out.add(build(current));
+        }
+        return out.size() <= 1 ? List.of(line) : out;
+    }
+
+    /** Only plain text can be measured and cut; translations and keybinds are left alone. */
+    private static boolean textOnly(Component c) {
+        if (!(c instanceof TextComponent)) {
+            return false;
+        }
+        for (Component child : c.children()) {
+            if (!textOnly(child)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The line as runs of text, each with the style it ends up with. */
+    private static List<Piece> pieces(Component line) {
+        List<Piece> out = new ArrayList<>();
+        Deque<Style> styles = new ArrayDeque<>();
+        ComponentFlattener.basic()
+                .flatten(
+                        line,
+                        new FlattenerListener() {
+                            @Override
+                            public void pushStyle(Style style) {
+                                Style parent = styles.peek();
+                                styles.push(parent == null ? style : parent.merge(style));
+                            }
+
+                            @Override
+                            public void component(String text) {
+                                if (!text.isEmpty()) {
+                                    Style style = styles.peek();
+                                    out.add(new Piece(text, style == null ? Style.empty() : style));
+                                }
+                            }
+
+                            @Override
+                            public void popStyle(Style style) {
+                                styles.pop();
+                            }
+                        });
+        return out;
+    }
+
+    /** Splits the runs into words and the spaces between them. */
+    private static List<Piece> words(List<Piece> pieces) {
+        List<Piece> out = new ArrayList<>();
+        for (Piece p : pieces) {
+            String text = p.text();
+            int start = 0;
+            for (int i = 1; i <= text.length(); i++) {
+                if (i == text.length() || (text.charAt(i) == ' ') != (text.charAt(start) == ' ')) {
+                    out.add(new Piece(text.substring(start, i), p.style()));
+                    start = i;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static Component build(List<Piece> pieces) {
+        // Drop the space the line was cut at
+        int end = pieces.size();
+        while (end > 0 && pieces.get(end - 1).text().isBlank()) {
+            end--;
+        }
+        TextComponent.Builder line =
+                Component.text().decoration(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        for (Piece p : pieces.subList(0, end)) {
+            line.append(Component.text(p.text(), p.style()));
+        }
+        return line.build();
+    }
+
+    /** Approximate width in GUI pixels: Hangul and other wide glyphs 9, a space 4, the rest 6. */
+    static int width(String text) {
+        int width = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            width += c >= 0x1100 ? 9 : c == ' ' ? 4 : 6;
+        }
+        return width;
+    }
+}
