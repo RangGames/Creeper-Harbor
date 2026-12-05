@@ -28,17 +28,35 @@ import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 
 /**
- * Harbor aquarium progress screen (/수족관, proposed). The top row has the current stage, donation
- * rate bar, species remaining until the next stage, per-stage thresholds and buffs, a donation box
- * shortcut, and species filters (remaining · donated · all). The middle 4 rows are donatable
- * species; species in the inventory come first and glint, and clicking opens the donation
- * confirmation screen (the same {@link AquariumManager#donateSlot} → donateItems transaction as
- * donating from hand). Species not yet donated and not in your collection are hidden as
- * silhouettes.
+ * Harbor aquarium progress screen (/수족관, proposed), in three parts:
+ *
+ * <ul>
+ *   <li>top row (information only): the current stage with the donation rate bar and species
+ *       remaining until the next stage, then one marker per stage (its number as the stack size)
+ *       with its threshold and buffs
+ *   <li>middle 4 rows, 7 columns with a margin on both sides: donatable species; species in the
+ *       inventory come first and glint, and clicking opens the donation confirmation screen (the
+ *       same {@link AquariumManager#donateSlot} → donateItems transaction as donating from hand).
+ *       Species not yet donated and not in your collection are hidden as silhouettes
+ *   <li>bottom row (controls): paging, the donation box shortcut and the species filter (remaining
+ *       · donated · all)
+ * </ul>
  */
 final class AquariumMenu {
 
-    private static final int PER_PAGE = 36;
+    private static final int COLUMNS = 7;
+
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** First stage marker; the five stages sit in the middle of the top row. */
+    private static final int STAGE_SLOT = 2;
+
+    private static final int STAGE_SLOTS = 5;
+
+    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
+    private static int speciesSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final AquariumManager aquarium;
@@ -74,7 +92,8 @@ final class AquariumMenu {
         int pages = CollectionView.pages(rows.size(), PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu = new Menu(msg().get("collection.aquarium.menu.title"), 6);
-        header(menu, viewer, status, stages, filter);
+        header(menu, status, stages);
+        controls(menu, viewer, filter);
         CollectionData mine = collection.data(viewer.getUniqueId());
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < rows.size(); i++) {
@@ -84,7 +103,7 @@ final class AquariumMenu {
                 continue;
             }
             menu.button(
-                    9 + i,
+                    speciesSlot(i),
                     species(viewer.getUniqueId(), def, row, mine, rules),
                     row.inInventory()
                             ? e -> donate(viewer, row.inventorySlot(), filter, shown)
@@ -98,9 +117,7 @@ final class AquariumMenu {
                             msg().get("collection.aquarium.menu.empty_" + filter.key())),
                     null);
         }
-        for (int i = 45; i < 54; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
+        menu.band(0).band(5);
         if (shown > 0) {
             menu.button(
                     45,
@@ -128,11 +145,7 @@ final class AquariumMenu {
     }
 
     private void header(
-            Menu menu,
-            Player viewer,
-            AquariumService.Status status,
-            List<AquariumView.StageRow> stages,
-            AquariumView.Filter filter) {
+            Menu menu, AquariumService.Status status, List<AquariumView.StageRow> stages) {
         int width = MenuItems.barWidth(api);
         Optional<AquariumView.StageRow> next =
                 stages.stream().filter(AquariumView.StageRow::next).findFirst();
@@ -152,6 +165,7 @@ final class AquariumMenu {
                                 Placeholder.unparsed("species", String.valueOf(status.species())),
                                 Placeholder.unparsed(
                                         "donatable", String.valueOf(status.donatable()))));
+        lore.add(Component.empty());
         AquariumView.remaining(stages, status.species())
                 .ifPresentOrElse(
                         left ->
@@ -184,9 +198,9 @@ final class AquariumMenu {
                         lore,
                         true),
                 null);
-        int slot = 1;
+        int slot = STAGE_SLOT;
         for (AquariumView.StageRow row : stages) {
-            if (slot > 6) {
+            if (slot >= STAGE_SLOT + STAGE_SLOTS) {
                 break;
             }
             List<Component> stageLore = new ArrayList<>();
@@ -205,6 +219,7 @@ final class AquariumMenu {
             if (msg().has(key)) {
                 stageLore.add(msg().get(key));
             }
+            stageLore.add(Component.empty());
             stageLore.add(
                     msg().get(
                                     row.reached()
@@ -212,8 +227,7 @@ final class AquariumMenu {
                                             : row.next()
                                                     ? "collection.aquarium.menu.next"
                                                     : "collection.aquarium.menu.locked"));
-            menu.button(
-                    slot++,
+            ItemStack marker =
                     MenuItems.icon(
                             row.reached()
                                     ? Material.LIME_STAINED_GLASS
@@ -225,14 +239,16 @@ final class AquariumMenu {
                                             Placeholder.unparsed(
                                                     "stage", String.valueOf(row.stage().stage()))),
                             stageLore,
-                            row.reached()),
-                    null);
+                            false);
+            marker.setAmount(Math.clamp(row.stage().stage(), 1, marker.getMaxStackSize()));
+            menu.button(slot++, marker, null);
         }
-        for (int i = slot; i < 7; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
+    }
+
+    /** Bottom row: the donation box and the filter between the paging arrows. */
+    private void controls(Menu menu, Player viewer, AquariumView.Filter filter) {
         menu.button(
-                7,
+                47,
                 MenuItems.icon(
                         Material.CHEST,
                         msg().get("collection.aquarium.menu.box"),
@@ -243,7 +259,7 @@ final class AquariumMenu {
                     aquarium.openDonationBox(viewer);
                 });
         menu.button(
-                8,
+                51,
                 MenuItems.icon(
                         Material.HOPPER,
                         msg().get(
@@ -290,6 +306,7 @@ final class AquariumMenu {
                                 Placeholder.unparsed(
                                         "cap", String.valueOf(rules.perPlayerSpeciesCap()))));
         if (row.inInventory()) {
+            lore.add(Component.empty());
             lore.add(
                     msg().get(
                                     row.donated()
