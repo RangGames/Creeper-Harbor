@@ -29,16 +29,24 @@ import wiki.creeper.harbor.core.gui.Menu;
 
 /**
  * Collection screen (/도감, docs 20 4.4 + proposed). The top row has all/region tabs (completion per
- * region) and the reward track, the middle 4 rows species, the bottom row page·filter (all ·
- * unregistered · registered)·grade·sort (number · grade · recent registration)·recent registrations
- * shortcut. Registered species show the species model icon + my record; unregistered show a
- * silhouette + hint. Clicking opens a Dialog detail (description, hint or my record, server #1 per
- * league). Region page backgrounds (custom font) will be added once the resource pack is ready.
+ * region) and the reward track; the middle 4 rows hold species in 7 columns with a margin on both
+ * sides; the bottom row has the controls between the paging arrows: filter (all · unregistered ·
+ * registered), grade, sort (number · grade · recent registration), the recent registrations
+ * shortcut and, once the view differs from the default, a reset. The page is in the title.
+ * Registered species show the species model icon + my record; unregistered show a silhouette +
+ * hint. Clicking opens a Dialog detail (description, hint or my record, server #1 per league).
+ * Region page backgrounds (custom font) will be added once the resource pack is ready.
  */
 final class CollectionMenu {
 
-    private static final int PER_PAGE = 36;
-    private static final int FIRST = 9;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
+    private static int speciesSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
+
     private static final int NAV = 45;
     private static final int MAX_REGION_TABS = 7;
     private static final DateTimeFormatter DATE =
@@ -87,13 +95,16 @@ final class CollectionMenu {
                                                                 == CollectionView.Filter.REGISTERED
                                                 ? "collection.menu.title_recent"
                                                 : "collection.menu.title",
-                                        Placeholder.unparsed("percent", season)),
+                                        Placeholder.unparsed("percent", season),
+                                        Placeholder.unparsed("page", String.valueOf(page + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
+        menu.band(0).band(5);
         tabs(menu, viewer, owner, s);
         int start = page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < shown.size(); i++) {
             CollectionView.Item item = shown.get(start + i);
-            int slot = FIRST + i;
+            int slot = speciesSlot(i);
             api.content()
                     .snapshot()
                     .get(FishDef.TYPE, item.id().id())
@@ -102,9 +113,7 @@ final class CollectionMenu {
         }
         if (shown.isEmpty()) {
             menu.button(
-                    FIRST + 13,
-                    MenuItems.icon(Material.PAPER, msg().get("collection.menu.empty")),
-                    null);
+                    22, MenuItems.icon(Material.PAPER, msg().get("collection.menu.empty")), null);
         }
         nav(menu, viewer, owner, s, pages, shown.size());
         menu.open(viewer);
@@ -187,9 +196,6 @@ final class CollectionMenu {
 
     private void nav(
             Menu menu, Player viewer, UUID owner, CollectionView.State s, int pages, int count) {
-        for (int i = NAV; i < NAV + 9; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
         if (s.page() > 0) {
             menu.button(
                     NAV,
@@ -197,7 +203,7 @@ final class CollectionMenu {
                     e -> open(viewer, owner, s.withPage(s.page() - 1)));
         }
         menu.button(
-                NAV + 1,
+                NAV + 2,
                 MenuItems.icon(
                         Material.HOPPER,
                         msg().get(
@@ -207,7 +213,17 @@ final class CollectionMenu {
                                                 msg().get(
                                                                 "collection.menu.filter_"
                                                                         + s.filter().key()))),
-                        List.of(msg().get("collection.menu.cycle_hint")),
+                        List.of(
+                                msg().get(
+                                                "collection.menu.page",
+                                                Placeholder.unparsed(
+                                                        "page", String.valueOf(s.page() + 1)),
+                                                Placeholder.unparsed(
+                                                        "pages", String.valueOf(pages)),
+                                                Placeholder.unparsed(
+                                                        "count", String.valueOf(count))),
+                                Component.empty(),
+                                msg().get("collection.menu.cycle_hint")),
                         false),
                 e -> open(viewer, owner, s.withFilter(s.filter().next())));
         Component grade =
@@ -215,7 +231,7 @@ final class CollectionMenu {
                         ? msg().get("collection.menu.grade_all")
                         : msg().get("collection.grade." + s.grade().key());
         menu.button(
-                NAV + 2,
+                NAV + 3,
                 MenuItems.icon(
                         Material.AMETHYST_SHARD,
                         msg().get("collection.menu.grade", Placeholder.component("value", grade)),
@@ -223,7 +239,7 @@ final class CollectionMenu {
                         false),
                 e -> open(viewer, owner, s.withGrade(CollectionView.nextGrade(s.grade()))));
         menu.button(
-                NAV + 3,
+                NAV + 4,
                 MenuItems.icon(
                         Material.COMPARATOR,
                         msg().get(
@@ -237,16 +253,6 @@ final class CollectionMenu {
                         false),
                 e -> open(viewer, owner, s.withSort(s.sort().next())));
         menu.button(
-                NAV + 4,
-                MenuItems.icon(
-                        Material.MAP,
-                        msg().get(
-                                        "collection.menu.page",
-                                        Placeholder.unparsed("page", String.valueOf(s.page() + 1)),
-                                        Placeholder.unparsed("pages", String.valueOf(pages)),
-                                        Placeholder.unparsed("count", String.valueOf(count)))),
-                null);
-        menu.button(
                 NAV + 5,
                 MenuItems.icon(
                         Material.CLOCK,
@@ -254,14 +260,16 @@ final class CollectionMenu {
                         List.of(msg().get("collection.menu.recent_hint")),
                         false),
                 e -> open(viewer, owner, CollectionView.State.RECENT));
-        menu.button(
-                NAV + 6,
-                MenuItems.icon(
-                        Material.BARRIER,
-                        msg().get("collection.menu.reset"),
-                        List.of(msg().get("collection.menu.reset_hint")),
-                        false),
-                e -> open(viewer, owner, CollectionView.State.DEFAULT));
+        if (!s.withPage(0).equals(CollectionView.State.DEFAULT)) {
+            menu.button(
+                    NAV + 6,
+                    MenuItems.icon(
+                            Material.BARRIER,
+                            msg().get("collection.menu.reset"),
+                            List.of(msg().get("collection.menu.reset_hint")),
+                            false),
+                    e -> open(viewer, owner, CollectionView.State.DEFAULT));
+        }
         if (s.page() < pages - 1) {
             menu.button(
                     NAV + 8,
@@ -285,6 +293,7 @@ final class CollectionMenu {
                     msg().get(
                                     "collection.menu.first_caught",
                                     Placeholder.unparsed("date", date(entry.get()))));
+            lore.add(Component.empty());
             lore.add(msg().get("collection.menu.detail_hint"));
             return MenuItems.fish(
                     api,
