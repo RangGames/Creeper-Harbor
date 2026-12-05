@@ -16,10 +16,10 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
- * The raid world of a server that hosts instances itself (balance.yml boss.instance.local,
- * proposed): open deep sea everywhere, so every arena cell is the same water and the arena
- * structure of the boss is all there is to stand on. The surface (top water block) is at {@link
- * #SURFACE}, the y of the arena slots in bosses/raid.yml.
+ * The raid world of a server that hosts instances (an instance server, or the main server with
+ * balance.yml boss.instance.local; proposed): open deep sea everywhere, so every arena cell is the
+ * same water and the arena structure of the boss is all there is to stand on. The surface (top
+ * water block) is at {@link #SURFACE}, the y of the arena slots in bosses/raid.yml.
  */
 final class InstanceWorld {
 

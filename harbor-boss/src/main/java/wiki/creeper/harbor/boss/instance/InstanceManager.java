@@ -131,12 +131,10 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
     public void start() {
         api.bus().subscribe(OFFER, env -> tasks.sync(() -> onOffer(env.payload())));
         if (hostsInstances()) {
-            if (!isInstanceServer()) {
-                // This server is its own instance server: the raid worlds live here
-                for (BossDef def : encounters.definitions()) {
-                    if (def.arena().mode() == BossDef.ArenaMode.INSTANCE) {
-                        InstanceWorld.ensure(def.arena().world(), log);
-                    }
+            // The raid worlds live on the server that hosts the instances
+            for (BossDef def : encounters.definitions()) {
+                if (def.arena().mode() == BossDef.ArenaMode.INSTANCE) {
+                    InstanceWorld.ensure(def.arena().world(), log);
                 }
             }
             api.bus().subscribe(REQUEST, env -> tasks.sync(() -> onRequest(env.payload())));
