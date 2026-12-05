@@ -9,6 +9,7 @@
   arena:
     mode: field
     world: harbor_main
+    structure: {file: boss/wreck_deck, origin: [-12, -3, -12]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [0, 28, 2000], radius: 22}
       - {center: [300, 28, 2200], radius: 22}
@@ -91,6 +92,7 @@
   arena:
     mode: field
     world: harbor_main
+    structure: {file: boss/ice_floe, origin: [-10, -4, -10]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [0, 28, -2500], radius: 22}
       - {center: [260, 28, -2250], radius: 22}
@@ -229,6 +231,7 @@
   arena:
     mode: field
     world: harbor_main
+    structure: {file: boss/trench_barge, origin: [-8, -3, -13]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [-2500, 28, -350], radius: 24}
       - {center: [-2900, 28, 350], radius: 24}

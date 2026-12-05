@@ -12,6 +12,7 @@
   arena:
     mode: field
     world: harbor_nether
+    structure: {file: boss/basalt_platform, origin: [-10, -6, -10]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [0, 32, 300], radius: 24}       # 네더 용암 바다 높이(31) 바로 위 (제안값)
       - {center: [-320, 32, -220], radius: 24}
@@ -153,6 +154,7 @@
   arena:
     mode: field
     world: harbor_end
+    structure: {file: boss/void_platform, origin: [-10, -6, -10]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [0, 62, 260], radius: 24}       # 제안값
       - {center: [-260, 62, -200], radius: 24}

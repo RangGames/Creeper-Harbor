@@ -10,6 +10,7 @@
   arena:
     mode: instance
     world: harbor_instance
+    structure: {file: boss/lord_galleon, origin: [-9, -3, -16]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [0, 62, 0], radius: 32}
     deck:
@@ -93,6 +94,7 @@
   arena:
     mode: field
     world: harbor_main
+    structure: {file: boss/trench_barge, origin: [-8, -3, -13]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [-2700, 62, 0], radius: 28}
     deck:

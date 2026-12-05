@@ -10,6 +10,7 @@
   arena:
     mode: field
     world: harbor_main
+    structure: {file: boss/swamp_raft, origin: [-8, -6, -9]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
       - {center: [230, 28, 150], radius: 20}
       - {center: [900, 28, -900], radius: 20}

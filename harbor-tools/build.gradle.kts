@@ -108,6 +108,7 @@ val chartImages = tasks.register<JavaExec>("chartImages") {
 }
 
 // ./gradlew dungeonStructures → regenerates the dungeon room structures (content/structures/dungeon/**/*.nbt, DungeonStructures)
+// and the field boss arenas (content/structures/boss/*.nbt, BossArenas)
 val dungeonStructures = tasks.register<JavaExec>("dungeonStructures") {
     group = "content"
     description = "해저 유적 던전 방 구조물(.nbt)을 content/structures/dungeon/에 다시 만든다"

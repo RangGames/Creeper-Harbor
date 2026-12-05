@@ -124,7 +124,24 @@ public record BossDef(
      */
     public record Deck(Vec3 spawn, Vec3 boss, @Nullable Vec3 wheel, List<Vec3> repair) {}
 
-    public record Arena(ArenaMode mode, String world, List<Slot> slots, Deck deck) {}
+    /**
+     * Arena platform placed for the fight (proposed): a structure file under content/structures/.
+     *
+     * @param file structure path without the extension (boss/wreck_deck)
+     * @param origin corner of the structure relative to the slot center
+     */
+    public record ArenaStructure(String file, Vec3 origin) {}
+
+    /**
+     * @param structure platform placed at the slot center when a fight starts and removed
+     *     afterwards; null: whatever is built there (or the temporary deck)
+     */
+    public record Arena(
+            ArenaMode mode,
+            String world,
+            List<Slot> slots,
+            Deck deck,
+            @Nullable ArenaStructure structure) {}
 
     /**
      * @param base balance reference party size (reference value for HP scaling)

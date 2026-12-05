@@ -8,6 +8,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.content.BossDef.Arena;
 import wiki.creeper.harbor.boss.content.BossDef.ArenaMode;
+import wiki.creeper.harbor.boss.content.BossDef.ArenaStructure;
 import wiki.creeper.harbor.boss.content.BossDef.Deck;
 import wiki.creeper.harbor.boss.content.BossDef.Drop;
 import wiki.creeper.harbor.boss.content.BossDef.Goal;
@@ -186,10 +187,11 @@ final class BossDefParser {
                     ArenaMode.FIELD,
                     "harbor_main",
                     List.of(new Slot(Vec3.ZERO, 16)),
-                    new Deck(Vec3.ZERO, Vec3.ZERO, null, List.of()));
+                    new Deck(Vec3.ZERO, Vec3.ZERO, null, List.of()),
+                    null);
         }
         YamlNode arena = a.get();
-        arena.allowOnly(Set.of("mode", "world", "slots", "deck", "radius"));
+        arena.allowOnly(Set.of("mode", "world", "slots", "deck", "radius", "structure"));
         ArenaMode mode = arena.enumValue("mode", ArenaMode.class).orElse(ArenaMode.FIELD);
         List<Slot> slots = new ArrayList<>();
         for (YamlNode s : arena.list("slots")) {
@@ -232,7 +234,24 @@ final class BossDefParser {
         if (type == BossType.WORLD && mode != ArenaMode.WORLD) {
             arena.error("월드 보스 경기장은 mode: world");
         }
-        return new Arena(mode, arena.string("world", "harbor_main"), List.copyOf(slots), deck);
+        ArenaStructure structure = null;
+        Optional<YamlNode> st = arena.get("structure");
+        if (st.isPresent()) {
+            YamlNode sn = st.get();
+            sn.allowOnly(Set.of("file", "origin"));
+            String file = sn.string("file", "");
+            if (!file.matches("[a-z0-9_]+(/[a-z0-9_]+)*")) {
+                sn.error("file은 content/structures/ 아래 경로여야 합니다 (확장자 없이): '" + file + "'");
+            } else if (mode == ArenaMode.WORLD || mode == ArenaMode.DUNGEON) {
+                sn.error("structure는 field·instance 경기장에만 씁니다");
+            } else {
+                structure =
+                        new ArenaStructure(
+                                file, sn.get("origin").map(BossDefParser::vec).orElse(Vec3.ZERO));
+            }
+        }
+        return new Arena(
+                mode, arena.string("world", "harbor_main"), List.copyOf(slots), deck, structure);
     }
 
     private static PartyRule parseParty(YamlNode node, BossType type) {

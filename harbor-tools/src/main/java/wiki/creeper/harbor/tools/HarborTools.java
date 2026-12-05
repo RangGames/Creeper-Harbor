@@ -41,7 +41,7 @@ import wiki.creeper.harbor.world.content.WorldContent;
  * harbor-tools rig-import &lt;rig JSON folder&gt; &lt;content folder&gt; [sample interval ticks]   (generates rigs/fish/*.yml, rigs/boss/*.yml)
  * harbor-tools hud-atlas &lt;png&gt;   (generates the shader HUD glyph atlas, see HudAtlas)
  * harbor-tools chart-images &lt;content folder&gt; &lt;models-src folder&gt; [survey folder]   (sea chart pictures and item icons, see ChartGen)
- * harbor-tools dungeon-structures &lt;content folder&gt;   (generates structures/dungeon/**.nbt, see DungeonStructures)
+ * harbor-tools dungeon-structures &lt;content folder&gt;   (generates structures/dungeon/**.nbt and structures/boss/*.nbt, see DungeonStructures, BossArenas)
  * harbor-tools behaviour-import &lt;build_pack.py&gt; &lt;content folder&gt; [merge|replace] [impulse scale]   (wildlife behaviours.yml, see BehaviourImporter)
  * </pre>
  *
@@ -88,6 +88,10 @@ public final class HarborTools {
                 for (Path file :
                         wiki.creeper.harbor.tools.dungeon.DungeonStructures.write(
                                 Path.of(args[1]))) {
+                    out.println("구조물: " + file);
+                }
+                for (Path file :
+                        wiki.creeper.harbor.tools.arena.BossArenas.write(Path.of(args[1]))) {
                     out.println("구조물: " + file);
                 }
             } catch (java.io.IOException ex) {

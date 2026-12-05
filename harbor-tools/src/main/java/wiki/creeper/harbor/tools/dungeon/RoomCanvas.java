@@ -45,6 +45,9 @@ public final class RoomCanvas {
     public static final Block WATER = Block.of("water", "level", "0");
     public static final Block AIR = Block.of("air");
 
+    /** A cell left out of the structure file: placing the structure keeps the world's block. */
+    public static final Block VOID = Block.of("structure_void");
+
     public final int sx;
     public final int sy;
     public final int sz;
@@ -52,11 +55,16 @@ public final class RoomCanvas {
     private final Map<Integer, DungeonMarker> markers = new LinkedHashMap<>();
 
     public RoomCanvas(int sx, int sy, int sz) {
+        this(sx, sy, sz, WATER);
+    }
+
+    /** A canvas whose untouched cells are {@code fill} ({@link #VOID}: only what is built). */
+    public RoomCanvas(int sx, int sy, int sz, Block fill) {
         this.sx = sx;
         this.sy = sy;
         this.sz = sz;
         this.cells = new Block[sx * sy * sz];
-        java.util.Arrays.fill(cells, WATER);
+        java.util.Arrays.fill(cells, fill);
     }
 
     private int idx(int x, int y, int z) {
@@ -125,6 +133,9 @@ public final class RoomCanvas {
                 for (int x = 0; x < sx; x++) {
                     int i = idx(x, y, z);
                     Block b = cells[i];
+                    if (b.equals(VOID)) {
+                        continue;
+                    }
                     int state = palette.computeIfAbsent(b, k -> palette.size());
                     Map<String, Object> entry = new LinkedHashMap<>();
                     entry.put("pos", List.of(x, y, z));

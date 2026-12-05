@@ -267,6 +267,7 @@ public final class EncounterListener implements Listener {
      */
     @EventHandler
     public void onReload(ContentReloadedEvent event) {
+        mgr.decks().reload();
         int running = mgr.active().size();
         if (event.reloadedTypes().contains(BossDef.TYPE.name()) && running > 0) {
             mgr.log().info("보스 정의 리로드: 진행 중 조우 {}개는 기존 정의로 끝까지 진행합니다", running);
