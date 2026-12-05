@@ -65,6 +65,9 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
     public static final String CHANNEL_NAME = "harbor:instance";
     public static final String REJOIN_PREFIX = "harbor:boss:rejoin:";
 
+    /** Wait after the last party member arrived before the fight opens (loading screen). */
+    private static final long START_DELAY_TICKS = 60;
+
     /** Entry request (main server → instance servers). */
     public record SlotRequest(
             String requestId, String boss, List<UUID> party, UUID leader, String origin) {}
@@ -427,7 +430,9 @@ public final class InstanceManager implements Listener, EncounterManager.Instanc
                 Placeholder.unparsed("count", String.valueOf(r.arrived.size())),
                 Placeholder.unparsed("total", String.valueOf(r.party.size())));
         if (r.arrived.size() >= r.party.size()) {
-            begin(r);
+            // Players who just switched servers are still on the loading screen, which drops the
+            // role selection Dialog: start once the world is shown
+            var _ = tasks.later(START_DELAY_TICKS, () -> begin(r));
         }
     }
 

@@ -449,7 +449,7 @@ boss:
     intro:     {per_player_rate: 0.60, time_limit: 360,  weekly: 5, gold: 300,  telegraph_ticks: 30, pattern_gap_ticks: 100, anchors_min: 1, tension_mult: 0.8}
     sea:       {per_player_rate: 0.50, time_limit: 480,  weekly: 3, gold: 800,  telegraph_ticks: 24, pattern_gap_ticks: 80,  anchors_min: 1, tension_mult: 1.0}
     dimension: {per_player_rate: 0.45, time_limit: 720,  weekly: 2, gold: 1500, telegraph_ticks: 20, pattern_gap_ticks: 70,  anchors_min: 1, tension_mult: 1.1}
-    raid:      {per_player_rate: 0.40, time_limit: 1200, weekly: 1, gold: 3000, telegraph_ticks: 18, pattern_gap_ticks: 60,  anchors_min: 2, tension_mult: 1.2}
+    raid:      {per_player_rate: 0.40, time_limit: 1200, weekly: 1, gold: 3000, telegraph_ticks: 18, pattern_gap_ticks: 60,  anchors_min: 2, tension_mult: 0.9}   # 전설 등급 텐션 0.035에 곱해짐: 1.2는 1초 만에 차서 낮춤
     world:     {per_player_rate: 0,    time_limit: 1800, weekly: 1, gold: 2000, telegraph_ticks: 30, pattern_gap_ticks: 60,  anchors_min: 0, tension_mult: 1.0}
   latency: {ping_ms: 150, extra_ticks: 4}       # 핑 150ms 이상 파티원이 있으면 예고 +0.2초 ('7. 밸런스 기획' 5장)
   prepare_seconds: 30                           # 파티 대기 (역할 선택)
