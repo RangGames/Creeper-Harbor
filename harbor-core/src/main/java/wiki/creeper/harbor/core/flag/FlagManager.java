@@ -174,6 +174,13 @@ public final class FlagManager implements FlagService {
     @Override
     public CompletableFuture<Void> unsetPlayer(UUID player, String flag) {
         FlagService.requireName(flag);
+        // Same as setPlayer: on the main thread the cache changes first, so a menu redrawn right
+        // after the click (e.g. a cycling toggle) already reads the new state. Reverted on failure
+        boolean optimistic = Bukkit.isPrimaryThread();
+        Optional<String> before = optimistic ? playerValue(player, flag) : Optional.empty();
+        if (optimistic && before.isPresent()) {
+            updatePlayer(player, flag, null);
+        }
         CompletableFuture<Void> write =
                 db.asyncVoid(
                         c -> {
@@ -187,10 +194,21 @@ public final class FlagManager implements FlagService {
                             }
                         });
         players.holdSession(player, write);
-        return write.thenRunAsync(
-                () -> {
-                    updatePlayer(player, flag, null);
+        return write.handleAsync(
+                (v, error) -> {
+                    if (error != null) {
+                        if (optimistic) {
+                            updatePlayer(player, flag, before.orElse(null));
+                        }
+                        throw error instanceof CompletionException ce
+                                ? ce
+                                : new CompletionException(error);
+                    }
+                    if (!optimistic) {
+                        updatePlayer(player, flag, null);
+                    }
                     publishPlayer(player, flag, null);
+                    return (Void) null;
                 },
                 tasks.main());
     }
