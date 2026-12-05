@@ -109,7 +109,11 @@ final class CollectionMenu {
                     .snapshot()
                     .get(FishDef.TYPE, item.id().id())
                     .ifPresent(
-                            f -> menu.button(slot, icon(owner, f), e -> detail(viewer, owner, f)));
+                            f ->
+                                    menu.button(
+                                            slot,
+                                            icon(owner, f),
+                                            e -> detail(viewer, owner, f, s)));
         }
         if (shown.isEmpty()) {
             menu.button(
@@ -395,7 +399,7 @@ final class CollectionMenu {
         return values.isEmpty() ? "-" : String.join(", ", values);
     }
 
-    private void detail(Player viewer, UUID owner, FishDef fish) {
+    private void detail(Player viewer, UUID owner, FishDef fish, CollectionView.State from) {
         List<Component> body = new ArrayList<>();
         Optional<CollectionEntry> entry = collection.entry(owner, fish.id(), CollectionScope.TOTAL);
         if (entry.isPresent()) {
@@ -426,7 +430,14 @@ final class CollectionMenu {
                         : msg().get(
                                         "collection.menu.unknown",
                                         Placeholder.unparsed("no", String.valueOf(fish.no())));
-        api.dialogs().notice(viewer, title, body);
+        // The button leads back to the page the species was picked on
+        api.dialogs()
+                .notice(
+                        viewer,
+                        title,
+                        body,
+                        msg().get("collection.menu.back"),
+                        () -> open(viewer, owner, from));
     }
 
     static String pct(double percent) {

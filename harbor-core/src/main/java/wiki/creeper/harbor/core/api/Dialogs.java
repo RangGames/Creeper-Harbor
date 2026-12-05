@@ -15,6 +15,22 @@ public interface Dialogs {
     void notice(Player player, Component title, List<Component> body);
 
     /**
+     * Notice screen whose button leads somewhere (proposed), e.g. back to the menu the notice was
+     * opened from. {@code pressed} runs on the main thread when the button is pressed; closing with
+     * ESC runs nothing (the client does not report it).
+     *
+     * @param button the button's label
+     */
+    default void notice(
+            Player player,
+            Component title,
+            List<Component> body,
+            Component button,
+            Runnable pressed) {
+        notice(player, title, body);
+    }
+
+    /**
      * Yes/no screen. The pressed button's result arrives on the main thread (closing with ESC
      * yields no result).
      */

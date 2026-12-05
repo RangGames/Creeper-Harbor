@@ -69,6 +69,28 @@ public final class DialogManager implements Dialogs {
     }
 
     @Override
+    public void notice(
+            Player player,
+            Component title,
+            List<Component> body,
+            Component button,
+            Runnable pressed) {
+        ActionButton ok =
+                ActionButton.builder(button)
+                        .action(
+                                DialogAction.customClick(
+                                        (response, audience) -> onMain(player, pressed), ONCE))
+                        .build();
+        Dialog dialog =
+                Dialog.create(
+                        factory ->
+                                factory.empty()
+                                        .base(base(title, body))
+                                        .type(DialogType.notice(ok)));
+        player.showDialog(dialog);
+    }
+
+    @Override
     public void confirm(
             Player player,
             Component title,
