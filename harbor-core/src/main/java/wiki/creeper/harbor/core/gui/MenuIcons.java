@@ -12,8 +12,8 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Icons for chest menus (proposed): name and lore without the default italics, lore lines split at
- * line breaks (a message with {@code <newline>} becomes several lore lines), filler panes and
- * on/off toggle icons.
+ * line breaks (a message with {@code <newline>} becomes several lore lines), filler slots and
+ * on/off toggle icons. {@link Menu#button} gives them the pack's hand-drawn look ({@link UiIcons}).
  */
 public final class MenuIcons {
 
@@ -58,8 +58,9 @@ public final class MenuIcons {
         return of(on ? Material.LIME_DYE : Material.GRAY_DYE, name, lore);
     }
 
+    /** Invisible filler slot; the pane shows only without the resource pack. */
     public static ItemStack filler(Material pane) {
-        return of(pane, Component.empty(), List.of());
+        return UiIcons.blank(pane);
     }
 
     /** Fills every empty slot of the top and bottom rows. */

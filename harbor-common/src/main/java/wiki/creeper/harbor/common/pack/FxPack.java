@@ -23,6 +23,8 @@ import javax.imageio.ImageIO;
  *       (glyphs of text opacity 43/44 near the camera become pixels on the top screen edge)
  *   <li>{@code harbor:post_effect/fx}: the post effect the server turns on (Player#postEffects)
  *   <li>shader includes, post passes and effect textures ({@code textures/effect/*.png})
+ *   <li>the menu skin: {@code harbor:ui/*} icon models and the container panels (generated from
+ *       {@code models-src/ui})
  *   <li>{@code harbor:fx} font: one 1×1 glyph U+E000 the bus displays are written in (generated)
  * </ul>
  */

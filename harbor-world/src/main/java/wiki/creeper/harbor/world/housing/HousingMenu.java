@@ -115,7 +115,8 @@ final class HousingMenu {
 
     private void frame(Menu menu, int rows) {
         ItemStack filler =
-                Icons.of(Material.LIGHT_BLUE_STAINED_GLASS_PANE, Component.empty(), List.of());
+                wiki.creeper.harbor.core.gui.MenuIcons.filler(
+                        Material.LIGHT_BLUE_STAINED_GLASS_PANE);
         for (int i = 0; i < 9; i++) {
             menu.button(i, filler, null);
             menu.button((rows - 1) * 9 + i, filler, null);

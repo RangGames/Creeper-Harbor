@@ -42,3 +42,8 @@ Generators and sources for the hand-styled item models in the resource pack.
   (`items/rod`, `models/item/{rod,fish}`, `textures/item/{rod,fish}`; ships: see `ship/`).
 
 Run the generators with `python3 <script> <original_dir> <pack assets/harbor dir>`.
+- `ui/` — menu skin. `build.mjs <svg out dir> <harbor-pack dir>` (Node, `npm i @resvg/resvg-js`)
+  draws the menu icons as SVG (`icons/*.svg`, 32 px PNG, `harbor:ui/<name>`), the container panels
+  (`panels/*.svg`: chest, inventory, shulker box, dispenser, hopper) and the slot highlight, and
+  writes them into `harbor-common/src/main/resources/harbor-pack`. New files go into its
+  `index.txt`; Core `gui/UiIcons` maps button materials to the icons.

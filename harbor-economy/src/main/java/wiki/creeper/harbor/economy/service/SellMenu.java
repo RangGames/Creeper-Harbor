@@ -31,6 +31,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.gui.UiIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.TradeResult;
 
@@ -211,7 +212,7 @@ public final class SellMenu implements Listener {
                                                             TextDecoration.State.FALSE))
                                     .toList()));
         }
-        return stack;
+        return UiIcons.style(stack, -1);
     }
 
     private static ItemStack filler() {
@@ -219,7 +220,7 @@ public final class SellMenu implements Listener {
         stack.setData(
                 DataComponentTypes.TOOLTIP_DISPLAY,
                 TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
-        return stack;
+        return UiIcons.style(stack, -1);
     }
 
     // ------------------------------------------------------------------ Events
