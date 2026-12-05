@@ -23,10 +23,11 @@ import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestServices;
 
 /**
- * Quest book (chest GUI, proposed). Opened with /퀘스트. The top row has tabs with their quest counts
- * (in progress · available · completed) and shortcuts (board · chronicle · tracker display ·
- * close), the second row marks the selected tab, the middle 3 rows hold quest icons and the bottom
- * row page navigation. Icons come from {@link QuestBookIcons}.
+ * Quest book (chest GUI, proposed). Opened with /퀘스트. The top row has the tabs with their quest
+ * counts (in progress · available · completed) in the middle, the selected one glinting; the middle
+ * 4 rows hold quest icons in 7 columns with a margin on both sides; the bottom row has the
+ * shortcuts (board · chronicle · tracker display) between the paging arrows. The page is in the
+ * title. Icons come from {@link QuestBookIcons}.
  *
  * <ul>
  *   <li>In progress: left click track · right click details (Dialog) · Shift+right click abandon ·
@@ -48,12 +49,14 @@ public final class QuestBook {
 
     private static final int ROWS = 6;
 
-    /** Second row: a coloured pane under the selected tab. */
-    private static final int MARK = 9;
-
-    private static final int FIRST = 18;
-    private static final int PER_PAGE = 27;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
     private static final int NAV = 45;
+
+    /** Slot of the i-th quest on a page: rows 1-4, columns 1-7. */
+    private static int questSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final QuestServices q;
@@ -93,29 +96,24 @@ public final class QuestBook {
                         msg().get(
                                         "quest.book.title",
                                         Placeholder.component(
-                                                "tab", msg().get("quest.book.tab." + key(tab)))),
+                                                "tab", msg().get("quest.book.tab." + key(tab))),
+                                        Placeholder.unparsed("page", String.valueOf(shownPage + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
                         ROWS);
+        menu.band(0).band(ROWS - 1);
         tabs(menu, player, hp, tab);
-        for (int i = 0; i < 9; i++) {
-            menu.button(
-                    MARK + i,
-                    MenuIcons.filler(
-                            i == slot(tab)
-                                    ? Material.LIME_STAINED_GLASS_PANE
-                                    : Material.GRAY_STAINED_GLASS_PANE),
-                    null);
-        }
+        shortcuts(menu, player, tab);
         int start = shownPage * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < quests.size(); i++) {
             QuestDef def = quests.get(start + i);
             menu.button(
-                    FIRST + i,
+                    questSlot(i),
                     icons.icon(player, hp, def, tab),
                     e -> click(player, def, tab, shownPage, e.getClick()));
         }
         if (quests.isEmpty()) {
             menu.button(
-                    FIRST + 13,
+                    22,
                     MenuIcons.icon(
                             Material.PAPER,
                             msg().get("quest.book.empty." + key(tab)),
@@ -123,26 +121,12 @@ public final class QuestBook {
                             false),
                     null);
         }
-        for (int slot = NAV; slot < NAV + 9; slot++) {
-            menu.button(slot, MenuIcons.filler(), null);
-        }
         if (shownPage > 0) {
             menu.button(
                     NAV,
                     MenuIcons.icon(Material.ARROW, msg().get("quest.menu.previous")),
                     e -> open(player, tab, shownPage - 1));
         }
-        menu.button(
-                NAV + 4,
-                MenuIcons.icon(
-                        Material.MAP,
-                        msg().get(
-                                        "quest.book.page",
-                                        Placeholder.unparsed("page", String.valueOf(shownPage + 1)),
-                                        Placeholder.unparsed("pages", String.valueOf(pages)),
-                                        Placeholder.unparsed(
-                                                "count", String.valueOf(quests.size())))),
-                null);
         if (shownPage < pages - 1) {
             menu.button(
                     NAV + 8,
@@ -177,9 +161,14 @@ public final class QuestBook {
                 Tab.COMPLETED,
                 current,
                 MenuIcons.material(b, "tab_completed", Material.ENCHANTED_BOOK));
-        menu.button(3, MenuIcons.filler(), null);
+    }
+
+    // ------------------------------------------------------------------ Bottom row
+
+    private void shortcuts(Menu menu, Player player, Tab current) {
+        Balance b = balance();
         menu.button(
-                4,
+                NAV + 2,
                 MenuIcons.icon(
                         MenuIcons.material(b, "board", Material.OAK_HANGING_SIGN),
                         msg().get("quest.book.board"),
@@ -189,9 +178,8 @@ public final class QuestBook {
                     player.closeInventory();
                     dialogs.boardRoot(player);
                 });
-        menu.button(5, MenuIcons.filler(), null);
         menu.button(
-                6,
+                NAV + 4,
                 MenuIcons.icon(
                         MenuIcons.material(b, "chronicle", Material.FILLED_MAP),
                         msg().get("quest.book.chronicle"),
@@ -203,7 +191,7 @@ public final class QuestBook {
                 });
         boolean barOn = q.trackerBar().alwaysOn(player.getUniqueId());
         menu.button(
-                7,
+                NAV + 6,
                 MenuIcons.icon(
                         MenuIcons.material(b, "tracker", Material.COMPASS),
                         msg().get(barOn ? "quest.book.tracker_on" : "quest.book.tracker_off"),
@@ -220,10 +208,6 @@ public final class QuestBook {
                                                 }
                                             });
                 });
-        menu.button(
-                8,
-                MenuIcons.icon(Material.BARRIER, msg().get("quest.book.close")),
-                e -> player.closeInventory());
     }
 
     private void tab(
@@ -245,12 +229,12 @@ public final class QuestBook {
                 tab == current ? null : e -> open(player, tab, 0));
     }
 
-    /** Top-row slot of a tab (the marker row uses the same column). */
+    /** Top-row slot of a tab. */
     private static int slot(Tab tab) {
         return switch (tab) {
-            case ACTIVE -> 0;
-            case AVAILABLE -> 1;
-            case COMPLETED -> 2;
+            case ACTIVE -> 3;
+            case AVAILABLE -> 4;
+            case COMPLETED -> 5;
         };
     }
 

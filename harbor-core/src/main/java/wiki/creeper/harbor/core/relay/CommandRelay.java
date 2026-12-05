@@ -284,10 +284,13 @@ public final class CommandRelay implements Listener {
                             if (Bukkit.getCommandMap().getCommand(label) == null) {
                                 return;
                             }
-                            messages.send(
-                                    player,
-                                    "relay.running",
-                                    Placeholder.unparsed("command", "/" + line));
+                            // An automatic move was already announced when the command was typed
+                            if (!auto(label)) {
+                                messages.send(
+                                        player,
+                                        "relay.running",
+                                        Placeholder.unparsed("command", "/" + line));
+                            }
                             // As the player: their own permissions decide what runs
                             player.performCommand(line);
                         });
