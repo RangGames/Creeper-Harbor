@@ -109,4 +109,19 @@ class DungeonPlanTest {
         }
         assertEquals(4, DungeonPlan.glyphOrder(glyphs, 4, 7).size());
     }
+
+    @Test
+    void repeatedPartOfAGlyphOrderCanFail() {
+        GlyphSequence seq = new GlyphSequence(List.of(1, 2, 3, 4, 2, 1));
+        for (int g : List.of(1, 2, 3)) {
+            assertEquals(GlyphSequence.Press.CORRECT, seq.press(g));
+        }
+        assertEquals(GlyphSequence.Press.REPEAT, seq.press(1), "lit glyph while one is unlit");
+        assertEquals(GlyphSequence.Press.CORRECT, seq.press(4));
+        assertEquals(GlyphSequence.Press.REPEAT, seq.press(4), "double press");
+        assertEquals(GlyphSequence.Press.CORRECT, seq.press(2));
+        assertEquals(GlyphSequence.Press.REPEAT, seq.press(2), "double press");
+        assertEquals(GlyphSequence.Press.WRONG, seq.press(3), "every glyph is lit: a mistake");
+        assertEquals(0, seq.progress());
+    }
 }

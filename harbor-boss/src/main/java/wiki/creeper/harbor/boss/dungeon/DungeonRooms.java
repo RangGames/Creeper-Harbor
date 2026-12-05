@@ -317,10 +317,23 @@ final class DungeonRooms {
             mgr.messages().send(player, "dungeon.glyphs.wait");
             return true;
         }
+        boolean wasLit = seq.lit(glyph);
         switch (seq.press(glyph)) {
             case CORRECT -> {
-                setGlyph(run, glyph, true);
                 playGlyph(run, glyph, 0.8f + 0.15f * glyph);
+                if (wasLit) {
+                    // A repeated glyph is already lit: blink it so the press is visible
+                    setGlyph(run, glyph, false);
+                    mgr.later(
+                            4L,
+                            () -> {
+                                if (run.glyphs == seq && seq.lit(glyph)) {
+                                    setGlyph(run, glyph, true);
+                                }
+                            });
+                } else {
+                    setGlyph(run, glyph, true);
+                }
             }
             case SOLVED -> {
                 setGlyph(run, glyph, true);

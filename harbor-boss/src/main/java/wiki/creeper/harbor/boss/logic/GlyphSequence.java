@@ -19,7 +19,9 @@ public final class GlyphSequence {
         SOLVED,
         /** Wrong glyph: progress back to the start. */
         WRONG,
-        /** Already lit glyph pressed again (ignored). */
+        /**
+         * Already lit glyph pressed again while unlit glyphs remain, or a double press (ignored).
+         */
         REPEAT
     }
 
@@ -68,7 +70,11 @@ public final class GlyphSequence {
             progress++;
             return solved() ? Press.SOLVED : Press.CORRECT;
         }
-        if (lit(glyph)) {
+        // Once the expected glyph is itself lit (the repeated part of a longer order) every glyph
+        // is lit, so a lit glyph is a real mistake there; only a double press of the glyph just
+        // pressed stays ignored. Otherwise no press could ever fail and replay the order.
+        boolean repeating = lit(order.get(progress));
+        if (lit(glyph) && (!repeating || order.get(progress - 1) == glyph)) {
             return Press.REPEAT;
         }
         progress = 0;
