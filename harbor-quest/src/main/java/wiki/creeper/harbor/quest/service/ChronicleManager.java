@@ -338,7 +338,7 @@ public final class ChronicleManager implements ChronicleService {
         } else {
             lore.add(engine.api.messages().get("quest.chronicle.locked"));
         }
-        if (cleared && chapter.cutscene() != null) {
+        if (cleared && chapter.cutscene() != null && !engine.isViewOnly()) {
             if (!lore.isEmpty()) {
                 lore.add(Component.empty());
             }
@@ -371,6 +371,11 @@ public final class ChronicleManager implements ChronicleService {
     void replay(Player player, ChronicleDef.Chapter chapter) {
         HarborId cutscene = chapter.cutscene();
         if (cutscene == null || !cleared(player.getUniqueId(), chapter)) {
+            return;
+        }
+        if (engine.isViewOnly()) {
+            // Lobby: cutscenes are staged in the main server's world
+            engine.api.messages().send(player, "quest.main_only");
             return;
         }
         player.closeInventory();
