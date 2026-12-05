@@ -130,7 +130,7 @@ public final class AuctionHouse implements AuctionService {
         this.settlement =
                 new AuctionSettlement(api, tasks, log, mail, guard, fraud, this, listings);
         this.returns = new AuctionReturns(api, tasks, log, mail, guard, this, listings);
-        this.menu = new AuctionMenu(api, log, listings, settlement, returns);
+        this.menu = new AuctionMenu(api, log, listings, settlement, returns, () -> viewOnly);
     }
 
     public void start() {
@@ -212,8 +212,12 @@ public final class AuctionHouse implements AuctionService {
         viewOnly = true;
     }
 
-    /** Tells the player the action needs the main server. True if this server is view-only. */
-    private boolean refuse(Player player) {
+    /**
+     * Tells the player the action needs the main server. True if this server is view-only. Also
+     * checked where the trade itself starts (settlement, returns, lister), since the menu calls
+     * those directly.
+     */
+    boolean refuse(Player player) {
         if (viewOnly) {
             api.messages().send(player, "economy.main_only");
         }

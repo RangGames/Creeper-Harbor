@@ -119,6 +119,9 @@ final class AuctionReturns {
 
     /** Cancellation by the seller (within the board radius, listing fee not refunded). */
     void cancel(Player player, long id) {
+        if (house.refuse(player)) {
+            return;
+        }
         UUID uuid = player.getUniqueId();
         if (!house.nearBoard(player)) {
             api.messages().send(player, "economy.auction.board_only");

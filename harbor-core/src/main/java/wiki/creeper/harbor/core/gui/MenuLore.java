@@ -52,6 +52,39 @@ public final class MenuLore {
         return copy;
     }
 
+    /**
+     * Splits a message at its line breaks, each piece keeping the colour it had (cutting the
+     * MiniMessage text instead would separate a colour tag from the text it colours).
+     */
+    static List<Component> lines(Component message) {
+        if (!textOnly(message)) {
+            return List.of(message);
+        }
+        List<Piece> pieces = pieces(message);
+        if (pieces.stream().noneMatch(p -> p.text().indexOf('\n') >= 0)) {
+            return List.of(message);
+        }
+        List<Component> out = new ArrayList<>();
+        List<Piece> current = new ArrayList<>();
+        for (Piece p : pieces) {
+            String text = p.text();
+            int start = 0;
+            for (int i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', start)) {
+                if (i > start) {
+                    current.add(new Piece(text.substring(start, i), p.style()));
+                }
+                out.add(build(current));
+                current = new ArrayList<>();
+                start = i + 1;
+            }
+            if (start < text.length()) {
+                current.add(new Piece(text.substring(start), p.style()));
+            }
+        }
+        out.add(build(current));
+        return out;
+    }
+
     /** One lore line as one or more lines no wider than {@link #MAX_WIDTH}. */
     static List<Component> wrap(Component line) {
         if (!textOnly(line)) {

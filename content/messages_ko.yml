@@ -1530,7 +1530,7 @@ npc:
       empty: "<gray>선물할 물건이 없습니다"
       reaction:
         love: "<light_purple>♥♥ 아주 좋아할 것 같아요"
-        like: "<pink>♥ 좋아할 것 같아요"
+        like: "<#FF8FB1>♥ 좋아할 것 같아요"
         normal: "<gray>무난한 선물이에요"
         dislike: "<dark_gray>별로 반기지 않을 것 같아요"
     already: "<gray>오늘은 이미 선물을 드렸습니다."
@@ -3263,7 +3263,7 @@ world:
     inventory_full: "<gray>인벤토리가 가득 차서 장식 보관함에 넣었습니다 <dark_gray>(/부두 장식)"
     lore:
       buy: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>구매"
-      take_many: "<#4AA3F5>▸ <#FFD257>Shift+클릭 <#C9D3E3>16개 꺼내기"
+      take_many: "<#4AA3F5>▸ <#FFD257>Shift+좌클릭 <#C9D3E3>16개 꺼내기"
       price: "<gold><price>G</gold> <gray>· <amount>개"
       locked: "<red>최고 평판 <tier>등급 필요"
       owned: "<gray>보유 <white><count>"

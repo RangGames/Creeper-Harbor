@@ -2,6 +2,7 @@ package wiki.creeper.harbor.jobs;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.ServicePriority;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
@@ -40,10 +41,20 @@ public final class HarborJobsPlugin extends HarborModule {
         CapstoneService capstones = new CapstoneService(api, jobs, ctx.tasks());
         CatchUpService catchUp = new CatchUpService(api, ctx.tasks(), getSLF4JLogger());
         jobs.attach(capstones, catchUp);
+        // Lobby (proposed): job info and the skill tree can be used there (investing goes through
+        // the ledger like anywhere else), but capstone items do nothing: their buffs only exist on
+        // the server where they are used, so a use in the lobby would spend the cooldown for
+        // nothing. Removed-node refunds and the advancement cutscene are left to the main server
+        boolean lobby = api.infra().role() == ServerRole.LOBBY;
+        if (lobby) {
+            jobs.lobby();
+        }
         ctx.listen(jobs);
-        ctx.listen(capstones);
         ctx.listen(catchUp);
-        capstones.start();
+        if (!lobby) {
+            ctx.listen(capstones);
+            capstones.start();
+        }
         catchUp.start();
 
         JobCommands commands =
@@ -60,7 +71,7 @@ public final class HarborJobsPlugin extends HarborModule {
         // Optional NPC dependency: dialog actions job:change_line · job:reset_skill, job
         // advancement cutscene (the class is not loaded without NPC)
         var npc = getServer().getPluginManager().getPlugin("Harbor-Npc");
-        if (npc != null && npc.isEnabled()) {
+        if (!lobby && npc != null && npc.isEnabled()) {
             wiki.creeper.harbor.jobs.npc.JobsNpcHooks.register(this, api, jobs);
         }
     }

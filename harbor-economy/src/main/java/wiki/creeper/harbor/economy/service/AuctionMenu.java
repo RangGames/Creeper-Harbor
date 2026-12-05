@@ -71,18 +71,21 @@ final class AuctionMenu {
     private final AuctionListings listings;
     private final AuctionSettlement settlement;
     private final AuctionReturns returns;
+    private final java.util.function.BooleanSupplier viewOnly;
 
     AuctionMenu(
             HarborApi api,
             Logger log,
             AuctionListings listings,
             AuctionSettlement settlement,
-            AuctionReturns returns) {
+            AuctionReturns returns,
+            java.util.function.BooleanSupplier viewOnly) {
         this.api = api;
         this.log = log;
         this.listings = listings;
         this.settlement = settlement;
         this.returns = returns;
+        this.viewOnly = viewOnly;
     }
 
     /** /경매 [category] · /경매 검색 · /경매 내목록. Main thread. */
@@ -456,6 +459,11 @@ final class AuctionMenu {
     }
 
     private void clicked(Player player, Row row, boolean mine) {
+        if (viewOnly.getAsBoolean()) {
+            // Lobby: listings are only shown; trades are made on the main server
+            api.messages().send(player, "economy.main_only");
+            return;
+        }
         player.closeInventory();
         TagResolver[] tags = {
             Placeholder.unparsed("name", row.itemName()),

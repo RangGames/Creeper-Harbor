@@ -101,6 +101,16 @@ public final class JobsManager implements JobsService, Listener {
         this.advanceCutscene = cutscene;
     }
 
+    private boolean lobby;
+
+    /**
+     * Lobby: skill nodes missing from this server's content are not refunded on join (its content
+     * folder may be older than the main server's; the main server decides).
+     */
+    public void lobby() {
+        lobby = true;
+    }
+
     public void attach(CapstoneService capstoneService, CatchUpService catchUpService) {
         this.capstones = capstoneService;
         this.catchUp = catchUpService;
@@ -558,7 +568,9 @@ public final class JobsManager implements JobsService, Listener {
                 .ifPresent(
                         hp -> {
                             joinRewards.grantSeasonJoin(hp);
-                            joinRewards.refundRemovedNodes(hp);
+                            if (!lobby) {
+                                joinRewards.refundRemovedNodes(hp);
+                            }
                             rebuildModifiers(hp);
                             if (catchUp != null) {
                                 catchUp.apply(hp.uuid());

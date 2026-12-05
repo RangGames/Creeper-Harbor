@@ -88,6 +88,11 @@ public final class QuestBook {
 
     public void open(Player player, Tab tab, int page) {
         HarborPlayer hp = api.players().get(player);
+        if (engine().isViewOnly()) {
+            // Nothing clears the availability cache on a view-only server (no quest listener), and
+            // the player's progress changes on the main server in between
+            engine().invalidate(hp.uuid());
+        }
         List<QuestDef> quests = quests(hp, tab);
         int pages = Math.max(1, (quests.size() + PER_PAGE - 1) / PER_PAGE);
         int shownPage = Math.clamp(page, 0, pages - 1);

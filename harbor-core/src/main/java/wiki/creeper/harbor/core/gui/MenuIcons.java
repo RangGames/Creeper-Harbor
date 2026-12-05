@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
@@ -34,16 +33,9 @@ public final class MenuIcons {
     /** Lore lines with each message split at its line breaks, italics off. */
     public static List<Component> lines(List<Component> lore) {
         List<Component> out = new ArrayList<>();
-        MiniMessage mm = MiniMessage.miniMessage();
         for (Component c : lore) {
-            String raw = mm.serialize(c);
-            if (!raw.contains("\n") && !raw.contains("<newline>") && !raw.contains("<br>")) {
-                out.add(plain(c));
-                continue;
-            }
-            for (String part :
-                    raw.replace("<newline>", "\n").replace("<br>", "\n").split("\n", -1)) {
-                out.add(plain(mm.deserialize(part)));
+            for (Component line : MenuLore.lines(c)) {
+                out.add(plain(line));
             }
         }
         return out;

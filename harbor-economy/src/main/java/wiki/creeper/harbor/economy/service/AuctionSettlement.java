@@ -80,6 +80,9 @@ final class AuctionSettlement {
      * thread.
      */
     CompletableFuture<TradeResult> buy(Player player, Row shown) {
+        if (house.refuse(player)) {
+            return done(TradeResult.Status.LOCKED);
+        }
         UUID buyer = player.getUniqueId();
         if (shown.seller().equals(buyer)) {
             api.messages().send(player, "economy.auction.own");
