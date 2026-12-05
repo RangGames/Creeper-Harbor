@@ -33,11 +33,12 @@ import wiki.creeper.harbor.core.task.Tasks;
  * Commands of another server (proposed). Typing a main-server command such as /부두 in the lobby used
  * to answer "unknown command". Now every backend publishes its command labels ({@link
  * CommandDirectory}); when Paper's UnknownCommandEvent fires for a label this server does not have
- * but the main server does, the player gets a notice with a button instead. The button remembers
- * the command line in Redis harbor:relay:&lt;uuid&gt; for command_relay.pending_s seconds and puts
- * the player in the departure queue; the main server runs it as the player shortly after they
- * arrive (performCommand: the player's own permissions apply, nothing runs with more rights). The
- * reverse (a lobby-only command typed on the main server) offers /로비 the same way.
+ * but the main server does, the player gets a notice with a button instead (labels in
+ * command_relay.auto skip the button and move at once). The button remembers the command line in
+ * Redis harbor:relay:&lt;uuid&gt; for command_relay.pending_s seconds and puts the player in the
+ * departure queue; the main server runs it as the player shortly after they arrive (performCommand:
+ * the player's own permissions apply, nothing runs with more rights). The reverse (a lobby-only
+ * command typed on the main server) offers /로비 the same way.
  *
  * <p>UnknownCommandEvent also fires for syntax errors of known commands (Paper Commands
  * finishParsing), so labels this server knows are ignored.
@@ -134,6 +135,11 @@ public final class CommandRelay implements Listener {
         }
         event.message(null);
         String command = line;
+        if (auto(label)) {
+            // No button: typing the command is the request to move (e.g. /부두 from the lobby)
+            go(player, target, command);
+            return;
+        }
         String prefix = target == ServerRole.MAIN ? "relay.to_main." : "relay.to_lobby.";
         Component button =
                 messages.get(prefix + "button")
@@ -157,6 +163,19 @@ public final class CommandRelay implements Listener {
                 prefix + "offer",
                 Placeholder.unparsed("command", "/" + label),
                 Placeholder.component("button", button));
+    }
+
+    /**
+     * Labels that move the player at once instead of offering a button: balance.yml
+     * command_relay.auto, a comma-separated list (proposed value "부두").
+     */
+    private boolean auto(String label) {
+        for (String name : balance.get().string("command_relay.auto").orElse("부두").split(",", -1)) {
+            if (name.strip().equalsIgnoreCase(label)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Which server to offer: the main server from the lobby, the lobby from elsewhere. */
