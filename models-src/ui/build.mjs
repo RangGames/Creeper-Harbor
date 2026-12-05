@@ -99,39 +99,22 @@ const ARROW = [
 ];
 const mirror = rows => rows.map(row => [...row].reverse().join(''));
 const gold = { o: '#400d15', h: '#ffff80', g: '#f7cb58', s: '#d19944' };
-const CHECK = [
+// On/off switch: a pill track with the knob on the right (on) or left (off, mirrored).
+const SWITCH = [
     E,
     E,
-    '.............oo.',
-    '............ohho',
-    '...........ohhgo',
-    '..........ohhgo.',
-    '.oo......ohhgo..',
-    'ohho....ohhgo...',
-    'ohhgo..ohhgo....',
-    '.ogggoohhgo.....',
-    '..oggghhgo......',
-    '...ogggdo.......',
-    '....ogdo........',
-    '.....oo.........',
     E,
     E,
-];
-const RING = [
+    '...oooooooooo...',
+    '..ohhhhhoWWWWo..',
+    '.ogggggoWWWWWWo.',
+    '.ogggggoWWWWWWo.',
+    '.odddddoWWWWWSo.',
+    '.odddddoWSSSSSo.',
+    '..odddddoSSSSo..',
+    '...oooooooooo...',
     E,
     E,
-    '.....oooooo.....',
-    '....oddddddo....',
-    '...oddooooggo...',
-    '..oddo....oggo..',
-    '..odo......ogo..',
-    '..odo......ogo..',
-    '..odo......ogo..',
-    '..odo......oho..',
-    '..oggo....ohho..',
-    '...oggoooohho...',
-    '....ogghhhho....',
-    '.....oooooo.....',
     E,
     E,
 ];
@@ -171,8 +154,8 @@ const chips = {
 const icons = {
     arrow_right: grid(ARROW, gold),
     arrow_left: grid(mirror(ARROW), gold),
-    toggle_on: grid(CHECK, { o: '#032620', h: '#37dc6e', g: '#2cab74', d: '#095c37' }),
-    toggle_off: grid(RING, { o: '#1d1720', d: '#493a3b', g: '#675e57', h: '#849599' }),
+    toggle_on: grid(SWITCH, { o: '#032620', h: '#37dc6e', g: '#2cab74', d: '#1e8a55', W: '#ffefbf', S: '#d4ac7f' }),
+    toggle_off: grid(mirror(SWITCH), { o: '#1d1720', h: '#849599', g: '#675e57', d: '#493a3b', W: '#ccbdad', S: '#849599' }),
 };
 for (const [name, palette] of Object.entries(chips)) icons[`chip_${name}`] = grid(CHIP, palette);
 
