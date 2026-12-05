@@ -595,7 +595,10 @@ collection:
   records:
     header: "<yellow><name></yellow> <gray>최대어 기록"
     line: "<gray>[<league>] <white><rank>.</white> <player> <yellow><size>cm"
-    pick_title: "최대어 기록 · 어종 고르기"
+    pick_title: "최대어 기록 · <page>/<pages>쪽"
+    pick_guide: "<aqua>어종을 고르세요"
+    pick_guide_hint: "<gray>도감에 등록한 어종의 서버 TOP 10을 볼 수 있습니다"
+    league_pick: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 리그 보기"
     pick_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>서버 TOP 10 보기"
     pick_locked: "<dark_gray>도감에 등록하면 기록을 볼 수 있습니다"
     leader: "<gray>서버 1위 <white><player></white> <yellow><size>cm"

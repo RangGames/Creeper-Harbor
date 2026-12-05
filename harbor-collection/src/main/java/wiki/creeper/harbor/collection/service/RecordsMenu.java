@@ -27,15 +27,29 @@ import wiki.creeper.harbor.core.gui.Menu;
 
 /**
  * Biggest-catch records screen (/기록, proposed). Opened without arguments it shows species selection
- * (only species registered in the cumulative collection are clickable); after picking a species it
- * shows league tabs (tier 1 · tier 2 · all), this season's server TOP 10 (player heads), and my
- * rank, season best, and size remaining to TOP 10. Data comes from the same server record cache as
- * the billboard, so the DB is not read.
+ * (7 columns; only species registered in the cumulative collection are clickable); after picking a
+ * species it shows league tabs (tier 1 · tier 2 · all) in the top row, this season's server TOP 10
+ * as a podium (1st in the middle, 2nd and 3rd below it on either side, 4th-10th in one row, the
+ * rank as the stack size), and in the bottom row the way back and my rank, season best and size
+ * remaining to TOP 10. Data comes from the same server record cache as the billboard, so the DB is
+ * not read.
  */
 final class RecordsMenu {
 
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
     private static final int TOP = 10;
+
+    /** Podium slots of ranks 1-3, then ranks 4-10 in the row below. */
+    private static final int[] RANK_SLOTS = {13, 21, 23, 28, 29, 30, 31, 32, 33, 34};
+
+    /** League tabs, in the middle of the top row. */
+    private static final int LEAGUE_SLOT = 3;
+
+    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
+    private static int speciesSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final CollectionManager collection;
@@ -57,7 +71,22 @@ final class RecordsMenu {
         UUID uuid = viewer.getUniqueId();
         int pages = CollectionView.pages(fish.size(), PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
-        Menu menu = new Menu(msg().get("collection.records.pick_title"), 6);
+        Menu menu =
+                new Menu(
+                        msg().get(
+                                        "collection.records.pick_title",
+                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
+                        6);
+        menu.band(0).band(5);
+        menu.button(
+                4,
+                MenuItems.icon(
+                        Material.BOOK,
+                        msg().get("collection.records.pick_guide"),
+                        List.of(msg().get("collection.records.pick_guide_hint")),
+                        false),
+                null);
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < fish.size(); i++) {
             FishDef f = fish.get(start + i);
@@ -79,7 +108,7 @@ final class RecordsMenu {
                                             ? "collection.records.pick_hint"
                                             : "collection.records.pick_locked"));
             menu.button(
-                    i,
+                    speciesSlot(i),
                     MenuItems.fish(
                             api,
                             f,
@@ -95,9 +124,6 @@ final class RecordsMenu {
                             lore,
                             false),
                     known ? e -> open(viewer, f, "all", () -> pick(viewer, shown)) : null);
-        }
-        for (int i = 45; i < 54; i++) {
-            menu.button(i, MenuItems.filler(), null);
         }
         if (shown > 0) {
             menu.button(
@@ -122,8 +148,9 @@ final class RecordsMenu {
                         msg().get(
                                         "collection.records.title",
                                         Placeholder.unparsed("name", fish.name())),
-                        4);
-        int slot = 0;
+                        5);
+        menu.band(0).band(4);
+        int slot = LEAGUE_SLOT;
         for (String l : RecordService.LEAGUES) {
             boolean selected = l.equals(league);
             menu.button(
@@ -136,41 +163,31 @@ final class RecordsMenu {
                                                     : "collection.records.league",
                                             Placeholder.component(
                                                     "name", msg().get("collection.league." + l))),
-                            List.of(),
+                            selected
+                                    ? List.of()
+                                    : List.of(msg().get("collection.records.league_pick")),
                             selected),
                     selected ? null : e -> open(viewer, fish, l, back));
         }
-        for (int i = slot; i < 9; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
         List<RecordEntry> top = collection.serverTop(fish.id(), league, TOP);
         for (int i = 0; i < TOP; i++) {
-            int at = 9 + i;
-            if (i < top.size()) {
-                menu.button(at, head(top.get(i), i + 1), null);
-            } else {
-                menu.button(
-                        at,
-                        MenuItems.icon(
-                                Material.LIGHT_GRAY_STAINED_GLASS_PANE,
-                                msg().get(
-                                                "collection.records.empty_rank",
-                                                Placeholder.unparsed(
-                                                        "rank", String.valueOf(i + 1)))),
-                        null);
-            }
-        }
-        for (int i = 19; i < 27; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
-        menu.button(22, mine(viewer, fish, top), null);
-        for (int i = 27; i < 36; i++) {
-            menu.button(i, MenuItems.filler(), null);
+            ItemStack icon =
+                    i < top.size()
+                            ? head(top.get(i), i + 1)
+                            : MenuItems.icon(
+                                    Material.LIGHT_GRAY_STAINED_GLASS_PANE,
+                                    msg().get(
+                                                    "collection.records.empty_rank",
+                                                    Placeholder.unparsed(
+                                                            "rank", String.valueOf(i + 1))));
+            icon.setAmount(i + 1);
+            menu.button(RANK_SLOTS[i], icon, null);
         }
         menu.button(
-                27,
+                36,
                 MenuItems.icon(Material.ARROW, msg().get("collection.menu.back")),
                 e -> back.run());
+        menu.button(40, mine(viewer, fish, top), null);
         menu.open(viewer);
     }
 
@@ -241,6 +258,7 @@ final class RecordsMenu {
                                                 Placeholder.unparsed(
                                                         "size",
                                                         CollectionManager.fmt(e.maxSize())))));
+        lore.add(Component.empty());
         lore.add(msg().get("collection.records.league_hint"));
         return MenuItems.icon(
                 Material.FISHING_ROD, msg().get("collection.records.mine"), lore, rank.isPresent());
