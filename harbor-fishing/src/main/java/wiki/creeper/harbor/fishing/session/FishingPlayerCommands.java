@@ -261,7 +261,7 @@ final class FishingPlayerCommands {
                 FishingSettings.save(api.flags(), player.getUniqueId(), next)
                         .thenRunAsync(
                                 () -> {
-                                    if (player.isOnline()) {
+                                    if (Menu.anyOpen(player)) {
                                         settings(player);
                                     }
                                 },

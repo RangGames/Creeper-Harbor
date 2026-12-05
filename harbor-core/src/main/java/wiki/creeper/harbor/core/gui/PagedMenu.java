@@ -22,6 +22,7 @@ public final class PagedMenu<T> extends Menu {
     private final ItemStack previous;
     private final ItemStack next;
     private final int perPage;
+    private final java.util.Map<Integer, Entry> extras = new java.util.HashMap<>();
     private int page;
 
     public PagedMenu(
@@ -41,6 +42,16 @@ public final class PagedMenu<T> extends Menu {
         this.next = next;
         this.perPage = (rows - 1) * 9;
         band(rows - 1);
+    }
+
+    /**
+     * A button in the navigation row that stays on every page (columns 1-7; the arrows use 0 and
+     * 8). {@link #show} clears the menu, so a button added with {@link #button} after the first
+     * show is gone once the page is turned.
+     */
+    public PagedMenu<T> extra(int column, ItemStack icon, Menu.ClickHandler onClick) {
+        extras.put(column, new Entry(icon, onClick));
+        return this;
     }
 
     public int pageCount() {
@@ -68,6 +79,7 @@ public final class PagedMenu<T> extends Menu {
         if (page < pageCount() - 1) {
             button(navRow + 8, next, e -> show(player, page + 1));
         }
+        extras.forEach((column, entry) -> button(navRow + column, entry.icon(), entry.onClick()));
         if (player.getOpenInventory().getTopInventory().getHolder(false) != this) {
             open(player);
         }

@@ -187,6 +187,8 @@ final class HousingMenu {
         }
         var msg = kit.api().messages();
         Menu menu = new Menu(t("hub_title"), 6);
+        // Going back to the hub draws it again: its buttons cycle from the values shown
+        menu.onBack(() -> hub(player));
         menu.band(0).band(5);
         if (own == null) {
             menu.button(22, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
@@ -237,7 +239,7 @@ final class HousingMenu {
                 e -> {
                     settings.setTime(
                             player, pr.time().cycle(e.getClick() == ClickType.RIGHT ? -1 : 1));
-                    var _ = kit.tasks().later(3, () -> hub(player));
+                    var _ = kit.tasks().later(3, menu.ifOpen(player, () -> hub(player)));
                 });
         menu.button(
                 13,
@@ -249,7 +251,7 @@ final class HousingMenu {
                                 "value", msg.get("world.housing.weather." + pr.weather().key()))),
                 e -> {
                     settings.setWeather(player, pr.weather().cycle(1));
-                    var _ = kit.tasks().later(3, () -> hub(player));
+                    var _ = kit.tasks().later(3, menu.ifOpen(player, () -> hub(player)));
                 });
         menu.button(14, icon(Material.ENDER_PEARL, "spawn"), e -> close(player, housing::setSpawn));
         menu.button(
@@ -273,9 +275,9 @@ final class HousingMenu {
                                         "price", String.valueOf(expansion.price(next)))),
                 next < 0 ? null : e -> close(player, expansion::ask));
         // Row 2: decor and guestbook
-        menu.button(20, icon(Material.CHEST, "palette"), e -> close(player, palette));
-        menu.button(22, icon(Material.EMERALD, "shop"), e -> close(player, shop));
-        menu.button(24, icon(Material.FEATHER, "guestbook"), e -> close(player, guestbook::open));
+        menu.button(20, icon(Material.CHEST, "palette"), e -> palette.accept(player));
+        menu.button(22, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
+        menu.button(24, icon(Material.FEATHER, "guestbook"), e -> guestbook.open(player));
         // Row 3: people
         menu.button(
                 29,
@@ -324,7 +326,7 @@ final class HousingMenu {
         // Middle row: what a visitor can do here
         menu.button(10, icon(Material.PINK_TULIP, "like"), e -> close(player, actions::like));
         menu.button(12, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
-        menu.button(14, icon(Material.BOOK, "read"), e -> close(player, guestbook::open));
+        menu.button(14, icon(Material.BOOK, "read"), e -> guestbook.open(player));
         menu.button(
                 16,
                 icon(Material.GLOWSTONE_DUST, "border"),
@@ -365,7 +367,11 @@ final class HousingMenu {
                                     t("hint.toggle"))),
                     e -> {
                         settings.toggleFlag(player, flag);
-                        var _ = kit.tasks().later(3, () -> flagsMenu(player, own));
+                        var _ =
+                                kit.tasks()
+                                        .later(
+                                                3,
+                                                menu.ifOpen(player, () -> flagsMenu(player, own)));
                     });
             slot += 2;
         }
@@ -579,7 +585,13 @@ final class HousingMenu {
                                     "world.housing.member_removed",
                                     Placeholder.unparsed("name", name));
                         }
-                        var _ = kit.tasks().later(5, () -> people(player, own, bans, pg));
+                        var _ =
+                                kit.tasks()
+                                        .later(
+                                                5,
+                                                menu.ifOpen(
+                                                        player,
+                                                        () -> people(player, own, bans, pg)));
                     });
         }
         if (names.isEmpty()) {
@@ -686,7 +698,13 @@ final class HousingMenu {
                         } else {
                             settings.kick(player, v.getName());
                         }
-                        var _ = kit.tasks().later(5, () -> visitorsMenu(player, own, pg));
+                        var _ =
+                                kit.tasks()
+                                        .later(
+                                                5,
+                                                menu.ifOpen(
+                                                        player,
+                                                        () -> visitorsMenu(player, own, pg)));
                     });
         }
         if (list.isEmpty()) {

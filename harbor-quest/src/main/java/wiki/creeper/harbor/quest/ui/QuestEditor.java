@@ -512,6 +512,9 @@ final class QuestEditor {
                                                                             "quest.editor.deleted",
                                                                             Placeholder.unparsed(
                                                                                     "id", d.id()));
+                                                            // The editor screen of the deleted
+                                                            // quest must not stay open
+                                                            list(admin, 0);
                                                         } else {
                                                             showErrors(admin, outcome.errors());
                                                         }

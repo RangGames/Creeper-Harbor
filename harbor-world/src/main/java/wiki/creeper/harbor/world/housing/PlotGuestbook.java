@@ -245,7 +245,9 @@ final class PlotGuestbook {
                                                             List<ProfileRepository.GuestEntry>
                                                                     rest = new ArrayList<>(list);
                                                             rest.removeIf(x -> x.id() == entryId);
-                                                            show(player, state, rest, pg);
+                                                            if (menu.showing(player)) {
+                                                                show(player, state, rest, pg);
+                                                            }
                                                         },
                                                         kit.tasks().main());
                             }

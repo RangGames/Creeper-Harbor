@@ -202,7 +202,7 @@ public final class QuestBook {
                                     .toggle(player)
                                     .thenAccept(
                                             on -> {
-                                                if (player.isOnline()) {
+                                                if (Menu.anyOpen(player)) {
                                                     open(player, current, 0);
                                                 }
                                             });

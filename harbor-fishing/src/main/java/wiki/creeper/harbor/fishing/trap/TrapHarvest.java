@@ -184,6 +184,9 @@ final class TrapHarvest {
                         .async(c -> TrapRepository.byId(c, id, false))
                         .whenCompleteAsync(
                                 (row, error) -> {
+                                    if (!wiki.creeper.harbor.core.gui.Menu.anyOpen(player)) {
+                                        return; // the player left the trap menu meanwhile
+                                    }
                                     if (error == null && row.isPresent()) {
                                         menu.open(player, row.get());
                                     } else {

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -46,6 +47,14 @@ public class Menu implements InventoryHolder {
 
     private boolean detached;
     private boolean oneShot;
+
+    /** How to draw this screen again with current data; used when going back to it. */
+    private @Nullable Runnable redraw;
+
+    /** A parent handed on to the menu that {@link #redraw} is about to open. */
+    private record Handover(String screen, @Nullable Menu parent, long until) {}
+
+    private static final Map<UUID, Handover> HANDOVERS = new HashMap<>();
 
     public Menu(Component title, int rows) {
         if (rows < 1 || rows > 6) {
@@ -116,11 +125,55 @@ public class Menu implements InventoryHolder {
         return this;
     }
 
+    /**
+     * How to draw this screen again from current data. Without it, going back shows this menu as it
+     * was when it was left; with it, going back runs this instead (the menu it opens takes this
+     * menu's place and keeps its parent). Use it where a stale copy would mislead, e.g. buttons
+     * that cycle from the value they were drawn with.
+     */
+    public Menu onBack(Runnable redraw) {
+        this.redraw = redraw;
+        return this;
+    }
+
+    /**
+     * For redraws that happen later (after a delay or a database call): runs the action only if the
+     * player is still looking at this menu, so a menu does not pop up over whatever the player
+     * moved on to in the meantime.
+     */
+    public Runnable ifOpen(Player player, Runnable action) {
+        return () -> {
+            if (showing(player)) {
+                action.run();
+            }
+        };
+    }
+
+    /** Whether the player is looking at this menu right now. */
+    public boolean showing(Player player) {
+        return player.isOnline()
+                && player.getOpenInventory().getTopInventory().getHolder(false)
+                        instanceof Menu shown
+                && shown.equals(this);
+    }
+
+    /** Whether the player is looking at any Harbor menu right now. */
+    public static boolean anyOpen(Player player) {
+        return player.isOnline()
+                && player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu;
+    }
+
     public void open(Player player) {
         if (!opened) {
             opened = true;
             applyBands();
-            parent = parentFor(player);
+            Handover handover = HANDOVERS.remove(player.getUniqueId());
+            parent =
+                    handover != null
+                                    && handover.screen().equals(screen)
+                                    && System.currentTimeMillis() < handover.until()
+                            ? handover.parent()
+                            : parentFor(player);
         }
         player.openInventory(inventory);
     }
@@ -136,7 +189,16 @@ public class Menu implements InventoryHolder {
         if (to == null) {
             return false;
         }
-        player.openInventory(to.inventory);
+        Runnable again = to.redraw;
+        if (again == null) {
+            player.openInventory(to.inventory);
+            return true;
+        }
+        // The fresh menu replaces the stale one in the chain (it may open a moment later)
+        HANDOVERS.put(
+                player.getUniqueId(),
+                new Handover(to.screen, to.parent, System.currentTimeMillis() + 5000));
+        again.run();
         return true;
     }
 

@@ -200,7 +200,10 @@ public final class FxSettingsCommand {
                                     if (error != null) {
                                         messages.send(player, "fx_settings.save_failed");
                                     }
-                                    open(player);
+                                    // Only redraw for a player who is still in the menu
+                                    if (Menu.anyOpen(player)) {
+                                        open(player);
+                                    }
                                     return null;
                                 });
         // The flag cache already holds the new values (set on the main thread): apply them now

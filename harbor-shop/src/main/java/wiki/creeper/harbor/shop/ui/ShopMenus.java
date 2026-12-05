@@ -543,23 +543,22 @@ public final class ShopMenus {
                                                     named(
                                                             Material.ARROW,
                                                             msg().get("shop.menu.next")));
-                                    menu.show(player, 0);
-                                    if (equipped.isEmpty()) {
-                                        return;
+                                    if (equipped.isPresent()) {
+                                        menu.extra(
+                                                4,
+                                                MenuSupport.icon(
+                                                        "minecraft:barrier",
+                                                        null,
+                                                        msg().get("shop.wardrobe.title_clear"),
+                                                        List.of(
+                                                                msg().get(
+                                                                                "shop.wardrobe.click_unequip"))),
+                                                e -> {
+                                                    titles.equip(player.getUniqueId(), null);
+                                                    player.closeInventory();
+                                                });
                                     }
-                                    menu.button(
-                                            menu.size() - 5,
-                                            MenuSupport.icon(
-                                                    "minecraft:barrier",
-                                                    null,
-                                                    msg().get("shop.wardrobe.title_clear"),
-                                                    List.of(
-                                                            msg().get(
-                                                                            "shop.wardrobe.click_unequip"))),
-                                            e -> {
-                                                titles.equip(player.getUniqueId(), null);
-                                                player.closeInventory();
-                                            });
+                                    menu.show(player, 0);
                                 });
     }
 
