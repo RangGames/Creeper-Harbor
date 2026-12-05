@@ -16,9 +16,10 @@ import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.ItemModels;
 
 /**
- * Hand-drawn menu icons (proposed). Menus keep building their buttons from vanilla materials;
- * {@link Menu#button} passes each one through {@link #style}, which swaps the look for the pack's
- * {@code harbor:ui/<name>} model. Without the pack the vanilla item stays (see {@link ItemModels}).
+ * Menu icons in the pack's pixel-art style (proposed). Menus keep building their buttons from
+ * vanilla materials; {@link Menu#button} passes each one through {@link #style}, which swaps the
+ * look for the pack's {@code harbor:ui/<name>} model. Without the pack the vanilla item stays (see
+ * {@link ItemModels}).
  *
  * <p>Only menu-made buttons change: an item that already has a custom model, carries plugin data,
  * or has neither a set item name nor a hidden tooltip (a real item on display, e.g. an auction
@@ -36,83 +37,12 @@ public final class UiIcons {
 
     private static final Key FONT = Key.key("harbor", "ui");
 
+    /**
+     * Controls the pack's item art has no picture for. Real objects (books, maps, chests...) keep
+     * the pack's own item textures, which the icons are drawn to match.
+     */
     private static final Map<Material, String> ICONS =
-            Map.ofEntries(
-                    Map.entry(Material.BARRIER, "close"),
-                    Map.entry(Material.PAPER, "paper"),
-                    Map.entry(Material.OAK_DOOR, "door"),
-                    Map.entry(Material.IRON_DOOR, "door"),
-                    Map.entry(Material.LIME_DYE, "toggle_on"),
-                    Map.entry(Material.GRAY_DYE, "toggle_off"),
-                    Map.entry(Material.RED_DYE, "minus"),
-                    Map.entry(Material.HOPPER, "filter"),
-                    Map.entry(Material.CHEST, "chest"),
-                    Map.entry(Material.BOOK, "book"),
-                    Map.entry(Material.ENCHANTED_BOOK, "enchanted_book"),
-                    Map.entry(Material.WRITABLE_BOOK, "writable_book"),
-                    Map.entry(Material.MAP, "map"),
-                    Map.entry(Material.FILLED_MAP, "filled_map"),
-                    Map.entry(Material.NAME_TAG, "name_tag"),
-                    Map.entry(Material.GOLD_INGOT, "gold"),
-                    Map.entry(Material.GOLD_NUGGET, "gold_small"),
-                    Map.entry(Material.GOLD_BLOCK, "gold_stack"),
-                    Map.entry(Material.FISHING_ROD, "rod"),
-                    Map.entry(Material.COMPASS, "compass"),
-                    Map.entry(Material.CLOCK, "clock"),
-                    Map.entry(Material.HEART_OF_THE_SEA, "sea_heart"),
-                    Map.entry(Material.SPYGLASS, "search"),
-                    Map.entry(Material.NETHER_STAR, "star"),
-                    Map.entry(Material.COD, "fish"),
-                    Map.entry(Material.FEATHER, "feather"),
-                    Map.entry(Material.EMERALD, "emerald"),
-                    Map.entry(Material.DIAMOND, "diamond"),
-                    Map.entry(Material.AMETHYST_SHARD, "amethyst"),
-                    Map.entry(Material.GLOWSTONE_DUST, "sparkle"),
-                    Map.entry(Material.EXPERIENCE_BOTTLE, "bottle"),
-                    Map.entry(Material.ENDER_EYE, "eye"),
-                    Map.entry(Material.BELL, "bell"),
-                    Map.entry(Material.OAK_SIGN, "sign"),
-                    Map.entry(Material.LILY_PAD, "lily"),
-                    Map.entry(Material.NAUTILUS_SHELL, "shell"),
-                    Map.entry(Material.BUCKET, "bucket"),
-                    Map.entry(Material.WATER_BUCKET, "water_bucket"),
-                    Map.entry(Material.TRIDENT, "trident"),
-                    Map.entry(Material.TNT, "tnt"),
-                    Map.entry(Material.VILLAGER_SPAWN_EGG, "person"),
-                    Map.entry(Material.TROPICAL_FISH, "tropical_fish"),
-                    Map.entry(Material.SALMON, "salmon"),
-                    Map.entry(Material.TROPICAL_FISH_BUCKET, "fish_bucket"),
-                    Map.entry(Material.POPPY, "flower"),
-                    Map.entry(Material.PINK_TULIP, "flower"),
-                    Map.entry(Material.PINK_PETALS, "flower"),
-                    Map.entry(Material.TORCH, "torch"),
-                    Map.entry(Material.REDSTONE_TORCH, "redstone_torch"),
-                    Map.entry(Material.STRING, "string"),
-                    Map.entry(Material.BLAZE_POWDER, "fire"),
-                    Map.entry(Material.FIRE_CHARGE, "fire"),
-                    Map.entry(Material.IRON_INGOT, "ingot"),
-                    Map.entry(Material.ENDER_PEARL, "pearl"),
-                    Map.entry(Material.SHIELD, "shield"),
-                    Map.entry(Material.PAINTING, "painting"),
-                    Map.entry(Material.OAK_BOAT, "boat"),
-                    Map.entry(Material.KELP, "kelp"),
-                    Map.entry(Material.COMPARATOR, "gear"),
-                    Map.entry(Material.LEVER, "lever"),
-                    Map.entry(Material.NOTE_BLOCK, "note"),
-                    Map.entry(Material.LEATHER_BOOTS, "boots"),
-                    Map.entry(Material.LEATHER_CHESTPLATE, "shirt"),
-                    Map.entry(Material.IRON_CHESTPLATE, "shirt"),
-                    Map.entry(Material.GOLDEN_HELMET, "crown"),
-                    Map.entry(Material.WHITE_BANNER, "flag"),
-                    Map.entry(Material.LIME_BANNER, "flag_green"),
-                    Map.entry(Material.OAK_SAPLING, "sapling"),
-                    Map.entry(Material.TARGET, "target"),
-                    Map.entry(Material.PRISMARINE_SHARD, "shard"),
-                    Map.entry(Material.ECHO_SHARD, "echo_shard"),
-                    Map.entry(Material.PRISMARINE_CRYSTALS, "crystal"),
-                    Map.entry(Material.ENDER_CHEST, "ender_chest"),
-                    Map.entry(Material.IRON_BARS, "lock"),
-                    Map.entry(Material.FIREWORK_ROCKET, "rocket"));
+            Map.of(Material.LIME_DYE, "toggle_on", Material.GRAY_DYE, "toggle_off");
 
     /** Colour blocks menus use as markers (tabs, states): suffix → colour chip. */
     private static final Set<String> CHIP_KINDS =
