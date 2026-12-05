@@ -76,6 +76,35 @@ public final class EconomyCommands {
         return src.getExecutor() instanceof Player && src.getSender().hasPermission(permission);
     }
 
+    /**
+     * Lobby (proposed): the screens that only show something: auction listings, prices, the mailbox
+     * and the ledger history. Selling, crafting, repairing and item locks stay on the main server.
+     */
+    public void registerLobbyCommands(Commands commands) {
+        commands.register(
+                Commands.literal("경매")
+                        .requires(src -> player(src, "harbor.economy.auction"))
+                        .executes(ctx -> run(ctx, p -> auction.open(p, "all", null, false, 0)))
+                        .build(),
+                "경매장",
+                List.of());
+        commands.register(
+                Commands.literal("시세")
+                        .requires(src -> src.getSender().hasPermission("harbor.economy.market"))
+                        .executes(ctx -> run(ctx, board::open))
+                        .then(
+                                FishArgs.argument("fish", api.content()::snapshot)
+                                        .executes(this::price))
+                        .build(),
+                "시세",
+                List.of());
+        commands.register(player("우편함", "harbor.economy.mail", mail::open), "우편함", List.of());
+        commands.register(
+                player("거래내역", "harbor.economy.history", history::open),
+                "내 골드·물비늘 거래 내역",
+                List.of());
+    }
+
     public void registerPlayerCommands(Commands commands) {
         commands.register(
                 Commands.literal("판매")

@@ -2,7 +2,6 @@ package wiki.creeper.harbor.economy.service;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
-import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,12 +16,19 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
 
 /**
- * Mailbox screen (/우편함). 45 mails per page in the top 5 rows; bottom row previous · claim all ·
- * next. Clicking a mail claims just that one. Main thread only.
+ * Mailbox screen (/우편함). The top row shows how many mails are waiting; the middle 4 rows hold 28
+ * mails per page in 7 columns with a margin on both sides; the bottom row has previous · claim all
+ * · next. The page is in the title. Clicking a mail claims just that one. Main thread only.
  */
 final class MailMenu {
 
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** Slot of the i-th mail on a page: rows 1-4, columns 1-7. */
+    private static int mailSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final MailManager mail;
 
@@ -46,19 +52,35 @@ final class MailMenu {
         }
         int pages = Math.max(1, (mails.size() + PER_PAGE - 1) / PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
-        Menu menu = new Menu(api.messages().get("economy.mail.title"), 6);
+        Menu menu =
+                new Menu(
+                        api.messages()
+                                .get(
+                                        "economy.mail.title",
+                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
+                        6);
+        menu.band(0).band(5);
+        menu.button(
+                4,
+                named(
+                        Material.PAPER,
+                        api.messages()
+                                .get(
+                                        "economy.mail.info",
+                                        Placeholder.unparsed(
+                                                "count", String.valueOf(mails.size()))),
+                        List.of(api.messages().get("economy.mail.info_hint"))),
+                null);
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < mails.size(); i++) {
             MailManager.Mail m = mails.get(start + i);
             menu.button(
-                    i,
+                    mailSlot(i),
                     icon(m),
                     e -> {
                         var _ = mail.claim(player, m, true, true);
                     });
-        }
-        for (int slot = 45; slot < 54; slot++) {
-            menu.button(slot, filler(), null);
         }
         if (shown > 0) {
             menu.button(
@@ -75,7 +97,10 @@ final class MailMenu {
                                 .get(
                                         "economy.mail.claim_all",
                                         Placeholder.unparsed("count", String.valueOf(claimable))),
-                        List.of(api.messages().get("economy.mail.claim_all_hint"))),
+                        List.of(
+                                api.messages().get("economy.mail.claim_all_hint"),
+                                Component.empty(),
+                                api.messages().get("economy.mail.claim_all_click"))),
                 e -> {
                     player.closeInventory();
                     mail.claimAll(player);
@@ -110,6 +135,9 @@ final class MailMenu {
                         Optional.ofNullable(icon.getData(DataComponentTypes.LORE))
                                 .map(ItemLore::lines)
                                 .orElse(List.of()));
+        if (!lore.isEmpty()) {
+            lore.add(Component.empty());
+        }
         String sourceKey = "economy.mail.source." + mail.source();
         lore.add(
                 api.messages()
@@ -126,6 +154,9 @@ final class MailMenu {
                                             "economy.mail.held_until",
                                             Placeholder.unparsed(
                                                     "time", AuctionHouse.formatTime(api, until))));
+        } else {
+            lore.add(Component.empty());
+            lore.add(api.messages().get("economy.mail.claim_hint"));
         }
         icon.setData(
                 DataComponentTypes.LORE,
@@ -155,14 +186,6 @@ final class MailMenu {
                                                             TextDecoration.State.FALSE))
                                     .toList()));
         }
-        return stack;
-    }
-
-    private static ItemStack filler() {
-        ItemStack stack = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
-        stack.setData(
-                DataComponentTypes.TOOLTIP_DISPLAY,
-                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
         return stack;
     }
 }

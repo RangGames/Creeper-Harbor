@@ -27,9 +27,10 @@ import wiki.creeper.harbor.fishing.api.TrapService;
 
 /**
  * Trap screen (docs 20 3.4 "open"). The top 5 rows are unharvested catches (click to harvest that
- * one fish), the last row is info, add bait, harvest all, expand slot and remove. Icons are not
- * real species items but display items that only look the same (real items are created only after
- * the harvest transaction commits).
+ * one fish; all nine columns, a trap can hold more than a 7-column list shows), the banded last row
+ * is info, add bait, harvest all, expand slot and remove, evenly spaced. Icons are not real species
+ * items but display items that only look the same (real items are created only after the harvest
+ * transaction commits).
  */
 final class TrapMenu {
 
@@ -55,6 +56,7 @@ final class TrapMenu {
                 new Menu(
                         msg.get("fishing.trap.menu.title", Placeholder.unparsed("name", trapName)),
                         6);
+        menu.band(5);
         List<TrapCatch> contents = row.contents();
         for (int i = 0; i < Math.min(CONTENT_SLOTS, contents.size()); i++) {
             TrapCatch entry = contents.get(i);
@@ -204,6 +206,7 @@ final class TrapMenu {
                                                                 Locale.ROOT, "%.1f", entry.size())),
                                                 Placeholder.unparsed(
                                                         "quality", quality.display()))),
+                                Component.empty(),
                                 plain(msg.get("fishing.trap.menu.click")))));
         return stack;
     }

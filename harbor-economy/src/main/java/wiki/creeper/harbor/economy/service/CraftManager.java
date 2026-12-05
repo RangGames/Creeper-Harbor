@@ -180,6 +180,9 @@ public final class CraftManager implements CraftService {
                         Optional.ofNullable(stack.getData(DataComponentTypes.LORE))
                                 .map(ItemLore::lines)
                                 .orElse(List.of()));
+        if (!lore.isEmpty()) {
+            lore.add(Component.empty());
+        }
         lore.add(api.messages().get("economy.craft.lore.header"));
         List<CraftMath.Slot> slots = slots(player);
         for (CraftMath.Need need : needs(uuid, recipe)) {
@@ -208,9 +211,11 @@ public final class CraftManager implements CraftService {
                                             "limit", String.valueOf(recipe.weeklyLimit()))));
         }
         String locked = lockReason(player, recipe);
-        if (locked != null) {
-            lore.add(api.messages().get(locked, unlockTags(recipe)));
-        }
+        lore.add(Component.empty());
+        lore.add(
+                locked != null
+                        ? api.messages().get(locked, unlockTags(recipe))
+                        : api.messages().get("economy.craft.lore.click"));
         stack.setData(
                 DataComponentTypes.LORE,
                 ItemLore.lore(

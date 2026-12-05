@@ -339,6 +339,9 @@ public final class ChronicleManager implements ChronicleService {
             lore.add(engine.api.messages().get("quest.chronicle.locked"));
         }
         if (cleared && chapter.cutscene() != null) {
+            if (!lore.isEmpty()) {
+                lore.add(Component.empty());
+            }
             lore.add(engine.api.messages().get("quest.chronicle.replay"));
         }
         ItemStack stack = ItemStack.of(material);

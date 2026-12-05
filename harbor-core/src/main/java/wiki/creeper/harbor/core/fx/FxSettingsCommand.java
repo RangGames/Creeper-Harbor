@@ -26,6 +26,13 @@ import wiki.creeper.harbor.core.gui.MenuIcons;
  * Player /설정 (proposed): graphics settings for weak PCs. A chest menu with the presets (High,
  * Medium, Low, off), the presentation intensity and one on/off icon per {@link FxOption} with its
  * GPU cost. Clicking saves, applies at once ({@link FxManager#refresh}) and redraws the menu.
+ *
+ * <ul>
+ *   <li>top row (information only): the current preset and the explanation
+ *   <li>row 1: the four presets, the current one glinting
+ *   <li>rows 2-3, 7 columns with a margin on both sides: the option toggles
+ *   <li>bottom row (controls): the intensity and the link to the fishing settings
+ * </ul>
  */
 public final class FxSettingsCommand {
 
@@ -79,6 +86,7 @@ public final class FxSettingsCommand {
         FxSettings s = FxSettings.of(flags, player.getUniqueId());
         FxSettings.@Nullable Preset current = s.matching(balance);
         Menu menu = new Menu(messages.get("fx_settings.title"), 6);
+        menu.band(0).band(5);
         // Info icon: current preset and the explanation
         List<Component> info = new ArrayList<>();
         info.add(messages.get("fx_settings.body"));
@@ -118,6 +126,7 @@ public final class FxSettingsCommand {
                             name,
                             List.of(
                                     messages.get("fx_settings.presets." + p.key() + ".tip"),
+                                    Component.empty(),
                                     messages.get("fx_settings.click_preset")));
             if (p == current) {
                 icon.setData(
@@ -143,22 +152,30 @@ public final class FxSettingsCommand {
                                     messages.get(
                                             "fx_settings.row_tip",
                                             Placeholder.component("tip", messages.get(o.tipKey())),
-                                            Placeholder.component("cost", cost)))),
+                                            Placeholder.component("cost", cost)),
+                                    Component.empty(),
+                                    messages.get("fx_settings.click_toggle"))),
                     e -> save(player, s.toggle(o)));
         }
+        // Bottom row: intensity and the fishing link either side of the centre; intensity alone
+        // (no Harbor-Fishing on this server) sits in the centre
+        boolean fishing = Bukkit.getCommandMap().getCommand("낚시") != null;
         menu.button(
-                46,
+                fishing ? 47 : 49,
                 MenuIcons.of(
                         s.intensity() == 0
                                 ? Material.REDSTONE_TORCH
                                 : s.intensity() == 1 ? Material.TORCH : Material.GLOWSTONE,
                         messages.get("fx_settings.intensity." + s.intensity()),
-                        List.of(messages.get("fx_settings.intensity_tip"))),
+                        List.of(
+                                messages.get("fx_settings.intensity_tip"),
+                                Component.empty(),
+                                messages.get("fx_settings.click_change"))),
                 // Same cycle as /낚시 설정: full → off → reduced → full
                 e -> save(player, s.withIntensity((s.intensity() + 2) % 3)));
-        if (Bukkit.getCommandMap().getCommand("낚시") != null) {
+        if (fishing) {
             menu.button(
-                    52,
+                    51,
                     MenuIcons.of(
                             Material.FISHING_ROD,
                             messages.get("fx_settings.fishing_link"),
@@ -168,11 +185,6 @@ public final class FxSettingsCommand {
                         player.performCommand("낚시 설정");
                     });
         }
-        menu.button(
-                49,
-                MenuIcons.of(Material.BARRIER, messages.get("fx_settings.close"), List.of()),
-                e -> player.closeInventory());
-        MenuIcons.frame(menu, Material.BLACK_STAINED_GLASS_PANE);
         menu.open(player);
     }
 

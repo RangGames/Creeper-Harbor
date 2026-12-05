@@ -21,9 +21,15 @@ import wiki.creeper.harbor.world.content.ShipDef;
 /**
  * Shipyard screen (docs 20 8.4, '12. world · housing · traps' chapter 3 shipyard: ship purchase,
  * upgrade, repair). A purchase runs the payment (SHIP_PURCHASE) and the ships row insert in one
- * transaction after a confirmation Dialog. Main thread only.
+ * transaction after a confirmation Dialog. Both screens have three rows: the ship list is centred
+ * in the middle row (at most {@link #MAX_SHIPS}); the manage screen has the three upgrade paths
+ * next to each other and the repair apart from them in the middle row, and the deed in the bottom
+ * row. Main thread only.
  */
 final class ShipyardMenu {
+
+    /** Ships shown: the middle row without its first and last slot. */
+    private static final int MAX_SHIPS = 7;
 
     private final WorldKit kit;
     private final ShipManager ships;
@@ -39,18 +45,19 @@ final class ShipyardMenu {
                 new ArrayList<>(kit.api().content().snapshot().all(ShipDef.TYPE).values());
         defs.sort(Comparator.comparingLong(ShipDef::price));
         Menu menu = new Menu(msg.get("world.yard.title"), 3);
-        int slot = 10;
+        List<ShipDef> shown = new ArrayList<>();
         for (ShipDef def : defs) {
-            if (slot > 16) {
+            if (shown.size() >= MAX_SHIPS) {
                 break;
             }
-            Optional<ShipRepository.Row> row =
-                    ships.rows(player.getUniqueId()).stream()
-                            .filter(r -> r.type().equals(def.id()))
-                            .findFirst();
-            if (row.isEmpty() && def.price() <= 0) {
-                continue;
+            if (def.price() > 0 || owned(player, def).isPresent()) {
+                shown.add(def);
             }
+        }
+        // Centred in the middle row
+        int slot = 10 + (MAX_SHIPS - shown.size()) / 2;
+        for (ShipDef def : shown) {
+            Optional<ShipRepository.Row> row = owned(player, def);
             List<Component> lore = new ArrayList<>();
             lore.add(
                     msg.get(
@@ -77,6 +84,7 @@ final class ShipyardMenu {
                                         "max",
                                         String.valueOf(
                                                 ShipMath.maxDurability(def, r.upgrades())))));
+                lore.add(Component.empty());
                 lore.add(msg.get("world.yard.lore.manage"));
             } else {
                 lore.add(
@@ -93,6 +101,8 @@ final class ShipyardMenu {
                                     Placeholder.unparsed(
                                             "tier", String.valueOf(def.requires().jobTier()))));
                 }
+                lore.add(Component.empty());
+                lore.add(msg.get("world.yard.lore.buy"));
             }
             ItemStack icon = Icons.of(base(def), Component.text(def.name()), lore, null);
             menu.button(
@@ -107,6 +117,13 @@ final class ShipyardMenu {
                     });
         }
         menu.open(player);
+    }
+
+    /** The player's ship of this type, if they have one. */
+    private Optional<ShipRepository.Row> owned(Player player, ShipDef def) {
+        return ships.rows(player.getUniqueId()).stream()
+                .filter(r -> r.type().equals(def.id()))
+                .findFirst();
     }
 
     private ItemStack base(ShipDef def) {
@@ -149,7 +166,8 @@ final class ShipyardMenu {
                                 "world.yard.manage_title",
                                 Placeholder.unparsed("name", def.name())),
                         3);
-        int slot = 10;
+        menu.band(2);
+        int slot = 11;
         for (UpgradePath path : UpgradePath.values()) {
             int level = row.upgrades().getOrDefault(path, 0);
             int max = def.maxUpgrade(path);
@@ -165,6 +183,8 @@ final class ShipyardMenu {
                         msg.get(
                                 "world.yard.lore.price",
                                 Placeholder.unparsed("price", String.valueOf(cost))));
+                lore.add(Component.empty());
+                lore.add(msg.get("world.yard.lore.upgrade"));
             }
             Material icon =
                     switch (path) {
@@ -179,18 +199,20 @@ final class ShipyardMenu {
                         player.closeInventory();
                         ships.upgrade(player, row, path);
                     });
-            slot += 2;
+            slot++;
         }
         long quote = ships.repairQuote(player, row);
         menu.button(
-                16,
+                15,
                 Icons.of(
                         Material.ANVIL,
                         msg.get("world.yard.repair"),
                         List.of(
                                 msg.get(
                                         "world.yard.lore.price",
-                                        Placeholder.unparsed("price", String.valueOf(quote))))),
+                                        Placeholder.unparsed("price", String.valueOf(quote))),
+                                Component.empty(),
+                                msg.get("world.yard.lore.repair"))),
                 e -> {
                     player.closeInventory();
                     ships.repair(player, row);

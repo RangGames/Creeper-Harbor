@@ -167,6 +167,10 @@ public final class QuestBook {
 
     private void shortcuts(Menu menu, Player player, Tab current) {
         Balance b = balance();
+        if (engine().isViewOnly()) {
+            chronicle(menu, player, b);
+            return;
+        }
         menu.button(
                 NAV + 2,
                 MenuIcons.icon(
@@ -178,17 +182,7 @@ public final class QuestBook {
                     player.closeInventory();
                     dialogs.boardRoot(player);
                 });
-        menu.button(
-                NAV + 4,
-                MenuIcons.icon(
-                        MenuIcons.material(b, "chronicle", Material.FILLED_MAP),
-                        msg().get("quest.book.chronicle"),
-                        List.of(msg().get("quest.book.chronicle_hint")),
-                        false),
-                e -> {
-                    player.closeInventory();
-                    q.chronicle().open(player);
-                });
+        chronicle(menu, player, b);
         boolean barOn = q.trackerBar().alwaysOn(player.getUniqueId());
         menu.button(
                 NAV + 6,
@@ -207,6 +201,20 @@ public final class QuestBook {
                                                     open(player, current, 0);
                                                 }
                                             });
+                });
+    }
+
+    private void chronicle(Menu menu, Player player, Balance b) {
+        menu.button(
+                NAV + 4,
+                MenuIcons.icon(
+                        MenuIcons.material(b, "chronicle", Material.FILLED_MAP),
+                        msg().get("quest.book.chronicle"),
+                        List.of(msg().get("quest.book.chronicle_hint")),
+                        false),
+                e -> {
+                    player.closeInventory();
+                    q.chronicle().open(player);
                 });
     }
 

@@ -60,6 +60,31 @@ public final class QuestCommands {
 
     // ------------------------------------------------------------------ Player
 
+    /** Lobby (proposed): the quest book and the chronicle, nothing that changes a quest. */
+    public void registerLobbyCommands(Commands commands) {
+        commands.register(
+                Commands.literal("퀘스트")
+                        .requires(
+                                src ->
+                                        src.getExecutor() instanceof Player
+                                                && src.getSender().hasPermission(PERM))
+                        .executes(ctx -> run(ctx, book::open))
+                        .build(),
+                "퀘스트 목록",
+                List.of());
+        commands.register(
+                Commands.literal("연대기")
+                        .requires(
+                                src ->
+                                        src.getExecutor() instanceof Player
+                                                && src.getSender()
+                                                        .hasPermission("harbor.quest.chronicle"))
+                        .executes(ctx -> run(ctx, p -> services.chronicle().open(p)))
+                        .build(),
+                "항구 연대기",
+                List.of());
+    }
+
     public void registerPlayerCommands(Commands commands) {
         commands.register(questCommand(), "퀘스트 목록·추적·포기", List.of());
         commands.register(

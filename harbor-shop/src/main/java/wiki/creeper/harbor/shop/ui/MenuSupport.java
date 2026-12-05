@@ -106,22 +106,42 @@ final class MenuSupport {
             @Nullable Component line1,
             @Nullable Component line2,
             @Nullable Component line3) {
+        List<Component> info = lines(List.of(), line1, line2);
+        if (line3 != null) {
+            info.add(line3);
+        }
+        List<Component> hints = new ArrayList<>();
+        addPreviewHint(hints, def);
+        return cosmeticIcon(def, info, hints);
+    }
+
+    /**
+     * Cosmetic icon with its lore in two blocks: the type, the description and {@code info}, then
+     * an empty line and the click {@code hints} (left out when there are none).
+     */
+    ItemStack cosmeticIcon(CosmeticDef def, List<Component> info, List<Component> hints) {
         TagResolver name = Placeholder.unparsed("name", def.name());
         Component title = msg().get("item.name." + def.grade().key(), name);
         List<Component> lore = new ArrayList<>();
         lore.add(msg().get("shop.category." + def.category().key()));
-        lore.addAll(lines(def.lore(), line1, line2));
-        if (line3 != null) {
-            lore.add(line3);
-        }
-        if (WardrobePreview.previewable(def)) {
-            lore.add(msg().get("shop.menu.preview_hint"));
+        lore.addAll(lines(def.lore(), null, null));
+        lore.addAll(info);
+        if (!hints.isEmpty()) {
+            lore.add(Component.empty());
+            lore.addAll(hints);
         }
         return icon(
                 def.model() != null ? "minecraft:paper" : defaultIcon(def.category()),
                 def.model(),
                 title,
                 lore);
+    }
+
+    /** Adds the "right click: try it on the mannequin" hint when the cosmetic can be previewed. */
+    void addPreviewHint(List<Component> hints, CosmeticDef def) {
+        if (WardrobePreview.previewable(def)) {
+            hints.add(msg().get("shop.menu.preview_hint"));
+        }
     }
 
     /** Icon standing for a whole cosmetic type (wardrobe hub, proposed). */

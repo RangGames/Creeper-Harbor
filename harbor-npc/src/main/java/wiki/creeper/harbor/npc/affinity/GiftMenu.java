@@ -20,13 +20,21 @@ import wiki.creeper.harbor.npc.api.GiftReaction;
 import wiki.creeper.harbor.npc.content.NpcDef;
 
 /**
- * Gift chest (proposed, replaces "hold the item in your hand"): the player's inventory items, each
- * with how the NPC is likely to react (balance.yml npc.affinity.gift_preview), sorted favourites
- * first. A click gifts one of that item. Main thread only.
+ * Gift chest (proposed, replaces "hold the item in your hand"). Main thread only.
+ *
+ * <ul>
+ *   <li>top row (information only): affinity level and gifts left today
+ *   <li>rows 1-4: the player's inventory items (all nine columns, so the 36 inventory slots fit
+ *       without paging), each with how the NPC is likely to react (balance.yml
+ *       npc.affinity.gift_preview), sorted favourites first. A click gifts one of that item
+ * </ul>
  */
 final class GiftMenu {
 
-    private static final int ROWS = 6;
+    private static final int ROWS = 5;
+
+    /** Inventory items shown: rows 1-4. */
+    private static final int LIST_SLOTS = 36;
 
     /** Favourites first. */
     private static final List<GiftReaction> ORDER =
@@ -73,15 +81,12 @@ final class GiftMenu {
                                 Placeholder.component(
                                         "npc", affinity.displayName(player, def.id()))),
                         ROWS);
-        ItemStack filler = icon(Material.GRAY_STAINED_GLASS_PANE, Component.empty(), List.of());
-        for (int i = 45; i < 54; i++) {
-            menu.button(i, filler, null);
-        }
+        menu.band(0);
         int level = affinity.level(player.getUniqueId(), def.id());
         int points = affinity.points(player.getUniqueId(), def.id());
         LocalDate today = api.time().gameDay();
         menu.button(
-                49,
+                4,
                 icon(
                         Material.POPPY,
                         msg.get(
@@ -99,9 +104,10 @@ final class GiftMenu {
                                                 "left",
                                                 String.valueOf(
                                                         affinity.giftsLeft(player, def, today)))),
+                                Component.empty(),
                                 msg.get("npc.gift.menu.hint"))),
                 null);
-        for (int i = 0; i < entries.size() && i < 45; i++) {
+        for (int i = 0; i < entries.size() && i < LIST_SLOTS; i++) {
             Entry e = entries.get(i);
             ItemStack shown = e.stack().clone();
             shown.setAmount(Math.min(e.stack().getAmount(), shown.getMaxStackSize()));
@@ -113,11 +119,12 @@ final class GiftMenu {
             lore.add(Component.empty());
             if (preview) {
                 lore.add(plain(msg.get("npc.gift.menu.reaction." + e.reaction().key())));
+                lore.add(Component.empty());
             }
             lore.add(plain(msg.get("npc.gift.menu.click")));
             shown.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
             int slot = e.slot();
-            menu.button(i, shown, click -> affinity.giftFromSlot(player, def, slot));
+            menu.button(9 + i, shown, click -> affinity.giftFromSlot(player, def, slot));
         }
         if (entries.isEmpty()) {
             menu.button(

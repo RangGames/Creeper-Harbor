@@ -19,8 +19,22 @@ import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.pearl.PearlManager;
 import wiki.creeper.harbor.shop.util.UuidV7;
 
-/** The pearl chest screen (/보물함): published rates, pity, shard exchange and opening. */
+/**
+ * The pearl chest screen (/보물함): published rates, pity, shard exchange and opening. The top row
+ * shows the pity count and the shards; the middle 4 rows hold the contents with their rates in 7
+ * columns with a margin on both sides (a click exchanges shards where the chest allows it); the
+ * bottom row has the two open buttons in the middle, between the paging arrows when the contents
+ * need more than one page. The page is in the title.
+ */
 final class ChestMenu {
+
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** Slot of the i-th content on a page: rows 1-4, columns 1-7. */
+    private static int entrySlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final ShopRuntime rt;
     private final ChestManager chests;
@@ -45,59 +59,25 @@ final class ChestMenu {
         ChestDef chest = list.getFirst();
         var _ =
                 chests.pity(player.getUniqueId(), chest)
-                        .thenAccept(pity -> showChest(player, chest, pity));
+                        .thenAccept(pity -> showChest(player, chest, pity, 0));
     }
 
-    private void showChest(Player player, ChestDef chest, int pity) {
+    private void showChest(Player player, ChestDef chest, int pity, int page) {
+        List<ChestDef.Entry> entries = chest.entries();
+        int pages = Math.max(1, (entries.size() + PER_PAGE - 1) / PER_PAGE);
+        int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
                 new Menu(
                         ui.msg()
                                 .get(
                                         "shop.chest.title",
-                                        Placeholder.unparsed("name", chest.name())),
+                                        Placeholder.unparsed("name", chest.name()),
+                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
-        int slot = 0;
-        for (ChestDef.Entry e : chest.entries()) {
-            if (slot >= 36) {
-                break;
-            }
-            Optional<CosmeticDef> def = rt.cosmetic(e.cosmetic());
-            Integer exchange = chest.exchange().get(e.grade());
-            UUID order = UuidV7.next();
-            ItemStack icon =
-                    def.map(
-                                    d ->
-                                            ui.cosmeticIcon(
-                                                    d,
-                                                    ui.msg()
-                                                            .get(
-                                                                    "shop.chest.rate",
-                                                                    Placeholder.unparsed(
-                                                                            "rate", e.display())),
-                                                    exchange == null
-                                                            ? null
-                                                            : ui.msg()
-                                                                    .get(
-                                                                            "shop.chest.exchange",
-                                                                            Placeholder.unparsed(
-                                                                                    "shards",
-                                                                                    String.valueOf(
-                                                                                            exchange))),
-                                                    null))
-                            .orElse(named(Material.PAPER, Component.text(e.cosmetic().path())));
-            menu.button(
-                    slot++,
-                    icon,
-                    exchange == null
-                            ? null
-                            : ev ->
-                                    ui.report(
-                                            player,
-                                            chests.exchange(player, chest, e.cosmetic(), order)
-                                                    .thenApply(MenuSupport::errorKey)));
-        }
+        menu.band(0).band(5);
         menu.button(
-                45,
+                4,
                 named(
                         Material.CLOCK,
                         ui.msg()
@@ -112,18 +92,77 @@ final class ChestMenu {
                                                         rt.profile(player.getUniqueId())
                                                                 .shards())))),
                 null);
+        int start = shown * PER_PAGE;
+        for (int i = 0; i < PER_PAGE && start + i < entries.size(); i++) {
+            ChestDef.Entry e = entries.get(start + i);
+            Optional<CosmeticDef> def = rt.cosmetic(e.cosmetic());
+            Integer exchange = chest.exchange().get(e.grade());
+            UUID order = UuidV7.next();
+            List<Component> info =
+                    List.of(
+                            ui.msg()
+                                    .get(
+                                            "shop.chest.rate",
+                                            Placeholder.unparsed("rate", e.display())));
+            List<Component> hints =
+                    exchange == null
+                            ? List.of()
+                            : List.of(
+                                    ui.msg()
+                                            .get(
+                                                    "shop.chest.exchange",
+                                                    Placeholder.unparsed(
+                                                            "shards", String.valueOf(exchange))));
+            ItemStack icon =
+                    def.map(d -> ui.cosmeticIcon(d, info, hints))
+                            .orElse(named(Material.PAPER, Component.text(e.cosmetic().path())));
+            menu.button(
+                    entrySlot(i),
+                    icon,
+                    exchange == null
+                            ? null
+                            : ev ->
+                                    ui.report(
+                                            player,
+                                            chests.exchange(player, chest, e.cosmetic(), order)
+                                                    .thenApply(MenuSupport::errorKey)));
+        }
+        if (shown > 0) {
+            menu.button(
+                    45,
+                    named(Material.ARROW, ui.msg().get("shop.menu.previous")),
+                    e -> showChest(player, chest, pity, shown - 1));
+        }
+        if (shown < pages - 1) {
+            menu.button(
+                    53,
+                    named(Material.ARROW, ui.msg().get("shop.menu.next")),
+                    e -> showChest(player, chest, pity, shown + 1));
+        }
         for (int count : List.of(1, 10)) {
             long price = count == 1 ? chest.priceSingle() : chest.priceTen();
             UUID order = UuidV7.next();
-            menu.button(
-                    count == 1 ? 48 : 50,
-                    named(
-                            count == 1 ? Material.CHEST : Material.ENDER_CHEST,
+            ItemStack icon =
+                    MenuSupport.icon(
+                            count == 1 ? "minecraft:chest" : "minecraft:ender_chest",
+                            null,
                             ui.msg()
                                     .get(
                                             "shop.chest.open",
                                             Placeholder.unparsed("count", String.valueOf(count)),
-                                            Placeholder.unparsed("price", String.valueOf(price)))),
+                                            Placeholder.unparsed("price", String.valueOf(price))),
+                            List.of(
+                                    ui.msg()
+                                            .get(
+                                                    "shop.menu.price",
+                                                    Placeholder.unparsed(
+                                                            "price", String.valueOf(price))),
+                                    Component.empty(),
+                                    ui.msg().get("shop.chest.open_hint")));
+            icon.setAmount(count);
+            menu.button(
+                    count == 1 ? 48 : 50,
+                    icon,
                     e ->
                             ui.confirm(
                                     player,

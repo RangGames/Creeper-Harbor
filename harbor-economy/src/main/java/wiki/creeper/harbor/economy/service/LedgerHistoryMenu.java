@@ -2,7 +2,6 @@ package wiki.creeper.harbor.economy.service;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
-import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
@@ -23,11 +22,26 @@ import wiki.creeper.harbor.core.gui.Menu;
  * CurrencyService.history (newest first, up to 200 lines per currency). Reason names come from
  * messages_ko.yml {@code economy.history.reason.<reason>}, or the raw reason code if absent.
  * Read-only. Main thread only.
+ *
+ * <p>Layout: the top row has the currency tabs (gold · mulbineul; the selected one glints and is
+ * marked "▶"); the middle 4 rows hold 28 lines in 7 columns with a margin on both sides; the bottom
+ * row has previous · next. The page is in the title.
  */
 final class LedgerHistoryMenu {
 
     private static final int LIMIT = 200;
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** Currency tabs, around the middle of the top row. */
+    private static final int GOLD_TAB = 3;
+
+    private static final int MULBINEUL_TAB = 5;
+
+    /** Slot of the i-th line on a page: rows 1-4, columns 1-7. */
+    private static int lineSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final Logger log;
@@ -69,20 +83,27 @@ final class LedgerHistoryMenu {
                                                 "currency",
                                                 api.messages()
                                                         .get("economy.history.currency." + cur)),
-                                        Placeholder.unparsed("page", String.valueOf(shown + 1))),
+                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
+        menu.band(0).band(5);
+        menu.button(
+                GOLD_TAB,
+                tab(Currency.GOLD, currency == Currency.GOLD),
+                currency == Currency.GOLD ? null : e -> open(player, Currency.GOLD));
+        menu.button(
+                MULBINEUL_TAB,
+                tab(Currency.MULBINEUL, currency == Currency.MULBINEUL),
+                currency == Currency.MULBINEUL ? null : e -> open(player, Currency.MULBINEUL));
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < rows.size(); i++) {
-            menu.button(i, icon(rows.get(start + i), cur), null);
+            menu.button(lineSlot(i), icon(rows.get(start + i), cur), null);
         }
         if (rows.isEmpty()) {
             menu.button(
                     22,
                     named(Material.PAPER, api.messages().get("economy.history.empty"), List.of()),
                     null);
-        }
-        for (int slot = 45; slot < 54; slot++) {
-            menu.button(slot, filler(), null);
         }
         if (shown > 0) {
             menu.button(
@@ -93,25 +114,6 @@ final class LedgerHistoryMenu {
                             List.of()),
                     e -> show(player, currency, rows, shown - 1));
         }
-        Currency other = currency == Currency.GOLD ? Currency.MULBINEUL : Currency.GOLD;
-        menu.button(
-                49,
-                named(
-                        other == Currency.GOLD ? Material.GOLD_INGOT : Material.PRISMARINE_CRYSTALS,
-                        api.messages()
-                                .get(
-                                        "economy.history.switch",
-                                        Placeholder.component(
-                                                "currency",
-                                                api.messages()
-                                                        .get(
-                                                                "economy.history.currency."
-                                                                        + other.name()
-                                                                                .toLowerCase(
-                                                                                        Locale
-                                                                                                .ROOT)))),
-                        List.of()),
-                e -> open(player, other));
         if (shown < pages - 1) {
             menu.button(
                     53,
@@ -119,6 +121,36 @@ final class LedgerHistoryMenu {
                     e -> show(player, currency, rows, shown + 1));
         }
         menu.open(player);
+    }
+
+    /** A currency tab: the selected one glints and is marked "▶"; the other carries the hint. */
+    private ItemStack tab(Currency currency, boolean selected) {
+        ItemStack stack =
+                named(
+                        currency == Currency.GOLD
+                                ? Material.GOLD_INGOT
+                                : Material.PRISMARINE_CRYSTALS,
+                        api.messages()
+                                .get(
+                                        selected
+                                                ? "economy.history.tab_selected"
+                                                : "economy.history.tab",
+                                        Placeholder.component(
+                                                "currency",
+                                                api.messages()
+                                                        .get(
+                                                                "economy.history.currency."
+                                                                        + currency.name()
+                                                                                .toLowerCase(
+                                                                                        Locale
+                                                                                                .ROOT)))),
+                        selected
+                                ? List.of()
+                                : List.of(api.messages().get("economy.history.tab_hint")));
+        if (selected) {
+            stack.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
+        return stack;
     }
 
     private ItemStack icon(LedgerRecord r, String cur) {
@@ -160,14 +192,6 @@ final class LedgerHistoryMenu {
                                                             TextDecoration.State.FALSE))
                                     .toList()));
         }
-        return stack;
-    }
-
-    private static ItemStack filler() {
-        ItemStack stack = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
-        stack.setData(
-                DataComponentTypes.TOOLTIP_DISPLAY,
-                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
         return stack;
     }
 }

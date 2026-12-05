@@ -27,11 +27,32 @@ import wiki.creeper.harbor.fishing.Locs;
 
 /**
  * /낚싯대: attach and detach the line, float and reel of the rod in the main hand (proposed UI for "8.
- * System design" 2 rod attachments). A chest menu shows the attached parts (click one to detach it,
- * the item comes back) and the parts carried in the inventory (click one to attach it; the part
- * already in that slot comes back). Main thread only.
+ * System design" 2 rod attachments). A five-row chest menu, main thread only:
+ *
+ * <ul>
+ *   <li>top row (information only): the rod with its enchantments
+ *   <li>row 1: the three part slots, centred (click an attached part to detach it, the item comes
+ *       back)
+ *   <li>rows 3-4, 7 columns with a margin on both sides: the part types carried in the inventory
+ *       (click one to attach it; the part already in that slot comes back)
+ * </ul>
  */
 public final class RodMenu {
+
+    private static final int ROWS = 5;
+
+    /** Line, float and reel, in {@link RodParts#SLOTS} order. */
+    private static final int[] PART_SLOTS = {11, 13, 15};
+
+    private static final int COLUMNS = 7;
+
+    /** Carried part types shown: rows 3-4. */
+    private static final int CARRIED = 2 * COLUMNS;
+
+    /** Slot of the i-th carried part type: rows 3-4, columns 1-7. */
+    private static int carriedSlot(int index) {
+        return 9 * (3 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final RodParts rods;
@@ -64,7 +85,8 @@ public final class RodMenu {
 
         // Chest menu (proposed, was a Dialog): the rod at the top, its three part slots (click to
         // detach), and the parts in the bag below (click to attach; the old part comes back)
-        Menu menu = new Menu(msg.get("fishing.rod.menu.title"), 6);
+        Menu menu = new Menu(msg.get("fishing.rod.menu.title"), ROWS);
+        menu.band(0);
         List<Component> rodLore = new ArrayList<>();
         rods.enchants(rod)
                 .forEach(
@@ -75,6 +97,9 @@ public final class RodMenu {
                                                 Placeholder.component("name", rods.enchantName(e)),
                                                 Placeholder.component(
                                                         "level", rods.levelName(level)))));
+        if (!rodLore.isEmpty()) {
+            rodLore.add(Component.empty());
+        }
         rodLore.add(msg.get("fishing.rod.menu.body"));
         menu.button(
                 4,
@@ -85,13 +110,12 @@ public final class RodMenu {
                                 Placeholder.component("name", rod.effectiveName())),
                         rodLore),
                 null);
-        int[] partSlots = {20, 22, 24};
-        for (int i = 0; i < RodParts.SLOTS.size(); i++) {
+        for (int i = 0; i < RodParts.SLOTS.size() && i < PART_SLOTS.length; i++) {
             ItemDef.Type slot = RodParts.SLOTS.get(i);
             ItemDef part = attached.get(slot);
             if (part == null) {
                 menu.button(
-                        partSlots[i],
+                        PART_SLOTS[i],
                         MenuIcons.of(
                                 Material.LIGHT_GRAY_STAINED_GLASS_PANE,
                                 msg.get(
@@ -102,7 +126,7 @@ public final class RodMenu {
                 continue;
             }
             menu.button(
-                    partSlots[i],
+                    PART_SLOTS[i],
                     withLore(
                             api.items().create(part, 1),
                             msg.get(
@@ -117,15 +141,15 @@ public final class RodMenu {
                                     snapshot,
                                     () -> detach(player, inv.getItemInMainHand(), slot)));
         }
-        int next = 36;
+        int shown = 0;
         for (Map.Entry<ItemId, ItemDef> e : carried(inv).entrySet()) {
             ItemDef def = e.getValue();
             ItemDef current = attached.get(def.type());
-            if ((current != null && current.id().equals(def.id())) || next > 44) {
+            if ((current != null && current.id().equals(def.id())) || shown >= CARRIED) {
                 continue;
             }
             menu.button(
-                    next++,
+                    carriedSlot(shown++),
                     withLore(
                             api.items().create(def, 1),
                             msg.get(
@@ -140,23 +164,12 @@ public final class RodMenu {
                                     snapshot,
                                     () -> attach(player, inv.getItemInMainHand(), def)));
         }
-        if (next == 36) {
+        if (shown == 0) {
             menu.button(
-                    40,
+                    31,
                     MenuIcons.of(Material.BARRIER, msg.get("fishing.rod.menu.empty"), List.of()),
                     null);
         }
-        ItemStack sep = MenuIcons.filler(Material.GRAY_STAINED_GLASS_PANE);
-        for (int i = 27; i < 36; i++) {
-            menu.button(i, sep, null);
-        }
-        menu.button(
-                31, MenuIcons.of(Material.CHEST, msg.get("fishing.rod.menu.bag"), List.of()), null);
-        menu.button(
-                49,
-                MenuIcons.of(Material.OAK_DOOR, msg.get("fishing.rod.menu.close"), List.of()),
-                e -> player.closeInventory());
-        MenuIcons.frame(menu, Material.LIGHT_BLUE_STAINED_GLASS_PANE);
         menu.open(player);
     }
 

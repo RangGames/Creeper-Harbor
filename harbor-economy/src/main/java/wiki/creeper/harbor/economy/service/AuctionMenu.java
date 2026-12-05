@@ -2,7 +2,6 @@ package wiki.creeper.harbor.economy.service;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
-import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,9 +24,11 @@ import wiki.creeper.harbor.economy.service.AuctionHouse.Row;
  * Auction house screen (/경매 [category] · /경매 검색 · /경매 내목록). Clicking a slot opens a buy or cancel
  * confirmation screen. Main thread only.
  *
- * <p>Layout (proposed): top row 6 categories · sort · search, middle 4 rows 36 listings, bottom row
- * previous · my auctions · page info (clear search) · trade history · next. Trade history has tabs
- * for what I sold / bought.
+ * <p>Layout (proposed): the top row has the tabs (6 categories and my auctions; the selected one
+ * glints and is marked "▶"); the middle 4 rows hold 28 listings in 7 columns with a margin on both
+ * sides; the bottom row has the controls between the paging arrows: sort · search (and, while a
+ * search is on, clear search) · trade history. The page is in the title. Trade history has tabs for
+ * what I sold / bought and the way back in the bottom row.
  */
 final class AuctionMenu {
 
@@ -40,11 +41,30 @@ final class AuctionMenu {
         }
     }
 
-    static final int PAGE = 36;
-    private static final int FIRST = 9;
-    private static final int SORT = 7;
-    private static final int SEARCH = 8;
+    private static final int COLUMNS = 7;
+
+    /** Listings per page (also the size of one database page). */
+    static final int PAGE = 4 * COLUMNS;
+
+    /** Trade history lines read at once; shown {@link #PAGE} per page. */
+    private static final int HISTORY_LIMIT = 36;
+
+    private static final int EMPTY = 22;
     private static final int NAV = 45;
+    private static final int SORT = NAV + 2;
+    private static final int SEARCH = NAV + 4;
+    private static final int CLEAR_SEARCH = NAV + 5;
+    private static final int HISTORY = NAV + 6;
+
+    /** First category tab; my auctions follows the categories. */
+    private static final int TABS = 1;
+
+    private static final int MAX_CATEGORY_TABS = 6;
+
+    /** Slot of the i-th listing on a page: rows 1-4, columns 1-7. */
+    private static int listSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final Logger log;
@@ -105,25 +125,45 @@ final class AuctionMenu {
                                                                 + view.category())),
                                 Placeholder.unparsed("page", String.valueOf(view.page() + 1)));
         Menu menu = new Menu(title, 6);
-        for (int slot = 0; slot < 9; slot++) {
-            menu.button(slot, filler(), null);
-        }
-        for (int slot = NAV; slot < NAV + 9; slot++) {
-            menu.button(slot, filler(), null);
-        }
-        // Top row: categories · sort · search
-        for (int i = 0; i < AuctionHouse.CATEGORIES.size() && i < 6; i++) {
+        menu.band(0).band(5);
+        // Top row: category tabs · my auctions
+        int categories = Math.min(AuctionHouse.CATEGORIES.size(), MAX_CATEGORY_TABS);
+        for (int i = 0; i < categories; i++) {
             String cat = AuctionHouse.CATEGORIES.get(i);
             boolean selected = cat.equals(view.category()) && !view.mine();
             menu.button(
-                    i,
-                    named(
-                            selected
-                                    ? Material.LIME_STAINED_GLASS_PANE
-                                    : Material.WHITE_STAINED_GLASS_PANE,
+                    TABS + i,
+                    tab(
+                            categoryIcon(cat),
                             api.messages().get("economy.auction.category." + cat),
-                            List.of()),
+                            selected),
                     e -> open(player, new View(cat, view.search(), false, 0, view.sort())));
+        }
+        menu.button(
+                TABS + categories,
+                tab(Material.CHEST, api.messages().get("economy.auction.my_listings"), view.mine()),
+                e -> open(player, new View("all", null, true, 0, AuctionSort.LATEST)));
+        // Middle: listings
+        for (int i = 0; i < rows.size() && i < PAGE; i++) {
+            Row row = rows.get(i);
+            menu.button(
+                    listSlot(i), icon(row, view.mine()), e -> clicked(player, row, view.mine()));
+        }
+        if (rows.isEmpty()) {
+            menu.button(
+                    EMPTY,
+                    named(Material.PAPER, api.messages().get("economy.auction.empty"), List.of()),
+                    null);
+        }
+        // Bottom row: previous · sort · search (· clear search) · trade history · next
+        if (view.page() > 0) {
+            menu.button(
+                    NAV,
+                    named(
+                            Material.ARROW,
+                            api.messages().get("economy.auction.previous"),
+                            List.of()),
+                    e -> open(player, view.with(view.page() - 1)));
         }
         menu.button(
                 SORT,
@@ -148,78 +188,40 @@ final class AuctionMenu {
                                         view.mine(),
                                         0,
                                         view.sort().next())));
+        String search = view.search();
         menu.button(
                 SEARCH,
                 named(
                         Material.NAME_TAG,
                         api.messages().get("economy.auction.search"),
-                        List.of(
-                                api.messages()
-                                        .get(
-                                                view.search() == null
-                                                        ? "economy.auction.search_hint"
-                                                        : "economy.auction.search_current",
-                                                Placeholder.unparsed(
-                                                        "search",
-                                                        view.search() == null
-                                                                ? ""
-                                                                : view.search())))),
+                        search == null
+                                ? List.of(api.messages().get("economy.auction.search_hint"))
+                                : List.of(
+                                        api.messages()
+                                                .get(
+                                                        "economy.auction.search_current",
+                                                        Placeholder.unparsed("search", search)),
+                                        Component.empty(),
+                                        api.messages().get("economy.auction.search_hint"))),
                 e -> askSearch(player, view));
-        // Middle: listings
-        for (int i = 0; i < rows.size() && i < PAGE; i++) {
-            Row row = rows.get(i);
-            menu.button(FIRST + i, icon(row, view.mine()), e -> clicked(player, row, view.mine()));
-        }
-        if (rows.isEmpty()) {
+        if (search != null) {
             menu.button(
-                    FIRST + 13,
-                    named(Material.PAPER, api.messages().get("economy.auction.empty"), List.of()),
-                    null);
-        }
-        // Bottom row
-        if (view.page() > 0) {
-            menu.button(
-                    NAV,
+                    CLEAR_SEARCH,
                     named(
-                            Material.ARROW,
-                            api.messages().get("economy.auction.previous"),
-                            List.of()),
-                    e -> open(player, view.with(view.page() - 1)));
+                            Material.BARRIER,
+                            api.messages().get("economy.auction.clear_search_name"),
+                            List.of(api.messages().get("economy.auction.clear_search"))),
+                    e ->
+                            open(
+                                    player,
+                                    new View(view.category(), null, view.mine(), 0, view.sort())));
         }
         menu.button(
-                NAV + 2,
-                named(Material.CHEST, api.messages().get("economy.auction.my_listings"), List.of()),
-                e -> open(player, new View("all", null, true, 0, AuctionSort.LATEST)));
-        menu.button(
-                NAV + 4,
-                named(
-                        Material.MAP,
-                        api.messages()
-                                .get(
-                                        "economy.auction.page_info",
-                                        Placeholder.unparsed(
-                                                "page", String.valueOf(view.page() + 1)),
-                                        Placeholder.unparsed("count", String.valueOf(rows.size()))),
-                        view.search() == null
-                                ? List.of()
-                                : List.of(api.messages().get("economy.auction.clear_search"))),
-                view.search() == null
-                        ? null
-                        : e ->
-                                open(
-                                        player,
-                                        new View(
-                                                view.category(),
-                                                null,
-                                                view.mine(),
-                                                0,
-                                                view.sort())));
-        menu.button(
-                NAV + 6,
+                HISTORY,
                 named(
                         Material.WRITABLE_BOOK,
                         api.messages().get("economy.auction.history"),
-                        List.of()),
+                        List.of(api.messages().get("economy.auction.history_hint"))),
                 e -> history(player, true, view));
         if (rows.size() >= PAGE) {
             menu.button(
@@ -258,8 +260,8 @@ final class AuctionMenu {
 
     private void history(Player player, boolean sold, View back) {
         var _ =
-                listings.history(player.getUniqueId(), sold, PAGE)
-                        .thenAccept(rows -> showHistory(player, sold, back, rows))
+                listings.history(player.getUniqueId(), sold, HISTORY_LIMIT)
+                        .thenAccept(rows -> showHistory(player, sold, back, rows, 0))
                         .exceptionally(
                                 e -> {
                                     log.warn("경매 기록을 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
@@ -268,41 +270,63 @@ final class AuctionMenu {
     }
 
     private void showHistory(
-            Player player, boolean sold, View back, List<AuctionListings.HistoryRow> rows) {
+            Player player,
+            boolean sold,
+            View back,
+            List<AuctionListings.HistoryRow> rows,
+            int page) {
         if (!player.isOnline()) {
             return;
         }
+        int pages = Math.max(1, (rows.size() + PAGE - 1) / PAGE);
+        int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
                 new Menu(
                         api.messages()
                                 .get(
                                         sold
                                                 ? "economy.auction.history_sold"
-                                                : "economy.auction.history_bought"),
+                                                : "economy.auction.history_bought",
+                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
-        for (int slot = 0; slot < 9; slot++) {
-            menu.button(slot, filler(), null);
-        }
+        menu.band(0).band(5);
         menu.button(
-                0,
-                named(
-                        sold ? Material.LIME_STAINED_GLASS_PANE : Material.WHITE_STAINED_GLASS_PANE,
+                3,
+                tab(
+                        Material.GOLD_INGOT,
                         api.messages().get("economy.auction.history_tab_sold"),
-                        List.of()),
+                        sold),
                 sold ? null : e -> history(player, true, back));
         menu.button(
-                1,
-                named(
-                        sold ? Material.WHITE_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE,
+                5,
+                tab(
+                        Material.CHEST,
                         api.messages().get("economy.auction.history_tab_bought"),
-                        List.of()),
+                        !sold),
                 sold ? e -> history(player, false, back) : null);
+        if (shown > 0) {
+            menu.button(
+                    NAV,
+                    named(
+                            Material.ARROW,
+                            api.messages().get("economy.auction.previous"),
+                            List.of()),
+                    e -> showHistory(player, sold, back, rows, shown - 1));
+        }
         menu.button(
-                8,
+                NAV + 4,
                 named(Material.ARROW, api.messages().get("economy.auction.back"), List.of()),
                 e -> open(player, back));
-        for (int i = 0; i < rows.size() && i < PAGE; i++) {
-            AuctionListings.HistoryRow row = rows.get(i);
+        if (shown < pages - 1) {
+            menu.button(
+                    NAV + 8,
+                    named(Material.ARROW, api.messages().get("economy.auction.next"), List.of()),
+                    e -> showHistory(player, sold, back, rows, shown + 1));
+        }
+        int start = shown * PAGE;
+        for (int i = 0; i < PAGE && start + i < rows.size(); i++) {
+            AuctionListings.HistoryRow row = rows.get(start + i);
             TagResolver[] tags = {
                 Placeholder.unparsed("name", row.itemName()),
                 Placeholder.unparsed("amount", String.valueOf(row.amount())),
@@ -321,7 +345,7 @@ final class AuctionMenu {
             }
             lore.add(api.messages().get("economy.auction.history_time", tags));
             menu.button(
-                    FIRST + i,
+                    listSlot(i),
                     named(
                             row.sold() ? Material.GOLD_INGOT : Material.CHEST,
                             api.messages().get("economy.auction.history_name", tags),
@@ -330,7 +354,7 @@ final class AuctionMenu {
         }
         if (rows.isEmpty()) {
             menu.button(
-                    FIRST + 13,
+                    EMPTY,
                     named(
                             Material.PAPER,
                             api.messages().get("economy.auction.history_empty"),
@@ -358,6 +382,9 @@ final class AuctionMenu {
             Placeholder.unparsed("minutes", String.valueOf(Math.max(0, left.toMinutesPart()))),
             Placeholder.unparsed("ref", String.valueOf(row.refPrice()))
         };
+        if (!lore.isEmpty()) {
+            lore.add(Component.empty());
+        }
         lore.add(api.messages().get("economy.auction.lore.price", tags));
         if (row.amount() > 1) {
             lore.add(api.messages().get("economy.auction.lore.unit", tags));
@@ -370,6 +397,7 @@ final class AuctionMenu {
                                         ? "economy.auction.lore.expired"
                                         : "economy.auction.lore.left",
                                 tags));
+        lore.add(Component.empty());
         lore.add(
                 api.messages()
                         .get(
@@ -394,12 +422,37 @@ final class AuctionMenu {
         return stack;
     }
 
-    private static ItemStack filler() {
-        ItemStack stack = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
-        stack.setData(
-                DataComponentTypes.TOOLTIP_DISPLAY,
-                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
+    /** A top-row tab: the selected one glints and is marked "▶"; the others carry the hint. */
+    private ItemStack tab(Material material, Component name, boolean selected) {
+        ItemStack stack =
+                named(
+                        material,
+                        api.messages()
+                                .get(
+                                        selected
+                                                ? "economy.auction.tab_selected"
+                                                : "economy.auction.tab",
+                                        Placeholder.component("name", name)),
+                        selected
+                                ? List.of()
+                                : List.of(api.messages().get("economy.auction.tab_hint")));
+        if (selected) {
+            stack.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
         return stack;
+    }
+
+    /** Tab icon of a category (paper for one this screen does not know). */
+    private static Material categoryIcon(String category) {
+        return switch (category) {
+            case "all" -> Material.COMPASS;
+            case "fish" -> Material.COD;
+            case "gear" -> Material.FISHING_ROD;
+            case "bait" -> Material.WHEAT_SEEDS;
+            case "material" -> Material.IRON_INGOT;
+            case "food" -> Material.COOKED_COD;
+            default -> Material.PAPER;
+        };
     }
 
     private void clicked(Player player, Row row, boolean mine) {

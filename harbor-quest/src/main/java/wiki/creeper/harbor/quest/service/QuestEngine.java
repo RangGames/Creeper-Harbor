@@ -386,8 +386,33 @@ public final class QuestEngine
                 .thenApplyAsync(r -> r, tasks.main());
     }
 
+    private boolean viewOnly;
+
+    /**
+     * Lobby (proposed): quests can be read there but not accepted, tracked, turned in or abandoned,
+     * since nothing that advances them runs on that server.
+     */
+    public void viewOnly() {
+        viewOnly = true;
+    }
+
+    public boolean isViewOnly() {
+        return viewOnly;
+    }
+
+    /** Tells the player the action needs the main server. True if this server is view-only. */
+    private boolean refuse(Player player) {
+        if (viewOnly) {
+            api.messages().send(player, "quest.main_only");
+        }
+        return viewOnly;
+    }
+
     @Override
     public CompletableFuture<Boolean> accept(Player player, QuestId quest) {
+        if (refuse(player)) {
+            return CompletableFuture.completedFuture(false);
+        }
         return lifecycle.accept(player, quest);
     }
 
@@ -403,16 +428,25 @@ public final class QuestEngine
 
     @Override
     public CompletableFuture<Boolean> abandon(Player player, QuestId quest) {
+        if (refuse(player)) {
+            return CompletableFuture.completedFuture(false);
+        }
         return lifecycle.abandon(player, quest);
     }
 
     @Override
     public CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
+        if (refuse(player)) {
+            return CompletableFuture.completedFuture(false);
+        }
         return payer().turnIn(player, quest);
     }
 
     @Override
     public boolean track(Player player, QuestId quest) {
+        if (refuse(player)) {
+            return false;
+        }
         return lifecycle.track(player, quest);
     }
 

@@ -3,6 +3,7 @@ package wiki.creeper.harbor.economy;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.ServicePriority;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
@@ -77,24 +78,35 @@ public final class HarborEconomyPlugin extends HarborModule {
                 new AuctionHouse(
                         api, ctx.tasks(), getSLF4JLogger(), market, mail, guard, fraud, stations);
 
+        // Lobby (proposed): auction listings, prices, the mailbox and the ledger history can be
+        // looked at there. Stations are not spawned, NPC shop actions and the sell box are not
+        // registered, and the auction and mailbox refuse anything that moves gold or items
+        boolean lobby = api.infra().role() == ServerRole.LOBBY;
+        if (lobby) {
+            market.followOnly();
+        }
         alerts.start();
         market.start();
         mail.start();
         auction.start();
-        ctx.listen(stations);
         ctx.handoffBlocker(guard);
-        // Rebuilt again after content reloads (ContentReloadedEvent), but built once on the first
-        // tick
-        var _ = ctx.tasks().later(1, stations::respawn);
-
-        api.service(DialogService.class)
-                .ifPresent(
-                        dialogs ->
-                                DialogActions.register(this, dialogs, shops, craft, auction, mail));
-
         SellMenu sellMenu = new SellMenu(api, ctx.tasks(), sell, mail);
-        ctx.itemCustody(sellMenu::held);
-        ctx.listen(sellMenu);
+        if (lobby) {
+            auction.viewOnly();
+            mail.viewOnly();
+        } else {
+            ctx.listen(stations);
+            // Rebuilt again after content reloads (ContentReloadedEvent), but built once on the
+            // first tick
+            var _ = ctx.tasks().later(1, stations::respawn);
+            api.service(DialogService.class)
+                    .ifPresent(
+                            dialogs ->
+                                    DialogActions.register(
+                                            this, dialogs, shops, craft, auction, mail));
+            ctx.itemCustody(sellMenu::held);
+            ctx.listen(sellMenu);
+        }
         EconomyCommands commands =
                 new EconomyCommands(
                         api, market, sell, mail, shops, repair, auction, craft, fraud, stations,
@@ -112,7 +124,13 @@ public final class HarborEconomyPlugin extends HarborModule {
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
-                        event -> commands.registerPlayerCommands(event.registrar()));
+                        event -> {
+                            if (lobby) {
+                                commands.registerLobbyCommands(event.registrar());
+                            } else {
+                                commands.registerPlayerCommands(event.registrar());
+                            }
+                        });
 
         var services = getServer().getServicesManager();
         services.register(PriceService.class, market, this, ServicePriority.Normal);

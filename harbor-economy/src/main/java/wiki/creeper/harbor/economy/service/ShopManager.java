@@ -12,7 +12,6 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -36,6 +35,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.StatKey;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.ShopService;
@@ -208,6 +208,9 @@ public final class ShopManager implements ShopService {
                         Optional.ofNullable(stack.getData(DataComponentTypes.LORE))
                                 .map(ItemLore::lines)
                                 .orElse(List.of()));
+        if (!lore.isEmpty()) {
+            lore.add(Component.empty());
+        }
         lore.add(
                 api.messages()
                         .get(
@@ -233,22 +236,15 @@ public final class ShopManager implements ShopService {
                                     Placeholder.unparsed(
                                             "limit", String.valueOf(entry.dailyLimit()))));
         }
+        lore.add(Component.empty());
         lore.add(
                 api.messages()
                         .get(
                                 "economy.shop.click_hint",
                                 Placeholder.unparsed(
                                         "stack", String.valueOf(stack.getMaxStackSize()))));
-        stack.setData(
-                DataComponentTypes.LORE,
-                ItemLore.lore(
-                        lore.stream()
-                                .map(
-                                        c ->
-                                                c.decorationIfAbsent(
-                                                        TextDecoration.ITALIC,
-                                                        TextDecoration.State.FALSE))
-                                .toList()));
+        // The click hints are one message with line breaks: one lore line per hint
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(MenuIcons.lines(lore)));
         return stack;
     }
 

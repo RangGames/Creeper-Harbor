@@ -26,10 +26,11 @@ import wiki.creeper.harbor.core.gui.MenuIcons;
 
 /**
  * Random-dungeon parts of a run (proposed): the branch choice (the party leader picks one of two
- * rooms in a chest menu; the chosen room and the fixed rooms after it are placed then, and the
- * cleared room's gate opens), bonus chests of chest rooms in the middle (they add the room's bonus
- * to the clear reward) and the effects of the day's affixes that act over time (darkness pulses,
- * jellyfish hazards). Main thread only.
+ * rooms in a chest menu: the question in the middle of the top row, the two rooms on either side of
+ * the middle row, nothing else; the chosen room and the fixed rooms after it are placed then, and
+ * the cleared room's gate opens), bonus chests of chest rooms in the middle (they add the room's
+ * bonus to the clear reward) and the effects of the day's affixes that act over time (darkness
+ * pulses, jellyfish hazards). Main thread only.
  */
 final class DungeonPaths {
 
@@ -108,6 +109,7 @@ final class DungeonPaths {
                                 "dungeon.branch.title",
                                 Placeholder.unparsed("seconds", String.valueOf(run.chooseLeft))),
                         3);
+        menu.band(0).band(2);
         List<DungeonDef.Room> options = branch.options();
         int[] slots = {11, 15};
         for (int i = 0; i < options.size(); i++) {
@@ -125,6 +127,7 @@ final class DungeonPaths {
                                         "percent",
                                         String.valueOf(Math.round(room.bonus() * 100)))));
             }
+            lore.add(Component.empty());
             lore.add(msg.get(canChoose ? "dungeon.branch.click" : "dungeon.branch.wait"));
             int index = i;
             menu.button(
@@ -139,13 +142,12 @@ final class DungeonPaths {
                             : null);
         }
         menu.button(
-                13,
+                4,
                 MenuIcons.of(
                         Material.COMPASS,
                         msg.get("dungeon.branch.info"),
                         List.of(msg.get("dungeon.branch.info_tip"))),
                 null);
-        MenuIcons.frame(menu, Material.CYAN_STAINED_GLASS_PANE);
         menu.open(player);
     }
 

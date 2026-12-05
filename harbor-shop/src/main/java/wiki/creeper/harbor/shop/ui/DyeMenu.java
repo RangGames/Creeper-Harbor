@@ -31,6 +31,10 @@ import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
  * dye colors, the shop.yml dye.presets colors and a reset to the model's own color. Left click dyes
  * it (free), right click tries the color on the wardrobe mannequin first. The current color glints.
  * Main thread only.
+ *
+ * <p>Layout (5 rows): the cosmetic with its current color in the middle of the top row, the dyes in
+ * two rows of eight, the presets centred in the row below, and in the bottom row the way back on
+ * the left and, only while a color is set, the reset in the middle.
  */
 final class DyeMenu {
 
@@ -65,15 +69,17 @@ final class DyeMenu {
                 new Menu(
                         msg().get("shop.dye.title", Placeholder.unparsed("name", def.name())),
                         ROWS);
+        menu.band(0).band(ROWS - 1);
+        boolean canPreview = preview != null;
         menu.button(
                 4,
                 ui.cosmeticIcon(
                         def,
-                        current == null
-                                ? msg().get("shop.dye.current_default")
-                                : msg().get("shop.dye.current", swatch(current)),
-                        null,
-                        null),
+                        List.of(
+                                current == null
+                                        ? msg().get("shop.dye.current_default")
+                                        : msg().get("shop.dye.current", swatch(current))),
+                        List.of()),
                 null);
         Runnable reopen = () -> open(player, def, preview, back);
         DyeColor[] colors = DyeColor.values();
@@ -86,11 +92,13 @@ final class DyeMenu {
                                             colors[i].name().toLowerCase(Locale.ROOT) + "_dye")));
             menu.button(
                     DYE_SLOTS[i],
-                    swatchItem(stack, null, current != null && current == rgb),
+                    swatchItem(stack, null, current != null && current == rgb, canPreview),
                     e -> pick(player, def, rgb, preview, e, reopen));
         }
         List<Integer> presets = rt.settings().dye().presets();
-        for (int i = 0; i < presets.size() && i < 9; i++) {
+        int presetCount = Math.min(presets.size(), 9);
+        int presetStart = PRESET_ROW + (9 - presetCount) / 2;
+        for (int i = 0; i < presetCount; i++) {
             int rgb = presets.get(i);
             ItemStack stack = ItemStack.of(Material.LEATHER_CHESTPLATE);
             stack.setData(
@@ -105,26 +113,29 @@ final class DyeMenu {
                                     DataComponentTypes.ATTRIBUTE_MODIFIERS)
                             .build());
             menu.button(
-                    PRESET_ROW + i,
+                    presetStart + i,
                     swatchItem(
                             stack,
                             msg().get("shop.dye.preset_name", swatch(rgb)),
-                            current != null && current == rgb),
+                            current != null && current == rgb,
+                            canPreview),
                     e -> pick(player, def, rgb, preview, e, reopen));
         }
         int nav = menu.size() - 9;
         menu.button(nav, named(Material.OAK_DOOR, msg().get("shop.dye.back")), e -> back.run());
-        menu.button(
-                nav + 4,
-                named(Material.WATER_BUCKET, msg().get("shop.dye.reset")),
-                e -> {
-                    dyes.set(player, def, null);
-                    msg().send(
-                                    player,
-                                    "shop.dye.cleared",
-                                    Placeholder.unparsed("name", def.name()));
-                    reopen.run();
-                });
+        if (current != null) {
+            menu.button(
+                    nav + 4,
+                    named(Material.WATER_BUCKET, msg().get("shop.dye.reset")),
+                    e -> {
+                        dyes.set(player, def, null);
+                        msg().send(
+                                        player,
+                                        "shop.dye.cleared",
+                                        Placeholder.unparsed("name", def.name()));
+                        reopen.run();
+                    });
+        }
         menu.open(player);
     }
 
@@ -145,16 +156,24 @@ final class DyeMenu {
         reopen.run();
     }
 
-    /** A palette button: the hint lines, glinting when it is the current color. */
-    private ItemStack swatchItem(ItemStack stack, @Nullable Component name, boolean current) {
+    /**
+     * A palette button: "current" when it is the current color (glinting), then the click hints
+     * (the preview hint only when there is a mannequin to preview on).
+     */
+    private ItemStack swatchItem(
+            ItemStack stack, @Nullable Component name, boolean current, boolean canPreview) {
         if (name != null) {
             stack.setData(DataComponentTypes.ITEM_NAME, name);
         }
         List<Component> lore = new ArrayList<>();
         if (current) {
             lore.add(msg().get("shop.dye.selected"));
+            lore.add(Component.empty());
         }
         lore.add(msg().get("shop.dye.hint"));
+        if (canPreview) {
+            lore.add(msg().get("shop.dye.preview_hint"));
+        }
         stack.setData(
                 DataComponentTypes.LORE,
                 ItemLore.lore(lore.stream().map(MenuSupport::noItalic).toList()));

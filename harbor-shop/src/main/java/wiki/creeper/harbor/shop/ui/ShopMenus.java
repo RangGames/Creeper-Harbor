@@ -2,6 +2,7 @@ package wiki.creeper.harbor.shop.ui;
 
 import static wiki.creeper.harbor.shop.ui.MenuSupport.named;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -13,7 +14,6 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -25,6 +25,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.season.api.OwnedTitle;
 import wiki.creeper.harbor.season.api.SeasonServices;
+import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.season.api.TitleService;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.api.PearlService;
@@ -45,6 +46,11 @@ import wiki.creeper.harbor.shop.util.UuidV7;
  * Dialog confirmation (price, balance, no-refund notice). Each purchase button uses the order_id
  * (UUID v7) created when the screen was drawn as its reference ID, so repeated clicks are processed
  * only once (docs 20 12.4). Only server-side results are trusted. Main thread only.
+ *
+ * <p>Layout: the paged lists fill the top five rows; the bottom row has the controls between the
+ * paging arrows (shop: tabs, the open one glinting with "▶", and the wallet), the page is in the
+ * title. The wardrobe hub shows the owned types in 7 columns with a margin on both sides. Lore
+ * lists information first, then an empty line and the click hints.
  */
 public final class ShopMenus {
 
@@ -55,6 +61,11 @@ public final class ShopMenus {
         SEASON,
         BUNDLE
     }
+
+    /** Entries per page of the paged lists, and the columns of the wardrobe hub. */
+    private static final int PER_PAGE = 45;
+
+    private static final int HUB_COLUMNS = 7;
 
     private final ShopRuntime rt;
     private final ShopOrders orders;
@@ -116,6 +127,10 @@ public final class ShopMenus {
     // ------------------------------------------------------------------ shop
 
     public void openShop(Player player, Tab tab) {
+        openShop(player, tab, 0);
+    }
+
+    private void openShop(Player player, Tab tab, int page) {
         List<Object> items = new ArrayList<>();
         int season = rt.season();
         if (tab == Tab.BUNDLE) {
@@ -144,28 +159,54 @@ public final class ShopMenus {
                     .forEach(items::add);
         }
         PearlService.Balance wallet = rt.profile(player.getUniqueId()).wallet();
+        int pages = Math.max(1, (items.size() + PER_PAGE - 1) / PER_PAGE);
+        int shown = Math.clamp(page, 0, pages - 1);
         PagedMenu<Object> menu =
                 new PagedMenu<>(
                         msg().get(
                                         "shop.menu.title",
                                         Placeholder.unparsed("tab", tabName(tab)),
                                         Placeholder.unparsed(
-                                                "pearls", String.valueOf(wallet.total()))),
+                                                "pearls", String.valueOf(wallet.total())),
+                                        Placeholder.unparsed("page", String.valueOf(shown + 1)),
+                                        Placeholder.unparsed("pages", String.valueOf(pages))),
                         6,
                         items,
                         o -> entry(player, o),
                         named(Material.ARROW, msg().get("shop.menu.previous")),
                         named(Material.ARROW, msg().get("shop.menu.next")));
-        menu.show(player, 0);
+        menu.show(player, shown);
         int nav = menu.size() - 9;
+        // Page buttons reopen through here so the tabs and the wallet survive a page turn
+        if (shown > 0) {
+            menu.button(
+                    nav,
+                    named(Material.ARROW, msg().get("shop.menu.previous")),
+                    e -> openShop(player, tab, shown - 1));
+        }
+        if (shown < pages - 1) {
+            menu.button(
+                    nav + 8,
+                    named(Material.ARROW, msg().get("shop.menu.next")),
+                    e -> openShop(player, tab, shown + 1));
+        }
         int slot = 2;
         for (Tab t : Tab.values()) {
-            Material icon =
-                    t == tab ? Material.LIME_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE;
-            menu.button(
-                    nav + slot++,
-                    named(icon, Component.text(tabName(t))),
-                    e -> openShop(player, t));
+            boolean selected = t == tab;
+            ItemStack icon =
+                    MenuSupport.icon(
+                            tabIcon(t),
+                            null,
+                            msg().get(
+                                            selected
+                                                    ? "shop.menu.tab_selected"
+                                                    : "shop.menu.tab_unselected",
+                                            Placeholder.unparsed("name", tabName(t))),
+                            selected ? List.of() : List.of(msg().get("shop.menu.tab_hint")));
+            if (selected) {
+                icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            }
+            menu.button(nav + slot++, icon, selected ? null : e -> openShop(player, t));
         }
         menu.button(
                 nav + 7,
@@ -180,6 +221,15 @@ public final class ShopMenus {
                 null);
     }
 
+    private static String tabIcon(Tab tab) {
+        return switch (tab) {
+            case ROTATION -> "minecraft:clock";
+            case PERMANENT -> "minecraft:chest";
+            case SEASON -> "minecraft:nautilus_shell";
+            case BUNDLE -> "minecraft:bundle";
+        };
+    }
+
     private String tabName(Tab tab) {
         return ui.plain("shop.menu.tab." + tab.name().toLowerCase(Locale.ROOT));
     }
@@ -187,6 +237,22 @@ public final class ShopMenus {
     private PagedMenu.Entry entry(Player player, Object item) {
         UUID orderId = UuidV7.next();
         if (item instanceof BundleDef bundle) {
+            List<Component> lore =
+                    ui.lines(
+                            bundle.lore(),
+                            msg().get(
+                                            "shop.menu.price",
+                                            Placeholder.unparsed(
+                                                    "price", String.valueOf(bundle.price()))),
+                            bundle.accountLimit() > 0
+                                    ? msg().get(
+                                                    "shop.menu.account_limit",
+                                                    Placeholder.unparsed(
+                                                            "limit",
+                                                            String.valueOf(bundle.accountLimit())))
+                                    : null);
+            lore.add(Component.empty());
+            lore.add(msg().get("shop.menu.buy_hint"));
             ItemStack icon =
                     MenuSupport.icon(
                             bundle.icon(),
@@ -194,21 +260,7 @@ public final class ShopMenus {
                             msg().get(
                                             "shop.menu.bundle_name",
                                             Placeholder.unparsed("name", bundle.name())),
-                            ui.lines(
-                                    bundle.lore(),
-                                    msg().get(
-                                                    "shop.menu.price",
-                                                    Placeholder.unparsed(
-                                                            "price",
-                                                            String.valueOf(bundle.price()))),
-                                    bundle.accountLimit() > 0
-                                            ? msg().get(
-                                                            "shop.menu.account_limit",
-                                                            Placeholder.unparsed(
-                                                                    "limit",
-                                                                    String.valueOf(
-                                                                            bundle.accountLimit())))
-                                            : null));
+                            lore);
             return new PagedMenu.Entry(
                     icon,
                     e ->
@@ -224,17 +276,26 @@ public final class ShopMenus {
         CosmeticDef def = (CosmeticDef) item;
         boolean owned = cosmetics.owns(player.getUniqueId(), def.id());
         boolean requirement = orders.meetsRequirement(player.getUniqueId(), def);
-        ItemStack icon =
-                ui.cosmeticIcon(
-                        def,
-                        owned
-                                ? msg().get("shop.menu.owned")
-                                : msg().get(
-                                                "shop.menu.price",
-                                                Placeholder.unparsed(
-                                                        "price", String.valueOf(def.price()))),
-                        requirement ? null : msg().get("shop.menu.requirement"),
-                        def.giftable() ? msg().get("shop.menu.gift_hint") : null);
+        List<Component> info = new ArrayList<>();
+        info.add(
+                owned
+                        ? msg().get("shop.menu.owned")
+                        : msg().get(
+                                        "shop.menu.price",
+                                        Placeholder.unparsed(
+                                                "price", String.valueOf(def.price()))));
+        if (!requirement) {
+            info.add(msg().get("shop.menu.requirement"));
+        }
+        if (def.giftable()) {
+            info.add(msg().get("shop.menu.gift_hint"));
+        }
+        List<Component> hints = new ArrayList<>();
+        if (!owned) {
+            hints.add(msg().get("shop.menu.buy_hint"));
+        }
+        ui.addPreviewHint(hints, def);
+        ItemStack icon = ui.cosmeticIcon(def, info, hints);
         return new PagedMenu.Entry(
                 icon,
                 e -> {
@@ -288,13 +349,18 @@ public final class ShopMenus {
         for (CosmeticDef def : ownedCosmetics(uuid)) {
             byType.computeIfAbsent(def.category(), k -> new ArrayList<>()).add(def);
         }
-        int rows = Math.min(6, Math.max(2, (byType.size() + 8) / 9 + 1));
-        Menu menu = new Menu(msg().get("shop.wardrobe.hub_title"), rows);
-        int slot = 0;
+        int typeRows = Math.clamp((byType.size() + HUB_COLUMNS - 1) / HUB_COLUMNS, 1, 5);
+        Menu menu = new Menu(msg().get("shop.wardrobe.hub_title"), typeRows + 1);
+        menu.band(typeRows);
+        int index = 0;
+        int total = 0;
         for (var entry : byType.entrySet()) {
-            if (slot >= menu.size() - 9) {
-                break;
+            total += entry.getValue().size();
+            if (index >= typeRows * HUB_COLUMNS) {
+                continue;
             }
+            int slot = 9 * (index / HUB_COLUMNS) + 1 + index % HUB_COLUMNS;
+            index++;
             CosmeticDef.Category category = entry.getKey();
             List<Component> lore = new ArrayList<>();
             lore.add(
@@ -310,21 +376,28 @@ public final class ShopMenus {
                                         "shop.wardrobe.category_equipped",
                                         Placeholder.unparsed("name", equipped.name())));
             }
+            lore.add(Component.empty());
             lore.add(msg().get("shop.wardrobe.category_hint"));
             Component name =
                     Component.text(
-                            PlainTextComponentSerializer.plainText()
-                                    .serialize(msg().get("shop.category." + category.key())),
-                            NamedTextColor.YELLOW);
+                            ui.plain("shop.category." + category.key()), NamedTextColor.YELLOW);
             menu.button(
-                    slot++,
+                    slot,
                     ui.categoryIcon(category, name, lore),
                     e -> openWardrobeList(player, category, 0));
         }
         int nav = menu.size() - 9;
         menu.button(
                 nav + 2,
-                named(Material.CHEST, msg().get("shop.wardrobe.all")),
+                MenuSupport.icon(
+                        "minecraft:chest",
+                        null,
+                        msg().get("shop.wardrobe.all"),
+                        List.of(
+                                msg().get(
+                                                "shop.wardrobe.category_count",
+                                                Placeholder.unparsed(
+                                                        "count", String.valueOf(total))))),
                 e -> openWardrobeList(player, null, 0));
         menu.button(
                 nav + 4,
@@ -345,7 +418,10 @@ public final class ShopMenus {
                         msg().get(
                                         "shop.wardrobe.hide_mode",
                                         Placeholder.component("mode", modeName)),
-                        List.of(msg().get("shop.wardrobe.hide_mode_hint"))),
+                        List.of(
+                                msg().get("shop.wardrobe.hide_mode_hint"),
+                                Component.empty(),
+                                msg().get("shop.wardrobe.hide_mode_click"))),
                 e -> {
                     CosmeticManager.HideMode next = mode.next();
                     cosmetics.setHideMode(player, next);
@@ -363,18 +439,19 @@ public final class ShopMenus {
                 ownedCosmetics(uuid).stream()
                         .filter(c -> filter == null || c.category() == filter)
                         .toList();
+        int pages = Math.max(1, (owned.size() + PER_PAGE - 1) / PER_PAGE);
         Component title =
-                filter == null
-                        ? msg().get("shop.wardrobe.title")
-                        : Component.text(
-                                PlainTextComponentSerializer.plainText()
-                                                .serialize(msg().get("shop.wardrobe.title"))
-                                        + " · "
-                                        + PlainTextComponentSerializer.plainText()
-                                                .serialize(
-                                                        msg().get(
-                                                                        "shop.category."
-                                                                                + filter.key())));
+                msg().get(
+                                "shop.wardrobe.list_title",
+                                Placeholder.unparsed(
+                                        "category",
+                                        ui.plain(
+                                                filter == null
+                                                        ? "shop.wardrobe.all"
+                                                        : "shop.category." + filter.key())),
+                                Placeholder.unparsed(
+                                        "page", String.valueOf(Math.clamp(page, 0, pages - 1) + 1)),
+                                Placeholder.unparsed("pages", String.valueOf(pages)));
         PagedMenu<CosmeticDef> menu =
                 new PagedMenu<>(
                         title,
@@ -383,17 +460,24 @@ public final class ShopMenus {
                         def -> {
                             boolean equipped =
                                     def.id().equals(profile.equipped().get(def.category()));
-                            ItemStack icon =
-                                    ui.cosmeticIcon(
-                                            def,
-                                            msg().get(
-                                                            equipped
-                                                                    ? "shop.wardrobe.equipped"
-                                                                    : "shop.wardrobe.click_equip"),
-                                            def.dyeable() && dyeMenu != null
-                                                    ? msg().get("shop.wardrobe.dye_hint")
-                                                    : null,
-                                            null);
+                            List<Component> info = new ArrayList<>();
+                            if (equipped) {
+                                info.add(msg().get("shop.wardrobe.equipped"));
+                            }
+                            List<Component> hints = new ArrayList<>();
+                            hints.add(
+                                    msg().get(
+                                                    equipped
+                                                            ? "shop.wardrobe.click_unequip"
+                                                            : "shop.wardrobe.click_equip"));
+                            if (def.dyeable() && dyeMenu != null) {
+                                hints.add(msg().get("shop.wardrobe.dye_hint"));
+                            }
+                            ui.addPreviewHint(hints, def);
+                            ItemStack icon = ui.cosmeticIcon(def, info, hints);
+                            if (equipped) {
+                                icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+                            }
                             return new PagedMenu.Entry(
                                     icon,
                                     e -> {
@@ -446,27 +530,13 @@ public final class ShopMenus {
                 titles.list(player.getUniqueId())
                         .thenAccept(
                                 list -> {
+                                    var equipped = titles.equipped(player.getUniqueId());
                                     PagedMenu<OwnedTitle> menu =
                                             new PagedMenu<>(
                                                     msg().get("shop.wardrobe.titles"),
                                                     6,
                                                     list,
-                                                    t ->
-                                                            new PagedMenu.Entry(
-                                                                    named(
-                                                                            Material.NAME_TAG,
-                                                                            titles.display(
-                                                                                    t.title())),
-                                                                    e -> {
-                                                                        titles.equip(
-                                                                                player
-                                                                                        .getUniqueId(),
-                                                                                t.title());
-                                                                        msg().send(
-                                                                                        player,
-                                                                                        "shop.wardrobe.title_equipped");
-                                                                        player.closeInventory();
-                                                                    }),
+                                                    t -> titleEntry(player, titles, t, equipped),
                                                     named(
                                                             Material.ARROW,
                                                             msg().get("shop.menu.previous")),
@@ -474,16 +544,46 @@ public final class ShopMenus {
                                                             Material.ARROW,
                                                             msg().get("shop.menu.next")));
                                     menu.show(player, 0);
+                                    if (equipped.isEmpty()) {
+                                        return;
+                                    }
                                     menu.button(
                                             menu.size() - 5,
-                                            named(
-                                                    Material.BARRIER,
-                                                    msg().get("shop.wardrobe.title_clear")),
+                                            MenuSupport.icon(
+                                                    "minecraft:barrier",
+                                                    null,
+                                                    msg().get("shop.wardrobe.title_clear"),
+                                                    List.of(
+                                                            msg().get(
+                                                                            "shop.wardrobe.click_unequip"))),
                                             e -> {
                                                 titles.equip(player.getUniqueId(), null);
                                                 player.closeInventory();
                                             });
                                 });
+    }
+
+    private PagedMenu.Entry titleEntry(
+            Player player, TitleService titles, OwnedTitle title, Optional<TitleId> equipped) {
+        boolean on = equipped.isPresent() && equipped.get().equals(title.title());
+        ItemStack icon =
+                MenuSupport.icon(
+                        "minecraft:name_tag",
+                        null,
+                        titles.display(title.title()),
+                        on
+                                ? List.of(msg().get("shop.wardrobe.equipped"))
+                                : List.of(msg().get("shop.wardrobe.click_equip")));
+        if (on) {
+            icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
+        return new PagedMenu.Entry(
+                icon,
+                e -> {
+                    titles.equip(player.getUniqueId(), title.title());
+                    msg().send(player, "shop.wardrobe.title_equipped");
+                    player.closeInventory();
+                });
     }
 
     // ------------------------------------------------------------------ season pass

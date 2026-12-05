@@ -31,7 +31,8 @@ import wiki.creeper.harbor.world.content.DecorDef;
 
 /**
  * Decor shop and palette menus, plus the decor items they hand out (split out of {@link
- * DecorManager}).
+ * DecorManager}). Both are paged lists with the paging arrows in the bottom row; an entry's lore
+ * has its facts first and, after an empty line, what a click does.
  */
 final class DecorShop {
 
@@ -128,7 +129,15 @@ final class DecorShop {
                         Placeholder.unparsed(
                                 "count", String.valueOf(count(player.getUniqueId(), d.id())))));
         if (!shop) {
+            lore.add(Component.empty());
             lore.add(msg.get("world.decor.lore.take"));
+            if (d.kind() == DecorDef.Kind.BLOCK) {
+                // Only blocks come out more than one at a time
+                lore.add(msg.get("world.decor.lore.take_many"));
+            }
+        } else if (d.reputationMin() <= tier) {
+            lore.add(Component.empty());
+            lore.add(msg.get("world.decor.lore.buy"));
         }
         return Icons.of(base(d), Component.text(d.name()), lore, iconModel(d));
     }

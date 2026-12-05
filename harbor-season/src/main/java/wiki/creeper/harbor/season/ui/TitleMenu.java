@@ -19,8 +19,9 @@ import wiki.creeper.harbor.season.content.TitleDef;
 
 /**
  * Title screen (/칭호, docs 20 11.5). Owned titles are equipped by clicking; unowned titles only show
- * how to obtain them. The first slot unequips. The equipped value is the same as the title slot in
- * the Shop equipment screen.
+ * how to obtain them. While a title is equipped the first slot unequips it and the equipped title
+ * glints. The equipped value is the same as the title slot in the Shop equipment screen. Lore lists
+ * the information first, then an empty line and the click hint.
  */
 public final class TitleMenu {
 
@@ -40,7 +41,10 @@ public final class TitleMenu {
     public void open(Player viewer, int page) {
         MessageService msg = api.messages();
         List<Row> rows = new ArrayList<>();
-        rows.add(new Row(null, true));
+        Optional<TitleId> equipped = titles.equipped(viewer.getUniqueId());
+        if (equipped.isPresent()) {
+            rows.add(new Row(null, true));
+        }
         List<TitleDef> defs = new ArrayList<>(content.titles().values());
         defs.sort(
                 Comparator.comparing((TitleDef d) -> !titles.has(viewer.getUniqueId(), d.id()))
@@ -48,7 +52,6 @@ public final class TitleMenu {
         for (TitleDef def : defs) {
             rows.add(new Row(def, titles.has(viewer.getUniqueId(), def.id())));
         }
-        Optional<TitleId> equipped = titles.equipped(viewer.getUniqueId());
         long owned = rows.stream().filter(r -> r.def() != null && r.owned()).count();
         PagedMenu<Row> menu =
                 new PagedMenu<>(
@@ -73,8 +76,8 @@ public final class TitleMenu {
                     Icons.icon(
                             Material.BARRIER,
                             msg.get("season.title.menu.unequip"),
-                            List.of(),
-                            equipped.isEmpty()),
+                            List.of(msg.get("season.title.menu.unequip_hint")),
+                            false),
                     e -> {
                         titles.equip(viewer.getUniqueId(), null);
                         msg.send(viewer, "season.title.unequipped");
@@ -93,13 +96,16 @@ public final class TitleMenu {
         if (!def.permanent()) {
             lore.add(msg.get("season.title.menu.conditional"));
         }
-        lore.add(
-                msg.get(
-                        row.owned()
-                                ? (isEquipped
-                                        ? "season.title.menu.equipped"
-                                        : "season.title.menu.click")
-                                : "season.title.menu.locked"));
+        if (row.owned() && !isEquipped) {
+            lore.add(Component.empty());
+            lore.add(msg.get("season.title.menu.click"));
+        } else {
+            lore.add(
+                    msg.get(
+                            isEquipped
+                                    ? "season.title.menu.equipped"
+                                    : "season.title.menu.locked"));
+        }
         Component name =
                 row.owned()
                         ? titles.display(def.id())

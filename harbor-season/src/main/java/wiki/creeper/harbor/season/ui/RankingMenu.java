@@ -19,16 +19,27 @@ import wiki.creeper.harbor.season.api.RankingService;
 import wiki.creeper.harbor.season.content.RankingBoardDef;
 
 /**
- * Ranking screen (/랭킹, docs 20 11.5). Ranks (head icons) in the top 5 rows; page, board and league
- * buttons plus your own rank in the last row. Reads only the cache, so there is no DB access.
+ * Ranking screen (/랭킹, docs 20 11.5). Reads only the cache, so there is no DB access. The page is
+ * in the title.
  *
  * <pre>
- * [prev page][prev board][my rank][league1][league2][league3][computed at][next board][next page]
+ * Top row:    [prev board] . . [league tabs, centred; open one glints with "▶"] . . [next board]
+ * Rows 1-4:   ranks (head icons) in 7 columns with a margin on both sides
+ * Bottom row: [prev page] . . [my rank] . [computed at] . . [next page]
  * </pre>
  */
 public final class RankingMenu {
 
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** League tabs in the top row by number of leagues (1-3), centred. */
+    private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}};
+
+    /** Slot of the i-th rank on a page: rows 1-4, columns 1-7. */
+    private static int entrySlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final RankingService rankings;
@@ -63,14 +74,68 @@ public final class RankingMenu {
                         msg.get(
                                 "season.ranking.title",
                                 Placeholder.parsed("board", def.name()),
-                                Placeholder.component("league", leagueName(shown))),
+                                Placeholder.component("league", leagueName(shown)),
+                                Placeholder.unparsed("page", String.valueOf(p + 1)),
+                                Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
+        menu.band(0).band(5);
         for (int i = 0; i < PER_PAGE && p * PER_PAGE + i < entries.size(); i++) {
             RankEntry e = entries.get(p * PER_PAGE + i);
-            menu.button(i, entryIcon(def, e), null);
+            menu.button(entrySlot(i), entryIcon(def, e), null);
         }
-        int nav = 45;
+
+        // Top row: board switches at the ends, league tabs in the middle
         int boardIndex = index;
+        if (boards.size() > 1) {
+            RankingBoardDef prev = boards.get((boardIndex - 1 + boards.size()) % boards.size());
+            RankingBoardDef next = boards.get((boardIndex + 1) % boards.size());
+            List<Component> boardHint = List.of(msg.get("season.ranking.board_hint"));
+            menu.button(
+                    0,
+                    Icons.model(
+                            Icons.icon(
+                                    Material.SPYGLASS,
+                                    msg.get(
+                                            "season.ranking.prev_board",
+                                            Placeholder.parsed("board", prev.name())),
+                                    boardHint,
+                                    false),
+                            prev.icon()),
+                    ev -> open(viewer, prev.id(), prev.defaultLeague(), 0));
+            menu.button(
+                    8,
+                    Icons.model(
+                            Icons.icon(
+                                    Material.SPYGLASS,
+                                    msg.get(
+                                            "season.ranking.next_board",
+                                            Placeholder.parsed("board", next.name())),
+                                    boardHint,
+                                    false),
+                            next.icon()),
+                    ev -> open(viewer, next.id(), next.defaultLeague(), 0));
+        }
+        List<League> leagues = def.leagues();
+        int[] leagueSlots = LEAGUE_SLOTS[Math.clamp(leagues.size(), 1, 3) - 1];
+        for (int i = 0; i < leagues.size() && i < leagueSlots.length; i++) {
+            League target = leagues.get(i);
+            boolean selected = target == shown;
+            menu.button(
+                    leagueSlots[i],
+                    Icons.icon(
+                            target == League.ALL
+                                    ? Material.NAUTILUS_SHELL
+                                    : Material.PRISMARINE_SHARD,
+                            msg.get(
+                                    selected ? "season.ranking.tab_selected" : "season.ranking.tab",
+                                    Placeholder.component("name", leagueName(target))),
+                            selected ? List.of() : List.of(msg.get("season.ranking.league_hint")),
+                            selected),
+                    selected ? null : ev -> open(viewer, def.id(), target, 0));
+        }
+
+        // Bottom row: paging at the ends, my rank and the computed time in the middle
+        int nav = 45;
         if (p > 0) {
             menu.button(
                     nav,
@@ -83,37 +148,9 @@ public final class RankingMenu {
                     Icons.icon(Material.ARROW, msg.get("season.menu.next"), List.of(), false),
                     ev -> open(viewer, def.id(), shown, p + 1));
         }
-        if (boards.size() > 1) {
-            RankingBoardDef prev = boards.get((boardIndex - 1 + boards.size()) % boards.size());
-            RankingBoardDef next = boards.get((boardIndex + 1) % boards.size());
-            menu.button(
-                    nav + 1,
-                    Icons.model(
-                            Icons.icon(
-                                    Material.SPYGLASS,
-                                    msg.get(
-                                            "season.ranking.prev_board",
-                                            Placeholder.parsed("board", prev.name())),
-                                    List.of(),
-                                    false),
-                            prev.icon()),
-                    ev -> open(viewer, prev.id(), prev.defaultLeague(), 0));
-            menu.button(
-                    nav + 7,
-                    Icons.model(
-                            Icons.icon(
-                                    Material.SPYGLASS,
-                                    msg.get(
-                                            "season.ranking.next_board",
-                                            Placeholder.parsed("board", next.name())),
-                                    List.of(),
-                                    false),
-                            next.icon()),
-                    ev -> open(viewer, next.id(), next.defaultLeague(), 0));
-        }
         Optional<RankEntry> mine = rankings.rankOf(viewer.getUniqueId(), def.id(), shown);
         menu.button(
-                nav + 2,
+                nav + 3,
                 Icons.head(
                         viewer.getUniqueId(),
                         mine.map(
@@ -133,23 +170,8 @@ public final class RankingMenu {
                                                         "size", String.valueOf(def.size())))),
                         List.of()),
                 null);
-        int slot = nav + 3;
-        for (League l : def.leagues()) {
-            if (slot > nav + 5) {
-                break;
-            }
-            League target = l;
-            menu.button(
-                    slot++,
-                    Icons.icon(
-                            l == League.ALL ? Material.NAUTILUS_SHELL : Material.PRISMARINE_SHARD,
-                            leagueName(l),
-                            List.of(),
-                            l == shown),
-                    ev -> open(viewer, def.id(), target, 0));
-        }
         menu.button(
-                nav + 6,
+                nav + 5,
                 Icons.icon(
                         Material.CLOCK,
                         msg.get(

@@ -44,8 +44,14 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.core.task.Tasks;
 
-/** Visitor info display and the edit menus of a personal aquarium slot. */
+/**
+ * Visitor info display and the edit menus of a personal aquarium slot. The menus are small pickers:
+ * a handful of choices are centred in their row, longer lists use 7 columns with a margin on both
+ * sides, and the fish picker is a {@link PagedMenu}.
+ */
 final class DisplayCaseMenus {
+
+    private static final int COLUMNS = 7;
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -168,15 +174,21 @@ final class DisplayCaseMenus {
         spawnLabel(player, view, sv.label, tankLines(view, sv, false));
     }
 
-    /** Editor click on a tank holding several fish: pick which fish to change. */
+    /**
+     * Editor click on a tank holding several fish: pick which fish to change. A tank that fits one
+     * row is centred in it.
+     */
     void openTank(Player player, PlotView view, List<Integer> slots) {
         MessageService msg = api.messages();
+        int rows = Math.clamp((slots.size() + 8) / 9, 1, 6);
+        int first = rows == 1 ? (9 - slots.size()) / 2 : 0;
+        Component hint = msg.get("collection.display.tank_pick_hint");
         Menu menu =
                 new Menu(
                         msg.get(
                                 "collection.display.tank_menu_title",
                                 Placeholder.unparsed("count", String.valueOf(slots.size()))),
-                        Math.clamp((slots.size() + 8) / 9, 1, 6));
+                        rows);
         for (int i = 0; i < slots.size() && i < 54; i++) {
             int slot = slots.get(i);
             Component line = tankLine(view, slot, i + 1);
@@ -186,6 +198,7 @@ final class DisplayCaseMenus {
                 icon = named(Material.BARRIER, line);
             } else if (row == null) {
                 icon = named(Material.GLASS, line);
+                lore(icon, List.of(hint));
             } else {
                 icon =
                         api.content()
@@ -193,15 +206,9 @@ final class DisplayCaseMenus {
                                 .get(FishDef.TYPE, row.fish().id())
                                 .map(f -> icon(f, null))
                                 .orElse(named(Material.COD, line));
-                icon.setData(
-                        DataComponentTypes.LORE,
-                        ItemLore.lore(
-                                List.of(
-                                        line.decorationIfAbsent(
-                                                TextDecoration.ITALIC,
-                                                TextDecoration.State.FALSE))));
+                lore(icon, List.of(line, Component.empty(), hint));
             }
-            menu.button(i, icon, e -> openEditor(player, view, slot));
+            menu.button(first + i, icon, e -> openEditor(player, view, slot));
         }
         menu.open(player);
     }
@@ -247,6 +254,10 @@ final class DisplayCaseMenus {
 
     // ------------------------------------------------------------------ edit menu
 
+    /**
+     * Middle row, centred: pick the fish, change the theme and, only when a fish is on display,
+     * empty the slot.
+     */
     void openEditor(Player player, PlotView view, int slot) {
         MessageService msg = api.messages();
         if (!DisplayCaseRules.slotOpen(slot, view.slotCount)) {
@@ -265,25 +276,28 @@ final class DisplayCaseMenus {
                                 Placeholder.unparsed("slot", String.valueOf(slot + 1)),
                                 Placeholder.unparsed("count", String.valueOf(view.slotCount))),
                         3);
+        boolean filled = view.rows.containsKey(slot);
         menu.button(
-                11,
+                filled ? 11 : 12,
                 named(Material.TROPICAL_FISH, msg.get("collection.display.menu_fish")),
                 e -> openFishPicker(player, view, slot));
         menu.button(
-                13,
+                filled ? 13 : 14,
                 named(
                         Material.PRISMARINE_CRYSTALS,
                         msg.get(
                                 "collection.display.menu_theme",
                                 Placeholder.unparsed("slots", String.valueOf(view.themeSlots)))),
                 e -> openThemePicker(player, view, slot));
-        menu.button(
-                15,
-                named(Material.BARRIER, msg.get("collection.display.menu_clear")),
-                e -> {
-                    player.closeInventory();
-                    var _ = manager.clear(player, plotId, slot);
-                });
+        if (filled) {
+            menu.button(
+                    15,
+                    named(Material.BARRIER, msg.get("collection.display.menu_clear")),
+                    e -> {
+                        player.closeInventory();
+                        var _ = manager.clear(player, plotId, slot);
+                    });
+        }
         menu.open(player);
     }
 
@@ -354,8 +368,15 @@ final class DisplayCaseMenus {
             }
         }
         long plotId = view.plot.plotId();
-        Menu menu = new Menu(msg.get("collection.display.theme_title"), 3);
-        for (int i = 0; i < options.size() && i < 27; i++) {
+        // Up to seven themes sit centred in the middle row; more use rows of seven
+        int count = Math.min(options.size(), 4 * COLUMNS);
+        boolean oneRow = count <= COLUMNS;
+        Menu menu =
+                new Menu(
+                        msg.get("collection.display.theme_title"),
+                        oneRow ? 3 : (count + COLUMNS - 1) / COLUMNS + 2);
+        Component hint = msg.get("collection.display.theme_hint");
+        for (int i = 0; i < count; i++) {
             DisplayCaseRules.Theme t = options.get(i);
             HarborId cosmetic = t.cosmetic();
             Material icon =
@@ -368,9 +389,11 @@ final class DisplayCaseMenus {
                             : msg.get(
                                     "collection.display.theme_name",
                                     Placeholder.unparsed("id", cosmetic.name()));
+            ItemStack button = named(icon, label);
+            lore(button, List.of(hint));
             menu.button(
-                    i,
-                    named(icon, label),
+                    oneRow ? 9 + (9 - count) / 2 + i : 9 * (1 + i / COLUMNS) + 1 + i % COLUMNS,
+                    button,
                     e -> {
                         player.closeInventory();
                         var _ = manager.setTheme(player, plotId, slot, cosmetic);
@@ -397,30 +420,40 @@ final class DisplayCaseMenus {
                                 "item.name." + fish.grade().key(),
                                 Placeholder.unparsed("name", fish.name())));
         if (entry != null) {
-            stack.setData(
-                    DataComponentTypes.LORE,
-                    ItemLore.lore(
-                            List.of(
-                                    api.messages()
-                                            .get(
-                                                    "collection.display.pick_lore",
-                                                    Placeholder.unparsed(
-                                                            "size",
-                                                            CollectionManager.fmt(entry.maxSize())),
-                                                    Placeholder.unparsed(
-                                                            "quality",
-                                                            Quality.of(
-                                                                            Math.clamp(
-                                                                                    entry
-                                                                                            .bestQuality(),
-                                                                                    1,
-                                                                                    5))
-                                                                    .display()))
-                                            .decorationIfAbsent(
-                                                    TextDecoration.ITALIC,
-                                                    TextDecoration.State.FALSE))));
+            lore(
+                    stack,
+                    List.of(
+                            api.messages()
+                                    .get(
+                                            "collection.display.pick_lore",
+                                            Placeholder.unparsed(
+                                                    "size", CollectionManager.fmt(entry.maxSize())),
+                                            Placeholder.unparsed(
+                                                    "quality",
+                                                    Quality.of(
+                                                                    Math.clamp(
+                                                                            entry.bestQuality(),
+                                                                            1,
+                                                                            5))
+                                                            .display())),
+                            Component.empty(),
+                            api.messages().get("collection.display.pick_hint")));
         }
         return stack;
+    }
+
+    /** Sets the lore lines, italics off. */
+    private static void lore(ItemStack stack, List<Component> lines) {
+        stack.setData(
+                DataComponentTypes.LORE,
+                ItemLore.lore(
+                        lines.stream()
+                                .map(
+                                        c ->
+                                                c.decorationIfAbsent(
+                                                        TextDecoration.ITALIC,
+                                                        TextDecoration.State.FALSE))
+                                .toList()));
     }
 
     private static ItemStack named(Material material, Component name) {

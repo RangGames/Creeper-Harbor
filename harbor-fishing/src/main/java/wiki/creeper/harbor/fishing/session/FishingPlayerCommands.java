@@ -192,11 +192,15 @@ final class FishingPlayerCommands {
                                 tasks.main());
     }
 
-    /** Settings chest (proposed, was a Dialog): click an icon to change it; the menu redraws. */
+    /**
+     * Settings chest (proposed, was a Dialog): the three settings centred in the middle row (click
+     * one to change it; the menu redraws) and the link to the graphics settings in the bottom row.
+     */
     private void settings(Player player) {
         FishingSettings s = FishingSettings.of(api.flags(), player.getUniqueId());
         MessageService msg = api.messages();
         Menu menu = new Menu(msg.get("fishing.settings.title"), 3);
+        menu.band(0).band(2);
         menu.button(
                 11,
                 MenuIcons.of(
@@ -207,6 +211,7 @@ final class FishingPlayerCommands {
                                         : "fishing.settings.direction_move"),
                         List.of(
                                 msg.get("fishing.settings.direction_tip"),
+                                Component.empty(),
                                 msg.get("fishing.settings.click"))),
                 e -> save(player, new FishingSettings(!s.lookMode(), s.dialog(), s.intensity())));
         menu.button(
@@ -219,6 +224,7 @@ final class FishingPlayerCommands {
                                         : "fishing.settings.dialog_off"),
                         List.of(
                                 msg.get("fishing.settings.dialog_tip"),
+                                Component.empty(),
                                 msg.get("fishing.settings.click"))),
                 e -> save(player, new FishingSettings(s.lookMode(), !s.dialog(), s.intensity())));
         menu.button(
@@ -230,6 +236,7 @@ final class FishingPlayerCommands {
                         msg.get("fishing.settings.intensity_" + s.intensity()),
                         List.of(
                                 msg.get("fishing.settings.intensity_tip"),
+                                Component.empty(),
                                 msg.get("fishing.settings.click"))),
                 e ->
                         save(
@@ -237,7 +244,7 @@ final class FishingPlayerCommands {
                                 new FishingSettings(
                                         s.lookMode(), s.dialog(), (s.intensity() + 2) % 3)));
         menu.button(
-                26,
+                22,
                 MenuIcons.of(
                         Material.ENDER_EYE,
                         msg.get("fishing.settings.graphics_link"),
@@ -246,11 +253,6 @@ final class FishingPlayerCommands {
                     player.closeInventory();
                     player.performCommand("설정");
                 });
-        menu.button(
-                22,
-                MenuIcons.of(Material.BARRIER, msg.get("fishing.settings.close"), List.of()),
-                e -> player.closeInventory());
-        MenuIcons.frame(menu, Material.LIGHT_BLUE_STAINED_GLASS_PANE);
         menu.open(player);
     }
 

@@ -26,7 +26,8 @@ import wiki.creeper.harbor.jobs.service.JobsManager;
  * Skill tree screen (/스킬, docs 20 2.4). Shows nodes in a chest GUI; clicking a node opens a Dialog
  * to confirm its effect and cost before investing. Custom font node art will switch to icon models
  * once the resource pack is ready (vanilla items for now: invested = enchanted book, available =
- * book, locked = gray dye).
+ * book, locked = gray dye). Node lore lists rank, effects and what blocks investing, then an empty
+ * line and the click hint when the node can be invested in now.
  */
 public final class SkillMenu {
 
@@ -107,6 +108,10 @@ public final class SkillMenu {
         }
         if (check != InvestResult.OK && rank < node.maxRank()) {
             lore.add(msg.get(check.messageKey()));
+        }
+        if (check == InvestResult.OK) {
+            lore.add(Component.empty());
+            lore.add(msg.get("jobs.skill.lore.invest_hint"));
         }
         ItemStack stack = named(material, Component.text(node.name()));
         stack.setData(

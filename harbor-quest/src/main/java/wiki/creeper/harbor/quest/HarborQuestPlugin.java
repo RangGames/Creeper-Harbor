@@ -3,6 +3,7 @@ package wiki.creeper.harbor.quest;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.ServicePriority;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
@@ -61,18 +62,26 @@ public final class HarborQuestPlugin extends HarborModule {
         ctx.contentCheck(ChronicleDef.TYPE, QuestContent.CHRONICLE_CHECK);
 
         QuestDialogs dialogs = new QuestDialogs(api, s);
-        new NpcLink(s, dialogs).register(this);
-        ctx.listen(new QuestListener(s));
-        ctx.listen(s.board());
-        ctx.handoffBlocker(s::handoff);
-        s.registerHooks(this);
-        s.start(dialogs::boardRoot);
+        // Lobby (proposed): the quest book and the chronicle only. Nothing that advances a quest
+        // runs there (no objective events, NPC links, board, trackers, timers or season hook), and
+        // the engine refuses accept, track, turn-in and abandon
+        boolean lobby = api.infra().role() == ServerRole.LOBBY;
+        if (lobby) {
+            engine.viewOnly();
+        } else {
+            new NpcLink(s, dialogs).register(this);
+            ctx.listen(new QuestListener(s));
+            ctx.listen(s.board());
+            ctx.handoffBlocker(s::handoff);
+            s.registerHooks(this);
+            s.start(dialogs::boardRoot);
+        }
         // Story shader presentation (lighthouse, chapter / chronicle beats)
         var cutscenes =
                 getServer()
                         .getServicesManager()
                         .load(wiki.creeper.harbor.npc.api.CutsceneService.class);
-        if (cutscenes != null) {
+        if (!lobby && cutscenes != null) {
             var lighthouse =
                     new wiki.creeper.harbor.quest.present.LighthouseFx(api, ctx.tasks(), cutscenes);
             ctx.listen(lighthouse);
@@ -92,7 +101,13 @@ public final class HarborQuestPlugin extends HarborModule {
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
-                        event -> commands.registerPlayerCommands(event.registrar()));
+                        event -> {
+                            if (lobby) {
+                                commands.registerLobbyCommands(event.registrar());
+                            } else {
+                                commands.registerPlayerCommands(event.registrar());
+                            }
+                        });
 
         var registry = getServer().getServicesManager();
         registry.register(QuestService.class, engine, this, ServicePriority.Normal);
@@ -101,7 +116,7 @@ public final class HarborQuestPlugin extends HarborModule {
         // The default implementation has the lowest priority: if World registers with a higher
         // priority, its implementation is used
         registry.register(RegionProgressProvider.class, engine, this, ServicePriority.Lowest);
-        if (getServer().getPluginManager().isPluginEnabled("Harbor-World")) {
+        if (!lobby && getServer().getPluginManager().isPluginEnabled("Harbor-World")) {
             var _ = WorldRegionProgress.register(this);
         }
         registry.register(ChronicleService.class, s.chronicle(), this, ServicePriority.Normal);

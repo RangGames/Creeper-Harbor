@@ -21,10 +21,11 @@ import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 
 /**
- * Collection reward track (proposed, /도감 → star). Row 1 cumulative collection titles
- * (total_milestones), row 2 season collection buffs (season_buffs), row 3 region completion (season
- * collection, title + water scales). Received stages glint. Granting is still automatic; this
- * screen only displays.
+ * Collection reward track (proposed, /도감 → star). Three tracks, each a row that starts with its
+ * heading in the first column: row 1 cumulative collection titles (total_milestones), row 2 season
+ * collection buffs (season_buffs), row 3 region completion (season collection, title + water
+ * scales). Slots past the end of a track stay empty. The banded bottom row holds only the back
+ * button. Received stages glint. Granting is still automatic; this screen only displays.
  */
 final class MilestoneMenu {
 
@@ -47,6 +48,7 @@ final class MilestoneMenu {
         List<MilestoneTrack.Step> steps = MilestoneTrack.steps(rules, total, season);
         int width = MenuItems.barWidth(api);
         Menu menu = new Menu(msg().get("collection.track.title"), 4);
+        menu.band(3);
         // Row 1: cumulative titles
         menu.button(
                 0,
@@ -84,12 +86,6 @@ final class MilestoneMenu {
             } else if (step.kind() == MilestoneTrack.Kind.SEASON_BUFF && seasonSlot < 18) {
                 menu.button(seasonSlot++, buffStep(step), null);
             }
-        }
-        for (int i = totalSlot; i < 9; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
-        for (int i = seasonSlot; i < 18; i++) {
-            menu.button(i, MenuItems.filler(), null);
         }
         // Row 3: region completion
         menu.button(
@@ -142,12 +138,6 @@ final class MilestoneMenu {
                             done),
                     null);
         }
-        for (int i = slot; i < 27; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
-        for (int i = 27; i < 36; i++) {
-            menu.button(i, MenuItems.filler(), null);
-        }
         menu.button(
                 27,
                 MenuItems.icon(Material.ARROW, msg().get("collection.menu.back")),
@@ -178,6 +168,7 @@ final class MilestoneMenu {
             lore.add(msg().get("collection.track.owned"));
         }
         lore.add(msg().get("collection.track.cosmetic_hint"));
+        lore.add(Component.empty());
         lore.add(
                 msg().get(step.reached() ? "collection.track.reached" : "collection.track.locked"));
         return MenuItems.icon(
@@ -193,6 +184,9 @@ final class MilestoneMenu {
         List<Component> lore = new ArrayList<>();
         for (StatBonus bonus : step.modifiers()) {
             lore.add(stat(bonus));
+        }
+        if (!lore.isEmpty()) {
+            lore.add(Component.empty());
         }
         lore.add(msg().get(step.reached() ? "collection.track.active" : "collection.track.locked"));
         return MenuItems.icon(

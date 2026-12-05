@@ -21,11 +21,15 @@ import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 
 /**
  * Plot guestbook (proposed): a visitor leaves one short note per plot per day; the owner reads them
- * in a chest list and may delete any. The owner is told when a note arrives. Main thread.
+ * in a chest list and may delete any. The owner is told when a note arrives. The list has six rows:
+ * the notes in the middle four rows in 7 columns with a margin on both sides, and in the bottom row
+ * the paging arrows with the write button (visitors only) between them; the page is in the title.
+ * Main thread.
  */
 final class PlotGuestbook {
 
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
     private static final int LIMIT = 135;
 
     private final WorldKit kit;
@@ -36,6 +40,11 @@ final class PlotGuestbook {
         this.kit = kit;
         this.store = store;
         this.presence = presence;
+    }
+
+    /** Slot of the i-th note on a page: rows 1-4, columns 1-7. */
+    private static int noteSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
     }
 
     private int max() {
@@ -181,11 +190,15 @@ final class PlotGuestbook {
                         msg.get(
                                 "world.housing.guestbook.title",
                                 Placeholder.unparsed("name", presence.displayName(state)),
-                                Placeholder.unparsed("count", String.valueOf(list.size()))),
+                                Placeholder.unparsed("count", String.valueOf(list.size())),
+                                Placeholder.unparsed("page", String.valueOf(pg + 1)),
+                                Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
+        menu.band(0).band(5);
         for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < list.size(); i++) {
             ProfileRepository.GuestEntry e = list.get(pg * PER_PAGE + i);
             List<Component> lore = new ArrayList<>();
+            // Player text may have no spaces for the automatic lore wrapping to break at
             for (String line : wrap(e.message(), 24)) {
                 lore.add(
                         msg.get(
@@ -197,6 +210,7 @@ final class PlotGuestbook {
                             "world.housing.guestbook.date",
                             Placeholder.unparsed("day", e.day().toString())));
             if (owner) {
+                lore.add(Component.empty());
                 lore.add(msg.get("world.housing.guestbook.delete_hint"));
             }
             ItemStack stack =
@@ -211,7 +225,7 @@ final class PlotGuestbook {
                     ResolvableProfile.resolvableProfile().uuid(e.author()).build());
             long entryId = e.id();
             menu.button(
-                    i,
+                    noteSlot(i),
                     stack,
                     owner
                             ? click -> {

@@ -2,7 +2,6 @@ package wiki.creeper.harbor.economy.service;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
-import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,6 +30,10 @@ import wiki.creeper.harbor.core.gui.Menu;
  * Opens from economy line "Market Info" rank 1; at rank 2 adds ▲▼ trends versus 24 hours ago and
  * highlights sharply moving species; with "Market Forecast" adds the next-hour forecast (same basis
  * as /시세 &lt;species&gt;). Sort: by number · biggest rise · biggest drop. Main thread only.
+ *
+ * <p>Layout: the top row holds the note about the basic board (below rank 2); the middle 4 rows
+ * hold 28 species in 7 columns with a margin on both sides; the bottom row has previous · sort
+ * (rank 2) · next. The page is in the title.
  */
 final class MarketBoard {
 
@@ -55,7 +58,13 @@ final class MarketBoard {
 
     static final StatKey MARKET_INFO = StatKey.of("market_info");
     static final StatKey FORECAST = StatKey.of("feature_market_forecast");
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+
+    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
+    private static int fishSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final MarketEngine market;
@@ -156,15 +165,13 @@ final class MarketBoard {
                                         Placeholder.unparsed("page", String.valueOf(shown + 1)),
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
+        menu.band(5);
         String baseItem = balance.string("items.fish_base_item").orElse("minecraft:cod");
         Material base = Optional.ofNullable(Material.matchMaterial(baseItem)).orElse(Material.COD);
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < fish.size(); i++) {
             FishDef f = fish.get(start + i);
-            menu.button(i, icon(base, f, changes, top, trend, forecast, flat), null);
-        }
-        for (int slot = 45; slot < 54; slot++) {
-            menu.button(slot, filler(), null);
+            menu.button(fishSlot(i), icon(base, f, changes, top, trend, forecast, flat), null);
         }
         if (shown > 0) {
             menu.button(
@@ -192,8 +199,9 @@ final class MarketBoard {
                             List.of(api.messages().get("economy.market.board.order_hint"))),
                     e -> show(player, before, trend, order.next(), 0));
         } else {
+            menu.band(0);
             menu.button(
-                    49,
+                    4,
                     named(
                             Material.BOOK,
                             api.messages().get("economy.market.board.basic"),
@@ -287,14 +295,6 @@ final class MarketBoard {
                                                             TextDecoration.State.FALSE))
                                     .toList()));
         }
-        return stack;
-    }
-
-    private static ItemStack filler() {
-        ItemStack stack = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
-        stack.setData(
-                DataComponentTypes.TOOLTIP_DISPLAY,
-                TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
         return stack;
     }
 }

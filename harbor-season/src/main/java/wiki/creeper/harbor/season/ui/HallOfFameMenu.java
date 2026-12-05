@@ -19,16 +19,25 @@ import wiki.creeper.harbor.season.hof.HofMath;
 
 /**
  * Hall of fame screen (/명예의전당, docs 20 11.4 display). Chest GUI (season and category tabs);
- * clicking an entry opens a Dialog with details (record, date, name at the time).
+ * clicking an entry opens a Dialog with details (record, date, name at the time). The page is in
+ * the title.
  *
  * <pre>
- * Top 5 rows: records (by rank per subject)
- * Last row: [previous season][category tabs x7][next season]
+ * Top row:    category tabs (up to 7, centred; the open one glints with "▶")
+ * Rows 1-4:   records (by rank per subject) in 7 columns with a margin on both sides
+ * Bottom row: [prev page] . [older season] . . . [newer season] . [next page]
  * </pre>
  */
 public final class HallOfFameMenu {
 
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
+    private static final int MAX_TABS = 7;
+
+    /** Slot of the i-th record on a page: rows 1-4, columns 1-7. */
+    private static int entrySlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final HallOfFameManager hof;
@@ -63,7 +72,8 @@ public final class HallOfFameMenu {
                                                                     s,
                                                                     categories,
                                                                     cat,
-                                                                    entries),
+                                                                    entries,
+                                                                    0),
                                                     tasks.main());
                                 });
     }
@@ -74,20 +84,49 @@ public final class HallOfFameMenu {
             int season,
             List<HallOfFameCategory> categories,
             HallOfFameCategory cat,
-            List<HallOfFameEntry> entries) {
+            List<HallOfFameEntry> entries,
+            int page) {
         if (!viewer.isOnline()) {
             return;
         }
         MessageService msg = api.messages();
+        int pages = Math.max(1, (entries.size() + PER_PAGE - 1) / PER_PAGE);
+        int p = Math.clamp(page, 0, pages - 1);
         Menu menu =
                 new Menu(
                         msg.get(
                                 "season.hof.title",
                                 Placeholder.unparsed("season", String.valueOf(season)),
-                                Placeholder.parsed("category", cat.name())),
+                                Placeholder.parsed("category", cat.name()),
+                                Placeholder.unparsed("page", String.valueOf(p + 1)),
+                                Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
-        for (int i = 0; i < Math.min(PER_PAGE, entries.size()); i++) {
-            HallOfFameEntry e = entries.get(i);
+        menu.band(0).band(5);
+
+        // Top row: category tabs
+        int tabs = Math.min(MAX_TABS, categories.size());
+        int tabStart = 1 + (MAX_TABS - tabs) / 2;
+        for (int i = 0; i < tabs; i++) {
+            HallOfFameCategory c = categories.get(i);
+            int target = i;
+            boolean selected = c.equals(cat);
+            menu.button(
+                    tabStart + i,
+                    Icons.icon(
+                            Material.GOLDEN_HELMET,
+                            msg.get(
+                                    selected ? "season.hof.tab_selected" : "season.hof.tab",
+                                    Placeholder.component(
+                                            "name",
+                                            MiniMessage.miniMessage().deserialize(c.name()))),
+                            selected ? List.of() : List.of(msg.get("season.hof.tab_hint")),
+                            selected),
+                    selected ? null : ev -> open(viewer, season, target));
+        }
+
+        // Rows 1-4: records
+        for (int i = 0; i < PER_PAGE && p * PER_PAGE + i < entries.size(); i++) {
+            HallOfFameEntry e = entries.get(p * PER_PAGE + i);
             List<Component> lore = new ArrayList<>();
             lore.add(
                     msg.get(
@@ -99,6 +138,8 @@ public final class HallOfFameMenu {
                             Placeholder.unparsed(
                                     "date", Formats.date(e.recordedAt(), api.infra().zone()))));
             lore.add(msg.get(e.finalized() ? "season.hof.final" : "season.hof.provisional"));
+            lore.add(Component.empty());
+            lore.add(msg.get("season.hof.detail_hint"));
             String subject = hof.subjectName(e.subject());
             Component name =
                     msg.get(
@@ -107,52 +148,57 @@ public final class HallOfFameMenu {
                             Placeholder.unparsed("subject", subject),
                             Placeholder.unparsed("player", e.nameAtTime()));
             menu.button(
-                    i, Icons.head(e.player(), name, lore), ev -> detail(viewer, cat, e, subject));
+                    entrySlot(i),
+                    Icons.head(e.player(), name, lore),
+                    ev -> detail(viewer, cat, e, subject));
         }
         if (entries.isEmpty()) {
             menu.button(
                     22,
-                    Icons.icon(Material.BARRIER, msg.get("season.hof.empty"), List.of(), false),
+                    Icons.icon(Material.PAPER, msg.get("season.hof.empty"), List.of(), false),
                     null);
         }
+
+        // Bottom row: paging at the ends, season switches inside
+        if (p > 0) {
+            menu.button(
+                    45,
+                    Icons.icon(Material.ARROW, msg.get("season.menu.previous"), List.of(), false),
+                    ev -> render(viewer, seasons, season, categories, cat, entries, p - 1));
+        }
+        if (p < pages - 1) {
+            menu.button(
+                    53,
+                    Icons.icon(Material.ARROW, msg.get("season.menu.next"), List.of(), false),
+                    ev -> render(viewer, seasons, season, categories, cat, entries, p + 1));
+        }
+        List<Component> seasonHint = List.of(msg.get("season.hof.season_hint"));
         int index = seasons.indexOf(season);
         if (index >= 0 && index + 1 < seasons.size()) {
             int older = seasons.get(index + 1);
             menu.button(
-                    45,
+                    47,
                     Icons.icon(
-                            Material.ARROW,
+                            Material.CLOCK,
                             msg.get(
                                     "season.hof.prev_season",
                                     Placeholder.unparsed("season", String.valueOf(older))),
-                            List.of(),
+                            seasonHint,
                             false),
                     ev -> open(viewer, older, categories.indexOf(cat)));
         }
         if (index > 0) {
             int newer = seasons.get(index - 1);
             menu.button(
-                    53,
+                    51,
                     Icons.icon(
-                            Material.ARROW,
+                            Material.CLOCK,
                             msg.get(
                                     "season.hof.next_season",
                                     Placeholder.unparsed("season", String.valueOf(newer))),
-                            List.of(),
+                            seasonHint,
                             false),
                     ev -> open(viewer, newer, categories.indexOf(cat)));
-        }
-        for (int i = 0; i < Math.min(7, categories.size()); i++) {
-            HallOfFameCategory c = categories.get(i);
-            int target = i;
-            menu.button(
-                    46 + i,
-                    Icons.icon(
-                            Material.GOLDEN_HELMET,
-                            MiniMessage.miniMessage().deserialize(c.name()),
-                            List.of(),
-                            c.equals(cat)),
-                    ev -> open(viewer, season, target));
         }
         menu.open(viewer);
     }

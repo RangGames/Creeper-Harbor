@@ -23,12 +23,27 @@ import wiki.creeper.harbor.core.gui.MenuIcons;
 
 /**
  * /미끼: choose which bait type in the inventory casts use, without holding it in the off hand
- * (proposed). A chest menu of the bait types the player carries with their counts and effects (the
- * item lore). Off-hand bait still comes first ({@link BaitStacks}).
+ * (proposed). Off-hand bait still comes first ({@link BaitStacks}). The chest menu:
+ *
+ * <ul>
+ *   <li>top row (information only): the bait in use and how bait is spent
+ *   <li>middle rows (as many as needed, 7 columns with a margin on both sides): the bait types the
+ *       player carries with their counts and effects (the item lore), the chosen one glinting
+ *   <li>bottom row (controls): clear the choice, only when a bait is chosen
+ * </ul>
  */
 final class BaitMenu {
 
     private record Entry(ItemDef def, ItemStack sample, int count) {}
+
+    private static final int COLUMNS = 7;
+
+    private static final int MAX_LIST_ROWS = 4;
+
+    /** Slot of the i-th bait type: from row 1, columns 1-7. */
+    private static int baitSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final HarborApi api;
     private final BaitStacks baits;
@@ -62,10 +77,17 @@ final class BaitMenu {
                                         msg.get(
                                                 "fishing.bait.menu.offhand",
                                                 Placeholder.component("name", name(d)))));
+        if (!info.isEmpty()) {
+            info.add(Component.empty());
+        }
         info.add(msg.get("fishing.bait.menu.body"));
 
         // Chest menu (proposed, was a Dialog): one icon per bait type, the chosen one glowing
-        Menu menu = new Menu(msg.get("fishing.bait.menu.title"), 4);
+        List<Entry> entries = List.copyOf(carried.values());
+        int listRows = Math.clamp((entries.size() + COLUMNS - 1) / COLUMNS, 1, MAX_LIST_ROWS);
+        int lastRow = listRows + 1;
+        Menu menu = new Menu(msg.get("fishing.bait.menu.title"), lastRow + 1);
+        menu.band(0).band(lastRow);
         menu.button(
                 4,
                 MenuIcons.of(
@@ -77,8 +99,7 @@ final class BaitMenu {
                                 : msg.get("fishing.bait.menu.current_none"),
                         info),
                 null);
-        List<Entry> entries = List.copyOf(carried.values());
-        for (int i = 0; i < entries.size() && i < 18; i++) {
+        for (int i = 0; i < entries.size() && i < listRows * COLUMNS; i++) {
             Entry e = entries.get(i);
             boolean selected = chosen.map(e.def().id()::equals).orElse(false);
             List<Component> lore = new ArrayList<>();
@@ -108,7 +129,7 @@ final class BaitMenu {
             }
             ItemDef def = e.def();
             menu.button(
-                    9 + i,
+                    baitSlot(i),
                     icon,
                     click -> {
                         player.closeInventory();
@@ -117,7 +138,7 @@ final class BaitMenu {
         }
         if (chosen.isPresent()) {
             menu.button(
-                    30,
+                    9 * lastRow + 4,
                     MenuIcons.of(
                             Material.BARRIER,
                             msg.get("fishing.bait.menu.clear"),
@@ -127,11 +148,6 @@ final class BaitMenu {
                         save(player, null, "fishing.bait.cleared", Component.empty());
                     });
         }
-        menu.button(
-                32,
-                MenuIcons.of(Material.OAK_DOOR, msg.get("fishing.bait.menu.close"), List.of()),
-                click -> player.closeInventory());
-        MenuIcons.frame(menu, Material.LIGHT_BLUE_STAINED_GLASS_PANE);
         menu.open(player);
     }
 

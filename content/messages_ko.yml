@@ -56,6 +56,8 @@ help:
 
 # /설정 그래픽 설정 (Core FxSettingsCommand, 추가 제안)
 fx_settings:
+  click_change: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>바꾸기"
+  click_toggle: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>켜기/끄기"
   title: "그래픽 설정"
   current: "<gray>지금 설정: <white><preset>"
   body: "<gray>컴퓨터가 버거우면 프리셋을 고르거나 항목을 하나씩 끄세요. 바로 적용됩니다.<newline><gray>사양 부담: <red>High</red> 그래픽 카드를 많이 씀 · <yellow>Medium</yellow> 보통 · <green>Low</green> 거의 안 씀"
@@ -87,7 +89,7 @@ fx_settings:
   close: "닫기"
   row_on: "<green>[켜짐]</green> <white><name></white> <dark_gray>·</dark_gray> <cost>"
   row_off: "<red>[꺼짐]</red> <gray><name></gray> <dark_gray>·</dark_gray> <cost>"
-  row_tip: "<white><tip><newline><gray>사양 부담: <cost><newline><dark_gray>누르면 켜기/끄기"
+  row_tip: "<white><tip><newline><gray>사양 부담: <cost>"
   cost:
     high: "<red>High"
     medium: "<yellow>Medium"
@@ -269,6 +271,7 @@ jobs:
     yes: "투자"
     no: "취소"
     lore:
+      invest_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>투자"
       rank: "<gray>랭크 <white><rank>/<max></white> · 비용 <aqua><cost></aqua> · <tree> <tier>단"
       effect: "<gray>랭크당 <white><stat> <value>"
       active: "<gold>액티브 · 쿨타임 <minutes>분"
@@ -343,7 +346,7 @@ fishing:
       click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 미끼 쓰기"
       click_selected: "<green>지금 쓰는 미끼입니다"
       clear: "<gray>선택 해제"
-      clear_tip: "<gray>고른 미끼를 쓰지 않습니다"
+      clear_tip: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>고른 미끼 쓰지 않기"
       close: "<gray>닫기"
       empty: "<gray>가진 미끼가 없습니다. <white>낚시용품점</white>에서 살 수 있습니다."
   junk: "<aqua>함께 건졌다! <white><name></white> <gray>×<amount>"
@@ -421,7 +424,7 @@ fishing:
       expand_price: "<gray>슬롯당 <gold><price>G</gold> · 확장 <white><extra>/<max>"
       remove: "<red>통발 철거"
       entry: "<white><size>cm <yellow><quality>"
-      click: "<dark_gray>눌러서 꺼내기"
+      click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>꺼내기"
   settings:
     title: "낚시 설정"
     body: "바꿀 항목을 누르세요."
@@ -731,6 +734,9 @@ collection:
     rewarded_capped: "<aqua><name></aqua><gray>을(를) 바다로 돌려보냈습니다. 행운 버프 <yellow><minutes>분</yellow> (오늘 방류 평판은 상한에 닿았습니다)"
     opened: "<aqua>[항구]</aqua> 이제 잡은 물고기를 바다로 돌려보낼 수 있습니다. <gray>/방류"
   display:
+    theme_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 테마로 바꾸기"
+    pick_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>전시하기"
+    tank_pick_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 자리 바꾸기"
     disabled: "<red>개인 어항 전시가 꺼져 있습니다 (Harbor-World 없음)."
     no_permission: "<red>이 어항을 꾸밀 권한이 없습니다."
     slot_locked: "<red>전시 칸은 <count>칸입니다. 항구 평판 최고 등급을 올리면 늘어납니다."
@@ -778,6 +784,7 @@ collection:
     weekly_line: "<white><name></white> <gray><player> <yellow><size>cm"
 
 economy:
+  main_only: "<gray>이 기능은 출항한 뒤에 쓸 수 있습니다. <white>/출항"
   busy: "<red>처리 중인 거래가 있습니다. 잠시 뒤 다시 시도하세요."
   sell:
     nothing: "<gray>팔 수 있는 어종이 없습니다."
@@ -813,7 +820,10 @@ economy:
     hold_item: "<gray>잠글 아이템을 손에 들고 /잠금 을 쓰세요."
   # /거래내역 (추가 제안)
   history:
-    title: "거래 내역 · <currency> <page>쪽"
+    tab_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 내역 보기"
+    tab_selected: "<gold>▶ <currency>"
+    tab: "<gray><currency>"
+    title: "거래 내역 · <currency> · <page>/<pages>쪽"
     currency:
       gold: "골드"
       mulbineul: "물비늘"
@@ -888,15 +898,19 @@ economy:
     failed: "<red>구매하지 못했습니다."
     to_mail: "<yellow>가방이 가득 차서 남은 물건은 우편함으로 보냈습니다."
     none: "<gray>이 상인은 지금 물건을 팔지 않습니다."
-    click_hint: "<yellow>좌클릭</yellow> <gray>1개 · <yellow>Shift+좌클릭</yellow> <gray><stack>개 · <yellow>우클릭</yellow> <gray>개수 입력"
+    click_hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#C9D3E3>1개 구매<newline><#4AA3F5>▸ <#FFD257>Shift+좌클릭 <#C9D3E3><stack>개 구매<newline><#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>개수 입력"
     input_body: "몇 개 살까요? (개당 <price>G, 최대 <max>개)"
     input_label: "개수"
     input_ok: "구매"
     input_cancel: "취소"
     input_bad: "<red>1 ~ <max> 사이 숫자를 적으세요."
   mail:
+    claim_all_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>모두 받기"
+    claim_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>받기"
+    info_hint: "<gray>우편을 누르면 그 우편만 받습니다"
+    info: "<white>받을 우편 <count>개"
     arrived: "<aqua>우편이 도착했습니다. <gray>/우편함"
-    title: "우편함"
+    title: "우편함 · <page>/<pages>쪽"
     previous: "이전"
     next: "다음"
     gold: "<gold><gold>G"
@@ -939,7 +953,7 @@ economy:
     history: "<gray>최근 24시간: <white><values>"
     # /시세 시세판 (추가 제안)
     board:
-      title: "시세판 <page>/<pages>"
+      title: "시세판 · <page>/<pages>쪽"
       default_name: "항구 어시장 시세 게시판"
       # 어시장 시세 게시판 Text Display (stations.yml type: market_board, 추가 제안)
       display:
@@ -1000,6 +1014,7 @@ economy:
       ash_trench: "잿빛 해구"
       void_sea: "공허의 바다"
     lore:
+      click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>제작"
       header: "<gray>재료"
       have: "<green> ✔ <name> ×<count>"
       missing: "<red> ✘ <name> ×<count>"
@@ -1021,6 +1036,11 @@ economy:
       ledger: "<red>재료로 쓸 수 없는 고유 어종이 있어 재료를 돌려드렸습니다."
       season: "<red>시즌 서비스가 없어 주간 제한 레시피를 만들 수 없습니다."
   auction:
+    history_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>판 것·산 것 보기"
+    clear_search_name: "<red>검색 지우기"
+    tab_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>보기"
+    tab_selected: "<gold>▶ <name>"
+    tab: "<gray><name>"
     title: "경매장 · <category> <page>쪽"
     title_mine: "내 경매 <page>쪽"
     previous: "이전"
@@ -1043,8 +1063,8 @@ economy:
     search_body: "찾을 아이템 이름 (일부만 적어도 됩니다). 비우면 검색을 지웁니다."
     search_label: "이름"
     history: "<white>내 거래 기록"
-    history_sold: "경매 기록 · 판 것"
-    history_bought: "경매 기록 · 산 것"
+    history_sold: "경매 기록 · 판 것 · <page>/<pages>쪽"
+    history_bought: "경매 기록 · 산 것 · <page>/<pages>쪽"
     history_tab_sold: "판 것"
     history_tab_bought: "산 것"
     back: "◀ 경매장"
@@ -1241,7 +1261,11 @@ season:
     tier2: "2차 리그"
     all: "전체 리그"
   ranking:
-    title: "랭킹 · <board> · <league>"
+    board_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 랭킹 보기"
+    league_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 리그 보기"
+    tab: "<gray><name>"
+    tab_selected: "<gold>▶ <name>"
+    title: "랭킹 · <board> · <page>/<pages>쪽"
     no_boards: "<gray>집계 중인 랭킹이 없습니다."
     unknown_board: "<red>없는 랭킹 보드입니다."
     entry: "<yellow><rank>위</yellow> <white><player>"
@@ -1255,7 +1279,12 @@ season:
     updated: "<gray>집계 <white><time>"
     refresh_hint: "<dark_gray><minutes>분마다 갱신"
   hof:
-    title: "명예의 전당 · 시즌 <season> · <category>"
+    season_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 시즌 보기"
+    detail_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>자세히 보기"
+    tab_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 분류 보기"
+    tab: "<gray><name>"
+    tab_selected: "<gold>▶ <name>"
+    title: "명예의 전당 · 시즌 <season> · <page>/<pages>쪽"
     no_categories: "<gray>명예의 전당 분류가 없습니다."
     entry: "<gold><rank>위</gold> <white><subject></white> <gray>· <player>"
     entry_plain: "<gold><rank>위</gold> <white><player>"
@@ -1282,12 +1311,13 @@ season:
     list_header: "<yellow>보유 칭호 <white><count></white>개"
     list_line: "<gray> - <title> <dark_gray>(<id>, 시즌 <season>, <date>)"
     menu:
+      unequip_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>해제"
       title: "칭호 · <owned>/<total>"
       unequip: "<gray>칭호 장착 해제"
       hint: "<gray>얻는 법: <white><hint>"
       conditional: "<dark_gray>조건이 끝나면 사라질 수 있는 칭호"
       equipped: "<green>장착 중"
-      click: "<yellow>눌러서 장착"
+      click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>장착"
       locked: "<dark_gray>아직 얻지 못했습니다"
       locked_name: "<dark_gray>??? (<id>)"
       style:
@@ -1689,6 +1719,7 @@ npc:
 
 # Harbor-Quest (docs 20 6장)
 quest:
+  main_only: "<gray>이 기능은 출항한 뒤에 쓸 수 있습니다. <white>/출항"
   accepted: "<gold>[퀘스트]</gold> <yellow><name></yellow> 수락"
   ready: "<gold>[퀘스트]</gold> <yellow><name></yellow> 목표 완료! <white><npc></white>에게 보고하세요."
   ready_self: "<gold>[퀘스트]</gold> <yellow><name></yellow> 목표 완료!"
@@ -1867,7 +1898,7 @@ quest:
     piece: "<yellow>진실의 조각: <name>"
     text: "<gray><text>"
     locked: "<dark_gray>아직 밝혀지지 않은 이야기"
-    replay: "<green>눌러서 다시 보기"
+    replay: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>다시 보기"
     piece_title: "<gold>진실의 조각"
     piece_subtitle: "<yellow><name>"
     recap: "<aqua>[연대기 회상]</aqua> <white><chapter></white>의 기억이 되살아났다. <aqua>물비늘 +<mulbineul></aqua> <green>평판 +<reputation>"
@@ -2194,6 +2225,7 @@ shop:
       ice: "<#bfe8ff>얼음 숫자"
       galaxy: "<#8c5cff>은하 숫자"
     gui:
+      reset_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>모두 끝내기"
       title: "연출 미리보기 · <tab>"
       tab:
         catch: "포획 연출"
@@ -2202,7 +2234,7 @@ shop:
       tab_on: "<gold>▶ <name>"
       tab_off: "<gray><name>"
       tab_open: "<green>지금 보는 중"
-      tab_click: "<yellow>클릭해서 보기"
+      tab_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>보기"
       desc:
         catch: "<gray>물고기를 낚아 올릴 때 나오는 큰 연출"
         cast: "<gray>찌가 물에 닿을 때의 무늬와, 찌 주변에 퍼지는 물결"
@@ -2232,7 +2264,11 @@ shop:
       reset_button: "<red>미리보기 모두 끝내기"
       reset_desc: "<gray>세 종류 모두 원래 장착한 코스메틱으로 돌아갑니다"
   menu:
-    title: "진주 상점 · <tab> · 진주 <pearls>"
+    buy_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>구매"
+    tab_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>보기"
+    tab_unselected: "<gray><name>"
+    tab_selected: "<gold>▶ <name>"
+    title: "진주 상점 · <tab> · <page>/<pages>쪽"
     previous: "<yellow>이전"
     next: "<yellow>다음"
     tab:
@@ -2275,9 +2311,12 @@ shop:
     "yes": "<green>구매"
     "no": "<gray>취소"
   wardrobe:
+    hide_mode_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>바꾸기"
+    click_unequip: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>해제"
+    list_title: "보관함 · <category> · <page>/<pages>쪽"
     title: "보관함"
-    equipped: "<green>장착 중 <gray>(누르면 해제)"
-    click_equip: "<yellow>누르면 장착"
+    equipped: "<green>✔ 장착 중"
+    click_equip: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>장착"
     titles: "<yellow>칭호 슬롯"
     title_equipped: "<green>칭호를 장착했습니다."
     title_clear: "<gray>칭호 해제"
@@ -2287,24 +2326,25 @@ shop:
     hide_mode_shown: "<green>모두에게 보임"
     hide_mode_self: "<gold>나에게만 숨김"
     hide_mode_all: "<red>모두에게 숨김"
-    hide_mode_hint: "<gray>누를 때마다 보임 → 나에게만 숨김 → 모두에게 숨김"
+    hide_mode_hint: "<gray>보임 → 나에게만 숨김 → 모두에게 숨김"
     hub_title: "보관함"
     all: "<white>전체 보기"
     category_count: "<gray>보유 <white><count></white>개"
     category_equipped: "<green>장착: <white><name>"
-    category_hint: "<yellow>누르면 이 종류만 보기"
+    category_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>이 종류만 보기"
     back: "<gray>← 종류 선택으로"
     dye_hint: "<#4AA3F5>▸ <#FFD257>Shift+클릭 <#C9D3E3>염색"
   preview:               # 옷장 미리보기 (추가 제안)
     label: "<aqua><name></aqua> <gray>미리보기"
     start: "<aqua><name></aqua><gray> 미리보기: 앞에 선 마네킹이 <white><seconds></white>초 동안 보입니다. 멀리 가면 사라집니다."
   dye:                   # 치장 염색 (추가 제안, 무료)
+    preview_hint: "<#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>마네킹으로 미리보기"
     title: "염색 · <name>"
     current: "<gray>지금 색: <swatch>■■■</swatch> <white>#<hex>"
     current_default: "<gray>지금 색: <white>기본색"
     preset_name: "<swatch>■■■</swatch> <white>#<hex>"
     selected: "<green>지금 이 색입니다"
-    hint: "<yellow>좌클릭: 이 색으로 염색 <dark_gray>· <aqua>우클릭: 마네킹으로 미리보기"
+    hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#C9D3E3>이 색으로 염색"
     reset: "<gray>기본색으로 되돌리기"
     back: "<gray>← 보관함으로"
     done: "<green><name></green><gray>을(를) 염색했습니다."
@@ -2355,14 +2395,16 @@ shop:
     mark_idea: "<gold><bold>!"             # think: 생각이 떠오른 순간
     mark_nap: "<aqua>Z<white>z</white><gray>z"   # nap: 머리 위 잠꼬대
   pass:
+    buy_level_note: "<gray>보상 코스메틱만 앞당깁니다"
+    buy_premium_plus_note: "<gray>즉시 <levels>단계 올라갑니다"
     none: "<gray>이번 시즌 항해 일지가 없습니다."
-    title: "<name> · <level>/<max>단계"
+    title: "<name> · <level>/<max>단계 · <page>/<pages>쪽"
     level_name: "<white><level>단계"
     level_up: "<gold>[항해 일지]</gold> <white><level>단계</white>에 올랐습니다!"
     progress: "<aqua>다음 단계까지 <white><exp></white>/<need>"
-    buy_premium: "<gold>프리미엄 구매 <gray>(<price> 진주)"
-    buy_premium_plus: "<aqua>프리미엄+ 구매 <gray>(<price> 진주, 즉시 <levels>단계)"
-    buy_level: "<green>단계 1개 구매 <gray>(<price> 진주, 보상 코스메틱만 앞당김)"
+    buy_premium: "<gold>프리미엄 구매"
+    buy_premium_plus: "<aqua>프리미엄+ 구매"
+    buy_level: "<green>단계 1개 구매"
     premium: "항해 일지 프리미엄"
     premium_plus: "항해 일지 프리미엄+"
     level: "항해 일지 단계 1개"
@@ -2395,12 +2437,13 @@ shop:
     admin_grant: "운영 지급"
     admin_take: "운영 회수"
   chest:
-    title: "<name>"
+    open_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>열기"
+    title: "<name> · <page>/<pages>쪽"
     closed: "<gray>진주 보물함은 아직 열리지 않았습니다."
     rate: "<aqua>확률 <white><rate>%"
-    exchange: "<gray>진주 조각 <white><shards></white>개로 교환 (누르기)"
+    exchange: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>진주 조각 <shards>개로 교환"
     pity: "<yellow>천장 <white><count></white>/<max> <gray>· 진주 조각 <white><shards>"
-    open: "<gold><count>회 열기 <gray>(<price> 진주)"
+    open: "<gold><count>회 열기"
     pull: "<gold>[보물함]</gold> <white><name></white> <gray>(<grade>)"
     pull_duplicate: "<gold>[보물함]</gold> <gray><name> (중복) → 진주 조각 <white><shards></white>개"
     no_exchange: "<red>교환할 수 없는 구성품입니다."
@@ -2890,6 +2933,9 @@ world:
       cargo: "<gold>적재"
       hull: "<gray>선체"
     lore:
+      repair: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>수리"
+      upgrade: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>개조"
+      buy: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>구매"
       speed: "<gray>속도 +<value>%"
       cargo: "<gray>화물칸 <value>칸"
       durability: "<gray>내구도 <value>"
@@ -3035,7 +3081,7 @@ world:
       already: "<gray>오늘은 이미 이 부두에 방명록을 남겼습니다."
       written: "<green><name> 방명록에 남겼습니다."
       notify: "<aqua>✎ <name>님이 방명록을 남겼습니다: <white><text></white> <dark_gray>(/부두 방명록)"
-      title: "<name> 방명록 (<count>)"
+      title: "<name> 방명록 <count>개 · <page>/<pages>쪽"
       author: "<white><name>"
       line: "<gray><text>"
       date: "<dark_gray><day>"
@@ -3048,6 +3094,16 @@ world:
       <gray>크기 <white><size>×<size></white> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits></aqua> · 건축자 <white><builders></white>
       <gray>방문 <white><policy></white> · 시간 <white><time></white> · 날씨 <white><weather></white>
     menu:
+      hint:
+        ban: "<#4AA3F5>▸ <#FFD257>Shift+클릭 <#C9D3E3>차단"
+        add_builder: "<#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>건축자 추가"
+        kick: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>추방"
+        toggle: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>켜고 끄기"
+        manage: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>관리"
+        cycle: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>바꾸기"
+        previous: "<#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>이전"
+        next: "<#4AA3F5>▸ <#FFD257>좌클릭 <#C9D3E3>다음"
+      sort_selected: "<gold>▶ <name>"
       hub_title: "⚓ 개인 부두"
       info:
         name: "<aqua><name>"
@@ -3088,16 +3144,16 @@ world:
         lore: "<gray>지금: <white><greeting>"
       time:
         name: "<white>부두 시간"
-        lore: "<gray>지금: <white><value></white> <dark_gray>(클릭 다음 · 우클릭 이전)"
+        lore: "<gray>지금: <white><value>"
       weather:
         name: "<white>부두 날씨"
-        lore: "<gray>지금: <white><value></white> <dark_gray>(클릭해 바꾸기)"
+        lore: "<gray>지금: <white><value>"
       builders:
         name: "<white>공동 건축자"
-        lore: "<gray><count>명 · 클릭해 관리"
+        lore: "<gray><count>명"
       bans:
         name: "<white>출입 금지"
-        lore: "<gray><count>명 · 클릭해 관리"
+        lore: "<gray><count>명"
       visitors:
         name: "<white>지금 방문객"
         lore: "<gray><count>명 · 추방·차단·건축자 추가"
@@ -3120,8 +3176,8 @@ world:
         name: "<white>방문객 허용"
         lore: "<gray>방문객이 문·버튼·소리 블록을 쓸 수 있게"
       flags_title: "방문객 허용"
-      flag_on: "<green>● 켜짐 <gray>(클릭해 끄기)"
-      flag_off: "<red>○ 꺼짐 <gray>(클릭해 켜기)"
+      flag_on: "<green>● 켜짐"
+      flag_off: "<red>○ 꺼짐"
       flag_tip:
         doors: "<gray>문을 열고 정원·집 안을 둘러볼 수 있습니다"
         switches: "<gray>버튼·레버로 장치를 써 볼 수 있습니다"
@@ -3136,7 +3192,7 @@ world:
       read:
         name: "<white>방명록 보기"
         lore: "<gray>다른 방문객이 남긴 글"
-      browse_title: "부두 · <sort> (<page>/<pages>)"
+      browse_title: "부두 둘러보기 · <sort> · <page>/<pages>쪽"
       sort:
         week: "<gold>이번 주 인기"
         likes: "<light_purple>인기순"
@@ -3162,9 +3218,9 @@ world:
       back:
         name: "<white>뒤로"
         lore: "<gray>부두 메뉴로"
-      builders_title: "공동 건축자"
-      bans_title: "출입 금지"
-      visitors_title: "지금 방문객"
+      builders_title: "공동 건축자 · <page>/<pages>쪽"
+      bans_title: "출입 금지 · <page>/<pages>쪽"
+      visitors_title: "지금 방문객 · <page>/<pages>쪽"
       person: "<white><name>"
       builders_remove: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>건축자에서 빼기"
       bans_remove: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>출입 금지 풀기"
@@ -3180,7 +3236,7 @@ world:
       bans_add:
         name: "<red>출입 금지 추가"
         lore: "<gray>막을 사람의 이름을 적습니다"
-      visitor_member: "<gray>공동 건축자 · <yellow>클릭 추방 · 쉬프트 클릭 차단"
+      visitor_member: "<gray>공동 건축자"
       visitor_actions: "<yellow>클릭 추방 · 우클릭 건축자 추가 · 쉬프트 클릭 차단"
       visitors_empty:
         name: "<gray>지금 부두에 방문객이 없습니다"
@@ -3206,10 +3262,12 @@ world:
     furniture_removed: "<gray>가구를 보관함에 넣었습니다"
     inventory_full: "<gray>인벤토리가 가득 차서 장식 보관함에 넣었습니다 <dark_gray>(/부두 장식)"
     lore:
+      buy: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>구매"
+      take_many: "<#4AA3F5>▸ <#FFD257>Shift+클릭 <#C9D3E3>16개 꺼내기"
       price: "<gold><price>G</gold> <gray>· <amount>개"
       locked: "<red>최고 평판 <tier>등급 필요"
       owned: "<gray>보유 <white><count>"
-      take: "<yellow>클릭 1개 · 쉬프트 클릭 16개"
+      take: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>1개 꺼내기"
       item: "<gray>부두 장식 (하우징 월드를 나가면 보관함으로)"
       crafted: "<gray>부두 장식 · 조합 (하우징 월드를 나가면 재료로 보관함에)"
   pay:

@@ -24,11 +24,28 @@ import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 /**
  * Housing chest menus (proposed): the /부두 메뉴 hub, the public plot browser (/부두 둘러보기), co-builder
  * and ban lists, and the visitors present. Main thread only.
+ *
+ * <p>Layout. The hub has the plot's information in the top row, then one row per group (how the
+ * plot looks, decor and guestbook, people), an empty row, and travel in the bottom row (my plot ·
+ * browse · random visit · leave); the visitor menu has the same top and bottom rows around one row
+ * of actions. The lists (browser, co-builders, bans, visitors) hold their entries in the middle
+ * four rows in 7 columns with a margin on both sides; the browser has its sort tabs in the top row
+ * (the selected one glints and is prefixed "▶"), and the bottom row has the controls between the
+ * paging arrows. The page is in the title. No filler panes.
  */
 final class HousingMenu {
 
-    private static final int PER_PAGE = 45;
+    private static final int COLUMNS = 7;
+    private static final int PER_PAGE = 4 * COLUMNS;
     private static final int BROWSE_LIMIT = 270;
+
+    /** Sort tabs of the browser, spread over the top row. */
+    private static final int[] SORT_SLOTS = {1, 3, 5, 7};
+
+    /** Slot of the i-th list entry on a page: rows 1-4, columns 1-7. */
+    private static int listSlot(int index) {
+        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
+    }
 
     private final WorldKit kit;
     private final HousingManager housing;
@@ -79,6 +96,29 @@ final class HousingMenu {
         return Icons.of(m, t(key + ".name", r), lore(key + ".lore", r));
     }
 
+    /** An icon whose lore is its description, an empty line and then the click hints. */
+    private ItemStack hinted(Material m, String key, List<String> hints, TagResolver... r) {
+        List<Component> lines = lore(key + ".lore", r);
+        lines.add(Component.empty());
+        for (String hint : hints) {
+            lines.add(t("hint." + hint));
+        }
+        return Icons.of(m, t(key + ".name", r), lines);
+    }
+
+    /** A paging arrow: the name only. */
+    private ItemStack arrow(String key) {
+        return Icons.of(Material.ARROW, t(key + ".name"), List.of());
+    }
+
+    /** Title placeholders of a paged list: the page (from 1) and the page count. */
+    private static TagResolver[] pageTags(int page, int pages) {
+        return new TagResolver[] {
+            Placeholder.unparsed("page", String.valueOf(page + 1)),
+            Placeholder.unparsed("pages", String.valueOf(pages))
+        };
+    }
+
     private static ItemStack head(ItemStack stack, UUID uuid) {
         stack.setData(
                 DataComponentTypes.PROFILE,
@@ -111,16 +151,6 @@ final class HousingMenu {
             return;
         }
         showHub(player, own);
-    }
-
-    private void frame(Menu menu, int rows) {
-        ItemStack filler =
-                wiki.creeper.harbor.core.gui.MenuIcons.filler(
-                        Material.LIGHT_BLUE_STAINED_GLASS_PANE);
-        for (int i = 0; i < 9; i++) {
-            menu.button(i, filler, null);
-            menu.button((rows - 1) * 9 + i, filler, null);
-        }
     }
 
     private ItemStack infoIcon(PlotState own) {
@@ -157,12 +187,11 @@ final class HousingMenu {
         }
         var msg = kit.api().messages();
         Menu menu = new Menu(t("hub_title"), 6);
-        frame(menu, 6);
+        menu.band(0).band(5);
         if (own == null) {
-            menu.button(4, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
             menu.button(22, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
             menu.button(
-                    24,
+                    49,
                     icon(Material.COMPASS, "browse"),
                     e -> browse(player, ProfileRepository.Sort.WEEK, 0));
             menu.open(player);
@@ -170,30 +199,27 @@ final class HousingMenu {
         }
         PlotProfile pr = own.profile;
         menu.button(4, infoIcon(own), null);
-        // Row 1: travel and decor
-        menu.button(10, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
+        // Bottom row: travel
+        menu.button(46, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
         menu.button(
-                11,
+                48,
                 icon(Material.COMPASS, "browse"),
                 e -> browse(player, ProfileRepository.Sort.WEEK, 0));
         menu.button(
-                12,
+                50,
                 icon(Material.HEART_OF_THE_SEA, "random"),
                 e -> close(player, this::randomVisit));
-        menu.button(13, icon(Material.CHEST, "palette"), e -> close(player, palette));
-        menu.button(14, icon(Material.EMERALD, "shop"), e -> close(player, shop));
-        menu.button(15, icon(Material.ENDER_PEARL, "spawn"), e -> close(player, housing::setSpawn));
-        menu.button(16, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
-        // Row 2: how the plot looks
+        menu.button(52, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
+        // Row 1: how the plot looks
         menu.button(
-                19,
+                10,
                 icon(
                         Material.NAME_TAG,
                         "name",
                         Placeholder.unparsed("name", presence.displayName(own))),
                 e -> close(player, p -> settings.askText(p, true)));
         menu.button(
-                20,
+                11,
                 icon(
                         Material.WRITABLE_BOOK,
                         "greeting",
@@ -201,10 +227,11 @@ final class HousingMenu {
                                 "greeting", pr.greeting().isEmpty() ? "-" : pr.greeting())),
                 e -> close(player, p -> settings.askText(p, false)));
         menu.button(
-                21,
-                icon(
+                12,
+                hinted(
                         Material.CLOCK,
                         "time",
+                        List.of("next", "previous"),
                         Placeholder.component(
                                 "value", msg.get("world.housing.time." + pr.time().key()))),
                 e -> {
@@ -213,23 +240,25 @@ final class HousingMenu {
                     var _ = kit.tasks().later(3, () -> hub(player));
                 });
         menu.button(
-                22,
-                icon(
+                13,
+                hinted(
                         Material.WATER_BUCKET,
                         "weather",
+                        List.of("cycle"),
                         Placeholder.component(
                                 "value", msg.get("world.housing.weather." + pr.weather().key()))),
                 e -> {
                     settings.setWeather(player, pr.weather().cycle(1));
                     var _ = kit.tasks().later(3, () -> hub(player));
                 });
+        menu.button(14, icon(Material.ENDER_PEARL, "spawn"), e -> close(player, housing::setSpawn));
         menu.button(
-                23,
+                15,
                 icon(Material.GLOWSTONE_DUST, "border"),
                 e -> close(player, presence::showBorder));
         int next = expansion.nextSize(own.info.size());
         menu.button(
-                24,
+                16,
                 next < 0
                         ? icon(
                                 Material.GOLD_BLOCK,
@@ -243,10 +272,13 @@ final class HousingMenu {
                                 Placeholder.unparsed(
                                         "price", String.valueOf(expansion.price(next)))),
                 next < 0 ? null : e -> close(player, expansion::ask));
-        menu.button(25, icon(Material.FEATHER, "guestbook"), e -> close(player, guestbook::open));
+        // Row 2: decor and guestbook
+        menu.button(20, icon(Material.CHEST, "palette"), e -> close(player, palette));
+        menu.button(22, icon(Material.EMERALD, "shop"), e -> close(player, shop));
+        menu.button(24, icon(Material.FEATHER, "guestbook"), e -> close(player, guestbook::open));
         // Row 3: people
         menu.button(
-                28,
+                29,
                 icon(
                         Material.OAK_FENCE_GATE,
                         "policy",
@@ -254,28 +286,30 @@ final class HousingMenu {
                                 "policy",
                                 msg.get("world.housing.policy." + own.info.visitPolicy().key()))),
                 e -> close(player, actions::settings));
-        menu.button(29, icon(Material.LEVER, "flags"), e -> flagsMenu(player, own));
+        menu.button(30, icon(Material.LEVER, "flags"), e -> flagsMenu(player, own));
         menu.button(
-                30,
-                icon(
+                31,
+                hinted(
                         Material.BRICKS,
                         "builders",
+                        List.of("manage"),
                         Placeholder.unparsed("count", "" + own.info.members().size())),
                 e -> people(player, own, false, 0));
         menu.button(
-                31,
-                icon(
+                32,
+                hinted(
                         Material.BARRIER,
                         "bans",
+                        List.of("manage"),
                         Placeholder.unparsed("count", "" + pr.banned().size())),
                 e -> people(player, own, true, 0));
         menu.button(
-                32,
+                33,
                 icon(
                         Material.SPYGLASS,
                         "visitors",
                         Placeholder.unparsed("count", "" + visitors(own).size())),
-                e -> visitorsMenu(player, own));
+                e -> visitorsMenu(player, own, 0));
         menu.open(player);
     }
 
@@ -285,30 +319,34 @@ final class HousingMenu {
                 new Menu(
                         t("visit_title", Placeholder.unparsed("name", presence.displayName(here))),
                         3);
+        menu.band(0).band(2);
         menu.button(4, infoIcon(here), null);
+        // Middle row: what a visitor can do here
         menu.button(10, icon(Material.PINK_TULIP, "like"), e -> close(player, actions::like));
-        menu.button(11, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
-        menu.button(12, icon(Material.BOOK, "read"), e -> close(player, guestbook::open));
+        menu.button(12, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
+        menu.button(14, icon(Material.BOOK, "read"), e -> close(player, guestbook::open));
         menu.button(
-                13,
+                16,
                 icon(Material.GLOWSTONE_DUST, "border"),
                 e -> close(player, presence::showBorder));
+        // Bottom row: travel, in the same order as the owner hub
+        menu.button(19, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
         menu.button(
-                14,
+                21,
                 icon(Material.COMPASS, "browse"),
                 e -> browse(player, ProfileRepository.Sort.WEEK, 0));
         menu.button(
-                15,
+                23,
                 icon(Material.HEART_OF_THE_SEA, "random"),
                 e -> close(player, this::randomVisit));
-        menu.button(16, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
-        menu.button(22, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
+        menu.button(25, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
         menu.open(player);
     }
 
     /** What visitors may use in my plot. */
     private void flagsMenu(Player player, PlotState own) {
         Menu menu = new Menu(t("flags_title"), 3);
+        menu.band(2);
         Material[] icons = {Material.OAK_DOOR, Material.STONE_BUTTON, Material.NOTE_BLOCK};
         int slot = 11;
         for (int i = 0; i < PlotProfile.FLAGS.size(); i++) {
@@ -320,14 +358,18 @@ final class HousingMenu {
                     Icons.of(
                             icons[i],
                             kit.api().messages().get("world.housing.flag." + key),
-                            List.of(t(on ? "flag_on" : "flag_off"), t("flag_tip." + key))),
+                            List.of(
+                                    t(on ? "flag_on" : "flag_off"),
+                                    t("flag_tip." + key),
+                                    Component.empty(),
+                                    t("hint.toggle"))),
                     e -> {
                         settings.toggleFlag(player, flag);
                         var _ = kit.tasks().later(3, () -> flagsMenu(player, own));
                     });
             slot += 2;
         }
-        menu.button(18, icon(Material.ARROW, "back"), e -> hub(player));
+        menu.button(22, icon(Material.ARROW, "back"), e -> hub(player));
         menu.open(player);
     }
 
@@ -405,6 +447,7 @@ final class HousingMenu {
                                 Placeholder.unparsed("page", String.valueOf(pg + 1)),
                                 Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
+        menu.band(0).band(5);
         for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < rows.size(); i++) {
             ProfileRepository.BrowseRow r = rows.get(pg * PER_PAGE + i);
             int rank = pg * PER_PAGE + i + 1;
@@ -428,6 +471,7 @@ final class HousingMenu {
             if (!r.greeting().isEmpty()) {
                 lore.add(t("plot.greeting", Placeholder.unparsed("greeting", r.greeting())));
             }
+            lore.add(Component.empty());
             lore.add(t("plot.click"));
             ItemStack stack =
                     head(
@@ -441,7 +485,7 @@ final class HousingMenu {
                             r.owner());
             UUID owner = r.owner();
             menu.button(
-                    i,
+                    listSlot(i),
                     stack,
                     e -> {
                         player.closeInventory();
@@ -456,23 +500,28 @@ final class HousingMenu {
                 icon(Material.HEART_OF_THE_SEA, "random"),
                 e -> close(player, this::randomVisit));
         if (pg > 0) {
-            menu.button(
-                    45,
-                    icon(Material.ARROW, "previous"),
-                    e -> showBrowse(player, sort, rows, pg - 1));
+            menu.button(45, arrow("previous"), e -> showBrowse(player, sort, rows, pg - 1));
         }
         if (pg < pages - 1) {
-            menu.button(
-                    53, icon(Material.ARROW, "next"), e -> showBrowse(player, sort, rows, pg + 1));
+            menu.button(53, arrow("next"), e -> showBrowse(player, sort, rows, pg + 1));
         }
-        int slot = 46;
-        for (ProfileRepository.Sort s : ProfileRepository.Sort.values()) {
-            Material m = s == sort ? Material.LIME_DYE : Material.GRAY_DYE;
-            menu.button(
-                    slot,
-                    Icons.of(m, t("sort." + s.key()), lore(s == sort ? "sort_on" : "sort_off")),
-                    e -> browse(player, s, 0));
-            slot += slot == 48 ? 2 : 1;
+        // Top row: sort tabs
+        ProfileRepository.Sort[] sorts = ProfileRepository.Sort.values();
+        for (int i = 0; i < sorts.length && i < SORT_SLOTS.length; i++) {
+            ProfileRepository.Sort s = sorts[i];
+            boolean selected = s == sort;
+            Component name = t("sort." + s.key());
+            ItemStack tab =
+                    Icons.of(
+                            selected ? Material.LIME_DYE : Material.GRAY_DYE,
+                            selected
+                                    ? t("sort_selected", Placeholder.component("name", name))
+                                    : name,
+                            lore(selected ? "sort_on" : "sort_off"));
+            if (selected) {
+                tab.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            }
+            menu.button(SORT_SLOTS[i], tab, e -> browse(player, s, 0));
         }
         menu.open(player);
     }
@@ -504,7 +553,8 @@ final class HousingMenu {
         String kind = bans ? "bans" : "builders";
         int pages = Math.max(1, (names.size() + PER_PAGE - 1) / PER_PAGE);
         int pg = Math.clamp(page, 0, pages - 1);
-        Menu menu = new Menu(t(kind + "_title"), 6);
+        Menu menu = new Menu(t(kind + "_title", pageTags(pg, pages)), 6);
+        menu.band(0).band(5);
         for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < names.size(); i++) {
             String[] n = names.get(pg * PER_PAGE + i);
             UUID uuid = UUID.fromString(n[0]);
@@ -517,7 +567,7 @@ final class HousingMenu {
                                     lore(kind + "_remove")),
                             uuid);
             menu.button(
-                    i,
+                    listSlot(i),
                     stack,
                     e -> {
                         if (bans) {
@@ -535,21 +585,15 @@ final class HousingMenu {
         if (names.isEmpty()) {
             menu.button(22, icon(Material.MAP, kind + "_empty"), null);
         }
-        menu.button(45, icon(Material.ARROW, "back"), e -> hub(player));
+        menu.button(47, icon(Material.ARROW, "back"), e -> hub(player));
         if (pg > 0) {
-            menu.button(
-                    46,
-                    icon(Material.ARROW, "previous"),
-                    e -> showPeople(player, own, bans, names, pg - 1));
+            menu.button(45, arrow("previous"), e -> showPeople(player, own, bans, names, pg - 1));
         }
         if (pg < pages - 1) {
-            menu.button(
-                    52,
-                    icon(Material.ARROW, "next"),
-                    e -> showPeople(player, own, bans, names, pg + 1));
+            menu.button(53, arrow("next"), e -> showPeople(player, own, bans, names, pg + 1));
         }
         menu.button(
-                49,
+                51,
                 icon(bans ? Material.IRON_BARS : Material.WRITABLE_BOOK, kind + "_add"),
                 e -> {
                     player.closeInventory();
@@ -593,21 +637,35 @@ final class HousingMenu {
 
     // ------------------------------------------------------------------ visitors
 
-    private void visitorsMenu(Player player, PlotState own) {
+    private void visitorsMenu(Player player, PlotState own, int page) {
         List<Player> list = visitors(own);
-        Menu menu = new Menu(t("visitors_title"), 6);
-        for (int i = 0; i < PER_PAGE && i < list.size(); i++) {
-            Player v = list.get(i);
+        int pages = Math.max(1, (list.size() + PER_PAGE - 1) / PER_PAGE);
+        int pg = Math.clamp(page, 0, pages - 1);
+        Menu menu = new Menu(t("visitors_title", pageTags(pg, pages)), 6);
+        menu.band(0).band(5);
+        for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < list.size(); i++) {
+            Player v = list.get(pg * PER_PAGE + i);
             boolean member = own.info.isMember(v.getUniqueId());
+            // A co-builder cannot be added again: the right click kicks like a plain click
+            List<Component> lines = new ArrayList<>();
+            if (member) {
+                lines.add(t("visitor_member"));
+                lines.add(Component.empty());
+            }
+            lines.add(t("hint.kick"));
+            if (!member) {
+                lines.add(t("hint.add_builder"));
+            }
+            lines.add(t("hint.ban"));
             ItemStack stack =
                     head(
                             Icons.of(
                                     Material.PLAYER_HEAD,
                                     t("person", Placeholder.unparsed("name", v.getName())),
-                                    lore(member ? "visitor_member" : "visitor_actions")),
+                                    lines),
                             v.getUniqueId());
             menu.button(
-                    i,
+                    listSlot(i),
                     stack,
                     e -> {
                         if (e.getClick() == ClickType.SHIFT_LEFT
@@ -628,13 +686,19 @@ final class HousingMenu {
                         } else {
                             settings.kick(player, v.getName());
                         }
-                        var _ = kit.tasks().later(5, () -> visitorsMenu(player, own));
+                        var _ = kit.tasks().later(5, () -> visitorsMenu(player, own, pg));
                     });
         }
         if (list.isEmpty()) {
-            menu.button(22, icon(Material.MAP, "visitors_empty"), null);
+            menu.button(22, Icons.of(Material.MAP, t("visitors_empty.name"), List.of()), null);
         }
-        menu.button(45, icon(Material.ARROW, "back"), e -> hub(player));
+        if (pg > 0) {
+            menu.button(45, arrow("previous"), e -> visitorsMenu(player, own, pg - 1));
+        }
+        menu.button(49, icon(Material.ARROW, "back"), e -> hub(player));
+        if (pg < pages - 1) {
+            menu.button(53, arrow("next"), e -> visitorsMenu(player, own, pg + 1));
+        }
         menu.open(player);
     }
 }

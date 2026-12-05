@@ -169,6 +169,9 @@ public final class AuctionHouse implements AuctionService {
                         20 * 30,
                         20 * 60,
                         () -> {
+                            if (viewOnly) {
+                                return; // expiry is the main servers' job
+                            }
                             var _ = tasks.async(this::expireDue);
                         });
     }
@@ -199,8 +202,34 @@ public final class AuctionHouse implements AuctionService {
                 .isPresent();
     }
 
+    private boolean viewOnly;
+
+    /**
+     * Lobby (proposed): listings can be browsed there, but listing, buying and cancelling are done
+     * on the main server.
+     */
+    public void viewOnly() {
+        viewOnly = true;
+    }
+
+    /** Tells the player the action needs the main server. True if this server is view-only. */
+    private boolean refuse(Player player) {
+        if (viewOnly) {
+            api.messages().send(player, "economy.main_only");
+        }
+        return viewOnly;
+    }
+
+    private static CompletableFuture<TradeResult> refused() {
+        return CompletableFuture.completedFuture(
+                new TradeResult(TradeResult.Status.LOCKED, 0, 0, 0));
+    }
+
     /** /경매 등록 <price>: lists the held item as a whole stack (confirmation screen). */
     public void startListing(Player player, long price) {
+        if (refuse(player)) {
+            return;
+        }
         lister.startListing(player, price);
     }
 
@@ -264,11 +293,17 @@ public final class AuctionHouse implements AuctionService {
     // ------------------------------------------------------------------ Buying
 
     void buy(Player player, Row shown) {
+        if (refuse(player)) {
+            return;
+        }
         var _ = settlement.buy(player, shown);
     }
 
     @Override
     public CompletableFuture<TradeResult> buy(Player player, long listingId) {
+        if (refuse(player)) {
+            return refused();
+        }
         return listings.row(listingId)
                 .thenCompose(
                         row -> {
@@ -289,6 +324,9 @@ public final class AuctionHouse implements AuctionService {
 
     @Override
     public CompletableFuture<TradeResult> listHeld(Player player, long price) {
+        if (refuse(player)) {
+            return refused();
+        }
         return lister.listNow(player, price);
     }
 
@@ -301,6 +339,9 @@ public final class AuctionHouse implements AuctionService {
 
     /** Cancellation by the seller (within the board radius, listing fee not refunded). */
     void cancel(Player player, long id) {
+        if (refuse(player)) {
+            return;
+        }
         returns.cancel(player, id);
     }
 

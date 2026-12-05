@@ -100,6 +100,21 @@ public final class MailManager implements MailService {
         this.guard = guard;
     }
 
+    private boolean viewOnly;
+
+    /** Lobby (proposed): the mailbox can be read there; mail is claimed on the main server. */
+    public void viewOnly() {
+        viewOnly = true;
+    }
+
+    /** Tells the player the action needs the main server. True if this server is view-only. */
+    private boolean refuse(Player player) {
+        if (viewOnly) {
+            api.messages().send(player, "economy.main_only");
+        }
+        return viewOnly;
+    }
+
     public void start() {
         api.bus()
                 .subscribe(
@@ -390,6 +405,9 @@ public final class MailManager implements MailService {
      * finished, reports the claimed and remaining counts and reopens the mailbox. Main thread.
      */
     public void claimAll(Player player) {
+        if (refuse(player)) {
+            return;
+        }
         var _ =
                 load(player.getUniqueId())
                         .thenAccept(mails -> claimNext(player, mails.iterator(), 0, 0));
@@ -470,6 +488,9 @@ public final class MailManager implements MailService {
      * @param notify send the result message (claim all notifies only once at the end)
      */
     CompletableFuture<Boolean> claim(Player player, Mail mail, boolean reopen, boolean notify) {
+        if (refuse(player)) {
+            return CompletableFuture.completedFuture(false);
+        }
         UUID uuid = player.getUniqueId();
         if (mail.held()) {
             api.messages().send(player, "economy.mail.held");

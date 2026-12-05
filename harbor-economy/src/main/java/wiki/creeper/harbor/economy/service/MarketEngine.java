@@ -80,6 +80,17 @@ public final class MarketEngine implements PriceService {
         this.inputs = new MarketInputs(api, log);
     }
 
+    private boolean follower;
+
+    /**
+     * Lobby (proposed): prices are only read there. The hourly computation needs the main server's
+     * inputs (region occupancy from World), so this server never computes; it reloads when a main
+     * server publishes new prices.
+     */
+    public void followOnly() {
+        follower = true;
+    }
+
     public void start() {
         // Per-server online counts (so S0 is network-wide)
         api.bus()
@@ -99,7 +110,7 @@ public final class MarketEngine implements PriceService {
                         20 * 60,
                         20 * 60,
                         () -> {
-                            if (currentHour().isAfter(lastComputedHour)) {
+                            if (!follower && currentHour().isAfter(lastComputedHour)) {
                                 lastComputedHour = currentHour();
                                 var _ = tasks.async(this::recompute);
                             }
