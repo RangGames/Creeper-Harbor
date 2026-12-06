@@ -51,3 +51,6 @@ Run the generators with `python3 <script> <original_dir> <pack assets/harbor dir
   and one per grade, `harbor:<grade>` tooltip styles), the widget buttons, and the row band of the
   `harbor:ui` font. New files go into `index.txt`; Core `gui/UiIcons` maps button materials to the
   icons and draws the bands through the menu title.
+  The PNGs in the pack are no longer this script's output: the icons, panels, tooltips, widgets and
+  the row band were redrawn by hand in the server pack's UI style (cream panels, tan slot tiles,
+  plum tooltips). Running `build.mjs` would put the old skin back; change the PNGs directly instead.
