@@ -130,25 +130,14 @@ final class JobSelectScreen implements Listener {
         at.setPitch(0f);
 
         Session s = new Session(lines, cost, onPick, onCancel);
-        s.body =
-                at.getWorld()
-                        .spawn(
-                                at,
-                                Mannequin.class,
-                                b -> {
-                                    b.setVisibleByDefault(false);
-                                    b.setPersistent(false);
-                                    b.setInvulnerable(true);
-                                    b.setGravity(false);
-                                    b.setSilent(true);
-                                    b.setAI(false);
-                                    b.setCollidable(false);
-                                    b.setImmovable(true);
-                                    b.setProfile(
-                                            ResolvableProfile.resolvableProfile(
-                                                    player.getPlayerProfile()));
-                                });
-        player.showEntity(m.plugin(), s.body);
+        // Posed model in the viewer's skin when Model Engine is there, a plain mannequin otherwise
+        if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) {
+            s.pose = JobPoseModel.spawn(player, at);
+        }
+        if (s.pose == null) {
+            s.body = mannequin(player, at);
+            player.showEntity(m.plugin(), s.body);
+        }
         s.left = panel(player, at.clone().add(right.clone().multiply(-PANEL_SIDE)), facing);
         s.right = panel(player, at.clone().add(right.clone().multiply(PANEL_SIDE)), facing);
 
@@ -179,6 +168,25 @@ final class JobSelectScreen implements Listener {
                                     }
                                     hideItems(player);
                                 });
+    }
+
+    private Mannequin mannequin(Player player, Location at) {
+        return at.getWorld()
+                .spawn(
+                        at,
+                        Mannequin.class,
+                        b -> {
+                            b.setVisibleByDefault(false);
+                            b.setPersistent(false);
+                            b.setInvulnerable(true);
+                            b.setGravity(false);
+                            b.setSilent(true);
+                            b.setAI(false);
+                            b.setCollidable(false);
+                            b.setImmovable(true);
+                            b.setProfile(
+                                    ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
+                        });
     }
 
     private TextDisplay panel(Player viewer, Location at, float facing) {
@@ -216,6 +224,9 @@ final class JobSelectScreen implements Listener {
     private void show(Session s) {
         JobLine line = s.lines.get(s.index);
         String name = m.lineDef(line).map(d -> d.name(2)).orElse(line.key());
+        if (s.pose != null) {
+            s.pose.pose(line.key());
+        }
         Mannequin body = s.body;
         if (body != null) {
             body.getEquipment()
@@ -353,6 +364,9 @@ final class JobSelectScreen implements Listener {
         if (s.task != null) {
             s.task.cancel();
         }
+        if (s.pose != null) {
+            s.pose.remove();
+        }
         for (Entity e : new Entity[] {s.body, s.left, s.right}) {
             if (e != null) {
                 e.remove();
@@ -395,6 +409,7 @@ final class JobSelectScreen implements Listener {
         final Runnable onCancel;
         @Nullable Inventory inventory;
         @Nullable Mannequin body;
+        @Nullable JobPoseModel pose;
         @Nullable TextDisplay left;
         @Nullable TextDisplay right;
         @Nullable BukkitTask task;

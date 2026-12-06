@@ -25,6 +25,10 @@ dependencyResolutionManagement {
         maven("https://repo.extendedclip.com/releases/") {
             content { includeGroup("me.clip") }
         }
+        // Model Engine API (Harbor-Jobs compile only: the job selection screen's posed character)
+        maven("https://mvn.lumine.io/repository/maven-public/") {
+            content { includeGroup("com.ticxo.modelengine") }
+        }
     }
 }
 
