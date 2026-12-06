@@ -124,7 +124,8 @@ final class JobSelectScreen implements Listener {
 
     JobSelectScreen(JobsManager m) {
         this.m = m;
-        this.restoreKey = new NamespacedKey(m.plugin(), "job_select_restore");
+        // By namespace: the manager builds this screen before it knows its plugin
+        this.restoreKey = new NamespacedKey("harbor", "job_select_restore");
     }
 
     /**
