@@ -14,6 +14,7 @@ import wiki.creeper.harbor.common.event.ExternalEvent;
 import wiki.creeper.harbor.common.redis.Channels;
 import wiki.creeper.harbor.common.redis.MessageBus;
 import wiki.creeper.harbor.core.api.ExternalEvents;
+import wiki.creeper.harbor.core.playerlog.PlayerLogWriter;
 
 /**
  * {@link ExternalEvents} implementation: normalizes values for JSON and publishes them to
@@ -27,11 +28,14 @@ public final class CoreExternalEvents implements ExternalEvents {
     private final MessageBus bus;
     private final String serverId;
     private final Logger log;
+    private final @Nullable PlayerLogWriter playerLog;
 
-    public CoreExternalEvents(MessageBus bus, String serverId, Logger log) {
+    public CoreExternalEvents(
+            MessageBus bus, String serverId, Logger log, @Nullable PlayerLogWriter playerLog) {
         this.bus = bus;
         this.serverId = serverId;
         this.log = log;
+        this.playerLog = playerLog;
     }
 
     @Override
@@ -40,6 +44,11 @@ public final class CoreExternalEvents implements ExternalEvents {
         if (!TYPE.matcher(type).matches()) {
             log.warn("외부 이벤트 type 형식이 틀렸습니다 (모듈.사건): {}", type);
             return;
+        }
+        Map<String, Object> normalized = normalize(data);
+        if (playerLog != null) {
+            // Every event that names a player also goes into that player's activity log
+            playerLog.mirrorEvent(type, player, normalized);
         }
         try {
             bus.publish(
@@ -52,7 +61,7 @@ public final class CoreExternalEvents implements ExternalEvents {
                             Instant.now().toString(),
                             player == null ? null : player.toString(),
                             playerName,
-                            normalize(data)));
+                            normalized));
         } catch (RuntimeException e) {
             log.warn("외부 이벤트 발행 실패 {}: {}", type, String.valueOf(e));
         }

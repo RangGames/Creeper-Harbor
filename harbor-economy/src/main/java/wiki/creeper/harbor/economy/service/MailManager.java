@@ -183,7 +183,11 @@ public final class MailManager implements MailService {
             ps.setString(8, held ? "HELD" : "UNCLAIMED");
             ps.setTimestamp(9, holdUntil == null ? null : Timestamp.from(holdUntil));
             // The affected row count is 0 when ON DUPLICATE KEY UPDATE changes nothing
-            return ps.executeUpdate() == 1;
+            boolean inserted = ps.executeUpdate() == 1;
+            if (inserted) {
+                MailLog.received(player, kind, data, gold, source, refId, held);
+            }
+            return inserted;
         }
     }
 
@@ -584,6 +588,9 @@ public final class MailManager implements MailService {
                 .thenApplyAsync(
                         ok -> {
                             boolean done = Boolean.TRUE.equals(ok);
+                            if (done) {
+                                MailLog.claimed(uuid, mail, item);
+                            }
                             if (!player.isOnline()) {
                                 return done;
                             }

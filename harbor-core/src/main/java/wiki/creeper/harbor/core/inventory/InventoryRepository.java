@@ -71,7 +71,8 @@ final class InventoryRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT INTO player_inventory_history (uuid, reason, server, format, data, hash)"
-                                + " VALUES (?, ?, ?, ?, ?, ?)")) {
+                                + " VALUES (?, ?, ?, ?, ?, ?)",
+                        java.sql.Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, reason);
             ps.setString(3, server);
@@ -79,6 +80,20 @@ final class InventoryRepository {
             ps.setBytes(5, encoded);
             ps.setString(6, hash);
             ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    // Restore point in the player's timeline (/harbor inventory view|restore <id>)
+                    wiki.creeper.harbor.core.playerlog.PlayerLogs.get()
+                            .record(
+                                    uuid,
+                                    "inventory",
+                                    "inventory.snapshot",
+                                    "#"
+                                            + keys.getLong(1)
+                                            + " "
+                                            + reason.toLowerCase(java.util.Locale.ROOT));
+                }
+            }
         }
         try (PreparedStatement ps =
                 c.prepareStatement(

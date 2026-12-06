@@ -28,6 +28,7 @@
 
 - **발행:** 각 서버의 `config.yml events.publish`(기본 `true`)가 켜져 있어야 그 서버의 모듈 이벤트가 나간다. `events.exclude`의 glob에 맞는 type은 구독 자체를 하지 않는다.
 - **Redis 발행이 실패하면:** 로그만 남기고 게임은 계속된다. 그 이벤트는 사라진다 (다시 보내지 않는다). Core 서비스가 없을 때 `api.events()`는 아무것도 하지 않는 `ExternalEvents.NOOP`이다.
+- **플레이어 기록:** 발행되는 이벤트는 Core가 그 이벤트의 플레이어 기록(`player_log`)에도 남긴다. `events.publish`·`events.exclude`와 상관없이 구독은 항상 하므로, 발행하지 않는 이벤트와 `EventCatalog.LOG_ONLY`(진주 변동·가구·스킬·퀘스트 상태·평판 등)는 기록에만 남는다 ([core.md](../../docs/core.md) "플레이어 행동 기록").
 - **type 형식:** `^[a-z0-9_]+(\.[a-z0-9_]+)+$` (`모듈.사건`). 틀리면 발행하지 않고 경고만 남긴다.
 
 ## 2. Redis 메시지 형식

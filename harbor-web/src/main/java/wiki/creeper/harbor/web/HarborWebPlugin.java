@@ -65,17 +65,25 @@ public final class HarborWebPlugin extends HarborModule {
         FileConfiguration config = getConfig();
         HarborApi api = ctx.api();
 
-        if (config.getBoolean("events.publish", true)) {
-            EventRelay r =
-                    new EventRelay(
-                            this,
-                            api,
-                            new EventSerializer(id -> EventRelay.contentName(api, id)),
-                            config.getStringList("events.exclude"),
-                            getSLF4JLogger());
-            int count = r.register();
-            relay = r;
-            getSLF4JLogger().info("외부 이벤트 {}종을 harbor:events로 발행합니다", count);
+        // Always subscribed: events that are not published still go into the player log
+        boolean publish = config.getBoolean("events.publish", true);
+        EventRelay relayed =
+                new EventRelay(
+                        this,
+                        api,
+                        new EventSerializer(id -> EventRelay.contentName(api, id)),
+                        config.getStringList("events.exclude"),
+                        publish,
+                        getSLF4JLogger());
+        relayed.register();
+        relay = relayed;
+        getSLF4JLogger()
+                .info(
+                        "외부 이벤트 {}종을 harbor:events로 발행하고, {}종은 플레이어 기록에만 남깁니다",
+                        relayed.registered(),
+                        relayed.logOnly());
+        if (publish) {
+            EventRelay r = relayed;
             r.emitServer(
                     "server.started",
                     Map.of("role", api.infra().role().toString().toLowerCase(Locale.ROOT)));

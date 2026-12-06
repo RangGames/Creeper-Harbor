@@ -1237,6 +1237,18 @@ inventory:
   lock_unavailable: "<red>세션 잠금을 확인할 수 없어 복구하지 않았습니다. 잠시 후 다시 시도해 주세요."
   restored: "<green><player></green><gray>님의 인벤토리를 기록 #<white><id></white>로 되돌렸습니다."
 
+playerlog:
+  unknown_player: "<red>플레이어를 찾지 못했습니다: <player>"
+  player_only: "<red>게임 안에서만 쓸 수 있습니다."
+  failed: "<red>기록을 읽지 못했습니다. 서버 로그를 확인하세요."
+  empty: "<gray>기록이 없습니다."
+  header: "<gold><player></gold><gray>의 행동 기록 <white><category></white> · <white><page></white>쪽 (최근순)"
+  near_header: "<gray>주변 <white><radius></white>칸 · 최근 <white><hours></white>시간 기록 <white><count></white>건"
+  find_header: "<gray>\"<white><text></white>\" 검색 · 최근 <white><days></white>일 <white><count></white>건"
+  line: "<dark_gray><time></dark_gray> <gray>[<server>]</gray> <yellow><action></yellow> <white><detail></white> <dark_gray><where>"
+  line_named: "<dark_gray><time></dark_gray> <gold><player></gold> <gray>[<server>]</gray> <yellow><action></yellow> <white><detail></white> <dark_gray><where>"
+  more: "<gray>다음 쪽: <white><command>"
+
 afk:
   warn: "<yellow>움직임이 없어 <white><seconds></white>초 뒤 로비로 이동합니다. <gray>(자리는 잠시 유지됩니다)"
   moved: "<gray>오래 움직이지 않아 로비로 이동합니다. 돌아오려면 <white>/출항</white>"

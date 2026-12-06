@@ -80,6 +80,11 @@ public interface HarborApi {
         return service(ExternalEvents.class).orElse(ExternalEvents.NOOP);
     }
 
+    /** Player activity log (proposed). Always present while Core is enabled. */
+    default PlayerLogService playerLog() {
+        return service(PlayerLogService.class).orElse(PlayerLogService.NOOP);
+    }
+
     /** Locator bar waypoints (proposed). Always present while Core is enabled. */
     default WaypointService waypoints() {
         return service(WaypointService.class).orElse(WaypointService.NOOP);

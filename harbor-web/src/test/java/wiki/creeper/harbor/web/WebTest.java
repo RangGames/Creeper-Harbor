@@ -39,7 +39,9 @@ class WebTest {
     @Test
     void catalogClassesExist() throws ClassNotFoundException {
         Set<String> types = new HashSet<>();
-        for (EventCatalog.Entry e : EventCatalog.ENTRIES) {
+        List<EventCatalog.Entry> all = new java.util.ArrayList<>(EventCatalog.ENTRIES);
+        all.addAll(EventCatalog.LOG_ONLY);
+        for (EventCatalog.Entry e : all) {
             Class<?> c = Class.forName(e.className(), false, getClass().getClassLoader());
             assertTrue(Event.class.isAssignableFrom(c), e.className());
             assertTrue(types.add(e.type()), "type 중복: " + e.type());

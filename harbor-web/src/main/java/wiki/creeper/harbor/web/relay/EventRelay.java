@@ -38,8 +38,10 @@ public final class EventRelay implements Listener {
     private final HarborApi api;
     private final EventSerializer serializer;
     private final List<String> exclude;
+    private final boolean publish;
     private final Logger log;
     private int registered;
+    private int logOnly;
 
     private static final int NAME_CACHE = 4096;
 
@@ -51,11 +53,13 @@ public final class EventRelay implements Listener {
             HarborApi api,
             EventSerializer serializer,
             List<String> exclude,
+            boolean publish,
             Logger log) {
         this.plugin = plugin;
         this.api = api;
         this.serializer = serializer;
         this.exclude = List.copyOf(exclude);
+        this.publish = publish;
         this.log = log;
     }
 
@@ -64,10 +68,14 @@ public final class EventRelay implements Listener {
      */
     public int register() {
         var pm = Bukkit.getPluginManager();
-        for (EventCatalog.Entry entry : EventCatalog.ENTRIES) {
-            if (Globs.any(exclude, entry.type())) {
-                continue;
-            }
+        List<EventCatalog.Entry> all = new java.util.ArrayList<>(EventCatalog.ENTRIES);
+        all.addAll(EventCatalog.LOG_ONLY);
+        for (EventCatalog.Entry entry : all) {
+            // Events not published (excluded, log-only, publishing off) still reach the player log
+            boolean out =
+                    publish
+                            && !EventCatalog.LOG_ONLY.contains(entry)
+                            && !Globs.any(exclude, entry.type());
             Plugin owner = pm.getPlugin(entry.plugin());
             if (owner == null || !owner.isEnabled()) {
                 continue;
@@ -88,23 +96,31 @@ public final class EventRelay implements Listener {
                     EventPriority.MONITOR,
                     (listener, event) -> {
                         if (type.isInstance(event)) {
-                            relay(externalType, event);
+                            relay(externalType, event, out);
                         }
                     },
                     plugin,
                     true);
-            registered++;
+            if (out) {
+                registered++;
+            } else {
+                logOnly++;
+            }
         }
         pm.registerEvents(this, plugin);
         return registered;
     }
 
-    private void relay(String type, Event event) {
+    private void relay(String type, Event event, boolean out) {
         EventSerializer.Result r;
         try {
             r = serializer.serialize(event);
         } catch (RuntimeException e) {
             log.warn("외부 이벤트 {} 변환 실패: {}", type, String.valueOf(e));
+            return;
+        }
+        if (!out) {
+            api.playerLog().recordEvent(type, r.player(), r.data());
             return;
         }
         UUID player = r.player();
@@ -164,7 +180,7 @@ public final class EventRelay implements Listener {
 
     /** server.* events (respecting the exclude list). */
     public void emitServer(String type, Map<String, ?> data) {
-        if (!Globs.any(exclude, type)) {
+        if (publish && !Globs.any(exclude, type)) {
             api.events().emit(type, null, null, data);
         }
     }
@@ -172,7 +188,7 @@ public final class EventRelay implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         remember(event.getPlayer().getUniqueId(), event.getPlayer().getName());
-        if (!Globs.any(exclude, "server.player_join")) {
+        if (publish && !Globs.any(exclude, "server.player_join")) {
             api.events()
                     .emit(
                             "server.player_join",
@@ -184,7 +200,7 @@ public final class EventRelay implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
-        if (!Globs.any(exclude, "server.player_quit")) {
+        if (publish && !Globs.any(exclude, "server.player_quit")) {
             api.events()
                     .emit(
                             "server.player_quit",
@@ -196,6 +212,11 @@ public final class EventRelay implements Listener {
 
     public int registered() {
         return registered;
+    }
+
+    /** Events subscribed for the player log only. */
+    public int logOnly() {
+        return logOnly;
     }
 
     /** Harbor ID → content name (type name = ID kind, if the entry has name()). */

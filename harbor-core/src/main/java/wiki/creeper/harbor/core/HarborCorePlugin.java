@@ -71,6 +71,9 @@ import wiki.creeper.harbor.core.pack.PackRefresh;
 import wiki.creeper.harbor.core.pack.ResourcePacks;
 import wiki.creeper.harbor.core.pack.SoundCues;
 import wiki.creeper.harbor.core.player.PlayerManager;
+import wiki.creeper.harbor.core.playerlog.PlayerActivityListener;
+import wiki.creeper.harbor.core.playerlog.PlayerLogCommand;
+import wiki.creeper.harbor.core.playerlog.PlayerLogWriter;
 import wiki.creeper.harbor.core.proxy.AfkWatcher;
 import wiki.creeper.harbor.core.proxy.NetworkAnnouncer;
 import wiki.creeper.harbor.core.proxy.NetworkEvents;
@@ -113,6 +116,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
     private @Nullable FxManager fx;
     private @Nullable FurnitureManager furniture;
     private @Nullable BlockBreakSpeed breakSpeeds;
+    private @Nullable PlayerLogWriter playerLog;
 
     @Override
     public void onEnable() {
@@ -300,7 +304,17 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         furniture = furnitureManager;
         CustomBlockManager customBlocks =
                 new CustomBlockManager(content::snapshot, msg, items, tasks, log);
-        AdminLog adminLog = new AdminLog(database, log);
+        PlayerLogWriter playerLogs =
+                new PlayerLogWriter(
+                        database,
+                        items,
+                        infra.serverId(),
+                        () -> content.snapshot().single(Balance.TYPE),
+                        tasks,
+                        log);
+        playerLog = playerLogs;
+        wiki.creeper.harbor.core.playerlog.PlayerLogs.install(playerLogs);
+        AdminLog adminLog = new AdminLog(database, log, playerLogs);
         HarborCommand command =
                 new HarborCommand(
                         content,
@@ -341,7 +355,13 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                 .register(
                         wiki.creeper.harbor.core.api.ExternalEvents.class,
                         new wiki.creeper.harbor.core.event.CoreExternalEvents(
-                                messageBus, infra.serverId(), log),
+                                messageBus, infra.serverId(), log, playerLogs),
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
+        Bukkit.getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.api.PlayerLogService.class,
+                        playerLogs,
                         this,
                         org.bukkit.plugin.ServicePriority.Normal);
         WaypointManager waypointManager = new WaypointManager(this, content::snapshot);
@@ -401,6 +421,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                                 msg,
                                 tasks,
                                 adminLog)
+                        .build());
+        pm.registerEvents(new PlayerActivityListener(playerLogs), this);
+        command.addModuleCommand(
+                new PlayerLogCommand(playerLogs, playerManager, msg, tasks, adminLog, infra.zone())
                         .build());
         pm.registerEvents(modifiers, this);
         pm.registerEvents(borders, this);
@@ -502,6 +526,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         customBlocks.start();
         glitched.start();
         packManager.start();
+        playerLogs.start(locks, time);
         new LedgerAuditJob(database, balanceStore, locks, time, msg, tasks, log).schedule();
         log.info("Harbor-Core 준비 완료: 콘텐츠 {}", content.snapshot().counts());
     }
@@ -548,6 +573,11 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         if (queue != null) {
             queue.close();
         }
+        // After the queue: shutdown inventory snapshots written by it are logged too
+        if (playerLog != null) {
+            playerLog.close();
+        }
+        wiki.creeper.harbor.core.playerlog.PlayerLogs.install(null);
         if (bus != null) {
             bus.close();
         }

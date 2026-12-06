@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.core.api.AdminLogService;
+import wiki.creeper.harbor.core.playerlog.PlayerLogWriter;
 
 /**
  * Admin action log (admin_log). Every /harbor admin command is recorded here, and it is exposed as
@@ -20,10 +21,12 @@ public final class AdminLog implements AdminLogService {
 
     private final Database db;
     private final Logger log;
+    private final @Nullable PlayerLogWriter playerLog;
 
-    public AdminLog(Database db, Logger log) {
+    public AdminLog(Database db, Logger log, @Nullable PlayerLogWriter playerLog) {
         this.db = db;
         this.log = log;
+        this.playerLog = playerLog;
     }
 
     public void record(
@@ -31,6 +34,9 @@ public final class AdminLog implements AdminLogService {
         String adminId =
                 admin instanceof Player player ? player.getUniqueId().toString() : "CONSOLE";
         insert(adminId, action, target, detail);
+        if (playerLog != null) {
+            playerLog.mirrorAdmin(admin.getName(), action, target, detail);
+        }
     }
 
     @Override
@@ -40,6 +46,9 @@ public final class AdminLog implements AdminLogService {
                 clip(action, KEY_MAX),
                 target == null ? null : target.toString(),
                 detail);
+        if (playerLog != null && target != null) {
+            playerLog.mirrorAdmin(actor, action, target.toString(), detail);
+        }
     }
 
     private void insert(

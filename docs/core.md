@@ -34,6 +34,7 @@
 | `MessageService` | `messages_ko.yml` 키 + MiniMessage |
 | `FlagService` | 플레이어 플래그(`player_flags`)·서버 플래그(`server_flags`). 바뀌면 모든 서버에 알림 (플레이어 플래그는 `harbor:player_flags`, 그 플레이어가 접속한 서버만 캐시를 고친다) |
 | `AdminLogService` (`adminLog()`) | 명령 없이 일어난 관리 조작을 `admin_log`에 남긴다: `record(actor, action, target, detail)` (아래 관리자 명령 참고) |
+| `PlayerLogService` (`playerLog()`, 추가 제안) | 플레이어 행동 기록(`player_log`)에 한 줄 더한다: `record(uuid, category, action, detail[, 위치])`. Core가 이미 남기는 것 외에 운영자가 나중에 확인할 만한 행동(거래·보상 등)에 쓴다 (아래 플레이어 행동 기록 참고) |
 | `Ui` · `Dialogs` | 상자 GUI, Dialog 화면(알림·선택지·입력) |
 | `ProxyBridge` · `HandoffBlocker` | 서버 이동 요청, 이동 막기 |
 | `WorldBorderService` | 화면 가장자리 경고 연출의 우선순위 중재 |
@@ -74,6 +75,9 @@
 | `/harbor debug` | `harbor.admin.debug` | DB 풀·지연 쓰기 큐·접속자·스레드 |
 | `/harbor inventory history <플레이어>` | `harbor.admin.inventory` | 인벤토리 기록 (번호·시각·이유·서버) |
 | `/harbor inventory view <플레이어> [번호]` | `harbor.admin.inventory` | 지금 또는 기록 시점 인벤토리를 읽기 전용 창으로 |
+| `/harbor log <플레이어> [분류\|all] [쪽]` | `harbor.admin.log` | 플레이어 행동 기록 (최근순 15개씩, 아래 플레이어 행동 기록) |
+| `/harbor log near [반경] [시간]` | `harbor.admin.log` | 내 주변(기본 8칸·24시간)에서 남은 기록: 누가 여기서 무엇을 했는지 |
+| `/harbor log find <글>` | `harbor.admin.log` | 채팅·명령어·표지판·아이템 내용에서 글 찾기 (최근 `player_log.find_days`일) |
 | `/harbor inventory restore <플레이어> <번호>` | `harbor.admin.inventory` | 기록으로 되돌림. 이 서버 접속 중이면 바로, 오프라인이면 DB, 다른 서버 접속 중이면 거부 |
 | `/harbor furniture list` · `menu` · `give <대상> <가구> [개수]` | `harbor.admin.furniture` | 가구 목록·진열장 GUI(클릭 1개, Shift+클릭 한 묶음 수령)·지급 |
 | `/harbor block list` · `menu` · `give <대상> <블록> [개수]` | `harbor.admin.block` | 커스텀 블록 목록·진열장 GUI·지급 |
@@ -113,6 +117,30 @@
 - **맡긴 아이템:** 자동 저장·거래 뒤 저장은 창을 닫지 않으므로 커서·제작 칸 아이템과 모듈이 `ModuleContext.itemCustody`로 알려 준 아이템(판매 상자, 수족관 기부함)을 저장본 인벤토리(넘치면 엔더 상자)에 넣어 둔다. 서버가 죽어도 인벤토리로 돌아온다.
 - **트랜잭션 우편:** `MailService.sendItemInTx`는 호출한 쪽 트랜잭션 안에서 우편을 넣는다 (통발 자동 회수가 행 삭제와 함께 쓴다). 커밋 뒤 `notifyArrived`를 부른다.
 - **이동 중 잠금:** 서버 이동용 데이터를 뜬 뒤 접속이 넘어갈 때까지 드롭·줍기·상호작용·인벤토리·피해·명령어를 막는다 (HuskSync의 locked와 같음). 이동 전 훅을 기다리던 중에 접속이 끊기면 일반 퇴장처럼 저장하고, 훅이 4초 안에 끝나지 않으면 이동을 취소한다. 모듈은 `PlayerService.frozen`이 참이면 아이템을 인벤토리 대신 우편으로 보낸다.
+
+## 플레이어 행동 기록 (`player_log`, 추가 제안)
+
+모든 백엔드가 플레이어 행동을 Core `player_log` 테이블 하나에 남긴다 (`playerlog/`). 서버마다 메모리에 모아 `player_log.flush_ticks`마다 묶어 쓰고(가상 스레드), 종료 때 남은 것을 쓴다. DB가 느려 `max_pending`을 넘으면 버리고 경고한다. 매일 04:30 한 서버(분산 잠금)가 `retention_days`보다 오래된 행을 지운다. 그룹마다 balance.yml `player_log.<그룹>`으로 끈다.
+
+| 분류 (category) | action | 내용 |
+|---|---|---|
+| `session` | `session.join` · `session.quit` · `session.kick` | 이름·게임 모드·클라이언트 / 퇴장 사유·머문 시간 / 강퇴 원인·문구. 서버 이동도 출발·도착 서버에 각각 남는다 |
+| `chat` | `chat.message` | 채팅 원문 (파티 채팅 `!` 포함, 위치 없음) |
+| `command` | `command.run` · `command.blocked` | 명령어 전체. `mask_commands`의 명령은 인자를 `***`로 가린다 |
+| `sign` | `sign.edit` | 표지판 앞·뒷면 글 |
+| `death` | `death` | 사망 메시지·죽인 플레이어·떨군 아이템 목록(`+1 harbor:item/rod, +12 cod`)·경험치·인벤토리 유지 여부 |
+| `item` | `item.drop` · `item.pickup` · `item.lost` | 아이템(Harbor 아이템은 ID, 어종은 종·별·크기, 고유 ID가 있으면 `uid=`) × 개수. 남이 버린 것을 주우면 `from=이름` (아이템 넘겨주기 추적). 버린 아이템이 주워지지 않고 사라지면 버린 사람 기록에 `item.lost`와 원인(`despawn`·`destroyed`(용암·불·선인장)·`void`·`explosion`·`hopper`·`mob:<종류>`) |
+| `inventory` | `inventory.snapshot` | 인벤토리 기록이 저장될 때 번호와 이유 (`#123 quit`). `/harbor inventory view|restore <플레이어> 123`으로 그 시점을 본다 |
+| `mail` | `mail.received` · `mail.claimed` | 우편 도착(골드 또는 아이템, 출처·참조 ID, 보류 여부)·수령(우편 번호). 경매 낙찰·반환, 제작 실패 반환, 보상 우편 모두 |
+| `container` | `container.change` | 상자·통·셜커·호퍼·엔더 상자·엔티티 저장고(상자 보트·당나귀)를 열 때와 닫을 때의 차이 (`+3 cod, -1 harbor:item/rod`). 플러그인 메뉴는 빼고, 닫지 않고 나가도 남긴다 |
+| `move` | `move.world` · `move.gamemode` · `move.teleport` | 월드 이동, 게임 모드 변경(원인), `teleport_causes`에 있는 원인의 순간이동 (기본 command·spectate) |
+| `block` | `block.break` · `block.place` | 블록 종류 (기본 꺼짐) |
+| 모듈 ID (`fishing`·`quest`·`economy`…) | 외부 이벤트 type 그대로 (`quest.completed` 등) | `api.events()`로 나가는 모든 이벤트가 그 이벤트의 `player`와 `buyer`·`seller`의 기록에 `키=값`으로 복사된다 ([web events.md](../harbor-web/docs/events.md) 카탈로그, Harbor-Web 이벤트 중계가 그 서버에서 켜져 있어야 모듈 이벤트가 온다). `server.*`는 빼고, `skip_events`로 더 뺄 수 있다. 발행하지 않는(웹훅에 안 나가는) **기록 전용** 이벤트도 Harbor-Web이 구독해 남긴다: 진주 변동(`shop.pearl_changed`), 가구·커스텀 블록 설치·회수, 진행 플래그, 치장·칭호 착용, 스킬 투자·초기화, 퀘스트 상태 변경·완료 가능, 평판·호감도 변동, 낚시 세션 끝(놓침·줄 끊김), 던전 결과(파티원 모두), 막힌 해역, 배 소환 (`EventCatalog.LOG_ONLY`). `events.publish: false`나 `events.exclude`로 발행을 끈 이벤트도 기록에는 남는다 |
+| `admin` | `admin.<조작>` | 그 플레이어를 대상으로 한 관리 조작 (`admin_log`와 같은 내용, `by=` 실행자). 기록 열람(`log.*`) 자체는 `admin_log`에만 남는다 |
+
+- **조회:** `/harbor log <플레이어> [분류|all] [쪽]`(오프라인도 가능), `/harbor log near [반경] [시간]`(게임 안에서), `/harbor log find <글>`. 조회하기 전에 그 서버의 대기분을 먼저 쓴다 (다른 서버의 대기분은 `flush_ticks` 안에 들어온다). 열람은 `admin_log`(`log.view`·`log.near`·`log.find`)에 남는다.
+- **모듈에서 남기기:** `Harbor.api().playerLog().record(uuid, "fishing", "fishing.something", "내용", location)`. 아무 스레드에서 불러도 되지만 위치는 그 스레드에서 읽으므로 메인 스레드가 아니면 위치를 넘기지 않는다.
+- 원래 있던 기록과의 관계: 네트워크 접속(IP 해시·클라이언트)은 Proxy `join_log`, 재화는 `ledger`·`pearl_ledger`, 인벤토리 전체는 `player_inventory_history`, 관리 조작은 `admin_log`에 그대로 남는다. `player_log`는 이것들을 한 시간순 줄로 보는 곳이다.
 
 ## 콘텐츠 시스템
 
@@ -300,7 +328,7 @@ components:
 
   `type`은 `모듈.사건` 형식(소문자·숫자·밑줄을 점으로 잇기)이다. 아무 스레드에서 불러도 된다. Redis가 없으면 아무것도 하지 않는다.
 - **점검 전환 (`ProxyBridge.maintenance`, 추가 제안):** `Harbor.api().proxy().maintenance(ON|OFF|STATUS, 분, 사유, 추가 bypass, 요청자 UUID, 이름)`으로 프록시 점검을 켜고 끈다 (`/hp maintenance`와 같음, 분 -1 = 끊지 않고 새 접속만 막음). 부르는 쪽이 `harbor.admin.proxy.maintenance` 권한을 먼저 확인한다. 결과(`MaintenanceResult`)는 메인 스레드에서 오고, 10초 안에 답이 없으면 `timeout`이다. Season 전환이 이것을 쓴다.
-- **테이블 소유:** `players`·`sessions`·`admin_log`·`ledger`·`pearl_ledger`는 Common, `player_season`·`fish_ledger`·`player_flags`·`server_flags`·`player_inventory`는 Core다. 나머지는 각 모듈이 갖는다. 마이그레이션 이력은 `flyway_<모듈ID>`에 남는다.
+- **테이블 소유:** `players`·`sessions`·`admin_log`·`ledger`·`pearl_ledger`는 Common, `player_season`·`fish_ledger`·`player_flags`·`server_flags`·`player_inventory`·`player_log`는 Core다. 나머지는 각 모듈이 갖는다. 마이그레이션 이력은 `flyway_<모듈ID>`에 남는다.
 - **고유 ID 장부 (`fish_ledger`):** ★5·전설·신화 어종(`fish_id`·`size`·`quality`)과 보스 장비(`item_id`, Boss `RewardService`가 기록, 어종 열은 비움)를 같은 표에 둔다. 상태는 `ACTIVE`·`IN_AUCTION`·`LISTED`·`SOLD`·`DONATED`·`RELEASED`·`GIFTED`·`DESTROYED`·`ARCHIVED`(시즌 전환). 비어종 기록은 `FishLedger.insertItem`.
 - **최고 평판 단계 (`players.best_rep_tier`):** 시즌을 넘어 유지된다. Common `BestReputation`으로 읽고 올리며, NPC `ReputationService.bestTier`가 이 값을 쓴다 (예전 `npc_rep_best`는 NPC 마이그레이션이 옮겼고 예비 기록으로 남는다).
 - **후원 등급 (`DonorTier`):** Redis `harbor:donor`를 먼저 읽고, 값이 없거나 Redis가 끊겼으면 Shop의 `subscriptions`(state·period_end + 3일 유예)를 읽는다. Core와 Proxy가 시작할 때 `DonorTier.useDatabase`로 DB를 등록하므로 `DonorTier.lookup(redis, uuid)`만 불러도 된다 (가상 스레드에서).

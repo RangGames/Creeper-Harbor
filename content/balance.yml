@@ -241,6 +241,30 @@ inventory:
   history_keep: 20      # 플레이어마다 남길 기록 수 (퇴장·이동·사망·복구, /harbor inventory history)
   commit_save_delay_ticks: 10   # 재화·경매·우편 거래가 커밋된 뒤 이만큼 뒤 인벤토리를 바로 저장 (제안값. 거래 직후 서버가 죽을 때 복제 방지, 짧을수록 창이 좁고 저장이 잦다)
 
+# 플레이어 행동 기록 (Core player_log, 추가 제안). /harbor log로 본다. 서버마다 모아서 flush_ticks마다 묶어 쓴다
+player_log:
+  enabled: true             # false면 아무것도 남기지 않는다
+  retention_days: 90        # 이보다 오래된 행은 매일 04:30에 한 서버가 지운다 (제안값)
+  flush_ticks: 60           # 묶어 쓰는 주기 (최소 20)
+  max_pending: 20000        # DB가 느릴 때 메모리에 쌓을 최대 건수. 넘치면 버리고 경고
+  find_days: 7              # /harbor log find가 찾는 기간 (일)
+  # 그룹별 켜기·끄기
+  session: true             # 접속·퇴장(머문 시간)·강퇴
+  chat: true                # 채팅
+  command: true             # 명령어 (막힌 명령은 command.blocked)
+  sign: true                # 표지판 글
+  death: true               # 사망 (사망 메시지·죽인 사람·떨군 아이템 수)
+  item: true                # 아이템 버림·주움 (남이 버린 것을 주우면 from=이름)
+  container: true           # 상자·통·셜커·엔더 상자 등을 열었다 닫을 때 넣고 뺀 아이템
+  move: true                # 월드 이동·게임 모드 변경
+  teleport: true            # 순간이동 (teleport_causes의 원인만)
+  block: false              # 블록 부수기·놓기 (양이 많아 기본 꺼짐)
+  events: true              # 모듈 게임 이벤트 (낚시·퀘스트·경매·판매·재화 변동 등, Harbor-Web 이벤트 중계가 켜져 있어야 함)
+  admin: true               # 그 플레이어를 대상으로 한 관리 조작 (admin_log와 같은 내용)
+  teleport_causes: "command spectate"   # 남길 순간이동 원인 (Bukkit TeleportCause 소문자, 띄어쓰기로 구분)
+  mask_commands: "login l register reg changepassword"   # 인자를 ***로 가리는 명령 (비밀번호)
+  skip_events: ""           # 남기지 않을 이벤트 type (예: "economy.currency_changed fishing.caught")
+
 # 세션 보류 (추가 제안). 퇴장·서버 이동 저장 전에 PlayerService.holdSession으로 등록된 DB 쓰기(플래그·퀘스트 완료 등)를 기다린다
 session:
   hold_timeout_ms: 3000   # 제안값. 넘으면 경고만 남기고 저장·잠금 넘기기를 진행한다. 프록시의 이동 제한(5초)보다 짧아야 한다

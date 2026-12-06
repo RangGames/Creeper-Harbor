@@ -126,6 +126,44 @@ public final class EventCatalog {
         out.add(new Entry(plugin, H + pkg + ".api.event." + simple, type));
     }
 
+    /**
+     * Events written only to the player activity log (Core player_log), never published: what
+     * players ask support about later (paid currency, furniture, skills, quest state, reputation,
+     * dungeon results, lost catches) but too internal or frequent for webhooks (proposed).
+     */
+    public static final List<Entry> LOG_ONLY = buildLogOnly();
+
+    private static List<Entry> buildLogOnly() {
+        List<Entry> e = new ArrayList<>();
+        module(e, "Harbor-Core", "core", "core.furniture_placed", "FurniturePlaceEvent");
+        module(e, "Harbor-Core", "core", "core.furniture_removed", "FurnitureRemoveEvent");
+        module(e, "Harbor-Core", "core", "core.block_placed", "CustomBlockPlaceEvent");
+        module(e, "Harbor-Core", "core", "core.block_broken", "CustomBlockBreakEvent");
+        module(e, "Harbor-Core", "core", "core.flag_changed", "PlayerFlagChangedEvent");
+
+        module(e, "Harbor-Shop", "shop", "shop.pearl_changed", "PearlBalanceChangedEvent");
+        module(e, "Harbor-Shop", "shop", "shop.cosmetic_equipped", "CosmeticEquipEvent");
+
+        module(e, "Harbor-Season", "season", "season.title_equipped", "TitleEquippedEvent");
+
+        module(e, "Harbor-Jobs", "jobs", "jobs.skill_allocated", "SkillAllocatedEvent");
+        module(e, "Harbor-Jobs", "jobs", "jobs.skill_reset", "SkillResetEvent");
+
+        module(e, "Harbor-Quest", "quest", "quest.state_changed", "QuestStateChangedEvent");
+        module(e, "Harbor-Quest", "quest", "quest.ready", "QuestReadyEvent");
+
+        module(e, "Harbor-Npc", "npc", "npc.reputation_changed", "ReputationChangedEvent");
+        module(e, "Harbor-Npc", "npc", "npc.affinity_changed", "AffinityChangedEvent");
+
+        module(e, "Harbor-Fishing", "fishing", "fishing.session_end", "FishingSessionEndEvent");
+
+        module(e, "Harbor-Boss", "boss", "boss.dungeon_end", "DungeonEndEvent");
+
+        module(e, "Harbor-World", "world", "world.region_blocked", "RegionBlockedEvent");
+        module(e, "Harbor-World", "world", "world.ship_summoned", "ShipSummonEvent");
+        return List.copyOf(e);
+    }
+
     /** Events Harbor-Web emits directly from Bukkit events (join, quit, server start/stop). */
     public static final List<String> SERVER_TYPES =
             List.of(
