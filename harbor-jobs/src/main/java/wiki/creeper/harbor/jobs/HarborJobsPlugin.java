@@ -50,6 +50,7 @@ public final class HarborJobsPlugin extends HarborModule {
             jobs.lobby();
         }
         ctx.listen(jobs);
+        ctx.listen(jobs.selectScreenListener());
         ctx.listen(catchUp);
         if (!lobby) {
             ctx.listen(capstones);

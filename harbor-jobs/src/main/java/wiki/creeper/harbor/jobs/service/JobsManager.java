@@ -151,6 +151,14 @@ public final class JobsManager implements JobsService, Listener {
     }
 
     /**
+     * The selection screen's event handlers. Registered at enable, not on first use: its join
+     * handler puts a player back who was on the screen when the server stopped.
+     */
+    public Listener selectScreenListener() {
+        return selectScreen;
+    }
+
+    /**
      * Opens the job line picker without advancing anyone (admin look at the screen): the pick is
      * only reported back in chat.
      */

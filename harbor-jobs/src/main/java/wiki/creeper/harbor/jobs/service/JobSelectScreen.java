@@ -119,7 +119,6 @@ final class JobSelectScreen implements Listener {
     private final NamespacedKey restoreKey;
 
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
-    private boolean registered;
 
     JobSelectScreen(JobsManager m) {
         this.m = m;
@@ -137,10 +136,6 @@ final class JobSelectScreen implements Listener {
             long cost,
             Consumer<JobLine> onPick,
             Runnable onCancel) {
-        if (!registered) {
-            Bukkit.getPluginManager().registerEvents(this, m.plugin());
-            registered = true;
-        }
         closeOpen(player);
         // The character stands at the configured spot facing the camera, which hangs in front of
         // it at eye height (the look of the third person front view)
