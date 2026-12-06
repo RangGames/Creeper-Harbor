@@ -103,16 +103,19 @@ final class JobSelectScreen implements Listener {
     private static final String CLICK_HANDLER = "harbor_job_select";
 
     /**
-     * The camera is at the character's thighs: its feet end just above the confirm button (the
-     * lowest row of slots) and the arrows flank its legs.
+     * The camera hangs at head height and looks down a little. Aimed so the character's feet end
+     * just above the confirm button (the lowest row of slots); from lower down the grass in front
+     * covered its legs.
      */
-    private static final double CAMERA_HEIGHT = 0.72;
+    private static final double CAMERA_HEIGHT = 1.7;
+
+    private static final float CAMERA_PITCH = 15.3f;
 
     /** Job name above the character, and the two lines under it (heights above its feet). */
-    private static final double NAME_HEIGHT = 2.56;
+    private static final double NAME_HEIGHT = 2.49;
 
     private static final float NAME_SCALE = 1.0f;
-    private static final double LINES_HEIGHT = 2.03;
+    private static final double LINES_HEIGHT = 1.96;
     private static final float LINES_SCALE = 0.5f;
 
     private static final TextColor EFFECT_COLOR = TextColor.color(0x5FF5DC);
@@ -158,7 +161,7 @@ final class JobSelectScreen implements Listener {
         float facing = at.getYaw();
         Location eye = at.clone().add(toCamera.clone().multiply(DISTANCE)).add(0, CAMERA_HEIGHT, 0);
         eye.setYaw(facing + 180f);
-        eye.setPitch(0f);
+        eye.setPitch(CAMERA_PITCH);
 
         Session s = new Session(lines, onPick, onCancel);
         // Posed model in the viewer's skin when Model Engine is there, a plain mannequin otherwise
