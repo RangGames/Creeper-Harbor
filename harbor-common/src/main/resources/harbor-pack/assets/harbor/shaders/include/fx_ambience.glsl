@@ -119,8 +119,9 @@ Amb ambRead(sampler2D b, Scene s) {
 vec3 ambSkyGrad(Amb a, vec3 rd) {
     float e = rd.y;
     float hz = pow(1.0 - clamp(e, 0.0, 1.0), 3.0);
-    vec3 top = mix(vec3(0.010, 0.025, 0.080), vec3(0.16, 0.42, 0.90), a.dayL);
-    vec3 hor = mix(vec3(0.05, 0.10, 0.22), vec3(0.62, 0.84, 1.00), a.dayL);
+    // Night: a dark, only faintly blue sky (the grade below lifts and saturates what it is given)
+    vec3 top = mix(vec3(0.010, 0.016, 0.042), vec3(0.16, 0.42, 0.90), a.dayL);
+    vec3 hor = mix(vec3(0.040, 0.062, 0.120), vec3(0.62, 0.84, 1.00), a.dayL);
     top = mix(top, vec3(0.26, 0.22, 0.52), a.dusk * 0.8);
     hor = mix(hor, vec3(1.00, 0.52, 0.28), a.dusk);
     vec3 col = mix(top, hor, hz);
@@ -580,7 +581,8 @@ void ambienceScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
         // Vibrance: the tonemap washes colors out; bring them back, pale colors the most
         float tl = luma(toned);
         float ts = max(max(toned.r, toned.g), toned.b) - min(min(toned.r, toned.g), toned.b);
-        toned = clamp(mix(vec3(tl), toned, 1.0 + 0.5 * (1.0 - ts)), 0.0, 1.0);
+        // (not at night: it turned the dark sky a vivid blue)
+        toned = clamp(mix(vec3(tl), toned, 1.0 + 0.5 * (1.0 - ts) * (1.0 - 0.85 * a.night)), 0.0, 1.0);
         toned *= mix(vec3(1.0), vec3(0.80, 0.88, 1.08), a.night * 0.6 * (1.0 - a.skyless));
         color = mix(color, toned, g);
     }
