@@ -54,6 +54,7 @@ import wiki.creeper.harbor.core.furniture.FurnitureManager;
 import wiki.creeper.harbor.core.furniture.GlitchedNoteBlocks;
 import wiki.creeper.harbor.core.fx.FxManager;
 import wiki.creeper.harbor.core.fx.FxSettingsCommand;
+import wiki.creeper.harbor.core.gui.ChestPanel;
 import wiki.creeper.harbor.core.gui.MenuListener;
 import wiki.creeper.harbor.core.inventory.InventoryCommand;
 import wiki.creeper.harbor.core.inventory.InventorySync;
@@ -441,6 +442,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         FxSettingsCommand fxSettings =
                 new FxSettingsCommand(flags, msg, dialogs, api.content(), fxManager);
         pm.registerEvents(new MenuListener(), this);
+        pm.registerEvents(new ChestPanel(), this);
         SoundCues soundCues = new SoundCues(api.content());
         pm.registerEvents(soundCues, this);
         soundCues.subscribe(messageBus, tasks);

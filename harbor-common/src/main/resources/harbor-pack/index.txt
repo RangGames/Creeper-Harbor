@@ -1,4 +1,5 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
+assets/harbor/font/chest.json
 assets/harbor/font/job.json
 assets/harbor/font/ui.json
 assets/harbor/items/ui/arrow_left.json
@@ -70,6 +71,12 @@ assets/harbor/shaders/post/fx_world.fsh
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
+assets/harbor/textures/font/chest_1.png
+assets/harbor/textures/font/chest_2.png
+assets/harbor/textures/font/chest_3.png
+assets/harbor/textures/font/chest_4.png
+assets/harbor/textures/font/chest_5.png
+assets/harbor/textures/font/chest_6.png
 assets/harbor/textures/font/job_confirm.png
 assets/harbor/textures/font/job_next.png
 assets/harbor/textures/font/job_prev.png

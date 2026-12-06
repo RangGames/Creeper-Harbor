@@ -45,12 +45,10 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
@@ -60,63 +58,66 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.JobLine;
+import wiki.creeper.harbor.core.api.BareScreen;
 
 /**
  * Job line picker drawn over the open world (proposed): the player's own character stands in front
  * of them, the line's name and two lines about it float above, and three buttons sit on the screen
  * itself: previous, next and confirm.
  *
- * <p>The buttons are slots of a 3×3 container whose pack texture is fully transparent ({@code
- * gui/container/dispenser.png}; nothing else in Harbor opens that type). Their pictures are glyphs
- * of the {@code harbor:job} font in the title, placed over slots of the player inventory half of
- * the screen, which is where clicks land. The player's own items would show in those slots, so the
+ * <p>The buttons are slots of a six row chest screen, the tallest one: its slots reach furthest
+ * below the middle of the screen. The pack's chest texture is fully transparent and Core draws the
+ * panel of every other chest screen from its title ({@code core.gui.ChestPanel}, skipped for a
+ * {@link BareScreen}). The button pictures are glyphs of the {@code harbor:job} font in the title,
+ * placed over the slots where clicks land. The player's own items would show in those slots, so the
  * client is sent an empty container while the screen is open (the real inventory is never touched)
  * and gets the real contents back on close. The pack also drops the dim behind in-game screens
  * ({@code shaders/core/gui.fsh}) and blanks the "Inventory" label.
  *
  * <p>While the screen is open the player is a spectator riding a fixed camera: no hotbar, hearts or
  * hand on screen. {@code balance.yml jobs.select_view} says where the character stands and which
- * way it faces (see {@link #stand}); the camera hangs four blocks in front of it at eye height, the
- * look of the third person front view. The server ignores a spectator's container clicks before any
- * event, so clicks are read from the incoming packet instead. Game mode and position are put back
- * on close, and on the next join if the server stopped in between.
+ * way it faces (see {@link #stand}); the camera hangs a few blocks in front of it, the look of the
+ * third person front view. The server ignores a spectator's container clicks before any event, so
+ * clicks are read from the incoming packet instead. Game mode and position are put back on close,
+ * and on the next join if the server stopped in between.
  */
 final class JobSelectScreen implements Listener {
 
     private static final Key FONT = Key.key("harbor", "job");
 
     /**
-     * Title glyphs: space, previous, space, next, space, confirm, space (the advances add up to 0:
-     * this screen centres its title, so the row starts at the middle)
-     * (assets/harbor/font/job.json).
+     * Title glyphs: space, previous, space, next, space, confirm, space; the row starts at the
+     * title's place, 8 px into the window (assets/harbor/font/job.json).
      */
     private static final String TITLE = "\uE000\uE010\uE001\uE011\uE002\uE012\uE003";
 
-    /** Raw slots under each button (9 container slots, then the player's 27 + 9). */
-    private static final Set<Integer> PREVIOUS = Set.of(9, 10, 18, 19);
+    /** Raw slots under each button (54 container slots, then the player's 27 + 9). */
+    private static final Set<Integer> PREVIOUS = Set.of(36, 37, 45, 46);
 
-    private static final Set<Integer> NEXT = Set.of(16, 17, 25, 26);
-    private static final Set<Integer> CONFIRM = Set.of(39, 40, 41);
+    private static final Set<Integer> NEXT = Set.of(43, 44, 52, 53);
+    private static final Set<Integer> CONFIRM = Set.of(84, 85, 86);
 
-    private static final double DISTANCE = 3.4;
+    private static final double DISTANCE = 3.2;
     private static final double EYE_HEIGHT = 1.62;
     private static final String CLICK_HANDLER = "harbor_job_select";
 
     /**
-     * The camera hangs at head height and looks down a little. Aimed so the character's feet end
-     * just above the confirm button (the lowest row of slots); from lower down the grass in front
-     * covered its legs.
+     * The camera looks straight ahead from the character's waist: its feet end just above the
+     * confirm button (the lowest row of slots), the arrows flank its body, the scenery behind it
+     * (the lighthouse) stays in view and the text faces the camera squarely.
      */
-    private static final double CAMERA_HEIGHT = 1.7;
+    private static final double CAMERA_HEIGHT = 0.99;
 
-    private static final float CAMERA_PITCH = 15.3f;
+    /**
+     * Text sizes: at {@link #DISTANCE} and the default field of view (70) on a 360 px high GUI, one
+     * pixel of the two lines covers one GUI pixel and one of the name exactly two, so the glyphs
+     * are not resampled unevenly. The heights put both on whole GUI pixels above the head.
+     */
+    private static final float LINES_SCALE = 0.493f;
 
-    /** Job name above the character, and the two lines under it (heights above its feet). */
-    private static final double NAME_HEIGHT = 2.49;
-
-    private static final float NAME_SCALE = 1.0f;
-    private static final double LINES_HEIGHT = 1.96;
-    private static final float LINES_SCALE = 0.5f;
+    private static final float NAME_SCALE = 2 * LINES_SCALE;
+    private static final double LINES_HEIGHT = 2.2;
+    private static final double NAME_HEIGHT = 2.546;
 
     private static final TextColor EFFECT_COLOR = TextColor.color(0x5FF5DC);
 
@@ -161,7 +162,7 @@ final class JobSelectScreen implements Listener {
         float facing = at.getYaw();
         Location eye = at.clone().add(toCamera.clone().multiply(DISTANCE)).add(0, CAMERA_HEIGHT, 0);
         eye.setYaw(facing + 180f);
-        eye.setPitch(CAMERA_PITCH);
+        eye.setPitch(0f);
 
         Session s = new Session(lines, onPick, onCancel);
         // Posed model in the viewer's skin when Model Engine is there, a plain mannequin otherwise
@@ -177,9 +178,7 @@ final class JobSelectScreen implements Listener {
 
         s.inventory =
                 Bukkit.createInventory(
-                        s,
-                        InventoryType.DROPPER,
-                        Component.text(TITLE, NamedTextColor.WHITE).font(FONT));
+                        s, 54, Component.text(TITLE, NamedTextColor.WHITE).font(FONT));
         sessions.put(player.getUniqueId(), s);
         show(s);
 
@@ -597,7 +596,7 @@ final class JobSelectScreen implements Listener {
         }
     }
 
-    private static final class Session implements InventoryHolder {
+    private static final class Session implements BareScreen {
         final List<JobLine> lines;
         final Consumer<JobLine> onPick;
         final Runnable onCancel;
