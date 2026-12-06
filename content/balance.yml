@@ -244,7 +244,7 @@ inventory:
 # 플레이어 행동 기록 (Core player_log, 추가 제안). /harbor log로 본다. 서버마다 모아서 flush_ticks마다 묶어 쓴다
 player_log:
   enabled: true             # false면 아무것도 남기지 않는다
-  retention_days: 90        # 이보다 오래된 행은 매일 04:30에 한 서버가 지운다 (제안값)
+  retention_days: 0         # 0이면 영구 보관 (기본). 1 이상이면 그보다 오래된 행을 매일 04:30에 한 서버가 지운다
   flush_ticks: 60           # 묶어 쓰는 주기 (최소 20)
   max_pending: 20000        # DB가 느릴 때 메모리에 쌓을 최대 건수. 넘치면 버리고 경고
   find_days: 7              # /harbor log find가 찾는 기간 (일)

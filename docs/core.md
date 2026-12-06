@@ -120,7 +120,7 @@
 
 ## 플레이어 행동 기록 (`player_log`, 추가 제안)
 
-모든 백엔드가 플레이어 행동을 Core `player_log` 테이블 하나에 남긴다 (`playerlog/`). 서버마다 메모리에 모아 `player_log.flush_ticks`마다 묶어 쓰고(가상 스레드), 종료 때 남은 것을 쓴다. DB가 느려 `max_pending`을 넘으면 버리고 경고한다. 매일 04:30 한 서버(분산 잠금)가 `retention_days`보다 오래된 행을 지운다. 그룹마다 balance.yml `player_log.<그룹>`으로 끈다.
+모든 백엔드가 플레이어 행동을 Core `player_log` 테이블 하나에 남긴다 (`playerlog/`). 서버마다 메모리에 모아 `player_log.flush_ticks`마다 묶어 쓰고(가상 스레드), 종료 때 남은 것을 쓴다. DB가 느려 `max_pending`을 넘으면 버리고 경고한다. 기본은 영구 보관이다 (`retention_days: 0`). 1 이상으로 정하면 매일 04:30 한 서버(분산 잠금)가 그보다 오래된 행을 지운다. 그룹마다 balance.yml `player_log.<그룹>`으로 끈다.
 
 | 분류 (category) | action | 내용 |
 |---|---|---|

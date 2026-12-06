@@ -37,8 +37,9 @@ import wiki.creeper.harbor.core.task.Tasks;
 
 /**
  * {@link PlayerLogService} implementation: buffers entries in memory and writes them to player_log
- * in batches every {@code player_log.flush_ticks}. A daily job on one server (distributed lock)
- * deletes rows older than {@code player_log.retention_days}.
+ * in batches every {@code player_log.flush_ticks}. Rows are kept forever unless {@code
+ * player_log.retention_days} is set above 0; then a daily job on one server (distributed lock)
+ * deletes older rows.
  */
 public final class PlayerLogWriter implements PlayerLogService {
 
@@ -479,7 +480,11 @@ public final class PlayerLogWriter implements PlayerLogService {
     }
 
     private void prune(DistributedLock locks) {
-        int days = Math.max(1, balance.get().integer("player_log.retention_days", 90));
+        // 0 or less (the default) = keep forever
+        int days = balance.get().integer("player_log.retention_days", 0);
+        if (days <= 0) {
+            return;
+        }
         Optional<DistributedLock.Handle> lock;
         try {
             lock = locks.tryAcquire(PRUNE_LOCK, Duration.ofMinutes(30));
