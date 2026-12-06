@@ -80,6 +80,7 @@ public final class JobsManager implements JobsService, Listener {
     private @Nullable CapstoneService capstones;
     private @Nullable CatchUpService catchUp;
     private java.util.function.@Nullable Predicate<Player> advanceCutscene;
+    private final JobSelectScreen selectScreen = new JobSelectScreen(this);
     private final JobAdvancement advancement = new JobAdvancement(this);
     private final SkillResets resets = new SkillResets(this);
     private final SkillAllocator allocator = new SkillAllocator(this);
@@ -144,6 +145,32 @@ public final class JobsManager implements JobsService, Listener {
     }
 
     // ------------------------------------------------------------------ Lookup
+
+    JobSelectScreen selectScreen() {
+        return selectScreen;
+    }
+
+    /**
+     * Opens the job line picker without advancing anyone (admin look at the screen): the pick is
+     * only reported back in chat.
+     */
+    public void previewSelect(Player player) {
+        selectScreen.open(
+                player,
+                List.of(JobLine.values()),
+                balance().advanceCost(JobTier.SECOND),
+                line ->
+                        api().messages()
+                                .send(
+                                        player,
+                                        "jobs.select.preview_picked",
+                                        Placeholder.unparsed(
+                                                "job",
+                                                lineDef(line)
+                                                        .map(d -> d.name(2))
+                                                        .orElse(line.key()))),
+                () -> {});
+    }
 
     public JobsBalance balance() {
         return new JobsBalance(api.content().snapshot().single(Balance.TYPE));

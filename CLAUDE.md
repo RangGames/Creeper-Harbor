@@ -36,7 +36,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew rigImport -Prigs=<팩 assets/harbor/rigs/fish>   # 팩의 어종 리그(harbor_rig_v1) → content/rigs/fish/*.yml
 ```
 
-- NMS: Harbor-Shop만 `harbor.paper-nms`(paperweight-userdev, Purpur 개발 번들 = `libs.versions.toml`의 purpur 버전, Mojang 매핑 그대로)로 서버 클래스를 쓴다 (클라이언트 전용 치장 엔티티 패킷 `cosmetic/RiderDisplay`). 서버 Purpur 빌드를 올리면 purpur 버전을 같이 올리고 Shop을 다시 빌드한다. settings는 paperweight가 넣는 저장소 때문에 `PREFER_SETTINGS`이고, 필요한 저장소는 settings에 있다.
+- NMS: Harbor-Shop과 Harbor-Jobs(직업 선택 화면이 열린 동안 클라이언트에 빈 컨테이너를 보내는 `service/JobSelectScreen`)만 `harbor.paper-nms`(paperweight-userdev, Purpur 개발 번들 = `libs.versions.toml`의 purpur 버전, Mojang 매핑 그대로)로 서버 클래스를 쓴다 (클라이언트 전용 치장 엔티티 패킷 `cosmetic/RiderDisplay`). 서버 Purpur 빌드를 올리면 purpur 버전을 같이 올리고 Shop을 다시 빌드한다. settings는 paperweight가 넣는 저장소 때문에 `PREFER_SETTINGS`이고, 필요한 저장소는 settings에 있다.
 - 컴파일러는 `-Werror` + ErrorProne + NullAway(ERROR, 테스트 제외)다. 경고 하나도 빌드 실패이므로: 버리는 Future는 `var _ = ...`, `e.getMessage()`처럼 널일 수 있는 값은 `String.valueOf`로 감싸고, 중첩 타입에는 `Outer.@Nullable Inner`, 널 가능 값은 JSpecify `@Nullable`, 레코드 접근자 결과는 지역 변수에 담은 뒤 널 검사한다.
 - `*IT` 테스트는 Testcontainers(MariaDB 11.4, Redis 7.4)를 쓴다. Docker가 없으면 건너뛴다.
 - 버전은 `gradle/libs.versions.toml`에서만 관리한다. `server-runtime` 묶음(HikariCP·MariaDB·Lettuce·Flyway)은 jar에 넣지 않고 Core의 PluginLoader가 Maven에서 받는다. 목록은 빌드 때 `harbor-libraries.txt` 리소스로 생성된다.

@@ -1,0 +1,39 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": 1,
+        "\ue001": 91,
+        "\ue002": -109
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/job_prev.png",
+      "height": 34,
+      "ascent": -72,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/job_next.png",
+      "height": 34,
+      "ascent": -72,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/job_confirm.png",
+      "height": 18,
+      "ascent": -128,
+      "chars": [
+        "\ue012"
+      ]
+    }
+  ]
+}

@@ -158,6 +158,8 @@ public final class JobCommands {
                                                                                 1, 70))
                                                                 .executes(this::level))))
                 .then(Commands.literal("tier").then(target().then(tierArgument())))
+                // Opens the job line picker for the sender to look at; nothing is changed
+                .then(Commands.literal("select").executes(this::previewSelect))
                 .then(Commands.literal("reset").then(target().then(resetArgument())))
                 .then(
                         Commands.literal("cooldown")
@@ -264,6 +266,13 @@ public final class JobCommands {
                                 "skills", jobs.data(api.players().get(p)).skills().toString()),
                         Placeholder.unparsed(
                                 "capstone", jobs.capstone(p.getUniqueId()).toString()));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int previewSelect(CommandContext<CommandSourceStack> ctx) {
+        if (ctx.getSource().getExecutor() instanceof Player player) {
+            jobs.previewSelect(player);
+        }
         return Command.SINGLE_SUCCESS;
     }
 

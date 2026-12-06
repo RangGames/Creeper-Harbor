@@ -1,9 +1,15 @@
 // Harbor-Jobs: jobs, advancement, skill trees
 plugins {
-    id("harbor.paper-module")
+    // NMS: the job selection screen sends the client an empty container while it is open
+    id("harbor.paper-nms")
 }
 
 dependencies {
     // Optional dependency (docs 20 0.3): NPC dialog actions job:change_line and job:reset_skill, advancement cutscene (CutsceneService)
     compileOnly(project(":harbor-npc"))
+}
+
+// JOML (Display transform of the selection screen's panels) uses an old class file format that triggers javac classfile warnings; silence only that warning
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Xlint:-classfile")
 }

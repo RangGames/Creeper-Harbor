@@ -1,7 +1,6 @@
 package wiki.creeper.harbor.jobs.service;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -17,7 +16,6 @@ import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.common.util.Result;
-import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.task.Sequence;
@@ -64,22 +62,15 @@ final class JobAdvancement {
                                 DIALOG_TIMEOUT.toSeconds() * 20,
                                 () -> result.complete(AdvanceResult.CANCELLED));
         if (target == JobTier.SECOND) {
-            List<JobLine> lines = List.of(JobLine.values());
-            List<Dialogs.Choice> choices = new ArrayList<>();
-            for (JobLine line : lines) {
-                String name = m.lineDef(line).map(d -> d.name(2)).orElse(line.key());
-                choices.add(new Dialogs.Choice(Component.text(name), passiveSummary(line)));
-            }
-            m.api()
-                    .dialogs()
-                    .choose(
+            // The line is picked on the job selection screen (character preview, previous / next
+            // / confirm); the cost confirmation dialog still follows
+            m.selectScreen()
+                    .open(
                             player,
-                            m.api().messages().get("jobs.advance.choose_title"),
-                            List.of(m.api().messages().get("jobs.advance.choose_body")),
-                            choices,
-                            2,
-                            index ->
-                                    confirmAdvance(player, target, lines.get(index), cost, result));
+                            List.of(JobLine.values()),
+                            cost,
+                            line -> confirmAdvance(player, target, line, cost, result),
+                            () -> result.complete(AdvanceResult.CANCELLED));
         } else {
             hp.jobLine()
                     .ifPresentOrElse(
@@ -87,24 +78,6 @@ final class JobAdvancement {
                             () -> result.complete(AdvanceResult.FAILED));
         }
         return result;
-    }
-
-    private Component passiveSummary(JobLine line) {
-        StringBuilder text = new StringBuilder();
-        m.lineDef(line)
-                .ifPresent(
-                        def ->
-                                def.passives().stream()
-                                        .filter(p -> p.tier() == 2)
-                                        .forEach(
-                                                p ->
-                                                        text.append(p.stat())
-                                                                .append(' ')
-                                                                .append(
-                                                                        JobsManager.signed(
-                                                                                p.value()))
-                                                                .append('\n')));
-        return Component.text(text.toString().strip());
     }
 
     private void confirmAdvance(

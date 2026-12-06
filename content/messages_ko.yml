@@ -240,6 +240,16 @@ command:
       shop: "상점·결제 관리"
 
 jobs:
+  # 2차 전직 계열 선택 화면 (캐릭터 양옆 패널). <newline>으로 줄을 나눈다
+  select:
+    left: "<#f8d05c><name><newline><#a8a8a8><index> / <count><newline><newline><#f3e5c2><description>"
+    right: "<#f8d05c>전직 효과<newline><#f3e5c2><passives><newline><newline><#a8a8a8>전직 비용 <#f8d05c><cost> 골드"
+    description:
+      explore: "먼 바다를 누비는 항해 전문가.<newline>배가 빨라지고 덜 부서진다."
+      collect: "희귀한 물고기를 쫓는 낚시 전문가.<newline>희귀·영웅 어종이 더 자주 걸린다."
+      produce: "통발로 바다를 일구는 생산 전문가.<newline>통발을 더 많이, 더 크게 놓는다."
+      economy: "시세를 읽는 거래 전문가.<newline>더 비싸게 팔고 경매 수수료를 덜 낸다."
+    preview_picked: "<gray>미리보기: <white><job></white>을(를) 골랐습니다. 실제 전직은 일어나지 않았습니다."
   level_up:
     title: "<gold>Lv.<level>"
     subtitle: "<yellow>물비늘 +1"

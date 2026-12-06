@@ -1,4 +1,5 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
+assets/harbor/font/job.json
 assets/harbor/font/ui.json
 assets/harbor/items/ui/arrow_left.json
 assets/harbor/items/ui/arrow_right.json
@@ -69,6 +70,9 @@ assets/harbor/shaders/post/fx_world.fsh
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
+assets/harbor/textures/font/job_confirm.png
+assets/harbor/textures/font/job_next.png
+assets/harbor/textures/font/job_prev.png
 assets/harbor/textures/font/stars.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png
@@ -111,6 +115,7 @@ assets/harbor/textures/item/ui/chip_white.png
 assets/harbor/textures/item/ui/chip_yellow.png
 assets/harbor/textures/item/ui/toggle_off.png
 assets/harbor/textures/item/ui/toggle_on.png
+assets/minecraft/shaders/core/gui.fsh
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
 assets/minecraft/textures/entity/boat/bamboo.png
