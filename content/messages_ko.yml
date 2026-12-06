@@ -177,7 +177,7 @@ item:
   fish:
     grade: "<font:harbor:small><#a8a8a8><grade>"
     # <quality>: 팩이 있으면 별 그림(harbor:ui 글꼴), 없으면 ★☆ 글자
-    quality: "<gray>품질 <quality>"
+    quality: "<quality>"
     size: "<gray>크기 <white><size>cm"
     catcher: "<gray>낚은 사람 <white><catcher>"
     date: "<#a88a94><date>"   # 짙은 자주 툴팁 위에서 dark_gray는 읽히지 않는다

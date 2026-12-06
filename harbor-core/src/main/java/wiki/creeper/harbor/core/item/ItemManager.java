@@ -284,8 +284,8 @@ public final class ItemManager implements ItemService {
     }
 
     /**
-     * Lore of a caught fish: the grade in the small font, an empty line, the species' own lines,
-     * then quality, size, catcher and date.
+     * Lore of a caught fish: the grade in the small font, the quality stars, an empty line, the
+     * species' own lines, an empty line, then size, catcher and date.
      */
     private List<Component> fishLore(
             FishDef def, double size, Quality quality, String catcher, Instant caughtAt) {
@@ -295,9 +295,10 @@ public final class ItemManager implements ItemService {
                         "item.fish.grade",
                         Placeholder.component(
                                 "grade", messages.get("item.grade." + def.grade().key()))));
+        lore.add(line("item.fish.quality", Placeholder.component("quality", stars(quality))));
         lore.add(Component.empty());
         lore.addAll(lore(def.lore()));
-        lore.add(line("item.fish.quality", Placeholder.component("quality", stars(quality))));
+        lore.add(Component.empty());
         lore.add(
                 line(
                         "item.fish.size",
