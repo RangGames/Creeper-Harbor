@@ -1,5 +1,10 @@
 package wiki.creeper.harbor.jobs.service;
 
+import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
+import com.google.common.base.Splitter;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.List;
 import java.util.Map;
@@ -15,15 +20,20 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -35,10 +45,13 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -59,6 +72,14 @@ import wiki.creeper.harbor.common.model.JobLine;
  * client is sent an empty container while the screen is open (the real inventory is never touched)
  * and gets the real contents back on close. The pack also drops the dim behind in-game screens
  * ({@code shaders/core/gui.fsh}) and blanks the "Inventory" label.
+ *
+ * <p>While the screen is open the player is a spectator riding a fixed camera: no hotbar, hearts or
+ * hand on screen (the hand also made the skin model flicker: it is drawn from the same skin texture
+ * in the same batch, which shifts the vertex order the skin shader counts on). The view is the spot
+ * in {@code balance.yml jobs.select_view} ("x,y,z,yaw,pitch" of the eye in the main world) or,
+ * without it, where the player stands. The server ignores a spectator's container clicks before any
+ * event, so clicks are read from the incoming packet instead. Game mode and position are put back
+ * on close, and on the next join if the server stopped in between.
  */
 final class JobSelectScreen implements Listener {
 
@@ -73,7 +94,9 @@ final class JobSelectScreen implements Listener {
     private static final Set<Integer> NEXT = Set.of(16, 17, 25, 26);
     private static final Set<Integer> CONFIRM = Set.of(39, 40, 41);
 
-    private static final double DISTANCE = 3.2;
+    private static final double DISTANCE = 3.6;
+    private static final double EYE_HEIGHT = 1.62;
+    private static final String CLICK_HANDLER = "harbor_job_select";
     private static final double PANEL_SIDE = 1.75;
     private static final double PANEL_HEIGHT = 1.15;
     private static final float PANEL_SCALE = 0.55f;
@@ -92,11 +115,16 @@ final class JobSelectScreen implements Listener {
                     JobLine.ECONOMY, Material.EMERALD);
 
     private final JobsManager m;
+
+    /** Game mode and position to put back: "mode;world;x;y;z;yaw;pitch". */
+    private final NamespacedKey restoreKey;
+
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private boolean registered;
 
     JobSelectScreen(JobsManager m) {
         this.m = m;
+        this.restoreKey = new NamespacedKey(m.plugin(), "job_select_restore");
     }
 
     /**
@@ -114,18 +142,16 @@ final class JobSelectScreen implements Listener {
             registered = true;
         }
         closeOpen(player);
-        // Level view: the character stands straight ahead at eye height
-        Location feet = Objects.requireNonNull(player.getLocation());
-        player.setRotation(feet.getYaw(), 0f);
-        feet.setPitch(0f);
-        Vector forward = feet.getDirection().setY(0);
+        Location eye = view(player);
+        Vector forward = eye.getDirection().setY(0);
         if (forward.lengthSquared() < 1.0e-6) {
             forward = new Vector(0, 0, 1);
         }
         forward.normalize();
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
-        float facing = feet.getYaw() + 180f;
-        Location at = feet.clone().add(forward.clone().multiply(DISTANCE));
+        float facing = eye.getYaw() + 180f;
+        Location at = eye.clone().add(forward.clone().multiply(DISTANCE));
+        at.setY(eye.getY() - EYE_HEIGHT);
         at.setYaw(facing);
         at.setPitch(0f);
 
@@ -148,26 +174,136 @@ final class JobSelectScreen implements Listener {
                         Component.text(TITLE, NamedTextColor.WHITE).font(FONT));
         sessions.put(player.getUniqueId(), s);
         show(s);
-        player.openInventory(s.inventory);
-        hideItems(player);
-        // The server puts real slots back whenever it resyncs one; keep the screen empty
+
+        // Spectator on a fixed camera: no HUD, no hand
+        Location back = Objects.requireNonNull(player.getLocation());
+        player.getPersistentDataContainer()
+                .set(
+                        restoreKey,
+                        PersistentDataType.STRING,
+                        player.getGameMode().name()
+                                + ";"
+                                + back.getWorld().getName()
+                                + ";"
+                                + back.getX()
+                                + ";"
+                                + back.getY()
+                                + ";"
+                                + back.getZ()
+                                + ";"
+                                + back.getYaw()
+                                + ";"
+                                + back.getPitch());
+        s.camera =
+                eye.getWorld()
+                        .spawn(
+                                eye,
+                                ItemDisplay.class,
+                                c -> {
+                                    c.setVisibleByDefault(false);
+                                    c.setPersistent(false);
+                                });
+        player.showEntity(m.plugin(), s.camera);
+        player.setGameMode(GameMode.SPECTATOR);
+        player.teleport(eye);
+        listenClicks(player);
         s.task =
                 m.tasks()
                         .timer(
                                 1,
-                                10,
+                                1,
                                 () -> {
                                     if (!player.isOnline()
-                                            || !(player.getOpenInventory()
-                                                            .getTopInventory()
-                                                            .getHolder()
-                                                    instanceof Session open)
-                                            || open != s) {
+                                            || sessions.get(player.getUniqueId()) != s) {
                                         end(player.getUniqueId(), true);
                                         return;
                                     }
-                                    hideItems(player);
+                                    s.ticks++;
+                                    ItemDisplay camera = s.camera;
+                                    if (s.ticks >= 3
+                                            && camera != null
+                                            && !camera.equals(player.getSpectatorTarget())) {
+                                        player.setSpectatorTarget(camera);
+                                    }
+                                    if (s.ticks == 5) {
+                                        player.openInventory(Objects.requireNonNull(s.inventory));
+                                        s.opened = true;
+                                    }
+                                    if (s.opened && s.ticks % 10 == 5) {
+                                        // The server puts real slots back whenever it resyncs one
+                                        hideItems(player);
+                                    }
                                 });
+    }
+
+    /** The eye of the view: the configured spot, or the player's own place looking level. */
+    private Location view(Player player) {
+        String raw = m.balance().balance().string("jobs.select_view").orElse("");
+        List<String> parts = Splitter.on(',').trimResults().omitEmptyStrings().splitToList(raw);
+        if (parts.size() == 5) {
+            try {
+                return new Location(
+                        Bukkit.getWorlds().getFirst(),
+                        Double.parseDouble(parts.get(0)),
+                        Double.parseDouble(parts.get(1)),
+                        Double.parseDouble(parts.get(2)),
+                        Float.parseFloat(parts.get(3)),
+                        Float.parseFloat(parts.get(4)));
+            } catch (NumberFormatException e) {
+                m.log().warn("jobs.select_view를 읽지 못했습니다: {}", raw);
+            }
+        }
+        Location eye = Objects.requireNonNull(player.getEyeLocation());
+        eye.setPitch(0f);
+        return eye;
+    }
+
+    /** Reads this player's container clicks off the wire (see the class comment). */
+    private void listenClicks(Player player) {
+        Channel channel = ((CraftPlayer) player).getHandle().connection.connection.channel;
+        channel.eventLoop()
+                .execute(
+                        () -> {
+                            if (channel.pipeline().get(CLICK_HANDLER) != null
+                                    || channel.pipeline().get("packet_handler") == null) {
+                                return;
+                            }
+                            channel.pipeline()
+                                    .addBefore(
+                                            "packet_handler",
+                                            CLICK_HANDLER,
+                                            new ChannelInboundHandlerAdapter() {
+                                                @Override
+                                                public void channelRead(
+                                                        ChannelHandlerContext ctx, Object msg)
+                                                        throws Exception {
+                                                    if (msg
+                                                            instanceof
+                                                            ServerboundContainerClickPacket click) {
+                                                        int slot = click.slotNum();
+                                                        var _ =
+                                                                m.tasks()
+                                                                        .sync(
+                                                                                () ->
+                                                                                        click(
+                                                                                                player,
+                                                                                                slot));
+                                                    }
+                                                    super.channelRead(ctx, msg);
+                                                }
+                                            });
+                        });
+    }
+
+    private static void unlistenClicks(Player player) {
+        Channel channel = ((CraftPlayer) player).getHandle().connection.connection.channel;
+        channel.eventLoop()
+                .execute(
+                        () -> {
+                            if (channel.pipeline().get(CLICK_HANDLER) != null) {
+                                channel.pipeline().remove(CLICK_HANDLER);
+                            }
+                        });
     }
 
     private Mannequin mannequin(Player player, Location at) {
@@ -292,12 +428,18 @@ final class JobSelectScreen implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder() instanceof Session s)
-                || !(event.getWhoClicked() instanceof Player player)) {
+        // Not reached while spectating (the server drops those clicks earlier); kept for safety
+        if (event.getView().getTopInventory().getHolder() instanceof Session) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** A click on raw slot {@code slot} of this player's open screen. */
+    private void click(Player player, int slot) {
+        Session s = sessions.get(player.getUniqueId());
+        if (s == null || !s.opened || s.done) {
             return;
         }
-        event.setCancelled(true);
-        int slot = event.getRawSlot();
         if (PREVIOUS.contains(slot) || NEXT.contains(slot)) {
             int step = NEXT.contains(slot) ? 1 : -1;
             s.index = Math.floorMod(s.index + step, s.lines.size());
@@ -307,18 +449,13 @@ final class JobSelectScreen implements Listener {
             player.playSound(CLICK);
             JobLine picked = s.lines.get(s.index);
             s.done = true;
-            var _ =
-                    m.tasks()
-                            .sync(
-                                    () -> {
-                                        player.closeInventory();
-                                        end(player.getUniqueId(), false);
-                                        s.onPick.accept(picked);
-                                    });
+            player.closeInventory();
+            end(player.getUniqueId(), false);
+            s.onPick.accept(picked);
             return;
         }
-        // The cancelled click made the server resend real slots
-        var _ = m.tasks().sync(() -> resend(player, s));
+        // The click made the server resend real slots
+        resend(player, s);
     }
 
     private void resend(Player player, Session s) {
@@ -346,6 +483,55 @@ final class JobSelectScreen implements Listener {
         end(event.getPlayer().getUniqueId(), true);
     }
 
+    /** The server stopped while the screen was open: put game mode and position back. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        restore(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onStopSpectating(PlayerStopSpectatingEntityEvent event) {
+        if (sessions.containsKey(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onSpectateTeleport(PlayerTeleportEvent event) {
+        if (event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE
+                && sessions.containsKey(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private void restore(Player player) {
+        String saved =
+                player.getPersistentDataContainer().get(restoreKey, PersistentDataType.STRING);
+        if (saved == null) {
+            return;
+        }
+        player.getPersistentDataContainer().remove(restoreKey);
+        List<String> parts = Splitter.on(';').splitToList(saved);
+        try {
+            player.setSpectatorTarget(null);
+            player.setGameMode(GameMode.valueOf(parts.get(0)));
+            World world = Bukkit.getWorld(parts.get(1));
+            if (world != null) {
+                player.teleport(
+                        new Location(
+                                world,
+                                Double.parseDouble(parts.get(2)),
+                                Double.parseDouble(parts.get(3)),
+                                Double.parseDouble(parts.get(4)),
+                                Float.parseFloat(parts.get(5)),
+                                Float.parseFloat(parts.get(6))));
+            }
+        } catch (RuntimeException e) {
+            m.log().warn("직업 선택 화면 복귀 정보를 읽지 못했습니다: {}", saved);
+            player.setGameMode(GameMode.SURVIVAL);
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDamage(EntityDamageEvent event) {
         Entity entity = event.getEntity();
@@ -367,13 +553,15 @@ final class JobSelectScreen implements Listener {
         if (s.pose != null) {
             s.pose.remove();
         }
-        for (Entity e : new Entity[] {s.body, s.left, s.right}) {
+        for (Entity e : new Entity[] {s.body, s.left, s.right, s.camera}) {
             if (e != null) {
                 e.remove();
             }
         }
         Player player = Bukkit.getPlayer(uuid);
         if (player != null) {
+            unlistenClicks(player);
+            restore(player);
             player.updateInventory();
         }
         if (cancelled && !s.done) {
@@ -413,6 +601,9 @@ final class JobSelectScreen implements Listener {
         @Nullable TextDisplay left;
         @Nullable TextDisplay right;
         @Nullable BukkitTask task;
+        @Nullable ItemDisplay camera;
+        int ticks;
+        boolean opened;
         int index;
         boolean done;
 

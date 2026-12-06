@@ -220,6 +220,7 @@ jobs:
   tier_level_cap: {1: 30, 2: 60, 3: 70}
   quality_cap: {1: 3, 2: 4, 3: 5}
   advance_cost: {2: 15000, 3: 90000}
+  select_view: "-41.783,42.62,-9.642,-36.4,3.3"   # 2차 전직 계열 선택 화면의 시점 (메인 월드, 눈 위치 x,y,z,yaw,pitch). 비우면 플레이어가 서 있는 자리
   line_change_cost: {2: 30000, 3: 80000}
   line_change_cooldown_days: 7    # 계열 변경 후 다시 바꿀 수 없는 기간 (제안값, 2.8. jobs_state.line_changed_at 기준)
   refund_ratio: 0.8
