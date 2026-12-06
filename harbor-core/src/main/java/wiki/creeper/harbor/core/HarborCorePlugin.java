@@ -71,12 +71,13 @@ import wiki.creeper.harbor.core.pack.PackRefresh;
 import wiki.creeper.harbor.core.pack.ResourcePacks;
 import wiki.creeper.harbor.core.pack.SoundCues;
 import wiki.creeper.harbor.core.player.PlayerManager;
-import wiki.creeper.harbor.core.playerlog.PlayerActivityListener;
 import wiki.creeper.harbor.core.playerlog.PlayerLogCommand;
 import wiki.creeper.harbor.core.playerlog.PlayerLogWriter;
+import wiki.creeper.harbor.core.playerlog.PlayerLogs;
 import wiki.creeper.harbor.core.proxy.AfkWatcher;
 import wiki.creeper.harbor.core.proxy.NetworkAnnouncer;
 import wiki.creeper.harbor.core.proxy.NetworkEvents;
+import wiki.creeper.harbor.core.proxy.NetworkTeleport;
 import wiki.creeper.harbor.core.proxy.ProxyLink;
 import wiki.creeper.harbor.core.relay.CommandRelay;
 import wiki.creeper.harbor.core.rig.FishDemoCommand;
@@ -305,15 +306,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         CustomBlockManager customBlocks =
                 new CustomBlockManager(content::snapshot, msg, items, tasks, log);
         PlayerLogWriter playerLogs =
-                new PlayerLogWriter(
-                        database,
-                        items,
-                        infra.serverId(),
-                        () -> content.snapshot().single(Balance.TYPE),
-                        tasks,
-                        log);
+                PlayerLogs.create(this, database, items, infra.serverId(), content, tasks, log);
         playerLog = playerLogs;
-        wiki.creeper.harbor.core.playerlog.PlayerLogs.install(playerLogs);
         AdminLog adminLog = new AdminLog(database, log, playerLogs);
         HarborCommand command =
                 new HarborCommand(
@@ -356,12 +350,6 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         wiki.creeper.harbor.core.api.ExternalEvents.class,
                         new wiki.creeper.harbor.core.event.CoreExternalEvents(
                                 messageBus, infra.serverId(), log, playerLogs),
-                        this,
-                        org.bukkit.plugin.ServicePriority.Normal);
-        Bukkit.getServicesManager()
-                .register(
-                        wiki.creeper.harbor.core.api.PlayerLogService.class,
-                        playerLogs,
                         this,
                         org.bukkit.plugin.ServicePriority.Normal);
         WaypointManager waypointManager = new WaypointManager(this, content::snapshot);
@@ -422,7 +410,6 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                                 tasks,
                                 adminLog)
                         .build());
-        pm.registerEvents(new PlayerActivityListener(playerLogs), this);
         command.addModuleCommand(
                 new PlayerLogCommand(playerLogs, playerManager, msg, tasks, adminLog, infra.zone())
                         .build());
@@ -459,6 +446,19 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         soundCues.subscribe(messageBus, tasks);
         NetworkEvents.subscribe(messageBus, tasks);
         pm.registerEvents(new NetworkAnnouncer(msg), this);
+        NetworkTeleport teleport =
+                new NetworkTeleport(
+                        infra.serverId(),
+                        playerManager,
+                        proxy,
+                        r,
+                        messageBus,
+                        msg,
+                        adminLog,
+                        tasks,
+                        log);
+        pm.registerEvents(teleport, this);
+        teleport.start();
         ChatHeads chatHeads = new ChatHeads(content::snapshot, r, tasks, log);
         pm.registerEvents(chatHeads, this);
         chatHeads.start();
@@ -516,6 +516,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             help.register(event.registrar());
                             gold.register(event.registrar());
                             fxSettings.register(event.registrar());
+                            teleport.register(event.registrar());
                         });
 
         playerManager.start();
@@ -577,7 +578,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         if (playerLog != null) {
             playerLog.close();
         }
-        wiki.creeper.harbor.core.playerlog.PlayerLogs.install(null);
+        PlayerLogs.install(null);
         if (bus != null) {
             bus.close();
         }

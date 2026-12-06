@@ -75,6 +75,7 @@
 | `/harbor debug` | `harbor.admin.debug` | DB 풀·지연 쓰기 큐·접속자·스레드 |
 | `/harbor inventory history <플레이어>` | `harbor.admin.inventory` | 인벤토리 기록 (번호·시각·이유·서버) |
 | `/harbor inventory view <플레이어> [번호]` | `harbor.admin.inventory` | 지금 또는 기록 시점 인벤토리를 읽기 전용 창으로 |
+| `/tp <플레이어>` · `/tp <플레이어> <대상>` · `/tphere <플레이어>` | `harbor.admin.tp` | 서버가 달라도 순간이동 (추가 제안, `proxy/NetworkTeleport`). 위치는 세션 잠금으로 찾고, 다른 서버면 프록시 이동(저장·인계 그대로)으로 보낸 뒤 도착 서버가 10틱 뒤 순간이동한다(`harbor:tp:pending:<uuid>`, 60초). 같은 서버끼리는 바로, 둘 다 다른 서버에 있으면 그 서버에 `harbor:teleport`로 시킨다. `/tp <x y z>`는 이 서버 좌표. CMI의 tp·tphere 별칭은 끄고 쓴다 (CMI `Settings/Alias.yml`) |
 | `/harbor log <플레이어> [분류\|all] [쪽]` | `harbor.admin.log` | 플레이어 행동 기록 (최근순 15개씩, 아래 플레이어 행동 기록) |
 | `/harbor log near [반경] [시간]` | `harbor.admin.log` | 내 주변(기본 8칸·24시간)에서 남은 기록: 누가 여기서 무엇을 했는지 |
 | `/harbor log find <글>` | `harbor.admin.log` | 채팅·명령어·표지판·아이템 내용에서 글 찾기 (최근 `player_log.find_days`일) |

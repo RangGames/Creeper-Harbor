@@ -1237,6 +1237,15 @@ inventory:
   lock_unavailable: "<red>세션 잠금을 확인할 수 없어 복구하지 않았습니다. 잠시 후 다시 시도해 주세요."
   restored: "<green><player></green><gray>님의 인벤토리를 기록 #<white><id></white>로 되돌렸습니다."
 
+teleport:
+  player_only: "<red>게임 안에서만 쓸 수 있습니다."
+  same: "<red>같은 플레이어입니다."
+  unknown_player: "<red>플레이어를 찾지 못했습니다: <player>"
+  offline: "<red><player>님은 지금 접속해 있지 않습니다."
+  done: "<green><player></green><gray> → </gray><green><target></green> <dark_gray>(<server>)"
+  failed: "<red>순간이동하지 못했습니다: <reason>"
+  arrived: "<gray><white><target></white>님에게 순간이동했습니다."
+
 playerlog:
   unknown_player: "<red>플레이어를 찾지 못했습니다: <player>"
   player_only: "<red>게임 안에서만 쓸 수 있습니다."
