@@ -205,6 +205,11 @@ final class JobSelectScreen implements Listener {
                                     c.setPersistent(false);
                                 });
         player.showEntity(m.plugin(), s.camera);
+        // Night for this player only while the screen is open: the mood, and the white text reads
+        // against a dark sky
+        s.timeRelative = player.isPlayerTimeRelative();
+        s.timeOffset = player.getPlayerTimeOffset();
+        player.setPlayerTime((long) m.balance().balance().number("jobs.select_time", 15000), false);
         player.setGameMode(GameMode.SPECTATOR);
         player.teleport(eye);
         listenClicks(player);
@@ -549,6 +554,12 @@ final class JobSelectScreen implements Listener {
         }
         Player player = Bukkit.getPlayer(uuid);
         if (player != null) {
+            // Back to the time the player had (the server's, or another per-player time)
+            if (s.timeRelative && s.timeOffset == 0) {
+                player.resetPlayerTime();
+            } else {
+                player.setPlayerTime(s.timeOffset, s.timeRelative);
+            }
             unlistenClicks(player);
             restore(player);
             player.updateInventory();
@@ -592,6 +603,8 @@ final class JobSelectScreen implements Listener {
         @Nullable ItemDisplay camera;
         int ticks;
         boolean opened;
+        boolean timeRelative = true;
+        long timeOffset;
         int index;
         boolean done;
 
