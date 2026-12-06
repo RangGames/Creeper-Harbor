@@ -60,6 +60,15 @@
       "chars": [
         "\ue105"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/stars.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "\ue110\ue111"
+      ]
     }
   ]
 }

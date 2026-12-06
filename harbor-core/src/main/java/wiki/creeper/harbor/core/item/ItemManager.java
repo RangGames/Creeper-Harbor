@@ -16,6 +16,7 @@ import java.util.function.Supplier;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -58,6 +59,17 @@ public final class ItemManager implements ItemService {
     public static final int CURRENT_VERSION = 1;
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+
+    /** Font of the pack's UI glyphs and its two stars (assets/harbor/font/ui.json). */
+    private static final Key UI_FONT = Key.key("harbor", "ui");
+
+    private static final String STAR_FULL = "\uE110";
+    private static final String STAR_EMPTY = "\uE111";
+
+    /** Lore lines wrap at about this many GUI pixels. */
+    private static final int WRAP_WIDTH = 170;
+
+    private static final int SPACE_WIDTH = 4;
 
     private final Supplier<ContentSnapshot> content;
     private final MessageService messages;
@@ -275,7 +287,13 @@ public final class ItemManager implements ItemService {
     private List<Component> fishLore(
             FishDef def, double size, Quality quality, String catcher, Instant caughtAt) {
         List<Component> lore = lore(def.lore());
-        lore.add(line("item.fish.quality", Placeholder.unparsed("quality", quality.display())));
+        Component grade =
+                messages.get(
+                        "item.name." + def.grade().key(),
+                        Placeholder.component(
+                                "name", messages.get("item.grade." + def.grade().key())));
+        lore.add(line("item.fish.grade", Placeholder.component("grade", grade)));
+        lore.add(line("item.fish.quality", Placeholder.component("quality", stars(quality))));
         lore.add(
                 line(
                         "item.fish.size",
@@ -286,6 +304,22 @@ public final class ItemManager implements ItemService {
                         "item.fish.date",
                         Placeholder.unparsed("date", DATE.format(caughtAt.atZone(zone)))));
         return lore;
+    }
+
+    /**
+     * Quality as star pictures (the {@code harbor:ui} font's filled and empty star, drawn in their
+     * own colors without a text shadow), or as ★☆ text while the pack is off.
+     */
+    private Component stars(Quality quality) {
+        if (!ItemModels.enabled(content.get().single(Balance.TYPE))) {
+            return Component.text(quality.display(), NamedTextColor.YELLOW);
+        }
+        return Component.text(
+                        STAR_FULL.repeat(quality.stars())
+                                + STAR_EMPTY.repeat(Quality.MAX - quality.stars()))
+                .font(UI_FONT)
+                .color(NamedTextColor.WHITE)
+                .shadowColor(ShadowColor.none());
     }
 
     /**
@@ -381,7 +415,7 @@ public final class ItemManager implements ItemService {
     /** Lore text (designers may use MiniMessage formatting). Turns off the default italics. */
     private static List<Component> lore(List<String> lines) {
         List<Component> result = new ArrayList<>();
-        for (String raw : lines) {
+        for (String raw : wrap(lines)) {
             result.add(
                     MiniMessage.miniMessage()
                             .deserialize(raw)
@@ -391,6 +425,47 @@ public final class ItemManager implements ItemService {
                             .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
         }
         return result;
+    }
+
+    /**
+     * Breaks long plain lines at spaces so a tooltip stays about {@link #WRAP_WIDTH} GUI pixels
+     * wide. Lines with MiniMessage tags are left as written (a break could split a tag).
+     */
+    static List<String> wrap(List<String> lines) {
+        List<String> out = new ArrayList<>();
+        for (String raw : lines) {
+            if (raw.indexOf('<') >= 0) {
+                out.add(raw);
+                continue;
+            }
+            StringBuilder current = new StringBuilder();
+            int width = 0;
+            for (String word : raw.split(" ", -1)) {
+                int w = width(word);
+                if (current.length() > 0 && width + SPACE_WIDTH + w > WRAP_WIDTH) {
+                    out.add(current.toString());
+                    current.setLength(0);
+                    width = 0;
+                }
+                if (current.length() > 0) {
+                    current.append(' ');
+                    width += SPACE_WIDTH;
+                }
+                current.append(word);
+                width += w;
+            }
+            out.add(current.toString());
+        }
+        return out;
+    }
+
+    /** Rough width in GUI pixels: wide glyphs (Hangul, CJK) 9, everything else 6. */
+    private static int width(String text) {
+        int w = 0;
+        for (int i = 0; i < text.length(); i++) {
+            w += text.charAt(i) >= 0x1100 ? 9 : 6;
+        }
+        return w;
     }
 
     private Component line(String key, TagResolver resolver) {

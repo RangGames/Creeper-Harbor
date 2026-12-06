@@ -69,6 +69,7 @@ assets/harbor/shaders/post/fx_world.fsh
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
+assets/harbor/textures/font/stars.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png.mcmeta

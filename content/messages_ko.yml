@@ -166,8 +166,18 @@ item:
       carnivore+day: "<gray>낮 시간 육식 어종 출현 <green><percent>%"
   bait:
     hint: "<#a88a94>왼손에 들거나 /미끼로 골라서 사용"
+  # 등급 이름 (낚은 물고기 툴팁의 등급 줄. 색은 item.name.<등급>을 따른다)
+  grade:
+    common: "일반"
+    uncommon: "고급"
+    rare: "희귀"
+    epic: "영웅"
+    legendary: "전설"
+    mythic: "신화"
   fish:
-    quality: "<gray>품질 <yellow><quality>"
+    grade: "<gray>등급 <grade>"
+    # <quality>: 팩이 있으면 별 그림(harbor:ui 글꼴), 없으면 ★☆ 글자
+    quality: "<gray>품질 <quality>"
     size: "<gray>크기 <white><size>cm"
     catcher: "<gray>낚은 사람 <white><catcher>"
     date: "<#a88a94><date>"   # 짙은 자주 툴팁 위에서 dark_gray는 읽히지 않는다
