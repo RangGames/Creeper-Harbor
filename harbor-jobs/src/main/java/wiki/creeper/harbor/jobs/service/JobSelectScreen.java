@@ -93,24 +93,31 @@ final class JobSelectScreen implements Listener {
     private static final String TITLE = "\uE000\uE010\uE001\uE011\uE002\uE012\uE003";
 
     /** Raw slots under each button (9 container slots, then the player's 27 + 9). */
-    private static final Set<Integer> PREVIOUS = Set.of(9, 10, 18, 19);
+    private static final Set<Integer> PREVIOUS = Set.of(18, 19, 27, 28);
 
-    private static final Set<Integer> NEXT = Set.of(16, 17, 25, 26);
+    private static final Set<Integer> NEXT = Set.of(25, 26, 34, 35);
     private static final Set<Integer> CONFIRM = Set.of(39, 40, 41);
 
-    private static final double DISTANCE = 4.0;
+    private static final double DISTANCE = 3.2;
     private static final double EYE_HEIGHT = 1.62;
     private static final String CLICK_HANDLER = "harbor_job_select";
 
-    /** The camera looks at the character's chest so the whole body sits mid screen. */
-    private static final double CAMERA_HEIGHT = 1.15;
+    /**
+     * The camera sits a little under the character's eyes, so the body is just below mid screen and
+     * the arrows flank it.
+     */
+    private static final double CAMERA_HEIGHT = 1.3;
 
     /** Job name above the character, and the two lines under it (heights above its feet). */
-    private static final double NAME_HEIGHT = 3.05;
+    private static final double NAME_HEIGHT = 2.85;
 
-    private static final float NAME_SCALE = 1.2f;
-    private static final double LINES_HEIGHT = 2.38;
-    private static final float LINES_SCALE = 0.6f;
+    private static final float NAME_SCALE = 1.0f;
+    private static final double LINES_HEIGHT = 2.22;
+    private static final float LINES_SCALE = 0.5f;
+
+    /** Dark glass behind the text, like the confirm button's: readable on a bright sky too. */
+    private static final Color LABEL_BACKGROUND = Color.fromARGB(0x70, 0x10, 0x14, 0x18);
+
     private static final TextColor EFFECT_COLOR = TextColor.color(0x5FF5DC);
 
     private static final Sound CLICK =
@@ -338,7 +345,7 @@ final class JobSelectScreen implements Listener {
                         });
     }
 
-    /** Centred text without a background, above the character and facing the camera. */
+    /** Centred text on dark glass, above the character and facing the camera. */
     private TextDisplay label(Player viewer, Location stand, double height, float scale) {
         Location at = stand.clone().add(0, height, 0);
         at.setPitch(0f);
@@ -353,7 +360,7 @@ final class JobSelectScreen implements Listener {
                                     d.setBillboard(Display.Billboard.FIXED);
                                     d.setAlignment(TextDisplay.TextAlignment.CENTER);
                                     d.setLineWidth(400);
-                                    d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                                    d.setBackgroundColor(LABEL_BACKGROUND);
                                     d.setShadowed(true);
                                     d.setSeeThrough(false);
                                     d.setBrightness(new Display.Brightness(15, 15));
