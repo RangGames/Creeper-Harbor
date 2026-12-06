@@ -60,7 +60,7 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     UiPal cpal = kind == HUD_CARD_FAIL ? uiRed() : uiTone(col);
     col = cpal.mid;
     float a = x.a * (1.0 - slideOut * 0.6);
-    uiPanel(color, q, size, UI_WHITE, mix(UI_ICE, cpal.mid, 0.35), a);
+    uiPanel(color, q, size, UI_RIM, mix(UI_RIM, cpal.mid, 0.35), a);
     // Shine sweep across the card on entry
     float sweep = (age - 6.0) / 14.0;
     if (sweep > 0.0 && sweep < 1.0 && uiIn(q - 2, size - 4)) {

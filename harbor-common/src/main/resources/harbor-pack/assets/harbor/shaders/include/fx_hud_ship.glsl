@@ -44,10 +44,9 @@ void hudShipCompass(inout vec3 color, ivec2 q, int halfW, float bearing, vec3 co
 
 void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     Px x = uiSetup(u);
-    // Bars of equal cells; the panel is as wide as the longer row needs
+    // Both bars end at the same column; the hull bar starts right after its label
     int speedW = uiSegWidth(12);
-    int hullW = uiSegWidth(10);
-    ivec2 size = ivec2(max(64 + speedW, 30 + hullW) + 6, 44);
+    ivec2 size = ivec2(64 + speedW + 6, 44);
     bool roomy = x.gui.x / 2 - 91 >= size.x + 12;
     int bottom = roomy ? x.gui.y - 4 : x.gui.y - 26;
     ivec2 o = ivec2(x.gui.x - 6 - size.x, bottom - size.y);
@@ -68,7 +67,7 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     vec3 accent = storm ? uiGray().hi : sea.hi;
     float a = x.a;
     q.x -= uiJolt(hit, hitAge);
-    uiPanel(color, q, size, UI_WHITE, mix(UI_ICE, uiRed().mid, hit), a);
+    uiPanel(color, q, size, UI_RIM, mix(UI_RIM, uiRed().mid, hit), a);
     // Compass (bearing clockwise from north; heading 0 = south)
     float bearing = mod(PI - heading, TAU);
     hudShipCompass(color, q - ivec2(size.x / 2, 4), 48, bearing, accent, a);
@@ -85,11 +84,12 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     hudOver(color, accent, max(uiGlyphAt(kn, hudLetter(10), 1), uiGlyphAt(kn - ivec2(6, 0), hudLetter(13), 1)) * a);
     float ratio = clamp(knots / top, 0.0, 1.0);
     UiPal sp = driving ? sea : uiMix(sea, uiDim(), 0.4);
-    uiBar(color, q - ivec2(64, 20), ivec2(speedW, 5), ratio, ratio, sp, 12, a);
-    // Hull bar with its label
+    uiBar(color, q - ivec2(64, 20), ivec2(speedW, 5), ratio, ratio, sp, 1, a);
+    // Hull bar with its label: 5 px after the label (the gap between KN and the speed bar at two
+    // digit speeds), no cell lines
     UiPal hp = low ? uiMix(uiRed(), uiFlash(uiRed(), 1.0), 0.3 * pulse) : uiGreen();
     hp = uiFlash(hp, hit);
     uiLabel(color, q - ivec2(6, 32), HUD_L_HULL, 1, low ? uiRed().hi : UI_ICE, a);
-    uiBar(color, q - ivec2(30, 32), ivec2(hullW, 5), hull, hull, hp, 10, a);
+    uiBar(color, q - ivec2(34, 32), ivec2(64 + speedW - 34, 5), hull, hull, hp, 1, a);
 }
 #endif

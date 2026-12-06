@@ -100,7 +100,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
     // HP frame, jolting on hits
     ivec2 f = q - ivec2(uiJolt(flash, hitAge), 0);
     float rage = enraged ? 0.55 + 0.35 * pulse : 0.0;
-    uiPanel(color, f, ivec2(fw, 9), mix(UI_WHITE, uiRed().hi, rage), mix(UI_ICE, uiRed().mid, rage), a);
+    uiPanel(color, f, ivec2(fw, 9), mix(UI_RIM, uiRed().hi, rage), mix(UI_RIM, uiRed().mid, rage), a);
     ivec2 iq = f - ivec2(2, 2);
     if (uiIn(iq, ivec2(iw, 5))) {
         int n = int(floor(hp * float(iw) + 0.5));
@@ -111,7 +111,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
             uiFillPx(color, iq, 5, uiWarm(), a);
         }
         if (segs > 1 && (iq.x + 1) % cell == 0) {
-            hudOver(color, UI_BLACK, 0.45 * a);
+            hudOver(color, UI_TRACK, 0.45 * a);
         }
         // Shield (boss not hooked yet): hatched glass over the bar
         int sn = int(floor(shield * float(iw) + 0.5));

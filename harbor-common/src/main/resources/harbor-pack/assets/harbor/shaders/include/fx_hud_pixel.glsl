@@ -6,8 +6,9 @@
 // vanilla automatic GUI scale and sampled without filtering from the UI atlas
 // (textures/effect/fx_ui.png): the fishing gauge sprites, and a 5 px font strip in the HUD glyph
 // order (0-9, % x / : . + - !, A-Z) so the kit's label tables (HUD_LABEL_*) index it directly.
-// Frames and bars are drawn in the same palette: white / ice rim, black line, translucent navy with
-// a teal top row, three tone fills (light top row, dark bottom row).
+// Frames and bars follow the server pack's UI: a one pixel cream rim with the corner pixels left
+// out, a plum panel behind, two tone fills (body, one darker row at the bottom). Colors are the
+// pack's own (its gauges, arrows and marks).
 uniform sampler2D UiSampler;
 
 // Sprites: atlas x, y, width, height
@@ -29,66 +30,67 @@ const int UI_SPACE_W = 2;
 
 // Palette
 const vec3 UI_WHITE = vec3(1.0);
-const vec3 UI_ICE = vec3(214.0, 229.0, 243.0) / 255.0;
-const vec3 UI_BLACK = vec3(0.0);
-const vec3 UI_NAVY = vec3(27.0, 32.0, 55.0) / 255.0;
-const vec3 UI_TEAL = vec3(47.0, 98.0, 116.0) / 255.0;
-const float UI_GLASS = 170.0 / 255.0;
-const vec3 UI_CHIP_BG = vec3(0.0, 27.0, 47.0) / 255.0;
+const vec3 UI_RIM = vec3(243.0, 244.0, 231.0) / 255.0;    // frame and bar outline (cream)
+const vec3 UI_ICE = vec3(243.0, 229.0, 194.0) / 255.0;    // secondary ink (warm cream)
+const vec3 UI_BLACK = vec3(35.0, 26.0, 33.0) / 255.0;     // outlines of pips, stars and badges (deep plum)
+const vec3 UI_NAVY = vec3(74.0, 51.0, 68.0) / 255.0;      // panel (plum)
+const vec3 UI_TRACK = vec3(53.0, 36.0, 47.0) / 255.0;     // empty part of a bar
+const float UI_GLASS = 230.0 / 255.0;
+const vec3 UI_CHIP_BG = vec3(35.0, 26.0, 33.0) / 255.0;
 const float UI_CHIP_A = 0.62;
 const vec3 UI_CYAN = vec3(31.0, 255.0, 231.0) / 255.0;
-const vec3 UI_SHADOW = vec3(0.04, 0.05, 0.09);
+const vec3 UI_SHADOW = vec3(0.10, 0.07, 0.09);
 
-/** Three tone fill: top row, middle rows, bottom row. */
+/** Tones of one color: hi = light accent (ink, upper halves), mid = fill, lo = the fill's darker bottom row. */
 struct UiPal {
     vec3 hi;
     vec3 mid;
     vec3 lo;
 };
 
-/** Green: the safe zone sprite and the pack's green / experience bars. */
+/** Green: the safe zone sprite and the pack's green gauge. */
 UiPal uiGreen() {
-    return UiPal(vec3(143.0, 255.0, 31.0) / 255.0, vec3(71.0, 208.0, 9.0) / 255.0, vec3(0.0, 133.0, 66.0) / 255.0);
+    return UiPal(vec3(210.0, 224.0, 119.0) / 255.0, vec3(164.0, 194.0, 99.0) / 255.0, vec3(141.0, 177.0, 93.0) / 255.0);
 }
 
-/** Red: the danger zone sprite (the pack's red boss bar shares the middle tone). */
+/** Red: the danger zone sprite. */
 UiPal uiRed() {
-    return UiPal(vec3(248.0, 110.0, 25.0) / 255.0, vec3(217.0, 51.0, 22.0) / 255.0, vec3(163.0, 16.0, 29.0) / 255.0);
+    return UiPal(vec3(232.0, 148.0, 138.0) / 255.0, vec3(208.0, 96.0, 90.0) / 255.0, vec3(168.0, 68.0, 80.0) / 255.0);
 }
 
-/** Yellow: the pack's yellow boss bar. */
+/** Yellow: the pack's warning mark. */
 UiPal uiGold() {
-    return UiPal(vec3(255.0, 228.0, 92.0) / 255.0, vec3(245.0, 190.0, 37.0) / 255.0, vec3(163.0, 86.0, 8.0) / 255.0);
+    return UiPal(vec3(251.0, 224.0, 138.0) / 255.0, vec3(248.0, 208.0, 92.0) / 255.0, vec3(217.0, 165.0, 62.0) / 255.0);
 }
 
-/** Cyan: the pack's blue boss bar. */
+/** Blue: the pack's blue gauge. */
 UiPal uiBlue() {
-    return UiPal(vec3(143.0, 243.0, 255.0) / 255.0, vec3(37.0, 205.0, 227.0) / 255.0, vec3(8.0, 99.0, 148.0) / 255.0);
+    return UiPal(vec3(191.0, 214.0, 240.0) / 255.0, vec3(132.0, 178.0, 227.0) / 255.0, vec3(108.0, 159.0, 214.0) / 255.0);
 }
 
-/** Purple: the pack's purple boss bar. */
+/** Purple. */
 UiPal uiPurple() {
-    return UiPal(vec3(199.0, 125.0, 255.0) / 255.0, vec3(144.0, 16.0, 218.0) / 255.0, vec3(68.0, 9.0, 145.0) / 255.0);
+    return UiPal(vec3(200.0, 168.0, 220.0) / 255.0, vec3(168.0, 132.0, 208.0) / 255.0, vec3(128.0, 88.0, 156.0) / 255.0);
 }
 
-/** Pink: the pack's pink boss bar. */
+/** Pink: the pack's pink gauge. */
 UiPal uiPink() {
-    return UiPal(vec3(255.0, 159.0, 210.0) / 255.0, vec3(225.0, 94.0, 166.0) / 255.0, vec3(126.0, 8.0, 148.0) / 255.0);
+    return UiPal(vec3(232.0, 183.0, 172.0) / 255.0, vec3(200.0, 124.0, 134.0) / 255.0, vec3(163.0, 91.0, 112.0) / 255.0);
 }
 
-/** Gray: the pack's white boss bar. */
+/** Gray: the rim cream and its shades. */
 UiPal uiGray() {
-    return UiPal(vec3(242.0, 242.0, 242.0) / 255.0, vec3(187.0, 187.0, 187.0) / 255.0, vec3(111.0, 111.0, 111.0) / 255.0);
+    return UiPal(vec3(243.0, 244.0, 231.0) / 255.0, vec3(201.0, 198.0, 184.0) / 255.0, vec3(154.0, 151.0, 138.0) / 255.0);
 }
 
-/** Unlit pips and stars: the pack's boss bar background. */
+/** Unlit pips and stars: a little lighter than the panel. */
 UiPal uiDim() {
-    return UiPal(vec3(71.0, 71.0, 71.0) / 255.0, vec3(52.0, 52.0, 52.0) / 255.0, vec3(31.0, 31.0, 31.0) / 255.0);
+    return UiPal(vec3(115.0, 90.0, 107.0) / 255.0, vec3(94.0, 70.0, 87.0) / 255.0, vec3(58.0, 39.0, 51.0) / 255.0);
 }
 
 /** Damage trail: warm white. */
 UiPal uiWarm() {
-    return UiPal(vec3(255.0, 250.0, 240.0) / 255.0, vec3(255.0, 226.0, 184.0) / 255.0, vec3(196.0, 154.0, 108.0) / 255.0);
+    return UiPal(vec3(255.0, 250.0, 240.0) / 255.0, vec3(243.0, 229.0, 194.0) / 255.0, vec3(196.0, 154.0, 108.0) / 255.0);
 }
 
 /**
@@ -258,42 +260,42 @@ void uiChar(inout vec3 color, ivec2 q, int g, int m, vec3 c, float a) {
 // ------------------------------------------------------------------ Frames and bars
 
 /**
- * Panel in the fishing gauge's frame style: 1 px rim (rimHi on the top half, rimLo below), a black
- * line, translucent navy inside with a teal first row.
+ * Panel in the pack's window style: a 1 px rim (rimHi on the top half, rimLo below) around a plum
+ * inside. Corners as on the pack's windows: the corner pixel and its two neighbours stay empty and
+ * one rim pixel sits on the diagonal, so the rim is one pixel thick all the way round.
  */
 void uiPanel(inout vec3 color, ivec2 q, ivec2 size, vec3 rimHi, vec3 rimLo, float a) {
     if (!uiIn(q, size)) return;
-    int edge = min(min(q.x, q.y), min(size.x - 1 - q.x, size.y - 1 - q.y));
-    if (edge == 0) {
+    ivec2 m = min(q, size - 1 - q);
+    if (m.x + m.y <= 1) return;
+    if (min(m.x, m.y) == 0 || (m.x == 1 && m.y == 1)) {
         hudOver(color, q.y < size.y / 2 ? rimHi : rimLo, a);
-    } else if (edge == 1) {
-        hudOver(color, UI_BLACK, a);
     } else {
-        hudOver(color, q.y == 2 ? UI_TEAL : UI_NAVY, UI_GLASS * a);
+        hudOver(color, UI_NAVY, UI_GLASS * a);
     }
 }
 
 void uiPanelPlain(inout vec3 color, ivec2 q, ivec2 size, float a) {
-    uiPanel(color, q, size, UI_WHITE, UI_ICE, a);
+    uiPanel(color, q, size, UI_RIM, UI_RIM, a);
 }
 
-/** Fill pixel of row iq.y in a fill ih rows tall. */
+/** Fill pixel of row iq.y in a fill ih rows tall: the body, and one darker row at the bottom. */
 void uiFillPx(inout vec3 color, ivec2 iq, int ih, UiPal p, float a) {
-    vec3 c = iq.y == 0 && ih > 1 ? p.hi : iq.y == ih - 1 && ih > 2 ? p.lo : p.mid;
+    vec3 c = iq.y == ih - 1 && ih > 1 ? p.lo : p.mid;
     hudOver(color, c, a);
 }
 
 /** Segment cell of the small gauges: 5 px of fill and a 1 px gap, the same in every gauge. */
 const int UI_CELL = 6;
 
-/** Outer width of a segmented gauge with uniform cells (UI_CELL) and its black outline. */
+/** Outer width of a segmented gauge with uniform cells (UI_CELL) and its outline. */
 int uiSegWidth(int segs) {
     return segs * UI_CELL - 1 + 2;
 }
 
 /**
- * Bar in the progress bar style: black outline, translucent navy track (teal first row), the fill
- * (value), the damage trail (value .. trail, warm white) and 1 px segment gaps. Segments are whole
+ * Bar in the pack's gauge style: cream outline without its corner pixels, dark track, the fill
+ * (value), the damage trail (value .. trail, warm cream) and 1 px segment gaps. Segments are whole
  * cells of (inner width + 1) / segs pixels, so every cell is the same width (size bars with
  * {@link #uiSegWidth}).
  */
@@ -302,10 +304,11 @@ void uiBar(inout vec3 color, ivec2 q, ivec2 size, float value, float trail, UiPa
     ivec2 iq = q - 1;
     ivec2 is = size - 2;
     if (!uiIn(iq, is)) {
-        hudOver(color, UI_BLACK, a);
+        bool corner = (q.x == 0 || q.x == size.x - 1) && (q.y == 0 || q.y == size.y - 1);
+        if (!corner) hudOver(color, UI_RIM, a);
         return;
     }
-    hudOver(color, iq.y == 0 ? UI_TEAL : UI_NAVY, UI_GLASS * a);
+    hudOver(color, UI_TRACK, UI_GLASS * a);
     int n = int(floor(clamp(value, 0.0, 1.0) * float(is.x) + 0.5));
     int tn = int(floor(clamp(trail, 0.0, 1.0) * float(is.x) + 0.5));
     if (iq.x < n) {
@@ -316,7 +319,7 @@ void uiBar(inout vec3 color, ivec2 q, ivec2 size, float value, float trail, UiPa
     if (segs > 1) {
         int stride = max((is.x + 1) / segs, 2);
         if ((iq.x + 1) % stride == 0 && iq.x < segs * stride - 1) {
-            hudOver(color, UI_BLACK, 0.5 * a);
+            hudOver(color, UI_TRACK, 0.5 * a);
         }
     }
 }
