@@ -68,7 +68,6 @@ final class JobAdvancement {
                     .open(
                             player,
                             List.of(JobLine.values()),
-                            cost,
                             line -> confirmAdvance(player, target, line, cost, result),
                             () -> result.complete(AdvanceResult.CANCELLED));
         } else {

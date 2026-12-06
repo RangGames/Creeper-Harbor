@@ -166,7 +166,6 @@ public final class JobsManager implements JobsService, Listener {
         selectScreen.open(
                 player,
                 List.of(JobLine.values()),
-                balance().advanceCost(JobTier.SECOND),
                 line ->
                         api().messages()
                                 .send(

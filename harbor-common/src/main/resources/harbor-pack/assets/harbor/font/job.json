@@ -3,9 +3,10 @@
     {
       "type": "space",
       "advances": {
-        "\ue000": 1,
+        "\ue000": -79,
         "\ue001": 91,
-        "\ue002": -109
+        "\ue002": -113,
+        "\ue003": -32
       }
     },
     {
@@ -29,8 +30,8 @@
     {
       "type": "bitmap",
       "file": "harbor:font/job_confirm.png",
-      "height": 18,
-      "ascent": -128,
+      "height": 20,
+      "ascent": -127,
       "chars": [
         "\ue012"
       ]

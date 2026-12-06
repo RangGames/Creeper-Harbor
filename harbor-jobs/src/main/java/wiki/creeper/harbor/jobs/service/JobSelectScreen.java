@@ -17,7 +17,8 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
@@ -62,8 +63,8 @@ import wiki.creeper.harbor.common.model.JobLine;
 
 /**
  * Job line picker drawn over the open world (proposed): the player's own character stands in front
- * of them as a mannequin, two text panels beside it describe the line, and three buttons sit on the
- * screen itself: previous, next and confirm.
+ * of them, the line's name and two lines about it float above, and three buttons sit on the screen
+ * itself: previous, next and confirm.
  *
  * <p>The buttons are slots of a 3×3 container whose pack texture is fully transparent ({@code
  * gui/container/dispenser.png}; nothing else in Harbor opens that type). Their pictures are glyphs
@@ -84,8 +85,12 @@ final class JobSelectScreen implements Listener {
 
     private static final Key FONT = Key.key("harbor", "job");
 
-    /** Title glyphs: space, previous, space, next, space, confirm (assets/harbor/font/job.json). */
-    private static final String TITLE = "";
+    /**
+     * Title glyphs: space, previous, space, next, space, confirm, space (the advances add up to 0:
+     * this screen centres its title, so the row starts at the middle)
+     * (assets/harbor/font/job.json).
+     */
+    private static final String TITLE = "\uE000\uE010\uE001\uE011\uE002\uE012\uE003";
 
     /** Raw slots under each button (9 container slots, then the player's 27 + 9). */
     private static final Set<Integer> PREVIOUS = Set.of(9, 10, 18, 19);
@@ -96,11 +101,17 @@ final class JobSelectScreen implements Listener {
     private static final double DISTANCE = 4.0;
     private static final double EYE_HEIGHT = 1.62;
     private static final String CLICK_HANDLER = "harbor_job_select";
-    private static final double PANEL_SIDE = 1.75;
-    private static final double PANEL_HEIGHT = 1.15;
-    private static final float PANEL_SCALE = 0.55f;
-    private static final int PANEL_WIDTH = 150;
-    private static final Color PANEL_BACKGROUND = Color.fromARGB(0xE6, 0x4A, 0x33, 0x44);
+
+    /** The camera looks at the character's chest so the whole body sits mid screen. */
+    private static final double CAMERA_HEIGHT = 1.15;
+
+    /** Job name above the character, and the two lines under it (heights above its feet). */
+    private static final double NAME_HEIGHT = 3.05;
+
+    private static final float NAME_SCALE = 1.2f;
+    private static final double LINES_HEIGHT = 2.38;
+    private static final float LINES_SCALE = 0.6f;
+    private static final TextColor EFFECT_COLOR = TextColor.color(0x5FF5DC);
 
     private static final Sound CLICK =
             Sound.sound(Key.key("harbor", "ui.click"), Sound.Source.MASTER, 1f, 1f);
@@ -130,12 +141,7 @@ final class JobSelectScreen implements Listener {
      * Opens the picker. Exactly one of the callbacks runs: {@code onPick} with the confirmed line,
      * or {@code onCancel} when the screen closes any other way.
      */
-    void open(
-            Player player,
-            List<JobLine> lines,
-            long cost,
-            Consumer<JobLine> onPick,
-            Runnable onCancel) {
+    void open(Player player, List<JobLine> lines, Consumer<JobLine> onPick, Runnable onCancel) {
         closeOpen(player);
         // The character stands at the configured spot facing the camera, which hangs in front of
         // it at eye height (the look of the third person front view)
@@ -146,13 +152,11 @@ final class JobSelectScreen implements Listener {
         }
         toCamera.normalize();
         float facing = at.getYaw();
-        Location eye = at.clone().add(toCamera.clone().multiply(DISTANCE)).add(0, EYE_HEIGHT, 0);
+        Location eye = at.clone().add(toCamera.clone().multiply(DISTANCE)).add(0, CAMERA_HEIGHT, 0);
         eye.setYaw(facing + 180f);
         eye.setPitch(0f);
-        Vector forward = toCamera.clone().multiply(-1);
-        Vector right = new Vector(-forward.getZ(), 0, forward.getX());
 
-        Session s = new Session(lines, cost, onPick, onCancel);
+        Session s = new Session(lines, onPick, onCancel);
         // Posed model in the viewer's skin when Model Engine is there, a plain mannequin otherwise
         if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) {
             s.pose = JobPoseModel.spawn(player, at);
@@ -161,8 +165,8 @@ final class JobSelectScreen implements Listener {
             s.body = mannequin(player, at);
             player.showEntity(m.plugin(), s.body);
         }
-        s.left = panel(player, at.clone().add(right.clone().multiply(-PANEL_SIDE)), facing);
-        s.right = panel(player, at.clone().add(right.clone().multiply(PANEL_SIDE)), facing);
+        s.name = label(player, at, NAME_HEIGHT, NAME_SCALE);
+        s.detail = label(player, at, LINES_HEIGHT, LINES_SCALE);
 
         s.inventory =
                 Bukkit.createInventory(
@@ -329,9 +333,9 @@ final class JobSelectScreen implements Listener {
                         });
     }
 
-    private TextDisplay panel(Player viewer, Location at, float facing) {
-        at.add(0, PANEL_HEIGHT, 0);
-        at.setYaw(facing);
+    /** Centred text without a background, above the character and facing the camera. */
+    private TextDisplay label(Player viewer, Location stand, double height, float scale) {
+        Location at = stand.clone().add(0, height, 0);
         at.setPitch(0f);
         TextDisplay display =
                 at.getWorld()
@@ -342,18 +346,17 @@ final class JobSelectScreen implements Listener {
                                     d.setVisibleByDefault(false);
                                     d.setPersistent(false);
                                     d.setBillboard(Display.Billboard.FIXED);
-                                    d.setAlignment(TextDisplay.TextAlignment.LEFT);
-                                    d.setLineWidth(PANEL_WIDTH);
-                                    d.setBackgroundColor(PANEL_BACKGROUND);
-                                    d.setShadowed(false);
+                                    d.setAlignment(TextDisplay.TextAlignment.CENTER);
+                                    d.setLineWidth(400);
+                                    d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                                    d.setShadowed(true);
                                     d.setSeeThrough(false);
                                     d.setBrightness(new Display.Brightness(15, 15));
                                     d.setTransformation(
                                             new Transformation(
                                                     new Vector3f(),
                                                     new AxisAngle4f(),
-                                                    new Vector3f(
-                                                            PANEL_SCALE, PANEL_SCALE, PANEL_SCALE),
+                                                    new Vector3f(scale, scale, scale),
                                                     new AxisAngle4f()));
                                 });
         viewer.showEntity(m.plugin(), display);
@@ -372,48 +375,30 @@ final class JobSelectScreen implements Listener {
             body.getEquipment()
                     .setItemInMainHand(ItemStack.of(HELD.getOrDefault(line, Material.FISHING_ROD)));
         }
-        if (s.left != null) {
-            s.left.text(
-                    m.api()
-                            .messages()
-                            .get(
-                                    "jobs.select.left",
-                                    Placeholder.unparsed("name", name),
-                                    Placeholder.component(
-                                            "description",
-                                            m.api()
-                                                    .messages()
-                                                    .get("jobs.select.description." + line.key())),
-                                    Placeholder.unparsed("index", String.valueOf(s.index + 1)),
-                                    Placeholder.unparsed("count", String.valueOf(s.lines.size()))));
+        if (s.name != null) {
+            s.name.text(Component.text(name, NamedTextColor.WHITE));
         }
-        if (s.right != null) {
-            s.right.text(
-                    m.api()
-                            .messages()
-                            .get(
-                                    "jobs.select.right",
-                                    Placeholder.unparsed("passives", passives(line)),
-                                    Placeholder.unparsed("cost", String.valueOf(s.cost))));
+        if (s.detail != null) {
+            // "what the line is<newline>what it gives": the first under the name, the second in
+            // the accent color below it
+            String plain =
+                    PlainTextComponentSerializer.plainText()
+                            .serialize(
+                                    m.api()
+                                            .messages()
+                                            .get("jobs.select.description." + line.key()));
+            List<String> parts =
+                    Splitter.on('\n').trimResults().omitEmptyStrings().splitToList(plain);
+            Component text =
+                    Component.text(parts.isEmpty() ? "" : parts.getFirst(), NamedTextColor.WHITE);
+            if (parts.size() > 1) {
+                text =
+                        text.append(Component.newline())
+                                .append(Component.newline())
+                                .append(Component.text(parts.get(1), EFFECT_COLOR));
+            }
+            s.detail.text(text);
         }
-    }
-
-    private String passives(JobLine line) {
-        StringBuilder text = new StringBuilder();
-        m.lineDef(line)
-                .ifPresent(
-                        def ->
-                                def.passives().stream()
-                                        .filter(p -> p.tier() == 2)
-                                        .forEach(
-                                                p ->
-                                                        text.append(p.stat())
-                                                                .append(' ')
-                                                                .append(
-                                                                        JobsManager.signed(
-                                                                                p.value()))
-                                                                .append('\n')));
-        return text.toString().strip();
     }
 
     /** Sends an empty container: the player's own items must not float on the screen. */
@@ -557,7 +542,7 @@ final class JobSelectScreen implements Listener {
         if (s.pose != null) {
             s.pose.remove();
         }
-        for (Entity e : new Entity[] {s.body, s.left, s.right, s.camera}) {
+        for (Entity e : new Entity[] {s.body, s.name, s.detail, s.camera}) {
             if (e != null) {
                 e.remove();
             }
@@ -596,14 +581,13 @@ final class JobSelectScreen implements Listener {
 
     private static final class Session implements InventoryHolder {
         final List<JobLine> lines;
-        final long cost;
         final Consumer<JobLine> onPick;
         final Runnable onCancel;
         @Nullable Inventory inventory;
         @Nullable Mannequin body;
         @Nullable JobPoseModel pose;
-        @Nullable TextDisplay left;
-        @Nullable TextDisplay right;
+        @Nullable TextDisplay name;
+        @Nullable TextDisplay detail;
         @Nullable BukkitTask task;
         @Nullable ItemDisplay camera;
         int ticks;
@@ -611,9 +595,8 @@ final class JobSelectScreen implements Listener {
         int index;
         boolean done;
 
-        Session(List<JobLine> lines, long cost, Consumer<JobLine> onPick, Runnable onCancel) {
+        Session(List<JobLine> lines, Consumer<JobLine> onPick, Runnable onCancel) {
             this.lines = List.copyOf(lines);
-            this.cost = cost;
             this.onPick = onPick;
             this.onCancel = onCancel;
         }
