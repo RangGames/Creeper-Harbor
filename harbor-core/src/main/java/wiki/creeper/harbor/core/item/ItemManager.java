@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -105,18 +106,12 @@ public final class ItemManager implements ItemService {
                 ItemStack.of(
                         material(balance.string("items.fish_base_item").orElse("minecraft:cod")),
                         1);
-        List<Component> lore = lore(def.lore());
-        lore.add(line("item.fish.quality", Placeholder.unparsed("quality", quality.display())));
-        lore.add(
-                line(
-                        "item.fish.size",
-                        Placeholder.unparsed("size", String.format(Locale.ROOT, "%.1f", size))));
-        lore.add(line("item.fish.catcher", Placeholder.unparsed("catcher", catcher.name())));
-        lore.add(
-                line(
-                        "item.fish.date",
-                        Placeholder.unparsed("date", DATE.format(caughtAt.atZone(zone)))));
-        decorate(stack, def.name(), def.grade(), def.model(), lore);
+        decorate(
+                stack,
+                def.name(),
+                def.grade(),
+                def.model(),
+                fishLore(def, size, quality, catcher.name(), caughtAt));
         // Item model hook ("4. Fishing presentation" 1.3, proposed): custom_model_data float 0 =
         // size within the species range (0~1), float 1 = quality stars. The resource pack picks or
         // scales the model with range_dispatch so bigger fish look bigger
@@ -235,7 +230,8 @@ public final class ItemManager implements ItemService {
      * Aligns Harbor item models in an inventory with the current settings ({@link ItemModels}) (on
      * login). Removes an attached harbor: model that cannot be used now (disabled or missing from
      * the resource pack), and attaches the definition's model to items without one if it is usable.
-     * Usable models (skins etc.) are left as is.
+     * Usable models (skins etc.) are left as is. Fish also get their name and lore rewritten when
+     * the wording or colors of those lines changed since they were caught.
      *
      * @return number of slots changed
      */
@@ -263,12 +259,61 @@ public final class ItemManager implements ItemService {
             } else {
                 fixed = ItemModels.apply(stack, modelOf(snapshot, item.get()), snapshot);
             }
+            if (item.get() instanceof HarborItem.Fish fish
+                    && refreshFishText(stack, fish, snapshot)) {
+                fixed = true;
+            }
             if (fixed) {
                 inventory.setItem(slot, stack);
                 changed++;
             }
         }
         return changed;
+    }
+
+    /** Lore of a caught fish: the species' own lines, then quality, size, catcher and date. */
+    private List<Component> fishLore(
+            FishDef def, double size, Quality quality, String catcher, Instant caughtAt) {
+        List<Component> lore = lore(def.lore());
+        lore.add(line("item.fish.quality", Placeholder.unparsed("quality", quality.display())));
+        lore.add(
+                line(
+                        "item.fish.size",
+                        Placeholder.unparsed("size", String.format(Locale.ROOT, "%.1f", size))));
+        lore.add(line("item.fish.catcher", Placeholder.unparsed("catcher", catcher)));
+        lore.add(
+                line(
+                        "item.fish.date",
+                        Placeholder.unparsed("date", DATE.format(caughtAt.atZone(zone)))));
+        return lore;
+    }
+
+    /**
+     * Rewrites a caught fish's name and lore in the current wording (colors included) if they
+     * differ. Fish of a species that no longer exists are left alone.
+     */
+    private boolean refreshFishText(
+            ItemStack stack, HarborItem.Fish fish, ContentSnapshot snapshot) {
+        Optional<FishDef> found = snapshot.get(FishDef.TYPE, fish.species().id());
+        if (found.isEmpty()) {
+            return false;
+        }
+        FishDef def = found.get();
+        Component name =
+                messages.get(
+                        "item.name." + def.grade().key(), Placeholder.unparsed("name", def.name()));
+        List<Component> lore =
+                fishLore(
+                        def, fish.sizeCm(), fish.quality(), fish.catcher().name(), fish.caughtAt());
+        ItemLore current = stack.getData(DataComponentTypes.LORE);
+        if (name.equals(stack.getData(DataComponentTypes.ITEM_NAME))
+                && current != null
+                && lore.equals(current.lines())) {
+            return false;
+        }
+        stack.setData(DataComponentTypes.ITEM_NAME, name);
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+        return true;
     }
 
     private static @Nullable String modelOf(ContentSnapshot snapshot, HarborItem item) {
@@ -340,6 +385,9 @@ public final class ItemManager implements ItemService {
             result.add(
                     MiniMessage.miniMessage()
                             .deserialize(raw)
+                            // The client's own lore color (dark purple) is unreadable on the
+                            // pack's plum tooltip
+                            .colorIfAbsent(NamedTextColor.GRAY)
                             .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
         }
         return result;

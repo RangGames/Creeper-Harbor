@@ -141,13 +141,14 @@ fx_settings:
   save_failed: "<red>설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
 
 item:
+  # 이름 색은 등급별 툴팁 테두리 색과 같다 (팩의 gui/sprites/tooltip/<등급>_frame)
   name:
-    common: "<white><name>"
-    uncommon: "<green><name>"
-    rare: "<aqua><name>"
-    epic: "<light_purple><name>"
-    legendary: "<gold><name>"
-    mythic: "<red><name>"
+    common: "<#dcb98a><name>"
+    uncommon: "<#a4c263><name>"
+    rare: "<#84b2e3><name>"
+    epic: "<#a884d0><name>"
+    legendary: "<#f8d05c><name>"
+    mythic: "<#d0605a><name>"
   # 미끼 아이템 효과 줄 (stats 키별, 문구가 없는 키는 표시하지 않음). <percent>: 부호 있는 %, <value>: 값 그대로
   stat:
     bite_wait: "<gray>입질 대기 <green><percent>%"
@@ -164,12 +165,12 @@ item:
       frost_fjord: "<gray>서리 협만 어종 출현 <green><percent>%"
       carnivore+day: "<gray>낮 시간 육식 어종 출현 <green><percent>%"
   bait:
-    hint: "<dark_gray>왼손에 들거나 /미끼로 골라서 사용"
+    hint: "<#a88a94>왼손에 들거나 /미끼로 골라서 사용"
   fish:
     quality: "<gray>품질 <yellow><quality>"
     size: "<gray>크기 <white><size>cm"
     catcher: "<gray>낚은 사람 <white><catcher>"
-    date: "<dark_gray><date>"
+    date: "<#a88a94><date>"   # 짙은 자주 툴팁 위에서 dark_gray는 읽히지 않는다
 
 resourcepack:
   prompt: "<yellow>크리퍼 항구 리소스팩이 필요합니다."

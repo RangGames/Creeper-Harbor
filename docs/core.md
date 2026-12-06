@@ -169,7 +169,7 @@ components:
 | 절 | 내용 |
 |---|---|
 | `stats` | 보정자 스탯 기본값·하한·상한 (`/harbor stat`) |
-| `items` | `custom_models`, `fish_base_item` |
+| `items` | `custom_models`, `fish_base_item`, `tooltip_style`(등급별 툴팁 스타일. 아이템 이름 색 `item.name.<등급>`은 그 테두리 색과 같게 둔다. 색이 없는 설명 줄은 회색으로 나간다: 클라이언트 기본색인 진보라는 팩의 자주색 툴팁에서 읽히지 않는다. 낚은 물고기의 이름·설명은 접속할 때 지금 문구로 다시 쓴다) |
 | `world_alias` | 개발 서버의 월드 이름을 지역 월드에 대응 (운영 서버는 비움) |
 | `inventory` | `sync`(모든 서버가 같은 값이어야 함), `history_keep`, `commit_save_delay_ticks`(거래 커밋 뒤 인벤토리 즉시 저장까지 지연) |
 | `session` | `hold_timeout_ms`: 퇴장·이동 저장 전에 세션 보류를 기다리는 한도 |
