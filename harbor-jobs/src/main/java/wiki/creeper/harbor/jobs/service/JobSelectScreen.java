@@ -102,22 +102,26 @@ final class JobSelectScreen implements Listener {
     private static final String CLICK_HANDLER = "harbor_job_select";
 
     /**
-     * The camera looks straight ahead from the character's waist: its feet end just above the
-     * confirm button (the lowest row of slots), the arrows flank its body, the scenery behind it
-     * (the lighthouse) stays in view and the text faces the camera squarely.
+     * The camera hangs at the character's waist and looks up a little: the character sits low on
+     * the screen with the arrows beside its body, and more of the scenery behind it (the
+     * lighthouse) is in view. The text is tilted by the same angle so it faces the camera squarely.
      */
     private static final double CAMERA_HEIGHT = 0.99;
 
+    private static final float CAMERA_PITCH = -6f;
+
     /**
-     * Text sizes: at {@link #DISTANCE} and the default field of view (70) on a 360 px high GUI, one
+     * Text sizes: from this camera, at the default field of view (70) on a 360 px high GUI, one
      * pixel of the two lines covers one GUI pixel and one of the name exactly two, so the glyphs
-     * are not resampled unevenly. The heights put both on whole GUI pixels above the head.
+     * are not resampled unevenly. The heights are those of the layout sketch: name, a gap, what the
+     * line is, a wider gap, what it gives.
      */
-    private static final float LINES_SCALE = 0.493f;
+    private static final float LINES_SCALE = 0.517f;
 
     private static final float NAME_SCALE = 2 * LINES_SCALE;
-    private static final double LINES_HEIGHT = 2.2;
-    private static final double NAME_HEIGHT = 2.546;
+    private static final double NAME_HEIGHT = 2.984;
+    private static final double LINES_HEIGHT = 2.806;
+    private static final double EFFECT_HEIGHT = 2.466;
 
     private static final TextColor EFFECT_COLOR = TextColor.color(0x5FF5DC);
 
@@ -162,7 +166,7 @@ final class JobSelectScreen implements Listener {
         float facing = at.getYaw();
         Location eye = at.clone().add(toCamera.clone().multiply(DISTANCE)).add(0, CAMERA_HEIGHT, 0);
         eye.setYaw(facing + 180f);
-        eye.setPitch(0f);
+        eye.setPitch(CAMERA_PITCH);
 
         Session s = new Session(lines, onPick, onCancel);
         // Posed model in the viewer's skin when Model Engine is there, a plain mannequin otherwise
@@ -175,6 +179,7 @@ final class JobSelectScreen implements Listener {
         }
         s.name = label(player, at, NAME_HEIGHT, NAME_SCALE);
         s.detail = label(player, at, LINES_HEIGHT, LINES_SCALE);
+        s.effect = label(player, at, EFFECT_HEIGHT, LINES_SCALE);
 
         s.inventory =
                 Bukkit.createInventory(
@@ -347,7 +352,7 @@ final class JobSelectScreen implements Listener {
     /** Centred text without a background, above the character and facing the camera. */
     private TextDisplay label(Player viewer, Location stand, double height, float scale) {
         Location at = stand.clone().add(0, height, 0);
-        at.setPitch(0f);
+        at.setPitch(-CAMERA_PITCH);
         TextDisplay display =
                 at.getWorld()
                         .spawn(
@@ -400,15 +405,11 @@ final class JobSelectScreen implements Listener {
                                             .get("jobs.select.description." + line.key()));
             List<String> parts =
                     Splitter.on('\n').trimResults().omitEmptyStrings().splitToList(plain);
-            Component text =
-                    Component.text(parts.isEmpty() ? "" : parts.getFirst(), NamedTextColor.WHITE);
-            if (parts.size() > 1) {
-                text =
-                        text.append(Component.newline())
-                                .append(Component.newline())
-                                .append(Component.text(parts.get(1), EFFECT_COLOR));
+            s.detail.text(
+                    Component.text(parts.isEmpty() ? "" : parts.getFirst(), NamedTextColor.WHITE));
+            if (s.effect != null) {
+                s.effect.text(Component.text(parts.size() > 1 ? parts.get(1) : "", EFFECT_COLOR));
             }
-            s.detail.text(text);
         }
     }
 
@@ -553,7 +554,7 @@ final class JobSelectScreen implements Listener {
         if (s.pose != null) {
             s.pose.remove();
         }
-        for (Entity e : new Entity[] {s.body, s.name, s.detail, s.camera}) {
+        for (Entity e : new Entity[] {s.body, s.name, s.detail, s.effect, s.camera}) {
             if (e != null) {
                 e.remove();
             }
@@ -605,6 +606,7 @@ final class JobSelectScreen implements Listener {
         @Nullable JobPoseModel pose;
         @Nullable TextDisplay name;
         @Nullable TextDisplay detail;
+        @Nullable TextDisplay effect;
         @Nullable BukkitTask task;
         @Nullable ItemDisplay camera;
         int ticks;

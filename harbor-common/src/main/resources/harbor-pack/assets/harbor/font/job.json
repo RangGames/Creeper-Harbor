@@ -13,7 +13,7 @@
       "type": "bitmap",
       "file": "harbor:font/job_prev.png",
       "height": 34,
-      "ascent": -78,
+      "ascent": -86,
       "chars": [
         "\ue010"
       ]
@@ -22,7 +22,7 @@
       "type": "bitmap",
       "file": "harbor:font/job_next.png",
       "height": 34,
-      "ascent": -78,
+      "ascent": -86,
       "chars": [
         "\ue011"
       ]
@@ -31,7 +31,7 @@
       "type": "bitmap",
       "file": "harbor:font/job_confirm.png",
       "height": 20,
-      "ascent": -183,
+      "ascent": -189,
       "chars": [
         "\ue012"
       ]
