@@ -128,7 +128,14 @@ public final class AmbienceManager implements Listener {
         }
     }
 
-    private void apply(Player player, State state, AmbienceDef def, long time) {
+    private void apply(Player player, State state, AmbienceDef def, long worldTime) {
+        // A player whose client is shown a fixed time of its own (a cutscene, the job selection
+        // screen's night) gets that time's look: the shader draws its own sky and would keep the
+        // server's daylight otherwise
+        long time =
+                player.isPlayerTimeRelative()
+                        ? worldTime
+                        : Math.floorMod(player.getPlayerTime(), 24000L);
         boolean entered = !def.id().equals(state.region);
         state.region = def.id();
         int intensity = intensity(player);
