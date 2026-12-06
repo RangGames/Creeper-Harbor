@@ -74,10 +74,9 @@ import wiki.creeper.harbor.common.model.JobLine;
  * ({@code shaders/core/gui.fsh}) and blanks the "Inventory" label.
  *
  * <p>While the screen is open the player is a spectator riding a fixed camera: no hotbar, hearts or
- * hand on screen (the hand also made the skin model flicker: it is drawn from the same skin texture
- * in the same batch, which shifts the vertex order the skin shader counts on). The view is the spot
- * in {@code balance.yml jobs.select_view} ("x,y,z,yaw,pitch" of the eye in the main world) or,
- * without it, where the player stands. The server ignores a spectator's container clicks before any
+ * hand on screen. {@code balance.yml jobs.select_view} says where the character stands and which
+ * way it faces (see {@link #stand}); the camera hangs four blocks in front of it at eye height, the
+ * look of the third person front view. The server ignores a spectator's container clicks before any
  * event, so clicks are read from the incoming packet instead. Game mode and position are put back
  * on close, and on the next join if the server stopped in between.
  */
@@ -94,7 +93,7 @@ final class JobSelectScreen implements Listener {
     private static final Set<Integer> NEXT = Set.of(16, 17, 25, 26);
     private static final Set<Integer> CONFIRM = Set.of(39, 40, 41);
 
-    private static final double DISTANCE = 3.6;
+    private static final double DISTANCE = 4.0;
     private static final double EYE_HEIGHT = 1.62;
     private static final String CLICK_HANDLER = "harbor_job_select";
     private static final double PANEL_SIDE = 1.75;
@@ -143,18 +142,20 @@ final class JobSelectScreen implements Listener {
             registered = true;
         }
         closeOpen(player);
-        Location eye = view(player);
-        Vector forward = eye.getDirection().setY(0);
-        if (forward.lengthSquared() < 1.0e-6) {
-            forward = new Vector(0, 0, 1);
+        // The character stands at the configured spot facing the camera, which hangs in front of
+        // it at eye height (the look of the third person front view)
+        Location at = stand(player);
+        Vector toCamera = at.getDirection().setY(0);
+        if (toCamera.lengthSquared() < 1.0e-6) {
+            toCamera = new Vector(0, 0, 1);
         }
-        forward.normalize();
+        toCamera.normalize();
+        float facing = at.getYaw();
+        Location eye = at.clone().add(toCamera.clone().multiply(DISTANCE)).add(0, EYE_HEIGHT, 0);
+        eye.setYaw(facing + 180f);
+        eye.setPitch(0f);
+        Vector forward = toCamera.clone().multiply(-1);
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
-        float facing = eye.getYaw() + 180f;
-        Location at = eye.clone().add(forward.clone().multiply(DISTANCE));
-        at.setY(eye.getY() - EYE_HEIGHT);
-        at.setYaw(facing);
-        at.setPitch(0f);
 
         Session s = new Session(lines, cost, onPick, onCancel);
         // Posed model in the viewer's skin when Model Engine is there, a plain mannequin otherwise
@@ -237,8 +238,13 @@ final class JobSelectScreen implements Listener {
                                 });
     }
 
-    /** The eye of the view: the configured spot, or the player's own place looking level. */
-    private Location view(Player player) {
+    /**
+     * Where the character stands (feet) and which way it faces. {@code jobs.select_view} holds the
+     * eye position and facing of a player standing there ("x,y,z,yaw,pitch", as F3 shows them, y
+     * plus eye height); without it the character stands a few blocks in front of the player, facing
+     * them.
+     */
+    private Location stand(Player player) {
         String raw = m.balance().balance().string("jobs.select_view").orElse("");
         List<String> parts = Splitter.on(',').trimResults().omitEmptyStrings().splitToList(raw);
         if (parts.size() == 5) {
@@ -246,17 +252,19 @@ final class JobSelectScreen implements Listener {
                 return new Location(
                         Bukkit.getWorlds().getFirst(),
                         Double.parseDouble(parts.get(0)),
-                        Double.parseDouble(parts.get(1)),
+                        Double.parseDouble(parts.get(1)) - EYE_HEIGHT,
                         Double.parseDouble(parts.get(2)),
                         Float.parseFloat(parts.get(3)),
-                        Float.parseFloat(parts.get(4)));
+                        0f);
             } catch (NumberFormatException e) {
                 m.log().warn("jobs.select_view를 읽지 못했습니다: {}", raw);
             }
         }
-        Location eye = Objects.requireNonNull(player.getEyeLocation());
-        eye.setPitch(0f);
-        return eye;
+        Location feet = Objects.requireNonNull(player.getLocation());
+        feet.setPitch(0f);
+        Location at = feet.clone().add(feet.getDirection().setY(0).normalize().multiply(DISTANCE));
+        at.setYaw(feet.getYaw() + 180f);
+        return at;
     }
 
     /** Reads this player's container clicks off the wire (see the class comment). */
