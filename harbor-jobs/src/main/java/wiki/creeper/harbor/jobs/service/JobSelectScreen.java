@@ -91,10 +91,14 @@ final class JobSelectScreen implements Listener {
      */
     private static final String TITLE = "\uE000\uE010\uE001\uE011\uE002\uE012\uE003";
 
-    /** Raw slots under each button (54 container slots, then the player's 27 + 9). */
-    private static final Set<Integer> PREVIOUS = Set.of(36, 37, 45, 46);
+    /**
+     * Raw slots under each button (54 container slots, then the player's 27 + 9). The arrows sit
+     * over the outermost columns: clicks only land on slots, and a click outside the window does
+     * not say which side it was on.
+     */
+    private static final Set<Integer> PREVIOUS = Set.of(36, 45);
 
-    private static final Set<Integer> NEXT = Set.of(43, 44, 52, 53);
+    private static final Set<Integer> NEXT = Set.of(44, 53);
     private static final Set<Integer> CONFIRM = Set.of(84, 85, 86);
 
     private static final double DISTANCE = 3.2;
