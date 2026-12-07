@@ -160,7 +160,16 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         Runnable launch =
                 () -> {
                     if (launched.compareAndSet(false, true)) {
-                        started.forEach(this::begin);
+                        for (Playback pb : started) {
+                            try {
+                                begin(pb);
+                            } catch (RuntimeException | LinkageError e) {
+                                // Thrown from a future callback it would vanish and leave the
+                                // player stuck as "playing" (BUSY for every later cutscene)
+                                log.error("컷씬 {} 시작 실패", cutscene, e);
+                                finish(pb, CutsceneResult.CANCELLED);
+                            }
+                        }
                     }
                 };
         var _ =
