@@ -78,7 +78,19 @@ void main() {
     int hbK = gl_VertexIndex & 3;
     harborCorner = vec2(hbK == 2 || hbK == 3 ? 1.0 : 0.0, hbK == 1 || hbK == 2 ? 1.0 : 0.0);
     harborPos = Position;
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    vec3 hbPosition = Position;
+#ifndef IS_GUI
+    // Name tag backgrounds (black at alpha 63/255, the 25% text background) reach 3 font pixels
+    // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0
+    // (BakedSheetGlyph.buildEffect) into a buffer of its own, so corners 0 and 3 are on the left.
+    // Name tags face the camera, so their +x is the camera's right.
+    if (Color.rgb == vec3(0.0) && int(Color.a * 255.0 + 0.5) == 63) {
+        vec3 hbRight = normalize(vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]));
+        hbPosition += hbRight * (hbK == 1 || hbK == 2 ? 0.075 : -0.075);
+        harborPos = hbPosition;
+    }
+#endif
+    gl_Position = ProjMat * ModelViewMat * vec4(hbPosition, 1.0);
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     int alpha = int(Color.a * 255.0 + 0.5);
