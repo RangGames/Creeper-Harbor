@@ -35,6 +35,33 @@
       "chars": [
         "\ue012"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/job_prev_pressed.png",
+      "height": 34,
+      "ascent": -86,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/job_next_pressed.png",
+      "height": 34,
+      "ascent": -86,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/job_confirm_pressed.png",
+      "height": 20,
+      "ascent": -189,
+      "chars": [
+        "\ue015"
+      ]
     }
   ]
 }

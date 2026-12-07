@@ -78,8 +78,11 @@ assets/harbor/textures/font/chest_4.png
 assets/harbor/textures/font/chest_5.png
 assets/harbor/textures/font/chest_6.png
 assets/harbor/textures/font/job_confirm.png
+assets/harbor/textures/font/job_confirm_pressed.png
 assets/harbor/textures/font/job_next.png
+assets/harbor/textures/font/job_next_pressed.png
 assets/harbor/textures/font/job_prev.png
+assets/harbor/textures/font/job_prev_pressed.png
 assets/harbor/textures/font/stars.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png

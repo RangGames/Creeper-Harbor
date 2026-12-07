@@ -5,6 +5,7 @@ import com.google.common.base.Splitter;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +22,11 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -90,6 +93,16 @@ final class JobSelectScreen implements Listener {
      * title's place, 8 px into the window (assets/harbor/font/job.json).
      */
     private static final String TITLE = "\uE000\uE010\uE001\uE011\uE002\uE012\uE003";
+
+    /** Pressed pictures, the same size as the plain ones: the face one pixel lower. */
+    private static final char PREVIOUS_GLYPH = '\uE010';
+
+    private static final char NEXT_GLYPH = '\uE011';
+    private static final char CONFIRM_GLYPH = '\uE012';
+    private static final char PRESSED_OFFSET = 3;
+
+    /** How long a button shows pressed (ticks). Confirm closes the screen after it. */
+    private static final long PRESS_TICKS = 3;
 
     /**
      * Raw slots under each button (54 container slots, then the player's 27 + 9). The arrows sit
@@ -442,25 +455,76 @@ final class JobSelectScreen implements Listener {
     /** A click on raw slot {@code slot} of this player's open screen. */
     private void click(Player player, int slot) {
         Session s = sessions.get(player.getUniqueId());
-        if (s == null || !s.opened || s.done) {
+        if (s == null || !s.opened || s.done || s.confirming) {
             return;
         }
         if (PREVIOUS.contains(slot) || NEXT.contains(slot)) {
             int step = NEXT.contains(slot) ? 1 : -1;
             s.index = Math.floorMod(s.index + step, s.lines.size());
             player.playSound(CLICK);
+            press(player, s, step > 0 ? NEXT_GLYPH : PREVIOUS_GLYPH);
             show(s);
         } else if (CONFIRM.contains(slot)) {
             player.playSound(CLICK);
             JobLine picked = s.lines.get(s.index);
-            s.done = true;
-            player.closeInventory();
-            end(player.getUniqueId(), false);
-            s.onPick.accept(picked);
+            // Shown pressed for a moment before the screen closes; closing it meanwhile cancels
+            s.confirming = true;
+            press(player, s, CONFIRM_GLYPH);
+            var _ =
+                    m.tasks()
+                            .later(
+                                    PRESS_TICKS,
+                                    () -> {
+                                        if (sessions.get(player.getUniqueId()) != s
+                                                || !player.isOnline()) {
+                                            return;
+                                        }
+                                        s.done = true;
+                                        player.closeInventory();
+                                        end(player.getUniqueId(), false);
+                                        s.onPick.accept(picked);
+                                    });
             return;
         }
         // The click made the server resend real slots
         resend(player, s);
+    }
+
+    /**
+     * Shows one button pressed and lets it back up after {@link #PRESS_TICKS}. The server never
+     * learns where the mouse is, so there is no hover state; the title is swapped by sending the
+     * screen again under the same container id, which keeps the cursor where it is.
+     */
+    private void press(Player player, Session s, char glyph) {
+        sendTitle(player, TITLE.replace(glyph, (char) (glyph + PRESSED_OFFSET)));
+        if (s.release != null) {
+            s.release.cancel();
+        }
+        s.release =
+                m.tasks()
+                        .later(
+                                PRESS_TICKS,
+                                () -> {
+                                    if (sessions.get(player.getUniqueId()) == s
+                                            && !s.done
+                                            && !s.confirming
+                                            && player.isOnline()) {
+                                        sendTitle(player, TITLE);
+                                    }
+                                });
+    }
+
+    /** Sends the open screen again with another title, then the empty contents. */
+    private static void sendTitle(Player player, String title) {
+        ServerPlayer handle = ((CraftPlayer) player).getHandle();
+        AbstractContainerMenu menu = handle.containerMenu;
+        handle.connection.send(
+                new ClientboundOpenScreenPacket(
+                        menu.containerId,
+                        MenuType.GENERIC_9x6,
+                        PaperAdventure.asVanilla(
+                                Component.text(title, NamedTextColor.WHITE).font(FONT))));
+        hideItems(player);
     }
 
     private void resend(Player player, Session s) {
@@ -555,6 +619,9 @@ final class JobSelectScreen implements Listener {
         if (s.task != null) {
             s.task.cancel();
         }
+        if (s.release != null) {
+            s.release.cancel();
+        }
         if (s.pose != null) {
             s.pose.remove();
         }
@@ -612,6 +679,7 @@ final class JobSelectScreen implements Listener {
         @Nullable TextDisplay detail;
         @Nullable TextDisplay effect;
         @Nullable BukkitTask task;
+        @Nullable BukkitTask release;
         @Nullable ItemDisplay camera;
         int ticks;
         boolean opened;
@@ -619,6 +687,7 @@ final class JobSelectScreen implements Listener {
         long timeOffset;
         int index;
         boolean done;
+        boolean confirming;
 
         Session(List<JobLine> lines, Consumer<JobLine> onPick, Runnable onCancel) {
             this.lines = List.copyOf(lines);
