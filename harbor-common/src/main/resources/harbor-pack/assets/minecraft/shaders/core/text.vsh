@@ -26,6 +26,10 @@ layout(location = 1) out float cylindricalVertexDistance;
 layout(location = 2) out vec4 vertexColor;
 layout(location = 3) out vec2 texCoord0;
 layout(location = 4) out float harborBus;
+// Harbor: where the fragment sits in its quad (0..1 per axis) and its position before the view
+// rotation, so text.fsh can round the corners of name tag backgrounds.
+layout(location = 5) out vec2 harborCorner;
+layout(location = 6) out vec3 harborPos;
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
 // Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within
@@ -69,6 +73,11 @@ vec3 hbExport(int e) {
 
 void main() {
     harborBus = 0.0;
+    // Quads are 4 consecutive vertices, though not always starting at a multiple of 4: the
+    // corner may be rotated around the quad, which text.fsh allows for
+    int hbK = gl_VertexIndex & 3;
+    harborCorner = vec2(hbK == 2 || hbK == 3 ? 1.0 : 0.0, hbK == 1 || hbK == 2 ? 1.0 : 0.0);
+    harborPos = Position;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
