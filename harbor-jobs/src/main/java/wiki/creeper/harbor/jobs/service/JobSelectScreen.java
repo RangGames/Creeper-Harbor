@@ -251,6 +251,10 @@ final class JobSelectScreen implements Listener {
                                         player.openInventory(Objects.requireNonNull(s.inventory));
                                         s.opened = true;
                                     }
+                                    if (s.pose != null
+                                            && s.lines.get(s.index).key().equals("explore")) {
+                                        JobScreenSpray.tick(player, at);
+                                    }
                                     if (s.opened && s.ticks % 10 == 5) {
                                         // The server puts real slots back whenever it resyncs one
                                         JobScreenPackets.hideItems(player);
