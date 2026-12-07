@@ -29,11 +29,5 @@ void main() {
             && color.a < 0.83) {
         discard;
     }
-    // Harbor: the player list (tab) background is a 0x80000000 fill (black at alpha 128/255).
-    // Tinted to a soft dark brown; the alpha stays so the world still shows through.
-    if (color.r == 0.0 && color.g == 0.0 && color.b == 0.0
-            && abs(color.a - 128.0 / 255.0) < 0.001) {
-        color.rgb = vec3(58.0, 38.0, 24.0) / 255.0;
-    }
     fragColor = color * ColorModulator;
 }
