@@ -83,10 +83,11 @@ void main() {
     // Name tag backgrounds (black at alpha 63/255, the 25% text background) reach 3 font pixels
     // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0
     // (BakedSheetGlyph.buildEffect) into a buffer of its own, so corners 0 and 3 are on the left.
-    // Name tags face the camera, so their +x is the camera's right.
+    // Name tags face the camera; their +x comes out as the camera's left in Position space
+    // (tested in game: moving along the camera's right shrank the tag).
     if (Color.rgb == vec3(0.0) && int(Color.a * 255.0 + 0.5) == 63) {
         vec3 hbRight = normalize(vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]));
-        hbPosition += hbRight * (hbK == 1 || hbK == 2 ? 0.075 : -0.075);
+        hbPosition += hbRight * (hbK == 1 || hbK == 2 ? -0.075 : 0.075);
         harborPos = hbPosition;
     }
 #endif
