@@ -90,7 +90,10 @@ final class JobSelectScreen implements Listener {
 
     /**
      * Title glyphs: space, previous, space, next, space, confirm, space; the row starts at the
-     * title's place, 8 px into the window (assets/harbor/font/job.json).
+     * title's place, 8 px into the window (assets/harbor/font/job.json). A picture advances by its
+     * width up to its last opaque column plus one, so the spaces are worked out from the drawn
+     * pixels: the arrows sit on the outermost slot columns, mirrored about the window's middle, and
+     * the confirm button is centred.
      */
     private static final String TITLE = "\uE000\uE010\uE001\uE011\uE002\uE012\uE003";
 
