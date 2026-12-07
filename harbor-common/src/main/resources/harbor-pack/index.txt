@@ -126,6 +126,7 @@ assets/harbor/textures/item/ui/chip_yellow.png
 assets/harbor/textures/item/ui/toggle_off.png
 assets/harbor/textures/item/ui/toggle_on.png
 assets/minecraft/shaders/core/gui.fsh
+assets/minecraft/shaders/core/gui.vsh
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
 assets/minecraft/textures/entity/boat/bamboo.png
