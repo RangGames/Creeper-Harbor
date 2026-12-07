@@ -13,6 +13,7 @@ import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.api.StoryFx;
 import wiki.creeper.harbor.npc.api.event.CutsceneCueEvent;
 import wiki.creeper.harbor.npc.content.CutsceneLook;
+import wiki.creeper.harbor.npc.content.Spot;
 
 /**
  * Shader look of a playing cutscene (shared page story block, {@link StoryFx#CUT}/{@link
@@ -127,6 +128,24 @@ final class CutsceneFx {
                                     ahead,
                                     1,
                                     0,
+                                    0,
+                                    cue.ticks(),
+                                    cue.color()));
+                }
+            }
+            case CutsceneLook.SHOCK, CutsceneLook.PILLAR -> {
+                FxService.View v = api.fx().view(player, FxOption.STORY);
+                Spot pos = cue.pos();
+                if (v != null && pos != null) {
+                    Location at = new Location(eye.getWorld(), pos.x(), pos.y(), pos.z());
+                    boolean pillar = cue.cue().equals(CutsceneLook.PILLAR);
+                    v.effect(
+                            new FxService.Effect(
+                                    pillar ? FxShared.K_PILLAR : FxShared.K_SHOCK,
+                                    pillar ? FxShared.PILLAR_RISE : 0,
+                                    at,
+                                    cue.size(),
+                                    pillar ? cue.height() : 0,
                                     0,
                                     cue.ticks(),
                                     cue.color()));

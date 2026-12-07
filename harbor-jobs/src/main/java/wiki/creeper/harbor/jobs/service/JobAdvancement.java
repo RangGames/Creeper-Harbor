@@ -2,12 +2,15 @@ package wiki.creeper.harbor.jobs.service;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.common.ledger.LedgerEntry;
 import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
@@ -16,6 +19,8 @@ import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.task.Sequence;
@@ -30,6 +35,9 @@ import wiki.creeper.harbor.jobs.data.JobsRepository;
  * transaction, and the post-commit cache, passives, overflow, event and cutscene. Main thread only.
  */
 final class JobAdvancement {
+
+    /** Who else sees the advancement burst (blocks). */
+    private static final double BURST_VIEW = 32;
 
     private static final Duration DIALOG_TIMEOUT = Duration.ofMinutes(5);
 
@@ -192,6 +200,7 @@ final class JobAdvancement {
                 return;
             }
             HarborSounds.play(player, "harbor:ui.job_change"); // '15. Sound' 4.5 job advancement
+            burst(Objects.requireNonNull(player.getLocation()));
             Sequence.of(m.plugin(), player)
                     .run(
                             p ->
@@ -217,5 +226,34 @@ final class JobAdvancement {
                                                     Placeholder.unparsed("job", name)))
                     .start();
         }
+    }
+
+    /**
+     * Advancement burst without the cutscene (the cutscene plays the same from its fx cues): a gold
+     * ring spreads from the player's feet and fades while a beam shoots up from them. Sizes and
+     * times are proposed values, the same as cutscenes/job_advance.yml.
+     */
+    private void burst(Location feet) {
+        int gold = 0xFFE6A8;
+        m.api()
+                .fx()
+                .effect(
+                        new FxService.Effect(FxShared.K_SHOCK, 0, feet, 7, 0, 0, 30, gold),
+                        BURST_VIEW,
+                        FxOption.STORY);
+        m.api()
+                .fx()
+                .effect(
+                        new FxService.Effect(
+                                FxShared.K_PILLAR,
+                                FxShared.PILLAR_RISE,
+                                feet,
+                                0.8,
+                                28,
+                                0,
+                                70,
+                                gold),
+                        BURST_VIEW,
+                        FxOption.STORY);
     }
 }

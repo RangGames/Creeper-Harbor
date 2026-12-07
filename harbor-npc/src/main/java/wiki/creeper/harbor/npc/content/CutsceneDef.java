@@ -276,7 +276,7 @@ public record CutsceneDef(
         for (Actor a : actors) {
             end = Math.max(end, a.path().getLast().t());
         }
-        CutsceneLook look = CutsceneLook.parse(node.get("look"), node.list("fx"));
+        CutsceneLook look = CutsceneLook.parse(node.get("look"), node.list("fx"), world);
         end = Math.max(end, look.end());
         int duration = node.integer("duration", end, 1, 72_000);
         if (duration < end) {

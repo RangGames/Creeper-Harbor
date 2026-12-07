@@ -119,6 +119,7 @@ const int SH_O_ALL = 16383;
 const int SH_STALE = 255;
 const int SH_K_RIPPLE = 1;
 const int SH_K_PILLAR = 2;
+const int SH_PILLAR_RISE = 1;
 const int SH_K_GLOW = 3;
 const int SH_K_SHOCK = 4;
 const int SH_K_SPARK = 5;

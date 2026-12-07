@@ -2,11 +2,6 @@ package wiki.creeper.harbor.jobs.service;
 
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import com.google.common.base.Splitter;
-import io.netty.channel.Channel;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
-import io.papermc.paper.adventure.PaperAdventure;
-import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -20,22 +15,12 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
-import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
-import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.craftbukkit.entity.CraftPlayer;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mannequin;
@@ -55,10 +40,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.core.api.BareScreen;
@@ -72,10 +54,10 @@ import wiki.creeper.harbor.core.api.BareScreen;
  * below the middle of the screen. The pack's chest texture is fully transparent and Core draws the
  * panel of every other chest screen from its title ({@code core.gui.ChestPanel}, skipped for a
  * {@link BareScreen}). The button pictures are glyphs of the {@code harbor:job} font in the title,
- * placed over the slots where clicks land. The player's own items would show in those slots, so the
- * client is sent an empty container while the screen is open (the real inventory is never touched)
- * and gets the real contents back on close. The pack also drops the dim behind in-game screens
- * ({@code shaders/core/gui.fsh}) and blanks the "Inventory" label.
+ * placed over the slots where clicks land. The player's own items would show in those slots, so
+ * every item packet to the client is blanked while the screen is open ({@link JobScreenPackets};
+ * the real inventory is never touched) and the real contents go back on close. The pack also drops
+ * the dim behind in-game screens ({@code shaders/core/gui.fsh}) and blanks the "Inventory" label.
  *
  * <p>While the screen is open the player is a spectator riding a fixed camera: no hotbar, hearts or
  * hand on screen. {@code balance.yml jobs.select_view} says where the character stands and which
@@ -119,7 +101,6 @@ final class JobSelectScreen implements Listener {
 
     private static final double DISTANCE = 3.2;
     private static final double EYE_HEIGHT = 1.62;
-    private static final String CLICK_HANDLER = "harbor_job_select";
 
     /**
      * The camera hangs at the character's waist and looks up a little: the character sits low on
@@ -194,7 +175,7 @@ final class JobSelectScreen implements Listener {
             s.pose = JobPoseModel.spawn(player, at);
         }
         if (s.pose == null) {
-            s.body = mannequin(player, at);
+            s.body = JobScreenEntities.mannequin(player, at);
             player.showEntity(m.plugin(), s.body);
         }
         s.name = label(player, at, NAME_HEIGHT, NAME_SCALE);
@@ -243,7 +224,11 @@ final class JobSelectScreen implements Listener {
         player.setPlayerTime((long) m.balance().balance().number("jobs.select_time", 15000), false);
         player.setGameMode(GameMode.SPECTATOR);
         player.teleport(eye);
-        listenClicks(player);
+        JobScreenPackets.listen(
+                player,
+                slot -> {
+                    var _ = m.tasks().sync(() -> click(player, slot));
+                });
         s.task =
                 m.tasks()
                         .timer(
@@ -268,7 +253,7 @@ final class JobSelectScreen implements Listener {
                                     }
                                     if (s.opened && s.ticks % 10 == 5) {
                                         // The server puts real slots back whenever it resyncs one
-                                        hideItems(player);
+                                        JobScreenPackets.hideItems(player);
                                     }
                                 });
     }
@@ -302,99 +287,8 @@ final class JobSelectScreen implements Listener {
         return at;
     }
 
-    /** Reads this player's container clicks off the wire (see the class comment). */
-    private void listenClicks(Player player) {
-        Channel channel = ((CraftPlayer) player).getHandle().connection.connection.channel;
-        channel.eventLoop()
-                .execute(
-                        () -> {
-                            if (channel.pipeline().get(CLICK_HANDLER) != null
-                                    || channel.pipeline().get("packet_handler") == null) {
-                                return;
-                            }
-                            channel.pipeline()
-                                    .addBefore(
-                                            "packet_handler",
-                                            CLICK_HANDLER,
-                                            new ChannelInboundHandlerAdapter() {
-                                                @Override
-                                                public void channelRead(
-                                                        ChannelHandlerContext ctx, Object msg)
-                                                        throws Exception {
-                                                    if (msg
-                                                            instanceof
-                                                            ServerboundContainerClickPacket click) {
-                                                        int slot = click.slotNum();
-                                                        var _ =
-                                                                m.tasks()
-                                                                        .sync(
-                                                                                () ->
-                                                                                        click(
-                                                                                                player,
-                                                                                                slot));
-                                                    }
-                                                    super.channelRead(ctx, msg);
-                                                }
-                                            });
-                        });
-    }
-
-    private static void unlistenClicks(Player player) {
-        Channel channel = ((CraftPlayer) player).getHandle().connection.connection.channel;
-        channel.eventLoop()
-                .execute(
-                        () -> {
-                            if (channel.pipeline().get(CLICK_HANDLER) != null) {
-                                channel.pipeline().remove(CLICK_HANDLER);
-                            }
-                        });
-    }
-
-    private Mannequin mannequin(Player player, Location at) {
-        return at.getWorld()
-                .spawn(
-                        at,
-                        Mannequin.class,
-                        b -> {
-                            b.setVisibleByDefault(false);
-                            b.setPersistent(false);
-                            b.setInvulnerable(true);
-                            b.setGravity(false);
-                            b.setSilent(true);
-                            b.setAI(false);
-                            b.setCollidable(false);
-                            b.setImmovable(true);
-                            b.setProfile(
-                                    ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
-                        });
-    }
-
-    /** Centred text without a background, above the character and facing the camera. */
     private TextDisplay label(Player viewer, Location stand, double height, float scale) {
-        Location at = stand.clone().add(0, height, 0);
-        at.setPitch(-CAMERA_PITCH);
-        TextDisplay display =
-                at.getWorld()
-                        .spawn(
-                                at,
-                                TextDisplay.class,
-                                d -> {
-                                    d.setVisibleByDefault(false);
-                                    d.setPersistent(false);
-                                    d.setBillboard(Display.Billboard.FIXED);
-                                    d.setAlignment(TextDisplay.TextAlignment.CENTER);
-                                    d.setLineWidth(400);
-                                    d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-                                    d.setShadowed(true);
-                                    d.setSeeThrough(false);
-                                    d.setBrightness(new Display.Brightness(15, 15));
-                                    d.setTransformation(
-                                            new Transformation(
-                                                    new Vector3f(),
-                                                    new AxisAngle4f(),
-                                                    new Vector3f(scale, scale, scale),
-                                                    new AxisAngle4f()));
-                                });
+        TextDisplay display = JobScreenEntities.label(stand, height, -CAMERA_PITCH, scale);
         viewer.showEntity(m.plugin(), display);
         return display;
     }
@@ -431,20 +325,6 @@ final class JobSelectScreen implements Listener {
                 s.effect.text(Component.text(parts.size() > 1 ? parts.get(1) : "", EFFECT_COLOR));
             }
         }
-    }
-
-    /** Sends an empty container: the player's own items must not float on the screen. */
-    private static void hideItems(Player player) {
-        ServerPlayer handle = ((CraftPlayer) player).getHandle();
-        AbstractContainerMenu menu = handle.containerMenu;
-        NonNullList<net.minecraft.world.item.ItemStack> empty =
-                NonNullList.withSize(menu.slots.size(), net.minecraft.world.item.ItemStack.EMPTY);
-        handle.connection.send(
-                new ClientboundContainerSetContentPacket(
-                        menu.containerId,
-                        menu.incrementStateId(),
-                        empty,
-                        net.minecraft.world.item.ItemStack.EMPTY));
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -498,6 +378,10 @@ final class JobSelectScreen implements Listener {
      * learns where the mouse is, so there is no hover state; the title is swapped by sending the
      * screen again under the same container id, which keeps the cursor where it is.
      */
+    private static void sendTitle(Player player, String title) {
+        JobScreenPackets.sendTitle(player, Component.text(title, NamedTextColor.WHITE).font(FONT));
+    }
+
     private void press(Player player, Session s, char glyph) {
         sendTitle(player, TITLE.replace(glyph, (char) (glyph + PRESSED_OFFSET)));
         if (s.release != null) {
@@ -517,22 +401,9 @@ final class JobSelectScreen implements Listener {
                                 });
     }
 
-    /** Sends the open screen again with another title, then the empty contents. */
-    private static void sendTitle(Player player, String title) {
-        ServerPlayer handle = ((CraftPlayer) player).getHandle();
-        AbstractContainerMenu menu = handle.containerMenu;
-        handle.connection.send(
-                new ClientboundOpenScreenPacket(
-                        menu.containerId,
-                        MenuType.GENERIC_9x6,
-                        PaperAdventure.asVanilla(
-                                Component.text(title, NamedTextColor.WHITE).font(FONT))));
-        hideItems(player);
-    }
-
     private void resend(Player player, Session s) {
         if (sessions.get(player.getUniqueId()) == s && player.isOnline()) {
-            hideItems(player);
+            JobScreenPackets.hideItems(player);
         }
     }
 
@@ -641,7 +512,7 @@ final class JobSelectScreen implements Listener {
             } else {
                 player.setPlayerTime(s.timeOffset, s.timeRelative);
             }
-            unlistenClicks(player);
+            JobScreenPackets.unlisten(player);
             restore(player);
             player.updateInventory();
         }

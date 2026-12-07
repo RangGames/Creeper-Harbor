@@ -95,7 +95,11 @@ vec3 drawRipple(ShFx f, Scene s) {
     return f.col * acc * (0.45 + glint) * lifeFade(f, 1.0);
 }
 
-/** Vertical light beam from p up aux blocks (volumetric, soft core, sparkling motes). */
+/**
+ * Vertical light beam from p up aux blocks (volumetric, soft core, sparkling motes). Style
+ * SH_PILLAR_RISE: the beam shoots up from the ground over the first third of its life, a bright
+ * head leading it.
+ */
 vec3 drawPillar(ShFx f, Scene s) {
     float h = max(f.aux, 2.0);
     vec2 hit = rayToVertical(s, f.p.xz);
@@ -103,13 +107,29 @@ vec3 drawPillar(ShFx f, Scene s) {
     float y = s.ro.y + s.rd.y * hit.x;
     float along = (y - f.p.y) / h;
     if (along < -0.05 || along > 1.0) return vec3(0.0);
+    bool rise = f.style == SH_PILLAR_RISE;
+    // Top of a rising beam: fast ease out to the full height
+    float top = 1.0;
+    if (rise) {
+        float t = clamp(f.prog / 0.33, 0.0, 1.0);
+        top = 1.0 - pow(1.0 - t, 3.0);
+        if (along > top + 0.02) return vec3(0.0);
+    }
     float r = f.size * mix(1.0, 0.55, along);
     float core = exp(-pow(hit.y / (r * 0.35), 2.0));
     float halo = exp(-hit.y / r) * 0.35;
-    float taper = smoothstep(-0.05, 0.08, along) * (1.0 - smoothstep(0.55, 1.0, along));
+    float taper = rise
+        ? smoothstep(-0.05, 0.04, along) * (1.0 - smoothstep(min(top, 0.75) - 0.03, top + 0.02, along))
+        : smoothstep(-0.05, 0.08, along) * (1.0 - smoothstep(0.55, 1.0, along));
+    // Bright head while it climbs
+    if (rise && top < 0.999) {
+        float head = exp(-pow((along - top) * h / max(r * 1.5, 0.3), 2.0));
+        core += head * 1.5;
+        halo += head * 0.6;
+    }
     float shimmer = 0.75 + 0.25 * sin(y * 1.7 - s.now * 0.35) * vnoise2(vec2(y * 0.6, s.now * 0.02));
     float motes = pow(vnoise2(vec2(atan(s.rd.z, s.rd.x) * 40.0, y * 3.0 - s.now * 0.25)), 12.0) * step(hit.y, r * 1.2) * 3.0;
-    float life = lifeFade(f, 6.0);
+    float life = lifeFade(f, rise ? 1.0 : 6.0);
     // Ground light ring where the pillar stands
     vec3 ground = vec3(0.0);
     if (s.surface && abs(s.wp.y - f.p.y) < 1.0) {

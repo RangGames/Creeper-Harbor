@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.yaml.YamlNode;
 
 /**
@@ -26,6 +27,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *   fade_color: "#000000"
  * fx:
  *   - {t: 200, cue: flash, color: "#e8fff0", ticks: 14}
+ *   - {t: 200, cue: shock, pos: [0, 52, 0], size: 6, color: "#ffe6a8", ticks: 30}
+ *   - {t: 200, cue: pillar, pos: [0, 52, 0], size: 0.7, height: 24, color: "#ffe6a8", ticks: 60}
  *   - {t: 200, cue: lighthouse_ignite}   # other cues are passed on (CutsceneCueEvent)
  * }</pre>
  *
@@ -49,6 +52,15 @@ public record CutsceneLook(
     /** Built-in cue: an impact frame centered on the camera's view. */
     public static final String IMPACT = "impact";
 
+    /** Built-in cue: a ring spreading over the ground from pos and fading (size = end radius). */
+    public static final String SHOCK = "shock";
+
+    /**
+     * Built-in cue: a light beam shooting up from pos to height blocks (size = beam radius), then
+     * fading.
+     */
+    public static final String PILLAR = "pillar";
+
     /** Defaults (proposed values) for a cutscene without a look key. */
     public static final CutsceneLook DEFAULT =
             new CutsceneLook(true, -1, 0, 0.2, 0.3, false, 12, 12, 0x000000, List.of());
@@ -56,10 +68,20 @@ public record CutsceneLook(
     /**
      * Timed presentation cue.
      *
-     * @param cue flash, impact, or a name other modules react to (CutsceneCueEvent)
-     * @param color RGB for flash
+     * @param cue flash, impact, shock, pillar, or a name other modules react to (CutsceneCueEvent)
+     * @param color RGB for flash, shock and pillar
+     * @param pos where a shock or pillar stands (the cutscene's world)
+     * @param size shock end radius or pillar radius (blocks)
+     * @param height pillar height (blocks)
      */
-    public record Cue(int t, String cue, int color, int ticks) {}
+    public record Cue(
+            int t,
+            String cue,
+            int color,
+            int ticks,
+            @Nullable Spot pos,
+            double size,
+            double height) {}
 
     private static final Pattern CUE = Pattern.compile("[a-z0-9_]+");
 
@@ -76,21 +98,31 @@ public record CutsceneLook(
         return end;
     }
 
-    static CutsceneLook parse(Optional<YamlNode> look, List<YamlNode> fx) {
+    static CutsceneLook parse(Optional<YamlNode> look, List<YamlNode> fx, String world) {
         CutsceneLook d = DEFAULT;
         List<Cue> cues = new ArrayList<>();
         for (YamlNode c : fx) {
-            c.allowOnly(Set.of("t", "cue", "color", "ticks"));
+            c.allowOnly(Set.of("t", "cue", "color", "ticks", "pos", "size", "height"));
             String cue = c.string("cue");
             if (!CUE.matcher(cue).matches()) {
                 c.error("fx cue는 소문자·숫자·밑줄이어야 합니다: '" + cue + "'");
+            }
+            boolean placed = cue.equals(SHOCK) || cue.equals(PILLAR);
+            Spot pos = null;
+            if (placed) {
+                pos = c.require("pos").flatMap(p -> Spot.parseList(p, world)).orElse(null);
+            } else if (c.has("pos") || c.has("size") || c.has("height")) {
+                c.error("pos·size·height는 shock·pillar 큐에만 씁니다");
             }
             cues.add(
                     new Cue(
                             c.integer("t", 0, 0, 72_000),
                             cue,
                             color(c, "color", 0xFFFFFF),
-                            c.integer("ticks", 14, 1, 200)));
+                            c.integer("ticks", placed ? 40 : 14, 1, 200),
+                            pos,
+                            positive(c, "size", cue.equals(PILLAR) ? 0.7 : 6, 32),
+                            positive(c, "height", 24, 64)));
         }
         cues.sort(java.util.Comparator.comparingInt(Cue::t));
         if (look.isEmpty()) {
@@ -134,6 +166,15 @@ public record CutsceneLook(
                 n.integer("fade_out", d.fadeOut, 0, 100),
                 color(n, "fade_color", d.fadeColor),
                 cues);
+    }
+
+    private static double positive(YamlNode node, String field, double def, double max) {
+        double v = node.number(field, def);
+        if (v <= 0 || v > max) {
+            node.error(field + "는 0보다 크고 " + max + " 이하여야 합니다: " + v);
+            return def;
+        }
+        return v;
     }
 
     private static double ratio(YamlNode node, String field, double def) {

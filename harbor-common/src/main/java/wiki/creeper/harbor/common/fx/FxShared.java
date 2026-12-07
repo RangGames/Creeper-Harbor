@@ -301,6 +301,9 @@ public final class FxShared {
     /** Vertical light beam. aux = height (1/32 block). */
     public static final int K_PILLAR = 2;
 
+    /** Style of K_PILLAR: the beam shoots up from the ground instead of standing at full height. */
+    public static final int PILLAR_RISE = 1;
+
     /** Soft point light lighting the ground around it. */
     public static final int K_GLOW = 3;
 
