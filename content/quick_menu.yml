@@ -2,7 +2,7 @@
 # 데이터팩 없이 Core 부트스트랩이 이 파일로 Dialog harbor:quick_menu를 등록하고 minecraft:quick_actions 태그에 넣는다.
 # 레지스트리는 서버 시작 때 고정되므로 고친 내용은 서버를 다시 켜야 반영된다 (/harbor reload는 형식 검사만).
 #
-#   title    메뉴 제목 (MiniMessage)
+#   title    메뉴 제목 (MiniMessage, 글꼴 그림도 됨)
 #   columns  한 줄의 버튼 수
 #   buttons  [{label, tooltip, command, width, roles}] — command는 앞의 / 없이 쓴다. 누르면 서버가 그 플레이어로
 #            실행한다 (클라이언트의 '명령어 실행 확인' 창이 뜨지 않음). 프록시 명령 로비·출항은 프록시에 대신 요청한다.
@@ -10,7 +10,9 @@
 #            roles: 이 버튼을 보여 줄 서버 역할 (main·lobby·instance, harbor-infra.yml server.role). 없으면 모든 서버.
 #            빠진 버튼 자리는 뒤의 버튼이 당겨 채운다
 
-title: "<aqua>크리퍼 항구"
+# 제목은 탭 목록과 같은 로고 (팩 글꼴 harbor:tab의 \uE000). 앞의 harbor:waypoint 공백 30칸(16+8+4+2)은
+# 제목 오른쪽에 붙는 바닐라 경고 버튼(20칸 + 간격 10칸, 팩에서 투명)만큼 밀어 로고를 화면 가운데에 둔다
+title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:tab>\uE000</font>"
 columns: 3
 buttons:
   - {label: "로비", tooltip: "<gray>로비로 이동", command: "로비"}
