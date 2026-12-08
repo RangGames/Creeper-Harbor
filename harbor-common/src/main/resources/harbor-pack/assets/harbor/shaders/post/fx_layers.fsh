@@ -56,7 +56,7 @@ void main() {
     // ------------------------------------------------ Scene blocks
     vec3 base = color;
     vec3 add = vec3(0.0);
-    ambienceWorld(BusSampler, s, color, add);
+    ambienceWorld(BusSampler, DepthSampler, s, color, add);
     seaWorld(BusSampler, s, color, add);
     fishingWorld(BusSampler, s, color, add);
     storyWorld(BusSampler, s, color, add);

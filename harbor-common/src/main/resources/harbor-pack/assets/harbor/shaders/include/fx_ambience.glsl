@@ -321,19 +321,48 @@ float ambMist(Amb a, Scene s, float amount) {
     return m * smoothstep(0.5, 4.0, t1);
 }
 
-/** Fake crepuscular rays toward the sun (or moon): angular noise streaks in the air. */
-vec3 ambShafts(Amb a, Scene s) {
+/**
+ * How open the way from this pixel to the light is on screen (1 = all sky, 0 = blocked): the
+ * depth buffer is sampled along the screen line toward the light's screen position, so rays only
+ * come through gaps when a building or a tree stands in front of the sun. Samples off the screen
+ * are left out; with none on screen the pixel's own sky flag decides.
+ */
+float ambShaftOpen(Scene s, sampler2D depthTex, vec3 light) {
+    vec4 c = s.vp * vec4(s.ro + light * 512.0, 1.0);
+    if (c.w <= 1e-4) return s.sky ? 1.0 : 0.0;
+    vec2 target = c.xy / c.w * 0.5 + 0.5;
+    vec2 dir = (target - s.uv) / 20.0;
+    // Interleaved gradient noise: a per-pixel start offset hides the banding of 20 samples
+    float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float open = 0.0;
+    float count = 0.0;
+    for (int i = 0; i < 20; i++) {
+        vec2 uv = s.uv + dir * (float(i) + jitter);
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
+        open += texture(depthTex, uv).r <= 0.0 ? 1.0 : 0.0;
+        count += 1.0;
+    }
+    return count > 0.0 ? open / count : (s.sky ? 1.0 : 0.0);
+}
+
+/**
+ * Crepuscular rays toward the sun (or moon): angular noise streaks in the air, kept only where
+ * the screen way to the light is open sky (no light through buildings).
+ */
+vec3 ambShafts(Amb a, Scene s, sampler2D depthTex) {
     float cosA = dot(s.rd, a.light);
     if (cosA <= 0.0) return vec3(0.0);
+    float cone = pow(cosA, 6.0);
+    if (cone * a.shafts < 0.002) return vec3(0.0);
     vec3 up = abs(a.light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 bx = normalize(cross(a.light, up));
     vec3 by = cross(bx, a.light);
     float ang = atan(dot(s.rd, by), dot(s.rd, bx));
     float rays = noiseTex(vec2(ang / TAU * 8.0, s.now * 0.0008)).r;
     rays = smoothstep(0.35, 0.80, rays) * 0.8 + 0.2 * noiseTex(vec2(ang / TAU * 16.0, 0.5 + s.now * 0.0011)).b;
-    float cone = pow(cosA, 6.0);
     float air = 1.0 - exp(-min(s.tScene, 120.0) * 0.025);
-    return a.lightCol * rays * cone * air * a.shafts * 0.35;
+    float open = ambShaftOpen(s, depthTex, a.light);
+    return a.lightCol * rays * cone * air * open * a.shafts * 0.35;
 }
 
 // ------------------------------------------------------------------ Motes (world anchored)
@@ -508,7 +537,7 @@ void ambienceRefract(sampler2D bus, Scene s, inout vec2 refr) {
 }
 
 /** Scene block effects: change color (tint, fog, sky) or add light to add. */
-void ambienceWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
+void ambienceWorld(sampler2D bus, sampler2D depthTex, Scene s, inout vec3 color, inout vec3 add) {
     if ((s.flags & SH_F_AMBIENCE) == 0) return;
     Amb a = ambRead(bus, s);
     if (s.underwater) {
@@ -544,7 +573,7 @@ void ambienceWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
         mistCol += a.lightCol * pow(max(dot(s.rd, a.sun), 0.0), 4.0) * 0.4;
         color = mix(color, mistCol, m * 0.85);
     }
-    if (a.shafts > 0.0 && a.skyless < 1.0 && sceneOpt(s, SH_O_LIGHT_SHAFTS)) add += ambShafts(a, s);
+    if (a.shafts > 0.0 && a.skyless < 1.0 && sceneOpt(s, SH_O_LIGHT_SHAFTS)) add += ambShafts(a, s, depthTex);
     if (!sceneOpt(s, SH_O_PARTICLES)) return;
     ambStyleMotes(a, s, a.style, a.prog, color, add);
     if (a.prev != a.style) ambStyleMotes(a, s, a.prev, 1.0 - a.prog, color, add);
