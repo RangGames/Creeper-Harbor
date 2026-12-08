@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.world.env;
+package wiki.creeper.harbor.common.fx;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -18,15 +18,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.content.ParseContext;
-import wiki.creeper.harbor.common.fx.FxShared;
+import wiki.creeper.harbor.common.content.type.AmbienceDef;
+import wiki.creeper.harbor.common.content.type.AmbienceShader;
+import wiki.creeper.harbor.common.content.type.AmbienceShader.Param;
 import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.common.yaml.YamlNode;
-import wiki.creeper.harbor.world.content.AmbienceDef;
-import wiki.creeper.harbor.world.content.AmbienceShader;
-import wiki.creeper.harbor.world.content.AmbienceShader.Param;
 
 /** Ambience shader block: slot table shared with fx_ambience.glsl, look math and parsing. */
-class AmbienceFxTest {
+class AmbienceLookTest {
 
     private static final Path INCLUDE =
             Path.of(

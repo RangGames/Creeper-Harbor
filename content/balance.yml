@@ -288,6 +288,8 @@ command_relay:
 # 접속할 때와 리소스팩을 다 받았을 때 처음부터 다시 낸다. 비우면 끔
 lobby:
   music: "harbor:music.lobby"
+  # 로비 셰이더 분위기 (추가 제안): world/ambience.yml에서 쓸 지역 ID. 연출을 켠 플레이어만 보인다 (셰이더 값만, 소리·파티클은 안 냄). 비우면 없음
+  ambience: region/harbor
 
 # 채팅 머리 (추가 제안, OGminso/ChatHeadFont 방식). 채팅 줄 <head>에 보낸 사람 얼굴 8×8을 그린다.
 # 폰트는 자동 빌드 리소스팩에 들어간다 (harbor:chat_head_4 ~ _16). 자동 빌드 팩이 없으면 그리지 않는다

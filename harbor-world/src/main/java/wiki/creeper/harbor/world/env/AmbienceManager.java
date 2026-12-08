@@ -25,14 +25,15 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.AmbienceDef;
+import wiki.creeper.harbor.common.content.type.AmbienceShader;
 import wiki.creeper.harbor.common.content.type.SoundTable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.ActivePack;
+import wiki.creeper.harbor.core.api.AmbienceFx;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.MusicHold;
 import wiki.creeper.harbor.world.WorldKit;
-import wiki.creeper.harbor.world.content.AmbienceDef;
-import wiki.creeper.harbor.world.content.AmbienceShader;
 import wiki.creeper.harbor.world.region.RegionManager;
 
 /**
@@ -72,7 +73,7 @@ public final class AmbienceManager implements Listener {
     public AmbienceManager(WorldKit kit, RegionManager regions) {
         this.kit = kit;
         this.regions = regions;
-        this.fx = new AmbienceFx(kit);
+        this.fx = new AmbienceFx(kit.tasks(), kit.api().fx());
     }
 
     public void start() {

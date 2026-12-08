@@ -54,6 +54,7 @@ import wiki.creeper.harbor.core.furniture.FurnitureManager;
 import wiki.creeper.harbor.core.furniture.GlitchedNoteBlocks;
 import wiki.creeper.harbor.core.fx.FxManager;
 import wiki.creeper.harbor.core.fx.FxSettingsCommand;
+import wiki.creeper.harbor.core.fx.LobbyAmbience;
 import wiki.creeper.harbor.core.gui.ChestPanel;
 import wiki.creeper.harbor.core.gui.MenuListener;
 import wiki.creeper.harbor.core.inventory.InventoryCommand;
@@ -499,6 +500,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             LobbyMusic music = new LobbyMusic(content::snapshot);
             pm.registerEvents(music, this);
             music.start(tasks);
+            // Shader look of the lobby for players with shader effects on (no World there)
+            LobbyAmbience ambience = new LobbyAmbience(content::snapshot, tasks, fxManager);
+            pm.registerEvents(ambience, this);
+            ambience.start(tasks);
         } else {
             // Other servers only push pack updates to players already there
             var _ = new PackRefresh(packManager, msg);

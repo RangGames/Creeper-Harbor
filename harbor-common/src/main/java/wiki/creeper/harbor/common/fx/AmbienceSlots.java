@@ -1,6 +1,4 @@
-package wiki.creeper.harbor.world.env;
-
-import wiki.creeper.harbor.common.fx.FxShared;
+package wiki.creeper.harbor.common.fx;
 
 /**
  * Slot layout of the region ambience block on the shared shader page ({@link FxShared#AMB_BASE},

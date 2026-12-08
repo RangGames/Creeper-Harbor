@@ -1,24 +1,23 @@
-package wiki.creeper.harbor.world.env;
+package wiki.creeper.harbor.common.fx;
 
 import java.util.EnumMap;
 import java.util.Map;
-import wiki.creeper.harbor.common.fx.FxShared;
-import wiki.creeper.harbor.world.content.AmbienceDef;
-import wiki.creeper.harbor.world.content.AmbienceShader;
-import wiki.creeper.harbor.world.content.AmbienceShader.Param;
+import wiki.creeper.harbor.common.content.type.AmbienceDef;
+import wiki.creeper.harbor.common.content.type.AmbienceShader;
+import wiki.creeper.harbor.common.content.type.AmbienceShader.Param;
 
 /**
  * Look vector of the ambience shader: every {@link Param} as channels (3 for a color, 0..1 each, 1
  * for a ratio), the math that resolves a region with its phases at a time of day, eases the shown
  * look toward it every tick, and encodes it into the {@link AmbienceSlots} block. No server API.
  */
-final class AmbienceLook {
+public final class AmbienceLook {
 
     private static final Param[] PARAMS = Param.values();
     private static final Map<Param, Integer> OFFSET = new EnumMap<>(Param.class);
 
     /** Channels of a look vector. */
-    static final int CHANNELS;
+    public static final int CHANNELS;
 
     static {
         int n = 0;
@@ -42,7 +41,7 @@ final class AmbienceLook {
     }
 
     /** The look of nobody setting anything. */
-    static double[] fallback() {
+    public static double[] fallback() {
         double[] v = new double[CHANNELS];
         for (Param p : PARAMS) {
             if (p.color()) {
@@ -55,7 +54,7 @@ final class AmbienceLook {
     }
 
     /** A region's look at an overworld time: fallback, the region's values, then its phases. */
-    static double[] resolve(AmbienceDef def, long time) {
+    public static double[] resolve(AmbienceDef def, long time) {
         double[] v = fallback();
         AmbienceShader region = def.shader();
         if (region != null) {
@@ -72,7 +71,7 @@ final class AmbienceLook {
     }
 
     /** Moves the values the shader sets toward them by {@code strength} (0..1). */
-    static void blend(double[] v, AmbienceShader sh, double strength) {
+    public static void blend(double[] v, AmbienceShader sh, double strength) {
         for (Param p : PARAMS) {
             int o = off(p);
             if (p.color()) {
@@ -93,7 +92,7 @@ final class AmbienceLook {
     }
 
     /** The same look with nothing visible (colors kept, so a fade does not drift in hue). */
-    static double[] hidden(double[] v) {
+    public static double[] hidden(double[] v) {
         double[] out = v.clone();
         for (Param p : VISIBLE) {
             out[off(p)] = 0;
@@ -101,7 +100,7 @@ final class AmbienceLook {
         return out;
     }
 
-    static double get(double[] v, Param p) {
+    public static double get(double[] v, Param p) {
         return v[off(p)];
     }
 
@@ -110,7 +109,7 @@ final class AmbienceLook {
      *
      * @return true when anything is still moving
      */
-    static boolean step(double[] shown, double[] target, double k) {
+    public static boolean step(double[] shown, double[] target, double k) {
         boolean moving = false;
         for (int i = 0; i < shown.length; i++) {
             double d = target[i] - shown[i];
@@ -125,7 +124,7 @@ final class AmbienceLook {
     }
 
     /** Easing fraction per tick for a crossfade of {@code ticks} (about 98% done by then). */
-    static double rate(int ticks) {
+    public static double rate(int ticks) {
         return 1 - Math.exp(-4.0 / Math.max(ticks, 1));
     }
 
@@ -137,7 +136,7 @@ final class AmbienceLook {
      * @param progress crossfade from prev to style (0..1)
      * @param dayOffset overworld day time minus the viewer's world game time (mod 24000)
      */
-    static int[] encode(double[] v, int style, int prev, double progress, int dayOffset) {
+    public static int[] encode(double[] v, int style, int prev, double progress, int dayOffset) {
         int[] out = new int[AmbienceSlots.SIZE];
         out[AmbienceSlots.STYLE] = (style & 15) | ((prev & 15) << 4) | (unit(progress, 255) << 8);
         out[AmbienceSlots.DAY] = Math.floorMod(dayOffset, 24000);

@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.world.content;
+package wiki.creeper.harbor.common.content.type;
 
 import java.util.EnumMap;
 import java.util.HashSet;

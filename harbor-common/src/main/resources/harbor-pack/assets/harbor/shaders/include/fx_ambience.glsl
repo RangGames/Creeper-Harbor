@@ -2,13 +2,13 @@
 #define HARBOR_FX_AMBIENCE_GLSL
 #include <harbor:fx_generic.glsl>
 
-// Shared layer of Harbor-World region ambience (world/ambience.yml shader, World AmbienceFx):
+// Shared layer of Harbor-World region ambience (world/ambience.yml shader, Core api AmbienceFx):
 // a painted anime sky (gradient, soft toon clouds, sun and moon glow, stars, aurora) over or
 // instead of the vanilla sky, height fog, light shafts, stylized water (tint, sky reflection,
 // glints, foam lines, night plankton), dawn mist, region motes (spores, embers, snow, abyss
 // plankton), underwater fog and caustics, heat haze and void shimmer, and a color grade.
 // Block: SH_AMB_BASE .. + SH_AMB_SIZE (flag SH_F_AMBIENCE while it holds data). Slot offsets
-// mirror World env/AmbienceSlots.java and style ids AmbienceShader.Style (checked by a test).
+// mirror Common fx/AmbienceSlots.java and style ids AmbienceShader.Style (checked by a test).
 // The server eases colors and densities every tick; the style crossfade progress is eased here.
 // Kinds SH_K_AMBIENCE_FIRST .. LAST are reserved (none used yet).
 
