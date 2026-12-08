@@ -55,6 +55,12 @@ final class ShipFx {
     /** A sharper turn than this (radians) starts a new wake piece early (proposed value). */
     private static final double TURN = Math.toRadians(12);
 
+    /**
+     * A turn starts a new piece no sooner than this many ticks (more pieces than the 16-row effect
+     * table holds would be skipped and leave gaps, proposed value).
+     */
+    private static final int TURN_MIN_AGE = 4;
+
     /** Ticks without a wake after a bump (proposed value). */
     private static final int WAKE_HOLD = 12;
 
@@ -167,18 +173,23 @@ final class ShipFx {
             // Teleported: start over
             a.vx = 0;
             a.vz = 0;
+            a.lastStep = 0;
             a.wakeAge = -1;
             return;
         }
         double before = speed(a);
+        double step = Math.hypot(dx, dz);
         a.vx += (dx - a.vx) * SMOOTH;
         a.vz += (dz - a.vz) * SMOOTH;
-        // A bump (block, entity, another boat): the boat stops or bounces in one tick. Hold the
-        // wake for a moment so no piece starts backward or sideways off the bounce
-        if (before > 0.08 && Math.hypot(dx, dz) < before * 0.4) {
+        // A bump (block, entity, another boat): the boat stops or bounces. Hold the wake for a
+        // moment so no piece starts backward or sideways off the bounce. The driver's client moves
+        // the boat, so a tick often gets no update and the next one two: one still tick is not a
+        // bump, two in a row are
+        if (before > 0.08 && step + a.lastStep < before * 0.8) {
             a.wakeHold = WAKE_HOLD;
             a.wakeAge = -1;
         }
+        a.lastStep = step;
     }
 
     static double speed(Afloat a) {
@@ -270,7 +281,9 @@ final class ShipFx {
         double course = Math.atan2(a.vx, a.vz);
         double turn = Math.abs(Math.IEEEremainder(course - a.wakeDir, Math.PI * 2));
         boolean due =
-                a.wakeAge < 0 || a.wakeAge >= cfg.wakePeriod() || (turn > TURN && a.wakeAge >= 3);
+                a.wakeAge < 0
+                        || a.wakeAge >= cfg.wakePeriod()
+                        || (turn > TURN && a.wakeAge >= TURN_MIN_AGE);
         double length = def == null ? 2.2 : def.length();
         double beam = def == null ? 1.4 : def.beam();
         if (a.ticks % 3 == 0) {

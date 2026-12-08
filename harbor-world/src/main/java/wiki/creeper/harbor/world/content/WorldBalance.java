@@ -170,7 +170,7 @@ public record WorldBalance(Balance b) {
                 Math.clamp(b.integer("world.ship.fx.wake_ticks", 44), 10, 400),
                 b.number("world.ship.fx.wake_min_speed", 0.06),
                 b.number("world.ship.fx.wake_view", 48),
-                Math.clamp(b.integer("world.ship.fx.wake_room", 4), 1, 16),
+                Math.clamp(b.integer("world.ship.fx.wake_room", 2), 1, 16),
                 rgb,
                 b.number("world.ship.fx.top_speed", 0.36),
                 b.number("world.ship.fx.pitch", 2.5),

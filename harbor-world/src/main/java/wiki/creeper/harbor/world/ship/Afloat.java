@@ -26,6 +26,9 @@ final class Afloat {
 
     double vz;
 
+    /** Distance moved in the previous tick (blocks), for telling a bump from a late update. */
+    double lastStep;
+
     /** Ticks since the current wake piece started (-1 = none). */
     int wakeAge = -1;
 
