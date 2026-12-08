@@ -89,6 +89,8 @@ final class SpawnedNpcFactory {
                             t.setPersistent(false);
                             t.text(text);
                             t.setBillboard(Display.Billboard.CENTER);
+                            // Full brightness so the name stays readable at night
+                            t.setBrightness(new Display.Brightness(15, 15));
                             t.setShadowed(true);
                             t.setDefaultBackground(false);
                             t.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));

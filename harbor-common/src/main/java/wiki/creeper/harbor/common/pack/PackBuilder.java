@@ -309,7 +309,9 @@ public final class PackBuilder {
                                     path,
                                     made != null
                                             ? made
-                                            : PackMerge.resolve(path, e.getValue(), notes));
+                                            : NpcSkinMarker.apply(
+                                                    path,
+                                                    PackMerge.resolve(path, e.getValue(), notes)));
                     zip.put(path, data, store);
                     itemModelKey(path).ifPresent(models::add);
                     soundsNamespace(path)

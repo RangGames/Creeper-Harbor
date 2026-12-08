@@ -192,6 +192,7 @@ final class HologramPresenter implements DialogPresenter {
                                     t.setPersistent(false);
                                     t.setVisibleByDefault(false);
                                     t.setBillboard(Display.Billboard.CENTER);
+                                    t.setBrightness(new Display.Brightness(15, 15));
                                     t.setLineWidth(balance.hologramLineWidth());
                                     t.setShadowed(false);
                                     t.setDefaultBackground(false);

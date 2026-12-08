@@ -125,6 +125,7 @@ assets/harbor/textures/item/ui/chip_white.png
 assets/harbor/textures/item/ui/chip_yellow.png
 assets/harbor/textures/item/ui/toggle_off.png
 assets/harbor/textures/item/ui/toggle_on.png
+assets/minecraft/shaders/core/entity.vsh
 assets/minecraft/shaders/core/gui.fsh
 assets/minecraft/shaders/core/gui.vsh
 assets/minecraft/shaders/core/text.fsh

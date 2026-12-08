@@ -31,7 +31,8 @@ class FxPackTest {
                     "minecraft:globals.glsl",
                     "minecraft:dynamictransforms.glsl",
                     "minecraft:projection.glsl",
-                    "minecraft:oit.glsl");
+                    "minecraft:oit.glsl",
+                    "minecraft:light.glsl");
 
     private static String text(Map<String, byte[]> files, String path) {
         byte[] b = files.get(path);

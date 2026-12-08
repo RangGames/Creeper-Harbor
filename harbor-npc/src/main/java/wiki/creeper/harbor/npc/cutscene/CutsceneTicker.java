@@ -198,6 +198,7 @@ final class CutsceneTicker {
                                             d.setVisibleByDefault(false);
                                             d.setTeleportDuration(2);
                                             d.setBillboard(Display.Billboard.CENTER);
+                                            d.setBrightness(new Display.Brightness(15, 15));
                                             d.text(text);
                                             d.setLineWidth(200);
                                             NpcKeys.tag(
