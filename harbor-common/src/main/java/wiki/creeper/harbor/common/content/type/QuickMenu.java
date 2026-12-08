@@ -49,9 +49,17 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
      * @param command command run as the player (without the leading /)
      * @param width button width (1~1024)
      * @param roles server roles that show the button (main, lobby, instance; empty for all)
+     * @param skin button picture drawn over the vanilla button ({@link #SKINS}, empty for none)
+     * @param icon small picture at the right end of the button ({@link #ICONS}, empty for none)
      */
     public record Button(
-            String label, String tooltip, String command, int width, Set<String> roles) {
+            String label,
+            String tooltip,
+            String command,
+            int width,
+            Set<String> roles,
+            String skin,
+            String icon) {
 
         public Button {
             roles = Set.copyOf(roles);
@@ -62,6 +70,15 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
             return roles.isEmpty() || roles.contains(role);
         }
     }
+
+    /** Button pictures of the pack font harbor:quick_menu (150 wide buttons only). */
+    public static final Set<String> SKINS = Set.of("green", "blue", "slate");
+
+    /** Icons of the pack font harbor:quick_menu. */
+    public static final Set<String> ICONS = Set.of("creeper", "squid");
+
+    /** Width of the button pictures. */
+    public static final int SKIN_WIDTH = 150;
 
     /** Server roles a button may name (harbor-infra.yml server.role). */
     private static final Set<String> ROLES = Set.of("main", "lobby", "instance");
@@ -76,7 +93,7 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
         node.allowOnly(Set.of("title", "columns", "buttons"));
         List<Button> buttons = new ArrayList<>();
         for (YamlNode b : node.list("buttons")) {
-            b.allowOnly(Set.of("label", "tooltip", "command", "width", "roles"));
+            b.allowOnly(Set.of("label", "tooltip", "command", "width", "roles", "skin", "icon"));
             String command = b.string("command");
             if (!COMMAND.matcher(command).matches()) {
                 b.error("command는 / 없이 쓴 명령어여야 합니다: " + command);
@@ -87,13 +104,27 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
                     b.error("roles는 main·lobby·instance 중에서 씁니다: " + role);
                 }
             }
+            int width = b.integer("width", 150, 1, 1024);
+            String skin = b.string("skin", "");
+            String icon = b.string("icon", "");
+            if (!skin.isEmpty() && !SKINS.contains(skin)) {
+                b.error("skin은 " + SKINS + " 중에서 씁니다: " + skin);
+            }
+            if (!icon.isEmpty() && !ICONS.contains(icon)) {
+                b.error("icon은 " + ICONS + " 중에서 씁니다: " + icon);
+            }
+            if ((!skin.isEmpty() || !icon.isEmpty()) && width != SKIN_WIDTH) {
+                b.error("skin·icon은 width " + SKIN_WIDTH + "인 버튼에만 씁니다");
+            }
             buttons.add(
                     new Button(
                             b.string("label"),
                             b.string("tooltip", ""),
                             command,
-                            b.integer("width", 150, 1, 1024),
-                            Set.copyOf(roles)));
+                            width,
+                            Set.copyOf(roles),
+                            skin,
+                            icon));
         }
         // Without the file (or buttons) the menu is simply not registered
         return new QuickMenu(node.string("title", ""), node.integer("columns", 2, 1, 8), buttons);

@@ -1,0 +1,53 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "harbor:waypoint"
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_green.png",
+      "height": 20,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_blue.png",
+      "height": 20,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_slate.png",
+      "height": 20,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_creeper.png",
+      "height": 15,
+      "ascent": 12,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_squid.png",
+      "height": 14,
+      "ascent": 12,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

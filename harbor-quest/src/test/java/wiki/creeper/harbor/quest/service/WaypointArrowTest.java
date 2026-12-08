@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.core.api.GlyphText;
 
 class WaypointArrowTest {
 
@@ -27,15 +28,15 @@ class WaypointArrowTest {
 
     @Test
     void measuresDefaultFont() {
-        assertEquals(8 * 3 + 4 + 6 + 6 + 6, WaypointArrow.width(Component.text("바위섬 12m")));
-        assertEquals(8 + 1, WaypointArrow.width(Component.text("가").decorate(TextDecoration.BOLD)));
-        assertEquals(2 + 6, WaypointArrow.width(Component.text("·").append(Component.text("▲"))));
+        assertEquals(8 * 3 + 4 + 6 + 6 + 6, GlyphText.width(Component.text("바위섬 12m")));
+        assertEquals(8 + 1, GlyphText.width(Component.text("가").decorate(TextDecoration.BOLD)));
+        assertEquals(2 + 6, GlyphText.width(Component.text("·").append(Component.text("▲"))));
     }
 
     @Test
     void spacesAddUp() {
         for (int n : new int[] {0, 1, -1, 37, -54, 511, -1023}) {
-            assertEquals(n, moved(WaypointArrow.space(n)));
+            assertEquals(n, moved(GlyphText.space(n)));
         }
     }
 
@@ -47,6 +48,6 @@ class WaypointArrowTest {
         assertEquals(0, moved(glyphs));
         // pen position where the arrow glyph starts, plus its center (8) = middle of the text
         int lead = moved(glyphs.substring(0, glyphs.indexOf((char) ('\uE220' + 3))));
-        assertEquals(Math.round(WaypointArrow.width(text) / 2f), lead + 8);
+        assertEquals(Math.round(GlyphText.width(text) / 2f), lead + 8);
     }
 }

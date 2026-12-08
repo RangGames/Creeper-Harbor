@@ -16,14 +16,18 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.content.type.QuickMenu;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.content.DefaultContent;
 
 /**
@@ -146,7 +150,7 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
         for (int i = 0; i < menu.buttons().size(); i++) {
             QuickMenu.Button b = menu.buttons().get(i);
             ActionButton.Builder button =
-                    ActionButton.builder(text(b.label()))
+                    ActionButton.builder(label(b))
                             .width(b.width())
                             .action(
                                     DialogAction.customClick(
@@ -157,6 +161,60 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
             result.add(button.build());
         }
         return result;
+    }
+
+    /** Font with the button pictures and icons (and, by reference, the space glyphs). */
+    private static final Key SKIN_FONT = Key.key("harbor", "quick_menu");
+
+    /** Advance of a 150-wide button picture (ink width + 1). */
+    private static final int SKIN_ADVANCE = QuickMenu.SKIN_WIDTH + 1;
+
+    /** Button pictures: glyph per skin name (pack font harbor:quick_menu). */
+    private static final Map<String, Character> SKINS =
+            Map.of("green", '\uE300', "blue", '\uE301', "slate", '\uE302');
+
+    /** Icons: glyph, left edge within the button, advance (ink width + 1). */
+    private record Icon(char glyph, int x, int advance) {}
+
+    private static final Map<String, Icon> ICONS =
+            Map.of(
+                    "creeper", new Icon('\uE310', 133, 10),
+                    "squid", new Icon('\uE311', 132, 11));
+
+    /**
+     * A button label, with its picture and icon when it has them. Vanilla draws the label centered
+     * on the button ({@code x + width / 2 - textWidth / 2}) over the button sprite, so the pictures
+     * go in front of the text as glyphs that move to the button's left edge, draw, and move back
+     * (net width zero, so the text stays centered and is not scrolled). No hover highlight shows
+     * through a picture.
+     */
+    private static Component label(QuickMenu.Button b) {
+        Component text = text(b.label());
+        Character skin = SKINS.get(b.skin());
+        Icon icon = ICONS.get(b.icon());
+        if (skin == null && icon == null) {
+            return text;
+        }
+        // Pen at the text start; the button's left edge is lead pixels to the left of it
+        int lead = GlyphText.width(text) / 2 - b.width() / 2;
+        StringBuilder glyphs = new StringBuilder(GlyphText.space(lead));
+        int pen = 0; // relative to the button's left edge
+        if (skin != null) {
+            glyphs.append(skin.charValue());
+            pen = SKIN_ADVANCE;
+        }
+        if (icon != null) {
+            glyphs.append(GlyphText.space(icon.x() - pen)).append(icon.glyph());
+            pen = icon.x() + icon.advance();
+        }
+        glyphs.append(GlyphText.space(-pen - lead));
+        return Component.text()
+                .append(
+                        Component.text(glyphs.toString(), NamedTextColor.WHITE)
+                                .font(SKIN_FONT)
+                                .shadowColor(ShadowColor.none()))
+                .append(text)
+                .build();
     }
 
     private static Component text(String miniMessage) {

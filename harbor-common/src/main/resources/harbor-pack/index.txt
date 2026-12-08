@@ -1,6 +1,7 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
 assets/harbor/font/chest.json
 assets/harbor/font/job.json
+assets/harbor/font/quick_menu.json
 assets/harbor/font/ui.json
 assets/harbor/font/waypoint.json
 assets/harbor/items/ui/arrow_left.json
@@ -85,6 +86,11 @@ assets/harbor/textures/font/job_next_pressed.png
 assets/harbor/textures/font/job_prev.png
 assets/harbor/textures/font/job_prev_pressed.png
 assets/harbor/textures/font/quest_arrow.png
+assets/harbor/textures/font/quick_blue.png
+assets/harbor/textures/font/quick_creeper.png
+assets/harbor/textures/font/quick_green.png
+assets/harbor/textures/font/quick_slate.png
+assets/harbor/textures/font/quick_squid.png
 assets/harbor/textures/font/stars.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png

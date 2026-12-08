@@ -39,6 +39,28 @@ class QuickMenuTest {
     }
 
     @Test
+    void skinNeedsTheStandardWidth() throws Exception {
+        String bad =
+                """
+                buttons:
+                  - {label: "a", command: "a", skin: green, width: 100}
+                """;
+        assertTrue(
+                QuickMenu.load(
+                                Path.of("no-such-dir", "quick_menu.yml"),
+                                new ByteArrayInputStream(bad.getBytes(StandardCharsets.UTF_8)))
+                        .isEmpty());
+        QuickMenu ok =
+                load(
+                        """
+                        buttons:
+                          - {label: "a", command: "a", skin: blue, icon: squid}
+                        """);
+        assertEquals("blue", ok.buttons().getFirst().skin());
+        assertEquals("squid", ok.buttons().getFirst().icon());
+    }
+
+    @Test
     void unknownRoleIsRejected() throws Exception {
         assertTrue(
                 QuickMenu.load(
