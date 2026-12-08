@@ -17,6 +17,7 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -31,7 +32,8 @@ import wiki.creeper.harbor.quest.logic.QuestMachine;
  * <ul>
  *   <li>Progress action bar "Harbor Mackerel 3/10" (batched to once per second per player)
  *   <li>Direction and distance to the current objective of the tracked quest (action bar, every 2
- *       seconds). The locator bar waypoint for the same target is {@link QuestLocator}
+ *       seconds; the direction is an arrow picture above the text, see {@link WaypointArrow}). The
+ *       locator bar waypoint for the same target is {@link QuestLocator}
  *   <li>visit objectives: without World region entry events, a regions.yml polygon check once per
  *       10 ticks on moves that change block coordinates, only for players with an active visit
  *       objective
@@ -203,7 +205,7 @@ public final class Tracker {
         double rel = relativeAngle(dx, dz, at.getYaw());
         double near = engine.balance().number("quest.tracker.waypoint_arrive_m", 3.0);
         double vertical = engine.balance().number("quest.tracker.waypoint_vertical_m", 4.0);
-        String arrow = distance <= near ? HERE : arrow(rel);
+        boolean arrived = distance <= near;
         Component height =
                 Math.abs(dy) < vertical
                         ? Component.empty()
@@ -216,16 +218,26 @@ public final class Tracker {
                                         Placeholder.unparsed(
                                                 "height",
                                                 String.valueOf(Math.round(Math.abs(dy)))));
-        return Optional.of(
+        Component text =
                 engine.api
                         .messages()
                         .get(
                                 "quest.actionbar.waypoint",
-                                Placeholder.unparsed("arrow", arrow),
                                 Placeholder.component("height", height),
                                 Placeholder.unparsed("target", label),
                                 Placeholder.unparsed(
-                                        "distance", String.valueOf(Math.round(distance)))));
+                                        "distance", String.valueOf(Math.round(distance))));
+        if (ItemModels.enabled(engine.balance())) {
+            // the arrow picture above the text; nothing once arrived
+            return Optional.of(arrived ? text : WaypointArrow.above(text, direction(rel)));
+        }
+        Component arrow =
+                engine.api
+                        .messages()
+                        .get(
+                                "quest.actionbar.waypoint_arrow",
+                                Placeholder.unparsed("arrow", arrived ? HERE : arrow(rel)));
+        return Optional.of(Component.text().append(arrow).append(text).build());
     }
 
     private static final String HERE = "●";
@@ -239,11 +251,15 @@ public final class Tracker {
         return ((bearing - yaw) % 360 + 540) % 360 - 180;
     }
 
-    /** -180~180 degrees → 8-direction arrow. */
+    /** -180~180 degrees → 8-direction arrow (text, used while the resource pack is off). */
     static String arrow(double relative) {
         String[] arrows = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-        int index = (int) Math.floorMod(Math.round(relative / 45.0), 8L);
-        return arrows[index];
+        return arrows[direction(relative)];
+    }
+
+    /** -180~180 degrees → one of 8 directions, clockwise from 0 = ahead. */
+    static int direction(double relative) {
+        return (int) Math.floorMod(Math.round(relative / 45.0), 8L);
     }
 
     private @Nullable Location location(Player player, QuestDef def, Objective o) {

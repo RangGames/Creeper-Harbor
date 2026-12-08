@@ -1845,7 +1845,9 @@ quest:
     advance_ok: "<gold>전직 완료!"
   actionbar:
     progress: "<gold><quest></gold> <gray>·</gray> <white><objective></white> <yellow><value>/<count>"
-    waypoint: "<yellow><arrow></yellow> <white><target></white> <gray><distance>m</gray><height>"
+    # 방향은 리소스팩 화살표 그림으로 글씨 위 가운데에 그린다 (harbor:waypoint 글꼴). 팩이 꺼져 있으면 waypoint_arrow 글자를 앞에 붙임
+    waypoint: "<white><target></white> <gray><distance>m</gray><height>"
+    waypoint_arrow: "<yellow><arrow></yellow> "
     waypoint_up: " <aqua>▲<height>m"
     waypoint_down: " <aqua>▼<height>m"
   objective:

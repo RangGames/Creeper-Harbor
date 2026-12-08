@@ -19,7 +19,7 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 - **수락과 보고:** 시작 NPC 대화에서 수락 제안이 뜨고, 목표를 마치면 보고 NPC에게 보고한다. 제안 방식은 퀘스트마다 `offer_style`로 정하고, 비우면 시작 NPC의 대화 방식을 따른다. 요구 조건은 레벨·전직 단계·주차·선행 퀘스트다.
 - **목표 유형:** `catch` `deliver` `visit` `talk` `donate` `collection` `job_level` `job_tier` `boss` `chart_percent` `use_item` `flag` `cutscene` `affinity` `reputation` `release`(클라이맥스 뒤 `/방류`, Collection `FishReleasedEvent`. 방류 기록에 품질이 없어 `quality_min`은 쓸 수 없다). `collection`·`job_level` 같은 게이지형은 세지 않고 지금 값을 반영한다. 다른 모듈이 목표 유형을 더 등록할 수 있다.
 - **보상:** 골드·경험치·아이템·물비늘·평판·호감도·플래그·칭호·연대기 조각·전직·도감 힌트 (`rewards`의 `gold` `exp` `items` `mulbineul` `reputation` `affinity` `flags` `title` `chronicle` `job_advance` `hints`). 메인 장 마지막 보상은 진실의 조각·물비늘 3·평판·다음 지역 진입 플래그다.
-- **추적:** 퀘스트 하나를 추적하면 지금 목표(보고 가능하면 보고 NPC) 위치가 **위치 표시 막대 waypoint**(Core `WaypointService`)로 뜨고, 액션바 방향 표시(화살표·거리·높이)도 함께 뜬다. 다른 액션바(지역·배·보스)가 나간 직후에는 덮지 않는다.
+- **추적:** 퀘스트 하나를 추적하면 지금 목표(보고 가능하면 보고 NPC) 위치가 **위치 표시 막대 waypoint**(Core `WaypointService`)로 뜨고, 액션바 방향 표시(이름·거리·높이 글자, 방향은 글자 위 가운데의 화살표 그림 = 팩 `harbor:waypoint` 글꼴, 팩이 꺼져 있으면 글자 앞 ↑↗ 화살표)도 함께 뜬다. 다른 액션바(지역·배·보스)가 나간 직후에는 덮지 않는다.
   - waypoint 위치는 목표의 `waypoint`, talk·deliver 대상 NPC, 지점 목표 순으로 정한다. 떠돌이 NPC도 1초마다 따라간다. 목표가 `locator_clamp_m`보다 멀면 같은 방향 그 거리에 표식을 둔다 (막대는 방향만 보여 줌). 색은 `waypoint.colors.quest`·`quest_main`·`quest_ready`.
   - **보스바**는 시간 제한 이벤트 퀘스트(`time_window`에 `end`가 있는 퀘스트)를 추적할 때만 뜬다 (docs 20 6.4). `/퀘스트 표시`(또는 퀘스트북 나침반 버튼)로 모든 추적 퀘스트에 보스바를 켤 수 있다. `quest.tracker.bossbar_all: true`면 반대로 모두에게 켜진 것이 기본이고 `/퀘스트 표시`로 끈다.
 - **알림:** 수락·보고 가능·완료·포기·실패를 채팅·타이틀·액션바로 알린다. 메인 퀘스트는 따로 정할 수 있다.

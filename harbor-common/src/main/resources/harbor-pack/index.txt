@@ -2,6 +2,7 @@
 assets/harbor/font/chest.json
 assets/harbor/font/job.json
 assets/harbor/font/ui.json
+assets/harbor/font/waypoint.json
 assets/harbor/items/ui/arrow_left.json
 assets/harbor/items/ui/arrow_right.json
 assets/harbor/items/ui/band.json
@@ -83,6 +84,7 @@ assets/harbor/textures/font/job_next.png
 assets/harbor/textures/font/job_next_pressed.png
 assets/harbor/textures/font/job_prev.png
 assets/harbor/textures/font/job_prev_pressed.png
+assets/harbor/textures/font/quest_arrow.png
 assets/harbor/textures/font/stars.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png
