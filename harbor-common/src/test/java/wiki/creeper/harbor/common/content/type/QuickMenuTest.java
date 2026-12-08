@@ -1,0 +1,54 @@
+package wiki.creeper.harbor.common.content.type;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class QuickMenuTest {
+
+    private static QuickMenu load(String yaml) throws Exception {
+        return QuickMenu.load(
+                        Path.of("no-such-dir", "quick_menu.yml"),
+                        new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)))
+                .orElseThrow();
+    }
+
+    @Test
+    void buttonsForOtherRolesAreLeftOut() throws Exception {
+        QuickMenu menu =
+                load(
+                        """
+                        columns: 3
+                        buttons:
+                          - {label: "로비", command: "로비"}
+                          - {label: "선박", command: "선박", roles: [main]}
+                          - {label: "도감", command: "도감"}
+                        """);
+        assertEquals(3, menu.columns());
+        assertEquals(
+                List.of("로비", "선박", "도감"),
+                menu.forRole("main").buttons().stream().map(QuickMenu.Button::label).toList());
+        assertEquals(
+                List.of("로비", "도감"),
+                menu.forRole("lobby").buttons().stream().map(QuickMenu.Button::label).toList());
+    }
+
+    @Test
+    void unknownRoleIsRejected() throws Exception {
+        assertTrue(
+                QuickMenu.load(
+                                Path.of("no-such-dir", "quick_menu.yml"),
+                                new ByteArrayInputStream(
+                                        """
+                                        buttons:
+                                          - {label: "a", command: "a", roles: [ocean]}
+                                        """
+                                                .getBytes(StandardCharsets.UTF_8)))
+                        .isEmpty());
+    }
+}

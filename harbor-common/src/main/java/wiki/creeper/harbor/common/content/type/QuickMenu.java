@@ -48,24 +48,52 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
      * @param tooltip tooltip (MiniMessage, empty for none)
      * @param command command run as the player (without the leading /)
      * @param width button width (1~1024)
+     * @param roles server roles that show the button (main, lobby, instance; empty for all)
      */
-    public record Button(String label, String tooltip, String command, int width) {}
+    public record Button(
+            String label, String tooltip, String command, int width, Set<String> roles) {
+
+        public Button {
+            roles = Set.copyOf(roles);
+        }
+
+        /** Whether a server of this role shows the button. */
+        public boolean shownOn(String role) {
+            return roles.isEmpty() || roles.contains(role);
+        }
+    }
+
+    /** Server roles a button may name (harbor-infra.yml server.role). */
+    private static final Set<String> ROLES = Set.of("main", "lobby", "instance");
+
+    /** The menu as a server of this role shows it: buttons for other roles left out. */
+    public QuickMenu forRole(String role) {
+        return new QuickMenu(
+                title, columns, buttons.stream().filter(b -> b.shownOn(role)).toList());
+    }
 
     static QuickMenu parse(YamlNode node, ParseContext ctx) {
         node.allowOnly(Set.of("title", "columns", "buttons"));
         List<Button> buttons = new ArrayList<>();
         for (YamlNode b : node.list("buttons")) {
-            b.allowOnly(Set.of("label", "tooltip", "command", "width"));
+            b.allowOnly(Set.of("label", "tooltip", "command", "width", "roles"));
             String command = b.string("command");
             if (!COMMAND.matcher(command).matches()) {
                 b.error("command는 / 없이 쓴 명령어여야 합니다: " + command);
+            }
+            List<String> roles = b.has("roles") ? b.strings("roles") : List.of();
+            for (String role : roles) {
+                if (!ROLES.contains(role)) {
+                    b.error("roles는 main·lobby·instance 중에서 씁니다: " + role);
+                }
             }
             buttons.add(
                     new Button(
                             b.string("label"),
                             b.string("tooltip", ""),
                             command,
-                            b.integer("width", 150, 1, 1024)));
+                            b.integer("width", 150, 1, 1024),
+                            Set.copyOf(roles)));
         }
         // Without the file (or buttons) the menu is simply not registered
         return new QuickMenu(node.string("title", ""), node.integer("columns", 2, 1, 8), buttons);
