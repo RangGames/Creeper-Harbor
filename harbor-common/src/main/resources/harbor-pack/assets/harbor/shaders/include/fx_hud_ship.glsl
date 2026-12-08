@@ -2,9 +2,9 @@
 #define HARBOR_FX_HUD_SHIP_GLSL
 #include <harbor:fx_hud_pixel.glsl>
 
-// Sailing gauge (SH_W_SHIP, Harbor-World ShipFx, proposed): bottom right, clear of the chat
-// (left), the hotbar (center) and the fishing gauge; raised above the hotbar line when the screen
-// is too narrow. A compass tape on top, the speed in knots with a segmented speed bar, and the
+// Sailing gauge (SH_W_SHIP, Harbor-World ShipFx, proposed): right next to the hotbar, bottom
+// aligned with it, so it stays in view while steering; at the right edge above the hotbar line
+// when the screen is too narrow. A compass tape on top, the speed in knots with a segmented speed bar, and the
 // hull bar that flashes when the hull is hit. Slots: SH_H_SHIP_SPEED (1/100 knot),
 // SH_H_SHIP_HEADING (0 = +Z, toward +X), SH_H_SHIP_HULL (ratio), SH_H_SHIP_STATE (SH_SHIP_* bits,
 // top speed in knots from SH_SHIP_MAX_SHIFT), SH_H_SHIP_HIT.
@@ -47,9 +47,11 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     // Both bars end at the same column; the hull bar starts right after its label
     int speedW = uiSegWidth(12);
     ivec2 size = ivec2(64 + speedW + 6, 44);
-    bool roomy = x.gui.x / 2 - 91 >= size.x + 12;
-    int bottom = roomy ? x.gui.y - 4 : x.gui.y - 26;
-    ivec2 o = ivec2(x.gui.x - 6 - size.x, bottom - size.y);
+    // Hotbar: 182 GUI pixels centered at the bottom, 22 tall
+    int left = x.gui.x / 2 + 91 + 8;
+    bool roomy = left + size.x + 4 <= x.gui.x;
+    int bottom = roomy ? x.gui.y - 1 : x.gui.y - 26;
+    ivec2 o = ivec2(roomy ? left : x.gui.x - 6 - size.x, bottom - size.y);
     ivec2 q = x.g - o;
     if (q.x < -2 || q.x > size.x + 2 || q.y < 0 || q.y > size.y) return;
     float knots = float(hudU(bus, SH_H_SHIP_SPEED)) / 100.0;

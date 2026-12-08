@@ -130,8 +130,9 @@ struct Px {
 
 /**
  * HUD pixel size: half the vanilla automatic GUI scale (the largest leaving 320x240 GUI pixels),
- * rounded up. The full automatic scale drew everything twice too large for players on the usual
- * GUI scale (2 at 1080p); the shader cannot read the player's own setting.
+ * rounded up, but never below 2 (small windows drew it at 1, too small to read). The full
+ * automatic scale drew everything twice too large for players on the usual GUI scale (2 at
+ * 1080p); the shader cannot read the player's own setting.
  */
 int uiScale(vec2 screen) {
     int s = 1;
@@ -139,7 +140,7 @@ int uiScale(vec2 screen) {
         if (screen.x < 320.0 * float(i) || screen.y < 240.0 * float(i)) break;
         s = i;
     }
-    return max(1, (s + 1) / 2);
+    return max(2, (s + 1) / 2);
 }
 
 Px uiSetup(Hud u) {
