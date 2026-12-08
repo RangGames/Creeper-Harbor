@@ -6,7 +6,7 @@
 #   seat       앉는 높이 (블록 바닥 기준, 발 위치). 적으면 우클릭으로 앉는다
 #   seats      나란히 앉는 자리 수 1~4 (기본 1). 앞에서 봤을 때 좌우로 펼쳐지고, 누른 사람과 가장 가까운 빈자리에 앉는다 (추가 제안)
 #   seat_spacing  자리 사이 간격 (블록, 기본 0.9) (추가 제안)
-#   span       차지하는 칸 수 1~4 (기본 1). 놓은 블록과 놓은 사람 기준 오른쪽 칸들을 차지하고, 모델·클릭 판정·자리가 그 가운데에 선다. rotation: 4와만 (추가 제안)
+#   span       차지하는 칸 수 1~5 (기본 1). 놓은 블록과 놓은 사람 기준 오른쪽 칸들을 차지하고, 모델·클릭 판정·자리가 그 가운데에 선다. rotation: 4와만 (추가 제안)
 #   lie        침대: front · back = 머리가 놓이는 쪽 (앞 = 놓은 사람 쪽). 우클릭하면 눕고 seat는 매트리스 윗면 높이 (추가 제안)
 #   glow       true면 모델이 주변 빛과 상관없이 늘 밝다 (밤에도 밝은 간판·로고) (추가 제안)
 #   solid      true면 부딪힌다 (height만큼 방벽 블록을 채운다, 한 칸 너비)
@@ -38,7 +38,7 @@
 - {id: furniture/lobster_trap, name: 장식 통발, model: "harbor:decor/lobster_trap", height: 0.9, solid: true}
 - {id: furniture/fish_barrel, name: 생선 통, model: "harbor:decor/fish_barrel", height: 1.0, solid: true}
 - {id: furniture/signpost, name: 항구 이정표, model: "harbor:decor/signpost", height: 1.9, solid: true, rotation: 4}
-- {id: furniture/notice_board, name: 게시판, model: "harbor:decor/notice_board", width: 1.9, height: 1.6, span: 2, solid: true, rotation: 4}
+- {id: furniture/notice_board, name: 게시판, model: "harbor:decor/notice_board", width: 3.2, height: 2.9, span: 5, solid: true, rotation: 4, scale: 2, offset_y: 1}
 - {id: furniture/bait_bucket, name: 미끼 양동이, model: "harbor:decor/bait_bucket", height: 0.8, solid: true}
 - {id: furniture/rod_rack, name: 낚싯대 거치대, model: "harbor:decor/rod_rack", height: 1.9, solid: true, rotation: 4}
 - {id: furniture/dock_cleat, name: 계선 클리트, model: "harbor:decor/dock_cleat", height: 0.3, rotation: 4}

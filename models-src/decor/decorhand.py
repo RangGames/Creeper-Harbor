@@ -1391,16 +1391,21 @@ def signpost():
 
 
 def notice_board():
-    # a notice board two blocks wide: posts, a board of chair boards under a little roof beam,
-    # three notices pinned on
-    return [box("post_l", (-6, 0, 7), (-4, 24, 9), "dwood", fade=True),
-            box("post_r", (20, 0, 7), (22, 24, 9), "dwood", fade=True),
-            box("roof", (-7, 24, 6), (23, 26, 10), "dwood"),
-            box("board", (-4, 8, 7), (20, 22, 8), "uplank", side_boards=True),
-            box("rail", (-4, 7, 7), (20, 8, 9), "dwood"),
-            box("note_a", (-2, 12, 8), (4, 20, 9), "paper"),
-            box("note_b", (6, 14, 8), (11, 21, 9), "paper"),
-            box("note_c", (13, 10, 8), (18, 17, 9), "paper")]
+    # a notice board five blocks wide and three tall: posts wrapping a board of chair boards,
+    # rails top and bottom, a brace low between the posts, a roof beam, notices pinned on.
+    # Drawn at full size (1 px = 1 unit) and put in the pack at half size, scale 2 (MODEL_SCALE)
+    parts = [box("post_l", (-31, 0, 6), (-28, 42, 10), "dwood", fade=True),
+             box("post_r", (44, 0, 6), (47, 42, 10), "dwood", fade=True),
+             box("roof", (-32, 42, 5), (48, 45, 11), "dwood"),
+             box("rail_top", (-28, 39, 7), (44, 42, 10), "dwood"),
+             box("board", (-28, 10, 7), (44, 39, 9), "uplank", side_boards=True),
+             box("rail", (-28, 8, 7), (44, 10, 10), "dwood"),
+             box("brace", (-28, 3, 7), (44, 5, 9), "dwood")]
+    notes = [(-25, 23, 9, 12), (-13, 14, 8, 10), (-2, 25, 10, 11), (1, 12, 7, 9),
+             (12, 14, 8, 9), (22, 21, 10, 13), (35, 13, 7, 9)]
+    for n, (x, y, w, h) in enumerate(notes):
+        parts.append(box(f"note_{n}", (x, y, 9), (x + w, y + h, 10), "paper"))
+    return parts
 
 
 def bait_bucket():
@@ -1575,6 +1580,11 @@ PIECES = {"ship_wheel": ship_wheel, "barrel_table": barrel_table, "dock_bench": 
           "rope_fence": rope_fence}
 
 
+# pieces drawn bigger than a Java model may be (-16..32): put in the pack at 1/n size and shown
+# n times bigger (furniture.yml scale: n, offset_y: n / 2) so 1 texture px stays 1 block px
+MODEL_SCALE = {"notice_board": 2}
+
+
 def item_model(name, bb):
     """The bbmodel as a Java item model (harbor:item/decor/<name>) and its texture bytes."""
     sys.path.insert(0, HERE)
@@ -1588,11 +1598,16 @@ def item_model(name, bb):
             u0, v0, u1, v1 = d["uv"]
             faces[f] = {"uv": [round(u0 * 16 / W, 4), round(v0 * 16 / H, 4), round(u1 * 16 / W, 4),
                                round(v1 * 16 / H, 4)], "texture": "#0"}
-        e = {"name": el["name"], "from": el["from"], "to": el["to"], "faces": faces}
+        n = MODEL_SCALE.get(name, 1)
+
+        def fit(v):
+            return [round(8 + (v[0] - 8) / n, 4), round(v[1] / n, 4), round(8 + (v[2] - 8) / n, 4)]
+
+        e = {"name": el["name"], "from": fit(el["from"]), "to": fit(el["to"]), "faces": faces}
         rot = el.get("rotation") or [0, 0, 0]
         if any(rot):
             i = [k for k in range(3) if rot[k]][0]
-            e["rotation"] = {"angle": rot[i], "axis": "xyz"[i], "origin": el["origin"]}
+            e["rotation"] = {"angle": rot[i], "axis": "xyz"[i], "origin": fit(el["origin"])}
         for v in e["from"] + e["to"]:
             if v < -16 or v > 32:
                 raise ValueError(f"{name}/{el['name']} out of range")

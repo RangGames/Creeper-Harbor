@@ -38,7 +38,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param lie where the head points when lying (proposed): null = sit, otherwise the piece is a bed
  *     and {@code seat} is the height of the mattress top
  * @param glow whether the model ignores world light (full brightness at night, proposed)
- * @param span blocks the piece covers side by side (1~4, proposed): the placed block and the blocks
+ * @param span blocks the piece covers side by side (1~5, proposed): the placed block and the blocks
  *     to the placer's right; the model, hitbox and seats sit centred on them, solid fills them all.
  *     Only with rotation 4
  * @param topBlock real block set on top of the piece when it is placed (proposed), such as {@code
@@ -165,7 +165,7 @@ public record FurnitureDef(
         if (topBlock != null && !BLOCK.matcher(topBlock).matches()) {
             node.error("top_block은 'minecraft:lantern' 같은 블록이어야 합니다: '" + topBlock + "'");
         }
-        int span = node.integer("span", 1, 1, 4);
+        int span = node.integer("span", 1, 1, 5);
         if (span > 1 && rotation != 4) {
             node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
         }
