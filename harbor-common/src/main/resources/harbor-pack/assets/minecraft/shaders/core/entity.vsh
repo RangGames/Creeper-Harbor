@@ -21,20 +21,7 @@ uniform sampler2D Sampler1;
 #endif
 
 #if !defined(EMISSIVE) && !defined(OIT_ALPHA_ONLY)
-uniform sampler2D Sampler0;
 uniform sampler2D Sampler2;
-
-// Harbor: NPC skins (assets/*/textures/entity/npc/*.png) get a marker stamped into pixel (0, 0) by the
-// pack build (Common PackBuilder.NPC_SKIN_MARKER): RGB 72, 66, <light>, alpha 255. That corner is unused
-// by the skin layout. A marked texture is lit with at least <light> block light, so NPCs stay visible
-// at night without touching players or mobs.
-ivec2 harbor_npc_light(ivec2 uv2) {
-    ivec4 marker = ivec4(round(texelFetch(Sampler0, ivec2(0), 0) * 255.0));
-    if (marker.r == 72 && marker.g == 66 && marker.a == 255 && marker.b <= 15) {
-        uv2.x = max(uv2.x, marker.b * 16);
-    }
-    return uv2;
-}
 #endif
 
 layout(location = 0) out float sphericalVertexDistance;
@@ -77,7 +64,7 @@ void main() {
 #endif
 
 #if !defined(EMISSIVE) && !defined(OIT_ALPHA_ONLY)
-    lightMapColor = sample_lightmap(Sampler2, harbor_npc_light(UV2));
+    lightMapColor = sample_lightmap(Sampler2, UV2);
 #endif
 
 #if !defined(NO_OVERLAY) && !defined(OIT_ALPHA_ONLY)

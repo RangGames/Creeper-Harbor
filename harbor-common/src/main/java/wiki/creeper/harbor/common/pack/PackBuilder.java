@@ -304,14 +304,20 @@ public final class PackBuilder {
                 for (Map.Entry<String, List<PackSource>> e : owners.entrySet()) {
                     String path = e.getKey();
                     byte[] made = generated.get(path);
+                    if (made != null
+                            && NpcSkinMarker.yieldsToPacks(path)
+                            && !e.getValue().isEmpty()) {
+                        made = null;
+                    }
                     byte[] data =
                             optimizer.apply(
                                     path,
-                                    made != null
-                                            ? made
-                                            : NpcSkinMarker.apply(
-                                                    path,
-                                                    PackMerge.resolve(path, e.getValue(), notes)));
+                                    NpcSkinMarker.apply(
+                                            path,
+                                            made != null
+                                                    ? made
+                                                    : PackMerge.resolve(path, e.getValue(), notes),
+                                            notes));
                     zip.put(path, data, store);
                     itemModelKey(path).ifPresent(models::add);
                     soundsNamespace(path)
