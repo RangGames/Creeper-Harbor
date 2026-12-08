@@ -124,7 +124,7 @@ final class FurnitureSeats implements Listener {
             taken = resized;
             seats.put(box.getUniqueId(), taken);
         }
-        Location base = feet(box);
+        Location base = FurnitureManager.placedAt(box);
         Location from = feet(player);
         int index = -1;
         double best = Double.MAX_VALUE;

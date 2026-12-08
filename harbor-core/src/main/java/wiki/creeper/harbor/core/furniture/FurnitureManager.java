@@ -89,6 +89,14 @@ public final class FurnitureManager implements Listener {
     @SuppressWarnings("deprecation")
     private static final NamespacedKey OWNER = new NamespacedKey("harbor", "furniture_owner");
 
+    /**
+     * Facing of the piece (proposed): an Interaction entity comes back from a chunk load with yaw
+     * 0, so seats and barrier columns of a turned piece would be worked out along the wrong axis
+     * after a restart. Kept in the hitbox data instead (see {@link #placedAt}).
+     */
+    @SuppressWarnings("deprecation")
+    private static final NamespacedKey YAW = new NamespacedKey("harbor", "furniture_yaw");
+
     /** Light of glowing furniture models: full block and sky light whatever the world light. */
     private static final Display.Brightness GLOW = new Display.Brightness(15, 15);
 
@@ -364,6 +372,7 @@ public final class FurnitureManager implements Listener {
                     e.setPersistent(true);
                     PersistentDataContainer pdc = e.getPersistentDataContainer();
                     pdc.set(ID, PersistentDataType.STRING, id);
+                    pdc.set(YAW, PersistentDataType.FLOAT, yaw);
                     pdc.set(DISPLAY, PersistentDataType.STRING, display.getUniqueId().toString());
                     pdc.set(ITEM, PersistentDataType.BYTE_ARRAY, bytes);
                     if (ownerId != null) {
@@ -466,7 +475,7 @@ public final class FurnitureManager implements Listener {
     void use(Player player, Interaction box) {
         HarborId id = furnitureOf(box).orElse(null);
         if (id == null
-                || !new FurnitureInteractEvent(player, box, feet(box), id, player.isSneaking())
+                || !new FurnitureInteractEvent(player, box, placedAt(box), id, player.isSneaking())
                         .callEvent()) {
             return;
         }
@@ -480,7 +489,7 @@ public final class FurnitureManager implements Listener {
 
     /** Picks the furniture up for a player (protection, owner and remove events apply). */
     void remove(Player player, Interaction box) {
-        Location base = feet(box);
+        Location base = placedAt(box);
         Block block = base.getBlock();
         BlockBreakEvent check = new BlockBreakEvent(block, player);
         check.setDropItems(false);
@@ -541,7 +550,7 @@ public final class FurnitureManager implements Listener {
 
     /** Removes the model, seat, barrier and light blocks and the hitbox, with the break sound. */
     private void despawn(Interaction box, HarborId id) {
-        Location base = feet(box);
+        Location base = placedAt(box);
         Block block = base.getBlock();
         Optional<FurnitureDef> def = def(id);
         String displayId = box.getPersistentDataContainer().get(DISPLAY, PersistentDataType.STRING);
@@ -737,7 +746,7 @@ public final class FurnitureManager implements Listener {
         Interaction box = found.get().hitbox();
         HarborId id = found.get().id();
         ItemStack item = placedItem(box, id);
-        Location base = feet(box);
+        Location base = placedAt(box);
         despawn(box, id);
         if (dropItem) {
             box.getWorld().dropItemNaturally(base, item.clone());
@@ -759,7 +768,7 @@ public final class FurnitureManager implements Listener {
                 // Invalid owner: treated as none
             }
         }
-        return Optional.of(new FurnitureService.Placed(id.get(), feet(box), owner, box));
+        return Optional.of(new FurnitureService.Placed(id.get(), placedAt(box), owner, box));
     }
 
     /** Listener that turns breaking a furniture barrier into picking the furniture up. */
@@ -840,6 +849,27 @@ public final class FurnitureManager implements Listener {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * Where a piece stands, with its facing: the yaw stored at placement, or for pieces placed
+     * before it was stored, the model display's yaw (turned half a turn from the facing, and kept
+     * across chunk loads). The hitbox's own yaw is not trusted (it reloads as 0).
+     */
+    static Location placedAt(Interaction box) {
+        Location at = feet(box);
+        PersistentDataContainer pdc = box.getPersistentDataContainer();
+        Float stored = pdc.get(YAW, PersistentDataType.FLOAT);
+        if (stored != null) {
+            at.setYaw(stored);
+            return at;
+        }
+        Optional<Entity> display = entity(pdc.get(DISPLAY, PersistentDataType.STRING));
+        if (display.isPresent()) {
+            float yaw = feet(display.get()).getYaw() - 180f;
+            at.setYaw(((yaw % 360f) + 360f) % 360f);
+        }
+        return at;
     }
 
     private static Location feet(Entity entity) {
