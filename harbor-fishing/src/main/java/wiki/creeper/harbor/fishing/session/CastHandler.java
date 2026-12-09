@@ -148,7 +148,6 @@ final class CastHandler {
         s.waitTicks = waitTicks;
         macro.recordCast(player);
         presenter.step(loc(player), "cast");
-        presenter.castPose(player);
         ctx.baits().castNotice(player, bait, b.noBaitWaitMult());
     }
 

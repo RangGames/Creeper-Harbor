@@ -4,8 +4,6 @@ Generators and sources for the hand-styled item models in the resource pack.
 
 - `rod/` — fishing rods. `gen/rodgen.py` builds the models and textures, `gen/rod_display.py`
   fits the held position to the vanilla rod sprite, `gen/rod_preview.py` overlays it for checking.
-  `gen/rod_cast_frames.py <assets/harbor>` adds the casting pose frames (wind-up, throw) to every rod
-  and skin item definition (Fishing presets.yml cast_pose); re-run it after adding a rod.
   `*.bbmodel` are the Blockbench projects.
 - `fish/` — all fish species. `fishnew.py` rebuilds every species from `original/` (the pack's
   fish assets before the rework: models, textures, rigs); `fishspecial.py` rebuilds the rays and
