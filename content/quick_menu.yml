@@ -27,4 +27,4 @@ buttons:
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", skin: beige, icon: quill}
   - {label: "해도", tooltip: "<gray>지역 해도와 이동", command: "해도", skin: beige, icon: map}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", skin: slate, icon: rod}
-  - {label: "셰이더 설정", tooltip: "<gray>그래픽(셰이더 연출) 설정", command: "설정", skin: slate, icon: spyglass}
+  - {label: "쉐이더 설정", tooltip: "<gray>그래픽(쉐이더 연출) 설정", command: "설정", skin: slate, icon: spyglass}
