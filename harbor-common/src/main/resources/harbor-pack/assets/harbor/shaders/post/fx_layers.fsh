@@ -23,15 +23,17 @@ layout(location = 0) out vec4 fragColor;
 
 void main() {
     ivec2 size = textureSize(InSampler, 0);
-    vec3 color = texture(InSampler, texCoord).rgb;
-    // Both bus rows (y = 0..3 from the top) are ours: paint them over with the row below
+    // Both bus rows (y = 0..3 from the top) are ours: paint them over with the row below. The
+    // whole pass runs for that row (not just a copy of it), so the strip gets the same layers
+    // (light shafts, grading) as its neighbours instead of showing the bare sky as a bright band.
+    vec2 uv = texCoord;
     bool strip = gl_FragCoord.y > float(size.y) - 4.0 && gl_FragCoord.x < float(BUS_WIDTH * 2);
     if (strip) {
-        fragColor = vec4(texelFetch(InSampler, ivec2(int(gl_FragCoord.x), size.y - 5), 0).rgb, 1.0);
-        return;
+        uv.y = (float(size.y) - 4.5) / float(size.y);
     }
+    vec3 color = texture(InSampler, uv).rgb;
     Scene s;
-    if (!sceneSetup(BusSampler, DepthSampler, texCoord, GameTime, s)) {
+    if (!sceneSetup(BusSampler, DepthSampler, uv, GameTime, s)) {
         fragColor = vec4(color, 1.0);
         return;
     }
@@ -50,7 +52,7 @@ void main() {
         seaRefract(BusSampler, s, refr);
         fishingRefract(BusSampler, s, refr);
         storyRefract(BusSampler, s, refr);
-        if (dot(refr, refr) > 0.0) color = texture(InSampler, texCoord + refr * s.fade).rgb;
+        if (dot(refr, refr) > 0.0) color = texture(InSampler, uv + refr * s.fade).rgb;
     }
 
     // ------------------------------------------------ Scene blocks
