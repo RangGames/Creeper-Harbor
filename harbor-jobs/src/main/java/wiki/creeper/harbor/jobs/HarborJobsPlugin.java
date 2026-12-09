@@ -12,6 +12,7 @@ import wiki.creeper.harbor.jobs.content.JobLineDef;
 import wiki.creeper.harbor.jobs.content.JobsContent;
 import wiki.creeper.harbor.jobs.service.CapstoneService;
 import wiki.creeper.harbor.jobs.service.CatchUpService;
+import wiki.creeper.harbor.jobs.service.JobHud;
 import wiki.creeper.harbor.jobs.service.JobsManager;
 import wiki.creeper.harbor.jobs.ui.JobCommands;
 import wiki.creeper.harbor.jobs.ui.SkillMenu;
@@ -22,6 +23,8 @@ import wiki.creeper.harbor.jobs.ui.SkillMenu;
  * from the ServicesManager.
  */
 public final class HarborJobsPlugin extends HarborModule {
+
+    private @org.jspecify.annotations.Nullable JobHud hud;
 
     @Override
     public String moduleId() {
@@ -57,6 +60,11 @@ public final class HarborJobsPlugin extends HarborModule {
             capstones.start();
         }
         catchUp.start();
+        // HUD level, experience bar and EXP line (proposed)
+        JobHud jobHud = new JobHud(api, jobs);
+        ctx.listen(jobHud);
+        jobHud.start(ctx.tasks());
+        hud = jobHud;
 
         JobCommands commands =
                 new JobCommands(api, jobs, new SkillMenu(api, jobs), capstones, catchUp);
@@ -79,6 +87,10 @@ public final class HarborJobsPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        JobHud jobHud = hud;
+        if (jobHud != null) {
+            jobHud.stop();
+        }
         getServer().getServicesManager().unregisterAll(this);
     }
 }

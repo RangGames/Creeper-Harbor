@@ -1,0 +1,39 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 1,
+        "\ue120": -0.5,
+        "\ue121": -1,
+        "\ue122": -2,
+        "\ue123": -4,
+        "\ue124": -8,
+        "\ue125": -16,
+        "\ue126": -32,
+        "\ue127": -64,
+        "\ue128": -128,
+        "\ue129": -256,
+        "\ue130": 1.5
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/hud_big.png",
+      "height": 6,
+      "ascent": 6,
+      "chars": [
+        "EXP0123456789%"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/hud_small.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue110\ue111\ue112\ue113\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b\ue11c"
+      ]
+    }
+  ]
+}

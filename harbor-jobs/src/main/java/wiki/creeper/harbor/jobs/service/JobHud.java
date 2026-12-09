@@ -1,0 +1,238 @@
+package wiki.creeper.harbor.jobs.service;
+
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelDuplexHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPromise;
+import io.papermc.paper.adventure.PaperAdventure;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.text.Component;
+import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.world.BossEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.task.Tasks;
+import wiki.creeper.harbor.jobs.api.JobState;
+
+/**
+ * The HUD's level and experience (proposed, docs/jobs.md "HUD"): the client's experience bar and
+ * level number show the job level and the EXP toward the next one, and a boss bar title carries the
+ * "EXP 98% (1234/1234)" line that the pack's text shader moves to the bottom left (the pack draws
+ * the bar and the number, see harbor-pack position_tex_color.vsh).
+ *
+ * <p>Only the client's view changes: every experience packet on its way out is replaced with the
+ * job values, so vanilla experience (orbs, the saved inventory value) never shows. The values are
+ * sent again every few seconds with the progress nudged by one float step: the client only shows
+ * the experience bar instead of the locator bar for 100 ticks after the progress changes, and the
+ * HUD keeps the experience bar (the pack hides the locator bar).
+ *
+ * <p>The EXP boss bar is added last so it never pushes other boss bars down: when another bar is
+ * added on the wire, this one is removed and added again right behind it (bars are drawn in the
+ * order they were added). Its colour is pink, which the pack draws invisible.
+ */
+public final class JobHud implements Listener {
+
+    private static final String HANDLER = "harbor_job_hud";
+    private static final long REFRESH_TICKS = 20;
+    private static final int NUDGE_EVERY = 3; // refreshes: 60 ticks, under the client's 100
+
+    private record View(int level, float progress, long exp, long need) {}
+
+    private static final class Hud {
+        final ServerBossEvent bar;
+        volatile @Nullable View view;
+        volatile @Nullable ClientboundSetExperiencePacket xp;
+        volatile boolean added;
+        boolean nudged;
+
+        Hud(UUID id) {
+            bar =
+                    new ServerBossEvent(
+                            id,
+                            net.minecraft.network.chat.Component.empty(),
+                            BossEvent.BossBarColor.PINK,
+                            BossEvent.BossBarOverlay.PROGRESS);
+        }
+    }
+
+    private final HarborApi api;
+    private final JobsManager jobs;
+    private final Map<UUID, Hud> huds = new ConcurrentHashMap<>();
+    private int refreshes;
+
+    public JobHud(HarborApi api, JobsManager jobs) {
+        this.api = api;
+        this.jobs = jobs;
+    }
+
+    public void start(Tasks tasks) {
+        Bukkit.getOnlinePlayers().forEach(this::attach);
+        var _ = tasks.timer(REFRESH_TICKS, REFRESH_TICKS, this::refresh);
+    }
+
+    public void stop() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            detach(player);
+        }
+        huds.clear();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        attach(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        huds.remove(event.getPlayer().getUniqueId());
+    }
+
+    private void attach(Player player) {
+        Hud hud = huds.computeIfAbsent(player.getUniqueId(), _ -> new Hud(UUID.randomUUID()));
+        Channel channel = channel(player);
+        channel.eventLoop()
+                .execute(
+                        () -> {
+                            if (channel.pipeline().get(HANDLER) == null
+                                    && channel.pipeline().get("packet_handler") != null) {
+                                channel.pipeline()
+                                        .addBefore("packet_handler", HANDLER, new Filter(hud));
+                            }
+                        });
+        update(player, hud, true);
+    }
+
+    private void detach(Player player) {
+        Hud hud = huds.get(player.getUniqueId());
+        Channel channel = channel(player);
+        channel.eventLoop()
+                .execute(
+                        () -> {
+                            if (channel.pipeline().get(HANDLER) != null) {
+                                channel.pipeline().remove(HANDLER);
+                            }
+                        });
+        if (hud != null && hud.added) {
+            send(player, ClientboundBossEventPacket.createRemovePacket(hud.bar.getId()));
+        }
+    }
+
+    private void refresh() {
+        boolean nudge = ++refreshes % NUDGE_EVERY == 0;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Hud hud = huds.get(player.getUniqueId());
+            if (hud != null) {
+                update(player, hud, nudge);
+            }
+        }
+    }
+
+    /** Sends what changed (main thread). */
+    private void update(Player player, Hud hud, boolean nudge) {
+        Optional<HarborPlayer> loaded = api.players().get(player.getUniqueId());
+        if (loaded.isEmpty()) {
+            return;
+        }
+        JobState state = jobs.state(player.getUniqueId());
+        long need = state.nextLevelExp();
+        long exp = Math.max(0, state.exp());
+        float progress = need <= 0 ? 0.9999f : Math.min(0.9999f, (float) exp / need);
+        View view = new View(state.level(), progress, exp, need);
+        View old = hud.view;
+        boolean changed = !view.equals(old);
+        if (changed) {
+            Component line = JobHudLine.of(exp, need);
+            hud.bar.setName(PaperAdventure.asVanilla(line));
+            hud.view = view;
+            if (!hud.added) {
+                hud.added = true;
+                send(player, ClientboundBossEventPacket.createAddPacket(hud.bar));
+            } else {
+                send(player, ClientboundBossEventPacket.createUpdateNamePacket(hud.bar));
+            }
+        }
+        if (changed || nudge) {
+            float shown = progress;
+            if (!changed) {
+                hud.nudged = !hud.nudged;
+                shown = hud.nudged ? Math.nextDown(progress) : progress;
+            } else {
+                hud.nudged = false;
+            }
+            ClientboundSetExperiencePacket packet =
+                    new ClientboundSetExperiencePacket(
+                            shown, (int) Math.min(Integer.MAX_VALUE, exp), view.level());
+            hud.xp = packet;
+            send(player, packet);
+        }
+    }
+
+    private static void send(Player player, net.minecraft.network.protocol.Packet<?> packet) {
+        ((CraftPlayer) player).getHandle().connection.send(packet);
+    }
+
+    private static Channel channel(Player player) {
+        return ((CraftPlayer) player).getHandle().connection.connection.channel;
+    }
+
+    /** Swaps experience packets for the job values and keeps the EXP bar the last boss bar. */
+    private static final class Filter extends ChannelDuplexHandler {
+        private final Hud hud;
+
+        Filter(Hud hud) {
+            this.hud = hud;
+        }
+
+        // Our own packet passes through as is: identity, not equality, tells it apart
+        @SuppressWarnings("ReferenceEquality")
+        @Override
+        public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise)
+                throws Exception {
+            if (msg instanceof ClientboundSetExperiencePacket packet) {
+                ClientboundSetExperiencePacket ours = hud.xp;
+                if (ours != null && packet != ours) {
+                    super.write(ctx, ours, promise);
+                    return;
+                }
+            }
+            super.write(ctx, msg, promise);
+            if (msg instanceof ClientboundBossEventPacket boss && hud.added) {
+                UUID ours = hud.bar.getId();
+                boolean[] other = {false};
+                boss.dispatch(
+                        new ClientboundBossEventPacket.Handler() {
+                            @Override
+                            public void add(
+                                    UUID id,
+                                    net.minecraft.network.chat.Component name,
+                                    float progress,
+                                    BossEvent.BossBarColor color,
+                                    BossEvent.BossBarOverlay overlay,
+                                    boolean darken,
+                                    boolean music,
+                                    boolean fog) {
+                                other[0] = !id.equals(ours);
+                            }
+                        });
+                if (other[0]) {
+                    var _ = ctx.write(ClientboundBossEventPacket.createRemovePacket(ours));
+                    var _ = ctx.write(ClientboundBossEventPacket.createAddPacket(hud.bar));
+                }
+            }
+        }
+    }
+}

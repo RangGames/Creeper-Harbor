@@ -91,6 +91,39 @@ void main() {
         harborPos = hbPosition;
     }
 #endif
+#ifdef IS_GUI
+    // Harbor HUD (position_tex_color.vsh). GUI text is laid out in GUI pixels.
+    {
+        float guiW = 2.0 / ProjMat[0][0];
+        float guiH = 2.0 / abs(ProjMat[1][1]);
+        float cx = floor(guiW * 0.5 + 0.01);
+        ivec4 c = ivec4(Color * 255.0 + 0.5);
+        vec2 p = (ModelViewMat * vec4(hbPosition, 1.0)).xy;
+        vec2 move = vec2(0.0);
+        if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {
+            // EXP line (Harbor-Jobs JobHud): a boss bar title of zero width, so it starts at cx on
+            // the line y = 3 + 19n. Moved to the bottom left: big glyphs (ascent 6, top 1 below
+            // the line) to y = H - 12, small ones (top 4 below) to H - 9.5, the first glyph to x 5.
+            float lineOffset = mod(p.y - 3.0, 19.0);
+            float top = c.b == 254 ? guiH - 13.0 : guiH - 13.5;
+            move = vec2(5.0 - cx, top + lineOffset - p.y);
+        } else if ((c.rgb == ivec3(128, 255, 32) || c.rgb == ivec3(0))
+                && p.y > guiH - 37.01 && p.y < guiH - 25.99 && abs(p.x - cx) < 40.0) {
+            // Level number and its black outline: one pixel right and up, between the bars
+            move = vec2(1.0, -1.0);
+        } else if (c == ivec4(255) && p.y > guiH - 10.01 && p.y < guiH + 0.01) {
+            // Hotbar item counts (white, glyphs y = H - 10 .. H - 2) follow the items 3 px up
+            float rel = p.x - (cx - 88.0);
+            float slot = clamp(floor((rel + 2.0) / 20.0), 0.0, 8.0);
+            if (abs(rel - 20.0 * slot - 9.0) <= 10.01
+                    || abs(p.x - (cx - 108.0)) <= 10.01
+                    || abs(p.x - (cx + 110.0)) <= 10.01) {
+                move = vec2(0.0, -3.0);
+            }
+        }
+        hbPosition.xy += move;
+    }
+#endif
     gl_Position = ProjMat * ModelViewMat * vec4(hbPosition, 1.0);
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
