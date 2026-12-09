@@ -7,46 +7,127 @@
     {
       "type": "bitmap",
       "file": "harbor:font/quick_green.png",
-      "height": 20,
-      "ascent": 13,
+      "height": 21,
+      "ascent": 14,
       "chars": [
-        ""
+        "\ue300"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/quick_blue.png",
-      "height": 20,
-      "ascent": 13,
+      "height": 21,
+      "ascent": 14,
       "chars": [
-        ""
+        "\ue301"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/quick_slate.png",
-      "height": 20,
-      "ascent": 13,
+      "height": 21,
+      "ascent": 14,
       "chars": [
-        ""
+        "\ue302"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_beige.png",
+      "height": 21,
+      "ascent": 14,
+      "chars": [
+        "\ue303"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/quick_creeper.png",
-      "height": 15,
+      "height": 16,
       "ascent": 12,
       "chars": [
-        ""
+        "\ue310"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/quick_squid.png",
-      "height": 14,
+      "height": 16,
       "ascent": 12,
       "chars": [
-        ""
+        "\ue311"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_boat.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue312"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_book.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue313"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_fish.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue314"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_paper.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue315"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_quill.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue316"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_map.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue317"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_rod.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue318"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_spyglass.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue319"
       ]
     }
   ]

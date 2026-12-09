@@ -171,22 +171,40 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
 
     /** Button pictures: glyph per skin name (pack font harbor:quick_menu). */
     private static final Map<String, Character> SKINS =
-            Map.of("green", '\uE300', "blue", '\uE301', "slate", '\uE302');
+            Map.of("green", '\uE300', "blue", '\uE301', "slate", '\uE302', "beige", '\uE303');
 
-    /** Icons: glyph, left edge within the button, advance (ink width + 1). */
-    private record Icon(char glyph, int x, int advance) {}
+    /** Icons (16x16, drawn in the picture's icon cell): glyph and advance (ink width + 1). */
+    private record Icon(char glyph, int advance) {}
 
     private static final Map<String, Icon> ICONS =
             Map.of(
-                    "creeper", new Icon('\uE310', 133, 10),
-                    "squid", new Icon('\uE311', 132, 11));
+                    "creeper", new Icon('\uE310', 13),
+                    "squid", new Icon('\uE311', 14),
+                    "boat", new Icon('\uE312', 17),
+                    "book", new Icon('\uE313', 16),
+                    "fish", new Icon('\uE314', 17),
+                    "paper", new Icon('\uE315', 16),
+                    "quill", new Icon('\uE316', 16),
+                    "map", new Icon('\uE317', 16),
+                    "rod", new Icon('\uE318', 17),
+                    "spyglass", new Icon('\uE319', 16));
+
+    /** Left edge of the icon cell's inside within the button picture. */
+    private static final int ICON_X = 6;
+
+    /**
+     * How far right of the button's centre a pictured button's label is centred: the middle of the
+     * space right of the icon cell (x 24~148 of 150).
+     */
+    private static final int TEXT_SHIFT = 11;
 
     /**
      * A button label, with its picture and icon when it has them. Vanilla draws the label centered
      * on the button ({@code x + width / 2 - textWidth / 2}) over the button sprite, so the pictures
-     * go in front of the text as glyphs that move to the button's left edge, draw, and move back
-     * (net width zero, so the text stays centered and is not scrolled). No hover highlight shows
-     * through a picture.
+     * go in front of the text as glyphs that move to the button's left edge, draw, and move back.
+     * Their net width is twice {@link #TEXT_SHIFT}, which moves the text that far right of the
+     * centre (clear of the icon cell) and stays short enough not to be scrolled. No hover highlight
+     * shows through a picture.
      */
     private static Component label(QuickMenu.Button b) {
         Component text = text(b.label());
@@ -195,8 +213,9 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
         if (skin == null && icon == null) {
             return text;
         }
-        // Pen at the text start; the button's left edge is lead pixels to the left of it
-        int lead = GlyphText.width(text) / 2 - b.width() / 2;
+        // The whole label is text + 2 * TEXT_SHIFT wide and starts lead pixels right of the
+        // button's left edge (negative: to the left of it)
+        int lead = (GlyphText.width(text) + 2 * TEXT_SHIFT) / 2 - b.width() / 2;
         StringBuilder glyphs = new StringBuilder(GlyphText.space(lead));
         int pen = 0; // relative to the button's left edge
         if (skin != null) {
@@ -204,10 +223,10 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
             pen = SKIN_ADVANCE;
         }
         if (icon != null) {
-            glyphs.append(GlyphText.space(icon.x() - pen)).append(icon.glyph());
-            pen = icon.x() + icon.advance();
+            glyphs.append(GlyphText.space(ICON_X - pen)).append(icon.glyph());
+            pen = ICON_X + icon.advance();
         }
-        glyphs.append(GlyphText.space(-pen - lead));
+        glyphs.append(GlyphText.space(2 * TEXT_SHIFT - lead - pen));
         return Component.text()
                 .append(
                         Component.text(glyphs.toString(), NamedTextColor.WHITE)

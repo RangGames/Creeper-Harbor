@@ -50,7 +50,8 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
      * @param width button width (1~1024)
      * @param roles server roles that show the button (main, lobby, instance; empty for all)
      * @param skin button picture drawn over the vanilla button ({@link #SKINS}, empty for none)
-     * @param icon small picture at the right end of the button ({@link #ICONS}, empty for none)
+     * @param icon small picture in the icon cell at the left of the button ({@link #ICONS}, empty
+     *     for none)
      */
     public record Button(
             String label,
@@ -72,10 +73,21 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
     }
 
     /** Button pictures of the pack font harbor:quick_menu (150 wide buttons only). */
-    public static final Set<String> SKINS = Set.of("green", "blue", "slate");
+    public static final Set<String> SKINS = Set.of("green", "blue", "slate", "beige");
 
     /** Icons of the pack font harbor:quick_menu. */
-    public static final Set<String> ICONS = Set.of("creeper", "squid");
+    public static final Set<String> ICONS =
+            Set.of(
+                    "creeper",
+                    "squid",
+                    "boat",
+                    "book",
+                    "fish",
+                    "paper",
+                    "quill",
+                    "map",
+                    "rod",
+                    "spyglass");
 
     /** Width of the button pictures. */
     public static final int SKIN_WIDTH = 150;
