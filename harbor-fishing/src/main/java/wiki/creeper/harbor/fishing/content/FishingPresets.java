@@ -34,9 +34,10 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * <p>Proposed additions ("4. Fishing presentation" 1.3): {@code cast_trail} (#RRGGBB dust trail of
  * the bobber in flight, empty for none), {@code hook_swing} (forced swing when hooking, {@code
  * type} whack/stab/none and {@code ticks}), {@code rod_bend_steps} (number of rod bend levels sent
- * as custom_model_data float 0, 0 for off), and per grade {@code mark}/{@code mark_color} (bite
- * mark text and color), {@code measure} (actionbar/title/tape) and {@code wait} (waiting ambience
- * stage played every {@link #WAIT_INTERVAL_TICKS} ticks).
+ * as custom_model_data float 0, 0 for off), {@code cast_pose} (casting pose, {@link CastPose}), and
+ * per grade {@code mark}/{@code mark_color} (bite mark text and color), {@code measure}
+ * (actionbar/title/tape) and {@code wait} (waiting ambience stage played every {@link
+ * #WAIT_INTERVAL_TICKS} ticks).
  *
  * <p>{@code sounds}: fishing step sounds independent of grade ("15. Sound" 4.1, proposed). Keys are
  * {@link #SOUND_STEPS}, values are sound keys (harbor:… or vanilla). Omitted steps use {@link
@@ -50,6 +51,7 @@ public record FishingPresets(
         Map<String, String> sounds,
         @Nullable String castTrail,
         HookSwing hookSwing,
+        CastPose castPose,
         int rodBendSteps,
         Shader shader) {
 
@@ -61,6 +63,29 @@ public record FishingPresets(
         ACTIONBAR,
         TITLE,
         TAPE
+    }
+
+    /**
+     * Casting pose (proposed): a forced hand swing plus rod model frames, wound back then thrown
+     * forward. The caster sees the frames through the rod's item cooldown (pack range_dispatch on
+     * minecraft:cooldown: the first 40% is the wind-up), the others through a held item sent only
+     * to them (custom_model_data string 0 = cast_back / cast_throw).
+     *
+     * @param type swing type whack, stab or none (none = no pose at all)
+     * @param swingTicks swing duration in ticks
+     * @param frameTicks how long the rod frames last in ticks (0 = swing only)
+     */
+    public record CastPose(String type, int swingTicks, int frameTicks) {
+        public static final CastPose DEFAULT = new CastPose("whack", 10, 8);
+
+        public boolean enabled() {
+            return !type.equals("none") && swingTicks > 0;
+        }
+
+        /** Ticks of the wind-up frame (the pack switches to the throw frame at 60% cooldown). */
+        public int backTicks() {
+            return Math.max(1, Math.round(frameTicks * 0.4f));
+        }
     }
 
     /**
@@ -116,7 +141,7 @@ public record FishingPresets(
             Map<Grade, GradePreset> grades,
             Map<Integer, Set<String>> skip,
             Map<String, String> sounds) {
-        this(grades, skip, sounds, null, HookSwing.DEFAULT, 0, Shader.DEFAULT);
+        this(grades, skip, sounds, null, HookSwing.DEFAULT, CastPose.DEFAULT, 0, Shader.DEFAULT);
     }
 
     /** Step sound key. Null if none (no sound). */
@@ -253,6 +278,7 @@ public record FishingPresets(
                         "sounds",
                         "cast_trail",
                         "hook_swing",
+                        "cast_pose",
                         "rod_bend_steps",
                         "shader"));
         Map<Grade, GradePreset> grades = new EnumMap<>(Grade.class);
@@ -310,9 +336,11 @@ public record FishingPresets(
         String trail = color(node, "cast_trail", "#dfefff");
         HookSwing swing =
                 node.get("hook_swing").map(FishingPresets::swing).orElse(HookSwing.DEFAULT);
+        CastPose pose =
+                node.get("cast_pose").map(FishingPresets::castPose).orElse(CastPose.DEFAULT);
         int bend = node.integer("rod_bend_steps", 4, 0, 16);
         Shader shader = node.get("shader").map(FishingPresets::shader).orElse(Shader.DEFAULT);
-        return new FishingPresets(grades, skip, sounds, trail, swing, bend, shader);
+        return new FishingPresets(grades, skip, sounds, trail, swing, pose, bend, shader);
     }
 
     private static Shader shader(YamlNode node) {
@@ -331,6 +359,19 @@ public record FishingPresets(
             type = "whack";
         }
         return new HookSwing(type, node.integer("ticks", 6, 0, 100));
+    }
+
+    private static CastPose castPose(YamlNode node) {
+        node.allowOnly(Set.of("type", "swing_ticks", "frame_ticks"));
+        String type = node.string("type", CastPose.DEFAULT.type());
+        if (!Set.of("whack", "stab", "none").contains(type)) {
+            node.error("cast_pose.type은 whack·stab·none 중 하나입니다: " + type);
+            type = CastPose.DEFAULT.type();
+        }
+        return new CastPose(
+                type,
+                node.integer("swing_ticks", CastPose.DEFAULT.swingTicks(), 0, 100),
+                node.integer("frame_ticks", CastPose.DEFAULT.frameTicks(), 0, 40));
     }
 
     /** #RRGGBB color (empty string = none). On a bad format, records an error and uses none. */

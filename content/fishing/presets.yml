@@ -11,6 +11,10 @@
 # 아래는 '4. 낚시 연출 & 보스전' 1.3 구현 기술의 추가 제안 항목이다.
 # cast_trail: 날아가는 찌의 낚싯줄 궤적 색(dust 파티클, #RRGGBB). 던질 때는 아직 등급을 모르므로 등급과 무관한 색. 빈 문자열이면 끔
 # hook_swing: 챔질 순간 강제 스윙 (26.3 swing 애니메이션). type whack·stab·none, ticks 동작 길이
+# cast_pose: 캐스팅 자세 (추가 제안). 던질 때 느린 강제 스윙 + 낚싯대 프레임(뒤로 젖힘 → 앞으로 던짐)
+#   type whack·stab·none(none이면 자세 없음), swing_ticks 스윙 길이, frame_ticks 낚싯대 프레임 길이(0이면 스윙만, 앞 40%가 젖힘)
+#   본인은 낚싯대 쿨다운(핫바에 잠깐 쿨다운 표시)으로, 주변 사람은 그 사람에게만 보내는 손 아이템으로 프레임을 본다
+#   프레임 모델·각도: models-src/rod/gen/rod_cast_frames.py
 # rod_bend_steps: 미니게임 중 텐션을 몇 단계로 나눠 낚싯대 custom_model_data float 0(0~1)으로 보낼지.
 #   리소스팩 낚싯대 모델이 range_dispatch로 휘는 모델을 고른다. 0이면 끔 (손 아이템 재장착 동작이 거슬리면 Phase 1에서 끔)
 # 등급별 mark·mark_color: 입질 때 찌 위에 뜨는 Text Display 글자와 색
@@ -33,6 +37,7 @@
 
 cast_trail: "#dfefff"
 hook_swing: {type: whack, ticks: 6}
+cast_pose: {type: whack, swing_ticks: 10, frame_ticks: 8}
 rod_bend_steps: 4
 shader: {card_ticks: 100, shadow_length: 1.4, view_radius: 32}
 

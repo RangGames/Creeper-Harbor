@@ -68,6 +68,7 @@ public final class CatchPresenter {
     private final ScreenEffects screen;
     private final FxScene scene;
     private final FxMoments moments;
+    private final CastPose castPose;
 
     public CatchPresenter(Plugin plugin, HarborApi api, Tasks tasks) {
         this.api = api;
@@ -78,6 +79,7 @@ public final class CatchPresenter {
         this.screen = new ScreenEffects(tasks);
         this.scene = new FxScene(api);
         this.moments = new FxMoments(api, tasks);
+        this.castPose = new CastPose(tasks);
     }
 
     /** The caster's fishing block and HUD gauge on the shared shader page. */
@@ -86,6 +88,11 @@ public final class CatchPresenter {
     }
 
     // ------------------------------------------------------------------ Cast · wait (1.3)
+
+    /** Throw: casting pose (swing + rod frames, presets.yml cast_pose). */
+    public void castPose(Player player) {
+        castPose.play(player, presets().castPose());
+    }
 
     /** Bobber in flight: cast line trail (one tick). */
     public void trail(Location bobber, int intensity) {
@@ -163,6 +170,7 @@ public final class CatchPresenter {
         card.forget(player.getUniqueId());
         scene.forget(player.getUniqueId());
         moments.forget(player.getUniqueId());
+        castPose.forget(player.getUniqueId());
     }
 
     /** Whether the bite stage of this grade turns the sky dark for shader viewers (flag sky). */

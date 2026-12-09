@@ -1,14 +1,55 @@
 {
   "model": {
-    "type": "minecraft:condition",
-    "property": "minecraft:fishing_rod/cast",
-    "on_false": {
-      "type": "minecraft:model",
-      "model": "harbor:item/cosmetic/rod/memorial_ghost_captain"
-    },
-    "on_true": {
-      "type": "minecraft:model",
-      "model": "harbor:item/cosmetic/rod/memorial_ghost_captain_cast"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "cast_back",
+        "model": {
+          "type": "minecraft:model",
+          "model": "harbor:item/cosmetic/rod/memorial_ghost_captain_pose_back"
+        }
+      },
+      {
+        "when": "cast_throw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "harbor:item/cosmetic/rod/memorial_ghost_captain_cast_pose_throw"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:cooldown",
+      "entries": [
+        {
+          "threshold": 0.01,
+          "model": {
+            "type": "minecraft:model",
+            "model": "harbor:item/cosmetic/rod/memorial_ghost_captain_cast_pose_throw"
+          }
+        },
+        {
+          "threshold": 0.6,
+          "model": {
+            "type": "minecraft:model",
+            "model": "harbor:item/cosmetic/rod/memorial_ghost_captain_pose_back"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:condition",
+        "property": "minecraft:fishing_rod/cast",
+        "on_false": {
+          "type": "minecraft:model",
+          "model": "harbor:item/cosmetic/rod/memorial_ghost_captain"
+        },
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "harbor:item/cosmetic/rod/memorial_ghost_captain_cast"
+        }
+      }
     }
   }
 }
