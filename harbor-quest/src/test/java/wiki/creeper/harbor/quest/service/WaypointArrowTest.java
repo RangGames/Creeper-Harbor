@@ -28,8 +28,10 @@ class WaypointArrowTest {
 
     @Test
     void measuresDefaultFont() {
-        assertEquals(8 * 3 + 4 + 6 + 6 + 6, GlyphText.width(Component.text("바위섬 12m")));
-        assertEquals(8 + 1, GlyphText.width(Component.text("가").decorate(TextDecoration.BOLD)));
+        assertEquals(9 + 8 + 8 + 3 + 6 + 6 + 6, GlyphText.width(Component.text("바위섬 12m")));
+        assertEquals(9 + 1, GlyphText.width(Component.text("가").decorate(TextDecoration.BOLD)));
+        assertEquals(9 + 8 + 9 + 3 + 8 + 9, GlyphText.width(Component.text("로비로 이동")));
+        assertEquals(9 + 9, GlyphText.width(Component.text("있었")));
         assertEquals(2 + 6, GlyphText.width(Component.text("·").append(Component.text("▲"))));
     }
 
