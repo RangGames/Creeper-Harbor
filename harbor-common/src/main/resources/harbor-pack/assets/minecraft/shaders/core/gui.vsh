@@ -29,8 +29,12 @@ void main() {
     // Harbor HUD: hotbar items are drawn 3 px higher (position_tex_color.vsh), so their
     // durability bar (item x + 2..15, y + 13..15) and cooldown overlay (item x..x + 16) follow.
     // Items are 16x16 at cx - 88 + 20i (offhand cx - 117, cx + 101), y = H - 19.
-    float guiW = 2.0 / ProjMat[0][0];
-    float guiH = 2.0 / abs(ProjMat[1][1]);
+    // The projection spans the real screen (may end in half a GUI pixel); the game lays the HUD
+    // out in whole GUI pixels, rounded up (Window.getGuiScaledWidth/Height).
+    float screenW = 2.0 / ProjMat[0][0];
+    float screenH = 2.0 / abs(ProjMat[1][1]);
+    float guiW = ceil(screenW - 0.01);
+    float guiH = ceil(screenH - 0.01);
     float cx = floor(guiW * 0.5 + 0.01);
     if (pos.y > guiH - 19.01 && pos.y < guiH - 2.99) {
         float rel = pos.x - (cx - 88.0);
@@ -49,5 +53,5 @@ void main() {
     int k = gl_VertexIndex & 3;
     harborCorner = vec2(k == 2 || k == 3 ? 1.0 : 0.0, k == 1 || k == 2 ? 1.0 : 0.0);
     harborPos = pos.xy;
-    harborGuiWidth = guiW;
+    harborGuiWidth = screenW;
 }

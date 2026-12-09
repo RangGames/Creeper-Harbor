@@ -63,8 +63,12 @@ float hbEdge(int n) {
 void main() {
     vec4 pos = ModelViewMat * vec4(Position, 1.0);
     vec2 uv = UV0;
-    float guiW = 2.0 / ProjMat[0][0];
-    float guiH = 2.0 / abs(ProjMat[1][1]);
+    // The projection spans the real screen (may end in half a GUI pixel); the game lays the HUD
+    // out in whole GUI pixels, rounded up (Window.getGuiScaledWidth/Height).
+    float screenW = 2.0 / ProjMat[0][0];
+    float screenH = 2.0 / abs(ProjMat[1][1]);
+    float guiW = ceil(screenW - 0.01);
+    float guiH = ceil(screenH - 0.01);
     float cx = floor(guiW * 0.5 + 0.01);
     vec2 texel = 1.0 / vec2(textureSize(Sampler0, 0));
     bool done = false;
@@ -113,9 +117,9 @@ void main() {
         ivec4 t = hbTexel(spriteMin + 0.5 * texel);
         if (t.r == HB_MARK_R && t.a == HB_MARK_A
                 && (t.g == HB_XP_BACKGROUND || t.g == HB_XP_PROGRESS)) {
-            float right = t.g == HB_XP_BACKGROUND ? guiW : guiW * min(dx / 182.0, 1.0);
+            float right = t.g == HB_XP_BACKGROUND ? screenW : screenW * min(dx / 182.0, 1.0);
             pos.x = dx > 0.5 ? right : 0.0;
-            pos.y = bottom ? guiH : guiH - 2.0;
+            pos.y = bottom ? screenH : screenH - 2.0;
             uv = spriteMin + vec2(1.5, 2.5) * texel;
             done = true;
         }

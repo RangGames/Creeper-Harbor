@@ -94,8 +94,12 @@ void main() {
 #ifdef IS_GUI
     // Harbor HUD (position_tex_color.vsh). GUI text is laid out in GUI pixels.
     {
-        float guiW = 2.0 / ProjMat[0][0];
-        float guiH = 2.0 / abs(ProjMat[1][1]);
+        // The projection spans the real screen (may end in half a GUI pixel); the game lays the HUD
+        // out in whole GUI pixels, rounded up (Window.getGuiScaledWidth/Height).
+        float screenW = 2.0 / ProjMat[0][0];
+        float screenH = 2.0 / abs(ProjMat[1][1]);
+        float guiW = ceil(screenW - 0.01);
+        float guiH = ceil(screenH - 0.01);
         float cx = floor(guiW * 0.5 + 0.01);
         ivec4 c = ivec4(Color * 255.0 + 0.5);
         vec2 p = (ModelViewMat * vec4(hbPosition, 1.0)).xy;
@@ -105,7 +109,7 @@ void main() {
             // the line y = 3 + 19n. Moved to the bottom left: big glyphs (ascent 6, top 1 below
             // the line) to y = H - 12, small ones (top 4 below) to H - 9.5, the first glyph to x 5.
             float lineOffset = mod(p.y - 3.0, 19.0);
-            float top = c.b == 254 ? guiH - 13.0 : guiH - 13.5;
+            float top = c.b == 254 ? screenH - 13.0 : screenH - 13.5;
             move = vec2(5.0 - cx, top + lineOffset - p.y);
         } else if ((c.rgb == ivec3(128, 255, 32) || c.rgb == ivec3(0))
                 && p.y > guiH - 37.01 && p.y < guiH - 25.99 && abs(p.x - cx) < 40.0) {
