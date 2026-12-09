@@ -11,7 +11,7 @@
 #            빠진 버튼 자리는 뒤의 버튼이 당겨 채운다
 #            skin: 버튼 그림 (green·blue·slate·beige, 팩 글꼴 harbor:quick_menu). 없으면 기본 버튼. width 150 버튼만
 #            icon: 버튼 왼쪽 아이콘 칸의 그림 (creeper·squid·boat·book·fish·paper·quill·map·rod·spyglass). skin과 함께 쓴다.
-#            그림이 있는 버튼은 글씨를 아이콘 칸 오른쪽 공간의 가운데에 두고, 마우스를 올려도 밝아지지 않는다
+#            그림이 있는 버튼은 글씨를 아이콘 칸 바로 오른쪽에서 시작하고(왼쪽 정렬), 마우스를 올려도 밝아지지 않는다
 
 # 제목은 탭 목록과 같은 로고 (팩 글꼴 harbor:tab의 \uE000). 앞의 harbor:waypoint 공백 30칸(16+8+4+2)은
 # 제목 오른쪽에 붙는 바닐라 경고 버튼(20칸 + 간격 10칸, 팩에서 투명)만큼 밀어 로고를 화면 가운데에 둔다

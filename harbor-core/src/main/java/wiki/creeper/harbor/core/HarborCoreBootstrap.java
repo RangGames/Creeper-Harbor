@@ -192,19 +192,22 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
     /** Left edge of the icon cell's inside within the button picture. */
     private static final int ICON_X = 6;
 
+    /** Where a pictured button's label starts within the button: just right of the icon cell. */
+    private static final int TEXT_X = 28;
+
     /**
-     * How far right of the button's centre a pictured button's label is centred: the middle of the
-     * space right of the icon cell (x 24~148 of 150).
+     * Net width every pictured label is padded to. Vanilla centres the label, so a fixed width puts
+     * its start at a fixed place whatever the text is, and the text can then be left-aligned.
      */
-    private static final int TEXT_SHIFT = 11;
+    private static final int LABEL_WIDTH = 100;
 
     /**
      * A button label, with its picture and icon when it has them. Vanilla draws the label centered
      * on the button ({@code x + width / 2 - textWidth / 2}) over the button sprite, so the pictures
-     * go in front of the text as glyphs that move to the button's left edge, draw, and move back.
-     * Their net width is twice {@link #TEXT_SHIFT}, which moves the text that far right of the
-     * centre (clear of the icon cell) and stays short enough not to be scrolled. No hover highlight
-     * shows through a picture.
+     * go in front of the text as glyphs that move to the button's left edge, draw, and move on to
+     * {@link #TEXT_X}, where the text starts (left-aligned). Space after the text pads the whole
+     * label to {@link #LABEL_WIDTH}, short enough not to be scrolled. No hover highlight shows
+     * through a picture.
      */
     private static Component label(QuickMenu.Button b) {
         Component text = text(b.label());
@@ -213,9 +216,9 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
         if (skin == null && icon == null) {
             return text;
         }
-        // The whole label is text + 2 * TEXT_SHIFT wide and starts lead pixels right of the
-        // button's left edge (negative: to the left of it)
-        int lead = (GlyphText.width(text) + 2 * TEXT_SHIFT) / 2 - b.width() / 2;
+        // The label is LABEL_WIDTH wide and centred, so from where it starts the button's left edge
+        // is lead pixels away (negative: to the left)
+        int lead = LABEL_WIDTH / 2 - b.width() / 2;
         StringBuilder glyphs = new StringBuilder(GlyphText.space(lead));
         int pen = 0; // relative to the button's left edge
         if (skin != null) {
@@ -226,13 +229,17 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
             glyphs.append(GlyphText.space(ICON_X - pen)).append(icon.glyph());
             pen = ICON_X + icon.advance();
         }
-        glyphs.append(GlyphText.space(2 * TEXT_SHIFT - lead - pen));
+        glyphs.append(GlyphText.space(TEXT_X - pen));
+        // Pen after the text, and where the label has to end, both from the button's left edge
+        int textEnd = TEXT_X + GlyphText.width(text);
+        int labelEnd = LABEL_WIDTH - lead;
         return Component.text()
                 .append(
                         Component.text(glyphs.toString(), NamedTextColor.WHITE)
                                 .font(SKIN_FONT)
                                 .shadowColor(ShadowColor.none()))
                 .append(text)
+                .append(Component.text(GlyphText.space(labelEnd - textEnd)).font(SKIN_FONT))
                 .build();
     }
 
