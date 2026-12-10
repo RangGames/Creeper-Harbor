@@ -98,9 +98,9 @@ public final class AccessoryManager implements Listener {
     /**
      * Head turn speed (degrees per tick) above which the wearer's own backpack hides for a moment.
      */
-    private static final float SPIN_DEGREES_PER_TICK = 12f;
+    private static final float SPIN_DEGREES_PER_TICK = 25f;
 
-    private static final long SPIN_HIDE_TICKS = 8;
+    private static final long SPIN_HIDE_TICKS = 4;
 
     /** How far the head may turn away from the body before the body follows (vanilla). */
     private static final float MAX_HEAD_TURN = 50f;
