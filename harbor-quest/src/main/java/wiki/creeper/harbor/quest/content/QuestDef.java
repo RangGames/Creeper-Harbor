@@ -24,6 +24,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param chapter main story chapter (prologue 0, 1~7, final chapter 8). -1 if not a main quest
  * @param offerStyle how the accept offer is shown (dialog · hologram · title · chat · actionbar;
  *     empty means the start NPC's dialog style, proposed)
+ * @param lobby also accepted, advanced and turned in on the lobby, where quests are otherwise view
+ *     only (for quests given by NPCs that stand in the lobby, proposed)
  * @param hash objective layout hash (v in the progress JSON; reports the number of changed quests
  *     on reload)
  */
@@ -47,6 +49,7 @@ public record QuestDef(
         @Nullable Pool pool,
         @Nullable TimeWindow timeWindow,
         @Nullable String offerStyle,
+        boolean lobby,
         int hash) {
 
     public static final String PREFIX = QuestId.PREFIX;
@@ -74,6 +77,7 @@ public record QuestDef(
                     "requires",
                     "start_npc",
                     "end_npc",
+                    "lobby",
                     "objectives",
                     "objectives_mode",
                     "rewards",
@@ -228,6 +232,7 @@ public record QuestDef(
                 pool,
                 window,
                 offerStyle,
+                node.bool("lobby", false),
                 hash(objectives));
     }
 

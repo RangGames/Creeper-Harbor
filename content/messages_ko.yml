@@ -1507,6 +1507,9 @@ npc:
     tackle_keeper:
       greet:
         1: "미끼, 낚싯대, 찌! 필요한 건 다 있어요."
+    reo:   # 로비 안내원 레오 (로비 전용 NPC, 대화는 로비 서버 content/dialogs/reo.yml)
+      greet:
+        1: "어서 와요, 크리퍼 항구에! 모르는 게 있으면 뭐든 물어봐요."
     shipwright:
       greet:
         1: "배가 상했으면 고쳐 주고, 더 먼 바다로 가려면 새로 지어 주지."

@@ -167,7 +167,8 @@ public final class NpcLink {
                 ctx.player(),
                 "talk",
                 (def, o) ->
-                        node.equals(o.node())
+                        engine.runsHere(def)
+                                && node.equals(o.node())
                                 && QuestEngine.npcOf(def, o).map(npc::equals).orElse(false),
                 1,
                 false);
@@ -204,7 +205,7 @@ public final class NpcLink {
         HarborPlayer hp = found.get();
         QuestMarker best = QuestMarker.NONE;
         for (QuestDef def : engine.defs()) {
-            if (def.type().board() || def.type() == QuestType.HIDDEN) {
+            if (def.type().board() || def.type() == QuestType.HIDDEN || !engine.runsHere(def)) {
                 continue;
             }
             boolean starts = npc.equals(def.startNpc());

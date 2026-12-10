@@ -117,6 +117,7 @@ class QuestLogicTest {
                 null,
                 null,
                 null,
+                false,
                 list.size() * 31);
     }
 

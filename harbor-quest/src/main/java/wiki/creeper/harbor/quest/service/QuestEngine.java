@@ -400,17 +400,29 @@ public final class QuestEngine
         return viewOnly;
     }
 
-    /** Tells the player the action needs the main server. True if this server is view-only. */
-    private boolean refuse(Player player) {
-        if (viewOnly) {
+    /**
+     * Whether this quest can be accepted and advanced on this server: everywhere but the lobby, and
+     * there only quests marked lobby (proposed).
+     */
+    public boolean runsHere(QuestDef def) {
+        return !viewOnly || def.lobby();
+    }
+
+    /**
+     * Tells the player the action needs the main server. True if this server is view-only for this
+     * quest.
+     */
+    private boolean refuse(Player player, QuestId quest) {
+        boolean refused = viewOnly && !def(quest).map(QuestDef::lobby).orElse(false);
+        if (refused) {
             api.messages().send(player, "quest.main_only");
         }
-        return viewOnly;
+        return refused;
     }
 
     @Override
     public CompletableFuture<Boolean> accept(Player player, QuestId quest) {
-        if (refuse(player)) {
+        if (refuse(player, quest)) {
             return CompletableFuture.completedFuture(false);
         }
         return lifecycle.accept(player, quest);
@@ -428,7 +440,7 @@ public final class QuestEngine
 
     @Override
     public CompletableFuture<Boolean> abandon(Player player, QuestId quest) {
-        if (refuse(player)) {
+        if (refuse(player, quest)) {
             return CompletableFuture.completedFuture(false);
         }
         return lifecycle.abandon(player, quest);
@@ -436,7 +448,7 @@ public final class QuestEngine
 
     @Override
     public CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
-        if (refuse(player)) {
+        if (refuse(player, quest)) {
             return CompletableFuture.completedFuture(false);
         }
         return payer().turnIn(player, quest);
@@ -444,7 +456,7 @@ public final class QuestEngine
 
     @Override
     public boolean track(Player player, QuestId quest) {
-        if (refuse(player)) {
+        if (refuse(player, quest)) {
             return false;
         }
         return lifecycle.track(player, quest);

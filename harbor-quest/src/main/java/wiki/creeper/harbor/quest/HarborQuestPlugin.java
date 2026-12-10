@@ -68,6 +68,11 @@ public final class HarborQuestPlugin extends HarborModule {
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
         if (lobby) {
             engine.viewOnly();
+            // Quests marked lobby (proposed) still run here: NPC links, their hooks and the
+            // server-move guard while a reward is being paid
+            new NpcLink(s, dialogs).register(this);
+            ctx.listen(new wiki.creeper.harbor.quest.service.LobbyQuestListener(s));
+            ctx.handoffBlocker(s::handoff);
         } else {
             new NpcLink(s, dialogs).register(this);
             ctx.listen(new QuestListener(s));
