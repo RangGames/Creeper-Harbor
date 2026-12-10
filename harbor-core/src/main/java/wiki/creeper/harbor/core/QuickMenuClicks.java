@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.content.type.QuickMenu;
+import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.ProxyBridge;
 
 /**
@@ -19,8 +20,15 @@ import wiki.creeper.harbor.core.api.ProxyBridge;
  * run_command click, because the client asks to "confirm command execution" for commands it cannot
  * check itself (plugin and proxy commands). The proxy's own player commands (/로비, /출항) do not exist
  * on this server, so they go through the {@link ProxyBridge} like the proxy would run them.
+ *
+ * <p>The first click also sets the permanent player flag {@link #USED_FLAG} (proposed), so a quest
+ * can teach the G key with a flag objective: opening the menu sends nothing to the server, so a
+ * button press is the first thing it can see.
  */
 final class QuickMenuClicks implements Listener {
+
+    /** Player flag set once the player has pressed a quick menu button (proposed). */
+    public static final String USED_FLAG = "tutorial/quick_menu";
 
     private final Plugin plugin;
 
@@ -35,10 +43,12 @@ final class QuickMenuClicks implements Listener {
                     (bridge, p) -> bridge.requestDepart(p.getUniqueId()));
 
     private final ProxyBridge proxy;
+    private final FlagService flags;
 
-    QuickMenuClicks(Plugin plugin, ProxyBridge proxy) {
+    QuickMenuClicks(Plugin plugin, ProxyBridge proxy, FlagService flags) {
         this.plugin = plugin;
         this.proxy = proxy;
+        this.flags = flags;
     }
 
     @EventHandler
@@ -71,6 +81,13 @@ final class QuickMenuClicks implements Listener {
                         () -> {
                             if (!player.isOnline()) {
                                 return;
+                            }
+                            if (!flags.hasPlayer(player.getUniqueId(), USED_FLAG)) {
+                                var _ =
+                                        flags.setPlayer(
+                                                player.getUniqueId(),
+                                                FlagService.Scope.PERM,
+                                                USED_FLAG);
                             }
                             var viaProxy = proxyCommands.get(command);
                             if (viaProxy != null) {

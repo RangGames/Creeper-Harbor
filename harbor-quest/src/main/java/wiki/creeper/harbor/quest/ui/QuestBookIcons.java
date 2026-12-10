@@ -159,6 +159,7 @@ final class QuestBookIcons {
         reward(lines, "quest.book.reward.exp", snap.exp());
         reward(lines, "quest.book.reward.reputation", snap.reputation());
         if (!def.rewards().items().isEmpty()
+                || !def.rewards().furniture().isEmpty()
                 || def.rewards().title() != null
                 || def.rewards().chronicle() != null) {
             lines.add(msg().get("quest.book.reward.extra"));

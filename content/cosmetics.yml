@@ -58,6 +58,8 @@
 - {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}
 - {id: cosmetic/hat_captain, name: "선장 모자", category: hat, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/hat/captain", lore: "금빛 닻 배지를 단 남색 선장 모자"}
 - {id: cosmetic/hat_straw, name: "밀짚모자", category: hat, grade: rare, price: 500, availability: permanent, model: "harbor:cosmetic/hat/straw", dyeable: true, lore: "햇볕 쨍한 부두의 필수품"}
+- {id: cosmetic/hat_creeper_cap, name: "크리퍼 야구모자", category: hat, grade: rare, price: 500, availability: permanent, model: "harbor:cosmetic/hat/creeper_cap", dyeable: true, lore: "크리퍼 얼굴이 박힌 야구모자"}
+- {id: cosmetic/backpack_creeper, name: "크리퍼 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/creeper", dyeable: true, lore: "쉿… 메고 다녀도 터지지 않는다"}
 - {id: cosmetic/handheld_lantern, name: "항구 등불", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/lantern", lore: "왼손이 비어 있을 때 다른 사람에게 보인다"}
 - {id: cosmetic/handheld_umbrella, name: "노란 우산", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/umbrella", lore: "노란 비옷과 잘 어울리는 우산"}
 - {id: cosmetic/backpack_turtle, name: "거북 등껍질", category: backpack, grade: epic, price: 1000, availability: permanent, model: "harbor:cosmetic/backpack/turtle_shell", lore: "느긋한 바다거북의 등딱지"}

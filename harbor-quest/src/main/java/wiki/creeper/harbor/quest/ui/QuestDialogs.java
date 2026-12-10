@@ -486,6 +486,7 @@ public final class QuestDialogs {
                                 Placeholder.unparsed(
                                         "reputation", String.valueOf(snap.reputation()))));
         if (!def.rewards().items().isEmpty()
+                || !def.rewards().furniture().isEmpty()
                 || def.rewards().title() != null
                 || def.rewards().chronicle() != null) {
             body.add(msg().get("quest.dialog.rewards_extra"));

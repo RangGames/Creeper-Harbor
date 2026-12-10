@@ -281,5 +281,20 @@ final class RewardGrants {
             itemNames.add(item.item() + " x" + item.amount());
             engine.payer().delivery().deliverItem(player, stack, ref);
         }
+        for (Rewards.FurnitureReward f : rewards.furniture()) {
+            Optional<ItemStack> piece = engine.api.furniture().furnitureItem(f.furniture());
+            if (piece.isEmpty()) {
+                engine.log.warn("보상 가구 정의가 없습니다: {}", f.furniture());
+                continue;
+            }
+            ItemStack stack = piece.get();
+            stack.setAmount(Math.min(f.amount(), stack.getMaxStackSize()));
+            itemNames.add(f.furniture() + " x" + f.amount());
+            for (int left = f.amount(); left > 0; left -= stack.getAmount()) {
+                ItemStack part = stack.clone();
+                part.setAmount(Math.min(left, stack.getAmount()));
+                engine.payer().delivery().deliverItem(player, part, ref);
+            }
+        }
     }
 }

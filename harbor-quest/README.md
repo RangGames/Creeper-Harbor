@@ -70,6 +70,16 @@ objectives:
 - **key가 겹칠 때:** 같은 대상을 두 번 쓰는 것처럼 key가 겹치면 `key:`를 직접 적는다.
 - **축약형 제한:** 축약형에는 `type`·`target`을 같이 쓰지 않는다. 값이 수량인 유형에는 `count`도 쓰지 않는다.
 
+보상의 `furniture`는 가구 아이템(furniture/furniture.yml)을 준다. 인벤토리가 차면 우편으로 간다.
+
+```yaml
+rewards:
+  furniture:
+    - {furniture: furniture/creeper_flag, amount: 1}
+```
+
+빠른 메뉴(G 키)는 열 때 서버로 신호가 없어서, 메뉴 버튼을 처음 누를 때 Core가 켜는 플래그로 확인한다: `{flag: tutorial/quick_menu}`.
+
 수락 제안을 어떤 형태로 보여 줄지 퀘스트마다 정할 수 있다 (비우면 시작 NPC의 대화 방식을 따른다).
 
 ```yaml

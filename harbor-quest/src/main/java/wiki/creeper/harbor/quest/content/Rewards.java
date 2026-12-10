@@ -22,6 +22,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * @param title title ID (Season TitleService)
  * @param chronicle piece-of-truth ID (chronicle.yml)
  * @param jobAdvance 2 or 3 means Jobs requestAdvance on the final turn-in (0 means none)
+ * @param furniture furniture items (furniture/furniture.yml, Core FurnitureService, proposed)
  */
 public record Rewards(
         long gold,
@@ -34,11 +35,15 @@ public record Rewards(
         @Nullable String title,
         List<HintReward> hints,
         @Nullable String chronicle,
-        int jobAdvance) {
+        int jobAdvance,
+        List<FurnitureReward> furniture) {
 
     public record ItemReward(ItemId item, int amount) {}
 
     public record AffinityReward(NpcId npc, int value) {}
+
+    /** Furniture items (proposed). */
+    public record FurnitureReward(HarborId furniture, int amount) {}
 
     /** scope: perm · season. server means a server flag (seasonal when scope is season). */
     public record FlagReward(String flag, boolean server, boolean seasonal) {}
@@ -47,14 +52,18 @@ public record Rewards(
     public record HintReward(@Nullable RegionId region, int count) {}
 
     public static final Rewards NONE =
-            new Rewards(0, 0, 0, List.of(), 0, List.of(), List.of(), null, List.of(), null, 0);
+            new Rewards(
+                    0, 0, 0, List.of(), 0, List.of(), List.of(), null, List.of(), null, 0,
+                    List.of());
 
     /**
      * When a board request has no rewards: gold, mulbineul and reputation all use the board.yml
      * defaults.
      */
     public static final Rewards BOARD_DEFAULT =
-            new Rewards(-1, 0, -1, List.of(), -1, List.of(), List.of(), null, List.of(), null, 0);
+            new Rewards(
+                    -1, 0, -1, List.of(), -1, List.of(), List.of(), null, List.of(), null, 0,
+                    List.of());
 
     private static final Pattern FLAG = Pattern.compile("[a-z0-9_]+(/[a-z0-9_]+)*");
 
@@ -63,6 +72,7 @@ public record Rewards(
         affinity = List.copyOf(affinity);
         flags = List.copyOf(flags);
         hints = List.copyOf(hints);
+        furniture = List.copyOf(furniture);
     }
 
     static Rewards parse(YamlNode n, ParseContext ctx, boolean board) {
@@ -78,7 +88,8 @@ public record Rewards(
                         "title",
                         "hints",
                         "chronicle",
-                        "job_advance"));
+                        "job_advance",
+                        "furniture"));
         long fallback = board ? -1 : 0;
         List<ItemReward> items = new ArrayList<>();
         for (YamlNode i : n.list("items")) {
@@ -89,6 +100,16 @@ public record Rewards(
                             .orElse(HarborId.parse("item/invalid"));
             ctx.ref("item", id, i.pos());
             items.add(new ItemReward(new ItemId(id), i.integer("amount", 1, 1, 6400)));
+        }
+        List<FurnitureReward> furniture = new ArrayList<>();
+        for (YamlNode f : n.list("furniture")) {
+            f.allowOnly(Set.of("furniture", "amount"));
+            HarborId id =
+                    f.require("furniture")
+                            .flatMap(x -> x.asId("furniture/"))
+                            .orElse(HarborId.parse("furniture/invalid"));
+            ctx.ref("furniture", id, f.pos());
+            furniture.add(new FurnitureReward(id, f.integer("amount", 1, 1, 64)));
         }
         List<AffinityReward> affinity = new ArrayList<>();
         for (YamlNode a : n.list("affinity")) {
@@ -169,7 +190,8 @@ public record Rewards(
                 title,
                 hints,
                 n.optString("chronicle").orElse(null),
-                jobAdvance);
+                jobAdvance,
+                furniture);
     }
 
     private static void checkFlag(YamlNode n, String flag) {

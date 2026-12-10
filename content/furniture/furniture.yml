@@ -105,3 +105,9 @@
 - {id: furniture/wooden_wall_menu_black, name: 벽걸이 메뉴판 (검정), model: "harbor:decor/wooden_wall_menu_black", width: 0.82, height: 1.76, rotation: 4, scale: 0.938, offset_y: 0.468}
 - {id: furniture/wooden_wall_menu_white, name: 벽걸이 메뉴판 (흰색), model: "harbor:decor/wooden_wall_menu_white", width: 0.82, height: 1.76, rotation: 4, scale: 0.938, offset_y: 0.468}
 - {id: furniture/logo_harbor, name: 크리퍼랜드 로고, model: "harbor:decor/logo_harbor", width: 4, height: 4, solid: true, rotation: 4, scale: 4.333, offset_y: 2.167, yaw: 180, glow: true}
+
+# 크리퍼 팬 세트 (외부 에셋을 옮김, 모델은 서버 팩에만 있다. 염색용 회색 텍스처라 아이템 모델 tints로 초록을 입힌다)
+# 깃발은 레오 퀘스트 보상 전용 (lobby quests/reo.yml). 인형은 얼굴이 모델 뒤(-z)에 있어 yaw 180으로 돌린다. 크기는 제안값
+- {id: furniture/creeper_flag, name: 크리퍼 깃발, model: "harbor:decor/creeper_flag", width: 0.6, height: 2.0}
+- {id: furniture/creeper_plushie, name: 크리퍼 인형, model: "harbor:decor/creeper_plushie", width: 0.7, height: 0.95, yaw: 180}
+- {id: furniture/large_creeper_plushie, name: 큰 크리퍼 인형, model: "harbor:decor/large_creeper_plushie", width: 1.0, height: 1.9, solid: true, yaw: 180}

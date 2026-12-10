@@ -38,6 +38,8 @@
 - {id: decor/ship_wheel, name: 조타륜, kind: furniture, furniture: furniture/ship_wheel, price: 5000, category: furniture}
 - {id: decor/dock_lamp, name: 부두 가로등, kind: furniture, furniture: furniture/dock_lamp, price: 3000, category: light}
 - {id: decor/buoy, name: 부표, kind: furniture, furniture: furniture/buoy, price: 2500, category: light}
+- {id: decor/creeper_plushie, name: 크리퍼 인형, kind: furniture, furniture: furniture/creeper_plushie, price: 1200, category: furniture}
+- {id: decor/large_creeper_plushie, name: 큰 크리퍼 인형, kind: furniture, furniture: furniture/large_creeper_plushie, price: 3000, category: furniture}
 - {id: decor/treasure_chest, name: 보물 상자, kind: furniture, furniture: furniture/treasure_chest, price: 12000, reputation_min: 3, category: statue}
 - {id: decor/anchor_statue, name: 닻 조각상, kind: furniture, furniture: furniture/anchor_statue, price: 8000, reputation_min: 3, category: statue}
 - {id: decor/lighthouse_model, name: 등대 모형, kind: furniture, furniture: furniture/lighthouse_model, price: 15000, reputation_min: 4, category: statue}
