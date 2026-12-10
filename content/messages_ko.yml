@@ -1410,10 +1410,10 @@ season:
       footer: "<gray>SEASON_RESET <white><balances></white>건 · fish_ledger ARCHIVED <white><fish></white>행 · 예상 <white><minutes></white>분 (공지 대기 제외)"
 
 npc:
-  # NPC 머리 위 퀘스트 표시: 서버 리소스팩 글꼴 harbor:quest_marker (\ue000 느낌표, \ue001 노란 물음표, \ue002 회색 물음표)
+  # NPC 머리 위 퀘스트 표시: 서버 리소스팩 글꼴 harbor:quest_marker (\ue000 느낌표, \ue001 노란 물음표, \ue002 회색 물음표, \ue003 스토리 퀘스트 느낌표·책)
   marker:
     available: "<!shadow><white><font:harbor:quest_marker>\ue000"
-    available_main: "<!shadow><white><font:harbor:quest_marker>\ue000"
+    available_main: "<!shadow><white><font:harbor:quest_marker>\ue003"
     in_progress: "<!shadow><white><font:harbor:quest_marker>\ue002"
     turn_in: "<!shadow><white><font:harbor:quest_marker>\ue001"
   busy:
