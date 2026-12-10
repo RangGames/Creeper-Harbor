@@ -69,12 +69,10 @@ public final class AccessoryManager implements Listener {
 
         final Set<UUID> backpackViewers = new HashSet<>();
 
-        /** The wearer's own copy (its own transformation: hidden while they turn fast). */
+        /** The wearer's own copy (sent only to the wearer). */
         @Nullable RiderDisplay backpackOwn;
 
         boolean ownShown;
-        float lastHead;
-        long spinUntil;
         @Nullable UUID wearer;
 
         @Nullable HarborId balloonId;
@@ -94,13 +92,6 @@ public final class AccessoryManager implements Listener {
         /** Balloon and string entity IDs hidden from the wearer (self-only hide, proposed). */
         final Set<UUID> hiddenFromWearer = new HashSet<>();
     }
-
-    /**
-     * Head turn speed (degrees per tick) above which the wearer's own backpack hides for a moment.
-     */
-    private static final float SPIN_DEGREES_PER_TICK = 25f;
-
-    private static final long SPIN_HIDE_TICKS = 4;
 
     /** How far the head may turn away from the body before the body follows (vanilla). */
     private static final float MAX_HEAD_TURN = 50f;
@@ -153,11 +144,6 @@ public final class AccessoryManager implements Listener {
             Worn w = worn.computeIfAbsent(player.getUniqueId(), k -> new Worn());
             w.wearer = player.getUniqueId();
             trackBody(player, w);
-            float head = where(player).getYaw();
-            if (Math.abs(wrap(head - w.lastHead)) > SPIN_DEGREES_PER_TICK) {
-                w.spinUntil = tick + SPIN_HIDE_TICKS;
-            }
-            w.lastHead = head;
             boolean hidden =
                     player.getGameMode() == GameMode.SPECTATOR
                             || player.isInvisible()
@@ -240,9 +226,8 @@ public final class AccessoryManager implements Listener {
     }
 
     /**
-     * The wearer's own copy. Their client turns their body at once while the server learns the head
-     * turn a ping later, so on a fast turn the backpack would sweep through first-person view; it
-     * shrinks away while the head turns fast and comes back once it settles.
+     * The wearer's own copy. It stays visible while they turn (hiding it on fast turns made it
+     * blink out on every change of direction).
      */
     private void updateOwnBackpack(
             Player player,
@@ -270,15 +255,7 @@ public final class AccessoryManager implements Listener {
             own.show(player, player);
             w.ownShown = true;
         }
-        boolean spinning = tick < w.spinUntil;
-        own.transform(
-                spinning
-                        ? new Transformation(
-                                shape.getTranslation(),
-                                shape.getLeftRotation(),
-                                new Vector3f(),
-                                shape.getRightRotation())
-                        : shape);
+        own.transform(shape);
         own.flush(List.of(player));
     }
 
