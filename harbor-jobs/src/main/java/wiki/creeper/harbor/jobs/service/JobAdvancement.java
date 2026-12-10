@@ -39,6 +39,12 @@ final class JobAdvancement {
     /** Who else sees the advancement burst (blocks). */
     private static final double BURST_VIEW = 32;
 
+    /** Advancement burst color. */
+    private static final int GOLD = 0xFFE6A8;
+
+    /** Level-up burst color: the advancement burst in blue (proposed value). */
+    private static final int BLUE = 0x6FB8FF;
+
     private static final Duration DIALOG_TIMEOUT = Duration.ofMinutes(5);
 
     private final JobsManager m;
@@ -200,7 +206,7 @@ final class JobAdvancement {
                 return;
             }
             HarborSounds.play(player, "harbor:ui.job_change"); // '15. Sound' 4.5 job advancement
-            burst(Objects.requireNonNull(player.getLocation()));
+            burst(Objects.requireNonNull(player.getLocation()), GOLD);
             Sequence.of(m.plugin(), player)
                     .run(
                             p ->
@@ -228,17 +234,21 @@ final class JobAdvancement {
         }
     }
 
+    /** Level up: the advancement burst in blue, from the player's feet. */
+    void levelUpBurst(Player player) {
+        burst(Objects.requireNonNull(player.getLocation()), BLUE);
+    }
+
     /**
      * Advancement burst without the cutscene (the cutscene plays the same from its fx cues): a gold
      * ring spreads from the player's feet and fades while a beam shoots up from them. Sizes and
      * times are proposed values, the same as cutscenes/job_advance.yml.
      */
-    private void burst(Location feet) {
-        int gold = 0xFFE6A8;
+    private void burst(Location feet, int color) {
         m.api()
                 .fx()
                 .effect(
-                        new FxService.Effect(FxShared.K_SHOCK, 0, feet, 7, 0, 0, 30, gold),
+                        new FxService.Effect(FxShared.K_SHOCK, 0, feet, 7, 0, 0, 30, color),
                         BURST_VIEW,
                         FxOption.STORY);
         m.api()
@@ -252,7 +262,7 @@ final class JobAdvancement {
                                 28,
                                 0,
                                 70,
-                                gold),
+                                color),
                         BURST_VIEW,
                         FxOption.STORY);
     }

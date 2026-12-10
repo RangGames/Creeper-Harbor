@@ -307,6 +307,7 @@ public final class JobsManager implements JobsService, Listener {
                             Duration.ofSeconds(2),
                             Duration.ofMillis(500));
             HarborSounds.play(player, "harbor:ui.level_up"); // '15. Sound' 4.5 level up
+            advancement.levelUpBurst(player);
         }
         if (catchUp != null) {
             catchUp.apply(hp.uuid());
