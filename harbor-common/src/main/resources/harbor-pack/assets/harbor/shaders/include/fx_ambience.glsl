@@ -391,11 +391,20 @@ float ambMotes(Scene s, float cell, int steps, float radius, float density, vec3
             float tw = tt * cell;
             if (tt > 0.0 && tw < limit) {
                 float d = length(oc - rd * tt) * cell;
-                float r = radius + tw * 0.0015;
-                float twinkle = 0.6 + 0.4 * sin(s.now * 0.12 + h * 50.0);
-                float core = smoothstep(r, 0.0, d);
-                float halo = exp(-d / (r * 3.0)) * 0.3;
-                acc += (core + halo) * twinkle * (1.0 - tw / limit) * smoothstep(0.3, 1.2, tw);
+                float r = radius + max(tw, 0.0) * 0.0015;
+                // A mote only lights the pixels around it (8 radii covers the halo): nothing a
+                // cell computes can reach the rest of the screen, whatever the driver makes of
+                // the falloff far outside it (one bad cell used to wash the whole view white)
+                if (d < r * 8.0) {
+                    float twinkle = 0.6 + 0.4 * sin(s.now * 0.12 + h * 50.0);
+                    float core = 1.0 - clamp(d / r, 0.0, 1.0);
+                    core = core * core * (3.0 - 2.0 * core);
+                    float halo = exp(-d / (r * 3.0)) * 0.3;
+                    float w = clamp(1.0 - tw / limit, 0.0, 1.0) * smoothstep(0.3, 1.2, tw);
+                    float lit = (core + halo) * twinkle * w;
+                    // Not a number or out of range: leave the mote out
+                    if (lit > 0.0 && lit < 2.0) acc += lit;
+                }
             }
         }
         if (tm.x < tm.y) {
@@ -404,7 +413,7 @@ float ambMotes(Scene s, float cell, int steps, float radius, float density, vec3
             if (tm.y < tm.z) { ip.y += st.y; tm.y += delta.y; } else { ip.z += st.z; tm.z += delta.z; }
         }
     }
-    return acc;
+    return min(acc, 2.0);
 }
 
 /** The motes of one style, faded by its crossfade weight. */
