@@ -1,0 +1,72 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue001": 1,
+        "\ue011": -1,
+        "\ue002": 2,
+        "\ue012": -2,
+        "\ue003": 4,
+        "\ue013": -4,
+        "\ue004": 8,
+        "\ue014": -8,
+        "\ue005": 16,
+        "\ue015": -16,
+        "\ue006": 32,
+        "\ue016": -32,
+        "\ue007": 64,
+        "\ue017": -64,
+        "\ue008": 128,
+        "\ue018": -128,
+        "\ue009": 256,
+        "\ue019": -256
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/emote_panel.png",
+      "height": 162,
+      "ascent": -4,
+      "chars": [
+        "\ue100"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/emote_small.png",
+      "height": 46,
+      "ascent": -8,
+      "chars": [
+        "\ue200\ue201\ue202\ue203\ue204\ue205\ue206\ue207\ue208\ue209\ue20a\ue20b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/emote_small.png",
+      "height": 46,
+      "ascent": -62,
+      "chars": [
+        "\ue220\ue221\ue222\ue223\ue224\ue225\ue226\ue227\ue228\ue229\ue22a\ue22b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/emote_small.png",
+      "height": 46,
+      "ascent": -116,
+      "chars": [
+        "\ue240\ue241\ue242\ue243\ue244\ue245\ue246\ue247\ue248\ue249\ue24a\ue24b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/emote_large.png",
+      "height": 70,
+      "ascent": -50,
+      "chars": [
+        "\ue260\ue261\ue262\ue263\ue264\ue265\ue266\ue267\ue268\ue269\ue26a\ue26b"
+      ]
+    }
+  ]
+}

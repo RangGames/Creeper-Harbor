@@ -183,7 +183,7 @@ public record ShopSettings(
      * Emotes (proposed values).
      *
      * @param cooldownSeconds seconds between two emotes of one player
-     * @param quickKey whether Shift+F (swap hands while sneaking) plays the equipped emote
+     * @param quickKey whether Shift+F (swap hands while sneaking) opens the emote wheel
      * @param fishModel item model lifted by big_catch when the player holds no Harbor fish
      * @param sitMaxSeconds longest sit before the player stands up on their own
      * @param napMaxSeconds longest nap before the player wakes up on their own

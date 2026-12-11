@@ -19,7 +19,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -29,11 +28,11 @@ import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.content.ShopSettings;
 
 /**
- * Emotes (cosmetic emote, proposed). {@code /이모트} plays the equipped emote ({@code /이모트 <이름>} an
- * owned one), Shift+F (swap hands while sneaking, shop.yml emote.quick_key) the equipped one. The
- * motions themselves are in {@link EmoteMotions}. One emote at a time per player, with a cooldown;
- * damage, death and quitting end it, and sit/nap also end when the player stands up or moves. Main
- * thread only.
+ * Emotes (cosmetic emote, proposed). {@code /이모트} plays the equipped (main) emote ({@code /이모트
+ * <이름>} an owned one); Shift+F opens the emote wheel ({@link EmoteWheelScreen}). The motions
+ * themselves are in {@link EmoteMotions}. One emote at a time per player, with a cooldown; damage,
+ * death and quitting end it, and sit/nap also end when the player stands up or moves. Main thread
+ * only.
  */
 public final class EmoteManager implements Listener {
 
@@ -124,21 +123,6 @@ public final class EmoteManager implements Listener {
             rt.api().messages().send(player, "shop.emote.not_owned");
             return;
         }
-        play(player, def);
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onSwap(PlayerSwapHandItemsEvent event) {
-        Player player = event.getPlayer();
-        if (!rt.settings().emote().quickKey() || !player.isSneaking()) {
-            return;
-        }
-        HarborId id = rt.profile(player.getUniqueId()).equipped().get(CosmeticDef.Category.EMOTE);
-        CosmeticDef def = id == null ? null : rt.cosmetic(id).orElse(null);
-        if (def == null) {
-            return;
-        }
-        event.setCancelled(true);
         play(player, def);
     }
 

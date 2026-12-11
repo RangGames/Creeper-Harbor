@@ -26,6 +26,7 @@ import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.cosmetic.DyeManager;
 import wiki.creeper.harbor.shop.cosmetic.EmoteManager;
+import wiki.creeper.harbor.shop.cosmetic.EmoteWheelScreen;
 import wiki.creeper.harbor.shop.cosmetic.FlagRewards;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
 import wiki.creeper.harbor.shop.cosmetic.NameTagManager;
@@ -33,6 +34,7 @@ import wiki.creeper.harbor.shop.cosmetic.OutfitManager;
 import wiki.creeper.harbor.shop.cosmetic.PetManager;
 import wiki.creeper.harbor.shop.cosmetic.WardrobePreview;
 import wiki.creeper.harbor.shop.data.CosmeticDyes;
+import wiki.creeper.harbor.shop.data.EmoteWheel;
 import wiki.creeper.harbor.shop.donor.DonorManager;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
 import wiki.creeper.harbor.shop.order.ShopOrders;
@@ -78,6 +80,7 @@ public final class HarborShopPlugin extends HarborModule {
         ShopContent.registerChecks(ctx::contentCheck);
         ctx.playerComponent(ShopRuntime.COMPONENT);
         ctx.playerComponent(CosmeticDyes.COMPONENT);
+        ctx.playerComponent(EmoteWheel.COMPONENT);
         saveDefaultConfig();
         // Fill in config entries added in a new version (server values and comments are kept)
         try (java.io.InputStream in = getResource("config.yml")) {
@@ -146,6 +149,7 @@ public final class HarborShopPlugin extends HarborModule {
         ctx.listen(petManager);
         ctx.listen(outfits);
         ctx.listen(emoteManager);
+        ctx.listen(new EmoteWheelScreen(rt, emoteManager, cosmetics));
         ctx.listen(accessoryManager);
         NameTagManager nameTagManager = new NameTagManager(rt, cosmetics);
         nameTags = nameTagManager;
