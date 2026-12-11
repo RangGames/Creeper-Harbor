@@ -2,11 +2,15 @@ package wiki.creeper.harbor.shop.cosmetic;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Equippable;
+import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -125,6 +129,26 @@ public final class OutfitManager implements Listener {
         return stack;
     }
 
+    /**
+     * The look item sent to the wearer's own armor slots: named like the cosmetic (its shop name in
+     * its grade colour, with its type below) instead of the base item's name (paper, leather
+     * tunic).
+     */
+    private ItemStack ownLook(CosmeticDef def, CosmeticDef.Wear wear, @Nullable Color dye) {
+        ItemStack stack = look(def, wear, dye);
+        var msg = rt.api().messages();
+        stack.setData(
+                DataComponentTypes.ITEM_NAME,
+                msg.get(
+                        "item.name." + def.grade().key(),
+                        Placeholder.unparsed("name", def.name())));
+        Component type =
+                msg.get("shop.category." + def.category().key())
+                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(type)));
+        return stack;
+    }
+
     /** Sends the wearer's outfit (or their real item, when they wear none) to one viewer. */
     private void sendTo(Player viewer, Player wearer) {
         if (!viewer.isOnline() || !wearer.isOnline()) {
@@ -141,8 +165,11 @@ public final class OutfitManager implements Listener {
                 continue;
             }
             if (wear != null) {
+                Color dye = dyes.color(wearer.getUniqueId(), def);
                 viewer.sendEquipmentChange(
-                        wearer, slot(wear), look(def, wear, dyes.color(wearer.getUniqueId(), def)));
+                        wearer,
+                        slot(wear),
+                        viewer.equals(wearer) ? ownLook(def, wear, dye) : look(def, wear, dye));
             }
         }
     }
