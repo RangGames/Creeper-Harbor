@@ -20,6 +20,9 @@ layout(location = 3) in vec2 texCoord0;
 layout(location = 4) in float harborBus;
 layout(location = 5) in vec2 harborCorner;
 layout(location = 6) in vec3 harborPos;
+#ifndef IS_GUI
+layout(location = 7) in vec2 harborClip;
+#endif
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
@@ -52,6 +55,20 @@ void main() {
 #endif
         return;
     }
+#ifndef IS_GUI
+    // Harbor: no other world text may cover the bus strip (the top 4 pixel rows, 256 slots of
+    // 2 px). See-through text such as a player's name tag is drawn last without a depth test: a
+    // nearby player's tag reaching the top edge overwrote the bus pixels and the post effect
+    // switched off and on as the camera moved. The screen height comes from the derivative of
+    // the screen position (2 units over the screen).
+    float hbPerPx = abs(dFdy(harborClip.x / harborClip.y));
+    if (hbPerPx > 0.0) {
+        float fromTop = 2.0 / hbPerPx - gl_FragCoord.y;
+        if (fromTop < 4.0 && gl_FragCoord.x < 512.0) {
+            discard;
+        }
+    }
+#endif
     // Harbor: name tag backgrounds are black at alpha 63/255 (25% text background opacity),
     // 10 font pixels tall at 0.025 blocks per pixel. Their corner pixels are left out so the tag
     // looks rounded (one pixel: the tag is under 12 pixels tall). Text display backgrounds

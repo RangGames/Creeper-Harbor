@@ -30,6 +30,11 @@ layout(location = 4) out float harborBus;
 // rotation, so text.fsh can round the corners of name tag backgrounds.
 layout(location = 5) out vec2 harborCorner;
 layout(location = 6) out vec3 harborPos;
+#ifndef IS_GUI
+// Harbor: clip-space y and w, so text.fsh can find each fragment's screen row and keep other text
+// off the bus strip at the top edge of the screen (exact per fragment, also when clipped).
+layout(location = 7) out vec2 harborClip;
+#endif
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
 // Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within
@@ -129,6 +134,9 @@ void main() {
     }
 #endif
     gl_Position = ProjMat * ModelViewMat * vec4(hbPosition, 1.0);
+#ifndef IS_GUI
+    harborClip = gl_Position.yw;
+#endif
 
 #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
     int alpha = int(Color.a * 255.0 + 0.5);
@@ -151,6 +159,7 @@ void main() {
         vertexColor = vec4(row == 0 && slot >= HB_EXPORT && slot < HB_EXPORT_END ? hbExport(slot - HB_EXPORT) : Color.rgb, 1.0);
         texCoord0 = UV0;
         harborBus = 1.0;
+        harborClip = gl_Position.yw;
         return;
     }
     sphericalVertexDistance = fog_spherical_distance(Position);
