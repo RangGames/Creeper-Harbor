@@ -8,7 +8,9 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -18,6 +20,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
@@ -40,8 +43,12 @@ public final class EmoteManager implements Listener {
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private final Map<UUID, EmoteRun> running = new HashMap<>();
 
-    public EmoteManager(ShopRuntime rt) {
+    /** Re-sends the player's outfit looks once their body is back after a nap. */
+    private final Consumer<Player> bodyBack;
+
+    public EmoteManager(ShopRuntime rt, Consumer<Player> bodyBack) {
         this.rt = rt;
+        this.bodyBack = bodyBack;
     }
 
     public void stop() {
@@ -143,6 +150,12 @@ public final class EmoteManager implements Listener {
                                                 Placeholder.unparsed("name", d.name())));
     }
 
+    /** A crash mid-nap left the player invisible: visible again. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        NapBody.clearMarker(event.getPlayer());
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         end(event.getPlayer().getUniqueId());
@@ -237,11 +250,14 @@ public final class EmoteManager implements Listener {
         switch (motion) {
             case "big_catch" -> run.prop = EmoteMotions.spawnFish(player, cfg);
             case "think" -> {
+                // The quest marker pictures (16 px glyphs), at the NPC markers' size
                 run.mark =
                         EmoteMotions.spawnMark(
                                 player,
                                 rt.api().messages().get("shop.emote.mark_think"),
-                                player.getHeight() + 0.45);
+                                player.getHeight() + 0.45,
+                                1f,
+                                false);
                 run.markNext = rt.api().messages().get("shop.emote.mark_idea");
             }
             case "nap" -> {
@@ -293,5 +309,23 @@ public final class EmoteManager implements Listener {
             seat.remove();
         }
         EmoteMotions.restore(run);
+        Player player = run.player;
+        if (run.motion.equals("nap") && seat != null && player.isOnline()) {
+            // Off the sunk seat and back on the ground, once the dismount has placed the player
+            Location origin = run.origin;
+            rt.tasks()
+                    .sync(
+                            () -> {
+                                if (!player.isOnline()) {
+                                    return;
+                                }
+                                Location back = origin.clone();
+                                Location now = EmoteMotions.where(player);
+                                back.setYaw(now.getYaw());
+                                back.setPitch(now.getPitch());
+                                var _ = player.teleportAsync(back);
+                                bodyBack.accept(player);
+                            });
+        }
     }
 }

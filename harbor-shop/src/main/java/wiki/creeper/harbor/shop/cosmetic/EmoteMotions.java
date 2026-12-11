@@ -122,7 +122,7 @@ final class EmoteMotions {
     static void restore(EmoteRun run) {
         Player p = run.player;
         switch (run.motion) {
-            case "nap" -> NapPose.clear(p);
+            case "nap" -> NapBody.getUp(run);
             case "dance" -> p.setSneaking(p.getCurrentInput().isSneak());
             case "shiver" -> {
                 p.lockFreezeTicks(false);
@@ -169,6 +169,12 @@ final class EmoteMotions {
 
     /** A floating text mark (think "?", nap "Zzz"), visible to everyone, never saved. */
     static TextDisplay spawnMark(Player player, Component text, double up) {
+        return spawnMark(player, text, up, 1.6f, true);
+    }
+
+    /** A mark of its own size; glyph marks (the quest marker pictures) go without a shadow. */
+    static TextDisplay spawnMark(
+            Player player, Component text, double up, float scale, boolean shadowed) {
         Location at = where(player).add(0, up, 0);
         return player.getWorld()
                 .spawn(
@@ -179,13 +185,13 @@ final class EmoteMotions {
                             d.text(text);
                             d.setBillboard(Display.Billboard.CENTER);
                             d.setBackgroundColor(Color.fromARGB(0));
-                            d.setShadowed(true);
+                            d.setShadowed(shadowed);
                             d.setTeleportDuration(1);
                             d.setTransformation(
                                     new Transformation(
                                             new Vector3f(),
                                             new Quaternionf(),
-                                            new Vector3f(1.6f, 1.6f, 1.6f),
+                                            new Vector3f(scale, scale, scale),
                                             new Quaternionf()));
                         });
     }
@@ -481,25 +487,33 @@ final class EmoteMotions {
     }
 
     /**
-     * nap: others see the player lying on the ground (fixed sleeping pose, no bed) with a "Zzz"
-     * above and a soft snore. Moving wakes them; the player's own client keeps its own pose.
+     * nap: the player lies on the ground in a Mannequin's body ({@link NapBody}) with a "Zzz" above
+     * the head and a soft snore. Shift gets up; started with Shift+F, waits for Shift to be let go
+     * first.
      */
     private static boolean nap(EmoteRun run) {
         Player player = run.player;
         int t = run.tick;
-        if (!stayed(run)) {
+        ItemDisplay seat = run.seat;
+        if (seat == null) {
+            if (player.getCurrentInput().isSneak()) {
+                return run.tick < SIT_WAIT_TICKS;
+            }
+            if (!stayed(run) || !canStart(player, "nap") || !NapBody.lieDown(run)) {
+                return false;
+            }
+            sound(player, Sound.BLOCK_WOOL_STEP, 0.7f, 0.7f);
+        } else if (!seat.isValid() || !seat.equals(player.getVehicle())) {
             return false;
         }
-        if (t == 0) {
-            sound(player, Sound.BLOCK_WOOL_STEP, 0.7f, 0.7f);
-        }
         if (t % 20 == 0) {
-            // Client-only lying pose; resent each second so players who come into view see it too
-            NapPose.show(player);
+            // Players who came into view meanwhile get the hidden equipment too
+            NapBody.hideEquipment(player);
         }
         TextDisplay mark = run.mark;
         if (mark != null && mark.isValid()) {
-            mark.teleport(run.origin.clone().add(0, 1.0 + 0.1 * Math.sin(t * 0.15), 0));
+            mark.teleport(
+                    NapBody.head(run.origin).add(0, NapBody.MARK_UP + 0.1 * Math.sin(t * 0.15), 0));
         }
         if (t % 40 == 10) {
             sound(player, Sound.ENTITY_FOX_SLEEP, 0.6f, 0.8f);

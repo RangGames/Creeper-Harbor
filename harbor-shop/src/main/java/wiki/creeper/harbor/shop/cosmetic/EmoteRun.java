@@ -3,6 +3,7 @@ package wiki.creeper.harbor.shop.cosmetic;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.scheduler.BukkitTask;
@@ -31,8 +32,11 @@ final class EmoteRun {
     /** think: what the mark turns into when the idea comes. */
     @Nullable Component markNext;
 
-    /** sit: the invisible seat the player rides. */
+    /** sit · nap: the invisible seat the player rides. */
     @Nullable ItemDisplay seat;
+
+    /** nap: the Mannequin lying in the player's place. */
+    @Nullable Mannequin body;
 
     int tick;
 
