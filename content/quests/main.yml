@@ -14,7 +14,6 @@
     - 항구장 한솔은 마지못해 받아주며 경고했다. "밤에 초록 불빛을 보거든 가까이 가지 마라."
   start_npc: npc/hansol
   end_npc: npc/hansol
-  cutscene: cutscene/prologue_drift
   objectives:
     - {key: wake, type: cutscene, target: cutscene/prologue_drift, text: 정신을 차린다}
     - {key: meet_bawi, type: talk, target: npc/bawi, waypoint: npc/bawi, text: 어부 길드의 석주를 찾아간다}
