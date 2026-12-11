@@ -392,18 +392,20 @@ float ambMotes(Scene s, float cell, int steps, float radius, float density, vec3
             if (tt > 0.0 && tw < limit) {
                 float d = length(oc - rd * tt) * cell;
                 float r = radius + max(tw, 0.0) * 0.0015;
-                // A mote only lights the pixels around it (8 radii covers the halo): nothing a
-                // cell computes can reach the rest of the screen, whatever the driver makes of
-                // the falloff far outside it (one bad cell used to wash the whole view white)
-                if (d < r * 8.0) {
+                // A mote only lights the pixels around it (6 radii), with a falloff of plain
+                // clamped arithmetic. On an AMD Radeon the old exp(-d / (r * 3.0)) halo showed
+                // up brighter toward its edge instead of fading (bubbles with bright rims), and
+                // without a cutoff it washed the whole view white. Why is not known: this form
+                // cannot grow with the distance whatever the driver does.
+                float x = abs(d) / max(r, 1e-4);
+                if (x < 6.0) {
                     float twinkle = 0.6 + 0.4 * sin(s.now * 0.12 + h * 50.0);
-                    float core = 1.0 - clamp(d / r, 0.0, 1.0);
+                    float core = 1.0 - clamp(x, 0.0, 1.0);
                     core = core * core * (3.0 - 2.0 * core);
-                    float halo = exp(-d / (r * 3.0)) * 0.3;
+                    float k = 1.0 - x / 6.0;
+                    float halo = k * k * k * 0.3;
                     float w = clamp(1.0 - tw / limit, 0.0, 1.0) * smoothstep(0.3, 1.2, tw);
-                    float lit = (core + halo) * twinkle * w;
-                    // Not a number or out of range: leave the mote out
-                    if (lit > 0.0 && lit < 2.0) acc += lit;
+                    acc += clamp((core + halo) * twinkle * w, 0.0, 1.3);
                 }
             }
         }
