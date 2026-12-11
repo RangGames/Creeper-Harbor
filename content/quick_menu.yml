@@ -11,7 +11,7 @@
 #            roles: 이 버튼을 보여 줄 서버 역할 (main·lobby·instance, harbor-infra.yml server.role). 없으면 모든 서버.
 #            빠진 버튼 자리는 뒤의 버튼이 당겨 채운다
 #            skin: 버튼 그림 (green·blue·slate·beige, 팩 글꼴 harbor:quick_menu). 없으면 기본 버튼. width 150 버튼만
-#            icon: 버튼 왼쪽 아이콘 칸의 그림 (creeper·squid·boat·book·fish·paper·quill·map·rod·spyglass). skin과 함께 쓴다.
+#            icon: 버튼 왼쪽 아이콘 칸의 그림 (creeper·squid·boat·book·fish·paper·quill·map·rod·spyglass·chest). skin과 함께 쓴다.
 #            그림이 있는 버튼은 글씨를 아이콘 칸 바로 오른쪽에서 시작하고(왼쪽 정렬), 마우스를 올려도 밝아지지 않는다
 
 # 제목은 탭 목록과 같은 로고 (팩 글꼴 harbor:tab의 \uE000). 앞의 harbor:waypoint 공백 30칸(16+8+4+2)은
@@ -27,5 +27,6 @@ buttons:
   - {label: "의뢰", tooltip: "<gray>어부 길드 게시판 의뢰", command: "의뢰", skin: beige, icon: paper}
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", skin: beige, icon: quill}
   - {label: "해도", tooltip: "<gray>지역 해도와 이동", command: "해도", skin: beige, icon: map}
+  - {label: "보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", skin: beige, icon: chest}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", skin: slate, icon: rod}
   - {label: "쉐이더 설정", tooltip: "<gray>그래픽(쉐이더 연출) 설정", command: "설정", skin: slate, icon: spyglass}

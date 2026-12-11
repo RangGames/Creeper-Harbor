@@ -177,17 +177,18 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
     private record Icon(char glyph, int advance) {}
 
     private static final Map<String, Icon> ICONS =
-            Map.of(
-                    "creeper", new Icon('\uE310', 13),
-                    "squid", new Icon('\uE311', 14),
-                    "boat", new Icon('\uE312', 17),
-                    "book", new Icon('\uE313', 16),
-                    "fish", new Icon('\uE314', 17),
-                    "paper", new Icon('\uE315', 16),
-                    "quill", new Icon('\uE316', 16),
-                    "map", new Icon('\uE317', 16),
-                    "rod", new Icon('\uE318', 17),
-                    "spyglass", new Icon('\uE319', 16));
+            Map.ofEntries(
+                    Map.entry("creeper", new Icon('\uE310', 13)),
+                    Map.entry("squid", new Icon('\uE311', 14)),
+                    Map.entry("boat", new Icon('\uE312', 17)),
+                    Map.entry("book", new Icon('\uE313', 16)),
+                    Map.entry("fish", new Icon('\uE314', 17)),
+                    Map.entry("paper", new Icon('\uE315', 16)),
+                    Map.entry("quill", new Icon('\uE316', 16)),
+                    Map.entry("map", new Icon('\uE317', 16)),
+                    Map.entry("rod", new Icon('\uE318', 17)),
+                    Map.entry("spyglass", new Icon('\uE319', 16)),
+                    Map.entry("chest", new Icon('\uE31A', 16)));
 
     /** Left edge of the icon cell's inside within the button picture. */
     private static final int ICON_X = 6;

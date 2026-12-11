@@ -129,6 +129,15 @@
       "chars": [
         "\ue319"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_chest.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue31a"
+      ]
     }
   ]
 }

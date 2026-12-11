@@ -87,7 +87,8 @@ public record QuickMenu(String title, int columns, List<Button> buttons) {
                     "quill",
                     "map",
                     "rod",
-                    "spyglass");
+                    "spyglass",
+                    "chest");
 
     /** Width of the button pictures. */
     public static final int SKIN_WIDTH = 150;

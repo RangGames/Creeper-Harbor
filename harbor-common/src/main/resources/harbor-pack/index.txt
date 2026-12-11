@@ -93,6 +93,7 @@ assets/harbor/textures/font/quick_beige.png
 assets/harbor/textures/font/quick_blue.png
 assets/harbor/textures/font/quick_boat.png
 assets/harbor/textures/font/quick_book.png
+assets/harbor/textures/font/quick_chest.png
 assets/harbor/textures/font/quick_creeper.png
 assets/harbor/textures/font/quick_fish.png
 assets/harbor/textures/font/quick_green.png
