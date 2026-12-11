@@ -22,7 +22,14 @@ Rules (what the references do, per part):
   continuous across faces (painted from world coordinates).
 """
 import colorsys
+import json
 import math
+import os
+
+# Look variants for trying directions: FISH_STYLE='{"dither": 1, "sat": 1, "val": 0, "step": 1}'
+# and FISH_SPEC='{"harbor_mackerel": {...overrides}}'
+STYLE = {"dither": 1.0, "sat": 1.0, "val": 0.0, "step": 1.0}
+STYLE.update(json.loads(os.environ.get("FISH_STYLE", "{}")))
 
 
 def hexc(h):
@@ -46,6 +53,7 @@ def _toward(h, target, amount):
 def ramp(c):
     """7 tones, index 0 darkest .. 3 = c .. 6 lightest."""
     h, s, v = _hsv(c)
+    s, v = s * STYLE["sat"], v + STYLE["val"]
     warm = h < 0.17 or h > 0.92
     out = []
     for k in range(-3, 4):
@@ -55,7 +63,7 @@ def ramp(c):
             hh, ss = _toward(h, 0.99 if warm else 0.66, (0.01 if warm else 0.02) * -k), s + 0.04 * -k
         else:
             hh, ss = _toward(h, 0.13, 0.012 * k), s - 0.06 * k
-        out.append(_rgb(hh, ss, v + 0.085 * k))
+        out.append(_rgb(hh, ss, v + 0.085 * STYLE["step"] * k))
     return out
 
 
@@ -68,9 +76,9 @@ def hsh(a, b, salt=0):
 def dither(r, idx, a, b, salt=0):
     """A tone around r[idx]: mostly idx, some neighbours (the references' mixed pixels)."""
     x = hsh(a, b, salt)
-    if x < 0.2:
+    if x < 0.2 * STYLE["dither"]:
         idx -= 1
-    elif x > 0.82:
+    elif x > 1 - 0.18 * STYLE["dither"]:
         idx += 1
     return r[max(0, min(len(r) - 1, idx))]
 
@@ -101,6 +109,10 @@ SPECIES = {
                   "marks": [("patch", "#262c4c", 0.2, 0.85, 0.15, 0.5)],
                   "tail": "#d9b23a", "fin": "#2f4f96", "fin_edge": "#1c2034"},
 }
+
+
+for _k, _v in json.loads(os.environ.get("FISH_SPEC", "{}")).items():
+    SPECIES[_k] = {**SPECIES.get(_k, {}), **_v}
 
 
 class Painter:
