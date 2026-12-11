@@ -139,8 +139,13 @@ void main() {
         int k = gl_VertexIndex & 3;
         vec2 corner = vec2(k == 2 || k == 3 ? 1.0 : 0.0, k == 1 || k == 2 ? 1.0 : 0.0);
         vec2 px = vec2(float(slot) * 2.0, float(row) * 2.0) + corner * 2.0;
-        // Reversed-Z (1 = near plane): nothing in the world can cover the square
-        gl_Position = vec4(px.x / ScreenSize.x * 2.0 - 1.0, 1.0 - px.y / ScreenSize.y * 2.0, 0.9999, 1.0);
+        // Reversed-Z (1 = near plane): nothing in the world can cover the square. When another
+        // set of bus glyphs is in reach (a nearby player's displays reaching this client), the
+        // squares of the same slot overlap and whichever was drawn last won, flipping every frame
+        // (the whole screen flickered). The depth now falls with the glyph's distance, so the
+        // nearest glyphs, the viewer's own at their eyes, always win the depth test.
+        float hbDepth = 0.9999 - 0.00009 * clamp(length(Position) / HB_REACH, 0.0, 1.0);
+        gl_Position = vec4(px.x / ScreenSize.x * 2.0 - 1.0, 1.0 - px.y / ScreenSize.y * 2.0, hbDepth, 1.0);
         sphericalVertexDistance = 0.0;
         cylindricalVertexDistance = 0.0;
         vertexColor = vec4(row == 0 && slot >= HB_EXPORT && slot < HB_EXPORT_END ? hbExport(slot - HB_EXPORT) : Color.rgb, 1.0);
