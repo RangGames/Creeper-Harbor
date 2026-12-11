@@ -68,7 +68,7 @@ final class NapBody {
      *
      * @return false if the player could not be seated (nothing is left behind then)
      */
-    static boolean lieDown(EmoteRun run) {
+    static boolean lieDown(EmoteRun run, Map<EquipmentSlot, ItemStack> looks) {
         Player player = run.player;
         Location seatAt = run.origin.clone().subtract(0, SEAT_DROP, 0);
         seatAt.setPitch(0);
@@ -88,7 +88,6 @@ final class NapBody {
                         .clone()
                         .add(Math.sin(rad) * HALF_LENGTH, 0, -Math.cos(rad) * HALF_LENGTH);
         float bodyYaw = 90f - h;
-        EntityEquipment worn = player.getEquipment();
         run.body =
                 player.getWorld()
                         .spawn(
@@ -111,10 +110,7 @@ final class NapBody {
                                                     player.getPlayerProfile()));
                                     e.setPose(Pose.SLEEPING, true);
                                     EntityEquipment eq = e.getEquipment();
-                                    eq.setHelmet(worn.getHelmet().clone());
-                                    eq.setChestplate(worn.getChestplate().clone());
-                                    eq.setLeggings(worn.getLeggings().clone());
-                                    eq.setBoots(worn.getBoots().clone());
+                                    looks.forEach(eq::setItem);
                                 });
         player.getPersistentDataContainer().set(NAPPING, PersistentDataType.BOOLEAN, true);
         player.setInvisible(true);
@@ -122,7 +118,11 @@ final class NapBody {
         return true;
     }
 
-    /** Re-sends the hidden equipment to viewers that came into range meanwhile. */
+    /**
+     * Hides the invisible body's equipment (an invisible player still shows armor and held items):
+     * from viewers, and the armor from the player's own third person view too (not the hands: on
+     * the player's own client those are the hotbar). Re-sent for viewers that came into range.
+     */
     static void hideEquipment(Player player) {
         Map<EquipmentSlot, ItemStack> empty = new EnumMap<>(EquipmentSlot.class);
         for (EquipmentSlot slot : SLOTS) {
@@ -131,6 +131,9 @@ final class NapBody {
         for (Player viewer : player.getTrackedBy()) {
             viewer.sendEquipmentChange(player, empty);
         }
+        empty.remove(EquipmentSlot.HAND);
+        empty.remove(EquipmentSlot.OFF_HAND);
+        player.sendEquipmentChange(player, empty);
     }
 
     /** Gives the player their body back (the seat is removed by the caller). */
@@ -153,6 +156,9 @@ final class NapBody {
         for (Player viewer : player.getTrackedBy()) {
             viewer.sendEquipmentChange(player, real);
         }
+        real.remove(EquipmentSlot.HAND);
+        real.remove(EquipmentSlot.OFF_HAND);
+        player.sendEquipmentChange(player, real);
     }
 
     /** Visible again and the crash marker gone (also on join after a crash mid-nap). */

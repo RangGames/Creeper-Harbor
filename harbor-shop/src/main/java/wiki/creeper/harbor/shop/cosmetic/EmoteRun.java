@@ -1,11 +1,15 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
+import java.util.Map;
+import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
 
@@ -37,6 +41,9 @@ final class EmoteRun {
 
     /** nap: the Mannequin lying in the player's place. */
     @Nullable Mannequin body;
+
+    /** nap: what the Mannequin wears (the player's outfit looks). */
+    Function<Player, Map<EquipmentSlot, ItemStack>> looks = p -> Map.of();
 
     int tick;
 

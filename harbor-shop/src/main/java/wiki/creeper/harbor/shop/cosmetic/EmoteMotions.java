@@ -499,7 +499,9 @@ final class EmoteMotions {
             if (player.getCurrentInput().isSneak()) {
                 return run.tick < SIT_WAIT_TICKS;
             }
-            if (!stayed(run) || !canStart(player, "nap") || !NapBody.lieDown(run)) {
+            if (!stayed(run)
+                    || !canStart(player, "nap")
+                    || !NapBody.lieDown(run, run.looks.apply(player))) {
                 return false;
             }
             sound(player, Sound.BLOCK_WOOL_STEP, 0.7f, 0.7f);

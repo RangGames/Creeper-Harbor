@@ -6,7 +6,9 @@ import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -149,10 +151,36 @@ public final class OutfitManager implements Listener {
         return stack;
     }
 
+    /**
+     * What others see on the wearer's armor slots: the outfit's look items, else the real item. For
+     * a body standing in for the wearer (the nap emote's Mannequin).
+     */
+    public Map<EquipmentSlot, ItemStack> looks(Player wearer) {
+        Map<EquipmentSlot, ItemStack> map = new EnumMap<>(EquipmentSlot.class);
+        for (EquipmentSlot slot :
+                List.of(
+                        EquipmentSlot.HEAD,
+                        EquipmentSlot.CHEST,
+                        EquipmentSlot.LEGS,
+                        EquipmentSlot.FEET)) {
+            map.put(slot, wearer.getEquipment().getItem(slot).clone());
+        }
+        for (CosmeticDef def : worn(wearer)) {
+            CosmeticDef.Wear wear = def.wear();
+            if (wear != null && map.containsKey(slot(wear))) {
+                map.put(slot(wear), look(def, wear, dyes.color(wearer.getUniqueId(), def)));
+            }
+        }
+        return map;
+    }
+
     /** Sends the wearer's outfit (or their real item, when they wear none) to one viewer. */
     private void sendTo(Player viewer, Player wearer) {
         if (!viewer.isOnline() || !wearer.isOnline()) {
             return;
+        }
+        if (wearer.getPersistentDataContainer().has(NapBody.NAPPING)) {
+            return; // napping: the body is invisible and a Mannequin wears the looks
         }
         if (viewer.equals(wearer) && !showsOwn(wearer)) {
             return;

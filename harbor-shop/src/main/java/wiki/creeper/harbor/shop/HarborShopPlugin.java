@@ -108,7 +108,7 @@ public final class HarborShopPlugin extends HarborModule {
         pets = petManager;
         DyeManager dyes = new DyeManager(rt);
         OutfitManager outfits = new OutfitManager(rt, cosmetics, dyes);
-        EmoteManager emoteManager = new EmoteManager(rt, outfits::refresh);
+        EmoteManager emoteManager = new EmoteManager(rt, outfits);
         emotes = emoteManager;
         AccessoryManager accessoryManager = new AccessoryManager(this, rt, cosmetics, dyes);
         accessories = accessoryManager;

@@ -8,7 +8,6 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
@@ -43,12 +42,12 @@ public final class EmoteManager implements Listener {
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private final Map<UUID, EmoteRun> running = new HashMap<>();
 
-    /** Re-sends the player's outfit looks once their body is back after a nap. */
-    private final Consumer<Player> bodyBack;
+    /** The nap body wears the outfit looks, and they go back on the player after it. */
+    private final OutfitManager outfits;
 
-    public EmoteManager(ShopRuntime rt, Consumer<Player> bodyBack) {
+    public EmoteManager(ShopRuntime rt, OutfitManager outfits) {
         this.rt = rt;
-        this.bodyBack = bodyBack;
+        this.outfits = outfits;
     }
 
     public void stop() {
@@ -247,6 +246,7 @@ public final class EmoteManager implements Listener {
                         EmoteMotions.where(player),
                         EmoteMotions.length(motion, cfg));
         running.put(uuid, run);
+        run.looks = outfits::looks;
         switch (motion) {
             case "big_catch" -> run.prop = EmoteMotions.spawnFish(player, cfg);
             case "think" -> {
@@ -324,7 +324,7 @@ public final class EmoteManager implements Listener {
                                 back.setYaw(now.getYaw());
                                 back.setPitch(now.getPitch());
                                 var _ = player.teleportAsync(back);
-                                bodyBack.accept(player);
+                                outfits.refresh(player);
                             });
         }
     }
