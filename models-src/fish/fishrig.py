@@ -309,9 +309,40 @@ def to_full(p):
     return q
 
 
+def plane_pixel(q, face, u, v, w, h, ctr):
+    """(covered, root fraction, on the outline) for a fin plane pixel."""
+    a, b = fn.world(q, face, u, v, w, h)
+    ax = q["axis"]
+    keys = (2, 1) if ax == 0 else ((0, 2) if ax == 1 else (0, 1))
+
+    def cov(pa, pb):
+        pt = {keys[0]: pa, keys[1]: pb}
+        return any(all(c["from"][i] - 0.01 <= pt[i] <= c["to"][i] + 0.01 for i in pt) for c in q["pieces"])
+
+    if not cov(a, b):
+        return False, 0, False
+    f, t = q["from"], q["to"]
+    dists = []
+    pt = {keys[0]: a, keys[1]: b}
+    for i, x in pt.items():
+        span = t[i] - f[i]
+        if span <= 0:
+            continue
+        lo_d, hi_d = abs(f[i] - ctr[i]), abs(t[i] - ctr[i])
+        frac = (x - f[i]) / span if lo_d <= hi_d else (t[i] - x) / span
+        dists.append((abs(hi_d - lo_d), frac))
+    frac = max(dists)[1] if dists else 0.5
+    edge = not all(cov(a + da, b + db) for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    return True, frac, edge
+
+
 def paint(model):
     col, eyes = model["col"], model["eyes"]
     pics = []
+    kp = model.get("koi")
+    if kp:
+        heads = [e for e in model["elements"] if e["bone"] == "head" and e["kind"] == "box"]
+        front = min(heads, key=lambda e: e["from"][2]) if heads else None
     for i, p in enumerate(model["elements"]):
         q = to_full(p)
         if p["kind"] == "plane":
@@ -325,8 +356,33 @@ def paint(model):
                 ctr = [8, (b["y0"] + b["y1"]) / 2, (q["from"][2] + q["to"][2]) / 2]
             for face in fn.plane_faces(q):
                 w, h = (max(1, math.ceil(x - 1e-9)) for x in fn.face_dims(q, face))
+                if kp:
+                    pic = []
+                    for v in range(h):
+                        row = []
+                        for u in range(w):
+                            ok, frac, edge = plane_pixel(q, face, u, v, w, h, ctr)
+                            row.append(kp.plane(p["bone"], face, u, v, w, h, frac, edge) if ok else None)
+                        pic.append(row)
+                    pics.append((i, face, pic))
+                    continue
                 pics.append((i, face, [[fk.paint_plane(q, face, u, v, w, h, col, ctr) for u in range(w)]
                                        for v in range(h)]))
+            continue
+        if kp:
+            eye = None
+            if p["bone"] == "head" and p["name"] == "head" and eyes:
+                eye = (eyes[0][1], eyes[0][2])
+            for face in FACES:
+                w, h = (max(1, math.ceil(x - 1e-9)) for x in fn.face_dims(q, face))
+                pic = []
+                for v in range(h):
+                    row = []
+                    for u in range(w):
+                        a, b = fn.world(q, face, u, v, w, h)
+                        row.append(kp.box(p["bone"], q, face, u, v, w, h, a, b, eye, p is front))
+                    pic.append(row)
+                pics.append((i, face, pic))
             continue
         own = None
         if not p.get("body") and not p.get("glow") and p.get("src", {}).get("faces"):
@@ -652,7 +708,10 @@ def png_raw(px, w, h):
 
 
 def convert(fid, orig, dest, content, preview):
+    import fishkoi
     model = build(fid, orig)
+    if fid in fishkoi.SPECIES:
+        model["koi"] = fishkoi.Painter(fishkoi.SPECIES[fid], 0, model["zf"], model["zb"])
     _, model["img"], _, _ = old_parts(orig, fid)
     rects, canvas, th = write_models(fid, model, dest)
     anims = write_rig(fid, model, content)
