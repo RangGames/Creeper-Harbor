@@ -35,12 +35,13 @@ final class JobHudLine {
     private JobHudLine() {}
 
     /**
-     * The line for {@code exp} of {@code need} toward the next level. {@code need <= 0} (level cap
-     * or max level) shows "EXP 100%" without the numbers.
+     * The line for {@code exp} of {@code need} toward the next level, without the numbers when
+     * {@code need <= 0}: "EXP 100%" at the level cap ({@code capped}), "EXP 0%" on a level that
+     * needs no EXP (Lv1, which the first EXP gained leaves).
      */
-    static Component of(long exp, long need) {
+    static Component of(long exp, long need, boolean capped) {
         boolean full = need <= 0;
-        int percent = full ? 100 : Math.clamp(exp * 100 / need, 0, 100);
+        int percent = full ? (capped ? 100 : 0) : Math.clamp(exp * 100 / need, 0, 100);
         String big = "EXP " + percent + "%";
         // EXP 6 + 6 + 6, space 1, digits 6 each, % 6
         double width = 6 * 3 + 1 + 6 * (big.length() - 4);

@@ -150,12 +150,15 @@ public final class JobHud implements Listener {
         JobState state = jobs.state(player.getUniqueId());
         long need = state.nextLevelExp();
         long exp = Math.max(0, state.exp());
-        float progress = need <= 0 ? 0.9999f : Math.min(0.9999f, (float) exp / need);
+        boolean capped = state.level() >= state.levelCap();
+        // need 0 below the cap is Lv1 (Lv1 -> 2 costs nothing): an empty bar, not a full one
+        float progress =
+                need <= 0 ? (capped ? 0.9999f : 0f) : Math.min(0.9999f, (float) exp / need);
         View view = new View(state.level(), progress, exp, need);
         View old = hud.view;
         boolean changed = !view.equals(old);
         if (changed) {
-            Component line = JobHudLine.of(exp, need);
+            Component line = JobHudLine.of(exp, need, capped);
             hud.bar.setName(PaperAdventure.asVanilla(line));
             hud.view = view;
             if (!hud.added) {

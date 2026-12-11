@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.jobs.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,15 +52,27 @@ class JobHudLineTest {
     @Test
     void zeroWide() {
         for (long[] v : new long[][] {{0, 10}, {98, 100}, {1234, 1234}, {5, 0}, {99999, 123456}}) {
-            assertEquals(0.0, width(text(JobHudLine.of(v[0], v[1]))), 1e-9, v[0] + "/" + v[1]);
+            for (boolean capped : new boolean[] {false, true}) {
+                assertEquals(
+                        0.0,
+                        width(text(JobHudLine.of(v[0], v[1], capped))),
+                        1e-9,
+                        v[0] + "/" + v[1]);
+            }
         }
+    }
+
+    @Test
+    void noNeedIsFullOnlyAtTheCap() {
+        assertTrue(text(JobHudLine.of(0, 0, true)).startsWith("EXP 100%"));
+        assertTrue(text(JobHudLine.of(0, 0, false)).startsWith("EXP 0%"));
     }
 
     @Test
     void matchesTheDesign() {
         // Design (GUI px from x 5): E 5, X 11, P 17, 9 24, 8 30, % 36, then small glyphs at
         // screen px 87 90 96 102 108 114 119 125 131 137 143 (blank first column of "/" at 114)
-        List<Double> s = starts(text(JobHudLine.of(1215, 1234)));
+        List<Double> s = starts(text(JobHudLine.of(1215, 1234, false)));
         List<Double> want = new ArrayList<>(List.of(0.0, 6.0, 12.0, 19.0, 25.0, 31.0));
         for (int px : new int[] {87, 90, 96, 102, 108, 114, 119, 125, 131, 137, 143}) {
             want.add(px / 2.0 - 5);
