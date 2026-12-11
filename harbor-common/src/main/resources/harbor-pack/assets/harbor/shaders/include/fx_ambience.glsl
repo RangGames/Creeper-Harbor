@@ -490,14 +490,20 @@ void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     float daylight = mix(0.12, 0.9, a.dayL) * (1.0 - ambW(a, AMB_S_TRENCH) * 0.8);
     vec3 deep = a.waterCol * daylight;
     if (!s.sky && s.wp.y < s.waterY && sceneOpt(s, SH_O_WATER)) {
-        // Caustics: two drifting cell layers, bright where both peak
-        vec2 q = s.wp.xz * 0.28;
-        float c1 = noiseTex(q + s.now * vec2(0.0011, 0.0007)).g;
-        float c2 = noiseTex(q * 1.3 - s.now * vec2(0.0009, -0.0012) + 0.5).g;
-        float caus = smoothstep(0.55, 0.85, c1) * smoothstep(0.55, 0.85, c2) * 2.0 + smoothstep(0.7, 0.95, max(c1, c2)) * 0.4;
+        // Caustics: a web of thin light lines (the mid contour of two drifting fbm layers),
+        // brighter where the two webs cross. They light the surface (scaled by its own color)
+        // and stay well under 1: the old cell layers covered most of the floor at up to 2.4
+        // and washed shallow water out to white by day.
+        vec2 q = s.wp.xz * 0.05;
+        float c1 = noiseTex(q + s.now * vec2(0.0011, 0.0007)).r;
+        float c2 = noiseTex(q * 1.3 - s.now * vec2(0.0009, -0.0012) + 0.5).b;
+        float lineW = 0.03 + s.px * 0.05;
+        float l1 = 1.0 - smoothstep(0.0, lineW, abs(c1 - 0.5));
+        float l2 = 1.0 - smoothstep(0.0, lineW, abs(c2 - 0.5));
+        float caus = max(l1, l2) * 0.45 + l1 * l2 * 0.55;
         float causW = 1.0 + ambW(a, AMB_S_CORAL) * 1.2 - ambW(a, AMB_S_TRENCH) * 0.9;
         float depthK = exp(-max(s.waterY - s.wp.y, 0.0) * 0.08) * exp(-s.tScene * 0.03);
-        add += (a.lightCol + vec3(0.05)) * caus * causW * depthK * (s.n.y * 0.5 + 0.5);
+        add += color * (a.lightCol + vec3(0.05)) * caus * causW * depthK * (s.n.y * 0.5 + 0.5) * 0.6;
     }
     if (sceneOpt(s, SH_O_FOG)) {
         float k = 0.05 + a.fogDensity * 0.05;
