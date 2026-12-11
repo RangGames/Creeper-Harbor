@@ -20,6 +20,13 @@ public final class FxShared {
     /** Text opacity marking shared bus glyphs. */
     public static final int OPACITY = 0x2C;
 
+    /**
+     * Persistent data key (namespace harbor) holding a bus display's owner UUID. Core stops every
+     * other player from tracking such a display: another viewer's glyphs on screen overwrite the
+     * viewer's own bus pixels and the shader switches on and off (proposed).
+     */
+    public static final String OWNER_KEY = "fx_owner";
+
     /** Value of {@link #MAGIC}: the shader ignores the page without it. */
     public static final int MAGIC_VALUE = 0x5EA5;
 

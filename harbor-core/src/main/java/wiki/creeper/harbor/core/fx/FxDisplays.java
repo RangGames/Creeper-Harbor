@@ -6,9 +6,11 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
@@ -30,6 +32,9 @@ final class FxDisplays {
 
     /** Boss page opacity and its camera export slots (Harbor-Boss FxBus, pack text.vsh). */
     static final int EXPORT_OPACITY = 0x2B;
+
+    /** Owner UUID of a bus display (see {@link FxShared#OWNER_KEY}). */
+    static final NamespacedKey OWNER = new NamespacedKey("harbor", FxShared.OWNER_KEY);
 
     static final int EXPORT_BASE = 128;
     static final int EXPORT_END = 150;
@@ -100,6 +105,11 @@ final class FxDisplays {
                                 t -> {
                                     t.setPersistent(false);
                                     t.setVisibleByDefault(false);
+                                    t.getPersistentDataContainer()
+                                            .set(
+                                                    OWNER,
+                                                    PersistentDataType.STRING,
+                                                    p.getUniqueId().toString());
                                     t.setTextOpacity((byte) opacity);
                                     t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                                     t.setDefaultBackground(false);

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.core.fx;
 
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -14,11 +15,14 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
@@ -69,6 +73,25 @@ public final class FxManager implements FxService, Listener {
 
     public void start() {
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+    }
+
+    /**
+     * Bus displays (Core's and Harbor-Boss's, marked with their owner) are only ever sent to their
+     * owner. Hidden-by-default alone still let a nearby player's displays reach other clients:
+     * while that player was on screen their glyphs overwrote the viewer's bus pixels and the shader
+     * flickered off and on.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onTrack(PlayerTrackEntityEvent event) {
+        if (!(event.getEntity() instanceof TextDisplay display)) {
+            return;
+        }
+        String owner =
+                display.getPersistentDataContainer()
+                        .get(FxDisplays.OWNER, PersistentDataType.STRING);
+        if (owner != null && !owner.equals(event.getPlayer().getUniqueId().toString())) {
+            event.setCancelled(true);
+        }
     }
 
     public void shutdown() {

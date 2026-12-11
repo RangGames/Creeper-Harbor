@@ -13,9 +13,11 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
@@ -23,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Geometry;
+import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 
@@ -218,6 +221,12 @@ final class BossFx {
                                     t.setPersistent(false);
                                     t.setVisibleByDefault(false);
                                     t.setTextOpacity((byte) FxBus.OPACITY);
+                                    // Only the owner may track it (Core FxManager.onTrack)
+                                    t.getPersistentDataContainer()
+                                            .set(
+                                                    new NamespacedKey("harbor", FxShared.OWNER_KEY),
+                                                    PersistentDataType.STRING,
+                                                    p.getUniqueId().toString());
                                     t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                                     t.setDefaultBackground(false);
                                     t.setShadowed(false);
