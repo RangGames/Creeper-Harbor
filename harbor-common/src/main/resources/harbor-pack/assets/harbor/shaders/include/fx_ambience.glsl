@@ -504,9 +504,10 @@ void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
         float f = 1.0 - exp(-min(s.tScene, 200.0) * k);
         color = mix(color, deep, f * 0.8);
     }
-    if ((a.glow > 0.0 || ambW(a, AMB_S_TRENCH) > 0.0) && sceneOpt(s, SH_O_PARTICLES)) {
+    // Glowing motes: always on underwater (by day too), brighter with the night glow
+    if (sceneOpt(s, SH_O_PARTICLES)) {
         float m = ambMotes(s, 2.0, s.intensity >= 2.0 ? 16 : 8, 0.03, 0.4, vec3(0.0, s.now * 0.003, 0.0));
-        add += a.glowCol * m * (a.glow + ambW(a, AMB_S_TRENCH)) * 0.8;
+        add += a.glowCol * m * (max(a.glow, 0.7) + ambW(a, AMB_S_TRENCH)) * 0.8;
     }
 }
 
