@@ -320,7 +320,7 @@ def plane_pixel(q, face, u, v, w, h, ctr):
         return any(all(c["from"][i] - 0.01 <= pt[i] <= c["to"][i] + 0.01 for i in pt) for c in q["pieces"])
 
     if not cov(a, b):
-        return False, 0, False
+        return False, 0, False, a, b, False
     f, t = q["from"], q["to"]
     dists = []
     pt = {keys[0]: a, keys[1]: b}
@@ -333,7 +333,10 @@ def plane_pixel(q, face, u, v, w, h, ctr):
         dists.append((abs(hi_d - lo_d), frac))
     frac = max(dists)[1] if dists else 0.5
     edge = not all(cov(a + da, b + db) for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-    return True, frac, edge
+    # leading edge: the pixel in front of it (-z) is outside the fin
+    front = (a - 1, b) if keys[0] == 2 else (a, b - 1)
+    leading = edge and not cov(*front)
+    return True, frac, edge, a, b, leading
 
 
 def paint(model):
@@ -361,8 +364,9 @@ def paint(model):
                     for v in range(h):
                         row = []
                         for u in range(w):
-                            ok, frac, edge = plane_pixel(q, face, u, v, w, h, ctr)
-                            row.append(kp.plane(p["bone"], face, u, v, w, h, frac, edge) if ok else None)
+                            ok, frac, edge, pa, pb, lead = plane_pixel(q, face, u, v, w, h, ctr)
+                            row.append(kp.plane(p["bone"], face, u, v, w, h, frac, edge, pa, pb, lead)
+                                       if ok else None)
                         pic.append(row)
                     pics.append((i, face, pic))
                     continue
@@ -708,10 +712,10 @@ def png_raw(px, w, h):
 
 
 def convert(fid, orig, dest, content, preview):
-    import fishkoi
+    import fishref
     model = build(fid, orig)
-    if fid in fishkoi.SPECIES:
-        model["koi"] = fishkoi.Painter(fishkoi.SPECIES[fid], 0, model["zf"], model["zb"])
+    if fid in fishref.SPECIES:
+        model["koi"] = fishref.Painter(fishref.SPECIES[fid], 0, model["zf"], model["zb"])
     _, model["img"], _, _ = old_parts(orig, fid)
     rects, canvas, th = write_models(fid, model, dest)
     anims = write_rig(fid, model, content)
