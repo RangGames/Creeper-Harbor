@@ -106,6 +106,9 @@ final class Board {
                 w.getBlockAt(x0 + x, TOP, z).setBlockData(cell, false);
             }
         }
+        // Light at the camera too (as the original): in the board's shade the client darkens the
+        // screen corners (vignette), which would spoil the signal pixels the menu blur reads
+        cameraLight(w, slot, light);
         return slot;
     }
 
@@ -123,12 +126,22 @@ final class Board {
                 w.getBlockAt(x0 + x, TOP, z).setBlockData(air, false);
             }
         }
+        cameraLight(w, slot, air);
         for (int cx = x0 >> 4; cx <= (x0 + WIDTH - 1) >> 4; cx++) {
             for (int cz = 0; cz <= ROWS >> 4; cz++) {
                 w.removePluginChunkTicket(cx, cz, plugin);
             }
         }
         used.clear(slot);
+    }
+
+    /** The three blocks around the camera (below, at, above). */
+    private void cameraLight(World w, int slot, BlockData data) {
+        Location cam = camera(slot);
+        for (int dy = -1; dy <= 1; dy++) {
+            w.getBlockAt(cam.getBlockX(), cam.getBlockY() + dy, cam.getBlockZ())
+                    .setBlockData(data, false);
+        }
     }
 
     /** Where the camera of a slot sits (looking straight up at the board). */
