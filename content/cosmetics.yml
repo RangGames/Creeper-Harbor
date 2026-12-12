@@ -64,6 +64,7 @@
 - {id: cosmetic/hat_creeper_cap, name: "크리퍼 야구모자", category: hat, grade: rare, price: 500, availability: permanent, model: "harbor:cosmetic/hat/creeper_cap", dyeable: true, lore: "크리퍼 얼굴이 박힌 야구모자"}
 - {id: cosmetic/backpack_creeper, name: "크리퍼 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/creeper", dyeable: true, lore: "쉿… 메고 다녀도 터지지 않는다"}
 - {id: cosmetic/handheld_lantern, name: "항구 등불", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/lantern", lore: "왼손이 비어 있을 때 다른 사람에게 보인다"}
+- {id: cosmetic/handheld_creeper_flag, name: "크리퍼 깃발", category: handheld, grade: rare, availability: free, giftable: false, model: "harbor:decor/creeper_flag", lore: "레오가 준 깃발. 가구로 세워 둘 수도, 손에 들 수도 있다"}   # 레오 퀘스트 보상 (모델은 서버 팩에만 있다)
 - {id: cosmetic/handheld_umbrella, name: "노란 우산", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/umbrella", lore: "노란 비옷과 잘 어울리는 우산"}
 - {id: cosmetic/backpack_turtle, name: "거북 등껍질", category: backpack, grade: epic, price: 1000, availability: permanent, model: "harbor:cosmetic/backpack/turtle_shell", lore: "느긋한 바다거북의 등딱지"}
 - {id: cosmetic/balloon_jellyfish, name: "해파리 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/jellyfish", lore: "촉수를 하늘하늘 늘어뜨린 해파리"}

@@ -24,6 +24,13 @@ final class AccessoryGeometry {
     private static final double LYING_FORWARD = 0.40;
     private static final double CROUCH_TILT = Math.toDegrees(0.5);
 
+    /*
+     * Swimming (vanilla player renderer): the model is moved 1 block down and 0.3 back, then
+     * pitched forward around the feet by 90 degrees plus the look pitch (in water).
+     */
+    private static final double SWIM_NECK_UP = NECK_STANDING - 1.0;
+    private static final double SWIM_NECK_BACK = 0.30;
+
     /** Balloon lean: radians per block of drift in one tick, and the most it leans. */
     private static final double BALLOON_LEAN_PER_BLOCK = 4.0;
 
@@ -56,7 +63,8 @@ final class AccessoryGeometry {
 
     /**
      * Where the backpack sits: hung from the neck and tilted with the body the way the player model
-     * is drawn (upright, crouching forward, or lying while swimming and gliding).
+     * is drawn (upright, crouching forward, or lying while swimming and gliding; a swimmer's body pitches
+     * with their look).
      */
     static Location backpackAt(Player player, float body, Pose pose, ShopSettings.Accessory cfg) {
         float yaw = body;
@@ -69,7 +77,14 @@ final class AccessoryGeometry {
                 neck = NECK_CROUCHING;
                 tilt = CROUCH_TILT;
             }
-            case SWIMMING, FALL_FLYING, SPIN_ATTACK -> {
+            case SWIMMING -> {
+                // The body follows the look pitch in water; crawling on land stays level
+                tilt = 90 + (player.isInWater() ? where(player).getPitch() : 0);
+                double r = Math.toRadians(tilt);
+                neck = SWIM_NECK_UP * Math.cos(r) + SWIM_NECK_BACK * Math.sin(r);
+                neckForward = SWIM_NECK_UP * Math.sin(r) - SWIM_NECK_BACK * Math.cos(r);
+            }
+            case FALL_FLYING, SPIN_ATTACK -> {
                 neck = NECK_LYING;
                 neckForward = LYING_FORWARD;
                 tilt = 90;

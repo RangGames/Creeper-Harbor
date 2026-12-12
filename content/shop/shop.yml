@@ -132,3 +132,6 @@ collection_rewards:           # Collection CollectionMilestoneEvent 키 → 치�
 
 flag_rewards:                 # 플레이어 플래그 → 치장품 (추가 제안). 플래그가 켜지면 한 번 지급, 접속 때 빠진 것도 다시 확인한다
   story/hangyeol_coat: cosmetic/story_outfit_hangyeol_coat   # 메인 5장 '형의 털외투' 보상 (quests/main_late.yml)
+  reward/creeper_flag: cosmetic/handheld_creeper_flag        # 레오 'G를 눌러 보세요' 보상 (lobby quests/reo.yml)
+  reward/creeper_cap: cosmetic/hat_creeper_cap
+  reward/creeper_backpack: cosmetic/backpack_creeper
