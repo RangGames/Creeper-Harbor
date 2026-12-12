@@ -90,7 +90,9 @@ public record CosmeticDef(
                     "think",
                     "shiver",
                     "sit",
-                    "nap");
+                    "nap",
+                    "fart",
+                    "angry");
 
     /** Body slot an outfit is shown on (proposed). */
     public enum Wear implements Keyed {

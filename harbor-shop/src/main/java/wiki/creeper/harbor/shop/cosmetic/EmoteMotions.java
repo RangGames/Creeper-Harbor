@@ -40,6 +40,8 @@ final class EmoteMotions {
     private static final int HEART_TICKS = 40;
     private static final int THINK_TICKS = 50;
     private static final int SHIVER_TICKS = 50;
+    private static final int FART_TICKS = 40;
+    private static final int ANGRY_TICKS = 40;
 
     /** think: tick the "?" turns into "!". */
     private static final int THINK_IDEA_TICK = 30;
@@ -75,6 +77,8 @@ final class EmoteMotions {
             case "heart" -> HEART_TICKS;
             case "think" -> THINK_TICKS;
             case "shiver" -> SHIVER_TICKS;
+            case "fart" -> FART_TICKS;
+            case "angry" -> ANGRY_TICKS;
             case "sit" -> cfg.sitMaxSeconds() * 20;
             case "nap" -> cfg.napMaxSeconds() * 20;
             default -> WAVE_TICKS;
@@ -107,6 +111,8 @@ final class EmoteMotions {
             case "heart" -> heart(p, t);
             case "think" -> think(run);
             case "shiver" -> shiver(p, t);
+            case "fart" -> fart(p, t);
+            case "angry" -> angry(p, t);
             case "sit" -> {
                 return sit(run);
             }
@@ -123,7 +129,7 @@ final class EmoteMotions {
         Player p = run.player;
         switch (run.motion) {
             case "nap" -> NapBody.getUp(run);
-            case "dance" -> p.setSneaking(p.getCurrentInput().isSneak());
+            case "dance", "fart" -> p.setSneaking(p.getCurrentInput().isSneak());
             case "shiver" -> {
                 p.lockFreezeTicks(false);
                 p.setFreezeTicks(0);
@@ -439,6 +445,53 @@ final class EmoteMotions {
                             0.05,
                             0.05,
                             0.01);
+        }
+    }
+
+    /** fart: crouches (sneak), then a yellow noxious gas puffs out behind with a low toot. */
+    private static void fart(Player player, int t) {
+        boolean canCrouch =
+                !player.isInsideVehicle()
+                        && !player.isFlying()
+                        && !player.isGliding()
+                        && !player.isSwimming();
+        if (t == 0 && canCrouch) {
+            player.setSneaking(true);
+        }
+        if (t == 30 && canCrouch) {
+            player.setSneaking(player.getCurrentInput().isSneak());
+        }
+        if (t == 8 || t == 14) {
+            boolean big = t == 8;
+            Location seat = where(player).add(facing(player).multiply(-0.45)).add(0, 0.6, 0);
+            player.getWorld()
+                    .spawnParticle(
+                            Particle.NOXIOUS_GAS, seat, big ? 10 : 5, 0.15, 0.12, 0.15, 0.01);
+            sound(player, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, big ? 0.9f : 0.6f, big ? 0.5f : 0.6f);
+            if (big) {
+                sound(player, Sound.BLOCK_POTENT_SULFUR_NOXIOUS_GAS, 0.7f, 1.0f);
+            }
+        }
+    }
+
+    /** angry: shakes both fists with angry-villager puffs over the head and a grumble. */
+    private static void angry(Player player, int t) {
+        if (t % 6 == 0 && t <= 24) {
+            if ((t / 6) % 2 == 0) {
+                player.swingMainHand();
+            } else {
+                player.swingOffHand();
+            }
+        }
+        if (t % 8 == 0 && t <= 32) {
+            Location top = where(player).add(0, player.getHeight() + 0.3, 0);
+            player.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, top, 2, 0.3, 0.15, 0.3, 0);
+        }
+        if (t == 0) {
+            sound(player, Sound.ENTITY_VILLAGER_NO, 0.8f, 0.8f);
+        }
+        if (t == 12) {
+            sound(player, Sound.ENTITY_PIGLIN_ANGRY, 0.5f, 1.3f);
         }
     }
 

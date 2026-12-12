@@ -6,7 +6,8 @@
 # model은 리소스팩 item_model 키 (assets/harbor/items/).
 # chat_icon·title_frame: glyph(글자·글리프, MiniMessage 가능) + 선택 color(여는 색 태그). 채팅 줄의 <chat_icon>·<title>에 들어간다 (추가 제안)
 # emote: emote = wave(손 흔들기) · big_catch(대어 들어올리기) · cheer(환호) · clap(박수) · dance(항구 춤) · heart(하트) · think(곰곰이)
-#        · shiver(덜덜, 언 몸 떨림) · sit(그 자리에 앉기, 웅크리면 일어남) · nap(드러눕기, 움직이면 깸).
+#        · shiver(덜덜, 언 몸 떨림) · sit(그 자리에 앉기, 웅크리면 일어남) · nap(드러눕기, 움직이면 깸)
+#        · fart(웅크리고 뿡, 노란 가스) · angry(버럭, 화난 주민 파티클).
 #        /이모트 또는 Shift+F로 장착한 이모트를 쓴다 (추가 제안)
 # hat: model(머리 위에 그 모델) 또는 equipment. 옷과 따로 장착한다 (추가 제안)
 # handheld: model(item_model). 실제 왼손이 비어 있을 때만 다른 사람에게 왼손에 든 모습으로 보인다 (추가 제안)
@@ -53,6 +54,8 @@
 - {id: cosmetic/emote_heart, name: "사랑의 하트", category: emote, grade: rare, price: 400, availability: permanent, emote: heart, lore: "허공에 분홍 하트를 그린다"}
 - {id: cosmetic/emote_nap, name: "꾸벅 낮잠", category: emote, grade: rare, price: 450, availability: permanent, emote: nap, lore: "그대로 드러누워 코를 곤다. 움직이면 깬다"}
 - {id: cosmetic/emote_dance, name: "항구 춤", category: emote, grade: epic, price: 800, availability: permanent, emote: dance, lore: "뱃노래에 맞춰 들썩들썩"}
+- {id: cosmetic/emote_fart, name: "뿡!", category: emote, grade: common, price: 200, availability: permanent, emote: fart, lore: "살짝 웅크리고… 노란 가스가 뿡"}
+- {id: cosmetic/emote_angry, name: "버럭", category: emote, grade: common, price: 150, availability: permanent, emote: angry, lore: "주먹을 흔들며 씩씩댄다"}
 - {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", dyeable: true, lore: "비 오는 날 항구의 단골 차림"}
 - {id: cosmetic/backpack_tackle, name: "낚시 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/tackle", lore: "그물과 찌를 매단 어부의 캔버스 가방"}
 - {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}
