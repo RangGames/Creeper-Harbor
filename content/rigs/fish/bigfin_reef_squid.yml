@@ -2,33 +2,33 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/bigfin_reef_squid
   forward: -z
-  length: 1.578
+  length: 2.062288
   default_animation: swim
   bones:
-    - {name: mantle, pivot: [0, 0.375, 0.3125], part: {item_model: "harbor:fish/bigfin_reef_squid/mantle"}}
-    - {name: fin_side_right, parent: mantle, pivot: [0.125, 0, -0.4375], part: {item_model: "harbor:fish/bigfin_reef_squid/fin_side_right"}}
-    - {name: fin_side_left, parent: mantle, pivot: [-0.125, 0, -0.4375], part: {item_model: "harbor:fish/bigfin_reef_squid/fin_side_left"}}
-    - {name: head, parent: mantle, part: {item_model: "harbor:fish/bigfin_reef_squid/head"}}
-    - {name: arm_0, parent: head, pivot: [0.0625, 0.0234, 0.1406], rotation: [-4.59, 11.08, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_0"}}
-    - {name: arm_0_tip, parent: arm_0, pivot: [-0.0001, 0, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_0_tip"}}
-    - {name: arm_1, parent: head, pivot: [0.0234, 0.0625, 0.1406], rotation: [-11.08, 4.6, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_1"}}
-    - {name: arm_1_tip, parent: arm_1, pivot: [0, -0.0001, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_1_tip"}}
-    - {name: arm_2, parent: head, pivot: [-0.0234, 0.0625, 0.1406], rotation: [-11.08, -4.6, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_2"}}
-    - {name: arm_2_tip, parent: arm_2, pivot: [0, -0.0001, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_2_tip"}}
-    - {name: arm_3, parent: head, pivot: [-0.0625, 0.0234, 0.1406], rotation: [-4.59, -11.08, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_3"}}
-    - {name: arm_3_tip, parent: arm_3, pivot: [0.0001, 0, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_3_tip"}}
-    - {name: arm_4, parent: head, pivot: [-0.0625, -0.0234, 0.1406], rotation: [4.59, -11.08, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_4"}}
-    - {name: arm_4_tip, parent: arm_4, pivot: [0.0001, 0, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_4_tip"}}
-    - {name: arm_5, parent: head, pivot: [-0.0234, -0.0625, 0.1406], rotation: [11.08, -4.6, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_5"}}
-    - {name: arm_5_tip, parent: arm_5, pivot: [0, 0.0001, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_5_tip"}}
-    - {name: arm_6, parent: head, pivot: [0.0234, -0.0625, 0.1406], rotation: [11.08, 4.6, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_6"}}
-    - {name: arm_6_tip, parent: arm_6, pivot: [0, 0.0001, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_6_tip"}}
-    - {name: arm_7, parent: head, pivot: [0.0625, -0.0234, 0.1406], rotation: [4.59, 11.08, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_7"}}
-    - {name: arm_7_tip, parent: arm_7, pivot: [-0.0001, 0, 0.1563], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_7_tip"}}
-    - {name: tent_right, parent: head, pivot: [0.0234, -0.0234, 0.1406], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_right"}}
-    - {name: tent_right_tip, parent: tent_right, pivot: [0, 0, 0.336], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_right_tip"}}
-    - {name: tent_left, parent: head, pivot: [-0.0234, -0.0234, 0.1406], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_left"}}
-    - {name: tent_left_tip, parent: tent_left, pivot: [0, 0, 0.336], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_left_tip"}}
+    - {name: mantle, pivot: [0, 0.359375, 0.140625], part: {item_model: "harbor:fish/bigfin_reef_squid/mantle"}}
+    - {name: fin_side_right, parent: mantle, pivot: [0.125, 0, -0.570312], part: {item_model: "harbor:fish/bigfin_reef_squid/fin_side_right"}}
+    - {name: fin_side_left, parent: mantle, pivot: [-0.125, 0, -0.570312], part: {item_model: "harbor:fish/bigfin_reef_squid/fin_side_left"}}
+    - {name: head, parent: mantle, pivot: [0, 0, 0], part: {item_model: "harbor:fish/bigfin_reef_squid/head"}}
+    - {name: arm_0, parent: head, pivot: [0.09375, 0.109375, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_0"}}
+    - {name: arm_0_tip, parent: arm_0, pivot: [0, 0, 0.3125], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_0_tip"}}
+    - {name: arm_1, parent: head, pivot: [-0.09375, 0.109375, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_1"}}
+    - {name: arm_1_tip, parent: arm_1, pivot: [0, 0, 0.3125], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_1_tip"}}
+    - {name: arm_2, parent: head, pivot: [-0.09375, -0.078125, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_2"}}
+    - {name: arm_2_tip, parent: arm_2, pivot: [0, 0, 0.3125], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_2_tip"}}
+    - {name: arm_3, parent: head, pivot: [0.09375, -0.078125, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_3"}}
+    - {name: arm_3_tip, parent: arm_3, pivot: [0, 0, 0.3125], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_3_tip"}}
+    - {name: arm_4, parent: head, pivot: [0, 0.140625, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_4"}}
+    - {name: arm_4_tip, parent: arm_4, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_4_tip"}}
+    - {name: arm_5, parent: head, pivot: [-0.125, 0.015625, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_5"}}
+    - {name: arm_5_tip, parent: arm_5, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_5_tip"}}
+    - {name: arm_6, parent: head, pivot: [0, -0.109375, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_6"}}
+    - {name: arm_6_tip, parent: arm_6, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_6_tip"}}
+    - {name: arm_7, parent: head, pivot: [0.125, 0.015625, 0.296875], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_7"}}
+    - {name: arm_7_tip, parent: arm_7, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/bigfin_reef_squid/arm_7_tip"}}
+    - {name: tent_right, parent: head, pivot: [0.023438, -0.03125, 0.1875], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_right"}}
+    - {name: tent_right_tip, parent: tent_right, pivot: [0, 0, 0.4375], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_right_tip"}}
+    - {name: tent_left, parent: head, pivot: [-0.023438, -0.03125, 0.1875], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_left"}}
+    - {name: tent_left_tip, parent: tent_left, pivot: [0, 0, 0.4375], part: {item_model: "harbor:fish/bigfin_reef_squid/tent_left_tip"}}
   animations:
     swim:
       length: 24

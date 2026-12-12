@@ -2,19 +2,19 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/glass_seahorse
   forward: -z
-  length: 1.003
+  length: 0.90598
   default_animation: swim
   bones:
-    - {name: body, pivot: [0, 0.4609, 0], part: {item_model: "harbor:fish/glass_seahorse/body"}}
-    - {name: head, parent: body, pivot: [0, 0.1094, 0], part: {item_model: "harbor:fish/glass_seahorse/head"}}
-    - {name: fin_dorsal, parent: body, pivot: [0, -0.1562, 0.0625], part: {item_model: "harbor:fish/glass_seahorse/fin_dorsal"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.0469, -0.0156, 0.0469], rotation: [0, 30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.0469, -0.0156, 0.0469], rotation: [0, -30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_left"}}
-    - {name: tail_1, parent: body, pivot: [0, -0.3359, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_1"}}
-    - {name: tail_2, parent: tail_1, pivot: [0, -0.0937, 0], rotation: [19.99, 0, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, -0.0938, 0], rotation: [20, 0, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_3"}}
-    - {name: tail_4, parent: tail_3, pivot: [0, -0.0938, 0.0001], rotation: [20, 0, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_4"}}
-    - {name: tail_5, parent: tail_4, pivot: [0, -0.1016, -0.0001], rotation: [20, 0, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_5"}}
+    - {name: body, pivot: [0, 0.757812, 0.101562], part: {item_model: "harbor:fish/glass_seahorse/body"}}
+    - {name: head, parent: body, pivot: [0, 0.101562, 0], part: {item_model: "harbor:fish/glass_seahorse/head"}}
+    - {name: fin_dorsal, parent: body, pivot: [0, -0.140625, 0.078125], part: {item_model: "harbor:fish/glass_seahorse/fin_dorsal"}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.140625, -0.015625, 0.0625], rotation: [0, 30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.140625, -0.015625, 0.0625], rotation: [0, -30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_left"}}
+    - {name: tail_1, parent: body, pivot: [0, -0.304688, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_1"}}
+    - {name: tail_2, parent: tail_1, pivot: [0, -0.085938, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_2"}}
+    - {name: tail_3, parent: tail_2, pivot: [0, -0.078125, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_3"}}
+    - {name: tail_4, parent: tail_3, pivot: [0, -0.085938, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_4"}}
+    - {name: tail_5, parent: tail_4, pivot: [0, -0.09375, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_5"}}
   animations:
     swim:
       length: 32

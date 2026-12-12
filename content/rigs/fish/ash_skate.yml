@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/ash_skate
   forward: -z
-  length: 2.109
+  length: 2.080098
   default_animation: swim
   bones:
-    - {name: body, pivot: [0, 0.25, 0], part: {item_model: "harbor:fish/ash_skate/body"}}
+    - {name: body, pivot: [0, 0.28125, 0.164062], part: {item_model: "harbor:fish/ash_skate/body"}}
     - {name: head, parent: body, pivot: [0, 0, -0.3125], part: {item_model: "harbor:fish/ash_skate/head"}}
-    - {name: wing_right_1, parent: body, pivot: [0.2578, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_right_1"}}
-    - {name: wing_right_2, parent: wing_right_1, pivot: [0.2813, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_right_2"}}
-    - {name: wing_left_1, parent: body, pivot: [-0.2578, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_left_1"}}
-    - {name: wing_left_2, parent: wing_left_1, pivot: [-0.2813, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_left_2"}}
-    - {name: tail_1, parent: body, pivot: [0, 0, 0.5938], part: {item_model: "harbor:fish/ash_skate/tail_1"}}
-    - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.289], part: {item_model: "harbor:fish/ash_skate/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, 0, 0.2969], part: {item_model: "harbor:fish/ash_skate/tail_3"}}
+    - {name: wing_right_1, parent: body, pivot: [0.265625, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_right_1"}}
+    - {name: wing_right_2, parent: wing_right_1, pivot: [0.296875, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_right_2"}}
+    - {name: wing_left_1, parent: body, pivot: [-0.265625, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_left_1"}}
+    - {name: wing_left_2, parent: wing_left_1, pivot: [-0.296875, 0, 0], part: {item_model: "harbor:fish/ash_skate/wing_left_2"}}
+    - {name: tail_1, parent: body, pivot: [0, 0, 0.585938], part: {item_model: "harbor:fish/ash_skate/tail_1"}}
+    - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/ash_skate/tail_2"}}
+    - {name: tail_3, parent: tail_2, pivot: [0, 0, 0.296875], part: {item_model: "harbor:fish/ash_skate/tail_3"}}
   animations:
     swim:
       length: 32

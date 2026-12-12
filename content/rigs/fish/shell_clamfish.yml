@@ -2,13 +2,13 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/shell_clamfish
   forward: -z
-  length: 0.672
+  length: 0.87513
   default_animation: swim
   bones:
-    - {name: root, pivot: [0, 0.25, 0], part: {item_model: "harbor:fish/shell_clamfish/root"}}
-    - {name: lid, parent: root, pivot: [0, 0.0313, 0.3125], part: {item_model: "harbor:fish/shell_clamfish/lid"}}
-    - {name: head, parent: root, part: {item_model: "harbor:fish/shell_clamfish/head"}}
-    - {name: tail, parent: head, pivot: [0, 0, 0.2344], part: {item_model: "harbor:fish/shell_clamfish/tail"}}
+    - {name: root, pivot: [0, 0.21875, 0.09375], part: {item_model: "harbor:fish/shell_clamfish/root"}}
+    - {name: lid, parent: root, pivot: [0, 0.03125, 0.40625], part: {item_model: "harbor:fish/shell_clamfish/lid"}}
+    - {name: head, parent: root, pivot: [0, 0, 0], part: {item_model: "harbor:fish/shell_clamfish/head"}}
+    - {name: tail, parent: head, pivot: [0, 0, 0.304688], part: {item_model: "harbor:fish/shell_clamfish/tail"}}
   animations:
     swim:
       length: 32
