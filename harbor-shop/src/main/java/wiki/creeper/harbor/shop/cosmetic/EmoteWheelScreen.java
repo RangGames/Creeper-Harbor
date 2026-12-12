@@ -75,6 +75,12 @@ public final class EmoteWheelScreen implements Listener {
 
     private static final char PANEL = '';
 
+    /**
+     * First of the nine panel-sized glyphs holding one cell's plus each (an empty cell), drawn
+     * where the panel is so the plus sits on its box to the pixel.
+     */
+    private static final char PLUS = '';
+
     /** First small picture glyph of each cell row (each row its own height), and the large one. */
     private static final char[] SMALL_ROW = {'', '', ''};
 
@@ -199,6 +205,12 @@ public final class EmoteWheelScreen implements Listener {
         s.append(PANEL);
         pen += PANEL_WIDTH + 1;
         for (int i = 0; i < cells.length; i++) {
+            if (cells[i] == null) {
+                pen = move(s, pen, 0);
+                s.append((char) (PLUS + i));
+                pen += PANEL_WIDTH + 1;
+                continue;
+            }
             pen = move(s, pen, PICTURE_X[i]);
             int picture = picture(cells[i]);
             if (i == EmoteWheel.MAIN) {
@@ -214,11 +226,8 @@ public final class EmoteWheelScreen implements Listener {
                 .shadowColor(ShadowColor.none());
     }
 
-    /** Index of a cell's picture in the sheets (empty cell = 0, unknown motion = standing). */
-    private static int picture(@Nullable CosmeticDef def) {
-        if (def == null) {
-            return 0;
-        }
+    /** Index of a cell's picture in the sheets (unknown motion = standing). */
+    private static int picture(CosmeticDef def) {
         int i = PICTURES.indexOf(def.emote());
         return i < 0 ? 1 : i;
     }
