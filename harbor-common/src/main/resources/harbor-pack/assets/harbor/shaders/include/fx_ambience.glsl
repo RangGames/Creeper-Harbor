@@ -424,8 +424,8 @@ void ambStyleMotes(Amb a, Scene s, int id, float w, inout vec3 color, inout vec3
     int steps = s.intensity >= 2.0 ? 24 : 12;
     float t = s.now;
     if (id == AMB_S_SWAMP) {
-        // Glowing spores drifting up
-        float m = ambMotes(s, 3.0, steps, 0.05, 0.35, vec3(sin(t * 0.004) * 2.0, t * 0.004, t * 0.002));
+        // Glowing spores drifting up (sparse: a quarter of the first density read as too busy)
+        float m = ambMotes(s, 3.0, steps, 0.05, 0.09, vec3(sin(t * 0.004) * 2.0, t * 0.004, t * 0.002));
         add += a.glowCol * m * w * (0.6 + a.glow);
     } else if (id == AMB_S_TRENCH) {
         // Bioluminescent motes in the dark
@@ -523,7 +523,9 @@ void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     }
     // Glowing motes: always on underwater (by day too), brighter with the night glow
     if (sceneOpt(s, SH_O_PARTICLES)) {
-        float m = ambMotes(s, 2.0, s.intensity >= 2.0 ? 16 : 8, 0.03, 0.4, vec3(0.0, s.now * 0.003, 0.0));
+        // The swamp's murky water carries a quarter of them
+        float density = 0.4 * (1.0 - 0.75 * ambW(a, AMB_S_SWAMP));
+        float m = ambMotes(s, 2.0, s.intensity >= 2.0 ? 16 : 8, 0.03, density, vec3(0.0, s.now * 0.003, 0.0));
         add += a.glowCol * m * (max(a.glow, 0.7) + ambW(a, AMB_S_TRENCH)) * 0.8;
     }
 }
