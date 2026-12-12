@@ -310,8 +310,11 @@ public final class EmoteManager implements Listener {
         }
         EmoteMotions.restore(run);
         Player player = run.player;
-        if (run.motion.equals("nap") && seat != null && player.isOnline()) {
-            // Off the sunk seat and back on the ground, once the dismount has placed the player
+        boolean nap = run.motion.equals("nap");
+        if ((nap || run.motion.equals("sit")) && seat != null && player.isOnline()) {
+            // Back on the ground where the emote began, once the dismount has placed the player:
+            // a rider's feet sit inside the floor block, and a dismount from there drops through
+            // a floor one block thick (nap's seat is sunk deeper still).
             Location origin = run.origin;
             rt.tasks()
                     .sync(
@@ -324,7 +327,9 @@ public final class EmoteManager implements Listener {
                                 back.setYaw(now.getYaw());
                                 back.setPitch(now.getPitch());
                                 var _ = player.teleportAsync(back);
-                                outfits.refresh(player);
+                                if (nap) {
+                                    outfits.refresh(player);
+                                }
                             });
         }
     }
