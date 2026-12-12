@@ -6,22 +6,20 @@
   default_animation: swim
   bones:
     - {name: body, pivot: [0, 0.757812, 0.101562], part: {item_model: "harbor:fish/glass_seahorse/body"}}
-    - {name: head, parent: body, pivot: [0, 0.101562, 0], part: {item_model: "harbor:fish/glass_seahorse/head"}}
+    - {name: head, parent: body, pivot: [0, 0.117188, 0.085938], part: {item_model: "harbor:fish/glass_seahorse/head"}}
     - {name: fin_dorsal, parent: body, pivot: [0, -0.140625, 0.078125], part: {item_model: "harbor:fish/glass_seahorse/fin_dorsal"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.140625, -0.015625, 0.0625], rotation: [0, 30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.140625, -0.015625, 0.0625], rotation: [0, -30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_left"}}
-    - {name: tail_1, parent: body, pivot: [0, -0.304688, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_1"}}
-    - {name: tail_2, parent: tail_1, pivot: [0, -0.085938, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, -0.078125, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_3"}}
-    - {name: tail_4, parent: tail_3, pivot: [0, -0.085938, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_4"}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.140625, -0.03125, -0.023438], rotation: [0, 30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.140625, -0.03125, -0.023438], rotation: [0, -30, 0], part: {item_model: "harbor:fish/glass_seahorse/fin_pectoral_left"}}
+    - {name: tail_1, parent: body, pivot: [0, -0.382812, -0.226562], part: {item_model: "harbor:fish/glass_seahorse/tail_1"}}
+    - {name: tail_2, parent: tail_1, pivot: [0, -0.0625, 0.125], part: {item_model: "harbor:fish/glass_seahorse/tail_2"}}
+    - {name: tail_3, parent: tail_2, pivot: [0, -0.125, -0.03125], part: {item_model: "harbor:fish/glass_seahorse/tail_3"}}
+    - {name: tail_4, parent: tail_3, pivot: [0, 0.015625, 0.132812], part: {item_model: "harbor:fish/glass_seahorse/tail_4"}}
     - {name: tail_5, parent: tail_4, pivot: [0, -0.09375, 0], part: {item_model: "harbor:fish/glass_seahorse/tail_5"}}
   animations:
     swim:
       length: 32
       mode: loop
       bones:
-        body:
-          position: {step: 2, v: [0, 0.029, 0, 0, 0.031, 0, 0, 0.029, 0, 0, 0.022, 0, 0, 0.011, 0, 0, -0.001, 0, 0, -0.012, 0, 0, -0.022, 0, 0, -0.029, 0, 0, -0.031, 0, 0, -0.029, 0, 0, -0.021, 0, 0, -0.011, 0, 0, 0.001, 0, 0, 0.013, 0, 0, 0.022, 0, 0, 0.029, 0]}
         head:
           rotation: {step: 2, v: [0, 0, 0, 1.5, 0, 0, 2.8, 0, 0, 3.7, 0, 0, 4, 0, 0, 3.7, 0, 0, 2.8, 0, 0, 1.5, 0, 0, 0, 0, 0, -1.5, 0, 0, -2.8, 0, 0, -3.7, 0, 0, -4, 0, 0, -3.7, 0, 0, -2.8, 0, 0, -1.5, 0, 0, 0, 0, 0]}
         tail_1:
@@ -38,8 +36,6 @@
       length: 48
       mode: loop
       bones:
-        body:
-          position: {step: 2, v: [0, 0, 0, 0, 0.005, 0, 0, 0.009, 0, 0, 0.013, 0, 0, 0.016, 0, 0, 0.018, 0, 0, 0.019, 0, 0, 0.018, 0, 0, 0.016, 0, 0, 0.013, 0, 0, 0.009, 0, 0, 0.005, 0, 0, 0, 0, 0, -0.005, 0, 0, -0.009, 0, 0, -0.013, 0, 0, -0.016, 0, 0, -0.018, 0, 0, -0.019, 0, 0, -0.018, 0, 0, -0.016, 0, 0, -0.013, 0, 0, -0.009, 0, 0, -0.005, 0, 0, 0, 0]}
         head:
           rotation: {step: 2, v: [0, 0, 0, 0.4, 0, 0, 0.8, 0, 0, 1.1, 0, 0, 1.4, 0, 0, 1.5, 0, 0, 1.6, 0, 0, 1.5, 0, 0, 1.4, 0, 0, 1.1, 0, 0, 0.8, 0, 0, 0.4, 0, 0, 0, 0, 0, -0.4, 0, 0, -0.8, 0, 0, -1.1, 0, 0, -1.4, 0, 0, -1.5, 0, 0, -1.6, 0, 0, -1.5, 0, 0, -1.4, 0, 0, -1.1, 0, 0, -0.8, 0, 0, -0.4, 0, 0, 0, 0, 0]}
         fin_dorsal:

@@ -6,14 +6,14 @@
   default_animation: swim
   bones:
     - {name: body, pivot: [0, 0.28125, 0.164062], part: {item_model: "harbor:fish/arctic_skate/body"}}
-    - {name: head, parent: body, pivot: [0, 0, -0.3125], part: {item_model: "harbor:fish/arctic_skate/head"}}
+    - {name: head, parent: body, pivot: [0.1875, -0.03125, -0.601562], part: {item_model: "harbor:fish/arctic_skate/head"}}
     - {name: wing_right_1, parent: body, pivot: [0.273438, 0, 0], part: {item_model: "harbor:fish/arctic_skate/wing_right_1"}}
     - {name: wing_right_2, parent: wing_right_1, pivot: [0.28125, 0, 0], part: {item_model: "harbor:fish/arctic_skate/wing_right_2"}}
     - {name: wing_left_1, parent: body, pivot: [-0.273438, 0, 0], part: {item_model: "harbor:fish/arctic_skate/wing_left_1"}}
     - {name: wing_left_2, parent: wing_left_1, pivot: [-0.28125, 0, 0], part: {item_model: "harbor:fish/arctic_skate/wing_left_2"}}
-    - {name: tail_1, parent: body, pivot: [0, 0, 0.585938], part: {item_model: "harbor:fish/arctic_skate/tail_1"}}
-    - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/arctic_skate/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, 0, 0.296875], part: {item_model: "harbor:fish/arctic_skate/tail_3"}}
+    - {name: tail_1, parent: body, pivot: [0, -0.03125, 0.398438], part: {item_model: "harbor:fish/arctic_skate/tail_1"}}
+    - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.3125], part: {item_model: "harbor:fish/arctic_skate/tail_2"}}
+    - {name: tail_3, parent: tail_2, pivot: [0, 0.0625, 0.3125], part: {item_model: "harbor:fish/arctic_skate/tail_3"}}
   animations:
     swim:
       length: 32

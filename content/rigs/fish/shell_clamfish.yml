@@ -7,8 +7,8 @@
   bones:
     - {name: root, pivot: [0, 0.21875, 0.09375], part: {item_model: "harbor:fish/shell_clamfish/root"}}
     - {name: lid, parent: root, pivot: [0, 0.03125, 0.40625], part: {item_model: "harbor:fish/shell_clamfish/lid"}}
-    - {name: head, parent: root, pivot: [0, 0, 0], part: {item_model: "harbor:fish/shell_clamfish/head"}}
-    - {name: tail, parent: head, pivot: [0, 0, 0.304688], part: {item_model: "harbor:fish/shell_clamfish/tail"}}
+    - {name: head, parent: root, pivot: [0, 0.03125, 0.15625], part: {item_model: "harbor:fish/shell_clamfish/head"}}
+    - {name: tail, parent: head, pivot: [0, -0.03125, 0.148438], part: {item_model: "harbor:fish/shell_clamfish/tail"}}
   animations:
     swim:
       length: 32
