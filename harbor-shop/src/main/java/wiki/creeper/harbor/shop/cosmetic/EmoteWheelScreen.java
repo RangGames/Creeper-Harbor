@@ -326,7 +326,17 @@ public final class EmoteWheelScreen implements Listener {
                 && event.getPlayer() instanceof Player player
                 && open.remove(player.getUniqueId())) {
             EmoteWheelPackets.unlisten(player);
-            player.updateInventory();
+            // The close event fires while the wheel is still the open menu, so an update now
+            // would go out under the wheel's container id, which a client that already closed it
+            // drops; its inventory would stay blank. Resend once the inventory menu is back.
+            rt.tasks()
+                    .later(
+                            1,
+                            () -> {
+                                if (player.isOnline() && !open.contains(player.getUniqueId())) {
+                                    player.updateInventory();
+                                }
+                            });
         }
     }
 
