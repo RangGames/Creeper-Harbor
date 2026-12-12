@@ -23,6 +23,13 @@ final class JobHudLine {
     static final Key FONT = Key.key("harbor", "hud");
     static final TextColor BIG = TextColor.color(0xFEFDFE);
     static final TextColor SMALL = TextColor.color(0xFEFDFC);
+    static final TextColor AIR = TextColor.color(0xFEFDFA);
+
+    /** Air timer frames (hud_air.png): 0 = no air left, the last = full. */
+    static final int AIR_FRAMES = 37;
+
+    private static final char AIR_FIRST = '\ue140';
+    private static final int AIR_ADVANCE = 15; // 14 wide
 
     private static final char HALF_BACK = '';
     private static final char ONE_BACK = '';
@@ -63,6 +70,15 @@ final class JobHudLine {
                 .append(Component.text(big, BIG).font(FONT))
                 .append(Component.text(small.toString(), SMALL).font(FONT))
                 .build();
+    }
+
+    /**
+     * Air timer frame {@code frame} followed by negative space, so it takes no width and the line
+     * after it still starts at the title start (text.vsh moves the icon onto the crosshair).
+     */
+    static Component air(int frame) {
+        char glyph = (char) (AIR_FIRST + Math.clamp(frame, 0, AIR_FRAMES - 1));
+        return Component.text(glyph + back(AIR_ADVANCE), AIR).font(FONT);
     }
 
     private static double digits(StringBuilder out, long value) {

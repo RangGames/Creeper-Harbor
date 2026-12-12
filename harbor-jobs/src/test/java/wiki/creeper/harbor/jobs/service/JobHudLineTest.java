@@ -17,6 +17,7 @@ class JobHudLineTest {
         if (c == '') return -0.5;
         if (c >= '' && c <= '') return -(1 << (c - ''));
         if (c == '') return 1.5;
+        if (c >= '\ue140' && c <= '\ue164') return 15; // air icons, 14 wide
         if (c >= '' && c <= '') return 4; // small digits, 5 texels at 0.5
         if (c == '' || c == '') return 2; // ( )
         if (c == '') return 3; // / with its blank column
@@ -78,5 +79,14 @@ class JobHudLineTest {
             want.add(px / 2.0 - 5);
         }
         assertEquals(want, s);
+    }
+
+    @Test
+    void airIconTakesNoWidth() {
+        for (int frame = 0; frame < JobHudLine.AIR_FRAMES; frame++) {
+            String s = text(JobHudLine.air(frame));
+            assertEquals((char) ('\ue140' + frame), s.charAt(0));
+            assertEquals(0.0, width(s), 1e-9);
+        }
     }
 }

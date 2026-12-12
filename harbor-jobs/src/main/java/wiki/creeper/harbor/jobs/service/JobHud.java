@@ -43,12 +43,17 @@ import wiki.creeper.harbor.jobs.api.JobState;
  * <p>The EXP boss bar is added last so it never pushes other boss bars down: when another bar is
  * added on the wire, this one is removed and added again right behind it (bars are drawn in the
  * order they were added). Its colour is pink, which the pack draws invisible.
+ *
+ * <p>The same title starts with the air timer while the player is under water or short of air
+ * (where the client would draw the air bubbles, which the pack hides): one of {@link
+ * JobHudLine#AIR_FRAMES} icon frames for the air left, moved onto the crosshair by text.vsh.
  */
 public final class JobHud implements Listener {
 
     private static final String HANDLER = "harbor_job_hud";
     private static final long REFRESH_TICKS = 20;
     private static final int NUDGE_EVERY = 3; // refreshes: 60 ticks, under the client's 100
+    private static final long AIR_TICKS = 2;
 
     private record View(int level, float progress, long exp, long need) {}
 
@@ -58,6 +63,8 @@ public final class JobHud implements Listener {
         volatile @Nullable ClientboundSetExperiencePacket xp;
         volatile boolean added;
         boolean nudged;
+        @Nullable Component line;
+        int air = -1; // shown air frame, -1 = hidden
 
         Hud(UUID id) {
             bar =
@@ -82,6 +89,7 @@ public final class JobHud implements Listener {
     public void start(Tasks tasks) {
         Bukkit.getOnlinePlayers().forEach(this::attach);
         var _ = tasks.timer(REFRESH_TICKS, REFRESH_TICKS, this::refresh);
+        var _ = tasks.timer(AIR_TICKS, AIR_TICKS, this::refreshAir);
     }
 
     public void stop() {
@@ -141,6 +149,47 @@ public final class JobHud implements Listener {
         }
     }
 
+    private void refreshAir() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Hud hud = huds.get(player.getUniqueId());
+            if (hud == null || hud.line == null) {
+                continue;
+            }
+            int frame = airFrame(player);
+            if (frame != hud.air) {
+                hud.air = frame;
+                sendTitle(player, hud);
+            }
+        }
+    }
+
+    /** The air icon frame the client would show bubbles for, or -1 when it shows none. */
+    private static int airFrame(Player player) {
+        int max = player.getMaximumAir();
+        int air = Math.min(player.getRemainingAir(), max);
+        if (max <= 0 || (air >= max && !player.isUnderWater())) {
+            return -1;
+        }
+        int last = JobHudLine.AIR_FRAMES - 1;
+        // ceil, so the empty frame shows only once the air is gone
+        return Math.clamp((Math.max(0, air) * (long) last + max - 1) / max, 0, last);
+    }
+
+    private void sendTitle(Player player, Hud hud) {
+        Component line = hud.line;
+        if (line == null) {
+            return;
+        }
+        Component title = hud.air < 0 ? line : JobHudLine.air(hud.air).append(line);
+        hud.bar.setName(PaperAdventure.asVanilla(title));
+        if (!hud.added) {
+            hud.added = true;
+            send(player, ClientboundBossEventPacket.createAddPacket(hud.bar));
+        } else {
+            send(player, ClientboundBossEventPacket.createUpdateNamePacket(hud.bar));
+        }
+    }
+
     /** Sends what changed (main thread). */
     private void update(Player player, Hud hud, boolean nudge) {
         Optional<HarborPlayer> loaded = api.players().get(player.getUniqueId());
@@ -158,15 +207,9 @@ public final class JobHud implements Listener {
         View old = hud.view;
         boolean changed = !view.equals(old);
         if (changed) {
-            Component line = JobHudLine.of(exp, need, capped);
-            hud.bar.setName(PaperAdventure.asVanilla(line));
+            hud.line = JobHudLine.of(exp, need, capped);
             hud.view = view;
-            if (!hud.added) {
-                hud.added = true;
-                send(player, ClientboundBossEventPacket.createAddPacket(hud.bar));
-            } else {
-                send(player, ClientboundBossEventPacket.createUpdateNamePacket(hud.bar));
-            }
+            sendTitle(player, hud);
         }
         if (changed || nudge) {
             float shown = progress;

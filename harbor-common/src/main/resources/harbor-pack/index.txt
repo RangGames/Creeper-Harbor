@@ -106,6 +106,7 @@ assets/harbor/textures/font/chest_6.png
 assets/harbor/textures/font/emote_large.png
 assets/harbor/textures/font/emote_panel.png
 assets/harbor/textures/font/emote_small.png
+assets/harbor/textures/font/hud_air.png
 assets/harbor/textures/font/hud_big.png
 assets/harbor/textures/font/hud_small.png
 assets/harbor/textures/font/job_confirm.png

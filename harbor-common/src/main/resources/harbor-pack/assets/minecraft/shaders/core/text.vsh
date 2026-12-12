@@ -116,6 +116,15 @@ void main() {
             float lineOffset = mod(p.y - 3.0, 19.0);
             float top = c.b == 254 ? screenH - 13.0 : screenH - 13.5;
             move = vec2(5.0 - cx, top + lineOffset - p.y);
+        } else if (c.rgb == ivec3(254, 253, 250)) {
+            // Air timer (Harbor-Jobs JobHud): one 14x14 glyph (ascent 7, top on the line) at the
+            // start of the same boss bar title, so it starts at cx. Moved onto the crosshair one
+            // pixel in from the top left of its 15x15 box ((W - 15) / 2, (H - 15) / 2): the hole
+            // in the middle of the icon lands on the crosshair centre.
+            float lineOffset = mod(p.y - 3.0, 19.0);
+            float left = floor((guiW - 15.0) * 0.5 + 0.01) + 1.0;
+            float top = floor((guiH - 15.0) * 0.5 + 0.01) + 1.0;
+            move = vec2(left - cx, top + lineOffset - p.y);
         } else if ((c.rgb == ivec3(128, 255, 32) || c.rgb == ivec3(0))
                 && p.y > guiH - 37.01 && p.y < guiH - 25.99 && abs(p.x - cx) < 40.0) {
             // Level number and its black outline: one pixel right and up, between the bars

@@ -34,6 +34,15 @@
       "chars": [
         "\ue110\ue111\ue112\ue113\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b\ue11c"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/hud_air.png",
+      "height": 14,
+      "ascent": 7,
+      "chars": [
+        "\ue140\ue141\ue142\ue143\ue144\ue145\ue146\ue147\ue148\ue149\ue14a\ue14b\ue14c\ue14d\ue14e\ue14f\ue150\ue151\ue152\ue153\ue154\ue155\ue156\ue157\ue158\ue159\ue15a\ue15b\ue15c\ue15d\ue15e\ue15f\ue160\ue161\ue162\ue163\ue164"
+      ]
     }
   ]
 }
