@@ -139,13 +139,15 @@ void main() {
             // 1/g across and (g + 1)/2 down, g in 1..2: corners stay 4..8 px from the slot
             // centre across, tops at H - 25..H - 19, bottoms at H - 3..H - 1. Only corners in
             // those bands move, so other sprites near the bottom (dialog buttons) keep their
-            // shape.
+            // shape. The selection frame and offhand slot (24 px tall, H - 23..H) never move:
+            // their right edge at cx - 68 + 20i sits 8 px from a slot centre.
             float rel = pos.x - (cx - 88.0);
             float slot = clamp(floor((rel + 2.0) / 20.0), 0.0, 8.0);
             float dx = min(abs(rel - 20.0 * slot - 8.0),
                     min(abs(pos.x - (cx - 109.0)), abs(pos.x - (cx + 109.0))));
             bool across = dx > 3.99 && dx < 8.01;
-            bool top = pos.y > guiH - 25.01 && pos.y < guiH - 18.99;
+            bool top = pos.y > guiH - 25.01 && pos.y < guiH - 18.99
+                    && !hbNear(pos.y, guiH - 23.0);
             bool bottom = pos.y > guiH - 3.01 && pos.y < guiH - 0.99;
             if (across && (top || bottom)) {
                 pos.y -= 3.0;
