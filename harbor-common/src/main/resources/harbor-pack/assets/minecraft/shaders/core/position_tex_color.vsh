@@ -133,16 +133,21 @@ void main() {
                 && (hbNear(pos.y, guiH - 23.0) || hbNear(pos.y, guiH + 1.0));
         if (hotbar || offhand) {
             pos.y -= 2.0;
-        } else if (pos.y > guiH - 26.0 && pos.y < guiH + 2.0
-                && !hbNear(pos.y, guiH - 23.0) && !hbNear(pos.y, guiH)) {
+        } else {
             // Hotbar items (16x16 at cx - 88 + 20i, offhand cx - 117 and cx + 101, y H - 19),
-            // also while the pick-up animation squashes them around their centre
+            // also while the pick-up animation squashes them around (x + 8, y + 12) by
+            // 1/g across and (g + 1)/2 down, g in 1..2: corners stay 4..8 px from the slot
+            // centre across, tops at H - 25..H - 19, bottoms at H - 3..H - 1. Only corners in
+            // those bands move, so other sprites near the bottom (dialog buttons) keep their
+            // shape.
             float rel = pos.x - (cx - 88.0);
             float slot = clamp(floor((rel + 2.0) / 20.0), 0.0, 8.0);
-            bool item = abs(rel - 20.0 * slot - 8.0) <= 8.01
-                    || abs(pos.x - (cx - 109.0)) <= 8.01
-                    || abs(pos.x - (cx + 109.0)) <= 8.01;
-            if (item) {
+            float dx = min(abs(rel - 20.0 * slot - 8.0),
+                    min(abs(pos.x - (cx - 109.0)), abs(pos.x - (cx + 109.0))));
+            bool across = dx > 3.99 && dx < 8.01;
+            bool top = pos.y > guiH - 25.01 && pos.y < guiH - 18.99;
+            bool bottom = pos.y > guiH - 3.01 && pos.y < guiH - 0.99;
+            if (across && (top || bottom)) {
                 pos.y -= 3.0;
             }
         }
