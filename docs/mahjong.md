@@ -16,6 +16,7 @@
 
 - 빈 월드 `harbor_mahjong`의 높이 319에 사람마다 64×17 콘크리트 판(256칸 간격)과 그 아래 빛 블록 층을 깐다. 판의 행 0은 색 기준 8색, 나머지는 `engine/Screen`의 340바이트를 칸 3개(8진수, 낮은 자리 먼저)씩 쓴 것이다.
 - 플레이어는 관전자로 판 36칸 아래의 아이템 디스플레이를 보고(위를 봄), 후처리 `mahjong:mahjong`이 판을 읽어 화면 전체를 그린다. 화면에 다른 지형이 있으면 판을 못 찾으므로 Harbor 연출(`FxService.suppress`)을 끄고 다른 플레이어를 숨긴다.
+- 대화창이 열리면 게임이 화면을 흐리고 어둡게 덮는다. 그래서 후처리 `mahjong:signal`이 화면 모서리에 신호 픽셀을 찍고, 서버 팩의 `minecraft:post/box_blur`가 그 신호를 보면 마작 탁자 부분만 흐리지 않는다. 메뉴 배경 그림(`inworld_menu_background.png`)은 투명하게 하고 그 색은 흐림 셰이더가 대신 칠한다.
 - 입력은 대화창 하나: 본문 글꼴 `mahjong:gui`의 클릭 영역이 `mahjong:ev_<n>` 사용자 지정 클릭을 보내고, 대화창 버튼과 ESC는 `mahjong:exit`.
 - 셰이더·텍스처·글꼴·소리(`assets/mahjong/`)와 대화창 배치(`plugins/Harbor-Mahjong/dialog.json`)는 저장소에 없고 서버에만 있다. `dialog.json`이 없으면 `/마작`은 열리지 않는다.
 

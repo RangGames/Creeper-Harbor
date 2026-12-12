@@ -23,6 +23,13 @@ import wiki.creeper.harbor.core.api.FxService;
 final class Seating {
 
     static final Key POST = Key.key("mahjong", "mahjong");
+
+    /**
+     * Marks the frame as the mahjong screen (two signal pixels) so the pack's menu blur leaves the
+     * table sharp while the dialog is open.
+     */
+    static final Key SIGNAL = Key.key("mahjong", "signal");
+
     private static final String FX_REASON = "mahjong";
 
     private final Plugin plugin;
@@ -64,7 +71,8 @@ final class Seating {
                 other.hidePlayer(plugin, p);
             }
         }
-        if (p.postEffects().add(POST)) {
+        boolean added = p.postEffects().add(POST);
+        if (p.postEffects().add(SIGNAL) || added) {
             p.postEffects().update();
         }
     }
@@ -88,7 +96,8 @@ final class Seating {
     void exit(Player p, Session s, boolean teleport) {
         s.leaving = true;
         p.closeDialog();
-        if (p.postEffects().remove(POST)) {
+        boolean removed = p.postEffects().remove(POST);
+        if (p.postEffects().remove(SIGNAL) || removed) {
             p.postEffects().update();
         }
         p.setSpectatorTarget(null);
