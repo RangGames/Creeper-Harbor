@@ -263,7 +263,11 @@ public final class EmoteManager implements Listener {
             case "nap" -> {
                 run.mark =
                         EmoteMotions.spawnMark(
-                                player, rt.api().messages().get("shop.emote.mark_nap"), 1.0);
+                                player,
+                                rt.api().messages().get("shop.emote.mark_nap"),
+                                1.0,
+                                1f,
+                                false);
                 rt.api().messages().send(player, "shop.emote.nap_hint");
             }
             case "sit" -> rt.api().messages().send(player, "shop.emote.sit_hint");

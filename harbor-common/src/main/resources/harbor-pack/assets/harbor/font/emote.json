@@ -67,6 +67,15 @@
       "chars": [
         "\ue260\ue261\ue262\ue263\ue264\ue265\ue266\ue267\ue268\ue269\ue26a\ue26b\ue26c\ue26d"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/emote_nap.png",
+      "height": 13,
+      "ascent": 13,
+      "chars": [
+        "\ue280"
+      ]
     }
   ]
 }

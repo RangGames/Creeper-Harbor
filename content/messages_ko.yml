@@ -2456,7 +2456,7 @@ shop:
     nap_hint: "<gray>꾸벅꾸벅… <white>웅크리기</white>로 일어납니다."
     mark_think: "<!shadow><white><font:harbor:quest_marker>\ue001"   # think: 머리 위 물음표 (퀘스트 표시 글리프, npc.marker 참고)
     mark_idea: "<!shadow><white><font:harbor:quest_marker>\ue000"    # think: 생각이 떠오른 순간 (퀘스트 느낌표)
-    mark_nap: "<aqua>Z<white>z</white><gray>z"   # nap: 머리 위 잠꼬대
+    mark_nap: "<!shadow><white><font:harbor:emote>\ue280"   # nap: 머리 위 Zzz (낮잠 이모트 아이콘 그림, emote_nap.png)
   pass:
     buy_level_note: "<gray>보상 코스메틱만 앞당깁니다"
     buy_premium_plus_note: "<gray>즉시 <levels>단계 올라갑니다"
