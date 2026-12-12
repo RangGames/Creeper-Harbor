@@ -21,6 +21,9 @@ layout(location = 2) in vec4 Color;
 
 layout(location = 0) out vec2 texCoord0;
 layout(location = 1) out vec4 vertexColor;
+// Harbor: clip-space y and w, and 1 for a perspective projection (drawn in the world pass, not
+// the GUI), so position_tex_color.fsh can keep world-pass quads off the shader bus strip.
+layout(location = 2) out vec3 harborClip;
 
 // Harbor HUD (docs/core.md "HUD"). The pack's HUD sprites are laid out by this shader instead of
 // where the game puts them (vanilla 26.3 Hud, GUI pixels, cx = guiWidth / 2, H = guiHeight):
@@ -159,4 +162,5 @@ void main() {
 
     texCoord0 = uv;
     vertexColor = Color;
+    harborClip = vec3(gl_Position.yw, abs(ProjMat[3][3]) < 0.5 ? 1.0 : 0.0);
 }
