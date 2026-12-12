@@ -457,7 +457,11 @@ def select_item(item):
     base = "harbor:item/cosmetic/" + item
     fallback = {"type": "minecraft:model", "model": base}
     if item in DYE_TINTS:
-        fallback["tints"] = [{"type": "minecraft:dye", "default": DYE_TINTS[item]}]
+        # Signed ARGB with full alpha, like vanilla: with a plain RGB default (alpha 0) the
+        # tinted faces are written with alpha 0, which leaves a hole in the inventory's player
+        # preview wherever the undyed item is worn
+        fallback["tints"] = [{"type": "minecraft:dye",
+                              "default": (0xFF000000 | DYE_TINTS[item]) - (1 << 32)}]
     return {"model": {"type": "minecraft:select", "property": "minecraft:display_context",
                       "cases": [{"when": "gui",
                                  "model": {"type": "minecraft:model", "model": base + "_icon"}}],
