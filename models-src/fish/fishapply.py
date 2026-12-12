@@ -116,46 +116,9 @@ def assign(fid, m, bones):
     return out
 
 
-def face_param(face, a, b):
-    """Blockbench face corners: point(u, v) = O + u*U + v*V for u, v in 0..1 (works for inverted boxes)."""
-    (x0, y0, z0), (x1, y1, z1) = a, b
-    return {"north": ((x1, y1, z0), (x0 - x1, 0, 0), (0, y0 - y1, 0)),
-            "south": ((x0, y1, z1), (x1 - x0, 0, 0), (0, y0 - y1, 0)),
-            "east": ((x1, y1, z1), (0, 0, z0 - z1), (0, y0 - y1, 0)),
-            "west": ((x0, y1, z0), (0, 0, z1 - z0), (0, y0 - y1, 0)),
-            "up": ((x0, y1, z0), (x1 - x0, 0, 0), (0, 0, z1 - z0)),
-            "down": ((x0, y0, z1), (x1 - x0, 0, 0), (0, 0, z0 - z1))}[face]
-
-
-def normalize(e):
-    """A box drawn with from > to (Blockbench allows it) renders inside out in the game. Turn it the
-    right way and give each face the texture that showed at that place, flipped so every point of
-    the surface keeps its texel."""
-    a, b = e["from"], e["to"]
-    if all(a[k] <= b[k] for k in range(3)):
-        return e
-    na = [min(a[k], b[k]) for k in range(3)]
-    nb = [max(a[k], b[k]) for k in range(3)]
-    faces = {}
-    for nf in e["faces"]:
-        no, nu, nv = face_param(nf, na, nb)
-        for of, f in e["faces"].items():
-            oo, ou, ov = face_param(of, a, b)
-            pk = [k for k in range(3) if nu[k] == 0 and nv[k] == 0][0]
-            if [k for k in range(3) if ou[k] == 0 and ov[k] == 0][0] != pk or abs(oo[pk] - no[pk]) > 1e-6:
-                continue
-            fu = sum(ou[k] * nu[k] for k in range(3)) < 0
-            fv = sum(ov[k] * nv[k] for k in range(3)) < 0
-            g = dict(f)
-            if f.get("texture") is not None:
-                u0, v0, u1, v1 = f["uv"]
-                g["uv"] = [u1 if fu else u0, v1 if fv else v0, u0 if fu else u1, v0 if fv else v1]
-            faces[nf] = g
-    return dict(e, **{"from": na, "to": nb, "faces": faces})
-
-
 def element_json(e, off, res, scale=1.0, centre=(0, 0, 0)):
-    e = normalize(e)
+    # A box drawn with from > to is kept as is on purpose: the game culls its outer faces and shows
+    # the inside, a see-through frame (the angler lamp). Blockbench draws it as a solid box.
     def p(v, k):
         return round((v - centre[k]) * scale + centre[k] + off[k], 4)
     out = {"from": [p(e["from"][k], k) for k in range(3)], "to": [p(e["to"][k], k) for k in range(3)]}
