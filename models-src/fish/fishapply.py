@@ -336,7 +336,8 @@ def apply(nn, path, pack, content, old_models):
     for name, b in bones.items():
         pv = b["pivot_px"]
         off = (8 - pv[0], 8 - pv[1], 8 - pv[2])
-        els = [element_json(e, off, res) for e, o in zip(m["elements"], owner) if o == name]
+        # an element without any textured face fails the whole model in the client (missing model)
+        els = [x for x in (element_json(e, off, res) for e, o in zip(m["elements"], owner) if o == name) if x["faces"]]
         check_box(fid, name, els)
         json.dump(dict(head, elements=els), open(os.path.join(mdir, fid, name + ".json"), "w"), indent=1)
         item = os.path.join(idir, name + ".json")
@@ -351,7 +352,7 @@ def apply(nn, path, pack, content, old_models):
     scale = min(1.0, 46.0 / span)
     old_full = json.load(open(os.path.join(mdir, fid + ".json")))
     off = [8 - centre[k] for k in range(3)]
-    full = dict(head, elements=[element_json(e, off, res, scale, centre) for e in m["elements"]])
+    full = dict(head, elements=[x for x in (element_json(e, off, res, scale, centre) for e in m["elements"]) if x["faces"]])
     check_box(fid, "full", full["elements"])
     disp = json.loads(json.dumps(old_full.get("display", {})))
     if scale < 1:
