@@ -1,6 +1,6 @@
 [versions]
 java = "25"
-purpur = "26.3.build.2659-stable"
+purpur = "26.4.build.2664-experimental"
 minecraft = "26.3"
 velocity = "4.3.1"
 hikaricp = "7.1.0"

@@ -73,7 +73,7 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
         registered = m;
         context.getLifecycleManager()
                 .registerEventHandler(
-                        RegistryEvents.DIALOG.compose(),
+                        RegistryEvents.compose(RegistryKey.DIALOG),
                         event ->
                                 event.registry()
                                         .register(

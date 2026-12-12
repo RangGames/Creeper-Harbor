@@ -44,7 +44,7 @@ final class ItemComponentApplier {
                             .hasConsumeParticles(consumable.particles());
             String sound = consumable.sound();
             if (sound != null) {
-                builder.sound(Key.key(sound));
+                builder.sound(org.bukkit.Sound.create(Key.key(sound), null));
             }
             stack.setData(DataComponentTypes.CONSUMABLE, builder.build());
         }
