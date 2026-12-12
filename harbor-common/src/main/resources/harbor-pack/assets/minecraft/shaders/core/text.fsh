@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
 #include <minecraft:fog.glsl>
 #endif
 
@@ -10,7 +10,7 @@
 
 uniform sampler2D Sampler0;
 
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
 #endif
@@ -20,28 +20,20 @@ layout(location = 3) in vec2 texCoord0;
 layout(location = 4) in float harborBus;
 layout(location = 5) in vec2 harborCorner;
 layout(location = 6) in vec3 harborPos;
-#ifndef IS_GUI
 layout(location = 7) in vec2 harborClip;
-#endif
+layout(location = 8) flat in float harborGui;
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
 #endif
 
 vec4 calculateFinalColor(vec4 color) {
+    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+    color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+    #endif
+
     #ifdef OIT_ACCUMULATE
     color = sampleColorForAccumulation(color);
-    #endif
-
-    #if !defined(IS_SEE_THROUGH) && !defined(IS_GUI)
-
-    #ifdef OIT_ACCUMULATE
-    vec4 fogColor = vec4(FogColor.rgb * color.a, FogColor.a);
-    #else
-    vec4 fogColor = FogColor;
-    #endif
-
-    color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, fogColor);
     #endif
 
     return color;
@@ -55,20 +47,18 @@ void main() {
 #endif
         return;
     }
-#ifndef IS_GUI
     // Harbor: no other world text may cover the bus strip (the top 4 pixel rows, 256 slots of
     // 2 px). See-through text such as a player's name tag is drawn last without a depth test: a
     // nearby player's tag reaching the top edge overwrote the bus pixels and the post effect
     // switched off and on as the camera moved. The screen height comes from the derivative of
     // the screen position (2 units over the screen).
     float hbPerPx = abs(dFdy(harborClip.x / harborClip.y));
-    if (hbPerPx > 0.0) {
+    if (harborGui < 0.5 && hbPerPx > 0.0) {
         float fromTop = 2.0 / hbPerPx - gl_FragCoord.y;
         if (fromTop < 4.0 && gl_FragCoord.x < 512.0) {
             discard;
         }
     }
-#endif
     // Harbor: name tag backgrounds are black at alpha 63/255 (25% text background opacity),
     // 10 font pixels tall at 0.025 blocks per pixel. Their corner pixels are left out so the tag
     // looks rounded (one pixel: the tag is under 12 pixels tall). Text display backgrounds

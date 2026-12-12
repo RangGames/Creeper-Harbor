@@ -9,7 +9,7 @@
 // whole screen is decoded once here instead of per pixel (camera matrices from the bus export,
 // their inverse, the page origin, fade and header). The view ray is interpolated as homogeneous
 // points (linear in screen space), so the fragment shader needs no matrix work for it. Same
-// screen triangle as minecraft:core/screenquad.
+// screen triangle as minecraft:core/screentriangle.
 uniform sampler2D BusSampler;
 
 layout(location = 0) out vec2 texCoord;

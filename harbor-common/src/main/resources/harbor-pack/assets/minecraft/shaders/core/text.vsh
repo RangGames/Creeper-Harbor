@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
 #include <minecraft:fog.glsl>
 #include <minecraft:sample_lightmap.glsl>
 #include <minecraft:globals.glsl>
@@ -13,11 +13,11 @@
 layout(location = 0) in vec3 Position;
 layout(location = 1) in vec4 Color;
 layout(location = 2) in vec2 UV0;
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
 layout(location = 3) in ivec2 UV2;
 #endif
 
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
 uniform sampler2D Sampler2;
 layout(location = 0) out float sphericalVertexDistance;
 layout(location = 1) out float cylindricalVertexDistance;
@@ -30,13 +30,14 @@ layout(location = 4) out float harborBus;
 // rotation, so text.fsh can round the corners of name tag backgrounds.
 layout(location = 5) out vec2 harborCorner;
 layout(location = 6) out vec3 harborPos;
-#ifndef IS_GUI
 // Harbor: clip-space y and w, so text.fsh can find each fragment's screen row and keep other text
 // off the bus strip at the top edge of the screen (exact per fragment, also when clipped).
 layout(location = 7) out vec2 harborClip;
-#endif
+// Harbor: 1 for GUI text. 26.4 dropped the IS_GUI define: GUI and see-through world text both come
+// without AFFECTED_BY_FOG_AND_LIGHT, so the projection tells them apart (GUI is orthographic).
+layout(location = 8) flat out float harborGui;
 
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
 // Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within
 // HB_REACH blocks of the camera carries one slot: its color is slot << 16 | value. It is moved to a 2x2 pixel
 // square at x = 2 * slot on the top edge of the screen, where post effect harbor:fx reads it.
@@ -84,7 +85,13 @@ void main() {
     harborCorner = vec2(hbK == 2 || hbK == 3 ? 1.0 : 0.0, hbK == 1 || hbK == 2 ? 1.0 : 0.0);
     harborPos = Position;
     vec3 hbPosition = Position;
-#ifndef IS_GUI
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
+    bool hbGui = false;
+#else
+    bool hbGui = ProjMat[3][3] == 1.0;
+#endif
+    harborGui = hbGui ? 1.0 : 0.0;
+    if (!hbGui) {
     // Name tag backgrounds (black at alpha 63/255, the 25% text background) reach 3 font pixels
     // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0
     // (BakedSheetGlyph.buildEffect) into a buffer of its own, so corners 0 and 3 are on the left.
@@ -95,8 +102,8 @@ void main() {
         hbPosition += hbRight * (hbK == 1 || hbK == 2 ? -0.075 : 0.075);
         harborPos = hbPosition;
     }
-#endif
-#ifdef IS_GUI
+    }
+    if (hbGui) {
     // Harbor HUD (position_tex_color.vsh). GUI text is laid out in GUI pixels.
     {
         // The projection spans the real screen (may end in half a GUI pixel); the game lays the HUD
@@ -141,13 +148,11 @@ void main() {
         }
         hbPosition.xy += move;
     }
-#endif
+    }
     gl_Position = ProjMat * ModelViewMat * vec4(hbPosition, 1.0);
-#ifndef IS_GUI
     harborClip = gl_Position.yw;
-#endif
 
-#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+#ifdef AFFECTED_BY_FOG_AND_LIGHT
     int alpha = int(Color.a * 255.0 + 0.5);
     if ((alpha == HB_OPACITY || alpha == HB_OPACITY_SHARED) && length(Position) < HB_REACH) {
         int slot = int(Color.r * 255.0 + 0.5);
