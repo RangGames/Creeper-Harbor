@@ -49,5 +49,6 @@ include(
     "harbor-wildlife",
     "harbor-skript",
     "harbor-web",
+    "harbor-mahjong",
     "harbor-tools",
 )

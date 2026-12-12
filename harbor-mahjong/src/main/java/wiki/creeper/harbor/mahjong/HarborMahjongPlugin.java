@@ -1,0 +1,60 @@
+package wiki.creeper.harbor.mahjong;
+
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.HandoffBlocker;
+import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.HarborModule;
+import wiki.creeper.harbor.core.api.ModuleContext;
+
+/**
+ * Harbor-Mahjong (proposed, lobby): four-seat riichi mahjong against bots or friends, drawn by the
+ * {@code mahjong:mahjong} post effect from a panel of blocks under a spectator camera, played
+ * through a dialog of click areas. Shader, art, font and sounds are in the server's pack folder.
+ */
+public final class HarborMahjongPlugin extends HarborModule {
+
+    private @Nullable Tables tables;
+
+    @Override
+    public String moduleId() {
+        return "mahjong";
+    }
+
+    @Override
+    protected void enable(ModuleContext ctx) {
+        HarborApi api = ctx.api();
+        Board board = new Board(this);
+        var _ = board.world();
+        MahjongDialog dialog =
+                MahjongDialog.load(
+                        getDataFolder().toPath().resolve("dialog.json"),
+                        api.messages().get("mahjong.title"),
+                        getSLF4JLogger());
+        Seating seating = new Seating(this, board, api.fx());
+        Tables t = new Tables(api, board, seating, dialog);
+        tables = t;
+        ctx.listen(new MahjongListener(this, t, seating));
+        ctx.handoffBlocker(
+                (Player p, String destination) ->
+                        t.session(p.getUniqueId()) != null
+                                ? new HandoffBlocker.Deny("mahjong")
+                                : HandoffBlocker.ALLOW);
+        MahjongCommands commands = new MahjongCommands(t, api.messages());
+        ctx.adminCommand(commands.admin());
+        getLifecycleManager()
+                .registerEventHandler(
+                        LifecycleEvents.COMMANDS, event -> commands.register(event.registrar()));
+        var _ = ctx.tasks().timer(1L, 1L, t::tick);
+    }
+
+    @Override
+    protected void disable() {
+        Tables t = tables;
+        if (t != null) {
+            t.shutdown();
+        }
+        tables = null;
+    }
+}

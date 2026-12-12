@@ -53,6 +53,7 @@ public final class FxManager implements FxService, Listener {
     private final Plugin plugin;
     private final FlagService flags;
     private final Map<UUID, Viewer> viewers = new HashMap<>();
+    private final Map<UUID, Set<String>> suppressed = new HashMap<>();
     private @Nullable BukkitTask task;
 
     /** One viewer's page, displays and holds. */
@@ -204,10 +205,28 @@ public final class FxManager implements FxService, Listener {
         }
     }
 
+    @Override
+    public void suppress(Player player, String reason) {
+        suppressed.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>()).add(reason);
+        Viewer v = viewers.get(player.getUniqueId());
+        if (v != null) {
+            detach(player, v);
+        }
+    }
+
+    @Override
+    public void unsuppress(Player player, String reason) {
+        Set<String> reasons = suppressed.get(player.getUniqueId());
+        if (reasons != null && reasons.remove(reason) && reasons.isEmpty()) {
+            suppressed.remove(player.getUniqueId());
+        }
+    }
+
     // ------------------------------------------------------------------ Events
 
     @EventHandler
     void onQuit(PlayerQuitEvent event) {
+        suppressed.remove(event.getPlayer().getUniqueId());
         Viewer v = viewers.remove(event.getPlayer().getUniqueId());
         if (v != null) {
             detach(null, v);
@@ -259,6 +278,10 @@ public final class FxManager implements FxService, Listener {
             World w = p.getWorld();
             v.page.expire(w.getGameTime());
             boolean wanted = v.intensity > 0 && (v.page.active() || !v.holds.isEmpty());
+            if (suppressed.containsKey(e.getKey())) {
+                detach(p, v);
+                continue;
+            }
             if (!wanted) {
                 detach(p, v);
                 if (v.holds.isEmpty() && !v.page.active()) {

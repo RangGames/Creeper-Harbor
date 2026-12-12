@@ -32,6 +32,7 @@ core:
       dungeon: "<yellow>던전 안에서는 이동할 수 없습니다. /던전 나가기로 먼저 나오세요."
       busy: "<yellow>진행 중인 작업이 끝난 뒤에 이동할 수 있습니다."
       airship: "<yellow>비행선이 도착한 뒤에 이동할 수 있습니다."
+      mahjong: "<yellow>마작을 끝낸 뒤에 이동할 수 있습니다. /마작 나가기로 먼저 나오세요."
 
 # 네트워크 접속·퇴장 (서버마다의 접속·퇴장 문구는 숨기고 프록시 기준으로 한 번만 보낸다)
 network:
@@ -3559,3 +3560,27 @@ dungeon:
     list_line: "<gray><id> <white><info>"
     built: "<green>미리보기 칸에 방 <rooms>개를 놓았습니다 (표식 <markers>개)."
     build_missing: "<red>던전 월드나 구조물이 없습니다: <files>"
+
+# 마작 (Harbor-Mahjong, 로비)
+mahjong:
+  title: "마작"
+  unavailable: "<red>마작 화면을 준비하지 못해 지금은 열 수 없습니다."
+  full: "<red>지금은 빈 마작 탁자가 없습니다. 잠시 뒤에 다시 해 주세요."
+  already: "<yellow>이미 마작 중입니다. 나가려면 /마작 나가기"
+  not_in: "<gray>마작 중이 아닙니다."
+  created: "<green>마작 방을 만들었습니다. 코드 <white><code></white> · 친구는 <white>/마작 참가 <code></white>. 화면의 새 게임을 누르면 빈자리는 봇으로 채우고 시작합니다."
+  joined: "<green><player>님이 마작 방에 들어왔습니다."
+  left: "<yellow><player>님이 마작 방을 나갔습니다. 그 자리는 봇이 이어서 칩니다."
+  no_room: "<red>그 코드의 마작 방이 없습니다."
+  room_full: "<red>그 마작 방은 자리가 다 찼습니다."
+  host_only: "<gray>방장만 새 게임을 시작할 수 있습니다."
+  rejoined: "<green>하던 마작 자리로 돌아왔습니다."
+  leave_title: "마작 나가기"
+  leave_body: "마작을 그만두고 나갈까요? 진행 중인 판은 봇이 이어서 칩니다."
+  leave_yes: "나가기"
+  leave_no: "계속하기"
+  admin:
+    line: "<gray><info>"
+    none: "<gray>열린 마작 탁자가 없습니다."
+    stopped: "<yellow>마작 탁자 #<id>를 닫았습니다."
+    missing: "<red>그 번호의 마작 탁자가 없습니다."

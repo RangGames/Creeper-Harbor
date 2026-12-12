@@ -148,6 +148,16 @@ public interface FxService {
     /** Releases a {@link #hold}. */
     void release(Player player, String reason);
 
+    /**
+     * Takes the post effect and the bus displays off the player while any suppress reason is set
+     * (proposed). For screens that draw with their own post effect and read the depth buffer (the
+     * mahjong table): the bus glyphs would show up in it. Idempotent per reason.
+     */
+    default void suppress(Player player, String reason) {}
+
+    /** Lifts a {@link #suppress}. */
+    default void unsuppress(Player player, String reason) {}
+
     /** Used when Core has not registered the service (tests). */
     FxService NOOP =
             new FxService() {

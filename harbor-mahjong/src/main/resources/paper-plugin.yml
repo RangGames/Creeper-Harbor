@@ -1,0 +1,18 @@
+name: Harbor-Mahjong
+version: '${version}'
+main: wiki.creeper.harbor.mahjong.HarborMahjongPlugin
+api-version: '${apiVersion}'
+description: '마작 (로비): 봇·친구와 4인 리치 마작, 셰이더 화면'
+dependencies:
+  server:
+    Harbor-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true
+permissions:
+  harbor.mahjong:
+    description: '/마작'
+    default: true
+  harbor.admin.mahjong:
+    description: '/harbor mahjong list · stop'
+    default: op
