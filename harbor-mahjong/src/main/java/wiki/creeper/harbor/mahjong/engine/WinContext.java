@@ -11,6 +11,9 @@ import java.util.List;
  * @param riichi 0 none, 1 riichi, 2 double riichi
  * @param doraIndicators shown indicators
  * @param uraIndicators under-indicators (counted only with riichi)
+ * @param renhou ron before the first own draw counts as yakuman
+ * @param doubleYakuman some yakuman count twice (see {@link Rules#F_DOUBLE_YAKUMAN})
+ * @param aka red fives in the winning hand (each one dora)
  */
 public record WinContext(
         boolean tsumo,
@@ -25,7 +28,10 @@ public record WinContext(
         boolean tenhou,
         boolean chiihou,
         List<Integer> doraIndicators,
-        List<Integer> uraIndicators) {
+        List<Integer> uraIndicators,
+        boolean renhou,
+        boolean doubleYakuman,
+        int aka) {
 
     /** A plain win (tests). */
     public static WinContext plain(boolean tsumo) {
@@ -42,6 +48,9 @@ public record WinContext(
                 false,
                 false,
                 List.of(),
-                List.of());
+                List.of(),
+                false,
+                false,
+                0);
     }
 }

@@ -8,8 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import net.kyori.adventure.key.Key;
-import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -38,13 +36,31 @@ final class Tables {
     private final Seating seating;
     private final MahjongDialog dialog;
     private final Records records;
+    private final RoomDialog room;
+    private final Ranked ranked;
+    private final Overlay overlay;
+
+    /** Seated players, readable from the async chat thread. */
+    private final java.util.Set<UUID> seatedIds =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private final Map<Integer, Table> tables = new LinkedHashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
     private int nextId = 1;
     private long now;
 
-    Tables(HarborApi api, Board board, Seating seating, MahjongDialog dialog, Records records) {
+    Tables(
+            HarborApi api,
+            Board board,
+            Seating seating,
+            MahjongDialog dialog,
+            Records records,
+            RoomDialog room,
+            Ranked ranked) {
         this.records = records;
+        this.room = room;
+        this.ranked = ranked;
+        this.overlay = new Overlay(api.messages());
         this.api = api;
         this.msg = api.messages();
         this.board = board;
@@ -67,7 +83,7 @@ final class Tables {
         if (!canOpen(p)) {
             return;
         }
-        Table t = newTable(null, p.getUniqueId(), level);
+        Table t = newTable(null, p.getUniqueId(), level, false);
         if (seat(p, t, 0)) {
             t.game.start();
         } else {
@@ -84,9 +100,17 @@ final class Tables {
         do {
             code = Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
         } while (byCode(code) != null);
-        Table t = newTable(code, p.getUniqueId(), level);
+        Table t = newTable(code, p.getUniqueId(), level, false);
         if (seat(p, t, 0)) {
             msg.send(p, "mahjong.created", Placeholder.unparsed("code", code));
+            Session s = sessions.get(p.getUniqueId());
+            if (s != null) {
+                overlay.notify(
+                        s,
+                        msg.get("mahjong.notice.created", Placeholder.unparsed("code", code)),
+                        now);
+                s.noticeUntil = now + Overlay.NOTICE_TICKS * 3;
+            }
         } else {
             close(t);
         }
@@ -108,7 +132,7 @@ final class Tables {
             return;
         }
         if (seat(p, t, seat)) {
-            announce(t, "mahjong.joined", p.getName());
+            announce(t, "mahjong.notice.joined", p.getName());
         }
     }
 
@@ -128,7 +152,7 @@ final class Tables {
         return true;
     }
 
-    private Table newTable(@Nullable String code, UUID host, BotLevel level) {
+    private Table newTable(@Nullable String code, UUID host, BotLevel level, boolean ranked) {
         int id = nextId++;
         Table[] holder = new Table[1];
         Game game =
@@ -141,7 +165,7 @@ final class Tables {
                             }
                         },
                         GameSettings.DEFAULT);
-        Table t = new Table(id, code, host, game, level);
+        Table t = new Table(id, code, host, game, level, ranked);
         holder[0] = t;
         tables.put(id, t);
         return t;
@@ -167,6 +191,9 @@ final class Tables {
         t.reserved[seat] = null;
         t.game.setHuman(seat, true);
         sessions.put(p.getUniqueId(), s);
+        seatedIds.add(p.getUniqueId());
+        ranked.remove(p.getUniqueId());
+        s.coach = t.code == null && !t.ranked && t.level == BotLevel.EASY;
         seating.enter(p, s);
         s.reopenIn = 3;
         return true;
@@ -183,7 +210,7 @@ final class Tables {
         }
         seating.exit(p, s, teleport);
         unseat(s, false);
-        announce(s.table, "mahjong.left", s.name);
+        announce(s.table, "mahjong.notice.left", s.name);
     }
 
     /** Disconnect: like leaving, but the seat waits a while for a rejoin. */
@@ -197,6 +224,7 @@ final class Tables {
     }
 
     private void unseat(Session s, boolean reserve) {
+        seatedIds.remove(s.id);
         Table t = s.table;
         t.seats[s.seat] = null;
         t.game.setHuman(s.seat, false);
@@ -224,7 +252,10 @@ final class Tables {
         for (Table t : tables.values()) {
             int seat = t.reservedSeat(p.getUniqueId(), now);
             if (seat >= 0 && seat(p, t, seat)) {
-                msg.send(p, "mahjong.rejoined");
+                Session s = sessions.get(p.getUniqueId());
+                if (s != null) {
+                    overlay.notify(s, msg.get("mahjong.rejoined"), now);
+                }
                 return true;
             }
         }
@@ -240,6 +271,7 @@ final class Tables {
                 continue;
             }
             sessions.remove(s.id);
+            seatedIds.remove(s.id);
             board.release(s.slot);
             t.seats[i] = null;
             Player p = Bukkit.getPlayer(s.id);
@@ -332,15 +364,63 @@ final class Tables {
     }
 
     private void newGame(Player p, Session s) {
+        if (s.table.game.running()) {
+            return;
+        }
+        openRoom(p, s);
+    }
+
+    private void openRoom(Player p, Session s) {
+        room.open(p, s, a -> roomAction(p, a));
+    }
+
+    /** A button of the room screen. */
+    void roomAction(Player p, RoomDialog.Action a) {
+        Session s = sessions.get(p.getUniqueId());
+        if (s == null) {
+            return;
+        }
         Table t = s.table;
-        if (t.game.running()) {
-            return;
+        boolean host = t.host.equals(s.id) && !t.ranked;
+        if (t.game.running() && a != RoomDialog.Action.COACH) {
+            a = RoomDialog.Action.BACK;
         }
-        if (t.code != null && !t.host.equals(s.id)) {
-            msg.send(p, "mahjong.host_only");
-            return;
+        switch (a) {
+            case COACH -> s.coach = !s.coach;
+            case BACK -> {
+                s.inRoom = false;
+                s.reopenIn = 1;
+                return;
+            }
+            case START -> {
+                if (host) {
+                    startMatch(t);
+                    return;
+                }
+            }
+            default -> {
+                if (host) {
+                    t.rules = RoomRules.apply(t.rules, a);
+                    if (a == RoomDialog.Action.BOTS) {
+                        t.level = RoomRules.nextLevel(t.level);
+                    }
+                    overlay.notifyTable(t, msg.get("mahjong.notice.rules"), now);
+                }
+            }
         }
+        openRoom(p, s);
+    }
+
+    private void startMatch(Table t) {
+        t.game.setRules(t.rules);
+        t.game.setBotLevel(t.level);
         t.game.start();
+        for (Session o : t.seats) {
+            if (o != null) {
+                o.inRoom = false;
+                o.reopenIn = 1;
+            }
+        }
     }
 
     /** ESC or the dialog's own button: ask before leaving. */
@@ -369,7 +449,11 @@ final class Tables {
     }
 
     private void show(Player p) {
-        Dialog d = dialog.dialog();
+        Session s = sessions.get(p.getUniqueId());
+        if (s != null && s.inRoom) {
+            return;
+        }
+        Dialog d = s != null ? dialog.dialog(s.titleShown) : dialog.dialog();
         if (d != null) {
             p.showDialog(d);
         }
@@ -379,6 +463,12 @@ final class Tables {
 
     void tick() {
         now++;
+        if (now % 20 == 0) {
+            List<Player> four = ranked.poll(this::seated);
+            if (!four.isEmpty()) {
+                startRanked(four);
+            }
+        }
         for (Table t : List.copyOf(tables.values())) {
             t.game.tick();
             for (Session s : t.seats) {
@@ -395,6 +485,14 @@ final class Tables {
                 if (now % 20 == 0 || s.reopenIn == 2) {
                     seating.keep(p, s);
                 }
+                room.askNineTerminals(p, s, () -> sessions.get(p.getUniqueId()) == s);
+                Component title = overlay.title(s, now);
+                if (!title.equals(s.titleShown)) {
+                    s.titleShown = title;
+                    if (s.reopenIn == 0 && !s.inRoom) {
+                        s.reopenIn = 1;
+                    }
+                }
                 if (s.reopenIn > 0 && --s.reopenIn == 0) {
                     show(p);
                 }
@@ -402,36 +500,31 @@ final class Tables {
         }
     }
 
-    // ------------------------------------------------------------------ sounds
+    // ------------------------------------------------------------------ match events
 
     private void cue(Table t, Cue cue, int seat) {
-        switch (cue) {
-            case DRAW -> {
-                Session s = t.seats[seat];
-                if (s != null) {
-                    play(s, "draw", 0.6f);
-                }
-            }
-            case DISCARD -> playAll(t, "dahai", 1f);
-            case RIICHI -> playAll(t, "riichi", 1f);
-            case STICK -> playAll(t, "stick", 0.8f);
-            case CHI -> playAll(t, "chi", 1f);
-            case PON -> playAll(t, "pon", 1f);
-            case KAN -> playAll(t, "kan", 1f);
-            case FLIP -> playAll(t, "flip", 0.7f);
-            case RON -> playAll(t, "ron", 1f);
-            case TSUMO -> playAll(t, "tsumo", 1f);
-            case WIN -> playAll(t, "win", 0.8f);
-            case END -> {
-                playAll(t, "win", 0.8f);
-                record(t);
-            }
-            case DRAW_GAME -> playAll(t, "ryuu", 1f);
-            case ROUND -> playAll(t, "start", 1f);
+        TableSounds.cue(t, cue, seat);
+        if (cue == Cue.END) {
+            record(t);
         }
+        overlay.resultNotice(t, cue, now);
     }
 
     private void record(Table t) {
+        if (t.ranked) {
+            ranked.finish(
+                    t,
+                    (id, line) -> {
+                        Session s = sessions.get(id);
+                        Player p = Bukkit.getPlayer(id);
+                        if (s != null) {
+                            overlay.notify(s, line, now);
+                            s.noticeUntil = now + Overlay.NOTICE_TICKS * 3;
+                        } else if (p != null) {
+                            p.sendMessage(line);
+                        }
+                    });
+        }
         String mode = t.mode();
         for (int s = 0; s < 4; s++) {
             Session x = t.seats[s];
@@ -445,30 +538,55 @@ final class Tables {
         return records;
     }
 
-    private static void playAll(Table t, String name, float volume) {
-        for (Session s : t.seats) {
-            if (s != null) {
-                play(s, name, volume);
-            }
-        }
-    }
-
-    private static void play(Session s, String name, float volume) {
-        Player p = Bukkit.getPlayer(s.id);
-        if (p != null) {
-            p.playSound(
-                    Sound.sound(Key.key("mahjong", "mj." + name), Sound.Source.MASTER, volume, 1f),
-                    Sound.Emitter.self());
-        }
-    }
-
     private void announce(Table t, String key, String name) {
-        for (Session s : t.seats) {
-            Player p = s == null ? null : Bukkit.getPlayer(s.id);
-            if (p != null) {
-                msg.send(p, key, Placeholder.unparsed("player", name));
+        overlay.notifyTable(t, msg.get(key, Placeholder.unparsed("player", name)), now);
+    }
+
+    // ------------------------------------------------------------------ chat and ranked
+
+    /** Whether a player is seated (any thread). */
+    boolean seated(UUID id) {
+        return seatedIds.contains(id);
+    }
+
+    /** A chat line from a seated player goes over their table. */
+    void tableChat(Player from, Component message) {
+        Session s = sessions.get(from.getUniqueId());
+        if (s != null) {
+            overlay.notifyTable(
+                    s.table,
+                    msg.get(
+                            "mahjong.notice.chat",
+                            Placeholder.unparsed("player", s.name),
+                            Placeholder.component("message", message)),
+                    now);
+        }
+    }
+
+    Ranked ranked() {
+        return ranked;
+    }
+
+    /** Four queued players: a ranked table, everyone seated, the match starts. */
+    private void startRanked(List<Player> four) {
+        if (tables.size() >= MAX_TABLES || dialog.dialog() == null || board.world() == null) {
+            for (Player p : four) {
+                msg.send(p, "mahjong.full");
+            }
+            return;
+        }
+        Table t = newTable(null, four.get(0).getUniqueId(), BotLevel.NORMAL, true);
+        for (int i = 0; i < 4; i++) {
+            Player p = four.get(i);
+            t.owners[i] = p.getUniqueId();
+            t.ownerNames[i] = p.getName();
+            if (!seat(p, t, i)) {
+                close(t);
+                return;
             }
         }
+        overlay.notifyTable(t, msg.get("mahjong.rank.start"), now);
+        startMatch(t);
     }
 
     Component title() {

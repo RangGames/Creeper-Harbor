@@ -101,6 +101,16 @@ class ScorerTest {
             "111z222z333z444z55m | - | 5m | - | ym2",
             "111z222z333z44z123m | - | 3m | - | ym1",
             "11123455678999m | - | 5m | - | ym1",
+            // double yakuman forms, renhou, red fives
+            "19m19p19s1234567z1m | - | 1m | x2 | ym2",
+            "19m19p19s1234567z1m | - | 9m | x2 | ym1",
+            "11123455678999m | - | 5m | x2 | ym2",
+            "11123455678999m | - | 1m | x2 | ym1",
+            "111m333p555s777z22s | - | 2s | tsumo x2 | ym2",
+            "111z222z333z444z55m | - | 5m | x2 | ym4",
+            "234m567m234p678s55s | - | 6s | renhou | ym1",
+            "234m567m234p678s55s | - | 6s | aka=1 | 3/30",
+            "234m567m234p678s55s | - | 6s | aka=3 | 5/30",
             "55z | ankan:1111m kan:2222p kan:3333s kan:4444z | 5z | - | ym1",
         };
         List<Arguments> out = new ArrayList<>();
@@ -152,6 +162,9 @@ class ScorerTest {
         boolean chankan = false;
         boolean tenhou = false;
         boolean chiihou = false;
+        boolean renhou = false;
+        boolean twice = false;
+        int aka = 0;
         int seat = Tiles.EAST + 1;
         List<Integer> dora = new ArrayList<>();
         List<Integer> ura = new ArrayList<>();
@@ -168,9 +181,13 @@ class ScorerTest {
                 case "chankan" -> chankan = true;
                 case "tenhou" -> tenhou = true;
                 case "chiihou" -> chiihou = true;
+                case "renhou" -> renhou = true;
+                case "x2" -> twice = true;
                 default -> {
                     if (o.startsWith("seat=")) {
                         seat = Tiles.EAST + "ESWN".indexOf(o.charAt(5));
+                    } else if (o.startsWith("aka=")) {
+                        aka = Integer.parseInt(o.substring(4));
                     } else if (o.startsWith("dora=")) {
                         dora.add(Hands.tile(o.substring(5)));
                     } else if (o.startsWith("ura=")) {
@@ -194,7 +211,10 @@ class ScorerTest {
                 tenhou,
                 chiihou,
                 dora,
-                ura);
+                ura,
+                renhou,
+                twice,
+                aka);
     }
 
     @ParameterizedTest

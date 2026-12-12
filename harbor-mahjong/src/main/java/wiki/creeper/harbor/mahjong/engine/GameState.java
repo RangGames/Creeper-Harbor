@@ -156,7 +156,7 @@ public abstract class GameState {
     public List<Integer> doraIndicators() {
         List<Integer> out = new ArrayList<>(doraCount);
         for (int i = 0; i < doraCount; i++) {
-            out.add(wall[4 + 2 * i]);
+            out.add(wall[4 + 2 * i] & WALL_KIND);
         }
         return out;
     }
@@ -164,9 +164,111 @@ public abstract class GameState {
     List<Integer> uraIndicators() {
         List<Integer> out = new ArrayList<>(doraCount);
         for (int i = 0; i < doraCount; i++) {
-            out.add(wall[5 + 2 * i]);
+            out.add(wall[5 + 2 * i] & WALL_KIND);
         }
         return out;
+    }
+
+    Rules rules = Rules.DEFAULT;
+
+    /** Per seat, who must pay for their big three dragons / big four winds (-1: nobody). */
+    final int[] pao = {-1, -1, -1, -1};
+
+    /** The reactions are on a concealed kan: only thirteen orphans may ron. */
+    boolean ankanRob;
+
+    /** Wall entry flag: the red copy of a five. */
+    static final int WALL_RED = 64;
+
+    static final int WALL_KIND = 63;
+
+    /** Red five places: wall (or dead wall), or type * 4 + seat for these types. */
+    static final int RED_WALL = 0;
+
+    static final int RED_HAND = 1;
+    static final int RED_RIVER = 2;
+    static final int RED_MELD = 3;
+
+    /** Where the red five of each suit (man, pin, sou) is. */
+    final int[] redLoc = new int[3];
+
+    /** River index (river) or meld index (meld) of the red five. */
+    final int[] redIdx = new int[3];
+
+    /** The tile just drawn is a red five. */
+    boolean drawnRed;
+
+    /** The next discard is the red copy (a human picked that tile). */
+    boolean discardRed;
+
+    /** Suit of a five (0 man, 1 pin, 2 sou), or -1. */
+    static int redSuit(int kind) {
+        return kind == 4 ? 0 : kind == 13 ? 1 : kind == 22 ? 2 : -1;
+    }
+
+    boolean redIn(int suit, int type, int seat) {
+        return redLoc[suit] == type * 4 + seat;
+    }
+
+    /**
+     * After seat {@code s} lost a copy of {@code kind} from the hand: the red five goes along when
+     * asked for or when it was the last copy.
+     */
+    void redLeaves(int s, int kind, boolean prefer, int type, int idx) {
+        int u = redSuit(kind);
+        if (u < 0 || !redIn(u, RED_HAND, s)) {
+            return;
+        }
+        if (prefer || seats[s].hand[kind] == 0) {
+            redLoc[u] = type * 4 + s;
+            redIdx[u] = idx;
+        }
+    }
+
+    /** A call takes the last discard: a red five there goes into the new meld. */
+    void redCalled(int from, int s, int meld) {
+        int u = redSuit(lastTile);
+        if (u >= 0 && redIn(u, RED_RIVER, from) && redIdx[u] == seats[from].river.size() - 1) {
+            redLoc[u] = RED_MELD * 4 + s;
+            redIdx[u] = meld;
+        }
+    }
+
+    /** Red fives counted for seat {@code s} winning (a ron also takes the discarded one). */
+    int akaOf(int s, boolean ron) {
+        int n = 0;
+        for (int u = 0; u < 3; u++) {
+            if (redIn(u, RED_HAND, s) || redIn(u, RED_MELD, s)) {
+                n++;
+            } else if (ron
+                    && lastSeat >= 0
+                    && redIn(u, RED_RIVER, lastSeat)
+                    && redIdx[u] == seats[lastSeat].river.size() - 1
+                    && redSuit(lastTile) == u) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Seats that won this round (several on a double ron). */
+    int roundWinners;
+
+    /** Further result cards of a double ron, shown in turn. */
+    final java.util.ArrayDeque<Result> moreResults = new java.util.ArrayDeque<>();
+
+    /** Rules for the next match (takes effect at {@link GameTurns#start}). */
+    public void setRules(Rules rules) {
+        this.rules = rules;
+    }
+
+    /** Wind of the round: east for rounds 0-3, south 4-7, west 8-11. */
+    public int roundWind() {
+        return Tiles.EAST + Math.min(round / 4, 2);
+    }
+
+    public Rules rules() {
+        return rules;
     }
 
     /** How well the bots play (all bot seats). */

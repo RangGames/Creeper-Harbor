@@ -78,8 +78,25 @@ final class MahjongListener implements Listener {
         var _ = tables.rejoin(p);
     }
 
+    /**
+     * Seated players do not get chat (it would show through the table screen); a seated player's
+     * own line goes over their table instead.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onChat(io.papermc.paper.event.player.AsyncChatEvent event) {
+        event.viewers().removeIf(a -> a instanceof Player p && tables.seated(p.getUniqueId()));
+        Player from = event.getPlayer();
+        if (tables.seated(from.getUniqueId())) {
+            net.kyori.adventure.text.Component message = event.message();
+            plugin.getServer()
+                    .getScheduler()
+                    .runTask(plugin, () -> tables.tableChat(from, message));
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
+        tables.ranked().remove(event.getPlayer().getUniqueId());
         tables.dropped(event.getPlayer());
     }
 

@@ -49,8 +49,9 @@ public final class Yaku {
     public static final int SUUKANTSU = 39;
     public static final int TENHOU = 40;
     public static final int CHIIHOU = 41;
+    public static final int RENHOU = 42;
 
-    public static final int COUNT = 42;
+    public static final int COUNT = 43;
 
     private Yaku() {}
 

@@ -8,6 +8,7 @@ public final class Tiles {
 
     public static final int KINDS = 34;
     public static final int EAST = 27;
+    public static final int SOUTH = 28;
     public static final int WHITE = 31;
     public static final int GREEN = 32;
     public static final int RED = 33;

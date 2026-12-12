@@ -40,6 +40,12 @@ final class MahjongCommands {
                         .then(level("혼자", true))
                         .then(level("방만들기", false))
                         .then(
+                                Commands.literal("랭크")
+                                        .executes(ctx -> run(ctx, (t, p) -> t.ranked().toggle(p))))
+                        .then(
+                                Commands.literal("순위")
+                                        .executes(ctx -> run(ctx, (t, p) -> menu.showTop(p))))
+                        .then(
                                 Commands.literal("기록")
                                         .executes(ctx -> run(ctx, (t, p) -> menu.showRecords(p))))
                         .then(
@@ -63,7 +69,7 @@ final class MahjongCommands {
                         .build();
         commands.register(
                 root,
-                "마작 (메뉴: /마작, 혼자: /마작 혼자 하|중|상, 친구와: /마작 방만들기 · /마작 참가 <코드>, 전적: /마작 기록)",
+                "마작 (메뉴: /마작, 혼자: /마작 혼자 하|중|상, 친구와: /마작 방만들기 · /마작 참가 <코드>, 전적: /마작 기록, 랭크전: /마작 랭크 · /마작 순위)",
                 List.of("mahjong"));
     }
 

@@ -8,7 +8,7 @@ final class BotRead {
     private BotRead() {}
 
     static boolean yakuhai(Game g, int s, int k) {
-        return Tiles.dragon(k) || k == Tiles.EAST || k == g.seatWind(s);
+        return Tiles.dragon(k) || k == g.roundWind() || k == g.seatWind(s);
     }
 
     /** Seats that threaten {@code s}: riichi, or (unless riichiOnly) three open melds. */

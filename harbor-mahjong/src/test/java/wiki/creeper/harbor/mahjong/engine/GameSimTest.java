@@ -13,7 +13,7 @@ class GameSimTest {
     @Test
     void botMatchesFinish() {
         Map<Cue, Integer> cues = new EnumMap<>(Cue.class);
-        int[] results = new int[4];
+        int[] results = new int[5];
         for (long seed = 1; seed <= 200; seed++) {
             Game g = new Game(seed, (c, s) -> cues.merge(c, 1, Integer::sum), GameSettings.DEFAULT);
             g.start();

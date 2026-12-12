@@ -32,9 +32,19 @@ public abstract class GameTurns extends GameState {
     }
 
     void startRound() {
+        Arrays.fill(pao, -1);
+        moreResults.clear();
+        roundWinners = 0;
+        boolean red = rules.has(Rules.F_RED);
         for (int i = 0; i < 136; i++) {
             wall[i] = i / 4;
+            if (red && i % 4 == 0 && redSuit(i / 4) >= 0) {
+                wall[i] |= WALL_RED;
+            }
         }
+        Arrays.fill(redLoc, RED_WALL);
+        drawnRed = false;
+        discardRed = false;
         for (int i = 135; i > 0; i--) {
             int j = rng.nextInt(i + 1);
             int t = wall[i];
@@ -51,7 +61,12 @@ public abstract class GameTurns extends GameState {
         doraCount = 1;
         for (int n = 0; n < 13; n++) {
             for (int s = 0; s < 4; s++) {
-                seats[(dealer() + s) % 4].hand[wall[ptr++]]++;
+                int seat = (dealer() + s) % 4;
+                int w = wall[ptr++];
+                seats[seat].hand[w & WALL_KIND]++;
+                if ((w & WALL_RED) != 0) {
+                    redLoc[redSuit(w & WALL_KIND)] = RED_HAND * 4 + seat;
+                }
             }
         }
         cur = dealer();
@@ -172,6 +187,11 @@ public abstract class GameTurns extends GameState {
             drawnRinshan = false;
         }
         rinshanNext = false;
+        drawnRed = (tile & WALL_RED) != 0;
+        tile &= WALL_KIND;
+        if (drawnRed) {
+            redLoc[redSuit(tile)] = RED_HAND * 4 + cur;
+        }
         Seat me = seats[cur];
         me.hand[tile]++;
         me.tempFuriten = false;
@@ -267,9 +287,9 @@ public abstract class GameTurns extends GameState {
                 new WinContext(
                         tsumo,
                         seatWind(s),
-                        Tiles.EAST,
+                        roundWind(),
                         me.riichi,
-                        me.ippatsu,
+                        me.ippatsu && rules.ippatsu(),
                         tsumo && !drawnRinshan && remaining() == 0,
                         !tsumo && !robbing && remaining() == 0,
                         tsumo && drawnRinshan,
@@ -277,8 +297,31 @@ public abstract class GameTurns extends GameState {
                         tsumo && first && s == dealer(),
                         tsumo && first && s != dealer(),
                         doraIndicators(),
-                        uraIndicators());
-        return Scorer.score(hand, me.melds, tile, ctx);
+                        rules.ura() ? uraIndicators() : List.of(),
+                        rules.has(Rules.F_RENHOU)
+                                && !tsumo
+                                && !anyCall
+                                && me.river.isEmpty()
+                                && s != dealer(),
+                        rules.has(Rules.F_DOUBLE_YAKUMAN),
+                        akaOf(s, !tsumo && !robbing));
+        ScoreResult r = Scorer.score(hand, me.melds, tile, ctx);
+        if (r == null || rules.kuitan() || me.menzen() || (r.yakuBits() >> Yaku.TANYAO & 1) == 0) {
+            return r;
+        }
+        // no open tanyao: drop its han, and the win when nothing else is left
+        int han = r.han() - 1;
+        if (r.yakuman() == 0 && han - r.dora() - r.ura() <= 0) {
+            return null;
+        }
+        return new ScoreResult(
+                han,
+                r.fu(),
+                r.yakuman(),
+                r.yakuBits() & ~(1L << Yaku.TANYAO),
+                r.dora(),
+                r.ura(),
+                ScoreResult.basePoints(han, r.fu(), r.yakuman()));
     }
 
     boolean furiten(int s) {
@@ -311,6 +354,8 @@ public abstract class GameTurns extends GameState {
         me.discarded[kind] = true;
         lastDiscardAt[kind] = ++discards;
         me.river.add(kind | (riichi ? Seat.RIVER_RIICHI : 0));
+        redLeaves(s, kind, discardRed, RED_RIVER, me.river.size() - 1);
+        discardRed = false;
         me.ippatsu = false;
         me.kuikaeA = -1;
         me.kuikaeB = -1;
@@ -345,9 +390,15 @@ public abstract class GameTurns extends GameState {
         if (me.hand[kind] == 4) {
             me.hand[kind] = 0;
             me.melds.add(new Meld(Meld.Type.CONCEALED_KAN, kind, s));
+            redLeaves(s, kind, false, RED_MELD, me.melds.size() - 1);
             animate(ACT_KAN, s, kind);
             listener.cue(Cue.KAN, s);
-            afterKan();
+            // only thirteen orphans may rob a concealed kan
+            lastTile = kind;
+            lastSeat = s;
+            riichiPending = 0;
+            ankanRob = true;
+            openReactions(true);
             return;
         }
         for (int i = 0; i < me.melds.size(); i++) {
@@ -355,6 +406,7 @@ public abstract class GameTurns extends GameState {
             if (m.type() == Meld.Type.PON && m.tile() == kind) {
                 me.hand[kind]--;
                 me.melds.set(i, new Meld(Meld.Type.OPEN_KAN, kind, m.from()));
+                redLeaves(s, kind, false, RED_MELD, i);
                 break;
             }
         }

@@ -45,31 +45,44 @@ final class MahjongDialog {
     private static final Key FONT = Key.key(NAMESPACE, "gui");
     private static final Key NONE_MODEL = Key.key(NAMESPACE, "none");
 
+    private final @Nullable List<DialogBody> body;
     private final @Nullable Dialog dialog;
+    private final Component external;
 
-    private MahjongDialog(@Nullable Dialog dialog) {
-        this.dialog = dialog;
+    private MahjongDialog(@Nullable List<DialogBody> body, Component external) {
+        this.body = body;
+        this.external = external;
+        this.dialog = body == null ? null : build(body, Component.empty(), external);
     }
 
     @Nullable Dialog dialog() {
         return dialog;
     }
 
+    /** The table dialog with a line of text as its title (shown above the table). */
+    @Nullable Dialog dialog(Component title) {
+        List<DialogBody> b = body;
+        if (b == null || title.equals(Component.empty())) {
+            return dialog;
+        }
+        return build(b, title, external);
+    }
+
     static MahjongDialog load(Path file, Component title, Logger log) {
         if (!Files.isRegularFile(file)) {
             log.warn("마작 화면 파일이 없습니다: {} (마작을 열 수 없음)", file.getFileName());
-            return new MahjongDialog(null);
+            return new MahjongDialog(null, title);
         }
         try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
-            return new MahjongDialog(build(root, title));
+            return new MahjongDialog(body(root), title);
         } catch (IOException | RuntimeException e) {
             log.error("마작 화면 파일을 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
-            return new MahjongDialog(null);
+            return new MahjongDialog(null, title);
         }
     }
 
-    private static Dialog build(JsonObject root, Component title) {
+    private static List<DialogBody> body(JsonObject root) {
         int width = root.get("width").getAsInt();
         JsonArray parts = root.getAsJsonArray("parts");
         List<Component> children = new ArrayList<>(parts.size());
@@ -106,14 +119,18 @@ final class MahjongDialog {
                             .height(spacer.get("height").getAsInt())
                             .build());
         }
+        return List.copyOf(body);
+    }
+
+    private static Dialog build(List<DialogBody> body, Component title, Component external) {
         ActionButton exit =
                 ActionButton.builder(Component.empty())
                         .width(1)
                         .action(DialogAction.customClick(EXIT, null))
                         .build();
         DialogBase base =
-                DialogBase.builder(Component.empty())
-                        .externalTitle(title)
+                DialogBase.builder(title)
+                        .externalTitle(external)
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)

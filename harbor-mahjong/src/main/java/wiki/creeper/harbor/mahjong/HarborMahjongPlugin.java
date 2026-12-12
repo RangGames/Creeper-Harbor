@@ -35,7 +35,9 @@ public final class HarborMahjongPlugin extends HarborModule {
         Seating seating = new Seating(this, board, api.fx());
         ctx.migrate();
         Records records = new Records(api.database(), getSLF4JLogger());
-        Tables t = new Tables(api, board, seating, dialog, records);
+        RoomDialog room = new RoomDialog(api.messages(), ctx.tasks().main());
+        Ranked ranked = new Ranked(api.messages(), records, ctx.tasks().main());
+        Tables t = new Tables(api, board, seating, dialog, records, room, ranked);
         tables = t;
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(

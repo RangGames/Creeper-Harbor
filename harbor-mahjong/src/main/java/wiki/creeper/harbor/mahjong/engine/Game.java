@@ -2,13 +2,14 @@ package wiki.creeper.harbor.mahjong.engine;
 
 import java.util.Arrays;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
- * One table's match: east-only, four seats, 25000 start (rules of the original datapack). Driven by
- * {@link #tick()} once per server tick; seats without a human are played by {@link Bot}. Not thread
- * safe (main thread).
+ * One table's match: four seats, 25000 start, rules from {@link Rules}. Driven by {@link #tick()}
+ * once per server tick; seats without a human are played by {@link Bot}. Not thread safe (main
+ * thread).
  */
-public final class Game extends GameTurns {
+public final class Game extends GameResults {
 
     public Game(long seed, GameListener listener, GameSettings settings) {
         super(seed, listener, settings);
@@ -35,11 +36,15 @@ public final class Game extends GameTurns {
                 waits[s] = Shanten.waits(me.hand, me.melds.size());
             }
             boolean[] w = waits[s];
-            boolean ron =
-                    w != null
-                            && w[lastTile]
-                            && !furiten(s)
-                            && winScore(s, lastTile, false, robbing) != null;
+            ScoreResult rs =
+                    w != null && w[lastTile] && !furiten(s)
+                            ? winScore(s, lastTile, false, robbing)
+                            : null;
+            if (ankanRob && (rs == null || (rs.yakuBits() >> Yaku.KOKUSHI & 1) == 0)) {
+                rs = null;
+                waits[s] = null;
+            }
+            boolean ron = rs != null;
             boolean pon = false;
             boolean kan = false;
             List<Integer> chi = List.of();
@@ -58,6 +63,7 @@ public final class Game extends GameTurns {
             any = true;
             claims[s] = human[s] ? CLAIM_UNDECIDED : BotCalls.react(this, s, opt);
         }
+        ankanRob = false;
         if (!any) {
             timer = 4;
         }
@@ -102,22 +108,8 @@ public final class Game extends GameTurns {
                 }
             }
         }
-        // ron: the first claimant after the discarder wins (head bump)
-        for (int i = 1; i < 4; i++) {
-            int s = (lastSeat + i) % 4;
-            if (!reactOpts[s].ron()) {
-                continue;
-            }
-            if (claims[s] == CLAIM_RON) {
-                ScoreResult r = winScore(s, lastTile, false, chankan);
-                if (r != null) {
-                    win(s, lastSeat, lastTile, r);
-                    return;
-                }
-            }
-            if (claims[s] == CLAIM_UNDECIDED) {
-                return;
-            }
+        if (resolveRons()) {
+            return;
         }
         int caller = -1;
         boolean waitCalls = false;
@@ -143,6 +135,11 @@ public final class Game extends GameTurns {
         }
         missedWins();
         acceptRiichi();
+        int abort = abortAfterDiscard();
+        if (abort > 0) {
+            abortiveDraw(abort);
+            return;
+        }
         if (chankan) {
             chankan = false;
             cur = lastSeat;
@@ -156,6 +153,55 @@ public final class Game extends GameTurns {
         cur = (lastSeat + 1) % 4;
         phase = DRAW;
         timer = 4;
+    }
+
+    /**
+     * Rons on the last tile. Without double ron the first claimant after the discarder wins (head
+     * bump); with it, every claimant wins, and three claimants abort the round (when abortive draws
+     * are on). Returns true when the reactions are over (a win, a draw, or still waiting for an
+     * answer).
+     */
+    private boolean resolveRons() {
+        boolean many = rules.has(Rules.F_DOUBLE_RON);
+        int[] winners = new int[3];
+        ScoreResult[] scored = new ScoreResult[3];
+        int n = 0;
+        for (int i = 1; i < 4; i++) {
+            int s = (lastSeat + i) % 4;
+            if (!reactOpts[s].ron()) {
+                continue;
+            }
+            if (claims[s] == CLAIM_UNDECIDED) {
+                return true;
+            }
+            if (claims[s] != CLAIM_RON) {
+                continue;
+            }
+            ScoreResult r = winScore(s, lastTile, false, chankan);
+            if (r == null) {
+                continue;
+            }
+            if (!many) {
+                win(s, lastSeat, lastTile, r);
+                return true;
+            }
+            winners[n] = s;
+            scored[n] = r;
+            n++;
+        }
+        if (n == 0) {
+            return false;
+        }
+        if (n == 3 && rules.abortive()) {
+            abortiveDraw(Result.ABORT_TRIPLE_RON);
+            return true;
+        }
+        if (n == 1) {
+            win(winners[0], lastSeat, lastTile, scored[0]);
+        } else {
+            winMany(Arrays.copyOf(winners, n), lastSeat, lastTile, Arrays.copyOf(scored, n));
+        }
+        return true;
     }
 
     /** Seats that let a winning tile go are furiten (for good after riichi). */
@@ -186,6 +232,35 @@ public final class Game extends GameTurns {
         listener.cue(Cue.STICK, lastSeat);
     }
 
+    /** Red fives of a pon / open kan: the called tile and the copies from the hand. */
+    private void redMeld(int s) {
+        int meld = seats[s].melds.size() - 1;
+        redCalled(lastSeat, s, meld);
+        redLeaves(s, lastTile, false, RED_MELD, meld);
+    }
+
+    /** Feeding the last dragon or wind set of a big three / big four makes the feeder liable. */
+    private void checkPao(int s) {
+        if (!Tiles.honor(lastTile)) {
+            return;
+        }
+        int dragons = 0;
+        int winds = 0;
+        for (Meld m : seats[s].melds) {
+            if (m.type() == Meld.Type.CHI) {
+                continue;
+            }
+            if (Tiles.dragon(m.tile())) {
+                dragons++;
+            } else if (Tiles.wind(m.tile())) {
+                winds++;
+            }
+        }
+        if ((Tiles.dragon(lastTile) && dragons == 3) || (Tiles.wind(lastTile) && winds == 4)) {
+            pao[s] = lastSeat;
+        }
+    }
+
     private void call(int s, int claim) {
         Seat me = seats[s];
         Seat from = seats[lastSeat];
@@ -201,6 +276,8 @@ public final class Game extends GameTurns {
         if (claim == CLAIM_KAN) {
             me.hand[lastTile] -= 3;
             me.melds.add(new Meld(Meld.Type.OPEN_KAN, lastTile, lastSeat));
+            redMeld(s);
+            checkPao(s);
             animate(ACT_KAN, s, lastTile);
             listener.cue(Cue.KAN, s);
             afterKan();
@@ -209,6 +286,8 @@ public final class Game extends GameTurns {
         if (claim == CLAIM_PON) {
             me.hand[lastTile] -= 2;
             me.melds.add(new Meld(Meld.Type.PON, lastTile, lastSeat));
+            redMeld(s);
+            checkPao(s);
             me.kuikaeA = lastTile;
             me.kuikaeB = -1;
             animate(ACT_PON, s, lastTile);
@@ -221,6 +300,12 @@ public final class Game extends GameTurns {
                 }
             }
             me.melds.add(new Meld(Meld.Type.CHI, start, lastSeat));
+            redCalled(lastSeat, s, me.melds.size() - 1);
+            for (int t = start; t < start + 3; t++) {
+                if (t != lastTile) {
+                    redLeaves(s, t, false, RED_MELD, me.melds.size() - 1);
+                }
+            }
             int[] kk = Options.chiKuikae(start, lastTile);
             me.kuikaeA = kk[0];
             me.kuikaeB = kk[1];
@@ -230,165 +315,12 @@ public final class Game extends GameTurns {
         phase = CALLED;
     }
 
-    // ------------------------------------------------------------------ round end
-
-    @Override
-    void win(int s, int loser, int tile, ScoreResult r) {
-        int[] delta = new int[4];
-        int base = r.basePoints();
-        boolean dealerWin = s == dealer();
-        if (loser >= 0) {
-            int pay = ScoreResult.ceil100(base * (dealerWin ? 6 : 4)) + honba * 300;
-            delta[loser] -= pay;
-            delta[s] += pay;
-        } else {
-            for (int o = 0; o < 4; o++) {
-                if (o == s) {
-                    continue;
-                }
-                int mult = dealerWin || o == dealer() ? 2 : 1;
-                int pay = ScoreResult.ceil100(base * mult) + honba * 100;
-                delta[o] -= pay;
-                delta[s] += pay;
-            }
-        }
-        delta[s] += sticks * 1000;
-        sticks = 0;
-        for (int o = 0; o < 4; o++) {
-            scores[o] += delta[o];
-        }
-        int[] hand = seats[s].hand.clone();
-        if (loser >= 0) {
-            hand[tile]++;
-        }
-        result =
-                new Result(
-                        loser >= 0 ? Result.RON : Result.TSUMO,
-                        s,
-                        loser,
-                        tile,
-                        r,
-                        delta,
-                        0,
-                        sorted(hand));
-        phase = RESULT;
-        timer = 30;
-        waitedTicks = 0;
-        Arrays.fill(nextReady, false);
-        animate(loser >= 0 ? ACT_RON : ACT_TSUMO, s, tile);
-        listener.cue(loser >= 0 ? Cue.RON : Cue.TSUMO, s);
-        listener.cue(Cue.WIN, s);
-    }
-
-    private static int[] sorted(int[] counts) {
-        int[] out = new int[Tiles.total(counts)];
-        int i = 0;
-        for (int k = 0; k < Tiles.KINDS; k++) {
-            for (int n = 0; n < counts[k]; n++) {
-                out[i++] = k;
-            }
-        }
-        return out;
-    }
-
-    @Override
-    void exhaustiveDraw() {
-        int tenpai = 0;
-        int n = 0;
-        for (int s = 0; s < 4; s++) {
-            if (Shanten.of(seats[s].hand, seats[s].melds.size()) <= 0) {
-                tenpai |= 1 << s;
-                n++;
-            }
-        }
-        int[] delta = new int[4];
-        if (n > 0 && n < 4) {
-            for (int s = 0; s < 4; s++) {
-                delta[s] = (tenpai >> s & 1) != 0 ? 3000 / n : -3000 / (4 - n);
-                scores[s] += delta[s];
-            }
-        }
-        result = new Result(Result.DRAW, -1, -1, -1, null, delta, tenpai, new int[0]);
-        phase = RESULT;
-        timer = 0;
-        waitedTicks = 0;
-        Arrays.fill(nextReady, false);
-        animate(ACT_DRAW_GAME, dealer(), 0);
-        listener.cue(Cue.DRAW_GAME, dealer());
-    }
-
-    /** A human pressed "next" on the result card. */
-    void ready(int s) {
-        if (phase == RESULT) {
-            nextReady[s] = true;
-        }
-    }
-
-    public boolean isReady(int s) {
-        return nextReady[s];
-    }
-
-    @Override
-    void nextRound() {
-        Result r = result;
-        if (r == null) {
-            return;
-        }
-        int dealer = dealer();
-        boolean renchan =
-                r.kind() == Result.DRAW ? (r.tenpai() >> dealer & 1) != 0 : r.winner() == dealer;
-        if (r.kind() == Result.DRAW || renchan) {
-            honba++;
-        } else {
-            honba = 0;
-        }
-        boolean end = false;
-        for (int sc : scores) {
-            if (sc < 0) {
-                end = true;
-            }
-        }
-        if (!renchan) {
-            round++;
-        }
-        if (round >= 4) {
-            end = true;
-        }
-        if (!end && round == 3 && renchan) {
-            boolean top = true;
-            for (int s = 0; s < 4; s++) {
-                if (scores[s] > scores[dealer]) {
-                    top = false;
-                }
-            }
-            end = top;
-        }
-        if (end) {
-            endMatch();
-        } else {
-            startRound();
-        }
-    }
-
-    private void endMatch() {
-        for (int s = 0; s < 4; s++) {
-            int rank = 0;
-            for (int o = 0; o < 4; o++) {
-                if (o == s) {
-                    continue;
-                }
-                int so = (o - dealer0 + 4) % 4;
-                int ss = (s - dealer0 + 4) % 4;
-                if (scores[o] > scores[s] || (scores[o] == scores[s] && so < ss)) {
-                    rank++;
-                }
-            }
-            ranks[s] = rank;
-        }
-        over = true;
-        phase = END;
-        animate(ACT_END, 0, 0);
-        listener.cue(Cue.END, 0);
+    /**
+     * Coach advice for seat {@code s}: {tile, shanten after it, tiles that help}; null when it is
+     * not their discard.
+     */
+    public int @Nullable [] advice(int s) {
+        return Bot.advise(this, s);
     }
 
     // ------------------------------------------------------------------ human input
@@ -424,6 +356,12 @@ public final class Game extends GameTurns {
         }
         Seat me = seats[s];
         boolean riichi = me.riichiMode && riichiDiscards(s)[k];
+        int u = redSuit(k);
+        if (u >= 0 && redIn(u, RED_HAND, s)) {
+            boolean drawnSlot = slot == 13;
+            boolean firstCopy = slot == 0 || slotKind(s, slot - 1) != k;
+            discardRed = drawnSlot ? drawnRed : !drawnRed && firstCopy;
+        }
         discard(s, k, riichi);
         return true;
     }

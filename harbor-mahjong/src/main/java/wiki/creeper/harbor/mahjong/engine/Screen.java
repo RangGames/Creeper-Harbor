@@ -54,6 +54,13 @@ public final class Screen {
     static final int URA = 238;
     static final int RANK = 243;
     static final int WHAND = 256;
+
+    /** Per suit: red five place (type * 4 + viewer-relative seat, 0 hidden), then its index. */
+    static final int RED = 272;
+
+    /** Suits whose red five is in the winning hand on the result card. */
+    static final int WRED = 278;
+
     static final int CK = 338;
 
     public static final int OPT_TSUMO = 1;
@@ -193,6 +200,17 @@ public final class Screen {
                 b[MELD + 8 * pl + 2 * j + 1] = m.tile();
             }
         }
+        for (int u = 0; u < 3; u++) {
+            int loc = g.redLoc[u];
+            int type = loc / 4;
+            int seat = loc % 4;
+            if (type == GameState.RED_WALL || (type == GameState.RED_HAND && seat != v)) {
+                continue;
+            }
+            b[RED + 2 * u] = type * 4 + rel(seat, v);
+            b[RED + 2 * u + 1] =
+                    type == GameState.RED_HAND ? (g.drawnRed && g.drawn >= 0 ? 1 : 0) : g.redIdx[u];
+        }
         result(g, v, b);
         if (g.phase == Game.END) {
             for (int s = 0; s < 4; s++) {
@@ -237,6 +255,18 @@ public final class Screen {
                 b[TEN] |= 1 << rel(s, v);
             }
         }
+        if (r.kind() == Result.DRAW) {
+            // nagashi mangan seats, as viewer-relative bits
+            int m = 0;
+            for (int s = 0; s < 4; s++) {
+                if ((Math.max(r.winTile(), 0) >> s & 1) != 0) {
+                    m |= 1 << rel(s, v);
+                }
+            }
+            b[WTILE] = m;
+        } else if (r.kind() == Result.ABORT) {
+            b[WTILE] = r.winTile();
+        }
         if (r.winner() >= 0) {
             b[WIN] = rel(r.winner(), v);
         }
@@ -251,7 +281,7 @@ public final class Screen {
         b[FU] = sc.fu();
         b[YM] = sc.yakuman();
         long lo = sc.yakuBits() & 0x1FFFFF;
-        long hi = sc.yakuBits() >>> 21 & 0x1FFFFF;
+        long hi = sc.yakuBits() >>> 21 & 0x3FFFFF;
         for (int i = 0; i < 3; i++) {
             b[YB + i] = (int) (lo >>> (8 * i) & 255);
             b[YB + 3 + i] = (int) (hi >>> (8 * i) & 255);
@@ -263,6 +293,17 @@ public final class Screen {
             List<Integer> ura = g.uraIndicators();
             for (int i = 0; i < ura.size() && i < 5; i++) {
                 b[URA + i] = ura.get(i);
+            }
+        }
+        for (int u = 0; u < 3; u++) {
+            boolean inHand = g.redIn(u, GameState.RED_HAND, r.winner());
+            boolean ronTile =
+                    r.kind() == Result.RON
+                            && GameState.redSuit(r.winTile()) == u
+                            && g.redIn(u, GameState.RED_RIVER, r.loser())
+                            && g.redIdx[u] == g.seats[r.loser()].river.size() - 1;
+            if (inHand || ronTile) {
+                b[WRED] |= 1 << u;
             }
         }
         int[] hand = r.winHand();

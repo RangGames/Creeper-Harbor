@@ -117,7 +117,7 @@ final class BotCalls {
                 chiStart >= 0
                         ? Tiles.simple(chiStart) && Tiles.simple(chiStart + 2)
                         : Tiles.simple(tile);
-        if (meldsSimple && callSimple && orphans <= 2) {
+        if (g.rules.kuitan() && meldsSimple && callSimple && orphans <= 2) {
             return true;
         }
         int total = suit[0] + suit[1] + suit[2] + suit[3];

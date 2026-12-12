@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.mahjong.engine.BotLevel;
 import wiki.creeper.harbor.mahjong.engine.Game;
+import wiki.creeper.harbor.mahjong.engine.Rules;
 
 /** A table: one match and up to four human seats (the rest are bots). Main thread. */
 final class Table {
@@ -14,7 +15,16 @@ final class Table {
     final @Nullable String code;
 
     final Game game;
-    final BotLevel level;
+    BotLevel level;
+    Rules rules;
+
+    /** A ranked match: fixed rules, no room screen changes, ratings at the end. */
+    final boolean ranked;
+
+    /** Ranked: who each seat belongs to (a bot may finish for them). */
+    final @Nullable UUID[] owners = new UUID[4];
+
+    final String[] ownerNames = new String[4];
     final @Nullable Session[] seats = new Session[4];
 
     /** A seat held for a player who dropped out, until {@link #reservedUntil} (server tick). */
@@ -23,9 +33,11 @@ final class Table {
     final long[] reservedUntil = new long[4];
     UUID host;
 
-    Table(int id, @Nullable String code, UUID host, Game game, BotLevel level) {
+    Table(int id, @Nullable String code, UUID host, Game game, BotLevel level, boolean ranked) {
         this.id = id;
         this.level = level;
+        this.ranked = ranked;
+        this.rules = ranked ? Rules.RANKED : Rules.DEFAULT;
         game.setBotLevel(level);
         this.code = code;
         this.host = host;
@@ -63,6 +75,9 @@ final class Table {
 
     /** Record mode: the bot level for a solo table, room for a private one. */
     String mode() {
+        if (ranked) {
+            return "rank";
+        }
         return code != null ? "room" : level.name().toLowerCase(java.util.Locale.ROOT);
     }
 

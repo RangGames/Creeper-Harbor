@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Finds the best scoring of a complete hand: every split into sets and every place the winning tile
  * could sit is tried and the highest base points (then han) kept. Rules follow the original
- * datapack: open tanyao, no red fives, counted yakuman at 13 han, yakuman stack, no double yakuman.
+ * datapack: open tanyao, counted yakuman at 13 han, yakuman stack; double yakuman and renhou by
+ * context.
  */
 public final class Scorer {
 
@@ -58,7 +59,7 @@ public final class Scorer {
         }
         regular(concealed, melds, winTile, ctx, all, menzen, cands);
         ScoreResult best = null;
-        int dora = 0;
+        int dora = ctx.aka();
         for (int ind : ctx.doraIndicators()) {
             dora += all[Tiles.doraOf(ind)];
         }
@@ -71,7 +72,12 @@ public final class Scorer {
         for (Candidate c : cands) {
             ScoreResult r;
             if (c.yakuman() > 0) {
-                r = new ScoreResult(13, 0, c.yakuman(), c.bits(), 0, 0, 8000 * c.yakuman());
+                int ym =
+                        c.yakuman()
+                                + (ctx.doubleYakuman()
+                                        ? DoubleYakuman.extra(c.bits(), concealed, winTile)
+                                        : 0);
+                r = new ScoreResult(13, 0, ym, c.bits(), 0, 0, 8000 * ym);
             } else {
                 if (c.han() <= 0) {
                     continue;
@@ -118,6 +124,9 @@ public final class Scorer {
         }
         if (ctx.chiihou()) {
             bits |= 1L << Yaku.CHIIHOU;
+        }
+        if (ctx.renhou()) {
+            bits |= 1L << Yaku.RENHOU;
         }
         return bits;
     }

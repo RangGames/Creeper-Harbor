@@ -39,7 +39,9 @@ final class MahjongMenu {
                         choice("hard"),
                         choice("create"),
                         choice("join"),
-                        choice("records"));
+                        rankedChoice(p),
+                        choice("records"),
+                        choice("top"));
         api.dialogs()
                 .choose(
                         p,
@@ -55,7 +57,9 @@ final class MahjongMenu {
                                 case 2 -> tables.solo(p, BotLevel.HARD);
                                 case 3 -> tables.create(p, BotLevel.NORMAL);
                                 case 4 -> askCode(p);
-                                default -> showRecords(p);
+                                case 5 -> tables.ranked().toggle(p);
+                                case 6 -> showRecords(p);
+                                default -> showTop(p);
                             }
                         });
     }
@@ -63,6 +67,56 @@ final class MahjongMenu {
     private Dialogs.Choice choice(String key) {
         return new Dialogs.Choice(
                 msg.get("mahjong.menu." + key), msg.get("mahjong.menu." + key + "_tip"));
+    }
+
+    private Dialogs.Choice rankedChoice(Player p) {
+        return tables.ranked().queued(p.getUniqueId())
+                ? new Dialogs.Choice(
+                        msg.get("mahjong.menu.ranked_cancel"), msg.get("mahjong.menu.ranked_tip"))
+                : choice("ranked");
+    }
+
+    /** Top ten ranked players. */
+    void showTop(Player p) {
+        var _ =
+                tables.records()
+                        .top(10)
+                        .whenCompleteAsync(
+                                (list, err) -> {
+                                    if (!p.isOnline()) {
+                                        return;
+                                    }
+                                    if (err != null || list == null) {
+                                        msg.send(p, "mahjong.records.failed");
+                                        return;
+                                    }
+                                    List<Component> body = new ArrayList<>();
+                                    int n = 1;
+                                    for (Records.Rank r : list) {
+                                        body.add(rankLine("mahjong.rank.top_line", n++, r));
+                                    }
+                                    if (body.isEmpty()) {
+                                        body.add(msg.get("mahjong.rank.none"));
+                                    }
+                                    api.dialogs()
+                                            .notice(p, msg.get("mahjong.rank.top_title"), body);
+                                },
+                                main);
+    }
+
+    private Component rankLine(String key, int n, Records.Rank r) {
+        int[] pl = r.places();
+        return msg.get(
+                key,
+                Placeholder.unparsed("n", Integer.toString(n)),
+                Placeholder.unparsed("player", r.name()),
+                Placeholder.unparsed("rating", Ranked.points(r.rating())),
+                Placeholder.component("tier", tables.ranked().tier(r.rating())),
+                Placeholder.unparsed("games", Integer.toString(r.games())),
+                Placeholder.unparsed("firsts", Integer.toString(pl[0])),
+                Placeholder.unparsed("seconds", Integer.toString(pl[1])),
+                Placeholder.unparsed("thirds", Integer.toString(pl[2])),
+                Placeholder.unparsed("fourths", Integer.toString(pl[3])));
     }
 
     private void askCode(Player p) {
@@ -80,21 +134,30 @@ final class MahjongMenu {
                         code -> tables.join(p, code));
     }
 
+    private record Both(List<Records.Line> lines, List<Records.Rank> rank) {}
+
     void showRecords(Player p) {
         var _ =
                 tables.records()
                         .load(p.getUniqueId())
+                        .thenCombine(tables.records().rank(p.getUniqueId()), Both::new)
                         .whenCompleteAsync(
-                                (lines, err) -> {
+                                (pair, err) -> {
                                     if (!p.isOnline()) {
                                         return;
                                     }
-                                    if (err != null || lines == null) {
+                                    if (err != null || pair == null) {
                                         msg.send(p, "mahjong.records.failed");
                                         return;
                                     }
+                                    List<Records.Line> lines = pair.lines();
+                                    List<Records.Rank> rank = pair.rank();
                                     List<Component> body = new ArrayList<>();
-                                    for (String mode : List.of("easy", "normal", "hard", "room")) {
+                                    for (Records.Rank r : rank) {
+                                        body.add(rankLine("mahjong.rank.mine", 0, r));
+                                    }
+                                    for (String mode :
+                                            List.of("rank", "easy", "normal", "hard", "room")) {
                                         for (Records.Line l : lines) {
                                             if (l.mode().equals(mode) && l.games() > 0) {
                                                 body.add(line(l));

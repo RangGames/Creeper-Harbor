@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.mahjong.engine;
 
 import java.util.Random;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Bots at three levels ({@link BotLevel}). NORMAL is the bot of the original datapack: discards by
@@ -29,6 +30,11 @@ final class Bot {
             return;
         }
         BotLevel level = g.levels[s];
+        // nine terminals: take the draw unless the hand is close to thirteen orphans
+        if (g.canNineTerminals(s) && (level == BotLevel.EASY || Game.orphanKinds(me.hand) < 11)) {
+            var _ = g.declareNineTerminals(s);
+            return;
+        }
         int calls = me.melds.size();
         int sh0 = Shanten.of(me.hand, calls);
         int[] threats = level == BotLevel.EASY ? new int[0] : BotRead.threats(g, s, false);
@@ -46,6 +52,34 @@ final class Bot {
             best = g.drawn >= 0 ? g.drawn : firstTile(me.hand);
         }
         g.discard(s, best, wantsRiichi(g, s, best, calls, unseen, level));
+    }
+
+    /**
+     * Coach for a human: the discard the HARD bot would make, with the shanten and the tile
+     * acceptance after it; null when it is not their turn to discard.
+     */
+    static int @Nullable [] advise(Game g, int s) {
+        Seat me = g.seats[s];
+        if (g.phase != Game.TURN || g.cur != s || me.riichi > 0) {
+            return null;
+        }
+        Options.Turn opt = g.turnOptions(s);
+        int calls = me.melds.size();
+        int sh0 = Shanten.of(me.hand, calls);
+        int[] threats = BotRead.threats(g, s, false);
+        int[] unseen = BotRead.unseen(g, s);
+        int best = hardDiscard(g, s, opt, calls, sh0, threats, unseen);
+        if (best < 0) {
+            return null;
+        }
+        me.hand[best]--;
+        int sh = Shanten.of(me.hand, calls);
+        int accept =
+                sh == 0
+                        ? BotRead.winningLeft(me.hand, calls, unseen)
+                        : BotRead.acceptance(me.hand, calls, sh, unseen);
+        me.hand[best]++;
+        return new int[] {best, sh, accept};
     }
 
     private static boolean tryKan(Game g, int s, Options.Turn opt, int sh0, BotLevel level) {
