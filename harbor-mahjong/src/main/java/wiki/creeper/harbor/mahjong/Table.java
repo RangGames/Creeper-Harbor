@@ -2,6 +2,7 @@ package wiki.creeper.harbor.mahjong;
 
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.mahjong.engine.BotLevel;
 import wiki.creeper.harbor.mahjong.engine.Game;
 
 /** A table: one match and up to four human seats (the rest are bots). Main thread. */
@@ -13,6 +14,7 @@ final class Table {
     final @Nullable String code;
 
     final Game game;
+    final BotLevel level;
     final @Nullable Session[] seats = new Session[4];
 
     /** A seat held for a player who dropped out, until {@link #reservedUntil} (server tick). */
@@ -21,8 +23,10 @@ final class Table {
     final long[] reservedUntil = new long[4];
     UUID host;
 
-    Table(int id, @Nullable String code, UUID host, Game game) {
+    Table(int id, @Nullable String code, UUID host, Game game, BotLevel level) {
         this.id = id;
+        this.level = level;
+        game.setBotLevel(level);
         this.code = code;
         this.host = host;
         this.game = game;
@@ -57,9 +61,16 @@ final class Table {
         return -1;
     }
 
+    /** Record mode: the bot level for a solo table, room for a private one. */
+    String mode() {
+        return code != null ? "room" : level.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
     String describe() {
         StringBuilder b = new StringBuilder();
         b.append(code == null ? "solo" : "code " + code)
+                .append(" · bots ")
+                .append(level)
                 .append(" · humans ")
                 .append(humans())
                 .append(" · phase ")

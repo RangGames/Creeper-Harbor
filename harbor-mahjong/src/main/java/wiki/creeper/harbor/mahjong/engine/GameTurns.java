@@ -45,6 +45,8 @@ public abstract class GameTurns extends GameState {
             s.reset();
         }
         ptr = 14;
+        discards = 0;
+        Arrays.fill(lastDiscardAt, -1);
         kans = 0;
         doraCount = 1;
         for (int n = 0; n < 13; n++) {
@@ -307,6 +309,7 @@ public abstract class GameTurns extends GameState {
         boolean first = me.river.isEmpty() && !anyCall;
         me.hand[kind]--;
         me.discarded[kind] = true;
+        lastDiscardAt[kind] = ++discards;
         me.river.add(kind | (riichi ? Seat.RIVER_RIICHI : 0));
         me.ippatsu = false;
         me.kuikaeA = -1;

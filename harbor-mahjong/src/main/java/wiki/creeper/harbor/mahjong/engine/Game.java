@@ -56,7 +56,7 @@ public final class Game extends GameTurns {
                 continue;
             }
             any = true;
-            claims[s] = human[s] ? CLAIM_UNDECIDED : Bot.react(this, s, opt);
+            claims[s] = human[s] ? CLAIM_UNDECIDED : BotCalls.react(this, s, opt);
         }
         if (!any) {
             timer = 4;
@@ -178,6 +178,7 @@ public final class Game extends GameTurns {
         }
         Seat me = seats[lastSeat];
         me.riichi = riichiPending;
+        me.riichiAt = discards;
         me.ippatsu = true;
         scores[lastSeat] -= 1000;
         sticks++;

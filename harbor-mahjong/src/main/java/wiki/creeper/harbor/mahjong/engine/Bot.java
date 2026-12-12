@@ -1,15 +1,21 @@
 package wiki.creeper.harbor.mahjong.engine;
 
+import java.util.Random;
+
 /**
- * The bot of the original datapack, in Java: discards by shanten → tile acceptance → tile value,
- * folds on a threat (riichi or three open melds) while far from ready, weighing danger with
- * genbutsu, suji and kabe. Calls only along a yaku, riichi on a good or early wait.
+ * Bots at three levels ({@link BotLevel}). NORMAL is the bot of the original datapack: discards by
+ * shanten → tile acceptance → tile value, folds on a threat (riichi or three open melds) while far
+ * from ready, weighing danger with genbutsu, suji and kabe. EASY plays for speed with mistakes and
+ * never folds. HARD also looks a draw ahead for good waits, waits on the most tiles left, knows the
+ * tiles a riichi player let through and weighs danger even while pushing. Calls are in {@link
+ * BotCalls}.
  */
 final class Bot {
 
-    private Bot() {}
+    /** EASY: chance of a careless discard (proposed value). */
+    private static final double EASY_SLIP = 0.2;
 
-    // ------------------------------------------------------------------ own turn
+    private Bot() {}
 
     static void playTurn(Game g, int s) {
         Seat me = g.seats[s];
@@ -22,41 +28,104 @@ final class Bot {
             g.discard(s, g.drawn, false);
             return;
         }
+        BotLevel level = g.levels[s];
         int calls = me.melds.size();
         int sh0 = Shanten.of(me.hand, calls);
-        int[] threats = threats(g, s, false);
-        if (threats.length == 0) {
-            for (int k : opt.kans()) {
-                boolean concealed = me.hand[k] == 4;
-                me.hand[k] -= concealed ? 4 : 1;
-                int sh = Shanten.of(me.hand, calls + (concealed ? 1 : 0));
-                me.hand[k] += concealed ? 4 : 1;
-                if (sh <= sh0) {
-                    g.kan(s, k);
-                    return;
-                }
+        int[] threats = level == BotLevel.EASY ? new int[0] : BotRead.threats(g, s, false);
+        if (threats.length == 0 && tryKan(g, s, opt, sh0, level)) {
+            return;
+        }
+        int[] unseen = BotRead.unseen(g, s);
+        int best =
+                switch (level) {
+                    case EASY -> easyDiscard(g, s, opt, calls);
+                    case NORMAL -> normalDiscard(g, s, opt, calls, sh0, threats, unseen);
+                    case HARD -> hardDiscard(g, s, opt, calls, sh0, threats, unseen);
+                };
+        if (best < 0) {
+            best = g.drawn >= 0 ? g.drawn : firstTile(me.hand);
+        }
+        g.discard(s, best, wantsRiichi(g, s, best, calls, unseen, level));
+    }
+
+    private static boolean tryKan(Game g, int s, Options.Turn opt, int sh0, BotLevel level) {
+        Seat me = g.seats[s];
+        int calls = me.melds.size();
+        for (int k : opt.kans()) {
+            boolean concealed = me.hand[k] == 4;
+            me.hand[k] -= concealed ? 4 : 1;
+            int sh = Shanten.of(me.hand, calls + (concealed ? 1 : 0));
+            me.hand[k] += concealed ? 4 : 1;
+            boolean ok = level == BotLevel.EASY ? sh <= sh0 + 1 : sh <= sh0;
+            if (ok) {
+                g.kan(s, k);
+                return true;
             }
         }
-        int[] unseen = unseen(g, s);
-        int[] danger = danger(g, threats, unseen);
-        boolean fold = threats.length > 0 && (sh0 >= 2 || (sh0 == 1 && handValue(g, s) < 2));
+        return false;
+    }
+
+    // ------------------------------------------------------------------ discards
+
+    /** Lowest shanten only (no tile efficiency), and now and then a careless tile. */
+    private static int easyDiscard(Game g, int s, Options.Turn opt, int calls) {
+        Seat me = g.seats[s];
+        Random rng = g.rng;
+        int[] cand = new int[Tiles.KINDS];
+        int n = 0;
+        for (int k = 0; k < Tiles.KINDS; k++) {
+            if (opt.allowed()[k]) {
+                cand[n++] = k;
+            }
+        }
+        if (n == 0) {
+            return -1;
+        }
+        if (rng.nextDouble() < EASY_SLIP) {
+            return cand[rng.nextInt(n)];
+        }
+        int best = -1;
+        int bestSh = 99;
+        int ties = 0;
+        for (int i = 0; i < n; i++) {
+            int k = cand[i];
+            me.hand[k]--;
+            int sh = Shanten.of(me.hand, calls);
+            me.hand[k]++;
+            if (sh < bestSh) {
+                bestSh = sh;
+                best = k;
+                ties = 1;
+            } else if (sh == bestSh && rng.nextInt(++ties) == 0) {
+                best = k;
+            }
+        }
+        return best;
+    }
+
+    private static int normalDiscard(
+            Game g, int s, Options.Turn opt, int calls, int sh0, int[] threats, int[] unseen) {
+        Seat me = g.seats[s];
+        int[] danger = BotRead.danger(g, threats, unseen, false);
+        boolean fold =
+                threats.length > 0
+                        && (sh0 >= 2 || (sh0 == 1 && BotRead.handValue(g, s, false) < 2));
         int best = -1;
         long bestKey = Long.MAX_VALUE;
-        int bestSh = 9;
         for (int k = 0; k < Tiles.KINDS; k++) {
             if (!opt.allowed()[k]) {
                 continue;
             }
             me.hand[k]--;
             int sh = Shanten.of(me.hand, calls);
-            int accept = acceptance(me.hand, calls, sh, unseen);
+            int accept = BotRead.acceptance(me.hand, calls, sh, unseen);
             me.hand[k]++;
             long key;
             if (fold) {
                 key = (long) danger[k] * 1000 + sh * 100L - accept;
             } else {
-                long score = accept * 10L - value(g, s, k) * 2L - danger[k] / 2;
-                if (sh >= 2 && isolated(me.hand, k)) {
+                long score = accept * 10L - BotRead.keepValue(g, s, k) * 2L - danger[k] / 2;
+                if (sh >= 2 && BotRead.isolated(me.hand, k)) {
                     score += 3;
                 }
                 key = sh * 100000L - score;
@@ -64,28 +133,97 @@ final class Bot {
             if (key < bestKey) {
                 bestKey = key;
                 best = k;
-                bestSh = sh;
             }
         }
-        if (best < 0) {
-            best = g.drawn >= 0 ? g.drawn : firstTile(me.hand);
+        return best;
+    }
+
+    /** Candidates of the efficiency pass that get the deeper look. */
+    private static final int HARD_DEEP = 3;
+
+    private static int hardDiscard(
+            Game g, int s, Options.Turn opt, int calls, int sh0, int[] threats, int[] unseen) {
+        Seat me = g.seats[s];
+        int[] danger = BotRead.danger(g, threats, unseen, true);
+        int value = BotRead.handValue(g, s, true);
+        boolean fold = false;
+        if (threats.length > 0) {
+            // simple rule measured best in self-play: fold far from ready or on a cheap 1-shanten
+            fold = sh0 >= 2 || (sh0 == 1 && value < 2);
         }
-        boolean riichi = false;
-        if (bestSh == 0 && g.riichiDiscards(s)[best]) {
-            me.hand[best]--;
-            boolean[] w = Shanten.waits(me.hand, calls);
-            me.hand[best]++;
-            int kinds = 0;
-            int left = 0;
-            for (int k = 0; k < Tiles.KINDS; k++) {
-                if (w[k]) {
-                    kinds++;
-                    left += unseen[k];
+        int[] keys = new int[Tiles.KINDS];
+        long[] score = new long[Tiles.KINDS];
+        int[] shOf = new int[Tiles.KINDS];
+        int best = -1;
+        long bestKey = Long.MAX_VALUE;
+        for (int k = 0; k < Tiles.KINDS; k++) {
+            if (!opt.allowed()[k]) {
+                continue;
+            }
+            me.hand[k]--;
+            int sh = Shanten.of(me.hand, calls);
+            int accept = BotRead.acceptance(me.hand, calls, sh, unseen);
+            int waitsLeft = sh == 0 ? BotRead.winningLeft(me.hand, calls, unseen) : 0;
+            me.hand[k]++;
+            shOf[k] = sh;
+            long sc;
+            if (fold) {
+                sc = -((long) danger[k] * 1000 + sh * 100L - accept);
+            } else {
+                // ready: winning tiles left count most; otherwise acceptance
+                sc =
+                        (sh == 0 ? waitsLeft * 40L : accept * 10L)
+                                - BotRead.keepValue(g, s, k) * 2L
+                                - danger[k] * (threats.length > 0 ? 2L : 0L);
+                if (sh >= 2 && BotRead.isolated(me.hand, k)) {
+                    sc += 6;
+                }
+                sc -= sh * 100000L;
+            }
+            score[k] = sc;
+            keys[k] = 1;
+            if (-sc < bestKey) {
+                bestKey = -sc;
+                best = k;
+            }
+        }
+        // one draw deeper for the best few at shanten 1: prefer shapes that become good waits
+        if (!fold && best >= 0 && shOf[best] == 1) {
+            int[] top = topCandidates(score, keys, shOf, 1, HARD_DEEP);
+            long bestDeep = Long.MIN_VALUE;
+            for (int k : top) {
+                if (k < 0) {
+                    continue;
+                }
+                me.hand[k]--;
+                long deep = BotRead.readyQuality(me.hand, calls, unseen);
+                me.hand[k]++;
+                deep = deep * 4 + score[k] + 100000L;
+                if (deep > bestDeep) {
+                    bestDeep = deep;
+                    best = k;
                 }
             }
-            riichi = left > 0 && (kinds >= 2 || g.remaining() >= 21);
         }
-        g.discard(s, best, riichi);
+        return best;
+    }
+
+    private static int[] topCandidates(long[] score, int[] used, int[] shOf, int sh, int n) {
+        int[] out = new int[n];
+        java.util.Arrays.fill(out, -1);
+        for (int k = 0; k < Tiles.KINDS; k++) {
+            if (used[k] == 0 || shOf[k] != sh) {
+                continue;
+            }
+            for (int i = 0; i < n; i++) {
+                if (out[i] < 0 || score[k] > score[out[i]]) {
+                    System.arraycopy(out, i, out, i + 1, n - i - 1);
+                    out[i] = k;
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     private static int firstTile(int[] hand) {
@@ -97,279 +235,37 @@ final class Bot {
         return 0;
     }
 
-    /** Unseen copies of the kinds that lower the shanten. */
-    private static int acceptance(int[] hand, int calls, int sh, int[] unseen) {
-        int n = 0;
-        for (int t = 0; t < Tiles.KINDS; t++) {
-            if (unseen[t] <= 0 || hand[t] >= 4) {
-                continue;
-            }
-            hand[t]++;
-            if (Shanten.of(hand, calls) < sh) {
-                n += unseen[t];
-            }
-            hand[t]--;
-        }
-        return n;
-    }
+    // ------------------------------------------------------------------ riichi
 
-    /** How much the bot wants to keep a tile (dora, honor pairs of value). */
-    private static int value(Game g, int s, int k) {
-        int v = 0;
-        for (int ind : g.doraIndicators()) {
-            if (Tiles.doraOf(ind) == k) {
-                v += 3;
-            }
-        }
-        if (yakuhai(g, s, k) && g.seats[s].hand[k] >= 2) {
-            v += 4;
-        }
-        if (Tiles.simple(k)) {
-            v += 1;
-        }
-        return v;
-    }
-
-    private static boolean isolated(int[] hand, int k) {
-        if (hand[k] > 1) {
+    private static boolean wantsRiichi(
+            Game g, int s, int discard, int calls, int[] unseen, BotLevel level) {
+        if (!g.riichiDiscards(s)[discard]) {
             return false;
         }
-        if (Tiles.honor(k)) {
-            return true;
-        }
-        int n = k % 9;
-        for (int d = -2; d <= 2; d++) {
-            int m = n + d;
-            if (d != 0 && m >= 0 && m <= 8 && hand[k + d] > 0) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static int handValue(Game g, int s) {
         Seat me = g.seats[s];
-        int[] all = me.hand.clone();
-        for (Meld m : me.melds) {
-            m.addTo(all);
-        }
-        int v = 0;
-        for (int ind : g.doraIndicators()) {
-            v += all[Tiles.doraOf(ind)];
-        }
-        for (int k = 27; k < Tiles.KINDS; k++) {
-            if (all[k] >= 3 && yakuhai(g, s, k)) {
-                v += 2;
-            }
-        }
-        return v;
-    }
-
-    static boolean yakuhai(Game g, int s, int k) {
-        return Tiles.dragon(k) || k == Tiles.EAST || k == g.seatWind(s);
-    }
-
-    // ------------------------------------------------------------------ danger
-
-    /** Seats that threaten {@code s}: riichi, or (unless riichiOnly) three open melds. */
-    private static int[] threats(Game g, int s, boolean riichiOnly) {
-        int[] out = new int[3];
-        int n = 0;
-        for (int t = 0; t < 4; t++) {
-            if (t == s) {
-                continue;
-            }
-            Seat o = g.seats[t];
-            if (o.riichi > 0 || (!riichiOnly && o.openMelds() >= 3)) {
-                out[n++] = t;
-            }
-        }
-        return java.util.Arrays.copyOf(out, n);
-    }
-
-    /** 4 − copies visible to {@code s}. */
-    static int[] unseen(Game g, int s) {
-        int[] seen = g.seats[s].hand.clone();
-        for (Seat o : g.seats) {
-            for (int e : o.river) {
-                if ((e & Seat.RIVER_CALLED) == 0) {
-                    seen[e & 63]++;
-                }
-            }
-            for (Meld m : o.melds) {
-                m.addTo(seen);
-            }
-        }
-        for (int ind : g.doraIndicators()) {
-            seen[ind]++;
-        }
-        int[] out = new int[Tiles.KINDS];
-        for (int k = 0; k < Tiles.KINDS; k++) {
-            out[k] = Math.max(0, 4 - seen[k]);
-        }
-        return out;
-    }
-
-    private static int[] danger(Game g, int[] threats, int[] unseen) {
-        int[] d = new int[Tiles.KINDS];
-        for (int t : threats) {
-            Seat o = g.seats[t];
+        me.hand[discard]--;
+        try {
+            boolean[] w = Shanten.waits(me.hand, calls);
+            int kinds = 0;
+            int left = 0;
             for (int k = 0; k < Tiles.KINDS; k++) {
-                if (o.discarded[k]) {
-                    continue;
+                if (w[k]) {
+                    kinds++;
+                    left += unseen[k];
                 }
-                int v;
-                if (Tiles.honor(k)) {
-                    v = unseen[k] <= 1 ? 5 : unseen[k] == 2 ? 20 : 40;
-                } else {
-                    int n = k % 9;
-                    v = n == 0 || n == 8 ? 40 : n == 1 || n == 7 ? 60 : 80;
-                    boolean suji;
-                    if (n <= 2) {
-                        suji = o.discarded[k + 3];
-                    } else if (n >= 6) {
-                        suji = o.discarded[k - 3];
-                    } else {
-                        suji = o.discarded[k - 3] && o.discarded[k + 3];
-                    }
-                    if (suji) {
-                        v = v * 7 / 20;
-                    }
-                    if (n > 0 && unseen[k - 1] == 0) {
-                        v = v * 6 / 10;
-                    }
-                    if (n < 8 && unseen[k + 1] == 0) {
-                        v = v * 6 / 10;
-                    }
-                }
-                if (t == g.dealer()) {
-                    v = v * 3 / 2;
-                }
-                d[k] += v;
             }
-        }
-        return d;
-    }
-
-    // ------------------------------------------------------------------ calls
-
-    static int react(Game g, int s, Options.React opt) {
-        if (opt.ron()) {
-            return Game.CLAIM_RON;
-        }
-        Seat me = g.seats[s];
-        int calls = me.melds.size();
-        int sh0 = Shanten.of(me.hand, calls);
-        if (threats(g, s, true).length > 0 && sh0 >= 1) {
-            return Game.CLAIM_PASS;
-        }
-        int t = g.lastTile;
-        if (opt.pon()) {
-            me.hand[t] -= 2;
-            int bs = bestAfterCall(me.hand, calls + 1);
-            boolean yaku = yakuhai(g, s, t) || yakuPath(g, s, t, -1);
-            me.hand[t] += 2;
-            if ((yakuhai(g, s, t) && bs <= sh0) || (yaku && bs < sh0)) {
-                return Game.CLAIM_PON;
-            }
-        }
-        int bestChi = -1;
-        int bestChiSh = sh0;
-        for (int start : opt.chi()) {
-            removeChi(me.hand, start, t, -1);
-            int bs = bestAfterCall(me.hand, calls + 1);
-            boolean yaku = yakuPath(g, s, t, start);
-            removeChi(me.hand, start, t, 1);
-            if (yaku && bs < bestChiSh) {
-                bestChiSh = bs;
-                bestChi = start;
-            }
-        }
-        return bestChi >= 0 ? Game.CLAIM_CHI + bestChi : Game.CLAIM_PASS;
-    }
-
-    private static void removeChi(int[] hand, int start, int taken, int sign) {
-        for (int k = start; k < start + 3; k++) {
-            if (k != taken) {
-                hand[k] += sign;
-            }
+            return switch (level) {
+                case EASY -> true;
+                case NORMAL -> left > 0 && (kinds >= 2 || g.remaining() >= 21);
+                case HARD -> hardRiichi(left);
+            };
+        } finally {
+            me.hand[discard]++;
         }
     }
 
-    /** Best shanten after the discard that follows a call. */
-    private static int bestAfterCall(int[] hand, int calls) {
-        int best = 9;
-        for (int k = 0; k < Tiles.KINDS; k++) {
-            if (hand[k] == 0) {
-                continue;
-            }
-            hand[k]--;
-            best = Math.min(best, Shanten.of(hand, calls));
-            hand[k]++;
-        }
-        return best;
-    }
-
-    /**
-     * Whether a yaku stays reachable after calling (hand already has the call's tiles removed): a
-     * value honor set, all simples, one suit with honors, or many pairs for all triplets.
-     */
-    private static boolean yakuPath(Game g, int s, int tile, int chiStart) {
-        Seat me = g.seats[s];
-        int[] all = me.hand.clone();
-        for (Meld m : me.melds) {
-            m.addTo(all);
-        }
-        if (chiStart >= 0) {
-            all[chiStart]++;
-            all[chiStart + 1]++;
-            all[chiStart + 2]++;
-        } else {
-            all[tile] += 3;
-        }
-        for (int k = 27; k < Tiles.KINDS; k++) {
-            if (all[k] >= 2 && yakuhai(g, s, k)) {
-                return true;
-            }
-        }
-        int orphans = 0;
-        int[] suit = new int[4];
-        for (int k = 0; k < Tiles.KINDS; k++) {
-            if (Tiles.orphan(k)) {
-                orphans += all[k];
-            }
-            suit[Tiles.suit(k)] += all[k];
-        }
-        boolean meldsSimple = true;
-        for (Meld m : me.melds) {
-            int a = m.tile();
-            int b = m.type() == Meld.Type.CHI ? a + 2 : a;
-            if (!Tiles.simple(a) || !Tiles.simple(b)) {
-                meldsSimple = false;
-            }
-        }
-        boolean callSimple =
-                chiStart >= 0
-                        ? Tiles.simple(chiStart) && Tiles.simple(chiStart + 2)
-                        : Tiles.simple(tile);
-        if (meldsSimple && callSimple && orphans <= 2) {
-            return true;
-        }
-        int total = suit[0] + suit[1] + suit[2] + suit[3];
-        for (int x = 0; x < 3; x++) {
-            if (suit[x] + suit[3] >= total - 2) {
-                return true;
-            }
-        }
-        if (chiStart < 0) {
-            int pairs = 0;
-            for (int k = 0; k < Tiles.KINDS; k++) {
-                if (all[k] >= 2) {
-                    pairs++;
-                }
-            }
-            return pairs >= 5;
-        }
-        return false;
+    /** HARD: riichi any live wait (always riichi measured better than staying silent). */
+    private static boolean hardRiichi(int left) {
+        return left > 0;
     }
 }

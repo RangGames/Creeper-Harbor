@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.mahjong.engine.BotLevel;
 
 /** /마작 (solo, 방만들기, 참가 <코드>, 나가기) and /harbor mahjong list|stop. */
 final class MahjongCommands {
@@ -19,10 +20,12 @@ final class MahjongCommands {
     static final String PERM_PLAYER = "harbor.mahjong";
 
     private final Tables tables;
+    private final MahjongMenu menu;
     private final MessageService msg;
 
-    MahjongCommands(Tables tables, MessageService msg) {
+    MahjongCommands(Tables tables, MahjongMenu menu, MessageService msg) {
         this.tables = tables;
+        this.menu = menu;
         this.msg = msg;
     }
 
@@ -33,8 +36,12 @@ final class MahjongCommands {
                                 src ->
                                         src.getExecutor() instanceof Player
                                                 && src.getSender().hasPermission(PERM_PLAYER))
-                        .executes(ctx -> run(ctx, (t, p) -> t.solo(p)))
-                        .then(Commands.literal("방만들기").executes(ctx -> run(ctx, Tables::create)))
+                        .executes(ctx -> run(ctx, (t, p) -> menu.open(p)))
+                        .then(level("혼자", true))
+                        .then(level("방만들기", false))
+                        .then(
+                                Commands.literal("기록")
+                                        .executes(ctx -> run(ctx, (t, p) -> menu.showRecords(p))))
                         .then(
                                 Commands.literal("참가")
                                         .then(
@@ -54,7 +61,34 @@ final class MahjongCommands {
                                 Commands.literal("나가기")
                                         .executes(ctx -> run(ctx, (t, p) -> t.leave(p, true))))
                         .build();
-        commands.register(root, "마작 (혼자: /마작, 친구와: /마작 방만들기 · /마작 참가 <코드>)", List.of("mahjong"));
+        commands.register(
+                root,
+                "마작 (메뉴: /마작, 혼자: /마작 혼자 하|중|상, 친구와: /마작 방만들기 · /마작 참가 <코드>, 전적: /마작 기록)",
+                List.of("mahjong"));
+    }
+
+    /** {@code /마작 <name>} with the normal bots, or {@code /마작 <name> 하|중|상}. */
+    private LiteralArgumentBuilder<CommandSourceStack> level(String name, boolean solo) {
+        var node =
+                Commands.literal(name)
+                        .executes(ctx -> run(ctx, (t, p) -> open(t, p, BotLevel.NORMAL, solo)));
+        String[] words = {"하", "중", "상"};
+        BotLevel[] levels = {BotLevel.EASY, BotLevel.NORMAL, BotLevel.HARD};
+        for (int i = 0; i < 3; i++) {
+            BotLevel l = levels[i];
+            node.then(
+                    Commands.literal(words[i])
+                            .executes(ctx -> run(ctx, (t, p) -> open(t, p, l, solo))));
+        }
+        return node;
+    }
+
+    private static void open(Tables t, Player p, BotLevel level, boolean solo) {
+        if (solo) {
+            t.solo(p, level);
+        } else {
+            t.create(p, level);
+        }
     }
 
     private int run(CommandContext<CommandSourceStack> ctx, BiConsumer<Tables, Player> action) {

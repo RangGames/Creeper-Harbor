@@ -33,7 +33,9 @@ public final class HarborMahjongPlugin extends HarborModule {
                         api.messages().get("mahjong.title"),
                         getSLF4JLogger());
         Seating seating = new Seating(this, board, api.fx());
-        Tables t = new Tables(api, board, seating, dialog);
+        ctx.migrate();
+        Records records = new Records(api.database(), getSLF4JLogger());
+        Tables t = new Tables(api, board, seating, dialog, records);
         tables = t;
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(
@@ -41,7 +43,8 @@ public final class HarborMahjongPlugin extends HarborModule {
                         t.session(p.getUniqueId()) != null
                                 ? new HandoffBlocker.Deny("mahjong")
                                 : HandoffBlocker.ALLOW);
-        MahjongCommands commands = new MahjongCommands(t, api.messages());
+        MahjongMenu menu = new MahjongMenu(api, t, ctx.tasks().main());
+        MahjongCommands commands = new MahjongCommands(t, menu, api.messages());
         ctx.adminCommand(commands.admin());
         getLifecycleManager()
                 .registerEventHandler(

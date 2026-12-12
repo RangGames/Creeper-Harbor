@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.mahjong.engine.BotLevel;
 import wiki.creeper.harbor.mahjong.engine.Cue;
 import wiki.creeper.harbor.mahjong.engine.Game;
 import wiki.creeper.harbor.mahjong.engine.GameSettings;
@@ -36,12 +37,14 @@ final class Tables {
     private final Board board;
     private final Seating seating;
     private final MahjongDialog dialog;
+    private final Records records;
     private final Map<Integer, Table> tables = new LinkedHashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
     private int nextId = 1;
     private long now;
 
-    Tables(HarborApi api, Board board, Seating seating, MahjongDialog dialog) {
+    Tables(HarborApi api, Board board, Seating seating, MahjongDialog dialog, Records records) {
+        this.records = records;
         this.api = api;
         this.msg = api.messages();
         this.board = board;
@@ -60,11 +63,11 @@ final class Tables {
     // ------------------------------------------------------------------ opening
 
     /** You and three bots, starting at once. */
-    void solo(Player p) {
+    void solo(Player p, BotLevel level) {
         if (!canOpen(p)) {
             return;
         }
-        Table t = newTable(null, p.getUniqueId());
+        Table t = newTable(null, p.getUniqueId(), level);
         if (seat(p, t, 0)) {
             t.game.start();
         } else {
@@ -73,7 +76,7 @@ final class Tables {
     }
 
     /** A private table that waits for friends; the host starts it from the screen. */
-    void create(Player p) {
+    void create(Player p, BotLevel level) {
         if (!canOpen(p)) {
             return;
         }
@@ -81,7 +84,7 @@ final class Tables {
         do {
             code = Integer.toString(ThreadLocalRandom.current().nextInt(1000, 10000));
         } while (byCode(code) != null);
-        Table t = newTable(code, p.getUniqueId());
+        Table t = newTable(code, p.getUniqueId(), level);
         if (seat(p, t, 0)) {
             msg.send(p, "mahjong.created", Placeholder.unparsed("code", code));
         } else {
@@ -125,7 +128,7 @@ final class Tables {
         return true;
     }
 
-    private Table newTable(@Nullable String code, UUID host) {
+    private Table newTable(@Nullable String code, UUID host, BotLevel level) {
         int id = nextId++;
         Table[] holder = new Table[1];
         Game game =
@@ -138,7 +141,7 @@ final class Tables {
                             }
                         },
                         GameSettings.DEFAULT);
-        Table t = new Table(id, code, host, game);
+        Table t = new Table(id, code, host, game, level);
         holder[0] = t;
         tables.put(id, t);
         return t;
@@ -418,10 +421,28 @@ final class Tables {
             case FLIP -> playAll(t, "flip", 0.7f);
             case RON -> playAll(t, "ron", 1f);
             case TSUMO -> playAll(t, "tsumo", 1f);
-            case WIN, END -> playAll(t, "win", 0.8f);
+            case WIN -> playAll(t, "win", 0.8f);
+            case END -> {
+                playAll(t, "win", 0.8f);
+                record(t);
+            }
             case DRAW_GAME -> playAll(t, "ryuu", 1f);
             case ROUND -> playAll(t, "start", 1f);
         }
+    }
+
+    private void record(Table t) {
+        String mode = t.mode();
+        for (int s = 0; s < 4; s++) {
+            Session x = t.seats[s];
+            if (x != null) {
+                records.add(x.id, mode, t.game.rank(s), t.game.score(s));
+            }
+        }
+    }
+
+    Records records() {
+        return records;
     }
 
     private static void playAll(Table t, String name, float volume) {

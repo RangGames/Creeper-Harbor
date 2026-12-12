@@ -40,6 +40,9 @@ public final class Seat {
     /** Riichi toggle of a human seat before the discard. */
     boolean riichiMode;
 
+    /** {@link GameState#discards} when the riichi was accepted (-1: none). */
+    int riichiAt = -1;
+
     void reset() {
         java.util.Arrays.fill(hand, 0);
         melds.clear();
@@ -52,6 +55,7 @@ public final class Seat {
         kuikaeA = -1;
         kuikaeB = -1;
         riichiMode = false;
+        riichiAt = -1;
     }
 
     public int[] hand() {

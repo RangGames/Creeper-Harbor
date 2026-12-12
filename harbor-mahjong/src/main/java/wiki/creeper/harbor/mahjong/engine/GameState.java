@@ -42,6 +42,12 @@ public abstract class GameState {
     final GameSettings settings;
     final Seat[] seats = {new Seat(), new Seat(), new Seat(), new Seat()};
     final boolean[] human = new boolean[4];
+    final BotLevel[] levels = {BotLevel.NORMAL, BotLevel.NORMAL, BotLevel.NORMAL, BotLevel.NORMAL};
+
+    /** Discards so far this round, and per kind the count at its latest discard (-1: none). */
+    int discards;
+
+    final int[] lastDiscardAt = new int[Tiles.KINDS];
 
     // match
     final int[] scores = new int[4];
@@ -163,6 +169,19 @@ public abstract class GameState {
         return out;
     }
 
+    /** How well the bots play (all bot seats). */
+    public void setBotLevel(BotLevel level) {
+        java.util.Arrays.fill(levels, level);
+    }
+
+    public void setBotLevel(int s, BotLevel level) {
+        levels[s] = level;
+    }
+
+    public BotLevel botLevel(int s) {
+        return levels[s];
+    }
+
     public boolean human(int s) {
         return human[s];
     }
@@ -172,7 +191,7 @@ public abstract class GameState {
         human[s] = on;
         if (!on && phase == REACT && claims[s] == CLAIM_UNDECIDED) {
             // a bot takes over a pending answer
-            claims[s] = Bot.react((Game) this, s, reactOpts[s]);
+            claims[s] = BotCalls.react((Game) this, s, reactOpts[s]);
         }
     }
 
