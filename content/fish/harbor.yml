@@ -204,3 +204,117 @@
   base_price: 15
   model: harbor:fish/lighthouse_cutlassfish
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/blue_crab
+  no: 150
+  name: 푸른 꽃게
+  lore: "집게발 끝이 푸르다. 부두 기둥 사이를 옆걸음으로 다닌다."
+  grade: common
+  region: region/harbor
+  tags: [sea]
+  size_cm: [8, 20]
+  base_price: 5
+  model: harbor:fish/blue_crab
+  season: 1
+
+- id: fish/brown_crab
+  no: 151
+  name: 갈색 게
+  lore: "항구 바닥 어디에나 있는 흔한 게. 미끼를 잘 훔쳐 간다."
+  grade: common
+  region: region/harbor
+  tags: [sea]
+  size_cm: [8, 22]
+  base_price: 5
+  model: harbor:fish/brown_crab
+  season: 1
+
+- id: fish/pink_jellyfish
+  no: 159
+  name: 분홍 해파리
+  lore: "항구 물결을 따라 둥실 떠다니는 분홍빛 해파리."
+  grade: common
+  region: region/harbor
+  tags: [sea]
+  size_cm: [10, 30]
+  base_price: 5
+  weight: 60
+  model: harbor:fish/pink_jellyfish
+  season: 1
+
+- id: fish/pink_fat_jellyfish
+  no: 160
+  name: 통통 분홍 해파리
+  lore: "갓이 둥글고 두툼한 분홍 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/harbor
+  tags: [sea]
+  size_cm: [20, 45]
+  base_price: 15
+  weight: 60
+  model: harbor:fish/pink_fat_jellyfish
+  season: 1
+
+- id: fish/pink_long_jellyfish
+  no: 161
+  name: 긴촉수 분홍 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/harbor
+  tags: [sea]
+  size_cm: [30, 90]
+  base_price: 45
+  weight: 60
+  model: harbor:fish/pink_long_jellyfish
+  season: 1
+
+- id: fish/tug_jellyfish
+  no: 183
+  name: 꼬마 해파리
+  lore: "배가 지나간 자리에 몰려다니는 손톱만 한 해파리."
+  grade: common
+  region: region/harbor
+  tags: [sea]
+  size_cm: [3, 10]
+  base_price: 5
+  weight: 60
+  model: harbor:fish/tug_jellyfish
+  season: 1
+
+- id: fish/loggerhead_turtle
+  no: 199
+  name: 붉은바다거북
+  lore: "먼 바다를 건너 항구까지 찾아오는 늙은 여행자. 등에 따개비가 붙어 있다."
+  grade: rare
+  region: region/harbor
+  tags: [sea]
+  size_cm: [60, 110]
+  base_price: 45
+  model: harbor:fish/loggerhead_turtle
+  season: 1
+
+- id: fish/red_shrimp
+  no: 202
+  name: 붉은 새우
+  lore: "항구 선술집의 단골 안주. 미끼로도 쓴다."
+  grade: common
+  region: region/harbor
+  tags: [sea]
+  size_cm: [5, 15]
+  base_price: 5
+  model: harbor:fish/red_shrimp
+  season: 1
+
+- id: fish/gray_stingray
+  no: 204
+  name: 회색 가오리
+  lore: "모래 바닥에 납작 엎드려 있다. 밟지 않게 조심."
+  grade: uncommon
+  region: region/harbor
+  tags: [sea, carnivore]
+  size_cm: [50, 130]
+  base_price: 15
+  model: harbor:fish/gray_stingray
+  season: 1

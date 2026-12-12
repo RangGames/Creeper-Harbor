@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/magma_puffer
   forward: -z
-  length: 0.953
+  length: 1.045239
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.1797], part: {item_model: "harbor:fish/magma_puffer/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.1797], part: {item_model: "harbor:fish/magma_puffer/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.1485], part: {item_model: "harbor:fish/magma_puffer/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.1406], part: {item_model: "harbor:fish/magma_puffer/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.1484], part: {item_model: "harbor:fish/magma_puffer/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.1172], part: {item_model: "harbor:fish/magma_puffer/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0078, -0.1406], part: {item_model: "harbor:fish/magma_puffer/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1484, -0.0625, 0.0313], rotation: [0, 34.1, -8.4], part: {item_model: "harbor:fish/magma_puffer/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1484, -0.0625, 0.0313], rotation: [0, -34.1, 8.4], part: {item_model: "harbor:fish/magma_puffer/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.375, -0.234375], part: {item_model: "harbor:fish/magma_puffer/head"}}
+    - {name: body_1, pivot: [0, 0.375, -0.234375], part: {item_model: "harbor:fish/magma_puffer/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/magma_puffer/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/magma_puffer/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/magma_puffer/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.132812], part: {item_model: "harbor:fish/magma_puffer/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.15625], part: {item_model: "harbor:fish/magma_puffer/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.296875, -0.085938, 0.03125], rotation: [0, 34.1, -8.4], part: {item_model: "harbor:fish/magma_puffer/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.296875, -0.085938, 0.03125], rotation: [0, -34.1, 8.4], part: {item_model: "harbor:fish/magma_puffer/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

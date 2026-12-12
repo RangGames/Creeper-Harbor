@@ -8,15 +8,15 @@
   view_range: 6
   default_animation: idle
   bones:
-    - {name: head, pivot: [0, 0.375, -0.2109], part: {item_model: "harbor:fish/green_thunder_blastfish/head", brightness: [15, 15]}, hitbox: {width: 0.45, height: 0.55, offset: [0, 0, -0.17]}}
-    - {name: body_1, pivot: [0, 0.375, -0.2109], part: {item_model: "harbor:fish/green_thunder_blastfish/body_1", brightness: [15, 15]}, hitbox: {width: 0.45, height: 0.7, offset: [0, 0, 0.09]}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.1797], part: {item_model: "harbor:fish/green_thunder_blastfish/body_2", glow_color: "#55FF55", brightness: [15, 15]}, hitbox: {width: 0.4, height: 0.45, offset: [0, 0.05, 0.09]}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.1718], part: {item_model: "harbor:fish/green_thunder_blastfish/body_3", brightness: [15, 15]}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.1797], part: {item_model: "harbor:fish/green_thunder_blastfish/body_4", brightness: [15, 15]}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.1485], part: {item_model: "harbor:fish/green_thunder_blastfish/tail", brightness: [15, 15]}, hitbox: {width: 0.3, height: 0.45, offset: [0, 0, 0.1]}}
-    - {name: jaw, parent: head, pivot: [0, -0.0156, -0.1953], part: {item_model: "harbor:fish/green_thunder_blastfish/jaw", brightness: [15, 15]}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.2031, -0.0469, 0], rotation: [0, 16.5, -17.7], part: {item_model: "harbor:fish/green_thunder_blastfish/fin_pectoral_right", brightness: [15, 15]}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.2031, -0.0469, 0], rotation: [0, -16.5, 17.7], part: {item_model: "harbor:fish/green_thunder_blastfish/fin_pectoral_left", brightness: [15, 15]}}
+    - {name: head, pivot: [0, 0.328125, -0.21875], part: {item_model: "harbor:fish/green_thunder_blastfish/head", brightness: [15, 15]}, hitbox: {width: 0.45, height: 0.55, offset: [0, 0, -0.17]}}
+    - {name: body_1, pivot: [0, 0.328125, -0.21875], part: {item_model: "harbor:fish/green_thunder_blastfish/body_1", brightness: [15, 15]}, hitbox: {width: 0.45, height: 0.7, offset: [0, 0, 0.09]}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/green_thunder_blastfish/body_2", glow_color: "#55FF55", brightness: [15, 15]}, hitbox: {width: 0.4, height: 0.45, offset: [0, 0.05, 0.09]}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/green_thunder_blastfish/body_3", brightness: [15, 15]}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/green_thunder_blastfish/body_4", brightness: [15, 15]}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.140625], part: {item_model: "harbor:fish/green_thunder_blastfish/tail", brightness: [15, 15]}, hitbox: {width: 0.3, height: 0.45, offset: [0, 0, 0.1]}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.179688], part: {item_model: "harbor:fish/green_thunder_blastfish/jaw", brightness: [15, 15]}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.296875, -0.046875, 0], rotation: [0, 16.5, -17.7], part: {item_model: "harbor:fish/green_thunder_blastfish/fin_pectoral_right", brightness: [15, 15]}}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.296875, -0.046875, 0], rotation: [0, -16.5, 17.7], part: {item_model: "harbor:fish/green_thunder_blastfish/fin_pectoral_left", brightness: [15, 15]}}
   animations:
     idle:
       length: 40

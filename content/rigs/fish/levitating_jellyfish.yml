@@ -2,26 +2,26 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/levitating_jellyfish
   forward: -z
-  length: 0.766
+  length: 1.593382
   default_animation: swim
   bones:
-    - {name: bell, pivot: [0, 0.625, 0], part: {item_model: "harbor:fish/levitating_jellyfish/bell"}}
-    - {name: arm_0, parent: bell, pivot: [0.2188, -0.0156, 0.0859], part: {item_model: "harbor:fish/levitating_jellyfish/arm_0"}}
-    - {name: arm_0_tip, parent: arm_0, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_0_tip"}}
-    - {name: arm_1, parent: bell, pivot: [0.0859, -0.0156, 0.2188], part: {item_model: "harbor:fish/levitating_jellyfish/arm_1"}}
-    - {name: arm_1_tip, parent: arm_1, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_1_tip"}}
-    - {name: arm_2, parent: bell, pivot: [-0.0859, -0.0156, 0.2188], part: {item_model: "harbor:fish/levitating_jellyfish/arm_2"}}
-    - {name: arm_2_tip, parent: arm_2, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_2_tip"}}
-    - {name: arm_3, parent: bell, pivot: [-0.2187, -0.0156, 0.0859], part: {item_model: "harbor:fish/levitating_jellyfish/arm_3"}}
-    - {name: arm_3_tip, parent: arm_3, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_3_tip"}}
-    - {name: arm_4, parent: bell, pivot: [-0.2187, -0.0156, -0.0859], part: {item_model: "harbor:fish/levitating_jellyfish/arm_4"}}
-    - {name: arm_4_tip, parent: arm_4, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_4_tip"}}
-    - {name: arm_5, parent: bell, pivot: [-0.0859, -0.0156, -0.2187], part: {item_model: "harbor:fish/levitating_jellyfish/arm_5"}}
-    - {name: arm_5_tip, parent: arm_5, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_5_tip"}}
-    - {name: arm_6, parent: bell, pivot: [0.0859, -0.0156, -0.2187], part: {item_model: "harbor:fish/levitating_jellyfish/arm_6"}}
-    - {name: arm_6_tip, parent: arm_6, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_6_tip"}}
-    - {name: arm_7, parent: bell, pivot: [0.2188, -0.0156, -0.0859], part: {item_model: "harbor:fish/levitating_jellyfish/arm_7"}}
-    - {name: arm_7_tip, parent: arm_7, pivot: [0, -0.2031, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_7_tip"}}
+    - {name: bell, pivot: [0, -0.21875, 0], part: {item_model: "harbor:fish/levitating_jellyfish/bell"}}
+    - {name: arm_0, parent: bell, pivot: [0.15625, 0.09375, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_0"}}
+    - {name: arm_0_tip, parent: arm_0, pivot: [0, -1, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_0_tip"}}
+    - {name: arm_1, parent: bell, pivot: [0, -0.28125, 0.21875], part: {item_model: "harbor:fish/levitating_jellyfish/arm_1"}}
+    - {name: arm_1_tip, parent: arm_1, pivot: [0, -0.375, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_1_tip"}}
+    - {name: arm_2, parent: bell, pivot: [0, -0.28125, 0.21875], part: {item_model: "harbor:fish/levitating_jellyfish/arm_2"}}
+    - {name: arm_2_tip, parent: arm_2, pivot: [0, -0.375, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_2_tip"}}
+    - {name: arm_3, parent: bell, pivot: [0, -0.65625, 0.15625], part: {item_model: "harbor:fish/levitating_jellyfish/arm_3"}}
+    - {name: arm_3_tip, parent: arm_3, pivot: [0, 0, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_3_tip"}}
+    - {name: arm_4, parent: bell, pivot: [-0.15625, -0.65625, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_4"}}
+    - {name: arm_4_tip, parent: arm_4, pivot: [0, 0, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_4_tip"}}
+    - {name: arm_5, parent: bell, pivot: [0, 0.46875, -0.21875], part: {item_model: "harbor:fish/levitating_jellyfish/arm_5"}}
+    - {name: arm_5_tip, parent: arm_5, pivot: [0, -0.75, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_5_tip"}}
+    - {name: arm_6, parent: bell, pivot: [0, -0.28125, -0.21875], part: {item_model: "harbor:fish/levitating_jellyfish/arm_6"}}
+    - {name: arm_6_tip, parent: arm_6, pivot: [0, -0.375, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_6_tip"}}
+    - {name: arm_7, parent: bell, pivot: [0, -0.65625, -0.15625], part: {item_model: "harbor:fish/levitating_jellyfish/arm_7"}}
+    - {name: arm_7_tip, parent: arm_7, pivot: [0, 0, 0], part: {item_model: "harbor:fish/levitating_jellyfish/arm_7_tip"}}
   animations:
     swim:
       length: 32

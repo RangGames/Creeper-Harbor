@@ -162,3 +162,68 @@
   base_price: 1200            # 전설 기본가 고정 ('13. 제작 · 상점 가격' 1장)
   model: harbor:fish/dragonscale_fish
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/void_electric_eel
+  no: 157
+  name: 공허 전류장어
+  lore: "보랏빛 전류가 몸을 따라 흐른다. 공허의 바다에서만 산다."
+  grade: rare
+  region: region/void_sea
+  tags: [sea, carnivore]
+  size_cm: [100, 250]
+  base_price: 90
+  model: harbor:fish/void_electric_eel
+  season: 1
+
+- id: fish/purple_jellyfish
+  no: 174
+  name: 보라 해파리
+  lore: "공허의 바다에서 별빛처럼 깜박인다."
+  grade: common
+  region: region/void_sea
+  tags: [sea]
+  size_cm: [10, 30]
+  base_price: 13
+  weight: 60
+  model: harbor:fish/purple_jellyfish
+  season: 1
+
+- id: fish/purple_fat_jellyfish
+  no: 175
+  name: 통통 보라 해파리
+  lore: "갓이 둥글고 두툼한 보라 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/void_sea
+  tags: [sea]
+  size_cm: [20, 45]
+  base_price: 30
+  weight: 60
+  model: harbor:fish/purple_fat_jellyfish
+  season: 1
+
+- id: fish/purple_long_jellyfish
+  no: 176
+  name: 긴촉수 보라 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/void_sea
+  tags: [sea]
+  size_cm: [30, 90]
+  base_price: 90
+  weight: 60
+  model: harbor:fish/purple_long_jellyfish
+  season: 1
+
+- id: fish/void_seahorse
+  no: 190
+  name: 공허 해마
+  lore: "공허의 바다를 떠도는 보랏빛 해마. 꼬리에 별가루가 묻어 있다."
+  grade: uncommon
+  region: region/void_sea
+  tags: [sea]
+  size_cm: [6, 18]
+  base_price: 30
+  model: harbor:fish/void_seahorse
+  season: 1

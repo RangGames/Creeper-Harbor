@@ -348,3 +348,169 @@
   base_price: 1200            # 전설 기본가 고정 ('13. 제작 · 상점 가격' 1장)
   model: harbor:fish/sunken_crown_seabream
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/glow_jellyfish
+  no: 171
+  name: 발광 해파리
+  lore: "어두운 해구에서 스스로 빛을 낸다. 밤에만 떠오른다."
+  grade: common
+  region: region/ash_trench
+  tags: [sea]
+  time: [night]
+  size_cm: [10, 30]
+  base_price: 12
+  weight: 60
+  model: harbor:fish/glow_jellyfish
+  season: 1
+
+- id: fish/glow_fat_jellyfish
+  no: 172
+  name: 통통 발광 해파리
+  lore: "갓이 둥글고 두툼한 발광 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/ash_trench
+  tags: [sea]
+  time: [night]
+  size_cm: [20, 45]
+  base_price: 28
+  weight: 60
+  model: harbor:fish/glow_fat_jellyfish
+  season: 1
+
+- id: fish/glow_long_jellyfish
+  no: 173
+  name: 긴촉수 발광 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/ash_trench
+  tags: [sea]
+  time: [night]
+  size_cm: [30, 90]
+  base_price: 83
+  weight: 60
+  model: harbor:fish/glow_long_jellyfish
+  season: 1
+
+- id: fish/black_isopod
+  no: 191
+  name: 검은 대왕구족충
+  lore: "해구 바닥의 청소부. 무엇이든 가리지 않고 먹는다."
+  grade: common
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [15, 40]
+  base_price: 12
+  model: harbor:fish/black_isopod
+  season: 1
+
+- id: fish/brown_isopod
+  no: 192
+  name: 갈색 대왕구족충
+  lore: "단단한 껍데기를 둥글게 말아 몸을 지킨다."
+  grade: common
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [15, 40]
+  base_price: 12
+  model: harbor:fish/brown_isopod
+  season: 1
+
+- id: fish/red_isopod
+  no: 193
+  name: 붉은 대왕구족충
+  lore: "열수구 근처에서만 붉은 껍데기를 띤다."
+  grade: uncommon
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [15, 45]
+  base_price: 28
+  model: harbor:fish/red_isopod
+  season: 1
+
+- id: fish/purple_isopod
+  no: 194
+  name: 보라 대왕구족충
+  lore: "보랏빛 껍데기가 재 속에서 은은하게 비친다."
+  grade: uncommon
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [15, 45]
+  base_price: 28
+  model: harbor:fish/purple_isopod
+  season: 1
+
+- id: fish/golden_isopod
+  no: 195
+  name: 황금 대왕구족충
+  lore: "금빛 껍데기를 두른 귀한 구족충. 수집가들이 탐낸다."
+  grade: rare
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [20, 50]
+  base_price: 83
+  model: harbor:fish/golden_isopod
+  season: 1
+
+- id: fish/ink_baby_squid
+  no: 196
+  name: 먹빛 아기오징어
+  lore: "놀라면 작은 먹물 구름을 뿜고 사라진다."
+  grade: uncommon
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [8, 25]
+  base_price: 28
+  model: harbor:fish/ink_baby_squid
+  season: 1
+
+- id: fish/glow_baby_squid
+  no: 197
+  name: 발광 아기오징어
+  lore: "밤이면 해구 위로 올라와 푸르게 빛난다."
+  grade: rare
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  time: [night]
+  size_cm: [8, 25]
+  base_price: 83
+  model: harbor:fish/glow_baby_squid
+  season: 1
+
+- id: fish/ash_sea_turtle
+  no: 201
+  name: 잿빛 바다거북
+  lore: "재가 쌓인 등딱지를 지고 해구 깊은 곳을 헤엄친다. 몇백 살인지 아무도 모른다."
+  grade: epic
+  region: region/ash_trench
+  tags: [sea]
+  size_cm: [80, 150]
+  base_price: 275
+  model: harbor:fish/ash_sea_turtle
+  season: 1
+
+- id: fish/sunken_swordfish
+  no: 210
+  name: 가라앉은 황새치
+  lore: "부서진 배의 잔해를 몸에 붙이고 다니는 황새치."
+  grade: rare
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  size_cm: [150, 300]
+  base_price: 83
+  model: harbor:fish/sunken_swordfish
+  season: 1
+
+- id: fish/haunted_swordfish
+  no: 211
+  name: 유령 황새치
+  lore: "밤바다에 반쯤 비치는 몸으로 나타난다. 이 녀석을 본 배는 길을 잃는다고 한다."
+  grade: epic
+  region: region/ash_trench
+  tags: [sea, carnivore]
+  time: [night]
+  size_cm: [150, 300]
+  base_price: 275
+  model: harbor:fish/haunted_swordfish
+  season: 1

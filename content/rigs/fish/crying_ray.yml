@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/crying_ray
   forward: -z
-  length: 2.109
+  length: 1.733472
   default_animation: swim
   bones:
-    - {name: body, pivot: [0, 0.25, 0], part: {item_model: "harbor:fish/crying_ray/body"}}
-    - {name: head, parent: body, pivot: [0, 0, -0.2812], part: {item_model: "harbor:fish/crying_ray/head"}}
-    - {name: wing_right_1, parent: body, pivot: [0.2578, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_right_1"}}
-    - {name: wing_right_2, parent: wing_right_1, pivot: [0.2813, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_right_2"}}
-    - {name: wing_left_1, parent: body, pivot: [-0.2578, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_left_1"}}
-    - {name: wing_left_2, parent: wing_left_1, pivot: [-0.2813, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_left_2"}}
-    - {name: tail_1, parent: body, pivot: [0, 0, 0.5313], part: {item_model: "harbor:fish/crying_ray/tail_1"}}
-    - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.3359], part: {item_model: "harbor:fish/crying_ray/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, 0, 0.3281], part: {item_model: "harbor:fish/crying_ray/tail_3"}}
+    - {name: body, pivot: [0, 0.117188, 0.164062], part: {item_model: "harbor:fish/crying_ray/body"}}
+    - {name: head, parent: body, pivot: [0, 0, -0.226562], part: {item_model: "harbor:fish/crying_ray/head"}}
+    - {name: wing_right_1, parent: body, pivot: [0.210938, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_right_1"}}
+    - {name: wing_right_2, parent: wing_right_1, pivot: [0.226562, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_right_2"}}
+    - {name: wing_left_1, parent: body, pivot: [-0.210938, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_left_1"}}
+    - {name: wing_left_2, parent: wing_left_1, pivot: [-0.226562, 0, 0], part: {item_model: "harbor:fish/crying_ray/wing_left_2"}}
+    - {name: tail_1, parent: body, pivot: [0, 0.007812, 0.273438], part: {item_model: "harbor:fish/crying_ray/tail_1"}}
+    - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.5], part: {item_model: "harbor:fish/crying_ray/tail_2"}}
+    - {name: tail_3, parent: tail_2, pivot: [0, -0.007812, 0.210938], part: {item_model: "harbor:fish/crying_ray/tail_3"}}
   animations:
     swim:
       length: 32

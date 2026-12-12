@@ -255,3 +255,129 @@
   base_price: 53
   model: harbor:fish/crystal_cavefish
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/kohaku_koi
+  no: 146
+  name: 홍백 비단잉어
+  lore: "흰 바탕에 붉은 무늬. 늪 마을 연못에서 흘러나왔다고 한다."
+  grade: common
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [30, 70]
+  base_price: 6
+  model: harbor:fish/kohaku_koi
+  season: 1
+
+- id: fish/sumi_koi
+  no: 147
+  name: 먹빛 비단잉어
+  lore: "먹물을 풀어놓은 듯한 잿빛 몸. 탁한 물에 숨으면 찾기 어렵다."
+  grade: uncommon
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [30, 70]
+  base_price: 18
+  model: harbor:fish/sumi_koi
+  season: 1
+
+- id: fish/orange_koi
+  no: 148
+  name: 주홍 비단잉어
+  lore: "노을처럼 주홍빛으로 물든 비단잉어."
+  grade: common
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [30, 70]
+  base_price: 6
+  model: harbor:fish/orange_koi
+  season: 1
+
+- id: fish/ogon_koi
+  no: 149
+  name: 황금 비단잉어
+  lore: "온몸이 금빛으로 번쩍인다. 잡으면 한 해 운이 좋다는 말이 있다."
+  grade: rare
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [40, 90]
+  base_price: 53
+  model: harbor:fish/ogon_koi
+  season: 1
+
+- id: fish/swamp_electric_eel
+  no: 155
+  name: 늪 전기뱀장어
+  lore: "이끼 낀 물속에서 찌릿한 전기를 흘린다. 맨손으로 잡지 말 것."
+  grade: uncommon
+  region: region/swamp
+  tags: [fresh, carnivore]
+  size_cm: [80, 200]
+  base_price: 18
+  model: harbor:fish/swamp_electric_eel
+  season: 1
+
+- id: fish/black_electric_eel
+  no: 156
+  name: 검은 전기뱀장어
+  lore: "천둥이 치는 밤이면 늪 전체가 찌릿해진다는 소문의 주인공."
+  grade: rare
+  region: region/swamp
+  tags: [fresh, carnivore]
+  weather: [storm]
+  size_cm: [100, 250]
+  base_price: 53
+  model: harbor:fish/black_electric_eel
+  season: 1
+
+- id: fish/lime_jellyfish
+  no: 162
+  name: 연두 해파리
+  lore: "늪의 고인 물에서도 사는 드문 민물 해파리."
+  grade: common
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [10, 30]
+  base_price: 6
+  weight: 60
+  model: harbor:fish/lime_jellyfish
+  season: 1
+
+- id: fish/lime_fat_jellyfish
+  no: 163
+  name: 통통 연두 해파리
+  lore: "갓이 둥글고 두툼한 연두 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [20, 45]
+  base_price: 18
+  weight: 60
+  model: harbor:fish/lime_fat_jellyfish
+  season: 1
+
+- id: fish/lime_long_jellyfish
+  no: 164
+  name: 긴촉수 연두 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/swamp
+  tags: [fresh]
+  size_cm: [30, 90]
+  base_price: 53
+  weight: 60
+  model: harbor:fish/lime_long_jellyfish
+  season: 1
+
+- id: fish/river_stingray
+  no: 205
+  name: 민물 가오리
+  lore: "늪의 진흙 바닥에 숨어 사는 민물 가오리. 꼬리 가시에 독이 있다."
+  grade: rare
+  region: region/swamp
+  tags: [fresh, carnivore]
+  size_cm: [40, 110]
+  base_price: 53
+  model: harbor:fish/river_stingray
+  season: 1

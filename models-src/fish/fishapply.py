@@ -44,27 +44,60 @@ SAMPLES = {
     "41": "cave_blindfish", "42": "reed_killifish", "43": "mud_snakehead", "44": "spotted_sculpin",
     "45": "rock_mandarin_perch", "46": "upstream_masu", "47": "riffle_aucha_perch", "48": "mushback_trout",
     "49": "golden_crucian", "50": "swamp_eel", "51": "redeye_lenok", "52": "firefly_sweetfish",
+    "53": "crystal_cavefish", "54": "yellow_butterflyfish", "55": "coral_damselfish", "56": "striped_parrotfish",
+    "57": "sandbar_wrasse", "58": "tropical_trevally", "59": "island_saury", "60": "parrot_scarus",
+    "61": "lion_scorpionfish", "62": "rainbow_wrasse", "63": "coral_moray", "64": "silk_mandarinfish",
+    "65": "bigfin_reef_squid", "66": "napoleon_wrasse", "67": "golden_mahi", "68": "rainbow_coral_ray",
+    "69": "ember_minnow", "70": "basalt_goby", "71": "crimson_crucian", "72": "warped_trout",
+    "73": "quartz_stickleback", "74": "magma_puffer", "75": "ash_sky_ray", "76": "lava_loach",
+    "77": "basalt_carp", "78": "gunpowder_catfish", "79": "blaze_rod_eel", "80": "magma_catfish",
+    "81": "soul_eel", "82": "debris_sturgeon", "83": "skeleton_angler", "84": "golden_greed",
+    "85": "crying_ray", "86": "ice_smelt", "87": "fjord_cod", "88": "northern_herring",
+    "89": "frost_capelin", "90": "ice_sculpin", "91": "blizzard_trout", "92": "night_pollock",
+    "93": "silver_char", "94": "fjord_angler", "95": "king_salmon", "96": "aurora_trout",
+    "97": "glacier_sturgeon", "98": "arctic_charr", "99": "frost_toothfish", "100": "icicle_eel",
+    "101": "fjord_sleeper_shark", "102": "ice_crystal_cod", "103": "aurora_fish", "104": "deep_lanternfish",
+    "105": "silver_hatchetfish", "106": "soft_snailfish", "107": "ash_rockfish", "108": "deep_squid",
+    "109": "ghost_ray", "110": "venom_scorpionfish", "111": "ruin_grey_seabream", "112": "blobfish",
+    "113": "fangtooth", "114": "ash_sablefish", "115": "barreleye", "116": "deep_chimaera",
+    "117": "coelacanth", "118": "obsidian_angler", "119": "helmet_fish", "120": "gulper_eel",
+    "121": "vent_fish", "122": "ruin_guardian_fish", "123": "abyss_lanternfish", "124": "royal_guard_armorfish",
+    "125": "sunken_crown_seabream", "126": "endstone_goby", "127": "stardust_anchovy", "128": "void_killifish",
+    "129": "chorus_seahorse", "130": "pearl_eye_fish", "131": "levitating_jellyfish", "132": "end_rod_halfbeak",
+    "133": "ender_eel", "134": "elytra_flyingfish", "135": "memory_carp", "136": "dragonscale_fish",
+    "137": "harbor_first_fish", "138": "ghost_captain_goldfish", "139": "migration_leader", "140": "swamp_lord_catfish",
+    "141": "wreck_guardian_moray", "142": "trench_lord", "143": "green_thunder_blastfish", "144": "trench_giant_squid",
+    "145": "flame_king_carp", "146": "void_nebula_fish",
 }
+# 65 (coral isles bigfin reef squid, retouched) replaced 09 as the game model of the same species
+del SAMPLES["09"]
+# boss rigs that share a fish's models (content/rigs/boss/<name>.yml)
+BOSS_RIG = {"swamp_lord_catfish": "gnome", "green_thunder_blastfish": "green_thunder_fish",
+            "void_nebula_fish": "void_nebula", "wreck_guardian_moray": "wreck_moray"}
 SQUID_TENTS = {"tent_0": "arm_4", "tent_0_tip": "arm_4_tip", "tent_1": "arm_5", "tent_1_tip": "arm_5_tip",
                "tent_2": "arm_6", "tent_2_tip": "arm_6_tip", "tent_3": "arm_7", "tent_3_tip": "arm_7_tip"}
 RENAME = {
     "*": {"bill": "head", "snout": "head", "crest": "head", "neck": "head", "teeth": "head", "barbel": "head",
-          "jaw_2": "jaw", "fins": "mantle", "inner": "bell", "oral_a": "bell", "oral_b": "bell"},
+          "jaw_2": "jaw", "fins": "mantle", "inner": "bell", "oral_a": "bell", "oral_b": "bell", "crown": "head"},
     "bigfin_reef_squid": SQUID_TENTS,
     "baby_squid": SQUID_TENTS,
     "ink_cuttlefish": SQUID_TENTS,
+    "deep_squid": SQUID_TENTS,
+    "trench_giant_squid": SQUID_TENTS,
 }
 # bones whose rest rotation is cleared so they can carry their own parts (arms, seahorse tail, lure)
 ZERO_REST = {
     "bigfin_reef_squid": r"arm_\d(_tip)?",
     "baby_squid": r"arm_\d(_tip)?",
     "ink_cuttlefish": r"arm_\d(_tip)?",
+    "deep_squid": r"arm_\d(_tip)?",
+    "trench_giant_squid": r"arm_\d(_tip)?",
     "purple_coral_octopus": r"arm_\d(_tip)?",
     "glass_seahorse": r"tail_\d",
     "lantern_angler": r"lure",
 }
 # growths on the back (mushrooms, crystals) ride the chain bone they sit on
-CHAIN_PARTS = re.compile(r"^(body(_\d+)?|tail(_\d+)?|tail_fin|fin_dorsal\d?|fin_anal|body_\d+_fin|mushroom|crystal(_tip)?)$")
+CHAIN_PARTS = re.compile(r"^(body(_\d+)?|tail(_\d+)?|tail_fin|fin_dorsal\d?|fin_anal|body_\d+_fin|mushroom|crystal(_tip)?|fungus|spine|rod)$")
 AXES = "xyz"
 
 
@@ -122,6 +155,13 @@ def assign(fid, m, bones):
             b = rename.get(n, n)
             if b not in bones and n.startswith("fin_"):
                 b = "fin_pectoral_right" if n.endswith("right") else "fin_pectoral_left" if n.endswith("left") else b
+            if b not in bones and chain:
+                # an extra piece the rig has no bone for (soul eel lantern): rides the chain bone it sits on
+                cz = (e["from"][2] + e["to"][2]) / 2
+                b = chain[0]["name"]
+                for c in chain:
+                    if c["pivot_px"][2] <= cz:
+                        b = c["name"]
             if b not in bones:
                 raise SystemExit("%s: no bone for element %s" % (fid, n))
         while any(abs(a) > 1e-6 for a in bones[b]["rest_rotation"]) and not (zero and zero.fullmatch(b)):
@@ -332,7 +372,7 @@ def apply(nn, path, pack, content, old_models):
     length = old_len * (nhi[axis] - nlo[axis]) / (ohi[axis] - olo[axis]) if old_len else None
     zero = re.compile(ZERO_REST[fid]) if fid in ZERO_REST else None
     rewrite_rig(os.path.join(content, "rigs", "fish", fid + ".yml"), fid, bones, zero, length)
-    if rewrite_rig(os.path.join(content, "rigs", "boss", fid + ".yml"), fid, bones, zero, None):
+    if rewrite_rig(os.path.join(content, "rigs", "boss", BOSS_RIG.get(fid, fid) + ".yml"), fid, bones, zero, None):
         print("   boss rig %s pivots updated" % fid)
     used = sorted(set(owner))
     print("%s %s: %d elements -> %s; empty: %s; full scale %.3f; length %s -> %s" % (

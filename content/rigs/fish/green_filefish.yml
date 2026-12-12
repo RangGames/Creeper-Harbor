@@ -12,7 +12,7 @@
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/green_filefish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/green_filefish/tail"}}
     - {name: jaw, parent: head, pivot: [0, 0, -0.265625], part: {item_model: "harbor:fish/green_filefish/jaw"}}
-    - {name: fin_spine, parent: head, pivot: [0, 0.257812, -0.054688], part: {item_model: "harbor:fish/green_filefish/fin_spine"}}
+    - {name: fin_spine, parent: head, pivot: [0, 0.179687, 0.148437], part: {item_model: "harbor:fish/green_filefish/fin_spine"}}
     - {name: fin_pectoral_right, parent: body_1, pivot: [0.140625, 0.023438, 0.03125], rotation: [0, 25, -10], part: {item_model: "harbor:fish/green_filefish/fin_pectoral_right"}}
     - {name: fin_pectoral_left, parent: body_1, pivot: [-0.140625, 0.023438, 0.03125], rotation: [0, -25, 10], part: {item_model: "harbor:fish/green_filefish/fin_pectoral_left"}}
   animations:

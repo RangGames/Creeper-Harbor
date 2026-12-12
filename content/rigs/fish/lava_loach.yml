@@ -2,24 +2,24 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/lava_loach
   forward: -z
-  length: 1.203
+  length: 2.808021
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.4219], part: {item_model: "harbor:fish/lava_loach/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.4219], part: {item_model: "harbor:fish/lava_loach/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.125], part: {item_model: "harbor:fish/lava_loach/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.125], part: {item_model: "harbor:fish/lava_loach/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.1172], part: {item_model: "harbor:fish/lava_loach/body_4"}}
-    - {name: body_5, parent: body_4, pivot: [0, 0, 0.125], part: {item_model: "harbor:fish/lava_loach/body_5"}}
-    - {name: body_6, parent: body_5, pivot: [0, 0, 0.125], part: {item_model: "harbor:fish/lava_loach/body_6"}}
-    - {name: body_7, parent: body_6, pivot: [0, 0, 0.125], part: {item_model: "harbor:fish/lava_loach/body_7"}}
-    - {name: body_8, parent: body_7, pivot: [0, 0, 0.1172], part: {item_model: "harbor:fish/lava_loach/body_8"}}
-    - {name: tail, parent: body_8, pivot: [0, 0, 0.0938], part: {item_model: "harbor:fish/lava_loach/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0156, -0.0078], part: {item_model: "harbor:fish/lava_loach/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.0625, -0.0156, 0.0157], rotation: [0, 32.81, -6], part: {item_model: "harbor:fish/lava_loach/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.0625, -0.0156, 0.0157], rotation: [0, -32.81, 6], part: {item_model: "harbor:fish/lava_loach/fin_pectoral_left"}}
-    - {name: barbel, parent: head, pivot: [0.0313, -0.0234, -0.0859], rotation: [25, 40, 0], part: {item_model: "harbor:fish/lava_loach/barbel"}}
-    - {name: barbel_left, parent: head, pivot: [-0.0312, -0.0234, -0.0859], rotation: [25, -40, 0], part: {item_model: "harbor:fish/lava_loach/barbel_left"}}
+    - {name: head, pivot: [0, 0.1875, -0.414062], part: {item_model: "harbor:fish/lava_loach/head"}}
+    - {name: body_1, pivot: [0, 0.1875, -0.414062], part: {item_model: "harbor:fish/lava_loach/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/lava_loach/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/lava_loach/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/lava_loach/body_4"}}
+    - {name: body_5, parent: body_4, pivot: [0, 0, 0.296875], part: {item_model: "harbor:fish/lava_loach/body_5"}}
+    - {name: body_6, parent: body_5, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/lava_loach/body_6"}}
+    - {name: body_7, parent: body_6, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/lava_loach/body_7"}}
+    - {name: body_8, parent: body_7, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/lava_loach/body_8"}}
+    - {name: tail, parent: body_8, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/lava_loach/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.046875, -0.023438], part: {item_model: "harbor:fish/lava_loach/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, -0.046875, 0.03125], rotation: [0, 32.81, -6], part: {item_model: "harbor:fish/lava_loach/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, -0.046875, 0.03125], rotation: [0, -32.81, 6], part: {item_model: "harbor:fish/lava_loach/fin_pectoral_left"}}
+    - {name: barbel, parent: head, pivot: [0.117188, -0.0625, -0.203125], rotation: [25, 40, 0], part: {item_model: "harbor:fish/lava_loach/barbel"}}
+    - {name: barbel_left, parent: head, pivot: [-0.117188, -0.0625, -0.203125], rotation: [25, -40, 0], part: {item_model: "harbor:fish/lava_loach/barbel_left"}}
   animations:
     swim:
       length: 26

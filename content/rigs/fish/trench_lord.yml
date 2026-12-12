@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/trench_lord
   forward: -z
-  length: 2.625
+  length: 2.749921
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.4297], part: {item_model: "harbor:fish/trench_lord/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.4297], part: {item_model: "harbor:fish/trench_lord/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.3906], part: {item_model: "harbor:fish/trench_lord/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.3907], part: {item_model: "harbor:fish/trench_lord/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.3828], part: {item_model: "harbor:fish/trench_lord/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.3594], part: {item_model: "harbor:fish/trench_lord/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0078, -0.2422], part: {item_model: "harbor:fish/trench_lord/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3203, -0.0156, 0.0547], rotation: [0, 35.1, -15.7], part: {item_model: "harbor:fish/trench_lord/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3203, -0.0156, 0.0547], rotation: [0, -35.1, 15.7], part: {item_model: "harbor:fish/trench_lord/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.421875, -0.492188], part: {item_model: "harbor:fish/trench_lord/head"}}
+    - {name: body_1, pivot: [0, 0.421875, -0.492188], part: {item_model: "harbor:fish/trench_lord/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.414062], part: {item_model: "harbor:fish/trench_lord/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.40625], part: {item_model: "harbor:fish/trench_lord/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.40625], part: {item_model: "harbor:fish/trench_lord/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/trench_lord/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.171875, -0.007812], part: {item_model: "harbor:fish/trench_lord/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.40625, -0.015625, 0.0625], rotation: [0, 35.1, -15.7], part: {item_model: "harbor:fish/trench_lord/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.40625, -0.015625, 0.0625], rotation: [0, -35.1, 15.7], part: {item_model: "harbor:fish/trench_lord/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

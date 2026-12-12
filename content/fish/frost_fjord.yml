@@ -279,3 +279,68 @@
   base_price: 250
   model: harbor:fish/aurora_fish
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/turquoise_jellyfish
+  no: 168
+  name: 청록 해파리
+  lore: "얼음 아래 차가운 물에서 천천히 맥동한다."
+  grade: common
+  region: region/frost_fjord
+  tags: [sea]
+  size_cm: [10, 30]
+  base_price: 10
+  weight: 60
+  model: harbor:fish/turquoise_jellyfish
+  season: 1
+
+- id: fish/turquoise_fat_jellyfish
+  no: 169
+  name: 통통 청록 해파리
+  lore: "갓이 둥글고 두툼한 청록 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/frost_fjord
+  tags: [sea]
+  size_cm: [20, 45]
+  base_price: 25
+  weight: 60
+  model: harbor:fish/turquoise_fat_jellyfish
+  season: 1
+
+- id: fish/turquoise_long_jellyfish
+  no: 170
+  name: 긴촉수 청록 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/frost_fjord
+  tags: [sea]
+  size_cm: [30, 90]
+  base_price: 75
+  weight: 60
+  model: harbor:fish/turquoise_long_jellyfish
+  season: 1
+
+- id: fish/frost_baby_squid
+  no: 198
+  name: 서리 아기오징어
+  lore: "얼음처럼 하얗고 투명한 몸. 차가운 물을 좋아한다."
+  grade: uncommon
+  region: region/frost_fjord
+  tags: [sea, carnivore]
+  size_cm: [8, 25]
+  base_price: 25
+  model: harbor:fish/frost_baby_squid
+  season: 1
+
+- id: fish/frost_shrimp
+  no: 203
+  name: 얼음 새우
+  lore: "얼음장 같은 물에서 사는 푸른 새우."
+  grade: common
+  region: region/frost_fjord
+  tags: [sea]
+  size_cm: [5, 15]
+  base_price: 10
+  model: harbor:fish/frost_shrimp
+  season: 1

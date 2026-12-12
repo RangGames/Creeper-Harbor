@@ -6,17 +6,17 @@
   view_range: 2
   default_animation: idle
   bones:
-    - {name: head, pivot: [0, 0.375, -0.5], part: {item_model: "harbor:fish/swamp_lord_catfish/head", glow_color: "#FF5555"}, hitbox: {width: 0.75, height: 0.45, offset: [0, 0.0219, -0.375]}}
-    - {name: body_1, pivot: [0, 0.375, -0.5], part: {item_model: "harbor:fish/swamp_lord_catfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.4375], part: {item_model: "harbor:fish/swamp_lord_catfish/body_2"}, hitbox: {width: 0.47, height: 0.6, offset: [0, -0.0125, 0.2031]}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.4375], part: {item_model: "harbor:fish/swamp_lord_catfish/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.4375], part: {item_model: "harbor:fish/swamp_lord_catfish/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.4063], part: {item_model: "harbor:fish/swamp_lord_catfish/tail"}, hitbox: {width: 0.31, height: 0.84, offset: [0, -0.0175, 0.1563]}}
-    - {name: jaw, parent: head, pivot: [0, -0.0078, -0.2578], part: {item_model: "harbor:fish/swamp_lord_catfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.2422, -0.0469, 0.0469], rotation: [0, 28.1, -13.9], part: {item_model: "harbor:fish/swamp_lord_catfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.2422, -0.0469, 0.0469], rotation: [0, -28.1, 13.9], part: {item_model: "harbor:fish/swamp_lord_catfish/fin_pectoral_left"}}
-    - {name: barbel, parent: head, pivot: [0.2031, -0.0234, -0.4375], rotation: [15, 34.99, 0.01], part: {item_model: "harbor:fish/swamp_lord_catfish/barbel"}}
-    - {name: barbel_left, parent: head, pivot: [-0.2031, -0.0234, -0.4375], rotation: [15, -34.99, -0.01], part: {item_model: "harbor:fish/swamp_lord_catfish/barbel_left"}}
+    - {name: head, pivot: [0, 0.265625, -0.273438], part: {item_model: "harbor:fish/swamp_lord_catfish/head", glow_color: "#FF5555"}, hitbox: {width: 0.75, height: 0.45, offset: [0, 0.0219, -0.375]}}
+    - {name: body_1, pivot: [0, 0.265625, -0.273438], part: {item_model: "harbor:fish/swamp_lord_catfish/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/swamp_lord_catfish/body_2"}, hitbox: {width: 0.47, height: 0.6, offset: [0, -0.0125, 0.2031]}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/swamp_lord_catfish/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/swamp_lord_catfish/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/swamp_lord_catfish/tail"}, hitbox: {width: 0.31, height: 0.84, offset: [0, -0.0175, 0.1563]}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.132812], part: {item_model: "harbor:fish/swamp_lord_catfish/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.296875, -0.03125, 0.03125], rotation: [0, 28.1, -13.9], part: {item_model: "harbor:fish/swamp_lord_catfish/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.296875, -0.03125, 0.03125], rotation: [0, -28.1, 13.9], part: {item_model: "harbor:fish/swamp_lord_catfish/fin_pectoral_left"}}
+    - {name: barbel, parent: head, pivot: [0.25, -0.015625, -0.234375], rotation: [15, 34.99, 0.01], part: {item_model: "harbor:fish/swamp_lord_catfish/barbel"}}
+    - {name: barbel_left, parent: head, pivot: [-0.25, -0.015625, -0.234375], rotation: [15, -34.99, -0.01], part: {item_model: "harbor:fish/swamp_lord_catfish/barbel_left"}}
   animations:
     idle:
       length: 60

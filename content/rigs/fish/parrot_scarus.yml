@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/parrot_scarus
   forward: -z
-  length: 2
+  length: 1.499934
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.4141], part: {item_model: "harbor:fish/parrot_scarus/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.4141], part: {item_model: "harbor:fish/parrot_scarus/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.3204], part: {item_model: "harbor:fish/parrot_scarus/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.3281], part: {item_model: "harbor:fish/parrot_scarus/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.3203], part: {item_model: "harbor:fish/parrot_scarus/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.2891], part: {item_model: "harbor:fish/parrot_scarus/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0156, -0.3203], part: {item_model: "harbor:fish/parrot_scarus/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1094, -0.0859, 0.0625], rotation: [0, 17.1, -17.1], part: {item_model: "harbor:fish/parrot_scarus/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1094, -0.0859, 0.0625], rotation: [0, -17.1, 17.1], part: {item_model: "harbor:fish/parrot_scarus/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.367188, -0.359375], part: {item_model: "harbor:fish/parrot_scarus/head"}}
+    - {name: body_1, pivot: [0, 0.367188, -0.359375], part: {item_model: "harbor:fish/parrot_scarus/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/parrot_scarus/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/parrot_scarus/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/parrot_scarus/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/parrot_scarus/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.234375], part: {item_model: "harbor:fish/parrot_scarus/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.070312, 0.046875], rotation: [0, 17.1, -17.1], part: {item_model: "harbor:fish/parrot_scarus/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.070312, 0.046875], rotation: [0, -17.1, 17.1], part: {item_model: "harbor:fish/parrot_scarus/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

@@ -693,3 +693,265 @@
   template: ceph
   special: spin
   spawn_weight: 0
+
+
+
+
+# ---------------------------------------------------------------- 2차 추가 어종 (No.146~211)
+
+- id: wild/kohaku_koi
+  fish_id: fish/kohaku_koi   # No.146 홍백 비단잉어
+
+- id: wild/sumi_koi
+  fish_id: fish/sumi_koi   # No.147 먹빛 비단잉어
+
+- id: wild/orange_koi
+  fish_id: fish/orange_koi   # No.148 주홍 비단잉어
+
+- id: wild/ogon_koi
+  fish_id: fish/ogon_koi   # No.149 황금 비단잉어
+
+- id: wild/blue_crab
+  fish_id: fish/blue_crab   # No.150 푸른 꽃게
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/brown_crab
+  fish_id: fish/brown_crab   # No.151 갈색 게
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/green_crab
+  fish_id: fish/green_crab   # No.152 초록 산호게
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/red_crab
+  fish_id: fish/red_crab   # No.153 붉은 산호게
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/yellow_crab
+  fish_id: fish/yellow_crab   # No.154 노랑 산호게
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/swamp_electric_eel
+  fish_id: fish/swamp_electric_eel   # No.155 늪 전기뱀장어
+
+- id: wild/black_electric_eel
+  fish_id: fish/black_electric_eel   # No.156 검은 전기뱀장어
+
+- id: wild/void_electric_eel
+  fish_id: fish/void_electric_eel   # No.157 공허 전류장어
+  medium: air
+
+- id: wild/hammerhead_shark
+  fish_id: fish/hammerhead_shark   # No.158 귀상어
+
+- id: wild/pink_jellyfish
+  fish_id: fish/pink_jellyfish   # No.159 분홍 해파리
+  template: jelly
+
+- id: wild/pink_fat_jellyfish
+  fish_id: fish/pink_fat_jellyfish   # No.160 통통 분홍 해파리
+  template: jelly
+
+- id: wild/pink_long_jellyfish
+  fish_id: fish/pink_long_jellyfish   # No.161 긴촉수 분홍 해파리
+  template: jelly
+
+- id: wild/lime_jellyfish
+  fish_id: fish/lime_jellyfish   # No.162 연두 해파리
+  template: jelly
+
+- id: wild/lime_fat_jellyfish
+  fish_id: fish/lime_fat_jellyfish   # No.163 통통 연두 해파리
+  template: jelly
+
+- id: wild/lime_long_jellyfish
+  fish_id: fish/lime_long_jellyfish   # No.164 긴촉수 연두 해파리
+  template: jelly
+
+- id: wild/yellow_jellyfish
+  fish_id: fish/yellow_jellyfish   # No.165 노랑 해파리
+  template: jelly
+
+- id: wild/yellow_fat_jellyfish
+  fish_id: fish/yellow_fat_jellyfish   # No.166 통통 노랑 해파리
+  template: jelly
+
+- id: wild/yellow_long_jellyfish
+  fish_id: fish/yellow_long_jellyfish   # No.167 긴촉수 노랑 해파리
+  template: jelly
+
+- id: wild/turquoise_jellyfish
+  fish_id: fish/turquoise_jellyfish   # No.168 청록 해파리
+  template: jelly
+
+- id: wild/turquoise_fat_jellyfish
+  fish_id: fish/turquoise_fat_jellyfish   # No.169 통통 청록 해파리
+  template: jelly
+
+- id: wild/turquoise_long_jellyfish
+  fish_id: fish/turquoise_long_jellyfish   # No.170 긴촉수 청록 해파리
+  template: jelly
+
+- id: wild/glow_jellyfish
+  fish_id: fish/glow_jellyfish   # No.171 발광 해파리
+  template: jelly
+
+- id: wild/glow_fat_jellyfish
+  fish_id: fish/glow_fat_jellyfish   # No.172 통통 발광 해파리
+  template: jelly
+
+- id: wild/glow_long_jellyfish
+  fish_id: fish/glow_long_jellyfish   # No.173 긴촉수 발광 해파리
+  template: jelly
+
+- id: wild/purple_jellyfish
+  fish_id: fish/purple_jellyfish   # No.174 보라 해파리
+  template: jelly
+  medium: air
+
+- id: wild/purple_fat_jellyfish
+  fish_id: fish/purple_fat_jellyfish   # No.175 통통 보라 해파리
+  template: jelly
+  medium: air
+
+- id: wild/purple_long_jellyfish
+  fish_id: fish/purple_long_jellyfish   # No.176 긴촉수 보라 해파리
+  template: jelly
+  medium: air
+
+- id: wild/orange_jellyfish
+  fish_id: fish/orange_jellyfish   # No.177 주황 해파리
+  template: jelly
+  medium: lava
+
+- id: wild/orange_fat_jellyfish
+  fish_id: fish/orange_fat_jellyfish   # No.178 통통 주황 해파리
+  template: jelly
+  medium: lava
+
+- id: wild/orange_long_jellyfish
+  fish_id: fish/orange_long_jellyfish   # No.179 긴촉수 주황 해파리
+  template: jelly
+  medium: lava
+
+- id: wild/red_jellyfish
+  fish_id: fish/red_jellyfish   # No.180 붉은 해파리
+  template: jelly
+  medium: lava
+
+- id: wild/red_fat_jellyfish
+  fish_id: fish/red_fat_jellyfish   # No.181 통통 붉은 해파리
+  template: jelly
+  medium: lava
+
+- id: wild/red_long_jellyfish
+  fish_id: fish/red_long_jellyfish   # No.182 긴촉수 붉은 해파리
+  template: jelly
+  medium: lava
+
+- id: wild/tug_jellyfish
+  fish_id: fish/tug_jellyfish   # No.183 꼬마 해파리
+  template: jelly
+
+- id: wild/orange_seahorse
+  fish_id: fish/orange_seahorse   # No.184 주황 해마
+  template: seahorse
+
+- id: wild/yellow_seahorse
+  fish_id: fish/yellow_seahorse   # No.185 노랑 해마
+  template: seahorse
+
+- id: wild/green_seahorse
+  fish_id: fish/green_seahorse   # No.186 초록 해마
+  template: seahorse
+
+- id: wild/blue_seahorse
+  fish_id: fish/blue_seahorse   # No.187 파랑 해마
+  template: seahorse
+
+- id: wild/pink_seahorse
+  fish_id: fish/pink_seahorse   # No.188 분홍 해마
+  template: seahorse
+
+- id: wild/red_seahorse
+  fish_id: fish/red_seahorse   # No.189 붉은 해마
+  template: seahorse
+
+- id: wild/void_seahorse
+  fish_id: fish/void_seahorse   # No.190 공허 해마
+  template: seahorse
+  medium: air
+
+- id: wild/black_isopod
+  fish_id: fish/black_isopod   # No.191 검은 대왕구족충
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/brown_isopod
+  fish_id: fish/brown_isopod   # No.192 갈색 대왕구족충
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/red_isopod
+  fish_id: fish/red_isopod   # No.193 붉은 대왕구족충
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/purple_isopod
+  fish_id: fish/purple_isopod   # No.194 보라 대왕구족충
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/golden_isopod
+  fish_id: fish/golden_isopod   # No.195 황금 대왕구족충
+  template: clam   # 바닥에 머무는 갑각류
+
+- id: wild/ink_baby_squid
+  fish_id: fish/ink_baby_squid   # No.196 먹빛 아기오징어
+  template: ceph
+
+- id: wild/glow_baby_squid
+  fish_id: fish/glow_baby_squid   # No.197 발광 아기오징어
+  template: ceph
+
+- id: wild/frost_baby_squid
+  fish_id: fish/frost_baby_squid   # No.198 서리 아기오징어
+  template: ceph
+
+- id: wild/loggerhead_turtle
+  fish_id: fish/loggerhead_turtle   # No.199 붉은바다거북
+
+- id: wild/green_sea_turtle
+  fish_id: fish/green_sea_turtle   # No.200 푸른바다거북
+
+- id: wild/ash_sea_turtle
+  fish_id: fish/ash_sea_turtle   # No.201 잿빛 바다거북
+
+- id: wild/red_shrimp
+  fish_id: fish/red_shrimp   # No.202 붉은 새우
+
+- id: wild/frost_shrimp
+  fish_id: fish/frost_shrimp   # No.203 얼음 새우
+
+- id: wild/gray_stingray
+  fish_id: fish/gray_stingray   # No.204 회색 가오리
+  template: ray
+
+- id: wild/river_stingray
+  fish_id: fish/river_stingray   # No.205 민물 가오리
+  template: ray
+
+- id: wild/black_stingray
+  fish_id: fish/black_stingray   # No.206 검은 가오리
+  template: ray
+
+- id: wild/swordfish
+  fish_id: fish/swordfish   # No.207 황새치
+
+- id: wild/sailfish
+  fish_id: fish/sailfish   # No.208 돛새치
+
+- id: wild/black_marlin
+  fish_id: fish/black_marlin   # No.209 흑청새치
+
+- id: wild/sunken_swordfish
+  fish_id: fish/sunken_swordfish   # No.210 가라앉은 황새치
+
+- id: wild/haunted_swordfish
+  fish_id: fish/haunted_swordfish   # No.211 유령 황새치

@@ -210,3 +210,77 @@
   base_price: 1200            # 전설 기본가 고정 ('13. 제작 · 상점 가격' 1장)
   model: harbor:fish/crying_ray
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/orange_jellyfish
+  no: 177
+  name: 주황 해파리
+  lore: "용암 호수의 열기 속에서도 녹지 않는 이상한 해파리."
+  grade: common
+  region: region/lava_lake
+  size_cm: [10, 30]
+  base_price: 9
+  weight: 60
+  model: harbor:fish/orange_jellyfish
+  season: 1
+
+- id: fish/orange_fat_jellyfish
+  no: 178
+  name: 통통 주황 해파리
+  lore: "갓이 둥글고 두툼한 주황 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/lava_lake
+  size_cm: [20, 45]
+  base_price: 23
+  weight: 60
+  model: harbor:fish/orange_fat_jellyfish
+  season: 1
+
+- id: fish/orange_long_jellyfish
+  no: 179
+  name: 긴촉수 주황 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/lava_lake
+  size_cm: [30, 90]
+  base_price: 68
+  weight: 60
+  model: harbor:fish/orange_long_jellyfish
+  season: 1
+
+- id: fish/red_jellyfish
+  no: 180
+  name: 붉은 해파리
+  lore: "끓는 물결 위로 붉은 갓을 펼친다. 쏘이면 몹시 뜨겁다."
+  grade: common
+  region: region/lava_lake
+  size_cm: [10, 30]
+  base_price: 9
+  weight: 60
+  model: harbor:fish/red_jellyfish
+  season: 1
+
+- id: fish/red_fat_jellyfish
+  no: 181
+  name: 통통 붉은 해파리
+  lore: "갓이 둥글고 두툼한 붉은 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/lava_lake
+  size_cm: [20, 45]
+  base_price: 23
+  weight: 60
+  model: harbor:fish/red_fat_jellyfish
+  season: 1
+
+- id: fish/red_long_jellyfish
+  no: 182
+  name: 긴촉수 붉은 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/lava_lake
+  size_cm: [30, 90]
+  base_price: 68
+  weight: 60
+  model: harbor:fish/red_long_jellyfish
+  season: 1

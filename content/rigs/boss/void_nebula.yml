@@ -7,15 +7,15 @@
   view_range: 3
   default_animation: idle
   bones:
-    - {name: head, pivot: [0, 0.375, -0.4609], part: {item_model: "harbor:fish/void_nebula_fish/head", glow_color: "#C9A6FF", brightness: [15, 15]}, hitbox: {width: 0.6, height: 0.5, offset: [0, 0.02, -0.28]}}
-    - {name: body_1, pivot: [0, 0.375, -0.4609], part: {item_model: "harbor:fish/void_nebula_fish/body_1", brightness: [15, 15]}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.3828], part: {item_model: "harbor:fish/void_nebula_fish/body_2", brightness: [15, 15]}, hitbox: {width: 0.55, height: 0.65, offset: [0, 0, 0.2]}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/void_nebula_fish/body_3", brightness: [15, 15]}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.3828], part: {item_model: "harbor:fish/void_nebula_fish/body_4", brightness: [15, 15]}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.3516], part: {item_model: "harbor:fish/void_nebula_fish/tail", brightness: [15, 15]}, hitbox: {width: 0.3, height: 0.75, offset: [0, 0, 0.15]}}
-    - {name: jaw, parent: head, pivot: [0, -0.0234, -0.4375], part: {item_model: "harbor:fish/void_nebula_fish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1563, -0.0312, 0.0234], rotation: [0, 36.6, -12], part: {item_model: "harbor:fish/void_nebula_fish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1562, -0.0312, 0.0234], rotation: [0, -36.6, 12], part: {item_model: "harbor:fish/void_nebula_fish/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.414062, -0.351562], part: {item_model: "harbor:fish/void_nebula_fish/head", glow_color: "#C9A6FF", brightness: [15, 15]}, hitbox: {width: 0.6, height: 0.5, offset: [0, 0.02, -0.28]}}
+    - {name: body_1, pivot: [0, 0.414062, -0.351562], part: {item_model: "harbor:fish/void_nebula_fish/body_1", brightness: [15, 15]}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/void_nebula_fish/body_2", brightness: [15, 15]}, hitbox: {width: 0.55, height: 0.65, offset: [0, 0, 0.2]}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/void_nebula_fish/body_3", brightness: [15, 15]}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/void_nebula_fish/body_4", brightness: [15, 15]}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/void_nebula_fish/tail", brightness: [15, 15]}, hitbox: {width: 0.3, height: 0.75, offset: [0, 0, 0.15]}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.242188], part: {item_model: "harbor:fish/void_nebula_fish/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.226562, -0.023438, 0.015625], rotation: [0, 36.6, -12], part: {item_model: "harbor:fish/void_nebula_fish/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.226562, -0.023438, 0.015625], rotation: [0, -36.6, 12], part: {item_model: "harbor:fish/void_nebula_fish/fin_pectoral_left"}}
   animations:
     idle:
       length: 40

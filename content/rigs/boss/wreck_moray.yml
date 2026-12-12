@@ -8,17 +8,17 @@
   view_range: 2
   default_animation: idle
   bones:
-    - {name: head, pivot: [0, 0.375, -1.0234], part: {item_model: "harbor:fish/wreck_guardian_moray/head", glow_color: "#FF5555"}, hitbox: {width: 0.5, height: 0.45, offset: [0, 0, -0.15]}}
-    - {name: body_1, pivot: [0, 0.375, -1.0234], part: {item_model: "harbor:fish/wreck_guardian_moray/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.2968], part: {item_model: "harbor:fish/wreck_guardian_moray/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.2891], part: {item_model: "harbor:fish/wreck_guardian_moray/body_3"}, hitbox: {width: 0.55, height: 0.55, offset: [0, 0.03, 0.15]}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.2891], part: {item_model: "harbor:fish/wreck_guardian_moray/body_4"}}
-    - {name: body_5, parent: body_4, pivot: [0, 0, 0.2968], part: {item_model: "harbor:fish/wreck_guardian_moray/body_5"}}
-    - {name: body_6, parent: body_5, pivot: [0, 0, 0.2891], part: {item_model: "harbor:fish/wreck_guardian_moray/body_6"}}
-    - {name: body_7, parent: body_6, pivot: [0, 0, 0.2891], part: {item_model: "harbor:fish/wreck_guardian_moray/body_7"}, hitbox: {width: 0.5, height: 0.55, offset: [0, 0.03, 0.15]}}
-    - {name: body_8, parent: body_7, pivot: [0, 0, 0.2968], part: {item_model: "harbor:fish/wreck_guardian_moray/body_8"}}
-    - {name: tail, parent: body_8, pivot: [0, 0, 0.2579], part: {item_model: "harbor:fish/wreck_guardian_moray/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0312, 0.0234], part: {item_model: "harbor:fish/wreck_guardian_moray/jaw"}}
+    - {name: head, pivot: [0, 0.25, -0.453125], part: {item_model: "harbor:fish/wreck_guardian_moray/head", glow_color: "#FF5555"}, hitbox: {width: 0.5, height: 0.45, offset: [0, 0, -0.15]}}
+    - {name: body_1, pivot: [0, 0.25, -0.453125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/wreck_guardian_moray/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/wreck_guardian_moray/body_3"}, hitbox: {width: 0.55, height: 0.55, offset: [0, 0.03, 0.15]}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_4"}}
+    - {name: body_5, parent: body_4, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/wreck_guardian_moray/body_5"}}
+    - {name: body_6, parent: body_5, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_6"}}
+    - {name: body_7, parent: body_6, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_7"}, hitbox: {width: 0.5, height: 0.55, offset: [0, 0.03, 0.15]}}
+    - {name: body_8, parent: body_7, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_8"}}
+    - {name: tail, parent: body_8, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/wreck_guardian_moray/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.156251, 0.078126], part: {item_model: "harbor:fish/wreck_guardian_moray/jaw"}}
   animations:
     idle:
       length: 40

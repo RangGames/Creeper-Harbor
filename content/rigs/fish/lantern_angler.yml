@@ -11,7 +11,7 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/lantern_angler/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/lantern_angler/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/lantern_angler/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.242188], part: {item_model: "harbor:fish/lantern_angler/jaw"}}
+    - {name: jaw, parent: head, pivot: [0, 0.046875, 0.765625], part: {item_model: "harbor:fish/lantern_angler/jaw"}}
     - {name: fin_pectoral_right, parent: body_1, pivot: [0.25, -0.015625, 0.023438], rotation: [0, 36.4, -13.2], part: {item_model: "harbor:fish/lantern_angler/fin_pectoral_right"}}
     - {name: fin_pectoral_left, parent: body_1, pivot: [-0.25, -0.015625, 0.023438], rotation: [0, -36.4, 13.2], part: {item_model: "harbor:fish/lantern_angler/fin_pectoral_left"}}
     - {name: lure, parent: head, pivot: [0, 0.578125, 0.398438], part: {item_model: "harbor:fish/lantern_angler/lure"}}

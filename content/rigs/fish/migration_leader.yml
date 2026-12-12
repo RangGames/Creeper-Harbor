@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/migration_leader
   forward: -z
-  length: 2.547
+  length: 2.625116
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.5469], part: {item_model: "harbor:fish/migration_leader/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.5469], part: {item_model: "harbor:fish/migration_leader/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.4063], part: {item_model: "harbor:fish/migration_leader/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.3984], part: {item_model: "harbor:fish/migration_leader/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.4063], part: {item_model: "harbor:fish/migration_leader/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.3672], part: {item_model: "harbor:fish/migration_leader/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0.0234, -0.289], part: {item_model: "harbor:fish/migration_leader/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.125, -0.0312, 0.0391], rotation: [0, 21.8, -13.01], part: {item_model: "harbor:fish/migration_leader/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.125, -0.0312, 0.0391], rotation: [0, -21.8, 13.01], part: {item_model: "harbor:fish/migration_leader/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.40625, -0.703125], part: {item_model: "harbor:fish/migration_leader/head"}}
+    - {name: body_1, pivot: [0, 0.40625, -0.703125], part: {item_model: "harbor:fish/migration_leader/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.421875], part: {item_model: "harbor:fish/migration_leader/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.40625], part: {item_model: "harbor:fish/migration_leader/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.421875], part: {item_model: "harbor:fish/migration_leader/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/migration_leader/tail"}}
+    - {name: jaw, parent: head, pivot: [0, 0.023438, -0.296875], part: {item_model: "harbor:fish/migration_leader/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.53125, -0.03125, 0.039062], rotation: [0, 21.8, -13.01], part: {item_model: "harbor:fish/migration_leader/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.53125, -0.03125, 0.039062], rotation: [0, -21.8, 13.01], part: {item_model: "harbor:fish/migration_leader/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

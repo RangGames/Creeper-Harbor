@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/pearl_eye_fish
   forward: -z
-  length: 1.328
+  length: 1.729424
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.2812], part: {item_model: "harbor:fish/pearl_eye_fish/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.2812], part: {item_model: "harbor:fish/pearl_eye_fish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.2109], part: {item_model: "harbor:fish/pearl_eye_fish/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.2109], part: {item_model: "harbor:fish/pearl_eye_fish/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.211], part: {item_model: "harbor:fish/pearl_eye_fish/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.1797], part: {item_model: "harbor:fish/pearl_eye_fish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0078, -0.1563], part: {item_model: "harbor:fish/pearl_eye_fish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.0938, -0.0391, 0.0859], rotation: [0, 30.7, -17.2], part: {item_model: "harbor:fish/pearl_eye_fish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.0937, -0.0391, 0.0859], rotation: [0, -30.7, 17.2], part: {item_model: "harbor:fish/pearl_eye_fish/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.414062, -0.492188], part: {item_model: "harbor:fish/pearl_eye_fish/head"}}
+    - {name: body_1, pivot: [0, 0.414062, -0.492188], part: {item_model: "harbor:fish/pearl_eye_fish/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/pearl_eye_fish/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/pearl_eye_fish/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/pearl_eye_fish/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/pearl_eye_fish/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.203125], part: {item_model: "harbor:fish/pearl_eye_fish/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.039062, 0.117188], rotation: [0, 30.7, -17.2], part: {item_model: "harbor:fish/pearl_eye_fish/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.039062, 0.117188], rotation: [0, -30.7, 17.2], part: {item_model: "harbor:fish/pearl_eye_fish/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

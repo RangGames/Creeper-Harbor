@@ -1204,7 +1204,7 @@ fish_demo:
     hover: "<gray>클릭: <white><command>"
   given: "<green><player>에게 어종 <white><count></white>종을 지급했습니다. <gray>(가방이 넘쳐 발밑에 떨어뜨린 것 <dropped>개)"
   spawned: "<green>No.<no> <name></green><gray>을(를) 띄웠습니다. 동작: <white><animations></white> · <yellow>/harbor fish play \\<동작>"
-  unknown_fish: "<red>없는 어종입니다: <fish> <gray>(번호 1~145 또는 이름, Tab으로 목록)"
+  unknown_fish: "<red>없는 어종입니다: <fish> <gray>(번호 1~211 또는 이름, Tab으로 목록)"
   unknown_region: "<red>없는 지역이거나 어종이 없는 지역입니다: <region>"
   no_rig: "<red><name></red><gray>의 리그가 없습니다 (<rig>). rigImport로 가져왔는지 확인하세요."
   showcase:

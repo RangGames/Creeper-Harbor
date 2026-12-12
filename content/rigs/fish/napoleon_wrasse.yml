@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/napoleon_wrasse
   forward: -z
-  length: 2.469
+  length: 1.366442
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.5391], part: {item_model: "harbor:fish/napoleon_wrasse/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.5391], part: {item_model: "harbor:fish/napoleon_wrasse/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.4063], part: {item_model: "harbor:fish/napoleon_wrasse/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.3984], part: {item_model: "harbor:fish/napoleon_wrasse/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.3985], part: {item_model: "harbor:fish/napoleon_wrasse/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.3672], part: {item_model: "harbor:fish/napoleon_wrasse/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0312, -0.3125], part: {item_model: "harbor:fish/napoleon_wrasse/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1328, -0.0781, 0.1407], rotation: [-0.01, 29.2, -4.21], part: {item_model: "harbor:fish/napoleon_wrasse/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1328, -0.0781, 0.1407], rotation: [-0.01, -29.2, 4.21], part: {item_model: "harbor:fish/napoleon_wrasse/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.421875, -0.382812], part: {item_model: "harbor:fish/napoleon_wrasse/head"}}
+    - {name: body_1, pivot: [0, 0.421875, -0.382812], part: {item_model: "harbor:fish/napoleon_wrasse/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/napoleon_wrasse/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/napoleon_wrasse/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/napoleon_wrasse/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/napoleon_wrasse/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.171875], part: {item_model: "harbor:fish/napoleon_wrasse/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.234375, -0.046875, 0.078125], rotation: [-0.01, 29.2, -4.21], part: {item_model: "harbor:fish/napoleon_wrasse/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.234375, -0.046875, 0.078125], rotation: [-0.01, -29.2, 4.21], part: {item_model: "harbor:fish/napoleon_wrasse/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

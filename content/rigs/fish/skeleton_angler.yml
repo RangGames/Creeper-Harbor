@@ -2,19 +2,19 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/skeleton_angler
   forward: -z
-  length: 1.547
+  length: 2.086884
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.2187], part: {item_model: "harbor:fish/skeleton_angler/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.2187], part: {item_model: "harbor:fish/skeleton_angler/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.2109], part: {item_model: "harbor:fish/skeleton_angler/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.2109], part: {item_model: "harbor:fish/skeleton_angler/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.211], part: {item_model: "harbor:fish/skeleton_angler/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.1797], part: {item_model: "harbor:fish/skeleton_angler/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0.0078, -0.125], part: {item_model: "harbor:fish/skeleton_angler/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1719, 0.0156, 0.0468], rotation: [0, 29.6, -14.2], part: {item_model: "harbor:fish/skeleton_angler/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1719, 0.0156, 0.0468], rotation: [0, -29.6, 14.2], part: {item_model: "harbor:fish/skeleton_angler/fin_pectoral_left"}}
-    - {name: lure, parent: head, pivot: [0, 0.1484, -0.3594], rotation: [-25, 0, 0], part: {item_model: "harbor:fish/skeleton_angler/lure"}}
+    - {name: head, pivot: [0, 0.320312, -0.742188], part: {item_model: "harbor:fish/skeleton_angler/head"}}
+    - {name: body_1, pivot: [0, 0.320312, -0.742188], part: {item_model: "harbor:fish/skeleton_angler/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/skeleton_angler/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/skeleton_angler/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/skeleton_angler/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/skeleton_angler/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.132813, 0.679688], part: {item_model: "harbor:fish/skeleton_angler/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, 0.023438, 0.0625], rotation: [0, 29.6, -14.2], part: {item_model: "harbor:fish/skeleton_angler/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, 0.023438, 0.0625], rotation: [0, -29.6, 14.2], part: {item_model: "harbor:fish/skeleton_angler/fin_pectoral_left"}}
+    - {name: lure, parent: head, pivot: [0, 0.203125, -0.484375], rotation: [-25, 0, 0], part: {item_model: "harbor:fish/skeleton_angler/lure"}}
   animations:
     swim:
       length: 20

@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/barreleye
   forward: -z
-  length: 1.023
+  length: 1.34361
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.2031], part: {item_model: "harbor:fish/barreleye/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.2031], part: {item_model: "harbor:fish/barreleye/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.164], part: {item_model: "harbor:fish/barreleye/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.1563], part: {item_model: "harbor:fish/barreleye/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.1641], part: {item_model: "harbor:fish/barreleye/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.125], part: {item_model: "harbor:fish/barreleye/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0078, -0.1563], part: {item_model: "harbor:fish/barreleye/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.0391, -0.0312, 0.0078], rotation: [0, 34.7, -6.7], part: {item_model: "harbor:fish/barreleye/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.0391, -0.0312, 0.0078], rotation: [0, -34.7, 6.7], part: {item_model: "harbor:fish/barreleye/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.4375, -0.273438], part: {item_model: "harbor:fish/barreleye/head"}}
+    - {name: body_1, pivot: [0, 0.4375, -0.273438], part: {item_model: "harbor:fish/barreleye/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/barreleye/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/barreleye/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/barreleye/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/barreleye/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.210938], part: {item_model: "harbor:fish/barreleye/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.164062, -0.070312, 0.007812], rotation: [0, 34.7, -6.7], part: {item_model: "harbor:fish/barreleye/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.164062, -0.070312, 0.007812], rotation: [0, -34.7, 6.7], part: {item_model: "harbor:fish/barreleye/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

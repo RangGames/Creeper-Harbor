@@ -277,3 +277,226 @@
   base_price: 200
   model: harbor:fish/rainbow_coral_ray
   season: 1
+
+# 2차 추가 어종 (146~211): 움직이는 모델은 서버 팩·서버 콘텐츠(rigs/fish)에만 있다.
+
+- id: fish/green_crab
+  no: 152
+  name: 초록 산호게
+  lore: "산호 틈에 숨어 있다가 집게를 번쩍 든다."
+  grade: common
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [6, 16]
+  base_price: 8
+  model: harbor:fish/green_crab
+  season: 1
+
+- id: fish/red_crab
+  no: 153
+  name: 붉은 산호게
+  lore: "섬의 붉은 산호와 꼭 닮은 빛깔."
+  grade: common
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [6, 16]
+  base_price: 8
+  model: harbor:fish/red_crab
+  season: 1
+
+- id: fish/yellow_crab
+  no: 154
+  name: 노랑 산호게
+  lore: "샛노란 등딱지가 모래 위에서 눈에 띈다."
+  grade: uncommon
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [6, 18]
+  base_price: 20
+  model: harbor:fish/yellow_crab
+  season: 1
+
+- id: fish/hammerhead_shark
+  no: 158
+  name: 귀상어
+  lore: "망치 같은 머리로 모래 속 먹이를 찾아낸다. 산호 군도 바깥 바다의 주인."
+  grade: epic
+  region: region/coral_isles
+  tags: [sea, carnivore, toothy]
+  size_cm: [200, 450]
+  base_price: 200
+  model: harbor:fish/hammerhead_shark
+  season: 1
+
+- id: fish/yellow_jellyfish
+  no: 165
+  name: 노랑 해파리
+  lore: "산호 사이로 햇빛을 머금고 떠다닌다."
+  grade: common
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [10, 30]
+  base_price: 8
+  weight: 60
+  model: harbor:fish/yellow_jellyfish
+  season: 1
+
+- id: fish/yellow_fat_jellyfish
+  no: 166
+  name: 통통 노랑 해파리
+  lore: "갓이 둥글고 두툼한 노랑 해파리. 느릿느릿 떠다닌다."
+  grade: uncommon
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [20, 45]
+  base_price: 20
+  weight: 60
+  model: harbor:fish/yellow_fat_jellyfish
+  season: 1
+
+- id: fish/yellow_long_jellyfish
+  no: 167
+  name: 긴촉수 노랑 해파리
+  lore: "촉수가 몸보다 몇 배나 길다. 낚싯줄에 엉키기 일쑤다."
+  grade: rare
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [30, 90]
+  base_price: 60
+  weight: 60
+  model: harbor:fish/yellow_long_jellyfish
+  season: 1
+
+- id: fish/orange_seahorse
+  no: 184
+  name: 주황 해마
+  lore: "꼬리로 산호를 감고 하루 종일 흔들린다."
+  grade: common
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [5, 15]
+  base_price: 8
+  model: harbor:fish/orange_seahorse
+  season: 1
+
+- id: fish/yellow_seahorse
+  no: 185
+  name: 노랑 해마
+  lore: "햇빛 드는 얕은 산호에서 자주 보인다."
+  grade: common
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [5, 15]
+  base_price: 8
+  model: harbor:fish/yellow_seahorse
+  season: 1
+
+- id: fish/green_seahorse
+  no: 186
+  name: 초록 해마
+  lore: "해초 사이에 숨으면 해초인 줄 안다."
+  grade: common
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [5, 15]
+  base_price: 8
+  model: harbor:fish/green_seahorse
+  season: 1
+
+- id: fish/blue_seahorse
+  no: 187
+  name: 파랑 해마
+  lore: "깊은 쪽 산호에 사는 푸른 해마."
+  grade: uncommon
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [6, 18]
+  base_price: 20
+  model: harbor:fish/blue_seahorse
+  season: 1
+
+- id: fish/pink_seahorse
+  no: 188
+  name: 분홍 해마
+  lore: "짝을 지으면 평생 함께 다닌다고 한다."
+  grade: uncommon
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [6, 18]
+  base_price: 20
+  model: harbor:fish/pink_seahorse
+  season: 1
+
+- id: fish/red_seahorse
+  no: 189
+  name: 붉은 해마
+  lore: "노을이 질 때만 얕은 곳으로 올라온다."
+  grade: uncommon
+  region: region/coral_isles
+  tags: [sea]
+  time: [dusk]
+  size_cm: [6, 18]
+  base_price: 20
+  model: harbor:fish/red_seahorse
+  season: 1
+
+- id: fish/green_sea_turtle
+  no: 200
+  name: 푸른바다거북
+  lore: "해초밭을 천천히 뜯어 먹으며 산호 군도를 돈다."
+  grade: rare
+  region: region/coral_isles
+  tags: [sea]
+  size_cm: [60, 120]
+  base_price: 60
+  model: harbor:fish/green_sea_turtle
+  season: 1
+
+- id: fish/black_stingray
+  no: 206
+  name: 검은 가오리
+  lore: "흰 모래 위를 검은 그림자처럼 미끄러진다."
+  grade: uncommon
+  region: region/coral_isles
+  tags: [sea, carnivore]
+  size_cm: [50, 140]
+  base_price: 20
+  model: harbor:fish/black_stingray
+  season: 1
+
+- id: fish/swordfish
+  no: 207
+  name: 황새치
+  lore: "긴 칼 같은 주둥이로 물고기 떼를 가른다."
+  grade: rare
+  region: region/coral_isles
+  tags: [sea, carnivore]
+  size_cm: [150, 300]
+  base_price: 60
+  model: harbor:fish/swordfish
+  season: 1
+
+- id: fish/sailfish
+  no: 208
+  name: 돛새치
+  lore: "등지느러미를 돛처럼 펼친다. 바다에서 가장 빠른 물고기."
+  grade: rare
+  region: region/coral_isles
+  tags: [sea, carnivore]
+  size_cm: [150, 300]
+  base_price: 60
+  model: harbor:fish/sailfish
+  season: 1
+
+- id: fish/black_marlin
+  no: 209
+  name: 흑청새치
+  lore: "먼바다의 왕. 낚싯줄을 몇 시간이고 끌고 다닌다."
+  grade: epic
+  region: region/coral_isles
+  tags: [sea, carnivore]
+  area: [open_sea]
+  size_cm: [250, 450]
+  base_price: 200
+  model: harbor:fish/black_marlin
+  season: 1
