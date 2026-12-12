@@ -2,22 +2,22 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/swamp_eel
   forward: -z
-  length: 2.359
+  length: 2.812023
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.7578], part: {item_model: "harbor:fish/swamp_eel/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.7578], part: {item_model: "harbor:fish/swamp_eel/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.2344], part: {item_model: "harbor:fish/swamp_eel/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.2265], part: {item_model: "harbor:fish/swamp_eel/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.2266], part: {item_model: "harbor:fish/swamp_eel/body_4"}}
-    - {name: body_5, parent: body_4, pivot: [0, 0, 0.2266], part: {item_model: "harbor:fish/swamp_eel/body_5"}}
-    - {name: body_6, parent: body_5, pivot: [0, 0, 0.2265], part: {item_model: "harbor:fish/swamp_eel/body_6"}}
-    - {name: body_7, parent: body_6, pivot: [0, 0, 0.2266], part: {item_model: "harbor:fish/swamp_eel/body_7"}}
-    - {name: body_8, parent: body_7, pivot: [0, 0, 0.2265], part: {item_model: "harbor:fish/swamp_eel/body_8"}}
-    - {name: tail, parent: body_8, pivot: [0, 0, 0.1954], part: {item_model: "harbor:fish/swamp_eel/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0156, -0.1328], part: {item_model: "harbor:fish/swamp_eel/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.0859, -0.0391, -0.0313], rotation: [0, 33.71, -15.4], part: {item_model: "harbor:fish/swamp_eel/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.0859, -0.0391, -0.0313], rotation: [0, -33.71, 15.4], part: {item_model: "harbor:fish/swamp_eel/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.242188, -0.367188], part: {item_model: "harbor:fish/swamp_eel/head"}}
+    - {name: body_1, pivot: [0, 0.242188, -0.367188], part: {item_model: "harbor:fish/swamp_eel/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/swamp_eel/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/swamp_eel/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/swamp_eel/body_4"}}
+    - {name: body_5, parent: body_4, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/swamp_eel/body_5"}}
+    - {name: body_6, parent: body_5, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/swamp_eel/body_6"}}
+    - {name: body_7, parent: body_6, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/swamp_eel/body_7"}}
+    - {name: body_8, parent: body_7, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/swamp_eel/body_8"}}
+    - {name: tail, parent: body_8, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/swamp_eel/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.15625], part: {item_model: "harbor:fish/swamp_eel/jaw"}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.34375, -0.0625, -0.039062], rotation: [0, 33.71, -15.4], part: {item_model: "harbor:fish/swamp_eel/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.34375, -0.0625, -0.039062], rotation: [0, -33.71, 15.4], part: {item_model: "harbor:fish/swamp_eel/fin_pectoral_left"}}
   animations:
     swim:
       length: 26

@@ -2,18 +2,18 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/harbor_black_rockfish
   forward: -z
-  length: 1.469
+  length: 1.298862
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.2266], part: {item_model: "harbor:fish/harbor_black_rockfish/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.2266], part: {item_model: "harbor:fish/harbor_black_rockfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.211], part: {item_model: "harbor:fish/harbor_black_rockfish/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.2187], part: {item_model: "harbor:fish/harbor_black_rockfish/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.211], part: {item_model: "harbor:fish/harbor_black_rockfish/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.1797], part: {item_model: "harbor:fish/harbor_black_rockfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0156, -0.2109], part: {item_model: "harbor:fish/harbor_black_rockfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1172, -0.0234, 0.0157], rotation: [0.01, 30, -10], part: {item_model: "harbor:fish/harbor_black_rockfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1172, -0.0234, 0.0157], rotation: [0.01, -30, 10], part: {item_model: "harbor:fish/harbor_black_rockfish/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.375, -0.242188], part: {item_model: "harbor:fish/harbor_black_rockfish/head"}}
+    - {name: body_1, pivot: [0, 0.375, -0.242188], part: {item_model: "harbor:fish/harbor_black_rockfish/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/harbor_black_rockfish/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/harbor_black_rockfish/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/harbor_black_rockfish/body_4"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/harbor_black_rockfish/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.1875], part: {item_model: "harbor:fish/harbor_black_rockfish/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.320312, -0.039062, 0.007812], rotation: [0.01, 30, -10], part: {item_model: "harbor:fish/harbor_black_rockfish/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.320312, -0.039062, 0.007812], rotation: [0.01, -30, 10], part: {item_model: "harbor:fish/harbor_black_rockfish/fin_pectoral_left"}}
   animations:
     swim:
       length: 20

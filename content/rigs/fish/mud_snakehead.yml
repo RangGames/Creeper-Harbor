@@ -2,22 +2,22 @@
 # 동작은 원본 베이크 프레임(20tps)을 고른 틱 간격(step) 샘플로 옮긴 것이다. 회전은 기본 자세 오일러 각(X → Y → Z)에 더하는 값(도), 위치는 pivot에 더하는 값(블록).
 - id: rig/fish/mud_snakehead
   forward: -z
-  length: 1.906
+  length: 1.67355
   default_animation: swim
   bones:
-    - {name: head, pivot: [0, 0.375, -0.7187], part: {item_model: "harbor:fish/mud_snakehead/head"}}
-    - {name: body_1, pivot: [0, 0.375, -0.7187], part: {item_model: "harbor:fish/mud_snakehead/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.2031], part: {item_model: "harbor:fish/mud_snakehead/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.1953], part: {item_model: "harbor:fish/mud_snakehead/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.2031], part: {item_model: "harbor:fish/mud_snakehead/body_4"}}
-    - {name: body_5, parent: body_4, pivot: [0, 0, 0.1953], part: {item_model: "harbor:fish/mud_snakehead/body_5"}}
-    - {name: body_6, parent: body_5, pivot: [0, 0, 0.2032], part: {item_model: "harbor:fish/mud_snakehead/body_6"}}
-    - {name: body_7, parent: body_6, pivot: [0, 0, 0.1953], part: {item_model: "harbor:fish/mud_snakehead/body_7"}}
-    - {name: body_8, parent: body_7, pivot: [0, 0, 0.2031], part: {item_model: "harbor:fish/mud_snakehead/body_8"}}
-    - {name: tail, parent: body_8, pivot: [0, 0, 0.1641], part: {item_model: "harbor:fish/mud_snakehead/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.0312, 0.0703], part: {item_model: "harbor:fish/mud_snakehead/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.1094, -0.0156, 0.0546], rotation: [0, 18.81, -13.7], part: {item_model: "harbor:fish/mud_snakehead/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.1094, -0.0156, 0.0546], rotation: [0, -18.81, 13.7], part: {item_model: "harbor:fish/mud_snakehead/fin_pectoral_left"}}
+    - {name: head, pivot: [0, 0.273438, -0.710938], part: {item_model: "harbor:fish/mud_snakehead/head"}}
+    - {name: body_1, pivot: [0, 0.273438, -0.710938], part: {item_model: "harbor:fish/mud_snakehead/body_1"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/mud_snakehead/body_2"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/mud_snakehead/body_3"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/mud_snakehead/body_4"}}
+    - {name: body_5, parent: body_4, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/mud_snakehead/body_5"}}
+    - {name: body_6, parent: body_5, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/mud_snakehead/body_6"}}
+    - {name: body_7, parent: body_6, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/mud_snakehead/body_7"}}
+    - {name: body_8, parent: body_7, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/mud_snakehead/body_8"}}
+    - {name: tail, parent: body_8, pivot: [0, 0, 0.148438], part: {item_model: "harbor:fish/mud_snakehead/tail"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, 0.0625], part: {item_model: "harbor:fish/mud_snakehead/jaw"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.179688, -0.015625, 0.046875], rotation: [0, 18.81, -13.7], part: {item_model: "harbor:fish/mud_snakehead/fin_pectoral_right"}}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.179688, -0.015625, 0.046875], rotation: [0, -18.81, 13.7], part: {item_model: "harbor:fish/mud_snakehead/fin_pectoral_left"}}
   animations:
     swim:
       length: 26

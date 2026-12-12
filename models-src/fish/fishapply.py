@@ -36,21 +36,35 @@ SAMPLES = {
     "09": "bigfin_reef_squid", "10": "trench_eel", "11": "glass_seahorse", "12": "purpur_jellyfish",
     "13": "lantern_angler", "14": "white_sturgeon", "15": "shell_clamfish", "16": "purple_coral_octopus",
     "17": "gunpowder_pufferfish", "18": "northern_flounder", "19": "oarfish", "20": "goblin_shark",
+    "21": "calm_bay_shad", "22": "silver_anchovy", "23": "dock_goby", "24": "green_filefish",
+    "25": "harbor_black_rockfish", "26": "sand_flounder", "27": "gull_halfbeak", "28": "striped_wrasse",
+    "29": "feast_red_seabream", "30": "storm_sea_bass", "31": "breakwater_rockfish", "32": "baby_squid",
+    "33": "ink_cuttlefish", "34": "lighthouse_cutlassfish", "35": "moss_crucian", "36": "riffle_minnow",
+    "37": "moss_catfish", "38": "upstream_chub", "39": "swamp_loach", "40": "river_carp",
+    "41": "cave_blindfish", "42": "reed_killifish", "43": "mud_snakehead", "44": "spotted_sculpin",
+    "45": "rock_mandarin_perch", "46": "upstream_masu", "47": "riffle_aucha_perch", "48": "mushback_trout",
+    "49": "golden_crucian", "50": "swamp_eel", "51": "redeye_lenok", "52": "firefly_sweetfish",
 }
+SQUID_TENTS = {"tent_0": "arm_4", "tent_0_tip": "arm_4_tip", "tent_1": "arm_5", "tent_1_tip": "arm_5_tip",
+               "tent_2": "arm_6", "tent_2_tip": "arm_6_tip", "tent_3": "arm_7", "tent_3_tip": "arm_7_tip"}
 RENAME = {
     "*": {"bill": "head", "snout": "head", "crest": "head", "neck": "head", "teeth": "head", "barbel": "head",
           "jaw_2": "jaw", "fins": "mantle", "inner": "bell", "oral_a": "bell", "oral_b": "bell"},
-    "bigfin_reef_squid": {"tent_0": "arm_4", "tent_0_tip": "arm_4_tip", "tent_1": "arm_5", "tent_1_tip": "arm_5_tip",
-                          "tent_2": "arm_6", "tent_2_tip": "arm_6_tip", "tent_3": "arm_7", "tent_3_tip": "arm_7_tip"},
+    "bigfin_reef_squid": SQUID_TENTS,
+    "baby_squid": SQUID_TENTS,
+    "ink_cuttlefish": SQUID_TENTS,
 }
 # bones whose rest rotation is cleared so they can carry their own parts (arms, seahorse tail, lure)
 ZERO_REST = {
     "bigfin_reef_squid": r"arm_\d(_tip)?",
+    "baby_squid": r"arm_\d(_tip)?",
+    "ink_cuttlefish": r"arm_\d(_tip)?",
     "purple_coral_octopus": r"arm_\d(_tip)?",
     "glass_seahorse": r"tail_\d",
     "lantern_angler": r"lure",
 }
-CHAIN_PARTS = re.compile(r"^(body(_\d+)?|tail(_\d+)?|tail_fin|fin_dorsal\d?|fin_anal|body_\d+_fin)$")
+# growths on the back (mushrooms, crystals) ride the chain bone they sit on
+CHAIN_PARTS = re.compile(r"^(body(_\d+)?|tail(_\d+)?|tail_fin|fin_dorsal\d?|fin_anal|body_\d+_fin|mushroom|crystal(_tip)?)$")
 AXES = "xyz"
 
 
@@ -263,7 +277,9 @@ def rewrite_rig(path, fid, bones, zero, length):
 def apply(nn, path, pack, content, old_models):
     fid = SAMPLES[nn]
     m, png = load_sample(path)
-    res = (m["resolution"]["width"], m["resolution"]["height"])
+    # the texture's own uv size wins: a sample's project resolution can be stale after a texture resize
+    t = m["textures"][0]
+    res = (t.get("uv_width") or m["resolution"]["width"], t.get("uv_height") or m["resolution"]["height"])
     old_bones = rig_bones(os.path.join(content, "rigs", "fish", fid + ".yml"))
     olo, ohi = old_box(old_models, fid, old_bones)
     nlo = [min(e["from"][k] for e in m["elements"]) for k in range(3)]
