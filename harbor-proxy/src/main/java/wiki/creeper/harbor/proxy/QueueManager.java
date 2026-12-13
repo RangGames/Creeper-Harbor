@@ -244,8 +244,8 @@ final class QueueManager {
             player.sendMessage(text.get("lobby.already_queued"));
             return Departure.ALREADY_QUEUED;
         }
+        // No chat line: the queue boss bar already shows the place in line
         enqueue(player);
-        player.sendMessage(text.get("lobby.depart"));
         return Departure.QUEUED;
     }
 
