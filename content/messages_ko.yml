@@ -1940,6 +1940,11 @@ quest:
     empty: "<gray>지금 게시된 의뢰가 없습니다."
     no_pick: "<gray>이번 주기에 받을 수 있는 의뢰를 모두 받았습니다."
     expired: "<gray>지난 의뢰가 만료되었습니다 (벌칙 없음)."
+  achievement:   # 서버 업적 (achievements.yml, 추가 제안)
+    done: "<gold>✦ 업적 달성!</gold> <yellow><title></yellow> <gray>- <description>"
+    broadcast: "<gold>✦</gold> <white><player></white><gray>님이 업적</gray> <gold>[<title>]</gold><gray>을(를) 달성했습니다!"
+    admin_info: "<gray><player>: 업적 <white><done></white>/<total>"
+    admin_failed: "<red>바꾸지 못했습니다: <id> (없는 업적이거나 이미 그 상태입니다)"
   chronicle:
     title: "항구 연대기 <owned>/<total>"
     chapter: "<gray><name>"

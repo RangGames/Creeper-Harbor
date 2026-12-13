@@ -97,6 +97,7 @@ public final class QuestEngine
     private @Nullable BoardManager board;
     private @Nullable Tracker tracker;
     private @Nullable ChronicleManager chronicle;
+    private @Nullable AchievementManager achievements;
 
     public QuestEngine(Plugin plugin, HarborApi api, Tasks tasks, Logger log, Deps deps) {
         this.plugin = plugin;
@@ -113,6 +114,17 @@ public final class QuestEngine
         this.board = board;
         this.tracker = tracker;
         this.chronicle = chronicle;
+    }
+
+    /** Server achievements fed from the same objective stream (proposed). */
+    void attachAchievements(AchievementManager achievements) {
+        this.achievements = achievements;
+    }
+
+    /** Whether an achievement listens to this objective type. */
+    boolean achievementWants(String type) {
+        AchievementManager a = achievements;
+        return a != null && a.wants(type);
     }
 
     RewardPayer payer() {
@@ -579,6 +591,10 @@ public final class QuestEngine
     public void progress(
             Player player, String type, Predicate<Objective> match, int amount, boolean gauge) {
         progressor.progressWith(player, type, (d, o) -> match.test(o), amount, gauge);
+        AchievementManager a = achievements;
+        if (a != null) {
+            a.progress(player, type, match, amount, gauge);
+        }
     }
 
     /**
@@ -612,6 +628,10 @@ public final class QuestEngine
      */
     public void refreshGauges(Player player, @Nullable QuestId only) {
         progressor.refreshGauges(player, only);
+        AchievementManager a = achievements;
+        if (only == null && a != null) {
+            a.refreshGauges(player);
+        }
     }
 
     /** Target NPC for talk, deliver and affinity: target → npc field → turn-in NPC. */

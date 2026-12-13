@@ -24,6 +24,7 @@ public final class QuestContent {
                     QuestDef.TYPE,
                     BoardRules.TYPE,
                     ChronicleDef.TYPE,
+                    AchievementDef.TYPE,
                     ProgressRules.TYPE,
                     StoryFxRules.TYPE);
 
@@ -38,6 +39,7 @@ public final class QuestContent {
         loader.addCheck(QuestDef.TYPE, QUEST_CHECK);
         loader.addCheck(QuestDef.TYPE, objectiveTypes(Objective.BUILTIN));
         loader.addCheck(ChronicleDef.TYPE, CHRONICLE_CHECK);
+        loader.addCheck(AchievementDef.TYPE, achievementCheck(Objective.BUILTIN));
         loader.addCheck(ProgressRules.TYPE, PROGRESS_CHECK);
     }
 
@@ -141,6 +143,29 @@ public final class QuestContent {
             for (Objective o : quest.objectives()) {
                 if (!types.contains(o.type())) {
                     check.error("등록되지 않은 목표 유형입니다: " + o.type() + " (목표 " + o.key() + ")");
+                }
+            }
+        };
+    }
+
+    /**
+     * Achievements: the objective type is known (quest types + achievement-only types) and a quest
+     * target names an existing quest.
+     */
+    public static ContentCheck<AchievementDef> achievementCheck(Set<String> known) {
+        Set<String> types = Set.copyOf(known);
+        return (def, check) -> {
+            Map<HarborId, QuestDef> quests = check.snapshot().all(QuestDef.TYPE);
+            for (AchievementDef.Achievement a : def.achievements()) {
+                Objective o = a.objective();
+                if (!types.contains(o.type()) && !AchievementDef.EXTRA_TYPES.contains(o.type())) {
+                    check.error("업적 " + a.id() + ": 등록되지 않은 목표 유형입니다: " + o.type());
+                }
+                if (o.type().equals("quest") && o.target().kind() != Target.Kind.ANY) {
+                    HarborId id = o.target().id();
+                    if (id == null || !quests.containsKey(id)) {
+                        check.error("업적 " + a.id() + ": 없는 퀘스트입니다: " + o.target().raw());
+                    }
                 }
             }
         };

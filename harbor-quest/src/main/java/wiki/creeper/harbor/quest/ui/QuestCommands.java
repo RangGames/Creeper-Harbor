@@ -206,6 +206,7 @@ public final class QuestCommands {
 
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
         return Commands.literal("quest")
+                .then(AchievementCommand.build(api, services))
                 .then(
                         Commands.literal("editor")
                                 .requires(perm("editor"))

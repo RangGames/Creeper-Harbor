@@ -46,6 +46,7 @@ public final class HarborQuestPlugin extends HarborModule {
         ctx.migrate();
         QuestContent.TYPES.forEach(ctx::contentType);
         ctx.playerComponent(QuestEngine.COMPONENT);
+        ctx.playerComponent(wiki.creeper.harbor.quest.service.AchievementManager.COMPONENT);
 
         QuestServices s = QuestServices.create(this, api, ctx.tasks(), getSLF4JLogger());
         services = s;
@@ -60,6 +61,14 @@ public final class HarborQuestPlugin extends HarborModule {
                     engine.validateCustom(quest, check::error);
                 });
         ctx.contentCheck(ChronicleDef.TYPE, QuestContent.CHRONICLE_CHECK);
+        ctx.contentCheck(
+                wiki.creeper.harbor.quest.content.AchievementDef.TYPE,
+                (def, check) -> QuestContent.achievementCheck(engine.types()).check(def, check));
+
+        // Server achievements (proposed): shown in the advancement screen on every server, counted
+        // where objectives run (not in the lobby)
+        ctx.listen(s.achievements());
+        var _ = ctx.tasks().later(1, s.achievements()::register);
 
         QuestDialogs dialogs = new QuestDialogs(api, s);
         // Lobby (proposed): the quest book and the chronicle only. Nothing that advances a quest

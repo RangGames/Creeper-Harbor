@@ -333,7 +333,7 @@ public final class Tracker {
                             at.getZ(),
                             region != null && !region.equals(before));
             List<?> visits = engine.index(hp).get("visit");
-            if (visits != null && !visits.isEmpty()) {
+            if ((visits != null && !visits.isEmpty()) || engine.achievementWants("visit")) {
                 engine.progress(
                         player,
                         "visit",

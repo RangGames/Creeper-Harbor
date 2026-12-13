@@ -1,0 +1,130 @@
+# 서버 업적 (추가 제안). 바닐라 도전과제(L키) 화면에 탭별로 보인다. 바닐라 도전과제는 서버 설정
+# (config/paper-global.yml advancements.disabled: ['*'])으로 끈다.
+#
+# - 업적 진행은 시즌과 상관없이 영구다 (quest_achievement 테이블). 서버를 옮겨도 이어진다.
+# - objective는 퀘스트 목표와 같은 표기다 (catch · collection · job_level · boss · visit · donate · chart_percent ·
+#   reputation · affinity · flag · release · use_item …). 업적에서만 쓰는 유형:
+#     {type: quest, target: quest/…}  그 퀘스트 완료 (target: any면 아무 퀘스트)
+#     {type: board, target: any}      어부 길드 게시판 의뢰(일일·주간·수집) 완료
+# - 게이지 목표(collection · job_level · job_tier · reputation · affinity · flag)는 현재 값을 보고 판정한다.
+#   collection은 scope: total(누적 도감)로 쓴다. 세는 목표는 업적이 생긴 뒤부터 센다.
+# - parent는 같은 탭에서 이 업적보다 앞에 있어야 한다. 비우면 탭 첫 칸(뿌리)에 붙는다.
+# - frame: task(기본) · goal · challenge. challenge는 달성하면 서버 전체 채팅에 알린다.
+# - hidden: true면 달성 전에는 화면에 안 보인다.
+# - 도전과제 화면 등록은 서버 시작 때만 한다. 업적을 추가·수정하면 재시작해야 화면에 반영된다.
+# - background는 탭 배경 텍스처 (minecraft:block/<블록> 등).
+
+tabs:
+  - id: fishing
+    title: "<aqua>낚시"
+    description: "크리퍼 랜드의 바다에서 낚싯대를 드리운 기록"
+    icon: minecraft:fishing_rod
+    background: minecraft:block/prismarine_bricks
+  - id: codex
+    title: "<green>도감과 수족관"
+    description: "낚은 물고기를 기록하고 수족관에 남긴 기록"
+    icon: minecraft:book
+    background: minecraft:block/bookshelf
+  - id: voyage
+    title: "<yellow>항해와 탐험"
+    description: "새로운 바다를 찾아 떠난 기록"
+    icon: minecraft:compass
+    background: minecraft:block/sand
+  - id: growth
+    title: "<gold>어부의 길"
+    description: "어부로서 성장하고 항구의 일원이 된 기록"
+    icon: minecraft:experience_bottle
+    background: minecraft:block/spruce_planks
+  - id: bosses
+    title: "<red>바다의 주인들"
+    description: "거대한 바다의 주인들과 맞선 기록"
+    icon: minecraft:trident
+    background: minecraft:block/dark_prismarine
+  - id: story
+    title: "<light_purple>항구 이야기"
+    description: "꺼진 등대와 항구에 얽힌 이야기"
+    icon: minecraft:lantern
+    background: minecraft:block/stone_bricks
+
+achievements:
+  # ---------------------------------------------------------------- 낚시
+  - {id: first_catch, tab: fishing, title: "첫 입질", description: "물고기를 처음으로 낚는다", icon: minecraft:cod, objective: {catch: any}}
+  - {id: catch_100, tab: fishing, parent: first_catch, title: "손맛을 알다", description: "물고기를 100마리 낚는다", icon: minecraft:salmon, objective: {catch: any, count: 100}}
+  - {id: catch_1000, tab: fishing, parent: catch_100, title: "노련한 낚시꾼", description: "물고기를 1,000마리 낚는다", icon: minecraft:tropical_fish_bucket, frame: goal, objective: {catch: any, count: 1000}}
+  - {id: catch_5000, tab: fishing, parent: catch_1000, title: "바다가 기억하는 이름", description: "물고기를 5,000마리 낚는다", icon: minecraft:nautilus_shell, frame: challenge, objective: {catch: any, count: 5000}}
+  - {id: first_rare, tab: fishing, parent: first_catch, title: "반짝이는 비늘", description: "희귀 등급 이상의 물고기를 낚는다", icon: minecraft:tropical_fish, objective: {catch: "grade:rare+"}}
+  - {id: first_epic, tab: fishing, parent: first_rare, title: "심연의 빛", description: "영웅 등급 이상의 물고기를 낚는다", icon: minecraft:prismarine_crystals, frame: goal, objective: {catch: "grade:epic+"}}
+  - {id: first_legendary, tab: fishing, parent: first_epic, title: "전설을 낚다", description: "전설 등급 이상의 물고기를 낚는다", icon: minecraft:heart_of_the_sea, frame: challenge, objective: {catch: "grade:legendary+"}}
+  - {id: first_mythic, tab: fishing, parent: first_legendary, title: "신화 속으로", description: "신화 등급의 물고기를 낚는다", icon: minecraft:nether_star, frame: challenge, hidden: true, objective: {catch: "grade:mythic"}}
+  - {id: legendary_10, tab: fishing, parent: first_legendary, title: "전설 수집가", description: "전설 등급 이상의 물고기를 10마리 낚는다", icon: minecraft:conduit, frame: challenge, objective: {catch: "grade:legendary+", count: 10}}
+  - {id: quality_4, tab: fishing, parent: first_catch, title: "좋은 물건", description: "★4 이상 품질의 물고기를 낚는다", icon: minecraft:gold_nugget, objective: {catch: any, quality_min: 4}}
+  - {id: quality_5, tab: fishing, parent: quality_4, title: "완벽한 한 마리", description: "★5 품질의 물고기를 낚는다", icon: minecraft:gold_ingot, frame: goal, objective: {catch: any, quality_min: 5}}
+  - {id: first_fish_of_harbor, tab: fishing, parent: first_mythic, title: "항구의 첫 물고기", description: "항구에 처음 나타났던 그 물고기를 낚는다", icon: minecraft:enchanted_golden_apple, frame: challenge, hidden: true, objective: {catch: fish/harbor_first_fish}}
+  - {id: release_first, tab: fishing, parent: first_catch, title: "바다로 돌려보내다", description: "물고기를 바다로 돌려보낸다", icon: minecraft:water_bucket, hidden: true, objective: {release: any}}
+
+  # ---------------------------------------------------------------- 도감과 수족관
+  - {id: codex_10, tab: codex, title: "첫 기록", description: "누적 도감을 10% 채운다", icon: minecraft:writable_book, objective: {collection: any, scope: total, count: 10}}
+  - {id: codex_25, tab: codex, parent: codex_10, title: "초보 수집가", description: "누적 도감을 25% 채운다", icon: minecraft:book, objective: {collection: any, scope: total, count: 25}}
+  - {id: codex_50, tab: codex, parent: codex_25, title: "열성 수집가", description: "누적 도감을 50% 채운다", icon: minecraft:enchanted_book, frame: goal, objective: {collection: any, scope: total, count: 50}}
+  - {id: codex_75, tab: codex, parent: codex_50, title: "노련한 수집가", description: "누적 도감을 75% 채운다", icon: minecraft:lectern, frame: goal, objective: {collection: any, scope: total, count: 75}}
+  - {id: codex_100, tab: codex, parent: codex_75, title: "바다의 기록자", description: "누적 도감을 모두 채운다", icon: minecraft:knowledge_book, frame: challenge, objective: {collection: any, scope: total, count: 100}}
+  - {id: codex_harbor, tab: codex, parent: codex_10, title: "항구 박물학자", description: "크리퍼 항구 & 잔잔한 만 도감을 완성한다", icon: minecraft:oak_boat, frame: goal, objective: {collection: region/harbor, scope: total, count: 100}}
+  - {id: codex_swamp, tab: codex, parent: codex_harbor, title: "늪지 박물학자", description: "이끼 강 & 버섯 늪지 도감을 완성한다", icon: minecraft:red_mushroom, frame: goal, objective: {collection: region/swamp, scope: total, count: 100}}
+  - {id: codex_coral, tab: codex, parent: codex_swamp, title: "산호 박물학자", description: "산호 군도 도감을 완성한다", icon: minecraft:brain_coral, frame: goal, objective: {collection: region/coral_isles, scope: total, count: 100}}
+  - {id: codex_lava, tab: codex, parent: codex_coral, title: "용암 박물학자", description: "용암 호수 도감을 완성한다", icon: minecraft:magma_block, frame: goal, objective: {collection: region/lava_lake, scope: total, count: 100}}
+  - {id: codex_frost, tab: codex, parent: codex_lava, title: "협만 박물학자", description: "서리 협만 도감을 완성한다", icon: minecraft:blue_ice, frame: goal, objective: {collection: region/frost_fjord, scope: total, count: 100}}
+  - {id: codex_ash, tab: codex, parent: codex_frost, title: "해구 박물학자", description: "잿빛 해구 도감을 완성한다", icon: minecraft:basalt, frame: goal, objective: {collection: region/ash_trench, scope: total, count: 100}}
+  - {id: codex_void, tab: codex, parent: codex_ash, title: "공허 박물학자", description: "공허의 바다 도감을 완성한다", icon: minecraft:end_crystal, frame: challenge, objective: {collection: region/void_sea, scope: total, count: 100}}
+  - {id: donate_first, tab: codex, title: "수족관의 친구", description: "수족관에 물고기를 처음 기증한다", icon: minecraft:glass, objective: {donate: any}}
+  - {id: donate_50, tab: codex, parent: donate_first, title: "수족관 후원자", description: "수족관에 물고기를 50마리 기증한다", icon: minecraft:sea_lantern, frame: goal, objective: {donate: any, count: 50}}
+  - {id: donate_legendary, tab: codex, parent: donate_50, title: "전시관의 주인공", description: "전설 등급 이상의 물고기를 수족관에 기증한다", icon: minecraft:beacon, frame: challenge, objective: {donate: "grade:legendary+"}}
+
+  # ---------------------------------------------------------------- 항해와 탐험
+  - {id: visit_swamp, tab: voyage, title: "안개 낀 강을 거슬러", description: "이끼 강 & 버섯 늪지에 도착한다", icon: minecraft:lily_pad, objective: {visit: "region:region/swamp"}}
+  - {id: visit_coral, tab: voyage, parent: visit_swamp, title: "산호빛 바다", description: "산호 군도에 도착한다", icon: minecraft:tube_coral, objective: {visit: "region:region/coral_isles"}}
+  - {id: visit_lava, tab: voyage, parent: visit_coral, title: "불타는 수면", description: "용암 호수에 도착한다", icon: minecraft:lava_bucket, objective: {visit: "region:region/lava_lake"}}
+  - {id: visit_frost, tab: voyage, parent: visit_lava, title: "얼어붙은 협만", description: "서리 협만에 도착한다", icon: minecraft:packed_ice, objective: {visit: "region:region/frost_fjord"}}
+  - {id: visit_ash, tab: voyage, parent: visit_frost, title: "잿빛 심연", description: "잿빛 해구에 도착한다", icon: minecraft:blackstone, frame: goal, objective: {visit: "region:region/ash_trench"}}
+  - {id: visit_void, tab: voyage, parent: visit_ash, title: "세상의 끝", description: "공허의 바다에 도착한다", icon: minecraft:ender_eye, frame: challenge, objective: {visit: "region:region/void_sea"}}
+  - {id: chart_first, tab: voyage, title: "측량의 시작", description: "어느 해역이든 해도를 25% 그린다", icon: minecraft:map, objective: {chart_percent: any, count: 25}}
+  - {id: chart_full, tab: voyage, parent: chart_first, title: "바다를 그린 사람", description: "어느 해역이든 해도를 완성한다", icon: minecraft:filled_map, frame: goal, objective: {chart_percent: any, count: 95}}
+
+  # ---------------------------------------------------------------- 어부의 길
+  - {id: level_10, tab: growth, title: "물이 오른 견습생", description: "레벨 10을 달성한다", icon: minecraft:wooden_shovel, objective: {job_level: 10}}
+  - {id: level_30, tab: growth, parent: level_10, title: "한 사람 몫의 어부", description: "레벨 30을 달성한다", icon: minecraft:iron_shovel, objective: {job_level: 30}}
+  - {id: level_50, tab: growth, parent: level_30, title: "바다를 읽는 눈", description: "레벨 50을 달성한다", icon: minecraft:diamond_shovel, frame: goal, objective: {job_level: 50}}
+  - {id: level_70, tab: growth, parent: level_50, title: "정점의 어부", description: "최고 레벨 70을 달성한다", icon: minecraft:netherite_shovel, frame: challenge, objective: {job_level: 70}}
+  - {id: tier_2, tab: growth, parent: level_10, title: "새로운 길", description: "2차 전직을 한다", icon: minecraft:iron_ingot, frame: goal, objective: {job_tier: 2}}
+  - {id: tier_3, tab: growth, parent: tier_2, title: "길의 끝에서", description: "3차 전직을 한다", icon: minecraft:netherite_ingot, frame: challenge, objective: {job_tier: 3}}
+  - {id: reputation_2, tab: growth, title: "낯익은 얼굴", description: "항구 평판 '이웃'이 된다", icon: minecraft:bread, objective: {reputation: 2}}
+  - {id: reputation_3, tab: growth, parent: reputation_2, title: "단골손님", description: "항구 평판 '단골'이 된다", icon: minecraft:cake, objective: {reputation: 3}}
+  - {id: reputation_5, tab: growth, parent: reputation_3, title: "항구의 기둥", description: "항구 평판 '항구의 기둥'이 된다", icon: minecraft:bell, frame: challenge, objective: {reputation: 5}}
+
+  # ---------------------------------------------------------------- 바다의 주인들
+  - {id: boss_first, tab: bosses, title: "첫 토벌", description: "보스를 처음으로 물리친다", icon: minecraft:iron_sword, objective: {boss: any}}
+  - {id: boss_swamp_catfish, tab: bosses, parent: boss_first, title: "늪지의 주인을 낚은 자", description: "늪지의 주인 '그놈'을 물리친다", icon: minecraft:mud, objective: {boss: boss/swamp_catfish}}
+  - {id: boss_wreck_moray, tab: bosses, parent: boss_swamp_catfish, title: "난파선의 수호자", description: "난파선 수호 곰치를 물리친다", icon: minecraft:chest, frame: goal, objective: {boss: boss/wreck_moray}}
+  - {id: boss_flame_king_carp, tab: bosses, parent: boss_wreck_moray, title: "불꽃 속의 왕", description: "불꽃왕 잉어를 물리친다", icon: minecraft:blaze_powder, frame: goal, objective: {boss: boss/flame_king_carp}}
+  - {id: boss_white_sturgeon, tab: bosses, parent: boss_flame_king_carp, title: "하얀 그림자", description: "백색 철갑상어를 물리친다", icon: minecraft:snow_block, frame: goal, objective: {boss: boss/white_sturgeon}}
+  - {id: boss_trench_squid, tab: bosses, parent: boss_white_sturgeon, title: "해구의 촉수", description: "해구 대왕오징어를 물리친다", icon: minecraft:ink_sac, frame: goal, objective: {boss: boss/trench_giant_squid}}
+  - {id: boss_trench_lord, tab: bosses, parent: boss_trench_squid, title: "가라앉은 왕관", description: "해구의 군주를 물리친다", icon: minecraft:golden_helmet, frame: challenge, objective: {boss: boss/trench_lord_story}}
+  - {id: boss_void_nebula, tab: bosses, parent: boss_trench_lord, title: "별을 삼킨 물고기", description: "공허 성운어를 물리친다", icon: minecraft:dragon_breath, frame: challenge, objective: {boss: boss/void_nebula}}
+  - {id: boss_green_thunder, tab: bosses, parent: boss_first, title: "등대를 밝힌 자", description: "월드 보스 녹빛 폭뢰어 토벌에 성공한다", icon: minecraft:lightning_rod, frame: goal, objective: {boss: boss/green_thunder_fish}}
+  - {id: boss_palace_gate, tab: bosses, parent: boss_first, title: "왕궁의 문을 열다", description: "왕궁 수문장 곰치를 물리친다", icon: minecraft:iron_door, frame: goal, objective: {boss: boss/palace_gate_moray}}
+  - {id: boss_throne_kraken, tab: bosses, parent: boss_palace_gate, title: "왕좌를 되찾다", description: "왕좌를 감은 대왕오징어를 물리친다", icon: minecraft:prismarine_shard, frame: challenge, objective: {boss: boss/throne_kraken}}
+  - {id: boss_trench_raid, tab: bosses, parent: boss_trench_lord, title: "군주의 분노를 넘어", description: "레이드 '군주의 분노'를 클리어한다", icon: minecraft:netherite_helmet, frame: challenge, objective: {boss: boss/trench_lord_raid}}
+  - {id: boss_25, tab: bosses, parent: boss_first, title: "보스 사냥꾼", description: "보스를 25번 물리친다", icon: minecraft:diamond_sword, frame: goal, objective: {boss: any, count: 25}}
+
+  # ---------------------------------------------------------------- 항구 이야기
+  - {id: story_ch0, tab: story, title: "표류", description: "프롤로그 '표류'를 마친다", icon: minecraft:oak_boat, objective: {type: quest, target: quest/main/ch0_drift}}
+  - {id: story_ch1, tab: story, parent: story_ch0, title: "꺼진 등대", description: "1장 '꺼진 등대'를 마친다", icon: minecraft:tripwire_hook, objective: {type: quest, target: quest/main/ch1_dark_lighthouse}}
+  - {id: story_ch2, tab: story, parent: story_ch1, title: "늪의 노인", description: "2장 '늪의 노인'을 마친다", icon: minecraft:brown_mushroom, objective: {type: quest, target: quest/main/ch2_hermit_riddle}}
+  - {id: story_ch3, tab: story, parent: story_ch2, title: "지켜진 약속", description: "3장 '지켜진 약속'을 마친다", icon: minecraft:heart_of_the_sea, frame: goal, objective: {type: quest, target: quest/main/ch3_kept_promise}}
+  - {id: story_ch4, tab: story, parent: story_ch3, title: "불을 실은 배", description: "4장 '불을 실은 배'를 마친다", icon: minecraft:fire_charge, objective: {type: quest, target: quest/main/ch4_logbook_2}}
+  - {id: story_ch5, tab: story, parent: story_ch4, title: "얼음 속의 알", description: "5장 '얼음 속의 알'을 마친다", icon: minecraft:turtle_egg, objective: {type: quest, target: quest/main/ch5_brothers_coat}}
+  - {id: story_ch6, tab: story, parent: story_ch5, title: "가라앉은 왕관", description: "6장 '가라앉은 왕관'을 마친다", icon: minecraft:golden_helmet, frame: goal, objective: {type: quest, target: quest/main/ch6_lord_wrath}}
+  - {id: story_ch7, tab: story, parent: story_ch6, title: "바다의 기억", description: "7장 '바다의 기억'을 마친다", icon: minecraft:echo_shard, frame: goal, objective: {type: quest, target: quest/main/ch7_sea_remembers}}
+  - {id: story_ch8, tab: story, parent: story_ch7, title: "등대가 다시 켜지는 날", description: "최종장을 마친다", icon: minecraft:beacon, frame: challenge, objective: {type: quest, target: quest/main/ch8_lighthouse_relit}}
+  - {id: board_first, tab: story, title: "길드의 일꾼", description: "어부 길드 게시판 의뢰를 처음 완료한다", icon: minecraft:paper, objective: {type: board, target: any}}
+  - {id: board_50, tab: story, parent: board_first, title: "믿음직한 일꾼", description: "게시판 의뢰를 50개 완료한다", icon: minecraft:writable_book, frame: goal, objective: {type: board, target: any, count: 50}}
+  - {id: board_200, tab: story, parent: board_50, title: "길드의 전설", description: "게시판 의뢰를 200개 완료한다", icon: minecraft:written_book, frame: challenge, objective: {type: board, target: any, count: 200}}

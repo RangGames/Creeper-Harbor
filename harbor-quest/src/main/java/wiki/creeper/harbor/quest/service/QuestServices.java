@@ -32,6 +32,7 @@ public final class QuestServices {
     private final QuestLocator locator;
     private final ChronicleManager chronicle;
     private final ServerProgressManager progress;
+    private final AchievementManager achievements;
 
     private QuestServices(QuestEngine engine) {
         this.engine = engine;
@@ -43,6 +44,8 @@ public final class QuestServices {
         this.chronicle = new ChronicleManager(engine);
         this.progress = new ServerProgressManager(engine);
         engine.attach(payer, board, tracker, chronicle);
+        this.achievements = new AchievementManager(engine);
+        engine.attachAchievements(achievements);
     }
 
     public static QuestServices create(Plugin plugin, HarborApi api, Tasks tasks, Logger log) {
@@ -55,6 +58,10 @@ public final class QuestServices {
 
     public ChronicleManager chronicle() {
         return chronicle;
+    }
+
+    public AchievementManager achievements() {
+        return achievements;
     }
 
     public ServerProgressManager serverProgress() {
