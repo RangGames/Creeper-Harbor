@@ -86,7 +86,9 @@ class WildlifeContentTest {
         List<SpeciesProfile> harbor = index.region(RegionId.parse("region/harbor"));
         assertTrue(harbor.size() >= 16, "항구 어종 16종 + 신화");
         assertTrue(harbor.stream().filter(SpeciesProfile::naturalSpawn).count() >= 16);
-        assertEquals(Set.of(Medium.WATER), index.mediums(RegionId.parse("region/harbor")));
+        // the harbor has crabs since the fish rework (clam template: they sit on the floor)
+        assertEquals(
+                Set.of(Medium.WATER, Medium.FLOOR), index.mediums(RegionId.parse("region/harbor")));
 
         SpeciesProfile mackerel = index.byFish().get(FishId.parse("fish/harbor_mackerel"));
         assertNotNull(mackerel);
