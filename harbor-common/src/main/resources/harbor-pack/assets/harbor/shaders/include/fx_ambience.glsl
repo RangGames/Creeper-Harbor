@@ -566,8 +566,11 @@ void ambienceWorld(sampler2D bus, sampler2D depthTex, Scene s, inout vec3 color,
     }
     vec3 fogLit = ambFogLit(a, s.rd);
     // Vanilla clouds are real geometry high above (they move with the player and would show
-    // through the painted sky): far, high pixels count as sky too
-    bool skyLike = s.sky || (s.tScene > 96.0 && s.wp.y - s.waterY > 110.0);
+    // through the painted sky): far pixels at cloud height (vanilla 192.33, absolute world Y)
+    // count as sky too. Not relative to the water: flat worlds report sea level -63, which turned
+    // every far building of the lobby and the harbor into sky.
+    float absY = s.wp.y + float(shInt(bus, SH_ORIGIN_Y));
+    bool skyLike = s.sky || (s.tScene > 96.0 && absY > 186.0);
     // Graphics options (/설정): each part can be off on its own
     bool fog = sceneOpt(s, SH_O_FOG);
     if (skyLike) {
