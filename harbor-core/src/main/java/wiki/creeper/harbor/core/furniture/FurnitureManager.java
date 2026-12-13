@@ -351,12 +351,7 @@ public final class FurnitureManager implements Listener {
                             if (scale != 1f || modelYaw != 0f) {
                                 // Model yaw (proposed): turns the model within the piece, for
                                 // models drawn facing sideways
-                                e.setTransformation(
-                                        new Transformation(
-                                                new Vector3f(),
-                                                new AxisAngle4f(modelYaw, 0f, 1f, 0f),
-                                                new Vector3f(scale, scale, scale),
-                                                new AxisAngle4f()));
+                                e.setTransformation(modelTransform(def));
                             }
                             e.getPersistentDataContainer().set(ID, PersistentDataType.STRING, id);
                         });
@@ -786,9 +781,20 @@ public final class FurnitureManager implements Listener {
         seats.shutdown();
     }
 
+    /** The model display's transformation from its definition: scale and model yaw. */
+    private static Transformation modelTransform(FurnitureDef def) {
+        float scale = (float) def.scale();
+        return new Transformation(
+                new Vector3f(),
+                new AxisAngle4f((float) Math.toRadians(def.yaw()), 0f, 1f, 0f),
+                new Vector3f(scale, scale, scale),
+                new AxisAngle4f());
+    }
+
     /**
-     * Brings loaded furniture models in line with their definition's glow (placed before glow was
-     * set, or glow changed since). Runs on chunk entity load and once at startup.
+     * Brings loaded furniture models in line with their definition's glow, scale and model yaw
+     * (placed before they were set, or changed since). Runs on chunk entity load and once at
+     * startup.
      */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent event) {
@@ -806,8 +812,11 @@ public final class FurnitureManager implements Listener {
         if (!(entity instanceof ItemDisplay display) || !isFurniture(display)) {
             return;
         }
-        boolean glow =
-                furnitureOf(display).flatMap(this::def).map(FurnitureDef::glow).orElse(false);
+        Optional<FurnitureDef> def = furnitureOf(display).flatMap(this::def);
+        def.map(FurnitureManager::modelTransform)
+                .filter(t -> !t.equals(display.getTransformation()))
+                .ifPresent(display::setTransformation);
+        boolean glow = def.map(FurnitureDef::glow).orElse(false);
         if (glow) {
             if (!GLOW.equals(display.getBrightness())) {
                 display.setBrightness(GLOW);

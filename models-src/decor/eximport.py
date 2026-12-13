@@ -93,6 +93,9 @@ def main(src, out):
             fx = disp.get("fixed") or {}
             scale = 0.5 * (fx.get("scale") or [2])[0]
             yaw = 0
+        # Head models face -z (an armour stand wears them looking forward); Harbor furniture
+        # shows +z to the placer, so the piece turns half a turn
+        yaw = (yaw + 180 + 180) % 360 - 180
         # Stand on the floor, centred, inside the model range
         lo, hi = bounds(els)
         height = hi[1] - lo[1]
