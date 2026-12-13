@@ -57,7 +57,7 @@
 - {id: furniture/bench, name: 공원 벤치, model: "harbor:decor/bench", width: 2.79, height: 1.41, seat: 0.5, seats: 3, seat_spacing: 0.85, solid: true, scale: 1.131, offset_y: 0.565, yaw: 90}
 - {id: furniture/book, name: 책, model: "harbor:decor/book", width: 0.94, height: 0.53, scale: 0.938, offset_y: 0.469, yaw: 180}
 - {id: furniture/buysellshop, name: 매매 상점 간판, model: "harbor:decor/buysellshop", width: 3.06, height: 0.94, solid: true, rotation: 4, scale: 2, offset_y: 1, yaw: 180}
-- {id: furniture/cashshop, name: 캐시 상점 간판, model: "harbor:decor/cashshop", width: 4, height: 3, solid: true, rotation: 4, scale: 2, offset_y: 0.999, yaw: 180}
+- {id: furniture/cashshop, name: 캐시 상점 간판, model: "harbor:decor/cashshop", width: 4, height: 3, solid: true, rotation: 4, scale: 2, offset_y: 0.999, yaw: 180, glow: true}
 - {id: furniture/cauldron, name: 가마솥, model: "harbor:decor/cauldron", width: 1.82, height: 1.74, solid: true, scale: 0.938, offset_y: 0.469, yaw: 180}
 - {id: furniture/closet, name: 옷장, model: "harbor:decor/closet", width: 1.52, height: 2.11, solid: true, scale: 0.938, offset_y: 0.703, yaw: 180}
 - {id: furniture/default_scroll_brown, name: 갈색 두루마리, model: "harbor:decor/default_scroll_brown", width: 1.09, height: 2.03, rotation: 4, scale: 1.25, offset_y: 0.625, yaw: 180}
