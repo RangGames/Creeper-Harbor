@@ -191,6 +191,13 @@ assets/harbor/textures/item/ui/chip_white.png
 assets/harbor/textures/item/ui/chip_yellow.png
 assets/harbor/textures/item/ui/toggle_off.png
 assets/harbor/textures/item/ui/toggle_on.png
+assets/harbor/waypoint_style/boss.json
+assets/harbor/waypoint_style/fish_school.json
+assets/harbor/waypoint_style/party.json
+assets/harbor/waypoint_style/quest.json
+assets/harbor/waypoint_style/quest_main.json
+assets/harbor/waypoint_style/quest_ready.json
+assets/harbor/waypoint_style/treasure.json
 assets/minecraft/shaders/core/entity.vsh
 assets/minecraft/shaders/core/gui.fsh
 assets/minecraft/shaders/core/gui.vsh
