@@ -232,7 +232,7 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
         }
         glyphs.append(GlyphText.space(TEXT_X - pen));
         // Pen after the text, and where the label has to end, both from the button's left edge
-        int textEnd = TEXT_X + GlyphText.width(text);
+        float textEnd = TEXT_X + GlyphText.width(text);
         int labelEnd = LABEL_WIDTH - lead;
         return Component.text()
                 .append(

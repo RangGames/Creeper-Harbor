@@ -28,11 +28,11 @@ class WaypointArrowTest {
 
     @Test
     void measuresDefaultFont() {
-        assertEquals(9 + 8 + 8 + 3 + 6 + 6 + 6, GlyphText.width(Component.text("바위섬 12m")));
-        assertEquals(9 + 1, GlyphText.width(Component.text("가").decorate(TextDecoration.BOLD)));
-        assertEquals(9 + 8 + 9 + 3 + 8 + 9, GlyphText.width(Component.text("로비로 이동")));
-        assertEquals(9 + 9, GlyphText.width(Component.text("있었")));
-        assertEquals(2 + 6, GlyphText.width(Component.text("·").append(Component.text("▲"))));
+        // Pretendard at GUI scale 2: Hangul 6, space 1.5, '1' 3, '2' 4, 'm' 6
+        assertEquals(6 * 3 + 1.5f + 3 + 4 + 6, GlyphText.width(Component.text("바위섬 12m")));
+        assertEquals(6 + 1, GlyphText.width(Component.text("가").decorate(TextDecoration.BOLD)));
+        assertEquals(6 * 5 + 1.5f, GlyphText.width(Component.text("로비로 이동")));
+        assertEquals(1.5f + 7, GlyphText.width(Component.text("·").append(Component.text("▲"))));
     }
 
     @Test
@@ -40,6 +40,13 @@ class WaypointArrowTest {
         for (int n : new int[] {0, 1, -1, 37, -54, 511, -1023}) {
             assertEquals(n, moved(GlyphText.space(n)));
         }
+    }
+
+    @Test
+    void halfPixelSpaces() {
+        assertEquals(GlyphText.space(2) + '\uE20F', GlyphText.space(2.5f));
+        assertEquals(GlyphText.space(-2) + '\uE21F', GlyphText.space(-2.5f));
+        assertEquals(GlyphText.space(3), GlyphText.space(3f));
     }
 
     @Test

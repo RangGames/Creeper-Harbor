@@ -82,7 +82,9 @@ void main() {
     // Harbor: grayscale glyphs come from the TTF font (Pretendard). Coverage gamma 0.5 darkens
     // the anti-aliased edge pixels; fitted pixel by pixel to the Photoshop reference ("Sharp").
     float hbCov = sqrt(texture(Sampler0, texCoord0).r);
-    vec4 texColor = vec4(hbCov);
+    // Coverage is alpha only: also scaling the color by it (vanilla .rrrr) darkened the edge
+    // pixels, a dark fringe that showed on light backgrounds
+    vec4 texColor = vec4(1.0, 1.0, 1.0, hbCov);
     #else
     vec4 texColor = texture(Sampler0, texCoord0);
     #endif
