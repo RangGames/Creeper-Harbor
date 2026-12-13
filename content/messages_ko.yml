@@ -174,7 +174,7 @@ item:
     header:
       rod: "<#FFD257>낚시 성능"
       part: "<#FFD257>달면 얻는 성능"
-    none: "<gray>특별한 성능 없음"
+    none: "<dark_gray>특별한 성능 없음"
     stat:
       bite_wait: "<gray>입질까지 걸리는 시간 <good><percent>%"
       bite_wait_night: "<gray>밤 입질까지 걸리는 시간 <good><percent>%"
