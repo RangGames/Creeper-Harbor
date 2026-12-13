@@ -6,6 +6,7 @@ import com.ticxo.modelengine.api.model.ActiveModel;
 import com.ticxo.modelengine.api.model.ModeledEntity;
 import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes;
 import com.ticxo.modelengine.api.model.bone.ModelBone;
+import com.ticxo.modelengine.api.nms.entity.wrapper.BodyRotationController;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -43,9 +44,19 @@ final class EmoteBody {
             return null;
         }
         Dummy<?> dummy = new Dummy<>();
+        float yaw = at.getYaw();
         dummy.setLocation(at);
-        dummy.setYBodyRot(at.getYaw());
-        dummy.setYHeadRot(at.getYaw());
+        dummy.setYBodyRot(yaw);
+        dummy.setYHeadRot(yaw);
+        dummy.setXHeadRot(0f);
+        // The dummy's body rotation controller keeps its own body and head yaw (0 = south at
+        // first) and eases them toward the head over a few ticks, so the body started facing
+        // south and turned: set them to the facing too, and keep the body from turning
+        BodyRotationController turn = dummy.getBodyRotationController();
+        turn.setYBodyRot(yaw);
+        turn.setYHeadRot(yaw);
+        turn.setXHeadRot(0f);
+        turn.setRotationDelay(Integer.MAX_VALUE);
         ModeledEntity entity = ModelEngineAPI.createModeledEntity(dummy);
         entity.addModel(model, true);
         for (ModelBone bone : model.getBones().values()) {
