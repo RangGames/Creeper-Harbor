@@ -79,10 +79,9 @@ void main() {
         }
     }
     #ifdef IS_GRAYSCALE
-    // Harbor: grayscale glyphs come from the TTF font (Pretendard). Steepen the anti-aliasing
-    // ramp around half coverage, like Photoshop's "Sharp" mode: fewer soft gray edge pixels.
-    float hbCov = texture(Sampler0, texCoord0).r;
-    hbCov = clamp((hbCov - 0.5) * 1.8 + 0.5, 0.0, 1.0);
+    // Harbor: grayscale glyphs come from the TTF font (Pretendard). Coverage gamma 0.5 darkens
+    // the anti-aliased edge pixels; fitted pixel by pixel to the Photoshop reference ("Sharp").
+    float hbCov = sqrt(texture(Sampler0, texCoord0).r);
     vec4 texColor = vec4(hbCov);
     #else
     vec4 texColor = texture(Sampler0, texCoord0);
