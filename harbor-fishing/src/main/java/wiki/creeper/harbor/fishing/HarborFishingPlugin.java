@@ -16,6 +16,7 @@ import wiki.creeper.harbor.fishing.content.FishingPresets;
 import wiki.creeper.harbor.fishing.food.FoodManager;
 import wiki.creeper.harbor.fishing.present.CatchPresenter;
 import wiki.creeper.harbor.fishing.rod.RodEnchanter;
+import wiki.creeper.harbor.fishing.rod.RodLoreRefresher;
 import wiki.creeper.harbor.fishing.rod.RodMenu;
 import wiki.creeper.harbor.fishing.rod.RodNpcHooks;
 import wiki.creeper.harbor.fishing.session.FishingCommands;
@@ -88,6 +89,7 @@ public final class HarborFishingPlugin extends HarborModule {
             fishing.trapManager().registerSeasonHook(this);
         }
         FishingManager f = fishing;
+        ctx.listen(new RodLoreRefresher(api, f.rods(), ctx.tasks()));
         RodMenu rodMenu = new RodMenu(api, f.rods(), f::busy);
         RodEnchanter enchanter =
                 new RodEnchanter(

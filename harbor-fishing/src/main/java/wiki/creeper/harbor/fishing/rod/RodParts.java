@@ -161,12 +161,14 @@ public final class RodParts {
     }
 
     /**
-     * Rebuilds the lore: the definition's lore (Harbor rods) followed by the enchant and part
-     * lines. Adds the enchant glint while any enchant is applied.
+     * Rebuilds the lore: the definition's lore (Harbor rods) with its stat block showing the total
+     * of the rod, the attached parts and the enchants (the same sum fishing uses, without bait and
+     * skills), followed by the enchant and part lines. Adds the enchant glint while any enchant is
+     * applied.
      */
     public void refreshLore(ItemStack rod) {
         MessageService msg = api.messages();
-        List<Component> lore = new ArrayList<>(baseLore(rod));
+        List<Component> lore = new ArrayList<>(baseLore(rod, stats(rod)));
         Map<RodSettings.Enchant, Integer> enchants = enchants(rod);
         Map<ItemDef.Type, ItemDef> parts = parts(rod);
         if (!enchants.isEmpty() || !parts.isEmpty()) {
@@ -227,12 +229,33 @@ public final class RodParts {
 
     // ------------------------------------------------------------------ Internal
 
-    private List<Component> baseLore(ItemStack rod) {
-        Optional<ItemDef> def = rodDef(rod);
-        if (def.isEmpty()) {
+    /** Definition lore of a Harbor rod, its stat block built from the rod's stats plus extra. */
+    private List<Component> baseLore(ItemStack rod, Map<String, Double> extra) {
+        Optional<ItemDef> found = rodDef(rod);
+        if (found.isEmpty()) {
             return List.of();
         }
-        ItemLore lore = api.items().create(def.get(), 1).getData(DataComponentTypes.LORE);
+        ItemDef def = found.get();
+        Map<String, Double> total = new HashMap<>(def.stats());
+        extra.forEach((k, v) -> total.merge(k, v, Double::sum));
+        ItemDef shown =
+                new ItemDef(
+                        def.id(),
+                        def.name(),
+                        def.lore(),
+                        def.type(),
+                        def.grade(),
+                        def.baseItem(),
+                        def.model(),
+                        total,
+                        def.regionAccess(),
+                        def.buyPrice(),
+                        def.sellPrice(),
+                        def.shop(),
+                        def.tradeable(),
+                        def.seasonReset(),
+                        def.components());
+        ItemLore lore = api.items().create(shown, 1).getData(DataComponentTypes.LORE);
         return lore == null ? List.of() : lore.lines();
     }
 

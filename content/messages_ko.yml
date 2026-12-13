@@ -167,6 +167,26 @@ item:
       carnivore+day: "<gray>낮 시간 육식 어종 출현 <green><percent>%"
   bait:
     hint: "<#a88a94>왼손에 들거나 /미끼로 골라서 사용"
+  # 낚싯대·부품(낚싯줄·찌·릴) 성능 줄 (추가 제안). 값은 낚시 판정·미니게임이 실제로 쓰는 스탯이다.
+  # 낚싯대에 부품·인챈트를 달면 합친 값으로 다시 쓴다. 없는 키는 item.stat의 문구를 쓰고, 둘 다 없으면 안 보인다.
+  # <good>: 좋으면 초록, 나쁘면 빨강 · <percent>: 부호 있는 % · <signed>: 부호 있는 값 · <limit>: 줄 강도로 늘어나는 버티는 힘(%) · <amount>: 부호 없는 %
+  gear:
+    header:
+      rod: "<#FFD257>낚시 성능"
+      part: "<#FFD257>달면 얻는 성능"
+    none: "<gray>특별한 성능 없음"
+    stat:
+      bite_wait: "<gray>입질까지 걸리는 시간 <good><percent>%"
+      bite_wait_night: "<gray>밤 입질까지 걸리는 시간 <good><percent>%"
+      line_strength: "<gray>줄 강도 <good><signed></good> <dark_gray>(버티는 힘 <limit>%)"
+      reel_speed: "<gray>감는 속도 <good><percent>%"
+      tension_safe_zone: "<gray>안전 구간 넓이 <good><percent>%"
+      stability: "<gray>텐션 흔들림 <good>−<amount>%"
+      cast_distance: "<gray>던지는 거리 <good><percent>%"
+      bite_proof: "<gray>이빨 있는 물고기에도 줄이 안 약해짐"
+      rare_weight: "<gray>희귀 이상 확률 <good><percent>%"
+      epic_weight: "<gray>영웅 이상 확률 <good><percent>%"
+      legend_chance: "<gray>전설 확률 <good><percent>%"
   # 등급 이름 (낚은 물고기 툴팁의 둘째 줄). 작은 글꼴(harbor:small)에는 한글이 없어 영문 대문자로 적는다
   grade:
     common: "COMMON"

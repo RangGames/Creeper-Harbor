@@ -372,9 +372,14 @@ public final class ItemManager implements ItemService {
 
     /**
      * Effect lines of bait items from their stats (messages item.stat.&lt;key&gt;, in key order;
-     * keys without a message are not shown) and the usage hint (proposed).
+     * keys without a message are not shown) and the usage hint (proposed). Fishing gear gets its
+     * stat block instead ({@link GearStatLines}).
      */
     private List<Component> baitLines(ItemDef def, List<Component> lore) {
+        if (GearStatLines.isGear(def.type())) {
+            lore.addAll(GearStatLines.lines(def, messages, content.get().single(Balance.TYPE)));
+            return lore;
+        }
         if (def.type() != ItemDef.Type.BAIT) {
             return lore;
         }
