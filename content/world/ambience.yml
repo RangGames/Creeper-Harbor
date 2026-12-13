@@ -48,7 +48,7 @@
     sky_blend: 0.85
     sky_tint: "#fff2e4"
     fog_color: "#c9d6e6"
-    fog_density: 0.1
+    fog_density: 0.05
     fog_height: 0.6
     grade_color: "#6a7fb8"
     grade: 0.55
@@ -63,7 +63,7 @@
     - id: dawn_mist                    # 새벽 물안개
       time: [22300, 1500]
       fade: 800
-      shader: {mist: 0.8, fog_color: "#e6d6e2"}
+      shader: {mist: 0.5, fog_color: "#e6d6e2"}
       particles:
         - {type: cloud, count: 3, radius: 14, height: [-1, 1], water: true}
     - id: night_plankton               # 밤 야광 플랑크톤
@@ -82,7 +82,7 @@
     sky_blend: 0.7
     sky_tint: "#d8f0c0"
     fog_color: "#7d9a6a"
-    fog_density: 0.45
+    fog_density: 0.25
     fog_height: 0.8
     grade_color: "#4f7a3a"
     grade: 0.6
@@ -109,7 +109,7 @@
     sky_blend: 0.85
     sky_tint: "#f0fbff"
     fog_color: "#bfe8f0"
-    fog_density: 0.12
+    fog_density: 0.06
     fog_height: 0.5
     grade_color: "#3aa0b0"
     grade: 0.5
@@ -131,7 +131,7 @@
     style: lava
     sky_blend: 0.9
     fog_color: "#5a1a0c"
-    fog_density: 0.5
+    fog_density: 0.3
     fog_height: 0.3
     grade_color: "#a03010"
     grade: 0.65
@@ -149,21 +149,21 @@
     sky_blend: 0.8
     sky_tint: "#e8f4ff"
     fog_color: "#aac4dc"
-    fog_density: 0.3
+    fog_density: 0.15
     fog_height: 0.7
     grade_color: "#5a7ab0"
     grade: 0.6
     water_color: "#2a5a80"
     glow_color: "#8fe8ff"
     shafts: 0.5
-    mist: 0.35
+    mist: 0.2
   particles:
     - {type: snowflake, count: 6, radius: 14, height: [0, 10]}
   phases:
     - id: dawn_mist
       time: [22300, 1500]
       fade: 800
-      shader: {mist: 1.0}
+      shader: {mist: 0.6}
       particles:
         - {type: cloud, count: 4, radius: 14, height: [-1, 1], water: true}
 
@@ -175,7 +175,7 @@
     sky_blend: 0.9
     sky_tint: "#a0b8d0"
     fog_color: "#06121c"
-    fog_density: 0.6
+    fog_density: 0.4
     fog_height: 0.2
     grade_color: "#10304a"
     grade: 0.75
@@ -192,7 +192,7 @@
     style: void
     sky_blend: 1.0
     fog_color: "#1a0a2a"
-    fog_density: 0.35
+    fog_density: 0.2
     fog_height: 0.4
     grade_color: "#5a2a8a"
     grade: 0.65
