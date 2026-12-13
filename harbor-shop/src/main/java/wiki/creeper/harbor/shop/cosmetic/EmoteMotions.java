@@ -1,7 +1,9 @@
 package wiki.creeper.harbor.shop.cosmetic;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
@@ -42,10 +44,41 @@ final class EmoteMotions {
     private static final int SHIVER_TICKS = 50;
     private static final int FART_TICKS = 40;
     private static final int ANGRY_TICKS = 40;
-    private static final int TAUNT_TICKS = 100;
+
+    /**
+     * Posed motions and their length in ticks: played on the Model Engine body ({@link EmoteBody},
+     * the animation named like the motion in emote_body.bbmodel) standing in for the player.
+     */
+    private static final Map<String, Integer> POSED =
+            Map.ofEntries(
+                    Map.entry("taunt", 100),
+                    Map.entry("salute", 40),
+                    Map.entry("bow", 40),
+                    Map.entry("jacks", 80),
+                    Map.entry("flex", 60),
+                    Map.entry("shrug", 30),
+                    Map.entry("facepalm", 50),
+                    Map.entry("laugh", 60),
+                    Map.entry("spin", 60),
+                    Map.entry("robot", 80),
+                    Map.entry("cry", 60),
+                    Map.entry("point", 40),
+                    Map.entry("disco", 80),
+                    Map.entry("hooray", 48),
+                    Map.entry("cancan", 80));
+
+    /** Posed motions that bob (sneak) on the beat when there is no Model Engine body. */
+    private static final Set<String> BOBBING =
+            Set.of("taunt", "jacks", "spin", "robot", "disco", "hooray", "cancan", "laugh");
 
     /** taunt: a teasing sing-song (semitones above F#3, one per beat of 5 ticks; -1 rests). */
     private static final int[] TAUNT_MELODY = {13, 13, 10, 15, 13, 10, -1, -1};
+
+    /** disco: a four-on-the-floor bass line (semitones above F#3, one per beat of 5 ticks). */
+    private static final int[] DISCO_BASS = {6, 18, 6, 18, 9, 21, 11, 23};
+
+    /** cancan: a galloping tune (semitones above F#3, one per beat of 5 ticks). */
+    private static final int[] CANCAN_MELODY = {6, 13, 13, 15, 13, 11, 11, 15, 18, 22, 20, 18};
 
     /** think: tick the "?" turns into "!". */
     private static final int THINK_IDEA_TICK = 30;
@@ -73,6 +106,10 @@ final class EmoteMotions {
 
     /** Ticks a motion lasts (held motions: their longest time). */
     static int length(String motion, ShopSettings.Emote cfg) {
+        Integer posed = POSED.get(motion);
+        if (posed != null) {
+            return posed;
+        }
         return switch (motion) {
             case "big_catch" -> CATCH_TICKS;
             case "cheer" -> CHEER_TICKS;
@@ -83,7 +120,6 @@ final class EmoteMotions {
             case "shiver" -> SHIVER_TICKS;
             case "fart" -> FART_TICKS;
             case "angry" -> ANGRY_TICKS;
-            case "taunt" -> TAUNT_TICKS;
             case "sit" -> cfg.sitMaxSeconds() * 20;
             case "nap" -> cfg.napMaxSeconds() * 20;
             default -> WAVE_TICKS;
@@ -108,6 +144,9 @@ final class EmoteMotions {
     static boolean tick(EmoteRun run) {
         Player p = run.player;
         int t = run.tick;
+        if (posed(run.motion)) {
+            return posed(run);
+        }
         switch (run.motion) {
             case "big_catch" -> bigCatch(run);
             case "cheer" -> cheer(p, t);
@@ -118,9 +157,6 @@ final class EmoteMotions {
             case "shiver" -> shiver(p, t);
             case "fart" -> fart(p, t);
             case "angry" -> angry(p, t);
-            case "taunt" -> {
-                return taunt(run);
-            }
             case "sit" -> {
                 return sit(run);
             }
@@ -135,19 +171,20 @@ final class EmoteMotions {
     /** Undoes what the motion changed on the player (pose, sneaking, freezing). */
     static void restore(EmoteRun run) {
         Player p = run.player;
+        if (posed(run.motion)) {
+            EmoteBody model = run.model;
+            if (model != null) {
+                model.remove();
+                run.model = null;
+                NapBody.getUp(run);
+            } else {
+                p.setSneaking(p.getCurrentInput().isSneak());
+            }
+            return;
+        }
         switch (run.motion) {
             case "nap" -> NapBody.getUp(run);
             case "dance", "fart" -> p.setSneaking(p.getCurrentInput().isSneak());
-            case "taunt" -> {
-                EmoteBody model = run.model;
-                if (model != null) {
-                    model.remove();
-                    run.model = null;
-                    NapBody.getUp(run);
-                } else {
-                    p.setSneaking(p.getCurrentInput().isSneak());
-                }
-            }
             case "shiver" -> {
                 p.lockFreezeTicks(false);
                 p.setFreezeTicks(0);
@@ -512,13 +549,17 @@ final class EmoteMotions {
         }
     }
 
+    /** Whether a motion is played on the Model Engine body. */
+    static boolean posed(String motion) {
+        return POSED.containsKey(motion);
+    }
+
     /**
-     * taunt: a teasing dance. With Model Engine the player's body is swapped for the posed model
-     * ({@link EmoteBody}: an "L" held up by the forehead, hopping from foot to foot), which stays
-     * where the emote began, so walking off ends it. Without it: sneak bobbing and arm swings. Both
-     * with a sing-song on a note block flute.
+     * A posed motion. With Model Engine the player's body is swapped for the posed model ({@link
+     * EmoteBody}), which stays where the emote began, so walking off ends it. Without it: sneak
+     * bobbing (the dances) and arm swings. Both with the motion's sounds and particles.
      */
-    private static boolean taunt(EmoteRun run) {
+    private static boolean posed(EmoteRun run) {
         Player player = run.player;
         int t = run.tick;
         if (run.model != null) {
@@ -531,27 +572,147 @@ final class EmoteMotions {
             }
         } else {
             boolean canBob =
-                    !player.isInsideVehicle()
+                    BOBBING.contains(run.motion)
+                            && !player.isInsideVehicle()
                             && !player.isFlying()
                             && !player.isGliding()
                             && !player.isSwimming();
             if (t % 5 == 0 && canBob) {
-                player.setSneaking(t < TAUNT_TICKS - 5 && (t / 5) % 2 == 0);
+                player.setSneaking(t < run.length - 5 && (t / 5) % 2 == 0);
             }
             if (t % 10 == 0) {
                 player.swingMainHand();
             }
         }
-        if (t % 5 == 0) {
-            int note = TAUNT_MELODY[(t / 5) % TAUNT_MELODY.length];
-            if (note >= 0) {
-                sound(player, Sound.BLOCK_NOTE_BLOCK_FLUTE, 0.8f, notePitch(note));
-            }
-        }
-        if (t % 10 == 0) {
-            sound(player, Sound.BLOCK_WOOL_STEP, 0.6f, 1.3f);
-        }
+        posedFx(player, run.motion, t);
         return true;
+    }
+
+    /** Sounds and particles of the posed motions (note block tunes of our own). */
+    private static void posedFx(Player player, String motion, int t) {
+        Location top = where(player).add(0, player.getHeight() + 0.3, 0);
+        World world = player.getWorld();
+        switch (motion) {
+            case "taunt" -> {
+                if (t % 5 == 0) {
+                    int note = TAUNT_MELODY[(t / 5) % TAUNT_MELODY.length];
+                    if (note >= 0) {
+                        sound(player, Sound.BLOCK_NOTE_BLOCK_FLUTE, 0.8f, notePitch(note));
+                    }
+                }
+                if (t % 10 == 0) {
+                    sound(player, Sound.BLOCK_WOOL_STEP, 0.6f, 1.3f);
+                }
+            }
+            case "salute" -> {
+                if (t == 5) {
+                    sound(player, Sound.BLOCK_NOTE_BLOCK_SNARE, 0.8f, 1.2f);
+                    sound(player, Sound.BLOCK_NOTE_BLOCK_BIT, 0.6f, notePitch(18));
+                }
+            }
+            case "bow" -> {
+                if (t == 8 || t == 30) {
+                    sound(player, Sound.BLOCK_WOOL_STEP, 0.6f, t == 8 ? 0.8f : 1.1f);
+                }
+            }
+            case "jacks", "hooray" -> {
+                if (t % 8 == 0) {
+                    sound(player, Sound.BLOCK_WOOL_STEP, 0.7f, 1.2f);
+                }
+                if (motion.equals("hooray") && t % 16 == 0) {
+                    world.spawnParticle(Particle.FIREWORK, top, 4, 0.3, 0.2, 0.3, 0.02);
+                    sound(player, Sound.ENTITY_PLAYER_LEVELUP, 0.4f, 1.6f);
+                }
+            }
+            case "flex" -> {
+                if (t % 15 == 7) {
+                    sound(player, Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.7f, 0.8f);
+                    world.spawnParticle(Particle.CRIT, top, 5, 0.5, 0.1, 0.3, 0.1);
+                }
+            }
+            case "shrug" -> {
+                if (t == 6) {
+                    sound(player, Sound.ENTITY_VILLAGER_AMBIENT, 0.6f, 1.3f);
+                }
+            }
+            case "facepalm" -> {
+                if (t == 6) {
+                    sound(player, Sound.ENTITY_PLAYER_ATTACK_WEAK, 0.8f, 1.1f);
+                }
+                if (t == 20) {
+                    sound(player, Sound.ENTITY_VILLAGER_NO, 0.6f, 0.9f);
+                }
+            }
+            case "laugh" -> {
+                if (t % 10 == 0) {
+                    sound(player, Sound.ENTITY_VILLAGER_YES, 0.6f, 1.5f + 0.1f * ((t / 10) % 3));
+                }
+                if (t % 20 == 10) {
+                    world.spawnParticle(Particle.HAPPY_VILLAGER, top, 3, 0.3, 0.2, 0.3, 0);
+                }
+            }
+            case "spin" -> {
+                if (t % 10 == 0) {
+                    sound(player, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.7f, notePitch(8 + 2 * (t / 10)));
+                    world.spawnParticle(Particle.END_ROD, top, 2, 0.4, 0.1, 0.4, 0.01);
+                }
+            }
+            case "robot" -> {
+                if (t % 20 == 17) {
+                    sound(player, Sound.BLOCK_PISTON_EXTEND, 0.35f, 1.6f);
+                }
+                if (t % 10 == 0) {
+                    sound(
+                            player,
+                            Sound.BLOCK_NOTE_BLOCK_BIT,
+                            0.6f,
+                            notePitch(t % 20 == 0 ? 6 : 13));
+                }
+            }
+            case "cry" -> {
+                if (t % 4 == 0) {
+                    world.spawnParticle(
+                            Particle.FALLING_WATER,
+                            where(player).add(0, player.getHeight() - 0.35, 0),
+                            2,
+                            0.25,
+                            0.05,
+                            0.25,
+                            0);
+                }
+                if (t % 20 == 2) {
+                    sound(player, Sound.ENTITY_GHAST_AMBIENT, 0.25f, 1.9f);
+                }
+            }
+            case "point" -> {
+                if (t == 4) {
+                    sound(player, Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, notePitch(18));
+                }
+            }
+            case "disco" -> {
+                if (t % 5 == 0) {
+                    int beat = t / 5;
+                    sound(
+                            player,
+                            Sound.BLOCK_NOTE_BLOCK_BASS,
+                            0.8f,
+                            notePitch(DISCO_BASS[beat % DISCO_BASS.length]));
+                    sound(player, Sound.BLOCK_NOTE_BLOCK_HAT, 0.5f, beat % 2 == 0 ? 1.0f : 1.4f);
+                    // NOTE with count 0: offsetX is the note colour (0..1)
+                    world.spawnParticle(Particle.NOTE, top, 0, (beat % 24) / 24.0, 0, 0, 1);
+                }
+            }
+            case "cancan" -> {
+                if (t % 5 == 0) {
+                    int note = CANCAN_MELODY[(t / 5) % CANCAN_MELODY.length];
+                    sound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 0.7f, notePitch(note));
+                }
+                if (t % 10 == 5) {
+                    sound(player, Sound.BLOCK_WOOL_STEP, 0.6f, 1.3f);
+                }
+            }
+            default -> {}
+        }
     }
 
     // ------------------------------------------------------------------ held motions

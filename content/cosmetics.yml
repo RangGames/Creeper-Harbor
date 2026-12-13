@@ -7,7 +7,9 @@
 # chat_icon·title_frame: glyph(글자·글리프, MiniMessage 가능) + 선택 color(여는 색 태그). 채팅 줄의 <chat_icon>·<title>에 들어간다 (추가 제안)
 # emote: emote = wave(손 흔들기) · big_catch(대어 들어올리기) · cheer(환호) · clap(박수) · dance(항구 춤) · heart(하트) · think(곰곰이)
 #        · shiver(덜덜, 언 몸 떨림) · sit(그 자리에 앉기, 웅크리면 일어남) · nap(드러눕기, 움직이면 깸)
-#        · fart(웅크리고 뿡, 노란 가스) · angry(버럭, 화난 주민 파티클) · taunt(약 올리기, 이마에 L을 대고 깡충깡충. Model Engine 몸 모델).
+#        · fart(웅크리고 뿡, 노란 가스) · angry(버럭, 화난 주민 파티클) · taunt(약 올리기, 이마에 L을 대고 깡충깡충)
+#        · salute · bow · jacks · flex · shrug · facepalm · laugh · spin · robot · cry · point · disco · hooray · cancan.
+#        taunt부터는 자세 이모트: Model Engine 몸 모델(emote_body)이 플레이어 대신 동작한다.
 #        /이모트 또는 Shift+F로 장착한 이모트를 쓴다 (추가 제안)
 # hat: model(머리 위에 그 모델) 또는 equipment. 옷과 따로 장착한다 (추가 제안)
 # handheld: model(item_model). 실제 왼손이 비어 있을 때만 다른 사람에게 왼손에 든 모습으로 보인다 (추가 제안)
@@ -57,6 +59,20 @@
 - {id: cosmetic/emote_fart, name: "뿡!", category: emote, grade: common, price: 200, availability: permanent, emote: fart, lore: "살짝 웅크리고… 노란 가스가 뿡"}
 - {id: cosmetic/emote_angry, name: "버럭", category: emote, grade: common, price: 150, availability: permanent, emote: angry, lore: "주먹을 흔들며 씩씩댄다"}
 - {id: cosmetic/emote_taunt, name: "약 올리기", category: emote, grade: epic, price: 900, availability: permanent, emote: taunt, lore: "이마에 L을 붙이고 깡충깡충 약을 올린다"}
+- {id: cosmetic/emote_salute, name: "경례", category: emote, grade: common, price: 200, availability: permanent, emote: salute, lore: "허리를 펴고 척! 경례를 붙인다"}
+- {id: cosmetic/emote_bow, name: "꾸벅 인사", category: emote, grade: common, price: 200, availability: permanent, emote: bow, lore: "허리를 깊이 숙여 인사한다"}
+- {id: cosmetic/emote_jacks, name: "팔 벌려 뛰기", category: emote, grade: rare, price: 400, availability: permanent, emote: jacks, lore: "하나 둘, 하나 둘. 준비 운동은 기본"}
+- {id: cosmetic/emote_flex, name: "근육 자랑", category: emote, grade: rare, price: 400, availability: permanent, emote: flex, lore: "두 팔을 벌리고 힘을 준다"}
+- {id: cosmetic/emote_shrug, name: "어깨 으쓱", category: emote, grade: common, price: 150, availability: permanent, emote: shrug, lore: "글쎄…? 어깨를 으쓱한다"}
+- {id: cosmetic/emote_facepalm, name: "이마 짚기", category: emote, grade: common, price: 200, availability: permanent, emote: facepalm, lore: "이마를 짚고 고개를 젓는다"}
+- {id: cosmetic/emote_laugh, name: "배꼽 웃음", category: emote, grade: rare, price: 400, availability: permanent, emote: laugh, lore: "배를 잡고 깔깔 웃는다"}
+- {id: cosmetic/emote_spin, name: "빙글빙글", category: emote, grade: rare, price: 450, availability: permanent, emote: spin, lore: "두 팔을 벌리고 제자리에서 돈다"}
+- {id: cosmetic/emote_robot, name: "로봇 춤", category: emote, grade: epic, price: 800, availability: permanent, emote: robot, lore: "삐걱삐걱, 뚝뚝 끊어지는 춤"}
+- {id: cosmetic/emote_cry, name: "엉엉", category: emote, grade: common, price: 200, availability: permanent, emote: cry, lore: "두 손으로 얼굴을 가리고 운다"}
+- {id: cosmetic/emote_point, name: "저기!", category: emote, grade: common, price: 150, availability: permanent, emote: point, lore: "앞을 똑바로 가리킨다"}
+- {id: cosmetic/emote_disco, name: "디스코", category: emote, grade: epic, price: 800, availability: permanent, emote: disco, lore: "팔을 위아래로 찌르며 허리를 흔든다"}
+- {id: cosmetic/emote_hooray, name: "만세 점프", category: emote, grade: rare, price: 450, availability: permanent, emote: hooray, lore: "두 팔을 번쩍 들고 폴짝폴짝 뛴다"}
+- {id: cosmetic/emote_cancan, name: "캉캉", category: emote, grade: epic, price: 800, availability: permanent, emote: cancan, lore: "허리에 손을 얹고 다리를 높이 찬다"}
 - {id: cosmetic/outfit_raincoat, name: "노란 비옷", category: outfit, grade: rare, price: 700, availability: permanent, slot: chest, equipment: "harbor:raincoat", dyeable: true, lore: "비 오는 날 항구의 단골 차림"}
 - {id: cosmetic/backpack_tackle, name: "낚시 가방", category: backpack, grade: rare, price: 800, availability: permanent, model: "harbor:cosmetic/backpack/tackle", lore: "그물과 찌를 매단 어부의 캔버스 가방"}
 - {id: cosmetic/balloon_puffer, name: "복어 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/puffer", lore: "빵빵하게 부푼 복어가 머리 위를 따라다닌다"}

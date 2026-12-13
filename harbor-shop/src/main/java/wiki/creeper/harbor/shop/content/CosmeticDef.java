@@ -93,7 +93,21 @@ public record CosmeticDef(
                     "nap",
                     "fart",
                     "angry",
-                    "taunt");
+                    "taunt",
+                    "salute",
+                    "bow",
+                    "jacks",
+                    "flex",
+                    "shrug",
+                    "facepalm",
+                    "laugh",
+                    "spin",
+                    "robot",
+                    "cry",
+                    "point",
+                    "disco",
+                    "hooray",
+                    "cancan");
 
     /** Body slot an outfit is shown on (proposed). */
     public enum Wear implements Keyed {

@@ -272,8 +272,9 @@ public final class EmoteManager implements Listener {
                 rt.api().messages().send(player, "shop.emote.nap_hint");
             }
             case "sit" -> rt.api().messages().send(player, "shop.emote.sit_hint");
-            case "taunt" -> {
-                if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")
+            default -> {
+                if (EmoteMotions.posed(motion)
+                        && Bukkit.getPluginManager().isPluginEnabled("ModelEngine")
                         && EmoteMotions.canStart(player, "sit")) {
                     run.model = EmoteBody.spawn(player, run.origin, motion);
                     if (run.model != null) {
@@ -281,7 +282,6 @@ public final class EmoteManager implements Listener {
                     }
                 }
             }
-            default -> {}
         }
         run.task =
                 rt.tasks()
@@ -324,7 +324,7 @@ public final class EmoteManager implements Listener {
         }
         EmoteMotions.restore(run);
         Player player = run.player;
-        if (run.motion.equals("taunt") && player.isOnline()) {
+        if (EmoteMotions.posed(run.motion) && player.isOnline()) {
             outfits.refresh(player);
         }
         boolean nap = run.motion.equals("nap");
