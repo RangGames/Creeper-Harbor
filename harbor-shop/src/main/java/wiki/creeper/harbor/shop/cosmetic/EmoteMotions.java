@@ -474,14 +474,13 @@ final class EmoteMotions {
         }
     }
 
-    /** angry: shakes both fists with angry-villager puffs over the head and a grumble. */
+    /**
+     * angry: keeps punching with the right hand (the attack swing) with angry-villager puffs over
+     * the head and a grumble.
+     */
     private static void angry(Player player, int t) {
-        if (t % 6 == 0 && t <= 24) {
-            if ((t / 6) % 2 == 0) {
-                player.swingMainHand();
-            } else {
-                player.swingOffHand();
-            }
+        if (t % 6 == 0 && t <= 30) { // one full 6-tick swing after another
+            player.swingMainHand();
         }
         if (t % 8 == 0 && t <= 32) {
             Location top = where(player).add(0, player.getHeight() + 0.3, 0);
