@@ -8,6 +8,9 @@
 #     {type: board, target: any}      어부 길드 게시판 의뢰(일일·주간·수집) 완료
 # - 게이지 목표(collection · job_level · job_tier · reputation · affinity · flag)는 현재 값을 보고 판정한다.
 #   collection은 scope: total(누적 도감)로 쓴다. 세는 목표는 업적이 생긴 뒤부터 센다.
+# - 퀘스트 모듈은 로비·인스턴스 서버에서 목표를 세지 않는다. 인스턴스 서버에서 잡는 보스(던전·레이드)도 잡히도록 보스별 업적은
+#   Boss가 남기는 플래그 boss_clear/<보스>로 판정한다 (플래그는 DB에 남으므로 본 서버로 돌아오면 달성된다).
+#   boss: any 업적(첫 토벌·토벌 횟수)은 본 서버에서 잡은 보스만 센다.
 # - parent는 같은 탭에서 이 업적보다 앞에 있어야 한다. 비우면 탭 첫 칸(뿌리)에 붙는다.
 # - frame: task(기본) · goal · challenge. challenge는 달성하면 서버 전체 채팅에 알린다.
 # - hidden: true면 달성 전에는 화면에 안 보인다.
@@ -102,17 +105,17 @@ achievements:
 
   # ---------------------------------------------------------------- 바다의 주인들
   - {id: boss_first, tab: bosses, title: "첫 토벌", description: "보스를 처음으로 물리친다", icon: minecraft:iron_sword, objective: {boss: any}}
-  - {id: boss_swamp_catfish, tab: bosses, parent: boss_first, title: "늪지의 주인을 낚은 자", description: "늪지의 주인 '그놈'을 물리친다", icon: minecraft:mud, objective: {boss: boss/swamp_catfish}}
-  - {id: boss_wreck_moray, tab: bosses, parent: boss_swamp_catfish, title: "난파선의 수호자", description: "난파선 수호 곰치를 물리친다", icon: minecraft:chest, frame: goal, objective: {boss: boss/wreck_moray}}
-  - {id: boss_flame_king_carp, tab: bosses, parent: boss_wreck_moray, title: "불꽃 속의 왕", description: "불꽃왕 잉어를 물리친다", icon: minecraft:blaze_powder, frame: goal, objective: {boss: boss/flame_king_carp}}
-  - {id: boss_white_sturgeon, tab: bosses, parent: boss_flame_king_carp, title: "하얀 그림자", description: "백색 철갑상어를 물리친다", icon: minecraft:snow_block, frame: goal, objective: {boss: boss/white_sturgeon}}
-  - {id: boss_trench_squid, tab: bosses, parent: boss_white_sturgeon, title: "해구의 촉수", description: "해구 대왕오징어를 물리친다", icon: minecraft:ink_sac, frame: goal, objective: {boss: boss/trench_giant_squid}}
-  - {id: boss_trench_lord, tab: bosses, parent: boss_trench_squid, title: "가라앉은 왕관", description: "해구의 군주를 물리친다", icon: minecraft:golden_helmet, frame: challenge, objective: {boss: boss/trench_lord_story}}
-  - {id: boss_void_nebula, tab: bosses, parent: boss_trench_lord, title: "별을 삼킨 물고기", description: "공허 성운어를 물리친다", icon: minecraft:dragon_breath, frame: challenge, objective: {boss: boss/void_nebula}}
-  - {id: boss_green_thunder, tab: bosses, parent: boss_first, title: "등대를 밝힌 자", description: "월드 보스 녹빛 폭뢰어 토벌에 성공한다", icon: minecraft:lightning_rod, frame: goal, objective: {boss: boss/green_thunder_fish}}
-  - {id: boss_palace_gate, tab: bosses, parent: boss_first, title: "왕궁의 문을 열다", description: "왕궁 수문장 곰치를 물리친다", icon: minecraft:iron_door, frame: goal, objective: {boss: boss/palace_gate_moray}}
-  - {id: boss_throne_kraken, tab: bosses, parent: boss_palace_gate, title: "왕좌를 되찾다", description: "왕좌를 감은 대왕오징어를 물리친다", icon: minecraft:prismarine_shard, frame: challenge, objective: {boss: boss/throne_kraken}}
-  - {id: boss_trench_raid, tab: bosses, parent: boss_trench_lord, title: "군주의 분노를 넘어", description: "레이드 '군주의 분노'를 클리어한다", icon: minecraft:netherite_helmet, frame: challenge, objective: {boss: boss/trench_lord_raid}}
+  - {id: boss_swamp_catfish, tab: bosses, parent: boss_first, title: "늪지의 주인을 낚은 자", description: "늪지의 주인 '그놈'을 물리친다", icon: minecraft:mud, objective: {flag: boss_clear/swamp_catfish}}
+  - {id: boss_wreck_moray, tab: bosses, parent: boss_swamp_catfish, title: "난파선의 수호자", description: "난파선 수호 곰치를 물리친다", icon: minecraft:chest, frame: goal, objective: {flag: boss_clear/wreck_moray}}
+  - {id: boss_flame_king_carp, tab: bosses, parent: boss_wreck_moray, title: "불꽃 속의 왕", description: "불꽃왕 잉어를 물리친다", icon: minecraft:blaze_powder, frame: goal, objective: {flag: boss_clear/flame_king_carp}}
+  - {id: boss_white_sturgeon, tab: bosses, parent: boss_flame_king_carp, title: "하얀 그림자", description: "백색 철갑상어를 물리친다", icon: minecraft:snow_block, frame: goal, objective: {flag: boss_clear/white_sturgeon}}
+  - {id: boss_trench_squid, tab: bosses, parent: boss_white_sturgeon, title: "해구의 촉수", description: "해구 대왕오징어를 물리친다", icon: minecraft:ink_sac, frame: goal, objective: {flag: boss_clear/trench_giant_squid}}
+  - {id: boss_trench_lord, tab: bosses, parent: boss_trench_squid, title: "가라앉은 왕관", description: "해구의 군주를 물리친다", icon: minecraft:golden_helmet, frame: challenge, objective: {flag: boss_clear/trench_lord_story}}
+  - {id: boss_void_nebula, tab: bosses, parent: boss_trench_lord, title: "별을 삼킨 물고기", description: "공허 성운어를 물리친다", icon: minecraft:dragon_breath, frame: challenge, objective: {flag: boss_clear/void_nebula}}
+  - {id: boss_green_thunder, tab: bosses, parent: boss_first, title: "등대를 밝힌 자", description: "월드 보스 녹빛 폭뢰어 토벌에 성공한다", icon: minecraft:lightning_rod, frame: goal, objective: {flag: boss_clear/green_thunder_fish}}
+  - {id: boss_palace_gate, tab: bosses, parent: boss_first, title: "왕궁의 문을 열다", description: "왕궁 수문장 곰치를 물리친다", icon: minecraft:iron_door, frame: goal, objective: {flag: boss_clear/palace_gate_moray}}
+  - {id: boss_throne_kraken, tab: bosses, parent: boss_palace_gate, title: "왕좌를 되찾다", description: "왕좌를 감은 대왕오징어를 물리친다", icon: minecraft:prismarine_shard, frame: challenge, objective: {flag: boss_clear/throne_kraken}}
+  - {id: boss_trench_raid, tab: bosses, parent: boss_trench_lord, title: "군주의 분노를 넘어", description: "레이드 '군주의 분노'를 클리어한다", icon: minecraft:netherite_helmet, frame: challenge, objective: {flag: boss_clear/trench_lord_raid}}
   - {id: boss_25, tab: bosses, parent: boss_first, title: "보스 사냥꾼", description: "보스를 25번 물리친다", icon: minecraft:diamond_sword, frame: goal, objective: {boss: any, count: 25}}
 
   # ---------------------------------------------------------------- 항구 이야기
