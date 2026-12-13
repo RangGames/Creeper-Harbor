@@ -91,8 +91,8 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     int whole = shown / 10;
     int tenth = shown - whole * 10;
     ivec2 n0 = ivec2(7, 8);
-    int x1 = n0.x + uiNumberWidth(whole, 1) * 3 + 2;
-    int x2 = x1 + 3 + 2;
+    int x1 = n0.x + uiNumberWidth(whole, 1) * 3;
+    int x2 = x1 + uiGlyphW(HUD_G_DOT) * 3;
     float cov = uiNumberAt(q - n0, whole, 1, 3);
     cov = max(cov, uiGlyphAt(q - ivec2(x1, n0.y), HUD_G_DOT, 3));
     cov = max(cov, uiNumberAt(q - ivec2(x2, n0.y + 5), tenth, 1, 2));
@@ -107,9 +107,8 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
     }
     uiInk(color, cov, sh, fill, a);
     // Unit
-    ivec2 cm = q - ivec2(x2 + 12, n0.y + 10);
-    float ucov = max(uiGlyphAt(cm, HUD_G_A + 2, 1), uiGlyphAt(cm - ivec2(6, 0), HUD_G_A + 12, 1));
-    hudOver(color, cpal.hi, ucov * a);
+    ivec2 cm = q - ivec2(x2 + uiNumberWidth(tenth, 1) * 2 + 2, n0.y + 10);
+    hudOver(color, cpal.hi, uiLabelAt(cm, HUD_L_CM, 1) * a);
     // First catch of the species: NEW chip at the right, over the frame
     if ((gradeRaw & HUD_CARD_FIRST) != 0) {
         float blink = 0.7 + 0.3 * step(0.5, fract(u.now * 0.2));

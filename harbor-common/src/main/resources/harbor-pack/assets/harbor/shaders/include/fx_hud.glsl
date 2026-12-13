@@ -133,7 +133,7 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
     if (hp > 0.0 && pct == 0) pct = 1;
     vec3 ink = mix(UI_WHITE, pal.hi, flash);
     uiNumber(color, f - ivec2(fw + 3, 2), pct, 1, 1, ink, a);
-    uiChar(color, f - ivec2(fw + 3 + uiNumberWidth(pct, 1) + 1, 2), HUD_G_PERCENT, 1, ink, a);
+    uiChar(color, f - ivec2(fw + 3 + uiNumberWidth(pct, 1), 2), HUD_G_PERCENT, 1, ink, a);
 
     // Row 2: phase pips, chips, timer
     for (int i = 0; i < 3; i++) {
@@ -153,11 +153,13 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
         int mins = secs / 60;
         int rem = secs - mins * 60;
         vec3 tcol = secs <= 30 ? mix(UI_WHITE, uiRed().hi, pulse) : UI_ICE;
-        int w = uiNumberWidth(mins, 1) + 3 + 11;
+        int mw = uiNumberWidth(mins, 1);
+        int cw = uiGlyphW(HUD_G_COLON);
+        int w = mw + cw + uiNumberWidth(rem, 2);
         ivec2 t = q - ivec2(fw - w, 12);
         uiNumber(color, t, mins, 1, 1, tcol, a);
-        uiChar(color, t - ivec2(uiNumberWidth(mins, 1) + 1, 0), HUD_G_COLON, 1, tcol, a);
-        uiNumber(color, t - ivec2(uiNumberWidth(mins, 1) + 3, 0), rem, 2, 1, tcol, a);
+        uiChar(color, t - ivec2(mw, 0), HUD_G_COLON, 1, tcol, a);
+        uiNumber(color, t - ivec2(mw + cw, 0), rem, 2, 1, tcol, a);
     }
 
     // Row 3: ship hull (left) and the tug heat (right)
@@ -237,7 +239,7 @@ void hudCombo(sampler2D bus, Hud u, inout vec3 color) {
         ivec2 d = q - ivec2(right - w, 37 - rise);
         vec3 dc = mix(uiGold().hi, UI_WHITE, pop);
         uiNumber(color, d, dmg, 1, 1, dc, da);
-        uiChar(color, d + ivec2(4, 0), HUD_G_PLUS, 1, dc, da);
+        uiChar(color, d + ivec2(uiGlyphW(HUD_G_PLUS), 0), HUD_G_PLUS, 1, dc, da);
     }
 }
 
@@ -324,7 +326,7 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
     uiOver(color, pc, a);
     int pct = clamp(int(floor(progress * 100.0 + 0.5)), 0, 100);
     hudOver(color, UI_WHITE, uiNumberAt(q - ivec2(185, 11), pct, 1, 1) * a);
-    hudOver(color, UI_WHITE, uiGlyphAt(q - ivec2(185 + uiNumberWidth(pct, 1) + 1, 11), HUD_G_PERCENT, 1) * a);
+    hudOver(color, UI_WHITE, uiGlyphAt(q - ivec2(185 + uiNumberWidth(pct, 1), 11), HUD_G_PERCENT, 1) * a);
     // Tension track: frame, then the danger and safe zones over its inner pixels
     uiOver(color, uiSprite(UI_FRAME, q), a);
     ivec2 zq = q - ivec2(1, 1);

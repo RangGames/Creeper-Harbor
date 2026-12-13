@@ -31,7 +31,8 @@ void hudShipCompass(inout vec3 color, ivec2 q, int halfW, float bearing, vec3 co
         if (k % 6 == 0) {
             int letter = k == 0 ? 13 : k == 6 ? 4 : k == 12 ? 18 : 22;  // N E S W
             vec3 lc = k == 0 ? uiRed().hi : col;
-            hudOver(color, lc, uiGlyphAt(q - ivec2(x - 2, 0), hudLetter(letter), 1) * edge * a);
+            int lg = hudLetter(letter);
+            hudOver(color, lc, uiGlyphAt(q - ivec2(x - uiGlyphW(lg) / 2, 0), lg, 1) * edge * a);
         } else if (q.x == x) {
             int top = k % 3 == 0 ? 3 : 5;
             if (q.y >= top && q.y <= 6) hudOver(color, UI_ICE, 0.85 * edge * a);
@@ -80,10 +81,11 @@ void hudShip(sampler2D bus, Hud u, inout vec3 color) {
     ivec2 s0 = ivec2(6, 17);
     int w = uiNumberWidth(whole, 1) * 2;
     uiNumber(color, q - s0, whole, 1, 2, speedCol, a);
-    uiChar(color, q - ivec2(s0.x + w + 2, s0.y), HUD_G_DOT, 2, speedCol, a);
-    uiNumber(color, q - ivec2(s0.x + w + 6, s0.y), tenth, 1, 2, speedCol, a);
-    ivec2 kn = q - ivec2(s0.x + w + 6 + 11 + 3, s0.y + 5);
-    hudOver(color, accent, max(uiGlyphAt(kn, hudLetter(10), 1), uiGlyphAt(kn - ivec2(6, 0), hudLetter(13), 1)) * a);
+    int tx = s0.x + w + uiGlyphW(HUD_G_DOT) * 2;
+    uiChar(color, q - ivec2(s0.x + w, s0.y), HUD_G_DOT, 2, speedCol, a);
+    uiNumber(color, q - ivec2(tx, s0.y), tenth, 1, 2, speedCol, a);
+    ivec2 kn = q - ivec2(tx + uiNumberWidth(tenth, 1) * 2 + 3, s0.y + 5);
+    hudOver(color, accent, uiLabelAt(kn, HUD_L_KN, 1) * a);
     float ratio = clamp(knots / top, 0.0, 1.0);
     UiPal sp = driving ? sea : uiMix(sea, uiDim(), 0.4);
     uiBar(color, q - ivec2(64, 20), ivec2(speedW, 5), ratio, ratio, sp, 1, a);

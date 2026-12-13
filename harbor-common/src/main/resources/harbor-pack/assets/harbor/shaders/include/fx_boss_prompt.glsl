@@ -44,27 +44,26 @@ int prWordWidth(int w) {
     int x = 0;
     for (int i = 0; i < 12; i++) {
         if (i >= n) break;
-        x += uiGlyphW(prWordChar(w, i)) + 1;
+        x += uiAdv(prWordChar(w, i));
     }
-    return max(x - 1, 0);
+    return (x + UI_HI_R - 1) / UI_HI_R;
 }
 
 /** Coverage of a word (q from its top left, m = pixel size). */
 float prWordAt(ivec2 q, int w, int m) {
-    if (q.x < 0 || q.y < 0 || q.y >= UI_GLYPH_H * m) return 0.0;
-    int x = q.x / m;
-    int start = 0;
+    if (!uiHiRows(q, m) || q.x < -m) return 0.0;
+    vec2 t = uiHiPos(q, m);
+    float dens = uiHiDens(m);
+    float x = t.x;
+    float cov = 0.0;
     int n = prWordLen(w);
     for (int i = 0; i < 12; i++) {
-        if (i >= n) break;
+        if (i >= n || x < -float(UI_HI_PAD) - dens) break;
         int g = prWordChar(w, i);
-        int gw = uiGlyphW(g);
-        if (x < gw) return g < 0 ? 0.0 : uiGlyphFine(g, q - ivec2(start * m, 0), m);
-        x -= gw + 1;
-        start += gw + 1;
-        if (x < 0) return 0.0;
+        cov += uiHiCov(g, vec2(x, t.y), dens);
+        x -= float(uiAdv(g));
     }
-    return 0.0;
+    return uiHiShape(cov, m);
 }
 
 /** Word centered on c.x with its top at c.y, with the vanilla style shadow. */
@@ -100,7 +99,7 @@ void prCap(inout vec3 color, ivec2 q, int key, vec3 rim, vec3 ink, float a) {
         uiInk(color, prWordAt(l, w, 1), prWordAt(l - ivec2(1), w, 1), ink, a);
     } else {
         int g = key == 1 ? 40 : key == 2 ? 36 : key == 3 ? 18 : 21;
-        ivec2 l = q - ivec2(4, 3);
+        ivec2 l = q - ivec2((size.x - uiGlyphW(g) * 3) / 2, 3);
         uiInk(color, uiGlyphAt(l, g, 3), uiGlyphAt(l - ivec2(1), g, 3), ink, a);
     }
 }
