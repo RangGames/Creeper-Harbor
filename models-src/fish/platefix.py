@@ -4,20 +4,21 @@
 
 A plate drawn with from == to on one axis makes its front and back faces share one plane, and the
 game draws them fighting each other (a shimmer on fins and whiskers). Every such axis gets
-to = from + 0.001. Files are rewritten in the generators' own layout (indent 1) only when changed.
+to = from + 0.01 (0.001 still shimmers in game; 0.01 does not show). Files are rewritten in the generators' own layout (indent 1) only when changed.
 """
 import json
 import os
 import sys
 
-T = 0.001
+T = 0.01
+THIN = 0.005   # thinner than this counts as flat (catches plates fixed earlier at 0.001 / 0.002)
 
 
 def thicken(e):
-    """from == to on an axis -> to = from + 0.001; returns True when changed"""
+    """flat axis (from == to, or the old 0.001 / 0.002) -> to = from + 0.01; returns True when changed"""
     changed = False
     for k in range(3):
-        if abs(e["from"][k] - e["to"][k]) < 1e-9:
+        if abs(e["from"][k] - e["to"][k]) < THIN and e["to"][k] != round(e["from"][k] + T, 4):
             e["to"][k] = round(e["from"][k] + T, 4)
             changed = True
     return changed
