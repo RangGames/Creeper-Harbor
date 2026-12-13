@@ -11,7 +11,8 @@ head butt), starlight (night blue blank with a star lattice, gold star at the ti
 s1_lighthouse (white/red striped blank, lantern below the tip), s1_tide (teal blank with wave
 crests, scallop shell crank), memorial_ghost_captain (pale ghost-teal blank, bone grip, old
 brass fittings, torn cloth wrap), heatproof (boss loot: basalt blank with a lava crack, ember
-wraps, flame tip), void (boss loot: void blank with nebula stars, end stone fittings, orb tip).
+wraps, flame tip), void (boss loot: void blank with nebula stars, end stone fittings, orb tip), s2_abyss (season 2 chest: abyss blank with glowing dots,
+anglerfish lure tip).
 
 Usage: python3 rodskins.py <pack assets/harbor dir>...
 Writes items/cosmetic/rod/<id>.json, models/item/cosmetic/rod/<id>.json and <id>_cast.json,
@@ -50,6 +51,8 @@ rg.RAMPS.update({
     "void": ["#0e0a1a", "#160f28", "#201638", "#2c1e4c", "#3a2862"],
     "nebula": ["#4a2a7a", "#6a3aa2", "#8c52c8", "#b07ae0", "#d8b0f4"],
     "endstone": ["#8a8a62", "#a4a274", "#bcb886", "#d2cf9e", "#e6e4ba"],
+    "abyss": ["#0c1420", "#121c2c", "#1a2638", "#223246", "#2e4258"],
+    "biolume": ["#1e6a72", "#26888e", "#34a8a8", "#56c8c0", "#8ee8d8"],
 })
 
 HANGING = {"line", "bobber", "bobber_cap", "hook_shank", "hook_bend", "hook_point"}
@@ -182,10 +185,19 @@ def pat_bone(p, face, u, v, w, h):
     return "bone", 2 if u == w - 1 and w > 1 else 3
 
 
+def pat_biolume(p, face, u, v, w, h):
+    # Abyss: deep blue-black with glowing dots on a diagonal lattice every 3 rows
+    r = world_row(p, face, v, h)
+    if r % 3 == 1 and u == (r // 3) % max(1, w):
+        return "biolume", 4
+    return p["mat"], 2 if u == 0 and w > 1 else 1
+
+
 PATTERNS = {"polyp": pat_polyp, "creeper": pat_creeper, "creeper_face": pat_creeper_face,
             "starry": pat_starry, "stripes": pat_stripes, "lantern": pat_lantern,
             "wave": pat_wave, "shell": pat_shell, "wisp": pat_wisp, "bone": pat_bone,
-            "lava_vein": pat_lava_vein, "ember": pat_ember, "void_star": pat_void_star}
+            "lava_vein": pat_lava_vein, "ember": pat_ember, "void_star": pat_void_star,
+            "biolume": pat_biolume}
 
 
 # ---------------------------------------------------------------- Skins
@@ -338,9 +350,29 @@ def void():
     ]
 
 
+def s2_abyss():
+    """Season 2 chest skin: abyss blank with glowing dots, teal glow wraps, and an anglerfish
+    lure: a stalk curling forward from the tip with a glowing bulb."""
+    m = {"cap": "abyss", "cap_side": "ring", "grip": "abyss", "grip_side": "cork",
+         "seat": "abyss", "ring": "biolume", "blank": "abyss", "blank_side": "biolume",
+         "reel": "abyss", "knob": "biolume", "bobber": "biolume"}
+    part = rg.part
+    # The stalk starts at the bent tip and leans 45 degrees (22.5 past the tip's own bend)
+    ty, tz = rg.tip_point([8, 15.5, 8], 5)
+    ty, tz = round(ty * 2) / 2, round(tz * 2) / 2
+    lean = {"axis": "x", "angle": -45, "origin": [8, ty, tz]}
+    return standard(m) + [
+        part("lure_stalk", [7.75, ty - 0.5, tz - 0.25], [8.25, ty + 1.5, tz + 0.25], "abyss",
+             "solid", "solid", rot=lean),
+        part("lure_bulb", [7.5, ty + 1.5, tz - 0.5], [8.5, ty + 2.5, tz + 0.5], "biolume",
+             "solid", "solid", rot=lean),
+    ]
+
+
 SKINS = {"coral": coral, "creeper": creeper, "starlight": starlight,
          "s1_lighthouse": s1_lighthouse, "s1_tide": s1_tide,
-         "memorial_ghost_captain": memorial_ghost_captain, "heatproof": heatproof, "void": void}
+         "memorial_ghost_captain": memorial_ghost_captain, "heatproof": heatproof, "void": void,
+         "s2_abyss": s2_abyss}
 
 
 # ---------------------------------------------------------------- Output
