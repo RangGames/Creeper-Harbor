@@ -377,6 +377,16 @@ public final class ItemManager implements ItemService {
      */
     private List<Component> baitLines(ItemDef def, List<Component> lore) {
         if (GearStatLines.isGear(def.type())) {
+            // Grade in the small font on the first line, like a caught fish
+            lore.add(
+                    0,
+                    line(
+                            "item.fish.grade",
+                            Placeholder.component(
+                                    "grade", messages.get("item.grade." + def.grade().key()))));
+            if (lore.size() > 1) {
+                lore.add(1, Component.empty());
+            }
             lore.addAll(GearStatLines.lines(def, messages, content.get().single(Balance.TYPE)));
             return lore;
         }
