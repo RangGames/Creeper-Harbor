@@ -12,11 +12,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.QualityStars;
 
 /**
  * Catch result card ("4. Fishing presentation & boss fights" 1.3: catch result · record card ·
@@ -111,7 +113,11 @@ final class CatchCard {
                                 Placeholder.unparsed("player", player.getName()),
                                 Placeholder.unparsed("name", fish.name()),
                                 Placeholder.unparsed("size", size),
-                                Placeholder.unparsed("quality", quality.display()));
+                                Placeholder.component(
+                                        "quality",
+                                        QualityStars.of(
+                                                quality,
+                                                api.content().snapshot().single(Balance.TYPE))));
         for (Player online : Bukkit.getOnlinePlayers()) {
             online.sendMessage(line);
         }

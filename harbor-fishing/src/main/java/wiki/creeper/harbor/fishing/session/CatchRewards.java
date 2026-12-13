@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.FishId;
@@ -28,6 +29,7 @@ import wiki.creeper.harbor.common.redis.Channels;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.fishing.api.CatchOptions;
 import wiki.creeper.harbor.fishing.api.CatchPresentationOverride;
 import wiki.creeper.harbor.fishing.api.CatchResult;
@@ -340,7 +342,11 @@ final class CatchRewards {
                                 "fishing.result.caught",
                                 Placeholder.unparsed("name", fish.name()),
                                 Placeholder.unparsed("size", size),
-                                Placeholder.unparsed("quality", caught.quality().display()));
+                                Placeholder.component(
+                                        "quality",
+                                        QualityStars.of(
+                                                caught.quality(),
+                                                api.content().snapshot().single(Balance.TYPE))));
         player.sendMessage(line);
         // Size reveal (action bar / title / measuring animation) follows the grade preset measure
         presenter.caught(

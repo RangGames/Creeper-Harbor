@@ -121,11 +121,9 @@ void hudCard(sampler2D bus, Hud u, inout vec3 color) {
         if (i >= slots) break;
         ivec2 sq = q - ivec2(size.x - 6 - (slots - i) * 10 + 1, 28);
         if (sq.x < 0 || sq.x > 8 || sq.y < 0 || sq.y > 8) continue;
-        bool on = i < grade;
         float sAge = age - 12.0 - float(i) * 3.0;
-        UiPal sp = uiDim();
-        if (on && sAge >= 0.0) sp = uiFlash(uiGold(), hudPop(sAge, 6.0));
-        uiStar(color, sq, sp, a);
+        bool lit = i < grade && sAge >= 0.0;
+        uiPackStar(color, sq, lit, lit ? hudPop(sAge, 6.0) : 0.0, a);
     }
 }
 #endif

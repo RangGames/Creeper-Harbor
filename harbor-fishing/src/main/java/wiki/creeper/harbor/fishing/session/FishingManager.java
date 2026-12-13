@@ -61,6 +61,7 @@ import wiki.creeper.harbor.fishing.food.FoodManager;
 import wiki.creeper.harbor.fishing.present.CatchPresenter;
 import wiki.creeper.harbor.fishing.present.DisplayShadowPresenter;
 import wiki.creeper.harbor.fishing.present.RigShadowPresenter;
+import wiki.creeper.harbor.fishing.present.ShaderShadowPresenter;
 import wiki.creeper.harbor.fishing.present.ShadowPresenter;
 import wiki.creeper.harbor.fishing.rod.RodParts;
 import wiki.creeper.harbor.fishing.roll.RollContext;
@@ -129,10 +130,12 @@ public final class FishingManager implements FishingService, Listener {
         this.engine = new RollEngine(api.content().snapshot(), balance());
         this.mythicCounter = new MythicCounter(api.database());
         // Shadow: Core rig (species rig → grade default rig); a single ItemDisplay if there is no
-        // rig
+        // rig. Shader viewers see only the shader's shadow (no model)
         this.shadows =
-                new RigShadowPresenter(
-                        api.rigs(), new DisplayShadowPresenter(plugin, tasks), tasks);
+                new ShaderShadowPresenter(
+                        api.fx(),
+                        new RigShadowPresenter(
+                                api.rigs(), new DisplayShadowPresenter(plugin, tasks), tasks));
         this.presenter = new CatchPresenter(plugin, api, tasks);
         this.traps = new TrapManager(plugin, api, tasks, jobs, this, log);
         this.gear = new FishingGear(api, tasks, baits);

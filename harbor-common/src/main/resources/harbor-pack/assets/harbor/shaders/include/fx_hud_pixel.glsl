@@ -349,29 +349,28 @@ void uiDiamond(inout vec3 color, ivec2 q, int r, UiPal p, float a) {
     }
 }
 
-/** Five point star, 7x7 (q from its top left). */
-bool uiStarBit(ivec2 q) {
-    if (q.x < 0 || q.y < 0 || q.x > 6 || q.y > 6) return false;
-    // Rows top to bottom, bit 6 = left column
-    const int rows[7] = int[7](8, 28, 127, 62, 28, 54, 99);
-    return ((rows[q.y] >> (6 - q.x)) & 1) != 0;
-}
-
-/** Star with a black outline, 9x9 (q from its top left). */
-void uiStar(inout vec3 color, ivec2 q, UiPal p, float a) {
-    if (q.x < 0 || q.y < 0 || q.x > 8 || q.y > 8) return;
-    ivec2 s = q - 1;
-    if (uiStarBit(s)) {
-        hudOver(color, s.y <= 2 ? p.hi : s.y <= 4 ? p.mid : p.lo, a);
-        return;
+/**
+ * The fish tooltip's star (textures/font/stars.png, harbor:ui \uE110 / \uE111), 8x8 pixel for
+ * pixel (q from its top left). Lit = the filled gold star, otherwise the empty brown one; flash
+ * whitens the lit star as it pops in.
+ */
+void uiPackStar(inout vec3 color, ivec2 q, bool lit, float flash, float a) {
+    if (q.x < 0 || q.y < 0 || q.x > 7 || q.y > 7) return;
+    // One hex digit per pixel, left column in the top digit: 0 clear, 1-5 the filled star's tones
+    const int rows[8] = int[8](0x00011000, 0x00111100, 0x11221444, 0x11234444,
+                               0x51144245, 0x01444440, 0x04455440, 0x05500550);
+    int k = (rows[q.y] >> ((7 - q.x) * 4)) & 15;
+    if (k == 0) return;
+    vec3 c = vec3(121.0, 94.0, 83.0) / 255.0;
+    if (lit) {
+        c = k == 1 ? vec3(254.0, 241.0, 100.0)
+          : k == 2 ? vec3(252.0, 250.0, 183.0)
+          : k == 3 ? vec3(245.0, 246.0, 228.0)
+          : k == 4 ? vec3(246.0, 221.0, 86.0)
+          : vec3(244.0, 173.0, 35.0);
+        c = mix(c / 255.0, UI_WHITE, clamp(flash, 0.0, 1.0) * 0.85);
     }
-    bool near = false;
-    for (int dy = -1; dy <= 1; dy++) {
-        for (int dx = -1; dx <= 1; dx++) {
-            if (abs(dx) + abs(dy) == 1 && uiStarBit(s + ivec2(dx, dy))) near = true;
-        }
-    }
-    if (near) hudOver(color, UI_BLACK, a);
+    hudOver(color, c, a);
 }
 
 // ------------------------------------------------------------------ Rank badge

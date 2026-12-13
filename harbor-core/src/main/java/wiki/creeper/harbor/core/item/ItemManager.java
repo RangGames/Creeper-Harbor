@@ -16,7 +16,6 @@ import java.util.function.Supplier;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -43,6 +42,7 @@ import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.QualityStars;
 
 /**
  * Item definition (YAML) → ItemStack. Attaches item_model, item_name, lore and tooltip_style via
@@ -59,12 +59,6 @@ public final class ItemManager implements ItemService {
     public static final int CURRENT_VERSION = 1;
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy.MM.dd");
-
-    /** Font of the pack's UI glyphs and its two stars (assets/harbor/font/ui.json). */
-    private static final Key UI_FONT = Key.key("harbor", "ui");
-
-    private static final String STAR_FULL = "\uE110";
-    private static final String STAR_EMPTY = "\uE111";
 
     /** Lore lines wrap at about this many GUI pixels. */
     private static final int WRAP_WIDTH = 170;
@@ -311,20 +305,9 @@ public final class ItemManager implements ItemService {
         return lore;
     }
 
-    /**
-     * Quality as star pictures (the {@code harbor:ui} font's filled and empty star, drawn in their
-     * own colors without a text shadow), or as ★☆ text while the pack is off.
-     */
+    /** Quality as the pack's star pictures, or as ★☆ text while the pack is off. */
     private Component stars(Quality quality) {
-        if (!ItemModels.enabled(content.get().single(Balance.TYPE))) {
-            return Component.text(quality.display(), NamedTextColor.YELLOW);
-        }
-        return Component.text(
-                        STAR_FULL.repeat(quality.stars())
-                                + STAR_EMPTY.repeat(Quality.MAX - quality.stars()))
-                .font(UI_FONT)
-                .color(NamedTextColor.WHITE)
-                .shadowColor(ShadowColor.none());
+        return QualityStars.of(quality, content.get().single(Balance.TYPE));
     }
 
     /**

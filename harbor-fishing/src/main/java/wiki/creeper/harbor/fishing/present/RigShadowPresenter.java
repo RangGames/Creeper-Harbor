@@ -91,7 +91,9 @@ public final class RigShadowPresenter implements ShadowPresenter {
                         RigOptions.privateTo(viewer)
                                 .withScale(scale)
                                 .withAnimation(SWIM)
-                                .withPhase(-1));
+                                .withPhase(-1)
+                                // Unlit, so it reads as a shadow rather than the fish itself
+                                .withBrightness(0, 0));
         if (gradeGlow) {
             instance.setPartGlow(RigInstance.ALL_PARTS, true);
         }
