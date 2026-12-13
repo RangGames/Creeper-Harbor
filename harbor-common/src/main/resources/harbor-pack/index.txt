@@ -250,6 +250,7 @@ assets/minecraft/shaders/core/position_tex_color.fsh
 assets/minecraft/shaders/core/position_tex_color.vsh
 assets/minecraft/shaders/core/text.fsh
 assets/minecraft/shaders/core/text.vsh
+assets/minecraft/shaders/include/fog.glsl
 assets/minecraft/textures/entity/boat/bamboo.png
 assets/minecraft/textures/entity/chest_boat/bamboo.png
 assets/minecraft/textures/gui/container/anvil.png
