@@ -2,21 +2,19 @@ package wiki.creeper.harbor.jobs.service;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
+import wiki.creeper.harbor.core.api.GlyphText;
 
 /**
- * The HUD's EXP line ("EXP 98% (1234/1234)") in the pack's {@code harbor:hud} font (proposed, the
- * MINI font of the HUD design): big glyphs one texel per GUI pixel, small ones half a GUI pixel.
+ * The HUD's EXP line ("EXP 98% (1234/1234)"): "EXP 98%" in the default font (Pretendard) and the
+ * numbers in the pack font {@code harbor:small} (Pretendard at 12 px).
  *
- * <p>The line is a boss bar title that text.vsh moves to the bottom left by its colours (big {@link
- * #BIG}, small {@link #SMALL}). Negative spaces at the end make the title zero wide, so the client
- * starts it exactly at the screen centre and the shader knows where every glyph is.
- *
- * <p>Advances follow the client's bitmap rule ({@code (int) (0.5 + width * scale) + 1}): big glyphs
- * are 5 wide (advance 6, the design's pitch). Small digits are 5 texels at half scale (advance 4,
- * the design has 3), "(" and ")" 2 (advance 2, design 1.5), "/" 4 with a blank first column
- * (advance 3, design 2.5): each small glyph is followed by a negative space that makes up the
- * difference.
+ * <p>The line is a boss bar title that text.vsh moves to the bottom left by its colour ({@link
+ * #SMALL}, which lands the Pretendard baseline where the old pixel glyphs ended). Negative spaces
+ * of the {@code harbor:hud} font at the end make the title zero wide, so the client starts it
+ * exactly at the screen centre and the shader knows where the line starts. Widths come from {@link
+ * GlyphText} (multiples of 0.5).
  */
 final class JobHudLine {
 
@@ -31,13 +29,8 @@ final class JobHudLine {
     private static final char AIR_FIRST = '\ue140';
     private static final int AIR_ADVANCE = 15; // 14 wide
 
-    private static final char HALF_BACK = '';
-    private static final char ONE_BACK = '';
-    private static final char GAP = ''; // 1.5 between the big and the small part
-    private static final char SMALL_ZERO = '';
-    private static final char SMALL_OPEN = '';
-    private static final char SMALL_CLOSE = '';
-    private static final char SMALL_SLASH = '';
+    private static final char HALF_BACK = '\ue120';
+    private static final char ONE_BACK = '\ue121';
 
     private JobHudLine() {}
 
@@ -49,27 +42,19 @@ final class JobHudLine {
     static Component of(long exp, long need, boolean capped) {
         boolean full = need <= 0;
         int percent = full ? (capped ? 100 : 0) : Math.clamp(exp * 100 / need, 0, 100);
-        String big = "EXP " + percent + "%";
-        // EXP 6 + 6 + 6, space 1, digits 6 each, % 6
-        double width = 6 * 3 + 1 + 6 * (big.length() - 4);
-        StringBuilder small = new StringBuilder();
+        TextComponent.Builder line = Component.text();
+        Component big = Component.text("EXP " + percent + "%", SMALL);
+        line.append(big);
+        float width = GlyphText.width(big);
         if (!full) {
-            small.append(GAP);
-            width += 1.5;
-            small.append(SMALL_OPEN).append(HALF_BACK);
-            width += 1.5;
-            width += digits(small, Math.max(0, exp));
-            small.append(SMALL_SLASH).append(HALF_BACK);
-            width += 2.5;
-            width += digits(small, need);
-            small.append(SMALL_CLOSE);
-            width += 2;
+            Component small =
+                    Component.text(" (" + Math.max(0, exp) + "/" + need + ")", SMALL)
+                            .font(GlyphText.SMALL_FONT);
+            line.append(small);
+            width += GlyphText.width(small);
         }
-        small.append(back(width));
-        return Component.text()
-                .append(Component.text(big, BIG).font(FONT))
-                .append(Component.text(small.toString(), SMALL).font(FONT))
-                .build();
+        line.append(Component.text(back(width), SMALL).font(FONT));
+        return line.build();
     }
 
     /**
@@ -79,14 +64,6 @@ final class JobHudLine {
     static Component air(int frame) {
         char glyph = (char) (AIR_FIRST + Math.clamp(frame, 0, AIR_FRAMES - 1));
         return Component.text(glyph + back(AIR_ADVANCE), AIR).font(FONT);
-    }
-
-    private static double digits(StringBuilder out, long value) {
-        String s = Long.toString(value);
-        for (int i = 0; i < s.length(); i++) {
-            out.append((char) (SMALL_ZERO + (s.charAt(i) - '0'))).append(ONE_BACK);
-        }
-        return 3.0 * s.length();
     }
 
     /** Negative spaces adding up to {@code -width} (a multiple of 0.5). */

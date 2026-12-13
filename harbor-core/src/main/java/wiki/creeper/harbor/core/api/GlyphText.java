@@ -21,12 +21,16 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
  *
  * <p>The default font is Pretendard (a TTF provider, 14 px at GUI scale 2), whose advances are
  * whole screen pixels at that scale: widths here are in GUI pixels, multiples of 0.5. Characters
- * the font lacks fall back to the older bitmap pages (unifont widths).
+ * the font lacks fall back to the older bitmap pages (unifont widths). Text in {@link #SMALL_FONT}
+ * (Pretendard at 12 px) is measured with its own advances; any other font counts as the default.
  */
 public final class GlyphText {
 
     /** Font holding the space glyphs. */
     public static final Key SPACE_FONT = Key.key("harbor", "waypoint");
+
+    /** The pack's small text font (Pretendard at 12 px). */
+    public static final Key SMALL_FONT = Key.key("harbor", "small");
 
     /** Largest single space glyph (U+E209 = 512); bigger moves use several. */
     private static final int SPACE_BITS = 10;
@@ -36,11 +40,11 @@ public final class GlyphText {
 
     private static final char HALF_LEFT = '';
 
-    /** Advance of every Hangul syllable, in half pixels. */
-    private static final int HANGUL_HALVES = 12;
+    /** Advances of the default font. */
+    private static final Advances DEFAULT = new Advances("/font/pretendard-advances.txt", 12);
 
-    /** Advances in half pixels by codepoint (BMP); -1 = not in the font. */
-    private static final byte[] HALVES = load();
+    /** Advances of {@link #SMALL_FONT}. */
+    private static final Advances SMALL = new Advances("/font/pretendard-small-advances.txt", 10);
 
     private GlyphText() {}
 
@@ -73,15 +77,17 @@ public final class GlyphText {
     }
 
     /**
-     * Width in GUI pixels (a multiple of 0.5) of a component drawn in the default font (bold adds 1
-     * per glyph).
+     * Width in GUI pixels (a multiple of 0.5) of a component drawn in the default font, or in
+     * {@link #SMALL_FONT} where a component sets it (bold adds 1 per glyph).
      */
     public static float width(Component component) {
-        return width(component, false) / 2f;
+        return width(component, false, DEFAULT) / 2f;
     }
 
     /** Width in half pixels. */
-    private static int width(Component component, boolean parentBold) {
+    private static int width(Component component, boolean parentBold, Advances parentFont) {
+        Key fontKey = component.font();
+        Advances font = fontKey == null ? parentFont : SMALL_FONT.equals(fontKey) ? SMALL : DEFAULT;
         TextDecoration.State state = component.decoration(TextDecoration.BOLD);
         boolean bold =
                 state == TextDecoration.State.NOT_SET
@@ -97,27 +103,17 @@ public final class GlyphText {
         for (int i = 0; i < content.length(); ) {
             int cp = content.codePointAt(i);
             i += Character.charCount(cp);
-            sum += halves(cp) + (bold && cp != ' ' ? 2 : 0);
+            sum += font.halves(cp) + (bold && cp != ' ' ? 2 : 0);
         }
         for (Component child : component.children()) {
-            sum += width(child, bold);
+            sum += width(child, bold, font);
         }
         return sum;
     }
 
     /** Advance of one character in the server pack's default font, in GUI pixels. */
     public static float advance(int cp) {
-        return halves(cp) / 2f;
-    }
-
-    private static int halves(int cp) {
-        if (cp >= 0xAC00 && cp <= 0xD7A3) {
-            return HANGUL_HALVES;
-        }
-        if (cp < HALVES.length && HALVES[cp] >= 0) {
-            return HALVES[cp];
-        }
-        return fallback(cp) * 2;
+        return DEFAULT.halves(cp) / 2f;
     }
 
     /** Advance (whole pixels) of a character Pretendard lacks, in the older bitmap pages. */
@@ -132,32 +128,55 @@ public final class GlyphText {
     }
 
     /**
-     * Reads {@code font/pretendard-advances.txt} (generated from the pack's pretendard.ttf): lines
-     * of a first codepoint in hex and the advances of the run starting there.
+     * Advances of one Pretendard size, read from a table generated from the pack's TTF: lines of a
+     * first codepoint in hex and the advances (half pixels) of the run starting there.
      */
-    private static byte[] load() {
-        byte[] table = new byte[0x10000];
-        Arrays.fill(table, (byte) -1);
-        try (InputStream in =
-                GlyphText.class.getResourceAsStream("/font/pretendard-advances.txt")) {
-            if (in == null) {
-                throw new IllegalStateException("font/pretendard-advances.txt missing");
-            }
-            BufferedReader reader =
-                    new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            for (String line; (line = reader.readLine()) != null; ) {
-                if (line.isBlank() || line.startsWith("#")) {
-                    continue;
-                }
-                String[] parts = line.trim().split(" ", -1);
-                int cp = Integer.parseInt(parts[0], 16);
-                for (int i = 1; i < parts.length; i++, cp++) {
-                    table[cp] = (byte) Integer.parseInt(parts[i]);
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+    private static final class Advances {
+
+        /** Advances by codepoint (BMP), -1 where the font has no glyph. */
+        private final byte[] table;
+
+        /** Advance of every Hangul syllable (left out of the table). */
+        private final int hangul;
+
+        Advances(String resource, int hangul) {
+            this.table = load(resource);
+            this.hangul = hangul;
         }
-        return table;
+
+        int halves(int cp) {
+            if (cp >= 0xAC00 && cp <= 0xD7A3) {
+                return hangul;
+            }
+            if (cp < table.length && table[cp] >= 0) {
+                return table[cp];
+            }
+            return fallback(cp) * 2;
+        }
+
+        private static byte[] load(String resource) {
+            byte[] table = new byte[0x10000];
+            Arrays.fill(table, (byte) -1);
+            try (InputStream in = GlyphText.class.getResourceAsStream(resource)) {
+                if (in == null) {
+                    throw new IllegalStateException(resource + " missing");
+                }
+                BufferedReader reader =
+                        new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                for (String line; (line = reader.readLine()) != null; ) {
+                    if (line.isBlank() || line.startsWith("#")) {
+                        continue;
+                    }
+                    String[] parts = line.trim().split(" ", -1);
+                    int cp = Integer.parseInt(parts[0], 16);
+                    for (int i = 1; i < parts.length; i++, cp++) {
+                        table[cp] = (byte) Integer.parseInt(parts[i]);
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return table;
+        }
     }
 }
