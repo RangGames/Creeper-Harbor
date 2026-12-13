@@ -114,6 +114,10 @@ def element_json(m, e, origin, k=1.0):
     def p(v, a):
         return round((v - origin[a]) / k + 8, 4)
     out = {"from": [p(e["from"][a] - infl, a) for a in range(3)], "to": [p(e["to"][a] + infl, a) for a in range(3)]}
+    # a plate (from == to) flickers in game between its two faces: give it 0.001 of thickness
+    for k in range(3):
+        if abs(out["from"][k] - out["to"][k]) < 1e-9:
+            out["to"][k] = round(out["from"][k] + 0.001, 4)
     rot = e.get("rotation") or [0, 0, 0]
     axes = [a for a in range(3) if abs(rot[a]) > 1e-6]
     if len(axes) > 1:
