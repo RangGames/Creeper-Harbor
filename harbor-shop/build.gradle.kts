@@ -13,6 +13,8 @@ dependencies {
     compileOnly(project(":harbor-season"))
     // Optional: World api (registers equipped ship skins via ShipSkinProvider)
     compileOnly(project(":harbor-world"))
+    // Optional: posed emotes (taunt) play on a Model Engine model in the player's skin when Model Engine is installed (a vanilla stand-in otherwise)
+    compileOnly("com.ticxo.modelengine:ModelEngine:R4.1.1")
     testImplementation(project(":harbor-fishing"))
     testImplementation(project(":harbor-jobs"))
     testImplementation(project(":harbor-collection"))

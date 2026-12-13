@@ -73,7 +73,8 @@ public final class EmoteWheelScreen implements Listener {
                     "sit",
                     "nap",
                     "fart",
-                    "angry");
+                    "angry",
+                    "taunt");
 
     private static final char PANEL = '';
 

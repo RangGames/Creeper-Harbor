@@ -36,6 +36,11 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    # 자세 이모트(taunt)의 몸 모델 (선택). 없으면 바닐라 동작으로 대신한다
+    ModelEngine:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   harbor.shop:
     description: '/상점 · /보관함 · /패스 · /진주 · /선물 · /닉네임 · /축제 · /이모트 · /치장숨기기'

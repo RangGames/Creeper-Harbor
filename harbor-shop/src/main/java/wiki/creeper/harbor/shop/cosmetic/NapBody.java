@@ -112,10 +112,18 @@ final class NapBody {
                                     EntityEquipment eq = e.getEquipment();
                                     looks.forEach(eq::setItem);
                                 });
+        vanish(player);
+        return true;
+    }
+
+    /**
+     * Makes the player invisible with their equipment hidden, behind the crash marker (a body
+     * stands in for them: the nap Mannequin, a posed emote's model). {@link #getUp} undoes it.
+     */
+    static void vanish(Player player) {
         player.getPersistentDataContainer().set(NAPPING, PersistentDataType.BOOLEAN, true);
         player.setInvisible(true);
         hideEquipment(player);
-        return true;
     }
 
     /**

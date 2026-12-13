@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -271,6 +272,15 @@ public final class EmoteManager implements Listener {
                 rt.api().messages().send(player, "shop.emote.nap_hint");
             }
             case "sit" -> rt.api().messages().send(player, "shop.emote.sit_hint");
+            case "taunt" -> {
+                if (Bukkit.getPluginManager().isPluginEnabled("ModelEngine")
+                        && EmoteMotions.canStart(player, "sit")) {
+                    run.model = EmoteBody.spawn(player, run.origin, motion);
+                    if (run.model != null) {
+                        NapBody.vanish(player);
+                    }
+                }
+            }
             default -> {}
         }
         run.task =
@@ -314,6 +324,9 @@ public final class EmoteManager implements Listener {
         }
         EmoteMotions.restore(run);
         Player player = run.player;
+        if (run.motion.equals("taunt") && player.isOnline()) {
+            outfits.refresh(player);
+        }
         boolean nap = run.motion.equals("nap");
         if ((nap || run.motion.equals("sit")) && seat != null && player.isOnline()) {
             // Back on the ground where the emote began, once the dismount has placed the player:

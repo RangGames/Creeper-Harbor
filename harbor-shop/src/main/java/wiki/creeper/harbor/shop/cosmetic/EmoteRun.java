@@ -42,6 +42,9 @@ final class EmoteRun {
     /** nap: the Mannequin lying in the player's place. */
     @Nullable Mannequin body;
 
+    /** taunt: the Model Engine body dancing in the player's place (null: vanilla stand-in). */
+    @Nullable EmoteBody model;
+
     /** nap: what the Mannequin wears (the player's outfit looks). */
     Function<Player, Map<EquipmentSlot, ItemStack>> looks = p -> Map.of();
 

@@ -17,6 +17,7 @@ assets/harbor/items/emote/idle.json
 assets/harbor/items/emote/nap.json
 assets/harbor/items/emote/shiver.json
 assets/harbor/items/emote/sit.json
+assets/harbor/items/emote/taunt.json
 assets/harbor/items/emote/think.json
 assets/harbor/items/emote/wave.json
 assets/harbor/items/ui/arrow_left.json
@@ -48,6 +49,7 @@ assets/harbor/models/item/emote/idle.json
 assets/harbor/models/item/emote/nap.json
 assets/harbor/models/item/emote/shiver.json
 assets/harbor/models/item/emote/sit.json
+assets/harbor/models/item/emote/taunt.json
 assets/harbor/models/item/emote/think.json
 assets/harbor/models/item/emote/wave.json
 assets/harbor/models/item/ui/arrow_left.json
@@ -173,6 +175,7 @@ assets/harbor/textures/item/emote/idle.png
 assets/harbor/textures/item/emote/nap.png
 assets/harbor/textures/item/emote/shiver.png
 assets/harbor/textures/item/emote/sit.png
+assets/harbor/textures/item/emote/taunt.png
 assets/harbor/textures/item/emote/think.png
 assets/harbor/textures/item/emote/wave.png
 assets/harbor/textures/item/ui/arrow_left.png

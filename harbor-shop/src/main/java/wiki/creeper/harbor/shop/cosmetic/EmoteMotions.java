@@ -42,6 +42,10 @@ final class EmoteMotions {
     private static final int SHIVER_TICKS = 50;
     private static final int FART_TICKS = 40;
     private static final int ANGRY_TICKS = 40;
+    private static final int TAUNT_TICKS = 100;
+
+    /** taunt: a teasing sing-song (semitones above F#3, one per beat of 5 ticks; -1 rests). */
+    private static final int[] TAUNT_MELODY = {13, 13, 10, 15, 13, 10, -1, -1};
 
     /** think: tick the "?" turns into "!". */
     private static final int THINK_IDEA_TICK = 30;
@@ -79,6 +83,7 @@ final class EmoteMotions {
             case "shiver" -> SHIVER_TICKS;
             case "fart" -> FART_TICKS;
             case "angry" -> ANGRY_TICKS;
+            case "taunt" -> TAUNT_TICKS;
             case "sit" -> cfg.sitMaxSeconds() * 20;
             case "nap" -> cfg.napMaxSeconds() * 20;
             default -> WAVE_TICKS;
@@ -113,6 +118,9 @@ final class EmoteMotions {
             case "shiver" -> shiver(p, t);
             case "fart" -> fart(p, t);
             case "angry" -> angry(p, t);
+            case "taunt" -> {
+                return taunt(run);
+            }
             case "sit" -> {
                 return sit(run);
             }
@@ -130,6 +138,16 @@ final class EmoteMotions {
         switch (run.motion) {
             case "nap" -> NapBody.getUp(run);
             case "dance", "fart" -> p.setSneaking(p.getCurrentInput().isSneak());
+            case "taunt" -> {
+                EmoteBody model = run.model;
+                if (model != null) {
+                    model.remove();
+                    run.model = null;
+                    NapBody.getUp(run);
+                } else {
+                    p.setSneaking(p.getCurrentInput().isSneak());
+                }
+            }
             case "shiver" -> {
                 p.lockFreezeTicks(false);
                 p.setFreezeTicks(0);
@@ -492,6 +510,48 @@ final class EmoteMotions {
         if (t == 12) {
             sound(player, Sound.ENTITY_PIGLIN_ANGRY, 0.5f, 1.3f);
         }
+    }
+
+    /**
+     * taunt: a teasing dance. With Model Engine the player's body is swapped for the posed model
+     * ({@link EmoteBody}: an "L" held up by the forehead, hopping from foot to foot), which stays
+     * where the emote began, so walking off ends it. Without it: sneak bobbing and arm swings. Both
+     * with a sing-song on a note block flute.
+     */
+    private static boolean taunt(EmoteRun run) {
+        Player player = run.player;
+        int t = run.tick;
+        if (run.model != null) {
+            if (!stayed(run)) {
+                return false;
+            }
+            if (t % 20 == 0) {
+                // Players who came into view meanwhile get the hidden equipment too
+                NapBody.hideEquipment(player);
+            }
+        } else {
+            boolean canBob =
+                    !player.isInsideVehicle()
+                            && !player.isFlying()
+                            && !player.isGliding()
+                            && !player.isSwimming();
+            if (t % 5 == 0 && canBob) {
+                player.setSneaking(t < TAUNT_TICKS - 5 && (t / 5) % 2 == 0);
+            }
+            if (t % 10 == 0) {
+                player.swingMainHand();
+            }
+        }
+        if (t % 5 == 0) {
+            int note = TAUNT_MELODY[(t / 5) % TAUNT_MELODY.length];
+            if (note >= 0) {
+                sound(player, Sound.BLOCK_NOTE_BLOCK_FLUTE, 0.8f, notePitch(note));
+            }
+        }
+        if (t % 10 == 0) {
+            sound(player, Sound.BLOCK_WOOL_STEP, 0.6f, 1.3f);
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ held motions
