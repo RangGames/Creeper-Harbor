@@ -4,8 +4,11 @@
 
 // Pixel art kit of the shader HUD (harbor:fx_hud.glsl). Everything is laid out in GUI pixels at the
 // vanilla automatic GUI scale and sampled without filtering from the UI atlas
-// (textures/effect/fx_ui.png): the fishing gauge sprites, and a 5 px font strip in the HUD glyph
-// order (0-9, % x / : . + - !, A-Z) so the kit's label tables (HUD_LABEL_*) index it directly.
+// (textures/effect/fx_ui.png): the fishing gauge sprites, and a font strip in the HUD glyph order
+// (0-9, % x / : . + - !, A-Z) so the kit's label tables (HUD_LABEL_*) index it directly. The strip
+// is Pretendard at 4 texels per GUI pixel (harbor-tools/scripts/hud_font_strip.py): glyphs are laid
+// out on whole GUI pixels like the old 5 px pixel font, but drawn at screen resolution, box
+// filtered over each screen pixel, with the same coverage gamma as the text shader.
 // Frames and bars follow the server pack's UI: a one pixel cream rim with the corner pixels left
 // out, a plum panel behind, two tone fills (body, one darker row at the bottom). Colors are the
 // pack's own (its gauges, arrows and marks).
@@ -17,15 +20,19 @@ const ivec4 UI_SAFE = ivec4(0, 9, 182, 7);           // safe zone fill
 const ivec4 UI_DANGER = ivec4(0, 16, 182, 7);        // danger zone fill
 const ivec4 UI_PROGRESS = ivec4(0, 23, 182, 5);      // progress track
 const ivec4 UI_PROGRESS_FILL = ivec4(0, 28, 182, 5);
-const ivec4 UI_HINT = ivec4(0, 33, 72, 9);           // "SHIFT REEL IN" key hint
+const ivec4 UI_HINT = ivec4(0, 33, 72, 9);           // key hint chip (its "SHIFT REEL IN" drawn with the font)
 const ivec4 UI_NEEDLE = ivec4(72, 33, 14, 22);       // fish riding the needle
 
-// Font strip: glyph g at (UI_GLYPH_X[g], UI_GLYPH_Y), UI_GLYPH_W[g] wide, 5 tall, 1 px spacing
-const int UI_GLYPH_Y = 56;
+// Font strip: glyph g is UI_GLYPH_W[g] GUI pixels wide and UI_GLYPH_H tall (cap height, baseline on
+// the bottom edge), 1 px spacing; its texels start at (UI_HI_X[g], UI_HI_Y[g]), UI_HI_R per GUI
+// pixel, with UI_HI_PAD clear texels around every cell.
 const int UI_GLYPH_H = 5;
 const int UI_GLYPH_COUNT = 44;
-const int UI_GLYPH_X[44] = int[44](0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 70, 76, 78, 80, 84, 88, 90, 96, 102, 108, 114, 120, 126, 132, 138, 142, 148, 154, 160, 166, 172, 178, 184, 190, 196, 202, 208, 214, 220, 226, 232, 238);
-const int UI_GLYPH_W[44] = int[44](5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 1, 1, 3, 3, 1, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5);
+const int UI_HI_R = 4;
+const int UI_HI_PAD = 4;
+const int UI_GLYPH_W[44] = int[44](5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 4, 3, 2, 2, 4, 3, 2, 5, 4, 5, 5, 4, 4, 5, 5, 2, 4, 5, 4, 6, 5, 5, 4, 5, 5, 4, 5, 5, 5, 7, 5, 5, 4);
+const int UI_HI_X[44] = int[44](4, 32, 60, 88, 116, 144, 172, 200, 228, 4, 32, 64, 88, 108, 124, 140, 164, 184, 200, 228, 4, 32, 60, 84, 108, 136, 164, 180, 204, 232, 4, 36, 64, 92, 116, 144, 172, 196, 224, 4, 32, 68, 96, 124);
+const int UI_HI_Y[44] = int[44](68, 68, 68, 68, 68, 68, 68, 68, 68, 96, 96, 96, 96, 96, 96, 96, 96, 96, 96, 96, 124, 124, 124, 124, 124, 124, 124, 124, 124, 124, 152, 152, 152, 152, 152, 152, 152, 152, 152, 180, 180, 180, 180, 180);
 const int UI_SPACE_W = 2;
 
 // Palette
@@ -121,6 +128,11 @@ UiPal uiMix(UiPal a, UiPal b, float t) {
     return UiPal(mix(a.hi, b.hi, t), mix(a.mid, b.mid, t), mix(a.lo, b.lo, t));
 }
 
+// Sub-pixel position of this fragment within its GUI pixel and the HUD pixel size (uiSetup), for
+// drawing the font strip at screen resolution.
+vec2 uiFrac = vec2(0.5);
+float uiFs = 2.0;
+
 /** This fragment in GUI pixels. */
 struct Px {
     ivec2 g;    // GUI pixel
@@ -147,7 +159,10 @@ Px uiSetup(Hud u) {
     vec2 screen = floor(vec2(u.aspect, 1.0) / u.px + 0.5);
     float fs = float(uiScale(screen));
     Px x;
-    x.g = ivec2(floor(u.p / u.px / fs));
+    vec2 gp = u.p / u.px / fs;
+    x.g = ivec2(floor(gp));
+    uiFrac = gp - floor(gp);
+    uiFs = fs;
     x.gui = ivec2(ceil(screen / fs));
     x.a = u.fade;
     return x;
@@ -184,16 +199,50 @@ int uiGlyphW(int g) {
     return g < 0 || g >= UI_GLYPH_COUNT ? UI_SPACE_W : UI_GLYPH_W[g];
 }
 
-/** Coverage of glyph g at its local pixel l (top left origin). */
-float uiGlyph(int g, ivec2 l) {
-    if (g < 0 || g >= UI_GLYPH_COUNT || l.x < 0 || l.y < 0 || l.x >= UI_GLYPH_W[g] || l.y >= UI_GLYPH_H) return 0.0;
-    return texelFetch(UiSampler, ivec2(UI_GLYPH_X[g] + l.x, UI_GLYPH_Y + l.y), 0).a;
+/** Strip texel t of glyph g's cell (clear outside the cell and its padding). */
+float uiHiTexel(int g, ivec2 t) {
+    ivec2 size = ivec2(UI_GLYPH_W[g], UI_GLYPH_H) * UI_HI_R;
+    if (t.x < -UI_HI_PAD || t.y < -UI_HI_PAD || t.x >= size.x + UI_HI_PAD || t.y >= size.y + UI_HI_PAD) return 0.0;
+    return texelFetch(UiSampler, ivec2(UI_HI_X[g], UI_HI_Y[g]) + t, 0).a;
+}
+
+/**
+ * Coverage of glyph g drawn m times larger, for the fragment q GUI pixels from the glyph's top left
+ * (plus uiFrac). The screen pixel's footprint is box filtered when it covers more than one texel and
+ * bilinear sampled when it covers less; the result gets the text shader's coverage gamma (0.5).
+ */
+float uiGlyphFine(int g, ivec2 q, int m) {
+    if (g < 0 || g >= UI_GLYPH_COUNT) return 0.0;
+    vec2 t = (vec2(q) + uiFrac) / float(m) * float(UI_HI_R);
+    float dens = float(UI_HI_R) / (uiFs * float(m));
+    float cov = 0.0;
+    if (dens >= 1.5) {
+        int n = min(int(dens + 0.5), 4);
+        ivec2 b = ivec2(floor(t - 0.5 * float(n) + 0.5));
+        for (int j = 0; j < 4; j++) {
+            if (j >= n) break;
+            for (int i = 0; i < 4; i++) {
+                if (i >= n) break;
+                cov += uiHiTexel(g, b + ivec2(i, j));
+            }
+        }
+        cov /= float(n * n);
+    } else {
+        vec2 tt = t - 0.5;
+        ivec2 b = ivec2(floor(tt));
+        vec2 f = tt - vec2(b);
+        cov = mix(mix(uiHiTexel(g, b), uiHiTexel(g, b + ivec2(1, 0)), f.x),
+                  mix(uiHiTexel(g, b + ivec2(0, 1)), uiHiTexel(g, b + ivec2(1, 1)), f.x), f.y);
+    }
+    return sqrt(clamp(cov, 0.0, 1.0));
 }
 
 /** Coverage of one glyph drawn m times larger with its top left at the origin of q. */
 float uiGlyphAt(ivec2 q, int g, int m) {
-    if (q.x < 0 || q.y < 0) return 0.0;
-    return uiGlyph(g, q / m);
+    if (g < 0 || g >= UI_GLYPH_COUNT || q.x < 0 || q.y < 0) return 0.0;
+    ivec2 l = q / m;
+    if (l.x >= UI_GLYPH_W[g] || l.y >= UI_GLYPH_H) return 0.0;
+    return uiGlyphFine(g, q, m);
 }
 
 int uiLabelWidth(int label) {
@@ -209,15 +258,16 @@ int uiLabelWidth(int label) {
 /** Coverage of a label (q from its top left, m = pixel size). */
 float uiLabelAt(ivec2 q, int label, int m) {
     if (q.x < 0 || q.y < 0 || q.y >= UI_GLYPH_H * m) return 0.0;
-    ivec2 l = q / m;
-    int x = l.x;
+    int x = q.x / m;
+    int start = 0;
     int n = hudLabelLen(label);
     for (int i = 0; i < 16; i++) {
         if (i >= n) break;
         int g = hudLabelChar(label, i);
         int w = uiGlyphW(g);
-        if (x < w) return uiGlyph(g, ivec2(x, l.y));
+        if (x < w) return g < 0 ? 0.0 : uiGlyphFine(g, q - ivec2(start * m, 0), m);
         x -= w + 1;
+        start += w + 1;
         if (x < 0) return 0.0;
     }
     return 0.0;
@@ -237,7 +287,7 @@ float uiNumberAt(ivec2 q, int value, int minDigits, int m) {
     int i = l.x / 6;
     int cx = l.x - i * 6;
     if (i >= n || cx >= 5) return 0.0;
-    return uiGlyph(hudDigitAt(v, n, i), ivec2(cx, l.y));
+    return uiGlyphFine(hudDigitAt(v, n, i), q - ivec2(i * 6 * m, 0), m);
 }
 
 /** Text ink with a vanilla style drop shadow (cov here, shadow = cov one text pixel up-left). */

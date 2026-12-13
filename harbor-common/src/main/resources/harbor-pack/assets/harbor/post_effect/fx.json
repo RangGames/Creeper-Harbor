@@ -290,7 +290,7 @@
           "sampler_name": "Ui",
           "location": "harbor:fx_ui",
           "width": 256,
-          "height": 64,
+          "height": 204,
           "bilinear": false
         }
       ],

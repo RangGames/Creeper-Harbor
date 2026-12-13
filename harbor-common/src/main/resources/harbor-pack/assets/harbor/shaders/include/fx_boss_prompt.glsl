@@ -52,15 +52,16 @@ int prWordWidth(int w) {
 /** Coverage of a word (q from its top left, m = pixel size). */
 float prWordAt(ivec2 q, int w, int m) {
     if (q.x < 0 || q.y < 0 || q.y >= UI_GLYPH_H * m) return 0.0;
-    ivec2 l = q / m;
-    int x = l.x;
+    int x = q.x / m;
+    int start = 0;
     int n = prWordLen(w);
     for (int i = 0; i < 12; i++) {
         if (i >= n) break;
         int g = prWordChar(w, i);
         int gw = uiGlyphW(g);
-        if (x < gw) return uiGlyph(g, ivec2(x, l.y));
+        if (x < gw) return g < 0 ? 0.0 : uiGlyphFine(g, q - ivec2(start * m, 0), m);
         x -= gw + 1;
+        start += gw + 1;
         if (x < 0) return 0.0;
     }
     return 0.0;
