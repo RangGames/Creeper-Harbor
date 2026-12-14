@@ -56,8 +56,9 @@ class HudAtlasTest {
     }
 
     /**
-     * The HUD now draws pixel art from the UI atlas (fx_ui.png, fx_hud_pixel.glsl): both post
-     * effects bind it unfiltered at its real size.
+     * The HUD draws pixel art and its font from the UI atlas (fx_ui.png, fx_hud_pixel.glsl): both
+     * post effects bind it at its real size, filtered (the font uses hardware bilinear taps; the
+     * sprites read it with texelFetch, which never filters).
      */
     @Test
     void postEffectsDeclareTheUiAtlas() throws IOException {
@@ -71,7 +72,7 @@ class HudAtlasTest {
                             StandardCharsets.UTF_8);
             Matcher m =
                     Pattern.compile(
-                                    "\"sampler_name\": \"Ui\",\\s*\"location\": \"harbor:fx_ui\",\\s*\"width\": (\\d+),\\s*\"height\": (\\d+),\\s*\"bilinear\": false")
+                                    "\"sampler_name\": \"Ui\",\\s*\"location\": \"harbor:fx_ui\",\\s*\"width\": (\\d+),\\s*\"height\": (\\d+),\\s*\"bilinear\": true")
                             .matcher(json);
             assertTrue(m.find(), name + " Ui sampler");
             assertEquals(ui.getWidth(), Integer.parseInt(m.group(1)), name);

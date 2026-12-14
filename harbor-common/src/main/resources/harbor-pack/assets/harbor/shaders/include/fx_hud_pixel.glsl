@@ -3,7 +3,7 @@
 #include <harbor:fx_hud_kit.glsl>
 
 // Pixel art kit of the shader HUD (harbor:fx_hud.glsl). Everything is laid out in GUI pixels at the
-// vanilla automatic GUI scale and sampled without filtering from the UI atlas
+// vanilla automatic GUI scale and sampled from the UI atlas (sprites unfiltered, with texelFetch)
 // (textures/effect/fx_ui.png): the fishing gauge sprites, and a font strip in the HUD glyph order
 // (0-9, % x / : . + - !, A-Z) so the kit's label tables (HUD_LABEL_*) index it directly. The strip
 // is Pretendard at 8 texels per GUI pixel (harbor-tools/scripts/hud_font_strip.py): text starts on
@@ -207,41 +207,25 @@ int uiGlyphW(int g) {
     return (uiAdv(g) + UI_HI_R - 1) / UI_HI_R;
 }
 
-/** Strip texel t of glyph g (pen origin), clear outside its cell. */
-float uiHiTexel(int g, ivec2 t) {
-    if (t.x < -UI_HI_PAD || t.y < -UI_HI_PAD || t.x >= UI_ADV[g] + UI_HI_PAD || t.y >= UI_GLYPH_H * UI_HI_R + UI_HI_PAD) return 0.0;
-    return texelFetch(UiSampler, ivec2(UI_HI_X[g], UI_HI_Y[g]) + t, 0).a;
-}
-
-float uiHiBilinear(int g, vec2 t) {
-    vec2 tt = t - 0.5;
-    ivec2 b = ivec2(floor(tt));
-    vec2 f = tt - vec2(b);
-    return mix(mix(uiHiTexel(g, b), uiHiTexel(g, b + ivec2(1, 0)), f.x),
-               mix(uiHiTexel(g, b + ivec2(0, 1)), uiHiTexel(g, b + ivec2(1, 1)), f.x), f.y);
-}
-
 /**
  * Linear coverage of glyph g over a screen pixel centred on strip position t (texels from the pen
- * origin) that spans dens texels: a box over whole texels when it spans two or more, else one
- * bilinear tap.
+ * origin) that spans dens texels: four hardware bilinear taps a quarter of the footprint off the
+ * centre, which average a dens x dens box (exactly, for whole texel boxes up to 4 wide) and blend
+ * smoothly when the pixel spans less than a texel. The atlas is bound with bilinear filtering for
+ * this (the sprites read it with texelFetch, which never filters). No loops: this is inlined at
+ * every text call site of the HUD, and the overlay shader's size is what the driver compiles while
+ * the client joins.
  */
 float uiHiCov(int g, vec2 t, float dens) {
     if (g < 0 || g >= UI_GLYPH_COUNT) return 0.0;
-    float edge = float(UI_HI_PAD) + dens;
+    // Stay inside the cell's clear margin: the taps reach at most 2 texels out
+    float edge = float(UI_HI_PAD) - 2.0;
     if (t.x < -edge || t.y < -edge || t.x > float(UI_ADV[g]) + edge || t.y > float(UI_GLYPH_H * UI_HI_R) + edge) return 0.0;
-    if (dens < 1.75) return uiHiBilinear(g, t);
-    int n = min(int(dens + 0.5), 4);
-    ivec2 b = ivec2(floor(t - 0.5 * float(n) + 0.5));
-    float sum = 0.0;
-    for (int j = 0; j < 4; j++) {
-        if (j >= n) break;
-        for (int i = 0; i < 4; i++) {
-            if (i >= n) break;
-            sum += uiHiTexel(g, b + ivec2(i, j));
-        }
-    }
-    return sum / float(n * n);
+    vec2 inv = 1.0 / vec2(textureSize(UiSampler, 0));
+    vec2 c = (vec2(UI_HI_X[g], UI_HI_Y[g]) + t) * inv;
+    vec2 o = vec2(0.25 * min(dens, 4.0)) * inv;
+    return 0.25 * (texture(UiSampler, c - o).a + texture(UiSampler, c + o).a
+            + texture(UiSampler, c + vec2(o.x, -o.y)).a + texture(UiSampler, c + vec2(-o.x, o.y)).a);
 }
 
 /** Strip position of this fragment for text drawn m times larger from q's origin. */

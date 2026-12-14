@@ -291,7 +291,7 @@
           "location": "harbor:fx_ui",
           "width": 512,
           "height": 344,
-          "bilinear": false
+          "bilinear": true
         }
       ],
       "output": "final2"
