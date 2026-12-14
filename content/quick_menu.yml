@@ -28,6 +28,6 @@ buttons:
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", skin: beige, icon: quill}
   - {label: "해도", tooltip: "<gray>지역 해도와 이동", command: "해도", skin: beige, icon: map}
   - {label: "보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", skin: beige, icon: chest}
-  - {label: "친구", tooltip: "<gray>친구 목록·추가·소라톡", command: "친구", skin: beige, icon: nautilus}
+  - {label: "친구", tooltip: "<gray>친구 목록·추가·소라톡", command: "친구", roles: [main, lobby], skin: beige, icon: nautilus}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", skin: slate, icon: rod}
   - {label: "쉐이더 설정", tooltip: "<gray>그래픽(쉐이더 연출) 설정", command: "설정", skin: slate, icon: spyglass}
