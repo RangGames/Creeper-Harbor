@@ -147,18 +147,19 @@ void main() {
     harborGui = hbGui ? 1.0 : 0.0;
     if (!hbGui) {
     // Name tag backgrounds (black at alpha 63/255, the 25% text background) reach 3 font pixels
-    // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0
-    // (BakedSheetGlyph.buildEffect) into a buffer of its own, so corners 0 and 3 are on the left.
+    // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0 with the UVs
+    // u0v0, u0v1, u1v1, u1v0 (BakedSheetGlyph.buildEffect), so the x1 side has v1. Its corner is
+    // read from the UV, not from gl_VertexIndex: the quad does not always start at a multiple of 4
+    // (not see-through, the background shares its buffer), and a rotated corner index sheared the
+    // tag into a parallelogram. Font atlas UVs are (slot + 0.01) / 256 and (slot + w - 0.01) / 256.
     // Name tags face the camera; their +x comes out as the camera's left in Position space
     // (tested in game: moving along the camera's right shrank the tag).
-    // They also come one font pixel in at the top and the bottom (0.025 blocks). Corners 0 and 1
-    // are one edge (y1), 2 and 3 the other (y0); moving 0 and 1 down and 2 and 3 up shrinks the
-    // quad (tested in game: the other way round grew it and the title's tag overlapped the name's).
     if (Color.rgb == vec3(0.0) && int(Color.a * 255.0 + 0.5) == 63) {
+        vec2 hbSide = step(0.5, fract(UV0 * 256.0));
+        bool hbX1 = hbSide.y > 0.5;
+        harborCorner = vec2(hbX1 ? 1.0 : 0.0, hbSide.x);
         vec3 hbRight = normalize(vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]));
-        vec3 hbUp = normalize(vec3(ModelViewMat[0][1], ModelViewMat[1][1], ModelViewMat[2][1]));
-        hbPosition += hbRight * (hbK == 1 || hbK == 2 ? -0.075 : 0.075);
-        hbPosition += hbUp * (hbK == 0 || hbK == 1 ? -0.025 : 0.025);
+        hbPosition += hbRight * (hbX1 ? -0.075 : 0.075);
         harborPos = hbPosition;
     }
     }

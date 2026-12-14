@@ -46,7 +46,7 @@ import wiki.creeper.harbor.shop.data.ShopProfile;
  * spectating players and while they sneak it is dimmer; it never shows through walls (see tick). A
  * team's own name tag option is overridden (always hidden for the vanilla tag). An equipped title
  * rides on a display of its own over the name, with its own rounded background, smaller
- * (harbor:small at 0.8 scale). Main thread only.
+ * (harbor:small at 0.6 scale). Main thread only.
  */
 public final class NameTagManager implements Listener {
 
@@ -57,16 +57,16 @@ public final class NameTagManager implements Listener {
     private static final Key TITLE_FONT = Key.key("harbor", "small");
 
     /**
-     * Scale of the title's own display: smaller text, and a background two font pixels lower than
-     * the name's (10 * 0.8, less the pixel text.vsh takes off each edge, unscaled).
+     * Scale of the title's own display: smaller text, and a background 6 font pixels tall against
+     * the name's 10 (two pixels less at the top and the bottom).
      */
-    private static final float TITLE_SCALE = 0.8f;
+    private static final float TITLE_SCALE = 0.6f;
 
     /**
-     * Lift of the title's display over the name's: one 10 pixel line at 0.025 blocks per pixel and
-     * a gap of 3 pixels (5 between the backgrounds, each a pixel in at the edges).
+     * Lift of the title's display over the name's: the name's 10 pixel background at 0.025 blocks
+     * per pixel and a gap of 2 pixels between the two backgrounds.
      */
-    private static final float LINE = 0.325f;
+    private static final float LINE = 0.3f;
 
     /** Team for players CMI has not put in a team: hides the vanilla tag and nothing else. */
     private static final String OWN_TEAM = "harbor_nametag";

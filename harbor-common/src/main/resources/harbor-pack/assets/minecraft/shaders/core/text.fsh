@@ -107,10 +107,9 @@ void main() {
         }
     }
     // Harbor: name tag backgrounds are black at alpha 63/255 (25% text background opacity),
-    // 10 font pixels tall at 0.025 blocks per pixel, 8 after text.vsh takes a pixel off the top
-    // and the bottom (about 6 for a name tag title, its display at 0.8). Their corner pixels
-    // (0.025 blocks) are left out so the tag looks rounded. Text displays with their own
-    // background color are left alone.
+    // 10 font pixels tall at 0.025 blocks per pixel (6 for a name tag title, its display at 0.6).
+    // Their corner pixels (0.025 blocks) are left out so the tag looks rounded. Text displays
+    // with their own background color are left alone.
     if (vertexColor.rgb == vec3(0.0) && int(vertexColor.a * 255.0 + 0.5) == 63) {
         mat2 jc = mat2(dFdx(harborCorner), dFdy(harborCorner));
         if (abs(determinant(jc)) > 1e-12) {
@@ -118,7 +117,7 @@ void main() {
             mat2x3 toPos = mat2x3(dFdx(harborPos), dFdy(harborPos)) * inverse(jc);
             vec2 size = vec2(length(toPos[0]), length(toPos[1])) / 0.025;
             float hbShort = min(size.x, size.y);
-            if (hbShort > 5.5 && hbShort < 8.5) {
+            if (hbShort > 5.5 && hbShort < 10.5) {
                 vec2 local = harborCorner * size;
                 vec2 edge = floor(min(local, size - local) + 0.001);
                 if (edge.x < 1.0 && edge.y < 1.0) {
@@ -146,6 +145,12 @@ void main() {
     #endif
 
     vec4 color = texColor * vertexColor * ColorModulator;
+    // Harbor: name tag backgrounds at about 45% black. They write depth (not see-through, see
+    // NameTagManager), so the post effect keeps the vanilla sky behind them instead of its painted
+    // one; the vanilla sky is paler, and at 25% the tag came out lighter than the sky around it.
+    if (harborGui < 0.5 && vertexColor.rgb == vec3(0.0) && int(vertexColor.a * 255.0 + 0.5) == 63) {
+        color.a = 0.45 * ColorModulator.a;
+    }
 
     // The status HUD's backgrounds fade out to the right and the whole HUD fades in and out:
     // keep its faint pixels (vanilla drops everything under 0.1)
