@@ -223,29 +223,25 @@ float uiHiBilinear(int g, vec2 t) {
 
 /**
  * Linear coverage of glyph g over a screen pixel centred on strip position t (texels from the pen
- * origin) that spans dens texels: a box over whole texels when it spans two or more, else four
- * bilinear taps across it.
+ * origin) that spans dens texels: a box over whole texels when it spans two or more, else one
+ * bilinear tap.
  */
 float uiHiCov(int g, vec2 t, float dens) {
     if (g < 0 || g >= UI_GLYPH_COUNT) return 0.0;
     float edge = float(UI_HI_PAD) + dens;
     if (t.x < -edge || t.y < -edge || t.x > float(UI_ADV[g]) + edge || t.y > float(UI_GLYPH_H * UI_HI_R) + edge) return 0.0;
-    if (dens >= 1.75) {
-        int n = min(int(dens + 0.5), 4);
-        ivec2 b = ivec2(floor(t - 0.5 * float(n) + 0.5));
-        float sum = 0.0;
-        for (int j = 0; j < 4; j++) {
-            if (j >= n) break;
-            for (int i = 0; i < 4; i++) {
-                if (i >= n) break;
-                sum += uiHiTexel(g, b + ivec2(i, j));
-            }
+    if (dens < 1.75) return uiHiBilinear(g, t);
+    int n = min(int(dens + 0.5), 4);
+    ivec2 b = ivec2(floor(t - 0.5 * float(n) + 0.5));
+    float sum = 0.0;
+    for (int j = 0; j < 4; j++) {
+        if (j >= n) break;
+        for (int i = 0; i < 4; i++) {
+            if (i >= n) break;
+            sum += uiHiTexel(g, b + ivec2(i, j));
         }
-        return sum / float(n * n);
     }
-    float o = 0.25 * dens;
-    return 0.25 * (uiHiBilinear(g, t + vec2(-o, -o)) + uiHiBilinear(g, t + vec2(o, -o))
-            + uiHiBilinear(g, t + vec2(-o, o)) + uiHiBilinear(g, t + vec2(o, o)));
+    return sum / float(n * n);
 }
 
 /** Strip position of this fragment for text drawn m times larger from q's origin. */
@@ -285,21 +281,33 @@ int uiLabelWidth(int label) {
     return (w + UI_HI_R - 1) / UI_HI_R;
 }
 
+/**
+ * Coverage of a run of glyphs at strip x: only the glyph k under x (starting at strip x s), so each
+ * run samples the atlas once. Callers find k and s in a loop that only adds advances; sampling
+ * every glyph inside those loops made the HUD shader too large for the players' drivers (the
+ * whole post effect failed to load).
+ */
+float uiRunCov(int g, float x, float s, float dens, float y) {
+    return uiHiCov(g, vec2(x - s, y), dens);
+}
+
 /** Coverage of a label (q from its top left, m = pixel size). */
 float uiLabelAt(ivec2 q, int label, int m) {
     if (!uiHiRows(q, m) || q.x < -m) return 0.0;
     vec2 t = uiHiPos(q, m);
-    float dens = uiHiDens(m);
-    float x = t.x;
-    float cov = 0.0;
     int n = hudLabelLen(label);
+    // Glyph k under t.x (n past the end), starting at s
+    int k = 0;
+    float s = 0.0;
     for (int i = 0; i < 16; i++) {
-        if (i >= n || x < -float(UI_HI_PAD) - dens) break;
-        int g = hudLabelChar(label, i);
-        cov += uiHiCov(g, vec2(x, t.y), dens);
-        x -= float(uiAdv(g));
+        if (i >= n) break;
+        float a = float(uiAdv(hudLabelChar(label, i)));
+        if (t.x < s + a) break;
+        s += a;
+        k++;
     }
-    return uiHiShape(cov, m);
+    int g = k < n ? hudLabelChar(label, k) : -2;
+    return uiHiShape(uiRunCov(g, t.x, s, uiHiDens(m), t.y), m);
 }
 
 /** Width of a number (fixed digit pitch). */
@@ -312,19 +320,12 @@ int uiNumberWidth(int value, int minDigits) {
 float uiNumberAt(ivec2 q, int value, int minDigits, int m) {
     if (!uiHiRows(q, m) || q.x < -m) return 0.0;
     vec2 t = uiHiPos(q, m);
-    float dens = uiHiDens(m);
     int v = max(value, 0);
     int n = max(hudDigits(v), minDigits);
-    int i0 = clamp(int(floor(t.x / float(UI_NUM_ADV))), 0, n - 1);
-    float cov = 0.0;
-    for (int k = -1; k <= 1; k++) {
-        int i = i0 + k;
-        if (i < 0 || i >= n) continue;
-        int d = hudDigitAt(v, n, i);
-        float x = t.x - float(i * UI_NUM_ADV) - 0.5 * float(UI_NUM_ADV - UI_ADV[d]);
-        cov += uiHiCov(d, vec2(x, t.y), dens);
-    }
-    return uiHiShape(cov, m);
+    int i = clamp(int(floor(t.x / float(UI_NUM_ADV))), 0, n - 1);
+    float local = t.x - float(i * UI_NUM_ADV);
+    int d = hudDigitAt(v, n, i);
+    return uiHiShape(uiHiCov(d, vec2(local - 0.5 * float(UI_NUM_ADV - UI_ADV[d]), t.y), uiHiDens(m)), m);
 }
 
 /** Text ink with a vanilla style drop shadow (cov here, shadow = cov one text pixel up-left). */

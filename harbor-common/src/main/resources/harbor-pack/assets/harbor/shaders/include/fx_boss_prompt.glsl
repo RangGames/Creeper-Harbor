@@ -53,17 +53,18 @@ int prWordWidth(int w) {
 float prWordAt(ivec2 q, int w, int m) {
     if (!uiHiRows(q, m) || q.x < -m) return 0.0;
     vec2 t = uiHiPos(q, m);
-    float dens = uiHiDens(m);
-    float x = t.x;
-    float cov = 0.0;
     int n = prWordLen(w);
+    int k = 0;
+    float s = 0.0;
     for (int i = 0; i < 12; i++) {
-        if (i >= n || x < -float(UI_HI_PAD) - dens) break;
-        int g = prWordChar(w, i);
-        cov += uiHiCov(g, vec2(x, t.y), dens);
-        x -= float(uiAdv(g));
+        if (i >= n) break;
+        float a = float(uiAdv(prWordChar(w, i)));
+        if (t.x < s + a) break;
+        s += a;
+        k++;
     }
-    return uiHiShape(cov, m);
+    int g = k < n ? prWordChar(w, k) : -2;
+    return uiHiShape(uiRunCov(g, t.x, s, uiHiDens(m), t.y), m);
 }
 
 /** Word centered on c.x with its top at c.y, with the vanilla style shadow. */
