@@ -46,7 +46,8 @@ vec4 calculateFinalColor(vec4 color) {
  * Harbor: coverage of a TTF glyph (Pretendard) at this fragment. The font is rasterized at a high
  * oversample so titles (4x) and subtitles (2x) stay sharp; when one screen pixel spans two or more
  * texels (chat text), the texels under it are averaged (area coverage, like the font rasterizer at
- * screen size). The box is kept inside the glyph's own quad so atlas neighbours never bleed in;
+ * screen size), weighted by how much of each texel the pixel's footprint covers; up close the
+ * texels are blended bilinearly. The box is kept inside the glyph's own quad so atlas neighbours never bleed in;
  * the quad's texel bounds come from the derivatives of texCoord0 against harborCorner.
  */
 float hbGlyphCoverage() {
@@ -55,9 +56,6 @@ float hbGlyphCoverage() {
     vec2 dx = dFdx(t);
     vec2 dy = dFdy(t);
     float dens = max(length(dx), length(dy));
-    if (dens < 1.5) {
-        return texture(Sampler0, texCoord0).r;
-    }
     ivec2 lo = ivec2(-1000000);
     ivec2 hi = ivec2(1000000);
     mat2 jc = mat2(dFdx(harborCorner), dFdy(harborCorner));
@@ -69,20 +67,45 @@ float hbGlyphCoverage() {
         lo = ivec2(floor(mn + 0.5));
         hi = ivec2(floor(mx - 0.5));
     }
-    int n = min(int(dens + 0.5), 4);
-    ivec2 b = ivec2(floor(t - 0.5 * float(n) + 0.5));
+    if (dens < 1.5) {
+        // Magnified (a name tag up close): the atlas is sampled nearest, which drew the edges as
+        // stairs of whole texels. Bilinear coverage from the 4 texels around (inside the quad),
+        // its edge then steepened to about one screen pixel when a texel spans several.
+        vec2 f = t - 0.5;
+        ivec2 b0 = ivec2(floor(f));
+        vec2 w = f - vec2(b0);
+        float c[4];
+        for (int k = 0; k < 4; k++) {
+            ivec2 p = b0 + ivec2(k & 1, k >> 1);
+            bool inQuad = all(greaterThanEqual(p, lo)) && all(lessThanEqual(p, hi));
+            c[k] = inQuad ? texelFetch(Sampler0, p, 0).r : 0.0;
+        }
+        float cov = mix(mix(c[0], c[1], w.x), mix(c[2], c[3], w.x), w.y);
+        return clamp(0.5 + (cov - 0.5) / clamp(dens, 0.25, 1.0), 0.0, 1.0);
+    }
+    // Minified: a box of the pixel's footprint (dens texels) centred on the pixel, each texel
+    // weighted by how much of it the box covers. A box of whole texels snapped to the grid jumped
+    // a texel at a time across the screen, ragged edges on scaled down text (name tag titles).
+    float r = min(dens, 4.0) * 0.5;
+    vec2 a0 = t - r;
+    vec2 a1 = t + r;
+    ivec2 b = ivec2(floor(a0));
     float sum = 0.0;
-    for (int j = 0; j < 4; j++) {
-        if (j >= n) break;
-        for (int i = 0; i < 4; i++) {
-            if (i >= n) break;
+    float wsum = 0.0;
+    for (int j = 0; j < 5; j++) {
+        for (int i = 0; i < 5; i++) {
             ivec2 p = b + ivec2(i, j);
-            if (all(greaterThanEqual(p, lo)) && all(lessThanEqual(p, hi))) {
-                sum += texelFetch(Sampler0, p, 0).r;
+            vec2 ov = max(min(a1, vec2(p) + 1.0) - max(a0, vec2(p)), 0.0);
+            float wt = ov.x * ov.y;
+            if (wt > 0.0) {
+                wsum += wt;
+                if (all(greaterThanEqual(p, lo)) && all(lessThanEqual(p, hi))) {
+                    sum += texelFetch(Sampler0, p, 0).r * wt;
+                }
             }
         }
     }
-    return sum / float(n * n);
+    return wsum > 0.0 ? sum / wsum : 0.0;
 }
 #endif
 
