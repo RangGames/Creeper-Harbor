@@ -85,6 +85,7 @@ void main() {
     harborCorner = vec2(hbK == 2 || hbK == 3 ? 1.0 : 0.0, hbK == 1 || hbK == 2 ? 1.0 : 0.0);
     harborPos = Position;
     vec3 hbPosition = Position;
+    bool hbLevelOutline = false;
 #ifdef AFFECTED_BY_FOG_AND_LIGHT
     bool hbGui = false;
 #else
@@ -136,6 +137,7 @@ void main() {
                 && p.y > guiH - 37.01 && p.y < guiH - 25.99 && abs(p.x - cx) < 40.0) {
             // Level number and its black outline: one pixel right and up, between the bars
             move = vec2(1.0, -1.0);
+            hbLevelOutline = c.rgb == ivec3(0);
         } else if (c == ivec4(255) && p.y > guiH - 10.01 && p.y < guiH + 0.01) {
             // Hotbar item counts (white, glyphs y = H - 10 .. H - 2) follow the items 3 px up
             float rel = p.x - (cx - 88.0);
@@ -183,6 +185,9 @@ void main() {
     vertexColor = Color;
 #endif
     texCoord0 = UV0;
+    // The level number's outline is four black copies one GUI pixel off each side: with the
+    // smooth font that is a heavy ring that smudged the digits. Faint, it reads as a soft halo.
+    if (hbLevelOutline) vertexColor.a *= 0.4;
 
     // No text shadows: the game draws a shadow as a second copy of each glyph, one pixel down and
     // right, in the text color times 0.25 (BakedSheetGlyph.renderChar), so every channel is at
