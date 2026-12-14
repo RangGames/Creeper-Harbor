@@ -9,13 +9,12 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.event.NetworkJoinEvent;
-import wiki.creeper.harbor.core.api.event.NetworkQuitEvent;
 
 /**
  * Join and quit messages for the whole network (proposed): a backend's own join/quit message is
- * hidden (it also fires on every server move), and each backend shows the proxy's network join/quit
- * to its own players instead, so every player on the network sees each one once. Where
- * Harbor-Social runs, joins show in its status HUD instead of the chat.
+ * hidden (it also fires on every server move), and each backend shows the proxy's network join to
+ * its own players instead, so every player on the network sees each one once. Where Harbor-Social
+ * runs, joins show in its status HUD instead of the chat. Leaving the network is not announced.
  */
 public final class NetworkAnnouncer implements Listener {
 
@@ -43,11 +42,5 @@ public final class NetworkAnnouncer implements Listener {
         }
         messages.send(
                 Bukkit.getServer(), "network.join", Placeholder.unparsed("player", event.name()));
-    }
-
-    @EventHandler
-    public void onNetworkQuit(NetworkQuitEvent event) {
-        messages.send(
-                Bukkit.getServer(), "network.quit", Placeholder.unparsed("player", event.name()));
     }
 }
