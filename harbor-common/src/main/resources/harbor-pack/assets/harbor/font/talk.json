@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": -8,
+        "\ue002": -169
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/talk_panel.png",
+      "height": 221,
+      "ascent": 13,
+      "chars": [
+        "\ue001"
+      ]
+    }
+  ]
+}

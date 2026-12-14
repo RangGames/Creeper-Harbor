@@ -1,0 +1,126 @@
+package wiki.creeper.harbor.social;
+
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.util.function.Function;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.model.PlayerRef;
+import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.HarborModule;
+import wiki.creeper.harbor.core.api.ModuleContext;
+import wiki.creeper.harbor.social.friend.FriendMenu;
+import wiki.creeper.harbor.social.friend.FriendService;
+import wiki.creeper.harbor.social.friend.FriendStore;
+import wiki.creeper.harbor.social.pop.PopService;
+import wiki.creeper.harbor.social.pop.PopStore;
+import wiki.creeper.harbor.social.profile.ProfileFacts;
+import wiki.creeper.harbor.social.profile.ProfileMenu;
+import wiki.creeper.harbor.social.profile.ProfileStore;
+import wiki.creeper.harbor.social.profile.RegionNames;
+import wiki.creeper.harbor.social.talk.BottleService;
+import wiki.creeper.harbor.social.talk.BottleStore;
+import wiki.creeper.harbor.social.talk.TalkListMenu;
+import wiki.creeper.harbor.social.talk.TalkService;
+import wiki.creeper.harbor.social.talk.TalkStore;
+
+/**
+ * Harbor-Social (proposed, lobby and main): friends across servers, popularity (hearts, praise
+ * cards, fans), the profile screen and the Sora Talk messenger with bottle letters.
+ */
+public final class HarborSocialPlugin extends HarborModule {
+
+    /** Presence refresh period (ticks). */
+    private static final long PRESENCE_PERIOD = 20L * 30;
+
+    /** Profile facts save period (ticks). */
+    private static final long FACTS_PERIOD = 20L * 60 * 5;
+
+    @Override
+    public String moduleId() {
+        return "social";
+    }
+
+    @Override
+    protected void enable(ModuleContext ctx) {
+        HarborApi api = ctx.api();
+        ctx.migrate();
+        Social social = new Social(api, ctx.tasks().main(), getSLF4JLogger());
+        Function<Player, String> regionOf =
+                Bukkit.getPluginManager().isPluginEnabled("Harbor-World")
+                        ? p -> RegionNames.of(api, p)
+                        : p -> "";
+        Presence presence =
+                new Presence(api.redis(), api.infra().serverId(), regionOf, getSLF4JLogger());
+
+        FriendStore friendStore = new FriendStore(api.database());
+        FriendService friends = new FriendService(social, friendStore);
+        PopService pop = new PopService(social, new PopStore(api.database()));
+        ProfileStore profileStore = new ProfileStore(api.database());
+        ProfileFacts facts = new ProfileFacts(api, profileStore);
+        TalkService talk =
+                new TalkService(social, new TalkStore(api.database()), presence, friends);
+        ProfileMenu profiles =
+                new ProfileMenu(social, profileStore, facts, presence, friends, pop, talk::openDm);
+        talk.profiles(profiles::open);
+        BottleService bottles = new BottleService(social, new BottleStore(api.database()), talk);
+        TalkListMenu talkList = new TalkListMenu(talk, bottles::open);
+        FriendMenu friendMenu =
+                new FriendMenu(
+                        social,
+                        friends,
+                        presence,
+                        profileStore,
+                        new FriendMenu.Links() {
+                            @Override
+                            public void talk(Player player, PlayerRef friend) {
+                                talk.openDm(player, friend);
+                            }
+
+                            @Override
+                            public void profile(Player player, PlayerRef friend) {
+                                profiles.open(player, friend);
+                            }
+                        });
+
+        var bus = api.bus();
+        var tasks = ctx.tasks();
+        bus.subscribe(SocialBus.ONLINE, env -> tasks.sync(() -> friends.onOnline(env.payload())));
+        bus.subscribe(SocialBus.FRIEND, env -> tasks.sync(() -> friends.onChanged(env.payload())));
+        bus.subscribe(SocialBus.REQUEST, env -> tasks.sync(() -> friends.onRequest(env.payload())));
+        bus.subscribe(SocialBus.CHEERED, env -> tasks.sync(() -> pop.onCheered(env.payload())));
+        bus.subscribe(SocialBus.POSTED, env -> tasks.sync(() -> talk.onPosted(env.payload())));
+        bus.subscribe(SocialBus.READ, env -> tasks.sync(() -> talk.onRead(env.payload())));
+        bus.subscribe(SocialBus.BOTTLE, env -> tasks.sync(() -> bottles.onBottle(env.payload())));
+
+        ctx.listen(
+                new SocialListener(
+                        social, presence, friends, facts, profiles, talk, bottles, tasks));
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            presence.active(p.getUniqueId());
+            friends.load(p);
+        }
+        var _ =
+                tasks.timer(
+                        20L,
+                        PRESENCE_PERIOD,
+                        () -> {
+                            SocialBalance bal = social.balance();
+                            presence.refresh(
+                                    Bukkit.getOnlinePlayers(),
+                                    bal.presenceTtlSeconds(),
+                                    bal.afkSeconds());
+                        });
+        var _ =
+                tasks.timer(
+                        FACTS_PERIOD,
+                        FACTS_PERIOD,
+                        () -> Bukkit.getOnlinePlayers().forEach(facts::save));
+
+        SocialCommands commands =
+                new SocialCommands(
+                        social, friends, friendMenu, pop, profiles, talk, talkList, bottles);
+        getLifecycleManager()
+                .registerEventHandler(
+                        LifecycleEvents.COMMANDS, event -> commands.register(event.registrar()));
+    }
+}

@@ -854,3 +854,23 @@ dungeon:
   mob:
     hp_per_player: 0.35       # 파티원 1명 늘 때마다 몹 체력 증가 비율
     wave_gap_seconds: 4       # 가디언 차례 사이 대기
+
+# Harbor-Social (추가 제안, 모두 제안값)
+social:
+  friend:
+    max: 50                    # 친구 수 상한
+    handshake_seconds: 6       # 서로 Shift+우클릭(악수)을 기다리는 시간
+  presence:
+    ttl_seconds: 75            # 접속 위치 정보 유지 시간 (30초마다 갱신)
+    afk_seconds: 300           # 이만큼 움직임이 없으면 '자리 비움'
+  popularity:
+    min_play_minutes: 180      # ♥·칭찬 카드를 주려면 필요한 플레이 시간 (부계정 방지)
+  talk:
+    max_length: 120            # 소라톡 메시지 글자 수
+    group_max: 8               # 단톡방 인원 (나 포함)
+  bottle:
+    max_length: 200            # 병편지 글자 수
+    min_play_minutes: 60       # 병편지를 띄우려면 필요한 플레이 시간
+  profile:
+    intro_max: 40              # 한 줄 소개 글자 수
+    guestbook_max: 40          # 방명록 한 줄 글자 수

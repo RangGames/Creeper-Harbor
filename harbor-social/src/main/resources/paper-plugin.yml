@@ -1,0 +1,35 @@
+name: Harbor-Social
+version: '${version}'
+main: wiki.creeper.harbor.social.HarborSocialPlugin
+api-version: '${apiVersion}'
+description: '친구·인기도·내 정보·소라톡 (추가 제안)'
+dependencies:
+  server:
+    Harbor-Core:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    # 선택: 내 정보에 직업 단계·레벨
+    Harbor-Jobs:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # 선택: 내 정보에 도감 %
+    Harbor-Collection:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # 선택: 내 정보에 대표 칭호
+    Harbor-Season:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # 선택: 친구 목록에 지금 있는 섬(지역)
+    Harbor-World:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  harbor.social:
+    description: '/친구 · /인기 · /정보 · /톡 · /병편지'
+    default: true

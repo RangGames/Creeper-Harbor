@@ -50,5 +50,6 @@ include(
     "harbor-skript",
     "harbor-web",
     "harbor-mahjong",
+    "harbor-social",
     "harbor-tools",
 )

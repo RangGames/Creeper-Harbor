@@ -1,0 +1,375 @@
+package wiki.creeper.harbor.social.talk;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.db.Database;
+import wiki.creeper.harbor.common.model.PlayerRef;
+import wiki.creeper.harbor.social.Pair;
+
+/** Sora Talk rooms, members and messages (tables social_room*, social_message). */
+public final class TalkStore {
+
+    /** Room kinds. */
+    public static final String DM = "dm";
+
+    public static final String GROUP = "group";
+    public static final String BOTTLE = "bottle";
+
+    /** Message kinds. */
+    public static final String TEXT = "text";
+
+    public static final String SYSTEM = "system";
+
+    /** A member of a room and how far they have read. */
+    public record Member(UUID uuid, String name, long lastRead) {}
+
+    /** A message. {@code sender} null = a notice line. */
+    public record Msg(
+            long id,
+            @Nullable UUID sender,
+            String senderName,
+            String kind,
+            String body,
+            Instant at) {}
+
+    /** A room as the room list shows it. */
+    public record Room(
+            long id,
+            String kind,
+            @Nullable String name,
+            List<Member> members,
+            @Nullable Msg last,
+            int unread) {
+
+        public Room {
+            members = List.copyOf(members);
+        }
+
+        /** Id of the last message (0 if none). */
+        public long lastId() {
+            Msg m = last;
+            return m == null ? 0 : m.id();
+        }
+
+        /** The other members. */
+        public List<Member> others(UUID self) {
+            return members.stream().filter(m -> !m.uuid().equals(self)).toList();
+        }
+    }
+
+    private final Database db;
+
+    public TalkStore(Database db) {
+        this.db = db;
+    }
+
+    /** The 1:1 room of two players, made on first use. */
+    public CompletableFuture<Long> dm(UUID x, UUID y) {
+        return db.async(c -> dm(c, Pair.of(x, y), DM));
+    }
+
+    static long dm(Connection c, Pair pair, String kind) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement("SELECT id FROM social_room WHERE dm_key = ?")) {
+            ps.setString(1, pair.dmKey());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    long id = rs.getLong(1);
+                    addMember(c, id, pair.a());
+                    addMember(c, id, pair.b());
+                    return id;
+                }
+            }
+        }
+        long id = createRoom(c, kind, pair.dmKey(), null);
+        addMember(c, id, pair.a());
+        addMember(c, id, pair.b());
+        return id;
+    }
+
+    private static long createRoom(
+            Connection c, String kind, @Nullable String dmKey, @Nullable String name)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO social_room (kind, dm_key, name) VALUES (?, ?, ?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, kind);
+            ps.setString(2, dmKey);
+            ps.setString(3, name);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    private static void addMember(Connection c, long room, UUID uuid) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT IGNORE INTO social_room_member (room, uuid, last_read) SELECT ?, ?,"
+                                + " COALESCE(MAX(id), 0) FROM social_message WHERE room = ?")) {
+            ps.setLong(1, room);
+            ps.setObject(2, uuid);
+            ps.setLong(3, room);
+            ps.executeUpdate();
+        }
+    }
+
+    /** A new group room with these members. */
+    public CompletableFuture<Long> group(String name, List<UUID> members) {
+        return db.async(
+                c -> {
+                    long id = createRoom(c, GROUP, null, name);
+                    for (UUID m : members) {
+                        addMember(c, id, m);
+                    }
+                    return id;
+                });
+    }
+
+    public CompletableFuture<Void> invite(long room, UUID member) {
+        return db.asyncVoid(c -> addMember(c, room, member));
+    }
+
+    public CompletableFuture<Void> leave(long room, UUID member) {
+        return db.asyncVoid(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "DELETE FROM social_room_member WHERE room = ? AND uuid = ?")) {
+                        ps.setLong(1, room);
+                        ps.setObject(2, member);
+                        ps.executeUpdate();
+                    }
+                });
+    }
+
+    public CompletableFuture<List<Member>> members(long room) {
+        return db.async(c -> members(c, room));
+    }
+
+    private static List<Member> members(Connection c, long room) throws SQLException {
+        List<Member> out = new ArrayList<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT m.uuid, p.name, m.last_read FROM social_room_member m JOIN players"
+                                + " p ON p.uuid = m.uuid WHERE m.room = ? ORDER BY m.joined_at")) {
+            ps.setLong(1, room);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(
+                            new Member(
+                                    UUID.fromString(rs.getString(1)),
+                                    rs.getString(2),
+                                    rs.getLong(3)));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** One room with its members, if {@code self} is in it. */
+    public CompletableFuture<Optional<Room>> room(long id, UUID self) {
+        return db.async(
+                c -> {
+                    String kind;
+                    String name;
+                    try (PreparedStatement ps =
+                            c.prepareStatement("SELECT kind, name FROM social_room WHERE id = ?")) {
+                        ps.setLong(1, id);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                return Optional.empty();
+                            }
+                            kind = rs.getString(1);
+                            name = rs.getString(2);
+                        }
+                    }
+                    List<Member> members = members(c, id);
+                    if (members.stream().noneMatch(m -> m.uuid().equals(self))) {
+                        return Optional.empty();
+                    }
+                    return Optional.of(new Room(id, kind, name, members, null, 0));
+                });
+    }
+
+    /** Rooms of a player, newest message first, with the last message and unread count. */
+    public CompletableFuture<List<Room>> rooms(UUID self) {
+        return db.async(
+                c -> {
+                    Map<Long, String[]> rooms = new LinkedHashMap<>();
+                    Map<Long, Long> lastRead = new HashMap<>();
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT r.id, r.kind, r.name, m.last_read FROM"
+                                            + " social_room_member m JOIN social_room r ON r.id ="
+                                            + " m.room WHERE m.uuid = ?")) {
+                        ps.setObject(1, self);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                rooms.put(
+                                        rs.getLong(1),
+                                        new String[] {rs.getString(2), rs.getString(3)});
+                                lastRead.put(rs.getLong(1), rs.getLong(4));
+                            }
+                        }
+                    }
+                    List<Room> out = new ArrayList<>();
+                    for (Map.Entry<Long, String[]> e : rooms.entrySet()) {
+                        long id = e.getKey();
+                        List<Msg> last = messages(c, id, Long.MAX_VALUE, 1);
+                        out.add(
+                                new Room(
+                                        id,
+                                        e.getValue()[0],
+                                        e.getValue()[1],
+                                        members(c, id),
+                                        last.isEmpty() ? null : last.getFirst(),
+                                        unread(c, id, self, lastRead.getOrDefault(id, 0L))));
+                    }
+                    out.sort((x, y) -> Long.compare(y.lastId(), x.lastId()));
+                    return out;
+                });
+    }
+
+    private static int unread(Connection c, long room, UUID self, long lastRead)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT COUNT(*) FROM social_message WHERE room = ? AND id > ? AND (sender"
+                                + " IS NULL OR sender <> ?)")) {
+            ps.setLong(1, room);
+            ps.setLong(2, lastRead);
+            ps.setObject(3, self);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    /** Unread messages over all rooms of a player. */
+    public CompletableFuture<Integer> unreadTotal(UUID self) {
+        return db.async(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT COUNT(*) FROM social_room_member m JOIN social_message"
+                                            + " s ON s.room = m.room AND s.id > m.last_read WHERE"
+                                            + " m.uuid = ? AND (s.sender IS NULL OR s.sender <>"
+                                            + " ?)")) {
+                        ps.setObject(1, self);
+                        ps.setObject(2, self);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            return rs.next() ? rs.getInt(1) : 0;
+                        }
+                    }
+                });
+    }
+
+    /** Messages before {@code beforeId}, oldest first, at most {@code limit}. */
+    public CompletableFuture<List<Msg>> messages(long room, long beforeId, int limit) {
+        return db.async(c -> messages(c, room, beforeId, limit));
+    }
+
+    private static List<Msg> messages(Connection c, long room, long beforeId, int limit)
+            throws SQLException {
+        List<Msg> out = new ArrayList<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT s.id, s.sender, p.name, s.kind, s.body, s.created_at FROM"
+                                + " social_message s LEFT JOIN players p ON p.uuid = s.sender"
+                                + " WHERE s.room = ? AND s.id < ? ORDER BY s.id DESC LIMIT ?")) {
+            ps.setLong(1, room);
+            ps.setLong(2, beforeId);
+            ps.setInt(3, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String sender = rs.getString(2);
+                    String name = rs.getString(3);
+                    out.add(
+                            new Msg(
+                                    rs.getLong(1),
+                                    sender == null ? null : UUID.fromString(sender),
+                                    name == null ? "" : name,
+                                    rs.getString(4),
+                                    rs.getString(5),
+                                    rs.getTimestamp(6).toInstant()));
+                }
+            }
+        }
+        Collections.reverse(out);
+        return out;
+    }
+
+    /**
+     * Stores a message; the sender has read up to it.
+     *
+     * @param sender null for a notice line
+     * @return the stored message
+     */
+    public CompletableFuture<Msg> post(
+            long room, @Nullable PlayerRef sender, String kind, String body) {
+        return db.async(
+                c -> {
+                    long id;
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "INSERT INTO social_message (room, sender, kind, body) VALUES"
+                                            + " (?, ?, ?, ?)",
+                                    Statement.RETURN_GENERATED_KEYS)) {
+                        ps.setLong(1, room);
+                        ps.setObject(2, sender == null ? null : sender.uuid());
+                        ps.setString(3, kind);
+                        ps.setString(4, body);
+                        ps.executeUpdate();
+                        try (ResultSet rs = ps.getGeneratedKeys()) {
+                            rs.next();
+                            id = rs.getLong(1);
+                        }
+                    }
+                    if (sender != null) {
+                        markRead(c, room, sender.uuid(), id);
+                    }
+                    return new Msg(
+                            id,
+                            sender == null ? null : sender.uuid(),
+                            sender == null ? "" : sender.name(),
+                            kind,
+                            body,
+                            Instant.now());
+                });
+    }
+
+    private static void markRead(Connection c, long room, UUID uuid, long upTo)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "UPDATE social_room_member SET last_read = GREATEST(last_read, ?) WHERE"
+                                + " room = ? AND uuid = ?")) {
+            ps.setLong(1, upTo);
+            ps.setLong(2, room);
+            ps.setObject(3, uuid);
+            ps.executeUpdate();
+        }
+    }
+
+    public CompletableFuture<Void> markRead(long room, UUID uuid, long upTo) {
+        return db.asyncVoid(c -> markRead(c, room, uuid, upTo));
+    }
+}

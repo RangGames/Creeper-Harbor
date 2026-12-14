@@ -1,0 +1,52 @@
+package wiki.creeper.harbor.social;
+
+import java.util.List;
+import wiki.creeper.harbor.common.redis.Channel;
+
+/**
+ * Messages between servers on the Redis channel {@code harbor:social} (proposed). Every server acts
+ * on the players it has online; UUIDs are strings so the JSON stays plain.
+ */
+public final class SocialBus {
+
+    public static final String CHANNEL = "harbor:social";
+
+    /** A player came onto the network (not a server move): tell their friends. */
+    public record Online(String uuid, String name) {}
+
+    /** A friendship was made or ended; both sides reload their friend sets. */
+    public record FriendChanged(String a, String b, boolean added) {}
+
+    /** A friend request arrived for {@code target}. */
+    public record RequestArrived(String target, String senderName) {}
+
+    /** Someone gave {@code target} a heart, a praise card or became their fan. */
+    public record Cheered(String target, String giverName, String kind, String detail) {}
+
+    /** A Sora Talk message was posted to a room. */
+    public record Posted(
+            long room,
+            long id,
+            String sender,
+            String senderName,
+            String kind,
+            String body,
+            List<String> members) {}
+
+    /** A member read a room up to a message (read receipts of the others' screens). */
+    public record Read(long room, String reader, long upTo, List<String> members) {}
+
+    /** A bottle letter was thrown into the sea. */
+    public record Bottle(long id, String sender) {}
+
+    public static final Channel<Online> ONLINE = new Channel<>(CHANNEL, Online.class);
+    public static final Channel<FriendChanged> FRIEND = new Channel<>(CHANNEL, FriendChanged.class);
+    public static final Channel<RequestArrived> REQUEST =
+            new Channel<>(CHANNEL, RequestArrived.class);
+    public static final Channel<Cheered> CHEERED = new Channel<>(CHANNEL, Cheered.class);
+    public static final Channel<Posted> POSTED = new Channel<>(CHANNEL, Posted.class);
+    public static final Channel<Read> READ = new Channel<>(CHANNEL, Read.class);
+    public static final Channel<Bottle> BOTTLE = new Channel<>(CHANNEL, Bottle.class);
+
+    private SocialBus() {}
+}
