@@ -152,14 +152,14 @@ void main() {
     // read from the UV, not from gl_VertexIndex: the quad does not always start at a multiple of 4
     // (not see-through, the background shares its buffer), and a rotated corner index sheared the
     // tag into a parallelogram. Font atlas UVs are (slot + 0.01) / 256 and (slot + w - 0.01) / 256.
-    // Name tags face the camera; their +x comes out as the camera's left in Position space
-    // (tested in game: moving along the camera's right shrank the tag).
+    // Name tags face the camera; the v1 side is on the camera's right (tested in game: moving it
+    // along the camera's left shrank the tag, 3 pixels short of the text on each side).
     if (Color.rgb == vec3(0.0) && int(Color.a * 255.0 + 0.5) == 63) {
         vec2 hbSide = step(0.5, fract(UV0 * 256.0));
         bool hbX1 = hbSide.y > 0.5;
         harborCorner = vec2(hbX1 ? 1.0 : 0.0, hbSide.x);
         vec3 hbRight = normalize(vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]));
-        hbPosition += hbRight * (hbX1 ? -0.075 : 0.075);
+        hbPosition += hbRight * (hbX1 ? 0.075 : -0.075);
         harborPos = hbPosition;
     }
     }
