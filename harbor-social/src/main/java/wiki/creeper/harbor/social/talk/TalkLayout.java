@@ -11,8 +11,9 @@ import net.kyori.adventure.text.format.TextColor;
 /**
  * Lays Sora Talk messages out as the lines of the chat room screen: the viewer's own messages on
  * the right (with the count of members who have not read them yet, as in KakaoTalk), others' on the
- * left after their name, notices in the middle. Long messages wrap at the screen width. The last
- * lines win, so the newest message sits at the bottom. Pure logic; widths come from {@code width}.
+ * left (after their name in group rooms), notices in the middle. Long messages wrap at the screen
+ * width. The last lines win, so the newest message sits at the bottom. Pure logic; widths come from
+ * {@code width}.
  */
 public final class TalkLayout {
 
@@ -27,7 +28,8 @@ public final class TalkLayout {
     public record Line(Component text, double width, Align align) {}
 
     static final TextColor MINE = TextColor.color(0x2B4A7A);
-    static final TextColor THEIRS = TextColor.color(0x3A2A1C);
+    // Every color keeps a channel above 63: the pack's text shader drops darker text as a shadow
+    static final TextColor THEIRS = TextColor.color(0x4A3828);
     static final TextColor NAME = TextColor.color(0x8A6A4A);
     static final TextColor NOTICE = TextColor.color(0x8A7A66);
     static final TextColor UNREAD = TextColor.color(0xC08A10);
@@ -48,17 +50,22 @@ public final class TalkLayout {
      * The last {@code lines} lines of these messages (oldest first).
      *
      * @param lastRead how far each member has read (for the unread counts of the viewer's messages)
+     * @param names whether others' messages start with their name (group rooms)
      */
     public List<Line> layout(
-            List<TalkStore.Msg> messages, UUID viewer, Map<UUID, Long> lastRead, int lines) {
+            List<TalkStore.Msg> messages,
+            UUID viewer,
+            Map<UUID, Long> lastRead,
+            boolean names,
+            int lines) {
         List<Line> out = new ArrayList<>();
         for (TalkStore.Msg m : messages) {
-            out.addAll(message(m, viewer, lastRead));
+            out.addAll(message(m, viewer, lastRead, names));
         }
         return out.size() <= lines ? out : out.subList(out.size() - lines, out.size());
     }
 
-    List<Line> message(TalkStore.Msg m, UUID viewer, Map<UUID, Long> lastRead) {
+    List<Line> message(TalkStore.Msg m, UUID viewer, Map<UUID, Long> lastRead, boolean names) {
         List<Line> out = new ArrayList<>();
         UUID sender = m.sender();
         if (sender == null) {
@@ -85,7 +92,7 @@ public final class TalkLayout {
             }
             return out;
         }
-        Component name = Component.text(m.senderName() + "  ", NAME);
+        Component name = names ? Component.text(m.senderName() + "  ", NAME) : Component.empty();
         double nameWidth = width.applyAsDouble(name);
         List<String> parts = wrap(m.body(), maxWidth - nameWidth);
         for (int i = 0; i < parts.size(); i++) {

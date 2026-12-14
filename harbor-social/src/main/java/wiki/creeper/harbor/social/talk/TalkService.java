@@ -158,7 +158,7 @@ public final class TalkService {
                                             Placeholder.component(
                                                     "status",
                                                     msg.get(
-                                                            "social.status."
+                                                            "social.talk.status."
                                                                     + where.map(
                                                                                     Presence.Where
                                                                                             ::status)

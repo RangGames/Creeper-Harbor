@@ -34,7 +34,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     static final double WIDTH = 152;
 
-    static final TextColor HEADER = TextColor.color(0x3A2A1C);
+    static final TextColor HEADER = TextColor.color(0x4A3828);
     static final TextColor HEADER_SUB = TextColor.color(0x8A6A4A);
 
     private static final TalkLayout LAYOUT = new TalkLayout(WIDTH, GlyphText::width);
@@ -78,8 +78,14 @@ final class TalkScreen extends Menu implements BareScreen {
         for (TalkStore.Member m : room.members()) {
             read.put(m.uuid(), m.lastRead());
         }
-        List<TalkLayout.Line> lines = window(LAYOUT.layout(messages, viewer, read, 999), 0);
+        List<TalkLayout.Line> lines =
+                window(LAYOUT.layout(messages, viewer, read, names(room), 999), 0);
         return new TalkScreen(compose(header, lines), viewer, room, header, messages, more);
+    }
+
+    /** Names only help in group rooms: a DM or bottle room has one other person. */
+    private static boolean names(TalkStore.Room room) {
+        return TalkStore.GROUP.equals(room.kind());
     }
 
     long roomId() {
@@ -133,7 +139,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     /** Moves the view up (positive) or down; 0 = newest. */
     boolean scroll(int lines) {
-        int total = LAYOUT.layout(messages, viewer, lastRead, 999).size();
+        int total = LAYOUT.layout(messages, viewer, lastRead, names(room), 999).size();
         int max = Math.max(0, total - LINES);
         int next = Math.clamp(scroll + lines, 0, max);
         boolean moved = next != scroll;
@@ -143,7 +149,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     /** Whether the view is at the top of what is loaded. */
     boolean atTop() {
-        int total = LAYOUT.layout(messages, viewer, lastRead, 999).size();
+        int total = LAYOUT.layout(messages, viewer, lastRead, names(room), 999).size();
         return scroll >= Math.max(0, total - LINES);
     }
 
@@ -153,7 +159,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     void redraw(Player player) {
         List<TalkLayout.Line> lines =
-                window(LAYOUT.layout(messages, viewer, lastRead, 999), scroll);
+                window(LAYOUT.layout(messages, viewer, lastRead, names(room), 999), scroll);
         TalkPackets.retitle(player, Component.empty().append(band).append(compose(header, lines)));
     }
 

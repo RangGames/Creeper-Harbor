@@ -33,19 +33,22 @@ class TalkLayoutTest {
     @Test
     void ownMessagesSitRightWithUnreadCount() {
         List<TalkLayout.Line> lines =
-                LAYOUT.layout(List.of(msg(5, ME, "me", "hi")), ME, Map.of(ME, 5L, YOU, 4L), 8);
+                LAYOUT.layout(
+                        List.of(msg(5, ME, "me", "hi")), ME, Map.of(ME, 5L, YOU, 4L), true, 8);
         assertEquals(1, lines.size());
         assertEquals(TalkLayout.Align.RIGHT, lines.getFirst().align());
         assertEquals("1 hi", plain(lines.getFirst()));
         List<TalkLayout.Line> read =
-                LAYOUT.layout(List.of(msg(5, ME, "me", "hi")), ME, Map.of(ME, 5L, YOU, 5L), 8);
+                LAYOUT.layout(
+                        List.of(msg(5, ME, "me", "hi")), ME, Map.of(ME, 5L, YOU, 5L), true, 8);
         assertEquals("hi", plain(read.getFirst()));
     }
 
     @Test
     void othersGetTheirNameAndLongTextWraps() {
         List<TalkLayout.Line> lines =
-                LAYOUT.layout(List.of(msg(1, YOU, "you", "aaaa bbbb cccc dddd")), ME, Map.of(), 8);
+                LAYOUT.layout(
+                        List.of(msg(1, YOU, "you", "aaaa bbbb cccc dddd")), ME, Map.of(), true, 8);
         assertTrue(lines.size() > 1);
         assertTrue(plain(lines.getFirst()).startsWith("you  "));
         for (TalkLayout.Line line : lines) {
@@ -58,8 +61,15 @@ class TalkLayoutTest {
     void keepsOnlyTheLastLines() {
         List<TalkStore.Msg> many =
                 List.of(msg(1, YOU, "y", "a"), msg(2, YOU, "y", "b"), msg(3, YOU, "y", "c"));
-        List<TalkLayout.Line> lines = LAYOUT.layout(many, ME, Map.of(), 2);
+        List<TalkLayout.Line> lines = LAYOUT.layout(many, ME, Map.of(), true, 2);
         assertEquals(2, lines.size());
         assertTrue(plain(lines.getLast()).endsWith("c"));
+    }
+
+    @Test
+    void directRoomsLeaveTheNameOut() {
+        List<TalkLayout.Line> lines =
+                LAYOUT.layout(List.of(msg(1, YOU, "you", "hey")), ME, Map.of(), false, 8);
+        assertEquals("hey", plain(lines.getFirst()));
     }
 }
