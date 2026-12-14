@@ -108,17 +108,17 @@ void main() {
     }
     // Harbor: name tag backgrounds are black at alpha 63/255 (25% text background opacity),
     // 10 font pixels tall at 0.025 blocks per pixel, 8 after text.vsh takes a pixel off the top
-    // and the bottom (18 for a two line tag: the title over the name). Their corner pixels are
-    // left out so the tag looks rounded (one pixel). Text displays with their own background
-    // color are left alone.
+    // and the bottom (about 6 for a name tag title, its display at 0.8). Their corner pixels
+    // (0.025 blocks) are left out so the tag looks rounded. Text displays with their own
+    // background color are left alone.
     if (vertexColor.rgb == vec3(0.0) && int(vertexColor.a * 255.0 + 0.5) == 63) {
         mat2 jc = mat2(dFdx(harborCorner), dFdy(harborCorner));
         if (abs(determinant(jc)) > 1e-12) {
             // Blocks per unit of harborCorner along each of its axes
             mat2x3 toPos = mat2x3(dFdx(harborPos), dFdy(harborPos)) * inverse(jc);
             vec2 size = vec2(length(toPos[0]), length(toPos[1])) / 0.025;
-            if (min(abs(min(size.x, size.y) - 8.0), abs(min(size.x, size.y) - 18.0)) < 0.5
-                    || min(abs(max(size.x, size.y) - 8.0), abs(max(size.x, size.y) - 18.0)) < 0.5) {
+            float hbShort = min(size.x, size.y);
+            if (hbShort > 5.5 && hbShort < 8.5) {
                 vec2 local = harborCorner * size;
                 vec2 edge = floor(min(local, size - local) + 0.001);
                 if (edge.x < 1.0 && edge.y < 1.0) {

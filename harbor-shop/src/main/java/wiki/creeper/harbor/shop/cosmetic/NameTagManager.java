@@ -45,15 +45,25 @@ import wiki.creeper.harbor.shop.data.ShopProfile;
  * everyone, the name shows without color. Like the vanilla tag it is hidden for invisible, dead and
  * spectating players and while they sneak it is dimmer; it never shows through walls (see tick). A
  * team's own name tag option is overridden (always hidden for the vanilla tag). An equipped title
- * shows on a line of its own over the name, in the smaller font (harbor:small). Main thread only.
+ * rides on a display of its own over the name, with its own rounded background, smaller
+ * (harbor:small at 0.8 scale). Main thread only.
  */
 public final class NameTagManager implements Listener {
 
     /** Text opacity while sneaking (vanilla draws a sneaking player's tag at half alpha). */
     private static final byte SNEAK_OPACITY = (byte) 0x80;
 
-    /** Font of the title line over the name. */
+    /** Font of the title over the name. */
     private static final Key TITLE_FONT = Key.key("harbor", "small");
+
+    /**
+     * Scale of the title's own display: smaller text, and a background two font pixels lower than
+     * the name's (10 * 0.8, less the pixel text.vsh takes off each edge, unscaled).
+     */
+    private static final float TITLE_SCALE = 0.8f;
+
+    /** Height of the name's display (one 10 pixel line at 0.025 blocks per pixel). */
+    private static final float LINE = 0.25f;
 
     /** Team for players CMI has not put in a team: hides the vanilla tag and nothing else. */
     private static final String OWN_TEAM = "harbor_nametag";
@@ -61,6 +71,11 @@ public final class NameTagManager implements Listener {
     private static final class Tag {
         final RiderDisplay rider;
         final Set<UUID> viewers = new HashSet<>();
+
+        /** The equipped title on a display of its own over the name (null: none equipped). */
+        @Nullable RiderDisplay title;
+
+        final Set<UUID> titleViewers = new HashSet<>();
 
         Tag(RiderDisplay rider) {
             this.rider = rider;
@@ -115,22 +130,18 @@ public final class NameTagManager implements Listener {
                 tag = new Tag(RiderDisplay.text(where(player), text));
                 tags.put(uuid, tag);
             }
-            TextDisplay display = (TextDisplay) tag.rider.display();
-            if (!text.equals(display.text())) {
-                display.text(text);
-            }
             boolean sneaking = player.isSneaking();
-            // Never see-through: see-through text writes no depth, so the post effect's painted
-            // sky took the tag's pixels in front of the sky for sky and painted over them (faded,
-            // smeared tags). Drawn normally, walls hide the tag like a sneaking player's.
-            display.setSeeThrough(false);
-            display.setTextOpacity(sneaking ? SNEAK_OPACITY : (byte) -1);
-            tag.rider.transform(
-                    new Transformation(
-                            new Vector3f(0, (float) cfg.height(), 0),
-                            new Quaternionf(),
-                            new Vector3f(1, 1, 1),
-                            new Quaternionf()));
+            style(tag.rider, text, sneaking, (float) cfg.height(), 1f);
+            Optional<Component> title = title(player);
+            if (title.isPresent()) {
+                Component t = title.get().font(TITLE_FONT);
+                if (tag.title == null) {
+                    tag.title = RiderDisplay.text(where(player), t);
+                }
+                style(tag.title, t, sneaking, (float) cfg.height() + LINE, TITLE_SCALE);
+            } else if (tag.title != null) {
+                hideTitle(tag);
+            }
             List<Player> viewers = new ArrayList<>(player.getTrackedBy());
             viewers.remove(player);
             Set<UUID> want = new HashSet<>();
@@ -139,10 +150,54 @@ public final class NameTagManager implements Listener {
                 if (tag.viewers.add(viewer.getUniqueId())) {
                     tag.rider.show(viewer, player);
                 }
+                if (tag.title != null && tag.titleViewers.add(viewer.getUniqueId())) {
+                    tag.title.show(viewer, player);
+                }
             }
             tag.viewers.retainAll(want);
+            tag.titleViewers.retainAll(want);
             tag.rider.flush(viewers);
+            if (tag.title != null) {
+                tag.title.flush(viewers);
+            }
         }
+    }
+
+    /**
+     * Text, opacity and place of one line's display. Never see-through: see-through text writes no
+     * depth, so the post effect's painted sky took the tag's pixels in front of the sky for sky and
+     * painted over them (faded, smeared tags). Drawn normally, walls hide the tag like a sneaking
+     * player's.
+     */
+    private static void style(
+            RiderDisplay rider, Component text, boolean sneaking, float y, float scale) {
+        TextDisplay display = (TextDisplay) rider.display();
+        if (!text.equals(display.text())) {
+            display.text(text);
+        }
+        display.setSeeThrough(false);
+        display.setTextOpacity(sneaking ? SNEAK_OPACITY : (byte) -1);
+        rider.transform(
+                new Transformation(
+                        new Vector3f(0, y, 0),
+                        new Quaternionf(),
+                        new Vector3f(scale, scale, scale),
+                        new Quaternionf()));
+    }
+
+    private static void hideTitle(Tag tag) {
+        RiderDisplay title = tag.title;
+        if (title == null) {
+            return;
+        }
+        for (UUID uuid : tag.titleViewers) {
+            Player viewer = Bukkit.getPlayer(uuid);
+            if (viewer != null) {
+                title.hide(viewer);
+            }
+        }
+        tag.titleViewers.clear();
+        tag.title = null;
     }
 
     private static @Nullable Team team(Player player) {
@@ -208,26 +263,20 @@ public final class NameTagManager implements Listener {
         } else {
             name = player.displayName();
         }
-        Component line =
-                team == null
-                        ? name
-                        : Component.empty()
-                                .append(team.prefix())
-                                .append(name)
-                                .append(team.suffix());
-        Optional<Component> title =
-                SeasonServices.find(TitleService.class)
-                        .flatMap(t -> t.equippedDisplay(player.getUniqueId()));
-        if (title.isEmpty()) {
-            return line;
+        if (team == null) {
+            return name;
         }
-        return Component.empty()
-                .append(title.get().font(TITLE_FONT))
-                .append(Component.newline())
-                .append(line);
+        return Component.empty().append(team.prefix()).append(name).append(team.suffix());
+    }
+
+    /** The equipped title's display text (empty without Season or a title). */
+    private static Optional<Component> title(Player player) {
+        return SeasonServices.find(TitleService.class)
+                .flatMap(t -> t.equippedDisplay(player.getUniqueId()));
     }
 
     private static void drop(Tag tag) {
+        hideTitle(tag);
         for (UUID uuid : tag.viewers) {
             Player viewer = Bukkit.getPlayer(uuid);
             if (viewer != null) {
@@ -243,6 +292,7 @@ public final class NameTagManager implements Listener {
         Tag tag = tags.get(event.getEntity().getUniqueId());
         if (tag != null) {
             tag.viewers.remove(event.getPlayer().getUniqueId());
+            tag.titleViewers.remove(event.getPlayer().getUniqueId());
         }
     }
 
@@ -255,6 +305,7 @@ public final class NameTagManager implements Listener {
         }
         for (Tag t : tags.values()) {
             t.viewers.remove(uuid);
+            t.titleViewers.remove(uuid);
         }
     }
 
