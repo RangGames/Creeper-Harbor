@@ -39,6 +39,51 @@ vec4 calculateFinalColor(vec4 color) {
     return color;
 }
 
+#ifdef IS_GRAYSCALE
+/**
+ * Harbor: coverage of a TTF glyph (Pretendard) at this fragment. The font is rasterized at a high
+ * oversample so titles (4x) and subtitles (2x) stay sharp; when one screen pixel spans two or more
+ * texels (chat text), the texels under it are averaged (area coverage, like the font rasterizer at
+ * screen size). The box is kept inside the glyph's own quad so atlas neighbours never bleed in;
+ * the quad's texel bounds come from the derivatives of texCoord0 against harborCorner.
+ */
+float hbGlyphCoverage() {
+    vec2 ts = vec2(textureSize(Sampler0, 0));
+    vec2 t = texCoord0 * ts;
+    vec2 dx = dFdx(t);
+    vec2 dy = dFdy(t);
+    float dens = max(length(dx), length(dy));
+    if (dens < 1.5) {
+        return texture(Sampler0, texCoord0).r;
+    }
+    ivec2 lo = ivec2(-1000000);
+    ivec2 hi = ivec2(1000000);
+    mat2 jc = mat2(dFdx(harborCorner), dFdy(harborCorner));
+    if (abs(determinant(jc)) > 1e-12) {
+        mat2 a = mat2(dx, dy) * inverse(jc);
+        vec2 o = t - a * harborCorner;
+        vec2 mn = min(min(o, o + a[0]), min(o + a[1], o + a[0] + a[1]));
+        vec2 mx = max(max(o, o + a[0]), max(o + a[1], o + a[0] + a[1]));
+        lo = ivec2(floor(mn + 0.5));
+        hi = ivec2(floor(mx - 0.5));
+    }
+    int n = min(int(dens + 0.5), 4);
+    ivec2 b = ivec2(floor(t - 0.5 * float(n) + 0.5));
+    float sum = 0.0;
+    for (int j = 0; j < 4; j++) {
+        if (j >= n) break;
+        for (int i = 0; i < 4; i++) {
+            if (i >= n) break;
+            ivec2 p = b + ivec2(i, j);
+            if (all(greaterThanEqual(p, lo)) && all(lessThanEqual(p, hi))) {
+                sum += texelFetch(Sampler0, p, 0).r;
+            }
+        }
+    }
+    return sum / float(n * n);
+}
+#endif
+
 void main() {
     // Harbor boss shader bus square: the exact color, untouched by texture, tint, fog or OIT
     if (harborBus > 0.5) {
@@ -81,7 +126,7 @@ void main() {
     #ifdef IS_GRAYSCALE
     // Harbor: grayscale glyphs come from the TTF font (Pretendard). Coverage gamma 0.5 darkens
     // the anti-aliased edge pixels; fitted pixel by pixel to the Photoshop reference ("Sharp").
-    float hbCov = sqrt(texture(Sampler0, texCoord0).r);
+    float hbCov = sqrt(hbGlyphCoverage());
     // Coverage is alpha only: also scaling the color by it (vanilla .rrrr) darkened the edge
     // pixels, a dark fringe that showed on light backgrounds
     vec4 texColor = vec4(1.0, 1.0, 1.0, hbCov);
