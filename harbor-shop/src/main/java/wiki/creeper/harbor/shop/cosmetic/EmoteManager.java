@@ -248,6 +248,7 @@ public final class EmoteManager implements Listener {
                         EmoteMotions.length(motion, cfg));
         running.put(uuid, run);
         run.looks = outfits::looks;
+        run.bodyItems = outfits::bodyItems;
         switch (motion) {
             case "big_catch" -> run.prop = EmoteMotions.spawnFish(player, cfg);
             case "think" -> {
@@ -276,9 +277,13 @@ public final class EmoteManager implements Listener {
                 if (EmoteMotions.posed(motion)
                         && Bukkit.getPluginManager().isPluginEnabled("ModelEngine")
                         && EmoteMotions.canStart(player, "sit")) {
-                    run.model = EmoteBody.spawn(player, run.origin, motion);
+                    run.model =
+                            EmoteBody.spawn(player, run.origin, motion, outfits.bodyItems(player));
                     if (run.model != null) {
                         NapBody.vanish(player);
+                        // The body holds the items now: the invisible player's own client must
+                        // not draw them in its hands too (third person view)
+                        NapBody.hideHands(player);
                     }
                 }
             }

@@ -177,6 +177,10 @@ final class EmoteMotions {
                 model.remove();
                 run.model = null;
                 NapBody.getUp(run);
+                if (p.isOnline()) {
+                    // Gives the player's own client back the hand items hidden by hideHands
+                    p.updateInventory();
+                }
             } else {
                 p.setSneaking(p.getCurrentInput().isSneak());
             }
@@ -566,9 +570,17 @@ final class EmoteMotions {
             if (!stayed(run)) {
                 return false;
             }
-            if (t % 20 == 0) {
-                // Players who came into view meanwhile get the hidden equipment too
+            if (t % 5 == 0) {
+                // Players who came into view meanwhile get the hidden equipment too, and the
+                // body follows a hotbar scroll or a cosmetic change (the player's own client
+                // draws a newly selected item in the invisible hand until it is hidden again)
                 NapBody.hideEquipment(player);
+                NapBody.hideHands(player);
+                OutfitManager.BodyItems items = run.bodyItems.apply(player);
+                EmoteBody model = run.model;
+                if (items != null && model != null) {
+                    model.dress(items);
+                }
             }
         } else {
             boolean canBob =

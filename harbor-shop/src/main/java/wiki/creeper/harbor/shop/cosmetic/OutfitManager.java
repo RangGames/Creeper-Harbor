@@ -174,6 +174,46 @@ public final class OutfitManager implements Listener {
         return map;
     }
 
+    /**
+     * What a posed emote's body ({@link EmoteBody}) holds and wears for an invisible player: the
+     * main hand, the off hand (or the handheld cosmetic while it is empty), the head item and the
+     * backpack. Empty stacks where there is nothing to show.
+     */
+    record BodyItems(ItemStack main, ItemStack off, ItemStack head, ItemStack back) {}
+
+    /**
+     * The wearer's {@link BodyItems}. The head shows the hat look, else a real head item drawn as
+     * an item (pumpkin, skull); armor drawn from an equipment asset (helmets, outfits) cannot be
+     * drawn on the body's bones and is left out.
+     */
+    BodyItems bodyItems(Player wearer) {
+        var inv = wearer.getInventory();
+        ItemStack main = inv.getItemInMainHand().clone();
+        ItemStack off = inv.getItemInOffHand().clone();
+        ItemStack head = wearer.getEquipment().getItem(EquipmentSlot.HEAD).clone();
+        for (CosmeticDef def : worn(wearer)) {
+            CosmeticDef.Wear wear = def.wear();
+            Color dye = dyes.color(wearer.getUniqueId(), def);
+            if (wear == CosmeticDef.Wear.OFF_HAND && off.isEmpty()) {
+                off = look(def, wear, dye);
+            } else if (wear == CosmeticDef.Wear.HEAD) {
+                head = look(def, wear, dye);
+            }
+        }
+        Equippable equippable = head.getData(DataComponentTypes.EQUIPPABLE);
+        if (equippable != null && equippable.assetId() != null) {
+            head = ItemStack.empty();
+        }
+        ItemStack back = ItemStack.empty();
+        HarborId id =
+                rt.profile(wearer.getUniqueId()).equipped().get(CosmeticDef.Category.BACKPACK);
+        CosmeticDef pack = id == null ? null : rt.cosmetic(id).orElse(null);
+        if (pack != null && pack.model() != null && !cosmetics.suppressed(wearer)) {
+            back = AccessoryManager.look(pack, dyes.color(wearer.getUniqueId(), pack));
+        }
+        return new BodyItems(main, off, head, back);
+    }
+
     /** Sends the wearer's outfit (or their real item, when they wear none) to one viewer. */
     private void sendTo(Player viewer, Player wearer) {
         if (!viewer.isOnline() || !wearer.isOnline()) {

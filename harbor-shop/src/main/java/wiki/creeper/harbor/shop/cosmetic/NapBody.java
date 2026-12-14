@@ -2,8 +2,11 @@ package wiki.creeper.harbor.shop.cosmetic;
 
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -49,7 +52,19 @@ final class NapBody {
                     EquipmentSlot.LEGS,
                     EquipmentSlot.FEET);
 
+    /**
+     * Players a posed emote's body ({@link EmoteBody}) stands in for: their name tag and balloon
+     * stay although they are invisible. Kept here, not in EmoteBody, which loads only with Model
+     * Engine. Main thread only.
+     */
+    static final Set<UUID> POSING = new HashSet<>();
+
     private NapBody() {}
+
+    /** Whether a posed emote's body stands in for the player. */
+    static boolean posing(Player player) {
+        return POSING.contains(player.getUniqueId());
+    }
 
     /** Head yaw of the lying body: feet toward where the player looks, head behind. */
     private static float headYaw(Location origin) {
@@ -141,6 +156,19 @@ final class NapBody {
         }
         empty.remove(EquipmentSlot.HAND);
         empty.remove(EquipmentSlot.OFF_HAND);
+        player.sendEquipmentChange(player, empty);
+    }
+
+    /**
+     * Hides the held items of the invisible body from the player's own client as well (it draws
+     * them in the hands in third person view while a posed emote's body holds them). The client
+     * shows the selected hotbar slot empty meanwhile; {@link Player#updateInventory} gives them
+     * back.
+     */
+    static void hideHands(Player player) {
+        Map<EquipmentSlot, ItemStack> empty = new EnumMap<>(EquipmentSlot.class);
+        empty.put(EquipmentSlot.HAND, ItemStack.empty());
+        empty.put(EquipmentSlot.OFF_HAND, ItemStack.empty());
         player.sendEquipmentChange(player, empty);
     }
 

@@ -139,13 +139,14 @@ public final class NameTagManager implements Listener {
     }
 
     /**
-     * Like the vanilla tag: hidden for spectators, invisible and dead players. The team's name tag
+     * Like the vanilla tag: hidden for spectators, invisible and dead players (not while a posed
+     * emote's body stands in for the invisible player, {@link EmoteBody}). The team's name tag
      * option is not read: this manager sets it to never itself (and the main scoreboard keeps that
      * across restarts).
      */
     private static boolean visible(Player player) {
         return player.getGameMode() != GameMode.SPECTATOR
-                && !player.isInvisible()
+                && (!player.isInvisible() || NapBody.posing(player))
                 && !player.isDead();
     }
 

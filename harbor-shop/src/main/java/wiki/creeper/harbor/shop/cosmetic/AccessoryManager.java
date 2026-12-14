@@ -146,16 +146,24 @@ public final class AccessoryManager implements Listener {
             trackBody(player, w);
             boolean hidden =
                     player.getGameMode() == GameMode.SPECTATOR
-                            || player.isInvisible()
                             || player.isDead()
                             || cosmetics.suppressed(player);
+            // A posed emote's body (EmoteBody) wears the backpack while the player is invisible;
+            // the balloon stays
+            boolean posing = NapBody.posing(player);
+            boolean invisible = player.isInvisible() && !posing;
             updateBackpack(
                     player,
                     w,
-                    hidden ? null : equipped(player, CosmeticDef.Category.BACKPACK),
+                    hidden || player.isInvisible()
+                            ? null
+                            : equipped(player, CosmeticDef.Category.BACKPACK),
                     cfg);
             updateBalloon(
-                    player, w, hidden ? null : equipped(player, CosmeticDef.Category.BALLOON), cfg);
+                    player,
+                    w,
+                    hidden || invisible ? null : equipped(player, CosmeticDef.Category.BALLOON),
+                    cfg);
             hideBalloonFromWearer(player, w, cosmetics.hiddenFromSelf(player.getUniqueId()));
         }
     }

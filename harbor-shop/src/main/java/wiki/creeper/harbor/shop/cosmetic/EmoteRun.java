@@ -48,6 +48,9 @@ final class EmoteRun {
     /** nap: what the Mannequin wears (the player's outfit looks). */
     Function<Player, Map<EquipmentSlot, ItemStack>> looks = p -> Map.of();
 
+    /** Posed motions: what the Model Engine body holds and wears (the player's, kept current). */
+    Function<Player, OutfitManager.@Nullable BodyItems> bodyItems = p -> null;
+
     int tick;
 
     EmoteRun(Player player, String motion, Location origin, int length) {
