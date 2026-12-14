@@ -309,7 +309,7 @@ public final class TalkStore {
                                     name == null ? "" : name,
                                     rs.getString(4),
                                     rs.getString(5),
-                                    rs.getTimestamp(6).toInstant()));
+                                    DbClock.at(c, rs.getTimestamp(6))));
                 }
             }
         }

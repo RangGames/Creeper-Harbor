@@ -106,7 +106,7 @@ public final class BottleStore {
                                                 rs.getLong(1),
                                                 UUID.fromString(rs.getString(2)),
                                                 rs.getString(3),
-                                                rs.getTimestamp(4).toInstant()));
+                                                DbClock.at(c, rs.getTimestamp(4))));
                             }
                         }
                     }
@@ -168,7 +168,7 @@ public final class BottleStore {
                                                     rs.getLong(1),
                                                     UUID.fromString(rs.getString(2)),
                                                     rs.getString(3),
-                                                    rs.getTimestamp(4).toInstant()))
+                                                    DbClock.at(c, rs.getTimestamp(4))))
                                     : Optional.empty();
                         }
                     }
