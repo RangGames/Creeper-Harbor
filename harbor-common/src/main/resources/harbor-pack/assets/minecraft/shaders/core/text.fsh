@@ -22,6 +22,8 @@ layout(location = 5) in vec2 harborCorner;
 layout(location = 6) in vec3 harborPos;
 layout(location = 7) in vec2 harborClip;
 layout(location = 8) flat in float harborGui;
+layout(location = 9) flat in float harborHud;
+layout(location = 10) in vec3 harborFace;
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
@@ -123,6 +125,13 @@ void main() {
             }
         }
     }
+    // Harbor status HUD face: the corner pixel of each corner is left out (rounded square)
+    if (harborFace.z > 0.5) {
+        vec2 edge = floor(min(harborFace.xy, 24.0 - harborFace.xy));
+        if (edge.x < 1.0 && edge.y < 1.0) {
+            discard;
+        }
+    }
     #ifdef IS_GRAYSCALE
     // Harbor: grayscale glyphs come from the TTF font (Pretendard). Coverage gamma 0.5 darkens
     // the anti-aliased edge pixels; fitted pixel by pixel to the Photoshop reference ("Sharp").
@@ -136,7 +145,9 @@ void main() {
 
     vec4 color = texColor * vertexColor * ColorModulator;
 
-    if (color.a < 0.1) {
+    // The status HUD's backgrounds fade out to the right and the whole HUD fades in and out:
+    // keep its faint pixels (vanilla drops everything under 0.1)
+    if (color.a < (harborHud > 0.5 ? 0.002 : 0.1)) {
         discard;
     }
 

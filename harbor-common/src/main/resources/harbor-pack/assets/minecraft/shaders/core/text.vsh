@@ -36,6 +36,10 @@ layout(location = 7) out vec2 harborClip;
 // Harbor: 1 for GUI text. 26.4 dropped the IS_GUI define: GUI and see-through world text both come
 // without AFFECTED_BY_FOG_AND_LIGHT, so the projection tells them apart (GUI is orthographic).
 layout(location = 8) flat out float harborGui;
+// Harbor: 1 for the status HUD (lower alpha cutoff in text.fsh), and the face's position inside
+// its 24x24 square (z = 1 on the face) so text.fsh can round its corners.
+layout(location = 9) flat out float harborHud;
+layout(location = 10) out vec3 harborFace;
 
 #ifdef AFFECTED_BY_FOG_AND_LIGHT
 // Harbor shader bus (Harbor-Boss FxBus page, Core FxService shared page). A glyph drawn with text opacity 43 within
@@ -77,8 +81,57 @@ vec3 hbExport(int e) {
 }
 #endif
 
+// Harbor status HUD (Harbor-Social StatusHud): the top left panel (face, title, name) and up to
+// three join notices. They are one boss bar title of zero width, so it starts at cx; every part
+// sits in a lane of 256 GUI pixels starting at cx + 4096 + 256 * lane, where
+// lane = element + 16 * (alpha + 16 * dy): element 0/1 panel strips, 2 face, 3 title, 4 name,
+// 5..7 notice background top strip (slot 0..2), 8..10 bottom strip, 11..13 notice text; alpha
+// 0..15 fades the part; dy (GUI px) lowers a notice while it slides up. Glyph y is taken from its
+// boss bar line (y = 3 + 19n, every part is under 17 px tall). Lane positions stay below 2^21, so
+// the half pixel glyph positions are exact in float. Returns false for anything else.
+bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out vec3 face) {
+    dest = p;
+    alpha = 1.0;
+    face = vec3(0.0);
+    float rx = p.x - cx - 4096.0;
+    if (rx < -4.0 || p.y > guiH * 0.34 + 20.0) return false;
+    float laneF = floor((rx + 4.0) / 256.0);
+    int lane = int(laneF);
+    int e = lane % 16;
+    int a = (lane / 16) % 16;
+    int dy = lane / 256;
+    if (e > 13 || dy > 25) return false;
+    vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    if (e == 0) {
+        dest = vec2(7.0, 7.0) + q;
+    } else if (e == 1) {
+        dest = vec2(7.0, 23.0) + q;
+    } else if (e == 2) {
+        // The player head glyph (face and hat quads, about 8 px) becomes 24x24 at (10, 10)
+        vec2 c = vec2(q.x > 4.0 ? 1.0 : 0.0, q.y > 3.5 ? 1.0 : 0.0);
+        dest = vec2(10.0) + c * 24.0;
+        face = vec3(c * 24.0, 1.0);
+    } else if (e == 3) {
+        dest = vec2(39.0, 12.0) + q;
+    } else if (e == 4) {
+        dest = vec2(39.0, 22.0) + q * 1.3;
+    } else {
+        int k = e - 5;
+        float top = 47.5 + 25.0 * float(k % 3) + float(dy);
+        int part = k / 3;
+        dest = part == 0 ? vec2(7.0, top) + q
+                : part == 1 ? vec2(7.0, top + 10.0) + q
+                : vec2(13.5, top + 5.5) + q;
+    }
+    alpha = float(a) / 15.0;
+    return true;
+}
+
 void main() {
     harborBus = 0.0;
+    harborHud = 0.0;
+    harborFace = vec3(0.0);
+    float hbHudAlpha = 1.0;
     // Quads are 4 consecutive vertices, though not always starting at a multiple of 4: the
     // corner may be rotated around the quad, which text.fsh allows for
     int hbK = gl_VertexIndex & 3;
@@ -117,7 +170,15 @@ void main() {
         ivec4 c = ivec4(Color * 255.0 + 0.5);
         vec2 p = (ModelViewMat * vec4(hbPosition, 1.0)).xy;
         vec2 move = vec2(0.0);
-        if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {
+        vec2 hbDest;
+        float hbAlpha;
+        vec3 hbFace;
+        if (hbStatus(p, cx, guiH, hbDest, hbAlpha, hbFace)) {
+            move = hbDest - p;
+            harborHud = 1.0;
+            harborFace = hbFace;
+            hbHudAlpha = hbAlpha;
+        } else if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {
             // EXP line (Harbor-Jobs JobHud): a boss bar title of zero width, so it starts at cx on
             // the line y = 3 + 19n. Moved to the bottom left: big glyphs (ascent 6, top 1 below
             // the line) to y = H - 12, small ones (top 4 below) to H - 9.5, the first glyph to x 5.
@@ -188,6 +249,7 @@ void main() {
     // The level number's outline is four black copies one GUI pixel off each side: with the
     // smooth font that is a heavy ring that smudged the digits. Faint, it reads as a soft halo.
     if (hbLevelOutline) vertexColor.a *= 0.4;
+    vertexColor.a *= hbHudAlpha;
 
     // No text shadows: the game draws a shadow as a second copy of each glyph, one pixel down and
     // right, in the text color times 0.25 (BakedSheetGlyph.renderChar), so every channel is at

@@ -16,6 +16,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
  * @param bottleMinPlayMinutes play time before a player may throw a bottle
  * @param introMax characters of the one-line introduction
  * @param guestbookMax characters of a guestbook line
+ * @param noticeSeconds how long a join notice stays in the status HUD
  */
 public record SocialBalance(
         int friendMax,
@@ -28,7 +29,8 @@ public record SocialBalance(
         int bottleMax,
         int bottleMinPlayMinutes,
         int introMax,
-        int guestbookMax) {
+        int guestbookMax,
+        int noticeSeconds) {
 
     public static SocialBalance of(Balance b) {
         return new SocialBalance(
@@ -42,6 +44,7 @@ public record SocialBalance(
                 b.integer("social.bottle.max_length", 200),
                 b.integer("social.bottle.min_play_minutes", 60),
                 b.integer("social.profile.intro_max", 40),
-                b.integer("social.profile.guestbook_max", 40));
+                b.integer("social.profile.guestbook_max", 40),
+                b.integer("social.hud.notice_seconds", 6));
     }
 }

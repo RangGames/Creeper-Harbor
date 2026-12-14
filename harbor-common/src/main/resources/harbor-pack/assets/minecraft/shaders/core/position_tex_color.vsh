@@ -24,6 +24,9 @@ layout(location = 1) out vec4 vertexColor;
 // Harbor: clip-space y and w, and 1 for a perspective projection (drawn in the world pass, not
 // the GUI), so position_tex_color.fsh can keep world-pass quads off the shader bus strip.
 layout(location = 2) out vec3 harborClip;
+// Harbor: the status HUD face's position inside its 24x24 square (z = 1 on the face), so
+// position_tex_color.fsh can round its corners. Player head text objects are GUI textured quads.
+layout(location = 3) out vec3 harborFace;
 
 // Harbor HUD (docs/core.md "HUD"). The pack's HUD sprites are laid out by this shader instead of
 // where the game puts them (vanilla 26.3 Hud, GUI pixels, cx = guiWidth / 2, H = guiHeight):
@@ -63,8 +66,56 @@ float hbEdge(int n) {
     return 2.0 + floor(74.0 * float(n) / 20.0 + 0.5);
 }
 
+// Harbor status HUD (Harbor-Social StatusHud): the top left panel (face, title, name) and up to
+// three join notices. They are one boss bar title of zero width, so it starts at cx; every part
+// sits in a lane of 256 GUI pixels starting at cx + 4096 + 256 * lane, where
+// lane = element + 16 * (alpha + 16 * dy): element 0/1 panel strips, 2 face, 3 title, 4 name,
+// 5..7 notice background top strip (slot 0..2), 8..10 bottom strip, 11..13 notice text; alpha
+// 0..15 fades the part; dy (GUI px) lowers a notice while it slides up. Glyph y is taken from its
+// boss bar line (y = 3 + 19n, every part is under 17 px tall). Lane positions stay below 2^21, so
+// the half pixel glyph positions are exact in float. Returns false for anything else.
+bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out vec3 face) {
+    dest = p;
+    alpha = 1.0;
+    face = vec3(0.0);
+    float rx = p.x - cx - 4096.0;
+    if (rx < -4.0 || p.y > guiH * 0.34 + 20.0) return false;
+    float laneF = floor((rx + 4.0) / 256.0);
+    int lane = int(laneF);
+    int e = lane % 16;
+    int a = (lane / 16) % 16;
+    int dy = lane / 256;
+    if (e > 13 || dy > 25) return false;
+    vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    if (e == 0) {
+        dest = vec2(7.0, 7.0) + q;
+    } else if (e == 1) {
+        dest = vec2(7.0, 23.0) + q;
+    } else if (e == 2) {
+        // The player head glyph (face and hat quads, about 8 px) becomes 24x24 at (10, 10)
+        vec2 c = vec2(q.x > 4.0 ? 1.0 : 0.0, q.y > 3.5 ? 1.0 : 0.0);
+        dest = vec2(10.0) + c * 24.0;
+        face = vec3(c * 24.0, 1.0);
+    } else if (e == 3) {
+        dest = vec2(39.0, 12.0) + q;
+    } else if (e == 4) {
+        dest = vec2(39.0, 22.0) + q * 1.3;
+    } else {
+        int k = e - 5;
+        float top = 47.5 + 25.0 * float(k % 3) + float(dy);
+        int part = k / 3;
+        dest = part == 0 ? vec2(7.0, top) + q
+                : part == 1 ? vec2(7.0, top + 10.0) + q
+                : vec2(13.5, top + 5.5) + q;
+    }
+    alpha = float(a) / 15.0;
+    return true;
+}
+
 void main() {
     vec4 pos = ModelViewMat * vec4(Position, 1.0);
+    harborFace = vec3(0.0);
+    float hbHudAlpha = 1.0;
     vec2 uv = UV0;
     // The projection spans the real screen (may end in half a GUI pixel); the game lays the HUD
     // out in whole GUI pixels, rounded up (Window.getGuiScaledWidth/Height).
@@ -75,6 +126,23 @@ void main() {
     float cx = floor(guiW * 0.5 + 0.01);
     vec2 texel = 1.0 / vec2(textureSize(Sampler0, 0));
     bool done = false;
+
+    // Status HUD face (player head text object), see hbStatus
+    {
+        vec2 hbDest;
+        float hbAlpha;
+        vec3 hbFace;
+        if (abs(ProjMat[3][3]) > 0.5 && hbStatus(pos.xy, cx, guiH, hbDest, hbAlpha, hbFace)) {
+            pos.xy = hbDest;
+            harborFace = hbFace;
+            hbHudAlpha = hbAlpha;
+            done = true;
+            // A text shadow copy (colour times 0.25) would darken the face while it fades
+            if (max(Color.r, max(Color.g, Color.b)) < 0.26) {
+                pos = vec4(0.0, 0.0, -1000.0, 1.0);
+            }
+        }
+    }
 
     // Health and food bars: find which corner of a marked sprite this vertex is
     if (pos.y > guiH - 140.0 && pos.y < guiH - 20.0 && abs(pos.x - cx) < 100.0) {
@@ -162,5 +230,6 @@ void main() {
 
     texCoord0 = uv;
     vertexColor = Color;
+    vertexColor.a *= hbHudAlpha;
     harborClip = vec3(gl_Position.yw, abs(ProjMat[3][3]) < 0.5 ? 1.0 : 0.0);
 }

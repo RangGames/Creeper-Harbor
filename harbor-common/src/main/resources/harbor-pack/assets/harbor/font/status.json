@@ -1,0 +1,109 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue300": 0.5,
+        "\ue320": -0.5,
+        "\ue301": 1,
+        "\ue321": -1,
+        "\ue302": 2,
+        "\ue322": -2,
+        "\ue303": 4,
+        "\ue323": -4,
+        "\ue304": 8,
+        "\ue324": -8,
+        "\ue305": 16,
+        "\ue325": -16,
+        "\ue306": 32,
+        "\ue326": -32,
+        "\ue307": 64,
+        "\ue327": -64,
+        "\ue308": 128,
+        "\ue328": -128,
+        "\ue309": 256,
+        "\ue329": -256,
+        "\ue30a": 512,
+        "\ue32a": -512,
+        "\ue30b": 1024,
+        "\ue32b": -1024,
+        "\ue30c": 2048,
+        "\ue32c": -2048,
+        "\ue30d": 4096,
+        "\ue32d": -4096,
+        "\ue30e": 8192,
+        "\ue32e": -8192,
+        "\ue30f": 16384,
+        "\ue32f": -16384,
+        "\ue310": 32768,
+        "\ue330": -32768,
+        "\ue311": 65536,
+        "\ue331": -65536,
+        "\ue312": 131072,
+        "\ue332": -131072,
+        "\ue313": 262144,
+        "\ue333": -262144,
+        "\ue314": 524288,
+        "\ue334": -524288,
+        "\ue315": 1048576,
+        "\ue335": -1048576,
+        "\ue316": 2097152,
+        "\ue336": -2097152
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_panel_top.png",
+      "height": 16,
+      "ascent": 7,
+      "chars": [
+        "\ue340"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_panel_bottom.png",
+      "height": 15,
+      "ascent": 7,
+      "chars": [
+        "\ue341"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_row_top_left.png",
+      "height": 10,
+      "ascent": 7,
+      "chars": [
+        "\ue342"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_row_top_right.png",
+      "height": 10,
+      "ascent": 7,
+      "chars": [
+        "\ue343"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_row_bottom_left.png",
+      "height": 10,
+      "ascent": 7,
+      "chars": [
+        "\ue344"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_row_bottom_right.png",
+      "height": 10,
+      "ascent": 7,
+      "chars": [
+        "\ue345"
+      ]
+    }
+  ]
+}

@@ -3770,6 +3770,11 @@ social:
     minutes_ago: "<n>분 전"
     hours_ago: "<n>시간 전"
     days_ago: "<n>일 전"
+  hud:
+    join: "<white><name>님이 접속하셨습니다."
+    tag_friend: "<#78ff00>[친구] "
+    tag_mate: "<#ff73cf>[동료] "
+    no_title: "<#b4b4b4>칭호 없음"
   friend:
     online: "<green>친구 <white><name></white> 님이 접속했습니다."
     sent: "<green><white><name></white> 님에게 친구 신청을 보냈습니다."

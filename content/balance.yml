@@ -874,3 +874,5 @@ social:
   profile:
     intro_max: 40              # 한 줄 소개 글자 수
     guestbook_max: 40          # 방명록 한 줄 글자 수
+  hud:
+    notice_seconds: 6          # 왼쪽 위 접속 알림이 떠 있는 시간 (초)

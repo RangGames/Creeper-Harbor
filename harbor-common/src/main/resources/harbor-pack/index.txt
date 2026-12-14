@@ -4,6 +4,7 @@ assets/harbor/font/emote.json
 assets/harbor/font/hud.json
 assets/harbor/font/job.json
 assets/harbor/font/quick_menu.json
+assets/harbor/font/status.json
 assets/harbor/font/talk.json
 assets/harbor/font/talk_line_0.json
 assets/harbor/font/talk_line_1.json
@@ -177,6 +178,12 @@ assets/harbor/textures/font/quick_slate.png
 assets/harbor/textures/font/quick_spyglass.png
 assets/harbor/textures/font/quick_squid.png
 assets/harbor/textures/font/stars.png
+assets/harbor/textures/font/status_panel_bottom.png
+assets/harbor/textures/font/status_panel_top.png
+assets/harbor/textures/font/status_row_bottom_left.png
+assets/harbor/textures/font/status_row_bottom_right.png
+assets/harbor/textures/font/status_row_top_left.png
+assets/harbor/textures/font/status_row_top_right.png
 assets/harbor/textures/font/talk_panel.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png

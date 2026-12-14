@@ -11,6 +11,7 @@ import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.social.friend.FriendMenu;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.friend.FriendStore;
+import wiki.creeper.harbor.social.hud.StatusHud;
 import wiki.creeper.harbor.social.pop.PopService;
 import wiki.creeper.harbor.social.pop.PopStore;
 import wiki.creeper.harbor.social.profile.ProfileFacts;
@@ -25,7 +26,8 @@ import wiki.creeper.harbor.social.talk.TalkStore;
 
 /**
  * Harbor-Social (proposed, lobby and main): friends across servers, popularity (hearts, praise
- * cards, fans), the profile screen and the Sora Talk messenger with bottle letters.
+ * cards, fans), the profile screen and the Sora Talk messenger with bottle letters, and the status
+ * HUD (face, title, name and join notices, top left).
  */
 public final class HarborSocialPlugin extends HarborModule {
 
@@ -34,6 +36,8 @@ public final class HarborSocialPlugin extends HarborModule {
 
     /** Profile facts save period (ticks). */
     private static final long FACTS_PERIOD = 20L * 60 * 5;
+
+    private @org.jspecify.annotations.Nullable StatusHud hud;
 
     @Override
     public String moduleId() {
@@ -95,6 +99,10 @@ public final class HarborSocialPlugin extends HarborModule {
         ctx.listen(
                 new SocialListener(
                         social, presence, friends, facts, profiles, talk, bottles, tasks));
+        StatusHud statusHud = new StatusHud(social, friends);
+        ctx.listen(statusHud);
+        statusHud.start(tasks);
+        hud = statusHud;
         for (Player p : Bukkit.getOnlinePlayers()) {
             presence.active(p.getUniqueId());
             friends.load(p);
@@ -122,5 +130,13 @@ public final class HarborSocialPlugin extends HarborModule {
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS, event -> commands.register(event.registrar()));
+    }
+
+    @Override
+    protected void disable() {
+        StatusHud statusHud = hud;
+        if (statusHud != null) {
+            statusHud.stop();
+        }
     }
 }

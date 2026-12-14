@@ -25,6 +25,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.HudBars;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.jobs.api.JobState;
 
@@ -110,7 +111,7 @@ public final class JobHud implements Listener {
     }
 
     private void attach(Player player) {
-        Hud hud = huds.computeIfAbsent(player.getUniqueId(), _ -> new Hud(UUID.randomUUID()));
+        Hud hud = huds.computeIfAbsent(player.getUniqueId(), _ -> new Hud(HudBars.newId()));
         Channel channel = channel(player);
         channel.eventLoop()
                 .execute(
@@ -271,7 +272,8 @@ public final class JobHud implements Listener {
                                     boolean darken,
                                     boolean music,
                                     boolean fog) {
-                                other[0] = !id.equals(ours);
+                                // other HUD bars (status HUD) keep their place behind
+                                other[0] = !id.equals(ours) && !HudBars.isHud(id);
                             }
                         });
                 if (other[0]) {

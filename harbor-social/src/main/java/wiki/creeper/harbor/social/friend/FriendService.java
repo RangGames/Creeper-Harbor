@@ -73,12 +73,8 @@ public final class FriendService {
     }
 
     public void onOnline(SocialBus.Online event) {
-        UUID who = UUID.fromString(event.uuid());
-        for (Map.Entry<UUID, Set<UUID>> e : online.entrySet()) {
-            if (e.getValue().contains(who) && !e.getKey().equals(who)) {
-                social.sendIfOnline(e.getKey(), "social.friend.online", Social.name(event.name()));
-            }
-        }
+        // A friend coming online shows as a "[친구]" join notice in the status HUD (StatusHud)
+        // instead of a chat line
     }
 
     public void onRequest(SocialBus.RequestArrived event) {

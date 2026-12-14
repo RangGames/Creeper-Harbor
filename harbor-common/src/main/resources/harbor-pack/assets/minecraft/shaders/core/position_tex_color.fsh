@@ -21,6 +21,7 @@ uniform sampler2D Sampler0;
 layout(location = 0) in vec2 texCoord0;
 layout(location = 1) in vec4 vertexColor;
 layout(location = 2) in vec3 harborClip;
+layout(location = 3) in vec3 harborFace;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -40,6 +41,13 @@ void main() {
             if (fromTop < 4.0 && gl_FragCoord.x < 512.0) {
                 discard;
             }
+        }
+    }
+    // Harbor status HUD face: the corner pixel of each corner is left out (rounded square)
+    if (harborFace.z > 0.5) {
+        vec2 edge = floor(min(harborFace.xy, 24.0 - harborFace.xy));
+        if (edge.x < 1.0 && edge.y < 1.0) {
+            discard;
         }
     }
     vec4 texel = texture(Sampler0, texCoord0);
