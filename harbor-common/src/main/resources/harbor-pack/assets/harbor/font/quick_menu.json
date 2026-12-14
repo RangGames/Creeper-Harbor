@@ -138,6 +138,15 @@
       "chars": [
         "\ue31a"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_nautilus.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue31b"
+      ]
     }
   ]
 }

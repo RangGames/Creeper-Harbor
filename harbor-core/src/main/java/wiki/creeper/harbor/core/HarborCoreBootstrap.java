@@ -188,7 +188,8 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
                     Map.entry("map", new Icon('\uE317', 16)),
                     Map.entry("rod", new Icon('\uE318', 17)),
                     Map.entry("spyglass", new Icon('\uE319', 16)),
-                    Map.entry("chest", new Icon('\uE31A', 16)));
+                    Map.entry("chest", new Icon('\uE31A', 16)),
+                    Map.entry("nautilus", new Icon('\uE31B', 16)));
 
     /** Left edge of the icon cell's inside within the button picture. */
     private static final int ICON_X = 6;
