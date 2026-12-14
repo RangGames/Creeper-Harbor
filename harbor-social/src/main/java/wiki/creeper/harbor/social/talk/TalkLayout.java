@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.social.talk;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -7,13 +8,14 @@ import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Lays Sora Talk messages out as the lines of the chat room screen: the viewer's own messages on
- * the right (with the count of members who have not read them yet, as in KakaoTalk), others' on the
- * left (after their name in group rooms), notices in the middle. Long messages wrap at the screen
- * width. The last lines win, so the newest message sits at the bottom. Pure logic; widths come from
- * {@code width}.
+ * Lays Sora Talk messages out as the lines of the chat room screen, as in KakaoTalk: the viewer's
+ * own messages on the right (with the count of members who have not read them yet), others' on the
+ * left under a line with their head and name, notices in the middle. The name line is left out when
+ * the same person spoke just before. Long messages wrap at the screen width. The last lines win, so
+ * the newest message sits at the bottom. Pure logic; widths come from {@code width}.
  */
 public final class TalkLayout {
 
@@ -24,15 +26,28 @@ public final class TalkLayout {
         CENTER
     }
 
-    /** A laid out line and its width in GUI pixels. */
-    public record Line(Component text, double width, Align align) {}
+    /**
+     * A laid out line and its width in GUI pixels. {@code head}: the player whose head is drawn at
+     * the left of this line (a name line). Left lines start {@link #INDENT} in.
+     */
+    public record Line(Component text, double width, Align align, @Nullable UUID head) {
+        public Line(Component text, double width, Align align) {
+            this(text, width, align, null);
+        }
+    }
 
-    static final TextColor MINE = TextColor.color(0x2B4A7A);
     // Every color keeps a channel above 63: the pack's text shader drops darker text as a shadow
+    static final TextColor MINE = TextColor.color(0x2B4A7A);
     static final TextColor THEIRS = TextColor.color(0x4A3828);
     static final TextColor NAME = TextColor.color(0x8A6A4A);
     static final TextColor NOTICE = TextColor.color(0x8A7A66);
     static final TextColor UNREAD = TextColor.color(0xC08A10);
+
+    /** Left lines start this far in, past the head (8 px) and a gap. */
+    public static final double INDENT = 10;
+
+    /** A new name line once the same person has been quiet this long. */
+    private static final Duration REGROUP = Duration.ofMinutes(5);
 
     private final double maxWidth;
     private final ToDoubleFunction<Component> width;
@@ -50,22 +65,23 @@ public final class TalkLayout {
      * The last {@code lines} lines of these messages (oldest first).
      *
      * @param lastRead how far each member has read (for the unread counts of the viewer's messages)
-     * @param names whether others' messages start with their name (group rooms)
      */
     public List<Line> layout(
-            List<TalkStore.Msg> messages,
-            UUID viewer,
-            Map<UUID, Long> lastRead,
-            boolean names,
-            int lines) {
+            List<TalkStore.Msg> messages, UUID viewer, Map<UUID, Long> lastRead, int lines) {
         List<Line> out = new ArrayList<>();
+        TalkStore.Msg previous = null;
         for (TalkStore.Msg m : messages) {
-            out.addAll(message(m, viewer, lastRead, names));
+            out.addAll(message(m, previous, viewer, lastRead));
+            previous = m;
         }
         return out.size() <= lines ? out : out.subList(out.size() - lines, out.size());
     }
 
-    List<Line> message(TalkStore.Msg m, UUID viewer, Map<UUID, Long> lastRead, boolean names) {
+    List<Line> message(
+            TalkStore.Msg m,
+            TalkStore.@Nullable Msg previous,
+            UUID viewer,
+            Map<UUID, Long> lastRead) {
         List<Line> out = new ArrayList<>();
         UUID sender = m.sender();
         if (sender == null) {
@@ -92,15 +108,23 @@ public final class TalkLayout {
             }
             return out;
         }
-        Component name = names ? Component.text(m.senderName() + "  ", NAME) : Component.empty();
-        double nameWidth = width.applyAsDouble(name);
-        List<String> parts = wrap(m.body(), maxWidth - nameWidth);
-        for (int i = 0; i < parts.size(); i++) {
-            Component body = Component.text(parts.get(i), THEIRS);
-            Component c = i == 0 ? Component.empty().append(name).append(body) : body;
+        if (!sameSpeaker(previous, sender, m)) {
+            Component name = Component.text(m.senderName(), NAME);
+            out.add(new Line(name, width.applyAsDouble(name), Align.LEFT, sender));
+        }
+        for (String part : wrap(m.body(), maxWidth - INDENT)) {
+            Component c = Component.text(part, THEIRS);
             out.add(new Line(c, width.applyAsDouble(c), Align.LEFT));
         }
         return out;
+    }
+
+    /** Whether the message follows on from the same person's last one without a name line. */
+    private static boolean sameSpeaker(
+            TalkStore.@Nullable Msg previous, UUID sender, TalkStore.Msg m) {
+        return previous != null
+                && sender.equals(previous.sender())
+                && Duration.between(previous.at(), m.at()).compareTo(REGROUP) < 0;
     }
 
     /** Splits text into pieces no wider than {@code max}, at spaces where possible. */

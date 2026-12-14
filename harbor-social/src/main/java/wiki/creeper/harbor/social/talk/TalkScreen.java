@@ -5,49 +5,69 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.object.ObjectContents;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.core.api.BareScreen;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuLore;
+import wiki.creeper.harbor.core.gui.UiIcons;
 
 /**
- * The chat room screen of Sora Talk: a six row chest screen whose upper five rows are one paper
- * panel (pack font {@code harbor:talk}) with the conversation written on it by the title, one line
- * per font {@code harbor:talk_line_<n>} (the same text font moved down by one line each). New
- * messages and read receipts swap the title in place without moving the cursor ({@link
- * TalkPackets}). The bottom row has the buttons. Main thread.
+ * The chat room screen of Sora Talk: a six row chest screen drawn as one paper panel (pack font
+ * {@code harbor:talk}) from the top down to the player's hotbar row, with the conversation written
+ * on it by the title, one line per font {@code harbor:talk_line_<n>} (the same text font moved down
+ * by one line each). The client sees no items but the button bar in the hotbar row ({@link
+ * TalkPackets}); its clicks come through {@link TalkBarListener}. New messages and read receipts
+ * swap the title in place without moving the cursor.
+ *
+ * <p>Heads before names are player head text objects at the end of the title, coloured (254, 252,
+ * y): the pack's text shader moves them to the left of the line y pixels below the title (text.vsh,
+ * Harbor-Social talk heads). Main thread.
  */
 final class TalkScreen extends Menu implements BareScreen {
 
     static final Key PANEL_FONT = Key.key("harbor", "talk");
 
     /** Message lines on the panel (line fonts 1..LINES; font 0 is the header). */
-    static final int LINES = 8;
+    static final int LINES = 17;
 
     /** Left margin and width of the text from where the title starts (GUI pixels). */
     static final double LEFT = 3;
 
     static final double WIDTH = 152;
 
+    /** Pitch of the line fonts and the top of line 1's head below the title (GUI pixels). */
+    static final int PITCH = 10;
+
+    static final int HEAD_TOP = 15;
+
+    /** First raw slot of the button bar (the player's hotbar row). */
+    static final int BAR = 81;
+
     static final TextColor HEADER = TextColor.color(0x4A3828);
     static final TextColor HEADER_SUB = TextColor.color(0x8A6A4A);
 
     private static final TalkLayout LAYOUT = new TalkLayout(WIDTH, GlyphText::width);
+
+    private record Button(ItemStack item, Consumer<InventoryClickEvent> handler) {}
 
     private final UUID viewer;
     private final TalkStore.Room room;
     private final Component header;
     private final List<TalkStore.Msg> messages;
     private final Map<UUID, Long> lastRead = new HashMap<>();
+    private final Map<Integer, Button> bar = new HashMap<>();
     private boolean more;
     private int scroll;
-    private Component band = Component.empty();
-    private final Component ownTitle;
 
     private TalkScreen(
             Component title,
@@ -57,7 +77,6 @@ final class TalkScreen extends Menu implements BareScreen {
             List<TalkStore.Msg> messages,
             boolean more) {
         super(title, 6);
-        this.ownTitle = title;
         this.viewer = viewer;
         this.room = room;
         this.header = header;
@@ -78,14 +97,8 @@ final class TalkScreen extends Menu implements BareScreen {
         for (TalkStore.Member m : room.members()) {
             read.put(m.uuid(), m.lastRead());
         }
-        List<TalkLayout.Line> lines =
-                window(LAYOUT.layout(messages, viewer, read, names(room), 999), 0);
+        List<TalkLayout.Line> lines = window(LAYOUT.layout(messages, viewer, read, 999), 0);
         return new TalkScreen(compose(header, lines), viewer, room, header, messages, more);
-    }
-
-    /** Names only help in group rooms: a DM or bottle room has one other person. */
-    private static boolean names(TalkStore.Room room) {
-        return TalkStore.GROUP.equals(room.kind());
     }
 
     long roomId() {
@@ -112,12 +125,33 @@ final class TalkScreen extends Menu implements BareScreen {
         return messages.isEmpty() ? 0 : messages.getLast().id();
     }
 
-    /** Remembers the band Core put in front of the title when the screen opened. */
-    void captureBand(Player player) {
-        Component shown = player.getOpenInventory().title();
-        if (!shown.equals(ownTitle) && shown.children().size() == 2) {
-            band = shown.children().getFirst();
+    // ------------------------------------------------------------------ button bar
+
+    /** Puts a button in the bar (0..8, the hotbar row). Before the screen opens. */
+    void barButton(int index, ItemStack item, Consumer<InventoryClickEvent> handler) {
+        bar.put(index, new Button(MenuLore.wrap(UiIcons.style(item, 45 + index)), handler));
+    }
+
+    /** Handles a click on a bar slot; false if there is no button there. */
+    boolean barClick(int rawSlot, InventoryClickEvent event) {
+        Button b = bar.get(rawSlot - BAR);
+        if (b == null) {
+            return false;
         }
+        b.handler().accept(event);
+        return true;
+    }
+
+    @Override
+    public void open(Player player) {
+        List<ItemStack> view = new ArrayList<>(TalkPackets.SLOTS);
+        for (int raw = 0; raw < TalkPackets.SLOTS; raw++) {
+            Button b = bar.get(raw - BAR);
+            view.add(b == null ? ItemStack.empty() : b.item());
+        }
+        // In place before the open packets go out, so the player's items never show
+        TalkPackets.listen(player, this, view);
+        super.open(player);
     }
 
     // ------------------------------------------------------------------ changes
@@ -139,7 +173,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     /** Moves the view up (positive) or down; 0 = newest. */
     boolean scroll(int lines) {
-        int total = LAYOUT.layout(messages, viewer, lastRead, names(room), 999).size();
+        int total = LAYOUT.layout(messages, viewer, lastRead, 999).size();
         int max = Math.max(0, total - LINES);
         int next = Math.clamp(scroll + lines, 0, max);
         boolean moved = next != scroll;
@@ -149,7 +183,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     /** Whether the view is at the top of what is loaded. */
     boolean atTop() {
-        int total = LAYOUT.layout(messages, viewer, lastRead, names(room), 999).size();
+        int total = LAYOUT.layout(messages, viewer, lastRead, 999).size();
         return scroll >= Math.max(0, total - LINES);
     }
 
@@ -159,8 +193,8 @@ final class TalkScreen extends Menu implements BareScreen {
 
     void redraw(Player player) {
         List<TalkLayout.Line> lines =
-                window(LAYOUT.layout(messages, viewer, lastRead, names(room), 999), scroll);
-        TalkPackets.retitle(player, Component.empty().append(band).append(compose(header, lines)));
+                window(LAYOUT.layout(messages, viewer, lastRead, 999), scroll);
+        TalkPackets.retitle(player, compose(header, lines));
     }
 
     // ------------------------------------------------------------------ drawing
@@ -173,24 +207,41 @@ final class TalkScreen extends Menu implements BareScreen {
 
     static Component compose(Component header, List<TalkLayout.Line> lines) {
         Component out =
-                Component.text("", NamedTextColor.WHITE)
+                Component.text("", NamedTextColor.WHITE)
                         .font(PANEL_FONT)
                         .shadowColor(ShadowColor.none());
         Component title = Component.empty().append(out);
         title = title.append(placed(header, GlyphText.width(header), LEFT, 0));
         // Lines fill the panel from the bottom, like a chat
         int first = LINES - lines.size() + 1;
+        List<Component> heads = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             TalkLayout.Line line = lines.get(i);
+            int n = first + i;
             double x =
                     switch (line.align()) {
-                        case LEFT -> LEFT;
+                        case LEFT -> LEFT + TalkLayout.INDENT;
                         case RIGHT -> LEFT + WIDTH - line.width();
                         case CENTER -> LEFT + (WIDTH - line.width()) / 2;
                     };
-            title = title.append(placed(line.text(), line.width(), x, first + i));
+            title = title.append(placed(line.text(), line.width(), x, n));
+            UUID head = line.head();
+            if (head != null) {
+                heads.add(head(head, HEAD_TOP + PITCH * (n - 1)));
+            }
+        }
+        // Last: a head's advance is not known exactly, and the shader places it anyway
+        for (Component h : heads) {
+            title = title.append(h);
         }
         return title;
+    }
+
+    /** A head the shader moves to the left of the line whose top is {@code y} below the title. */
+    private static Component head(UUID player, int y) {
+        return Component.object(ObjectContents.playerHead(player))
+                .color(TextColor.color(254, 252, y))
+                .shadowColor(ShadowColor.none());
     }
 
     /** Text at x on line n, with the pen moved back to where it started. */

@@ -139,6 +139,7 @@ void main() {
     harborPos = Position;
     vec3 hbPosition = Position;
     bool hbLevelOutline = false;
+    bool hbWhite = false;
 #ifdef AFFECTED_BY_FOG_AND_LIGHT
     bool hbGui = false;
 #else
@@ -184,6 +185,19 @@ void main() {
             harborHud = 1.0;
             harborFace = hbFace;
             hbHudAlpha = hbAlpha;
+        } else if (c.r == 254 && c.g == 252) {
+            // Sora Talk heads (Harbor-Social TalkScreen): player head text objects at the end of a
+            // six row chest screen's title, coloured (254, 252, y). Each goes to the left of a
+            // chat line: x = 11 past the window's left (title x 8 + margin 3), y = the title's
+            // y (6) + c.b. The window is 176 x 222 GUI px, centred in whole pixels. The corner of
+            // a vertex comes from the skin UVs (face u 8..16, hat u 40..48, v 8..16 of 64), so
+            // the head lands right whatever its advance did to the pen.
+            float left = floor((guiW - 176.0) * 0.5);
+            float top = floor((guiH - 222.0) * 0.5);
+            vec2 corner = vec2(mod(UV0.x * 64.0, 32.0) > 12.0 ? 1.0 : 0.0,
+                    UV0.y * 64.0 > 12.0 ? 1.0 : 0.0);
+            move = vec2(left + 11.0, top + 6.0 + float(c.b)) + corner * 8.0 - p;
+            hbWhite = true;
         } else if (c.rgb == ivec3(254, 253, 254) || c.rgb == ivec3(254, 253, 252)) {
             // EXP line (Harbor-Jobs JobHud): a boss bar title of zero width, so it starts at cx on
             // the line y = 3 + 19n. Moved to the bottom left: big glyphs (ascent 6, top 1 below
@@ -256,6 +270,7 @@ void main() {
     // smooth font that is a heavy ring that smudged the digits. Faint, it reads as a soft halo.
     if (hbLevelOutline) vertexColor.a *= 0.4;
     vertexColor.a *= hbHudAlpha;
+    if (hbWhite) vertexColor.rgb = vec3(1.0);
 
     // No text shadows: the game draws a shadow as a second copy of each glyph, one pixel down and
     // right, in the text color times 0.25 (BakedSheetGlyph.renderChar), so every channel is at

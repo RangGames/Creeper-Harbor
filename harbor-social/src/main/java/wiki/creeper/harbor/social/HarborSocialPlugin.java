@@ -20,6 +20,7 @@ import wiki.creeper.harbor.social.profile.ProfileStore;
 import wiki.creeper.harbor.social.profile.RegionNames;
 import wiki.creeper.harbor.social.talk.BottleService;
 import wiki.creeper.harbor.social.talk.BottleStore;
+import wiki.creeper.harbor.social.talk.TalkBarListener;
 import wiki.creeper.harbor.social.talk.TalkListMenu;
 import wiki.creeper.harbor.social.talk.TalkService;
 import wiki.creeper.harbor.social.talk.TalkStore;
@@ -96,6 +97,7 @@ public final class HarborSocialPlugin extends HarborModule {
         bus.subscribe(SocialBus.READ, env -> tasks.sync(() -> talk.onRead(env.payload())));
         bus.subscribe(SocialBus.BOTTLE, env -> tasks.sync(() -> bottles.onBottle(env.payload())));
 
+        ctx.listen(new TalkBarListener(talk, tasks));
         ctx.listen(
                 new SocialListener(
                         social, presence, friends, facts, profiles, talk, bottles, tasks));

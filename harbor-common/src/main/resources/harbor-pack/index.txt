@@ -4,10 +4,19 @@ assets/harbor/font/emote.json
 assets/harbor/font/hud.json
 assets/harbor/font/job.json
 assets/harbor/font/quick_menu.json
+assets/harbor/font/social.json
 assets/harbor/font/status.json
 assets/harbor/font/talk.json
 assets/harbor/font/talk_line_0.json
 assets/harbor/font/talk_line_1.json
+assets/harbor/font/talk_line_10.json
+assets/harbor/font/talk_line_11.json
+assets/harbor/font/talk_line_12.json
+assets/harbor/font/talk_line_13.json
+assets/harbor/font/talk_line_14.json
+assets/harbor/font/talk_line_15.json
+assets/harbor/font/talk_line_16.json
+assets/harbor/font/talk_line_17.json
 assets/harbor/font/talk_line_2.json
 assets/harbor/font/talk_line_3.json
 assets/harbor/font/talk_line_4.json
@@ -15,6 +24,7 @@ assets/harbor/font/talk_line_5.json
 assets/harbor/font/talk_line_6.json
 assets/harbor/font/talk_line_7.json
 assets/harbor/font/talk_line_8.json
+assets/harbor/font/talk_line_9.json
 assets/harbor/font/ui.json
 assets/harbor/font/waypoint.json
 assets/harbor/items/emote/angry.json

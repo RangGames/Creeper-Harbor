@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -37,6 +38,15 @@ public final class TalkService {
     private final Presence presence;
     private final FriendService friends;
     private final Map<UUID, TalkScreen> viewing = new HashMap<>();
+
+    /** How long chat box mode waits for the line. */
+    private static final long CHAT_BOX_MILLIS = 120_000;
+
+    private record ChatBox(long room, long until) {}
+
+    /** Players whose next chat line goes to a room (read from the chat threads). */
+    private final Map<UUID, ChatBox> chatBox = new ConcurrentHashMap<>();
+
     private ProfileOpener profiles = (viewer, target) -> {};
 
     /** Opens someone's profile (set after the profile screen exists). */
@@ -132,7 +142,6 @@ public final class TalkService {
                     }
                 });
         screen.open(player);
-        screen.captureBand(player);
         viewing.put(player.getUniqueId(), screen);
         presence.force(player.getUniqueId(), Presence.TALKING);
         markRead(player, screen);
@@ -173,41 +182,49 @@ public final class TalkService {
                         Social.text("count", room.members().size())));
     }
 
+    /** The button bar in the hotbar row: list, older, newest, chat box, input window, profile. */
     private void buttons(TalkScreen screen, Player player) {
         MessageService msg = social.api().messages();
-        screen.button(
-                45,
+        screen.barButton(
+                0,
                 Icons.of(Material.ARROW, msg.get("social.talk.btn_list"), List.of()),
                 e -> player.performCommand("톡"));
-        screen.button(
-                47,
+        screen.barButton(
+                2,
                 Icons.of(Material.FEATHER, msg.get("social.talk.btn_older"), List.of()),
                 e -> older(player, screen));
-        screen.button(
-                49,
-                Icons.of(
-                        Material.WRITABLE_BOOK,
-                        msg.get("social.talk.btn_write"),
-                        List.of(msg.get("social.talk.btn_write_tip"))),
-                e -> write(player, screen.roomId()));
-        screen.button(
-                51,
+        screen.barButton(
+                3,
                 Icons.of(Material.CLOCK, msg.get("social.talk.btn_newest"), List.of()),
                 e -> {
                     if (screen.scroll(-9999)) {
                         screen.redraw(player);
                     }
                 });
+        screen.barButton(
+                4,
+                Icons.of(
+                        Material.WRITABLE_BOOK,
+                        msg.get("social.talk.btn_chat"),
+                        List.of(msg.get("social.talk.btn_chat_tip"))),
+                e -> chatBox(player, screen.roomId()));
+        screen.barButton(
+                5,
+                Icons.of(
+                        Material.PAPER,
+                        msg.get("social.talk.btn_write"),
+                        List.of(msg.get("social.talk.btn_write_tip"))),
+                e -> write(player, screen.roomId()));
         List<TalkStore.Member> others = screen.room().others(player.getUniqueId());
         if (screen.room().kind().equals(TalkStore.GROUP)) {
-            screen.button(
-                    53,
+            screen.barButton(
+                    8,
                     Icons.of(Material.OAK_DOOR, msg.get("social.talk.btn_leave"), List.of()),
                     e -> leave(player, screen.roomId()));
         } else if (others.size() == 1) {
             TalkStore.Member other = others.getFirst();
-            screen.button(
-                    53,
+            screen.barButton(
+                    8,
                     Icons.head(
                             other.uuid(),
                             msg.get("social.talk.btn_profile", Social.name(other.name())),
@@ -282,6 +299,42 @@ public final class TalkService {
                             }
                             send(player, roomId, body, () -> openRoom(player, roomId));
                         });
+    }
+
+    /**
+     * Chat box input: closes the room and sends the player's next chat line (T, type, Enter) to it
+     * instead of the public chat, then shows the room again. Ends after one line or on its own.
+     */
+    private void chatBox(Player player, long roomId) {
+        long until = System.currentTimeMillis() + CHAT_BOX_MILLIS;
+        chatBox.put(player.getUniqueId(), new ChatBox(roomId, until));
+        player.closeInventory();
+        social.send(player, "social.talk.chat_box");
+    }
+
+    /**
+     * A chat line from {@code player} (any thread): true if it went to a room in chat box mode, so
+     * the caller drops it from the public chat.
+     */
+    public boolean chatLine(Player player, String text) {
+        ChatBox box = chatBox.remove(player.getUniqueId());
+        if (box == null || box.until() < System.currentTimeMillis()) {
+            return false;
+        }
+        String body = ProfileMenu.clean(text, social.balance().talkMax());
+        social.main()
+                .execute(
+                        () -> {
+                            if (!player.isOnline()) {
+                                return;
+                            }
+                            if (body.isEmpty()) {
+                                openRoom(player, box.room());
+                                return;
+                            }
+                            send(player, box.room(), body, () -> openRoom(player, box.room()));
+                        });
+        return true;
     }
 
     /** Sends a text message to a room the player is in. */
@@ -474,5 +527,6 @@ public final class TalkService {
 
     public void quit(UUID player) {
         viewing.remove(player);
+        chatBox.remove(player);
     }
 }
