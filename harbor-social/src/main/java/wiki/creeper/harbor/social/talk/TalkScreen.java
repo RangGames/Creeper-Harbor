@@ -207,7 +207,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     static Component compose(Component header, List<TalkLayout.Line> lines) {
         Component out =
-                Component.text("", NamedTextColor.WHITE)
+                Component.text("\uE000\uE001\uE002", NamedTextColor.WHITE)
                         .font(PANEL_FONT)
                         .shadowColor(ShadowColor.none());
         Component title = Component.empty().append(out);
