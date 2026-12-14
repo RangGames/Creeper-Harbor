@@ -151,13 +151,14 @@ void main() {
     // (BakedSheetGlyph.buildEffect) into a buffer of its own, so corners 0 and 3 are on the left.
     // Name tags face the camera; their +x comes out as the camera's left in Position space
     // (tested in game: moving along the camera's right shrank the tag).
-    // They also come one font pixel in at the top and the bottom (0.025 blocks): corners 0 and 1
-    // are the bottom edge (y1), 2 and 3 the top (y0); the text's down is the camera's down.
+    // They also come one font pixel in at the top and the bottom (0.025 blocks). Corners 0 and 1
+    // are one edge (y1), 2 and 3 the other (y0); moving 0 and 1 down and 2 and 3 up shrinks the
+    // quad (tested in game: the other way round grew it and the title's tag overlapped the name's).
     if (Color.rgb == vec3(0.0) && int(Color.a * 255.0 + 0.5) == 63) {
         vec3 hbRight = normalize(vec3(ModelViewMat[0][0], ModelViewMat[1][0], ModelViewMat[2][0]));
         vec3 hbUp = normalize(vec3(ModelViewMat[0][1], ModelViewMat[1][1], ModelViewMat[2][1]));
         hbPosition += hbRight * (hbK == 1 || hbK == 2 ? -0.075 : 0.075);
-        hbPosition += hbUp * (hbK == 0 || hbK == 1 ? 0.025 : -0.025);
+        hbPosition += hbUp * (hbK == 0 || hbK == 1 ? -0.025 : 0.025);
         harborPos = hbPosition;
     }
     }

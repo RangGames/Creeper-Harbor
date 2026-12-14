@@ -62,8 +62,11 @@ public final class NameTagManager implements Listener {
      */
     private static final float TITLE_SCALE = 0.8f;
 
-    /** Height of the name's display (one 10 pixel line at 0.025 blocks per pixel). */
-    private static final float LINE = 0.25f;
+    /**
+     * Lift of the title's display over the name's: one 10 pixel line at 0.025 blocks per pixel and
+     * a gap of 3 pixels (5 between the backgrounds, each a pixel in at the edges).
+     */
+    private static final float LINE = 0.325f;
 
     /** Team for players CMI has not put in a team: hides the vanilla tag and nothing else. */
     private static final String OWN_TEAM = "harbor_nametag";
