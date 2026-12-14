@@ -3778,7 +3778,7 @@ social:
   friend:
     online: "<#8FBF6A>친구 <#F3EEE4><name></#F3EEE4> 님이 접속했습니다."
     sent: "<#8FBF6A><#F3EEE4><name></#F3EEE4> 님에게 친구 신청을 보냈습니다."
-    request_arrived: "<#E0A54A><#F3EEE4><name></#F3EEE4> 님이 친구 신청을 보냈습니다. <click:run_command:'/친구 수락 <name>'><#8FBF6A>[수락]</#8FBF6A></click> <click:run_command:'/친구 거절 <name>'><#E07A64>[거절]</#E07A64></click>"
+    request_arrived: "<#E0A54A><#F3EEE4><name></#F3EEE4> 님이 친구 신청을 보냈습니다. <accept><#8FBF6A>[수락]</#8FBF6A></accept> <deny><#E07A64>[거절]</#E07A64></deny>"
     added: "<#8FBF6A><#F3EEE4><name></#F3EEE4> 님과 친구가 되었습니다!"
     handshake: "<#E29AC0>악수! <#F3EEE4><name></#F3EEE4> 님과 친구가 되었습니다."
     already: "<#E8C468><name> 님과는 이미 친구입니다."

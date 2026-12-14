@@ -5,6 +5,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -78,10 +82,34 @@ public final class FriendService {
     }
 
     public void onRequest(SocialBus.RequestArrived event) {
-        social.sendIfOnline(
-                UUID.fromString(event.target()),
+        Player target = Bukkit.getPlayer(UUID.fromString(event.target()));
+        if (target == null) {
+            return;
+        }
+        String name = event.senderName();
+        // The buttons run code on this server (click callbacks), not a typed command: a
+        // run_command click with the name inside a MiniMessage argument stayed "<name>" and the
+        // client asked to confirm every click
+        social.send(
+                target,
                 "social.friend.request_arrived",
-                Social.name(event.senderName()));
+                Social.name(name),
+                button("accept", () -> social.resolve(target, name, ref -> accept(target, ref))),
+                button("deny", () -> social.resolve(target, name, ref -> deny(target, ref))));
+    }
+
+    /** A {@code <key>..</key>} tag that runs {@code action} once when its holder clicks it. */
+    private TagResolver button(String key, Runnable action) {
+        return Placeholder.styling(
+                key,
+                ClickEvent.callback(
+                        audience -> {
+                            if (audience instanceof Player) {
+                                social.main()
+                                        .execute(action); // callbacks may run off the main thread
+                            }
+                        },
+                        ClickCallback.Options.builder().uses(1).build()));
     }
 
     private void changed(UUID a, UUID b, boolean added) {
