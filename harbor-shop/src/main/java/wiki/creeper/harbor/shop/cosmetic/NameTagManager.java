@@ -7,8 +7,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -23,6 +25,8 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.season.api.SeasonServices;
+import wiki.creeper.harbor.season.api.TitleService;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.content.ShopSettings;
 import wiki.creeper.harbor.shop.data.ShopProfile;
@@ -39,13 +43,17 @@ import wiki.creeper.harbor.shop.data.ShopProfile;
  * (nickname and name color or donor color, set by DonorManager) wrapped in their main-scoreboard
  * team prefix and suffix (CMI name plates keep working); while they hide their cosmetics from
  * everyone, the name shows without color. Like the vanilla tag it is hidden for invisible, dead and
- * spectating players and while they sneak it does not show through walls and is dimmer. A team's
- * own name tag option is overridden (always hidden for the vanilla tag). Main thread only.
+ * spectating players and while they sneak it is dimmer; it never shows through walls (see tick). A
+ * team's own name tag option is overridden (always hidden for the vanilla tag). An equipped title
+ * shows on a line of its own over the name, in the smaller font (harbor:small). Main thread only.
  */
 public final class NameTagManager implements Listener {
 
     /** Text opacity while sneaking (vanilla draws a sneaking player's tag at half alpha). */
     private static final byte SNEAK_OPACITY = (byte) 0x80;
+
+    /** Font of the title line over the name. */
+    private static final Key TITLE_FONT = Key.key("harbor", "small");
 
     /** Team for players CMI has not put in a team: hides the vanilla tag and nothing else. */
     private static final String OWN_TEAM = "harbor_nametag";
@@ -112,7 +120,10 @@ public final class NameTagManager implements Listener {
                 display.text(text);
             }
             boolean sneaking = player.isSneaking();
-            display.setSeeThrough(!sneaking);
+            // Never see-through: see-through text writes no depth, so the post effect's painted
+            // sky took the tag's pixels in front of the sky for sky and painted over them (faded,
+            // smeared tags). Drawn normally, walls hide the tag like a sneaking player's.
+            display.setSeeThrough(false);
             display.setTextOpacity(sneaking ? SNEAK_OPACITY : (byte) -1);
             tag.rider.transform(
                     new Transformation(
@@ -197,10 +208,23 @@ public final class NameTagManager implements Listener {
         } else {
             name = player.displayName();
         }
-        if (team == null) {
-            return name;
+        Component line =
+                team == null
+                        ? name
+                        : Component.empty()
+                                .append(team.prefix())
+                                .append(name)
+                                .append(team.suffix());
+        Optional<Component> title =
+                SeasonServices.find(TitleService.class)
+                        .flatMap(t -> t.equippedDisplay(player.getUniqueId()));
+        if (title.isEmpty()) {
+            return line;
         }
-        return Component.empty().append(team.prefix()).append(name).append(team.suffix());
+        return Component.empty()
+                .append(title.get().font(TITLE_FONT))
+                .append(Component.newline())
+                .append(line);
     }
 
     private static void drop(Tag tag) {
