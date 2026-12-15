@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -101,8 +100,7 @@ final class BobberEffects {
         Component text =
                 Component.text(
                         preset.mark(),
-                        TextColor.color(Holograms.color(preset.markColor()).asRGB()),
-                        TextDecoration.BOLD);
+                        TextColor.color(Holograms.color(preset.markColor()).asRGB()));
         TextDisplay display =
                 Holograms.spawn(
                         plugin, hook.clone().add(0, MARK_HEIGHT, 0), text, 0.2f, List.of(player));

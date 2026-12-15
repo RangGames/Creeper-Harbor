@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -45,8 +44,7 @@ final class FortuneText {
     Component gradeName(String gradeId) {
         FortuneRules.Grade g = rules().grade(gradeId).orElseThrow();
         TextColor color = TextColor.fromHexString(g.color());
-        return Component.text(g.name(), color != null ? color : TextColor.color(0xF3EEE4))
-                .decoration(TextDecoration.BOLD, gradeId.equals(FortuneRules.GREAT));
+        return Component.text(g.name(), color != null ? color : TextColor.color(0xF3EEE4));
     }
 
     String gradePlain(String gradeId) {

@@ -82,8 +82,8 @@ messages:
     permanent: "영구"
     none: "-"
   motd:
-    normal: "<gold><bold>크리퍼 항구</bold></gold> <gray>· 접속 <online>명 · 대기 <queue>명<newline><aqua>오늘도 바다로 나갈 시간입니다"
-    maintenance: "<gold><bold>크리퍼 항구</bold></gold> <yellow>점검 중<newline><gray><reason> · 예상 종료 <until>"
+    normal: "<gold>크리퍼 항구</gold> <gray>· 접속 <online>명 · 대기 <queue>명<newline><aqua>오늘도 바다로 나갈 시간입니다"
+    maintenance: "<gold>크리퍼 항구</gold> <yellow>점검 중<newline><gray><reason> · 예상 종료 <until>"
   login:
     unavailable: "<red>접속 확인 중 문제가 생겼습니다. 잠시 뒤 다시 접속해 주세요."
   sanction:

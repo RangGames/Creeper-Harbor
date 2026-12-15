@@ -7,7 +7,6 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -177,11 +176,12 @@ final class EncounterHud {
     }
 
     /**
-     * Subtitle text readable over the sea, sky and shader effects during a fight: bold, and the dim
-     * grays lifted (the small subtitle line in gray was hard to read).
+     * Subtitle text readable over the sea, sky and shader effects during a fight: the dim grays
+     * lifted (the small subtitle line in gray was hard to read). No bold: it smears the server
+     * font.
      */
     static Component subtitle(Component c) {
-        return lift(c).decorationIfAbsent(TextDecoration.BOLD, TextDecoration.State.TRUE);
+        return lift(c);
     }
 
     private static Component lift(Component c) {

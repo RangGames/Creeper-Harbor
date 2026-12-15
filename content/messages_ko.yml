@@ -11,11 +11,11 @@ relay:
   running: "<gray>이동 전에 입력한 <white><command></white> 명령을 실행합니다."
   to_main:
     offer: "<yellow><command></yellow><gray>은(는) 바다(본 서버)에서 쓰는 명령입니다.</gray> <button>"
-    button: "<hover:show_text:'<gray>출항 대기열에 들어가고, 도착하면 이 명령을 실행합니다'><green><bold>[출항하고 실행]</bold></green></hover>"
+    button: "<hover:show_text:'<gray>출항 대기열에 들어가고, 도착하면 이 명령을 실행합니다'><green>[출항하고 실행]</green></hover>"
     queued: "<gray>출항합니다. 바다에 도착하면 명령을 바로 실행합니다."
   to_lobby:
     offer: "<yellow><command></yellow><gray>은(는) 로비에서 쓰는 명령입니다.</gray> <button>"
-    button: "<hover:show_text:'<gray>로비로 이동하고, 도착하면 이 명령을 실행합니다'><aqua><bold>[로비로 가서 실행]</bold></aqua></hover>"
+    button: "<hover:show_text:'<gray>로비로 이동하고, 도착하면 이 명령을 실행합니다'><aqua>[로비로 가서 실행]</aqua></hover>"
     moving: "<gray>로비로 이동합니다. 도착하면 명령을 실행합니다."
 
 session:
@@ -51,7 +51,7 @@ help:
   footer: "<dark_gray>쓸 수 있는 명령만 보입니다. 낚싯대를 들고 물에 던져 보세요!"
   empty: "<gray>지금 쓸 수 있는 명령이 없습니다."
   welcome:
-    - "<gold><bold>크리퍼 항구에 오신 것을 환영합니다, <player>님!</bold>"
+    - "<gold>크리퍼 항구에 오신 것을 환영합니다, <player>님!"
     - "<gray>낚싯대를 들고 물에 던지면 낚시가 시작됩니다. 입질이 오면 챔질하고, <white>Shift</white>로 감고 <white>A/D</white>로 물고기를 따라가세요."
     - "<gray>명령어가 궁금하면 <click:run_command:'/도움말'><hover:show_text:'<gray>클릭하면 /도움말 실행'><yellow><u>/도움말</u></yellow></hover></click>을 눌러 보세요."
 
@@ -343,7 +343,7 @@ jobs:
 fishing:
   no_region: "<gray>여기서는 낚시를 할 수 없습니다."
   no_fish: "<gray>지금 이곳에는 물고기가 없는 것 같습니다."
-  bite: "<yellow><bold>! 입질 !</bold> <gray>지금 챔질하세요"
+  bite: "<yellow>! 입질 ! <gray>지금 챔질하세요"
   missed_big: "<gold>놓친 대어! <gray>더 높은 품질은 다음 전직 후에 잡을 수 있습니다"
   tension:
     paused: "<yellow>줄을 잠시 놓았습니다 <gray>· 낚싯대를 들면 다시 당깁니다"
@@ -393,7 +393,7 @@ fishing:
       empty: "<gray>가진 미끼가 없습니다. <white>낚시용품점</white>에서 살 수 있습니다."
   junk: "<aqua>함께 건졌다! <white><name></white> <gray>×<amount>"
   present:
-    big_bite: "<dark_red><bold>무언가 거대한 것이 걸렸다!"
+    big_bite: "<dark_red>무언가 거대한 것이 걸렸다!"
     nearby: "<aqua><player></aqua><gray>님이 <white><name></white> <gray>(<size>cm)를 낚았습니다!"
     card: "<white><size>cm <yellow><quality>"
     first_catch: "<green>처음 만난 물고기입니다! 도감에 기록되었습니다."
@@ -401,7 +401,7 @@ fishing:
     measure: "<gray>크기 <white><size>cm</white> <yellow><quality>"
     measure_sub: "<white><size>cm <yellow><quality>"
     tape: "<gray>계측 중… <white><size>cm"
-    tape_done: "<gold><bold><size>cm</bold> <yellow><quality>"
+    tape_done: "<gold><size>cm <yellow><quality>"
     card_codex: "도감 보기"
     card_codex_tip: "<gray>도감을 엽니다"
     card_brag: "자랑하기"
@@ -999,7 +999,7 @@ economy:
       default_name: "항구 어시장 시세 게시판"
       # 어시장 시세 게시판 Text Display (stations.yml type: market_board, 추가 제안)
       display:
-        title: "<gold><bold>어시장 시세</bold></gold> <gray>(매시 정각 갱신)"
+        title: "<gold>어시장 시세</gold> <gray>(매시 정각 갱신)"
         line: "<white><name></white> <gray>★1</gray> <yellow><price>G</yellow> <arrow> <gray>×<coef>"
         up: "<green>▲"
         down: "<red>▼"
@@ -1228,7 +1228,7 @@ fish_demo:
   unknown_region: "<red>없는 지역이거나 어종이 없는 지역입니다: <region>"
   no_rig: "<red><name></red><gray>의 리그가 없습니다 (<rig>). rigImport로 가져왔는지 확인하세요."
   showcase:
-    region: "<aqua><bold><region>"
+    region: "<aqua><region>"
     label: "<gray>No.<no></gray><newline><name>"
     done: "<green>어종 <white><count></white>종을 진열했습니다. <gray>(리그 없음 <missing> · 이전 진열 지움 <removed>) <yellow>/harbor fish play special"
   played: "<green><animation></green><gray> 재생: <white><count></white>마리 (동작 없음 <skipped>)"
@@ -1942,7 +1942,7 @@ quest:
     active: "<gray>? <name> (진행 중)"
     week_locked: "<gray><name> · <week>주차에 열립니다 (D-<days>)"
   board:
-    label: "<gold><bold>어부 길드 게시판</bold>\n<gray>우클릭"
+    label: "<gold>어부 길드 게시판\n<gray>우클릭"
     title: "어부 길드 게시판"
     body: "일일 의뢰는 3개 중 1개, 주간 의뢰는 3개 모두 할 수 있습니다. 보상은 해금한 가장 높은 지역 기준입니다."
     daily: "일일 의뢰 (남은 수락 <left>)"
@@ -1978,7 +1978,7 @@ quest:
     recap: "<aqua>[연대기 회상]</aqua> <white><chapter></white>의 기억이 되살아났다. <aqua>물비늘 +<mulbineul></aqua> <green>평판 +<reputation>"
   announce:
     first_chapter: "<gold>[항구 연대기]</gold> <yellow><player></yellow>님이 서버 최초로 <white><chapter></white>을(를) 마쳤습니다!"
-    climax_ready: "<green><bold>[등대]</bold></green> <white>항구의 기억이 모였습니다. 뇌우가 치는 밤, 마지막 폭뢰어가 다가옵니다…"
+    climax_ready: "<green>[등대]</green> <white>항구의 기억이 모였습니다. 뇌우가 치는 밤, 마지막 폭뢰어가 다가옵니다…"
   offer:
     intro: "<gold>[퀘스트]</gold> <yellow><name>"
   # /harbor quest editor (게임 안 퀘스트 편집기)
@@ -2012,7 +2012,7 @@ quest:
       quest: "<white><name>"
       id: "<dark_gray><id>"
       hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>편집"
-      new: "<green><bold>+ 새 퀘스트"
+      new: "<green>+ 새 퀘스트"
       new_hint: "<gray>유형 → ID → 이름 순서로 만듭니다"
       resume: "<yellow>이어서 편집: <id>"
       resume_dirty: "<red>저장하지 않은 변경이 있습니다"
@@ -2070,7 +2070,7 @@ quest:
       quest_line: "<gray>선행: <white><id>"
       add_quest: "<green>+ 선행 퀘스트"
     objective:
-      add: "<green><bold>+ 목표 추가"
+      add: "<green>+ 목표 추가"
       add_hint: "<gray>유형을 고른 뒤 대상·수량을 정합니다"
       icon: "<white><index>. <type>"
       type: "<white>유형: <yellow><value>"
@@ -2171,14 +2171,14 @@ quest:
     empty_hint: "<gray>NPC 머리 위 <yellow>!</yellow> 표시나 게시판(/의뢰)을 찾아보세요"
     type: "<dark_gray><type>"
     description: "<gray><text>"
-    objectives: "<yellow><bold>목표</bold> <gray>(<done>/<total>)"
+    objectives: "<yellow>목표 <gray>(<done>/<total>)"
     objective: "<dark_gray>  · <text>"
     objective_now: "<yellow>  ▶ <white><text> <yellow><value>/<count>"
     objective_bar: "<dark_gray>     </dark_gray><bar> <gray><percent>%"
     objective_done: "<green>  ✔ <gray><text>"
     bar_full: "<green>■"
     bar_empty: "<dark_gray>■"
-    rewards: "<yellow><bold>보상"
+    rewards: "<yellow>보상"
     reward:
       gold: "<gold>  골드 <value>G"
       mulbineul: "<aqua>  물비늘 <value>"
@@ -2235,7 +2235,7 @@ quest:
         complete_reward: "<gold>완료 (보상 지급)"
         complete_plain: "<green>완료 (보상 없음)"
         failed: "<red>실패로"
-        reset: "<red><bold>초기화"
+        reset: "<red>초기화"
       action_hint:
         active: "<gray>행이 없으면 지금 시즌 행을 만듭니다"
         ready: "<gray>보고만 남은 상태로 둡니다"
@@ -2743,7 +2743,7 @@ boss:
     combo: " <yellow><count> 콤보"
     number:                                   # 맞은 자리에 떠오르는 피해 숫자 (추가 제안)
       normal: "<white><damage>"
-      weak: "<gold><bold><damage>!"
+      weak: "<gold><damage>!"
       armor: "<gray><damage>"
     not_hooked: "<gray>아직 보스가 걸리지 않았습니다."
     tug: "<gray>줄다리기 중에는 작살이 통하지 않습니다. 화면의 키를 누르세요!"
@@ -2823,7 +2823,7 @@ boss:
     slot:
       ok: "<green>[<key>]</green> "
       fail: "<red>[<key>]</red> "
-      current: "<yellow><bold>[<key>]</bold></yellow> "
+      current: "<yellow>[<key>]</yellow> "
       next: "<dark_gray>[<key>]</dark_gray> "
     hint: "<gray>노란 키를 누르세요"
     hint_inverted: "<light_purple>조작 반전! 반대 키를 누르세요"
@@ -2843,7 +2843,7 @@ boss:
     up: "<gray>스스로 일어났습니다."
   posture:
     stagger: "<gold>보스가 비틀거린다! <gray>(작살수: 약점을 맞히면 바로 열립니다)"
-    broken: "<gold><bold>자세 붕괴!</bold></gold> <boss><gray>의 약점이 열렸습니다!"
+    broken: "<gold>자세 붕괴!</gold> <boss><gray>의 약점이 열렸습니다!"
   opening:
     title: "<gold>끌어올렸다!"
     subtitle: "<yellow>지금이 기회! 약점 피해 2배"
@@ -2899,9 +2899,9 @@ boss:
     thrash: "<gold>몸부림! 작살수 스페이스!"
     thrash_hit: "<gold>찔렀다! 줄이 당겨진다!"
     cheer: "<aqua>보급관의 응원! <gray>잠시 감는 힘 +25%"
-    leap: "<gold><bold>뛰어오른다! 지금 찔러!"
+    leap: "<gold>뛰어오른다! 지금 찔러!"
     leap_missed: "<red>놓쳤다! 다시 당겨라!"
-    caught: "<gold><bold>잡았다!"
+    caught: "<gold>잡았다!"
     hint:
       anchor_reel: "<green>감아라! <gray>Shift 누르기  <white><bar>"
       anchor_ease: "<red>늦춰라! <gray>Shift 떼기  <white><bar>"
@@ -2915,11 +2915,11 @@ boss:
       quartermaster_wait: "<gray>응원 준비 중  <white><bar>"
   rank:
     title:
-      s: "<gradient:#ffe066:#ff9f1c><bold>S</bold></gradient>"
-      a: "<#7cf29c><bold>A</bold>"
-      b: "<#6ec6ff><bold>B</bold>"
-      c: "<#d0d0d0><bold>C</bold>"
-      d: "<#9a9a9a><bold>D</bold>"
+      s: "<gradient:#ffe066:#ff9f1c>S</gradient>"
+      a: "<#7cf29c>A"
+      b: "<#6ec6ff>B"
+      c: "<#d0d0d0>C"
+      d: "<#9a9a9a>D"
     subtitle: "<gray>클리어 등급 · <white><score>점"
     subtitle_hard: "<red>어렵게</red> <gray>클리어 등급 · <white><score>점"
     chat: "<gold>클리어 등급 <rank> <gray>(<score>점 · 반격 <counters>번 · 쓰러짐 <downs>번)"
@@ -3265,8 +3265,8 @@ world:
     unbanned: "<green><name>님의 출입 금지를 풀었습니다."
     border_shown: "<aqua>부두 경계를 <seconds>초 동안 보여 줍니다 <gray>(하늘색 = 지을 수 있는 곳)"
     random_none: "<gray>아직 둘러볼 다른 공개 부두가 없습니다."
-    plate_open: "<aqua><bold><name></bold></aqua>\n<gray><owner></gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <aqua>방문 <visits></aqua> <dark_gray>·</dark_gray> <green><policy>"
-    plate_closed: "<gray><bold><name></bold></gray>\n<dark_gray><owner></dark_gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <red>🔒 <policy>"
+    plate_open: "<aqua><name></aqua>\n<gray><owner></gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <aqua>방문 <visits></aqua> <dark_gray>·</dark_gray> <green><policy>"
+    plate_closed: "<gray><name></gray>\n<dark_gray><owner></dark_gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <red>🔒 <policy>"
     flag_on: "<green>방문객 허용: <flag> 켬"
     flag_off: "<gray>방문객 허용: <flag> 끔"
     flag:
