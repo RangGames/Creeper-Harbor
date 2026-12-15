@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/talk_hud_panel.png",
+      "height": 16,
+      "ascent": 7,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

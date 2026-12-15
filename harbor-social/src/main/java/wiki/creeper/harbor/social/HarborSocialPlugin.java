@@ -39,6 +39,7 @@ public final class HarborSocialPlugin extends HarborModule {
     private static final long FACTS_PERIOD = 20L * 60 * 5;
 
     private @org.jspecify.annotations.Nullable StatusHud hud;
+    private @org.jspecify.annotations.Nullable TalkService talkService;
 
     @Override
     public String moduleId() {
@@ -69,6 +70,7 @@ public final class HarborSocialPlugin extends HarborModule {
         talk.profiles(profiles::open);
         BottleService bottles = new BottleService(social, new BottleStore(api.database()), talk);
         TalkListMenu talkList = new TalkListMenu(talk, bottles::open);
+        talk.menu(talkList::open);
         FriendMenu friendMenu =
                 new FriendMenu(
                         social,
@@ -105,9 +107,11 @@ public final class HarborSocialPlugin extends HarborModule {
         ctx.listen(statusHud);
         statusHud.start(tasks);
         hud = statusHud;
+        talkService = talk;
         for (Player p : Bukkit.getOnlinePlayers()) {
             presence.active(p.getUniqueId());
             friends.load(p);
+            talk.restore(p);
         }
         var _ =
                 tasks.timer(
@@ -139,6 +143,10 @@ public final class HarborSocialPlugin extends HarborModule {
         StatusHud statusHud = hud;
         if (statusHud != null) {
             statusHud.stop();
+        }
+        TalkService talk = talkService;
+        if (talk != null) {
+            talk.stop();
         }
     }
 }

@@ -81,7 +81,7 @@ sections:
     commands:
       - {command: "정보", text: "내 정보 · <white>/정보 <이름></white>으로 다른 사람 정보 (다른 사람을 Shift+우클릭해도 열림)"}
       - {command: "친구", text: "친구 목록·신청·코드·차단 (서로 Shift+우클릭하면 악수로 바로 친구)"}
-      - {command: "톡", text: "소라톡: 친구와 1:1 대화·단톡방"}
+      - {command: "소라톡", text: "소라톡: 친구와 1:1 대화·단톡방 (손 바꾸기 키 F로 왼쪽 창 켜고 끄기)"}
       - {command: "인기 <이름>", text: "하루 한 번 ♥ 주기 · <white>/인기 순위</white>"}
       - {command: "칭찬 <이름>", text: "하루 한 장 칭찬 카드 주기"}
       - {command: "병편지", text: "모르는 누군가에게 병편지 띄우기 · 받은 편지 읽기"}

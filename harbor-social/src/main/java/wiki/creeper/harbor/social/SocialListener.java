@@ -61,6 +61,7 @@ final class SocialListener implements Listener {
         Player player = event.getPlayer();
         presence.active(player.getUniqueId());
         friends.load(player);
+        talk.restore(player);
         SocialBalance bal = social.balance();
         // A missing presence entry means they just came onto the network (not a server move)
         social.then(

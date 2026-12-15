@@ -8,13 +8,18 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
- * The parts of the chat room screen that Core's menus do not cover: clicks on the button bar in the
+ * The parts of Sora Talk that come through events: clicks on the room screen's button bar in the
  * hotbar row (Core's menu listener only serves the chest slots), giving the player's items back to
- * the client when the room closes, and chat lines in chat box mode.
+ * the client when the room closes, chat lines while a room is on, F (swap hands, without Shift: the
+ * emote wheel has Shift+F) to switch Sora Talk on and off, and using the Sora Talk shell.
  */
 public final class TalkBarListener implements Listener {
 
@@ -69,5 +74,29 @@ public final class TalkBarListener implements Listener {
         if (talk.chatLine(event.getPlayer(), text)) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        if (player.isSneaking()) {
+            return;
+        }
+        event.setCancelled(true);
+        talk.toggle(player);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onUse(PlayerInteractEvent event) {
+        ItemStack item = event.getItem();
+        if (event.getHand() != EquipmentSlot.HAND
+                || !event.getAction().isRightClick()
+                || item == null
+                || !TalkShell.is(item)) {
+            return;
+        }
+        event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+        event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        talk.openMenu(event.getPlayer());
     }
 }

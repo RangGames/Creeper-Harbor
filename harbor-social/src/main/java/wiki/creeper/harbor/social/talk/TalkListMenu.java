@@ -18,10 +18,12 @@ import wiki.creeper.harbor.social.friend.FriendStore;
 import wiki.creeper.harbor.social.profile.ProfileMenu;
 
 /**
- * The room list of Sora Talk (/톡): rooms newest first, each with its last message and the unread
- * count as the icon's stack size; buttons for a new chat with a friend, a group room, open chat and
- * the bottle letter. Open chat has its own list of every open room (join by clicking, make one with
- * a title). Main thread.
+ * The room list of Sora Talk (/톡, /소라톡, the Sora Talk shell): rooms newest first, each with its
+ * last message and the unread count as the icon's stack size. Clicking a room switches it on (shown
+ * at the left of the screen), right clicking opens the full room screen. Buttons for a new chat
+ * with a friend, a group room, open chat, the bottle letter, switching Sora Talk off and the shell.
+ * Open chat has its own list of every open room (join by clicking, make one with a title). Main
+ * thread.
  */
 public final class TalkListMenu {
 
@@ -61,6 +63,7 @@ public final class TalkListMenu {
                         6);
         menu.onBack(() -> open(player));
         UUID self = player.getUniqueId();
+        TalkStore.Room on = talk.liveRoom(player);
         if (rooms.isEmpty()) {
             menu.button(
                     22,
@@ -72,7 +75,29 @@ public final class TalkListMenu {
         }
         for (int i = 0; i < PER_PAGE && shown * PER_PAGE + i < rooms.size(); i++) {
             TalkStore.Room room = rooms.get(shown * PER_PAGE + i);
-            menu.button(i, icon(msg, room, self), e -> talk.openRoom(player, room.id()));
+            boolean isOn = on != null && on.id() == room.id();
+            ItemStack icon =
+                    icon(
+                            msg,
+                            room,
+                            self,
+                            msg.get(isOn ? "social.talk.room_on" : "social.talk.room_click"));
+            if (isOn) {
+                icon.setData(
+                        io.papermc.paper.datacomponent.DataComponentTypes
+                                .ENCHANTMENT_GLINT_OVERRIDE,
+                        true);
+            }
+            menu.button(
+                    i,
+                    icon,
+                    e -> {
+                        if (e.isRightClick()) {
+                            talk.openScreen(player, room.id());
+                        } else {
+                            talk.openRoom(player, room.id());
+                        }
+                    });
         }
         menu.button(
                 45,
@@ -114,6 +139,33 @@ public final class TalkListMenu {
                         msg.get("social.talk.btn_open"),
                         List.of(msg.get("social.talk.btn_open_tip"))),
                 e -> openChats(player));
+        if (on != null) {
+            menu.button(
+                    51,
+                    Icons.of(
+                            Material.BARRIER,
+                            msg.get("social.talk.btn_off"),
+                            List.of(msg.get("social.talk.btn_off_tip"))),
+                    e -> {
+                        talk.off(player);
+                        player.closeInventory();
+                    });
+        } else {
+            menu.button(
+                    51,
+                    Icons.of(
+                            Material.GRAY_DYE,
+                            msg.get("social.talk.btn_is_off"),
+                            List.of(msg.get("social.talk.btn_is_off_tip"))),
+                    null);
+        }
+        menu.button(
+                52,
+                Icons.of(
+                        Material.NAUTILUS_SHELL,
+                        msg.get("social.talk.btn_shell"),
+                        List.of(msg.get("social.talk.btn_shell_tip"))),
+                e -> talk.giveShell(player));
         menu.button(
                 53,
                 Icons.of(Material.PLAYER_HEAD, msg.get("social.talk.btn_friends"), List.of()),
@@ -121,7 +173,8 @@ public final class TalkListMenu {
         menu.open(player);
     }
 
-    private static ItemStack icon(MessageService msg, TalkStore.Room room, UUID self) {
+    private static ItemStack icon(
+            MessageService msg, TalkStore.Room room, UUID self, Component click) {
         List<TalkStore.Member> others = room.others(self);
         Component title;
         UUID face = null;
@@ -167,6 +220,7 @@ public final class TalkListMenu {
         if (room.unread() > 0) {
             lore.add(msg.get("social.talk.room_unread", Social.text("count", room.unread())));
         }
+        lore.add(click);
         ItemStack stack =
                 face != null
                         ? Icons.head(face, title, lore)

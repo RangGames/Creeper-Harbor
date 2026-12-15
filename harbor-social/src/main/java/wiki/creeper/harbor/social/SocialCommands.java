@@ -20,7 +20,7 @@ import wiki.creeper.harbor.social.talk.BottleService;
 import wiki.creeper.harbor.social.talk.TalkListMenu;
 import wiki.creeper.harbor.social.talk.TalkService;
 
-/** Player commands: /친구 · /인기 · /칭찬 · /팬 · /정보 · /톡 · /병편지. */
+/** Player commands: /친구 · /인기 · /칭찬 · /팬 · /정보 · /톡 (/소라톡) · /병편지. */
 final class SocialCommands {
 
     private static final String PERM = "harbor.social";
@@ -174,10 +174,13 @@ final class SocialCommands {
                         .requires(SocialCommands::player)
                         .executes(ctx -> run(ctx, talkList::open))
                         .then(Commands.literal("오픈").executes(ctx -> run(ctx, talkList::openChats)))
+                        .then(Commands.literal("끄기").executes(ctx -> run(ctx, talk::off)))
+                        .then(Commands.literal("켜기").executes(ctx -> run(ctx, talk::toggleOn)))
+                        .then(Commands.literal("조개").executes(ctx -> run(ctx, talk::giveShell)))
                         .then(withName(talk::openDm))
                         .build(),
-                "소라톡 대화방 목록, 1:1 대화, 오픈 채팅",
-                List.of("talk"));
+                "소라톡 대화방 목록·방 바꾸기, 끄기·켜기, 1:1 대화, 오픈 채팅, 소라톡 조개 받기",
+                List.of("소라톡", "talk"));
         commands.register(
                 Commands.literal("병편지")
                         .requires(SocialCommands::player)

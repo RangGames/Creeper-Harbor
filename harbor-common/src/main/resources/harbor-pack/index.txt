@@ -7,6 +7,7 @@ assets/harbor/font/quick_menu.json
 assets/harbor/font/social.json
 assets/harbor/font/status.json
 assets/harbor/font/talk.json
+assets/harbor/font/talk_hud.json
 assets/harbor/font/talk_line_0.json
 assets/harbor/font/talk_line_1.json
 assets/harbor/font/talk_line_10.json
@@ -195,6 +196,7 @@ assets/harbor/textures/font/status_row_bottom_left.png
 assets/harbor/textures/font/status_row_bottom_right.png
 assets/harbor/textures/font/status_row_top_left.png
 assets/harbor/textures/font/status_row_top_right.png
+assets/harbor/textures/font/talk_hud_panel.png
 assets/harbor/textures/font/talk_panel.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png
