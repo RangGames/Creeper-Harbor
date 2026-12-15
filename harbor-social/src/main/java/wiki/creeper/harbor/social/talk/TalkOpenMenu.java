@@ -133,7 +133,7 @@ final class TalkOpenMenu {
                                         ? "social.talk.set_hidden_on"
                                         : "social.talk.set_hidden_off"),
                         List.of(
-                                msg.get("social.talk.set_hidden_tip", Social.text("id", id)),
+                                msg.get("social.talk.set_hidden_tip"),
                                 owner ? msg.get("social.talk.set_click") : ownerOnly)),
                 owner
                         ? e ->
@@ -238,7 +238,6 @@ final class TalkOpenMenu {
     private List<Component> lore(TalkStore.Room room, TalkStore.OpenSettings s, int max) {
         MessageService msg = msg();
         List<Component> lore = new ArrayList<>();
-        lore.add(msg.get("social.talk.set_info_id", Social.text("id", room.id())));
         UUID owner = room.owner();
         TalkStore.Member o = owner == null ? null : room.member(owner);
         if (o != null) {

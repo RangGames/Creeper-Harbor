@@ -549,7 +549,6 @@ public final class TalkListMenu {
             if (intro != null) {
                 lore.add(msg.get("social.talk.open_intro", Social.text("text", intro)));
             }
-            lore.add(msg.get("social.talk.set_info_id", Social.text("id", room.id())));
             if (room.locked()) {
                 lore.add(msg.get("social.talk.set_info_locked"));
             }
@@ -586,13 +585,6 @@ public final class TalkListMenu {
                 45,
                 Icons.of(Material.ARROW, msg.get("social.talk.btn_list"), List.of()),
                 e -> open(player));
-        menu.button(
-                47,
-                Icons.of(
-                        Material.ENDER_PEARL,
-                        msg.get("social.talk.btn_join_number"),
-                        List.of(msg.get("social.talk.btn_join_number_tip"))),
-                e -> askNumber(player));
         if (shown > 0) {
             menu.button(
                     48,
@@ -613,34 +605,6 @@ public final class TalkListMenu {
                     e -> showOpen(player, rooms, shown + 1));
         }
         menu.open(player);
-    }
-
-    /** Asks for a room number and joins that open chat room (private rooms too). */
-    private void askNumber(Player player) {
-        MessageService msg = talk.social().api().messages();
-        talk.social()
-                .api()
-                .dialogs()
-                .input(
-                        player,
-                        msg.get("social.talk.btn_join_number"),
-                        List.of(msg.get("social.talk.join_number_body")),
-                        msg.get("social.talk.join_number_label"),
-                        "",
-                        12,
-                        false,
-                        msg.get("social.ok"),
-                        msg.get("social.cancel"),
-                        text -> {
-                            long id;
-                            try {
-                                id = Long.parseLong(text.strip().replace("#", ""));
-                            } catch (NumberFormatException ex) {
-                                talk.social().send(player, "social.talk.join_number_bad");
-                                return;
-                            }
-                            talk.joinNumber(player, id);
-                        });
     }
 
     // ------------------------------------------------------------------ new chats

@@ -96,11 +96,6 @@ public final class TalkService {
         openMenu.open(player, on.id());
     }
 
-    /** /톡 참여 번호: joins an open chat room by its number (private rooms too). */
-    public void joinNumber(Player player, long roomId) {
-        rooms.joinOpen(player, roomId);
-    }
-
     /** Sets what opens the Sora Talk menu (after the room list exists). */
     public void menu(java.util.function.Consumer<Player> opener) {
         this.menu = opener;
