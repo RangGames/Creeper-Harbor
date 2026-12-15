@@ -10,13 +10,13 @@
   arena:
     mode: instance
     world: harbor_instance
-    structure: {file: boss/lord_galleon, origin: [-9, -3, -16]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    structure: {file: boss/lord_galleon, origin: [-10, -6, -19]}   # 전투 동안만 놓이는 배 (추가 제안, harbor-tools BossShips)
     moving: true                # 움직이는 갑판 (보스전 개선): 파도에 흔들리고 기울고 돈다
     slots:
-      - {center: [0, 62, 0], radius: 32}
+      - {center: [0, 65, 0], radius: 32}   # 갑판이 수면(62)보다 3칸 위
     deck:
       spawn: [0, 1, 0]
-      boss: [0, -1, -20]
+      boss: [0, -4, -20]
       wheel: [0, 1, 4]
       repair: [[-3, 1, 0], [3, 1, 0], [-3, 1, 3], [3, 1, 3], [0, 1, -3]]
   party: {min: 6, max: 10, base: 8}
@@ -97,13 +97,13 @@
   arena:
     mode: field
     world: harbor_main
-    structure: {file: boss/trench_barge, origin: [-8, -3, -13]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    structure: {file: boss/trench_barge, origin: [-9, -5, -13]}   # 전투 동안만 놓이는 배 (추가 제안, harbor-tools BossShips)
     moving: true                # 움직이는 갑판 (보스전 개선): 파도에 흔들리고 기울고 돈다
     slots:
-      - {center: [-2700, 62, 0], radius: 28}
+      - {center: [-2700, 30, 0], radius: 28}   # 갑판이 수면(28)보다 2칸 위
     deck:
       spawn: [0, 1, 0]
-      boss: [0, -1, -18]
+      boss: [0, -3, -18]
       wheel: [0, 1, 4]
       repair: [[-3, 1, 0], [3, 1, 0]]
   party: {min: 1, max: 4, base: 1}

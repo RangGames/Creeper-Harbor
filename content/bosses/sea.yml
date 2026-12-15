@@ -9,13 +9,13 @@
   arena:
     mode: field
     world: harbor_main
-    structure: {file: boss/wreck_deck, origin: [-12, -3, -12]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    structure: {file: boss/wreck_deck, origin: [-13, -5, -20]}   # 전투 동안만 놓이는 배 (추가 제안, harbor-tools BossShips)
     slots:
-      - {center: [0, 28, 2000], radius: 22}
-      - {center: [300, 28, 2200], radius: 22}
+      - {center: [0, 29, 2000], radius: 22}   # 갑판이 수면(28)보다 1칸 위
+      - {center: [300, 29, 2200], radius: 22}
     deck:
       spawn: [0, 1, 0]
-      boss: [0, -0.5, -13]
+      boss: [0, -1.5, -13]
       wheel: [0, 1, 3]
       repair: [[-2, 1, 0], [2, 1, 0], [-2, 1, 2], [2, 1, 2]]
   party: {min: 2, max: 4, base: 3}
@@ -30,7 +30,7 @@
   # 셰이더 테마 (추가 제안): 산호빛 청록, 보물빛 금색
   fx: {primary: "#4FE3C1", secondary: "#FFD36B", warning: "#FF4A6A", mist: false, aura: true, grade: 0.35}
   # 고유 장치 (보스전 개선, 제안값): 난파선 구멍 중 하나로 숨는다. 거품 기둥이 솟는 구멍에 작살 → 4초 그로기, 못 맞히면 기습
-  mechanic: {kind: hide, points: [[-8, 0, -11], [8, 0, -11], [0, 0, -17], [11, 0, -3]], interval: 20, window: 7, groggy: 4, power: 15}
+  mechanic: {kind: hide, points: [[-8, -1, -11], [8, -1, -11], [0, -1, -17], [11, -1, -3]], interval: 20, window: 7, groggy: 4, power: 15}
   phases:
     - id: hook
       hook_seconds: 12             # 보스전 개선: 18 → 12 (제안값)
@@ -235,14 +235,14 @@
   arena:
     mode: field
     world: harbor_main
-    structure: {file: boss/trench_barge, origin: [-8, -3, -13]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    structure: {file: boss/trench_barge, origin: [-9, -5, -13]}   # 전투 동안만 놓이는 배 (추가 제안, harbor-tools BossShips)
     moving: true                # 움직이는 갑판 (보스전 개선): 파도에 흔들리고 기울고 돈다
     slots:
-      - {center: [-2500, 28, -350], radius: 24}
-      - {center: [-2900, 28, 350], radius: 24}
+      - {center: [-2500, 30, -350], radius: 24}   # 갑판이 수면(28)보다 2칸 위
+      - {center: [-2900, 30, 350], radius: 24}
     deck:
       spawn: [0, 1, 0]
-      boss: [0, -0.8, -14]
+      boss: [0, -2.8, -14]
       wheel: [0, 1, 3]
       repair: [[-2, 1, 0], [2, 1, 0], [-2, 1, 2], [2, 1, 2]]
   party: {min: 3, max: 5, base: 3}

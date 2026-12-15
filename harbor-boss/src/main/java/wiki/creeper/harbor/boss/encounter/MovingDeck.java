@@ -58,6 +58,12 @@ final class MovingDeck {
     /** Local floor columns (x, z of the block corner) the deck covers. */
     private final Set<Long> footprint = new HashSet<>();
 
+    /**
+     * Deck columns with something standing on them (mast, cabin, cargo): display blocks do not
+     * collide, so players are pushed out of these.
+     */
+    private final Set<Long> blocked = new HashSet<>();
+
     private @Nullable DeckMotion motion;
     private @Nullable Location pivot;
     private DeckMotion.Pose pose = DeckMotion.Pose.REST;
@@ -118,6 +124,10 @@ final class MovingDeck {
             double lz = b.getZ() - p.getZ();
             if (b.getY() == floorY) {
                 footprint.add(column(b.getX() - p.getBlockX(), b.getZ() - p.getBlockZ()));
+            } else if ((b.getY() == floorY + 1 || b.getY() == floorY + 2)
+                    && !b.isPassable()
+                    && b.getBoundingBox().getHeight() > 0.5) {
+                blocked.add(column(b.getX() - p.getBlockX(), b.getZ() - p.getBlockZ()));
             }
             if (!hidden(solid, b)) {
                 BlockDisplay d =
@@ -384,6 +394,20 @@ final class MovingDeck {
                 }
                 continue;
             }
+            int[] cell = cell(local[0], local[2]);
+            if (inside && blocked.contains(column(cell[0], cell[1]))) {
+                // Standing in a mast, cabin or crate: push out of the column
+                double[] out =
+                        pose.toWorld(
+                                local[0] - (cell[0] + 0.5 + p.getBlockX() - p.getX()),
+                                0,
+                                local[2] - (cell[1] + 0.5 + p.getBlockZ() - p.getZ()));
+                Vector push = new Vector(out[0], 0, out[2]);
+                if (push.lengthSquared() > 1e-4) {
+                    pl.setVelocity(push.normalize().multiply(0.25).setY(0.05));
+                }
+                continue;
+            }
             if (inside && slide > 0.01) {
                 Vector v = pl.getVelocity();
                 pl.setVelocity(v.add(new Vector(low[0], 0, low[2]).multiply(slide)));
@@ -412,14 +436,23 @@ final class MovingDeck {
     }
 
     private boolean inFootprint(double lx, double lz) {
-        Location p = pivot;
-        if (p == null) {
+        if (pivot == null) {
             return false;
         }
-        // Local block corner relative to the pivot block
-        int cx = (int) Math.floor(lx + p.getX()) - p.getBlockX();
-        int cz = (int) Math.floor(lz + p.getZ()) - p.getBlockZ();
-        return footprint.contains(column(cx, cz));
+        int[] c = cell(lx, lz);
+        return footprint.contains(column(c[0], c[1]));
+    }
+
+    /** Local block corner (relative to the pivot block) of a local spot. */
+    private int[] cell(double lx, double lz) {
+        Location p = pivot;
+        if (p == null) {
+            return new int[] {0, 0};
+        }
+        return new int[] {
+            (int) Math.floor(lx + p.getX()) - p.getBlockX(),
+            (int) Math.floor(lz + p.getZ()) - p.getBlockZ()
+        };
     }
 
     private boolean near(double lx, double lz) {
@@ -517,6 +550,7 @@ final class MovingDeck {
         riders.clear();
         built.clear();
         footprint.clear();
+        blocked.clear();
         motion = null;
         pivot = null;
     }

@@ -10,13 +10,13 @@
   arena:
     mode: field
     world: harbor_main
-    structure: {file: boss/swamp_raft, origin: [-8, -6, -9]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    structure: {file: boss/swamp_raft, origin: [-9, -4, -10]}   # 전투 동안만 놓이는 배 (추가 제안, harbor-tools BossShips)
     slots:
-      - {center: [230, 28, 150], radius: 20}
-      - {center: [900, 28, -900], radius: 20}
+      - {center: [230, 29, 150], radius: 20}   # 갑판이 수면(28)보다 1칸 위
+      - {center: [900, 29, -900], radius: 20}
     deck:
       spawn: [0, 1, 0]          # 고정 갑판 위 (슬롯 중심 기준)
-      boss: [0, -0.5, -12]      # 보스 등장 위치
+      boss: [0, -1.5, -12]      # 보스 등장 위치
       wheel: [0, 1, 3]          # 조타륜
       repair: [[-2, 1, 0], [2, 1, 0], [0, 1, -2]]
   party: {min: 1, max: 2, base: 1}

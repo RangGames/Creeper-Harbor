@@ -32,8 +32,8 @@
   hull: {max: 160, repair_per_action: 48}
   # 셰이더 테마 (추가 제안): 타오르는 불빛, 열기 아지랑이 (용암 예고 데칼이 일렁인다), 붉은 색보정
   fx: {primary: "#FF8A2B", secondary: "#FFD36B", warning: "#FF3B1F", mist: false, aura: true, grade: 0.5}
-  # 고유 장치 (보스전 개선, 제안값): 그늘(points, 현무암 기둥 뒤) 밖에 있으면 개인 열기가 오르고 가득 차면 쓰러진다. 보급관 음식으로 식힘
-  mechanic: {kind: heat, points: [[-6, 1, -4], [6, 1, -4], [-6, 1, 5], [6, 1, 5]], power: 4}
+  # 고유 장치 (보스전 개선, 제안값): 그늘(points, 기둥 위 지붕 아래) 밖에 있으면 개인 열기가 오르고 가득 차면 쓰러진다. 보급관 음식으로 식힘
+  mechanic: {kind: heat, points: [[-5, 1, -4], [5, 1, -4], [-5, 1, 4], [5, 1, 4]], power: 4}
   phases:
     - id: hook
       hook_seconds: 14             # 보스전 개선: 22 → 14 (제안값)

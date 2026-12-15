@@ -77,7 +77,7 @@ class BossArenasTest {
         // Spawn, helm and repair spots of bosses/*.yml (x, z relative to the slot center)
         int[][] points = {
             {0, 0}, {0, 3}, {0, 4}, {-2, 0}, {2, 0}, {-2, 2}, {2, 2}, {0, -2}, {-3, 0}, {3, 0},
-            {-3, 3}, {3, 3}, {0, -3}
+            {-3, 3}, {3, 3}, {0, -3}, {-3, -3}, {3, -3}
         };
         for (var arena : BossArenas.all().entrySet()) {
             for (int[] p : points) {
