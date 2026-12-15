@@ -20,6 +20,13 @@ public final class PopService {
     private final Social social;
     private final PopStore store;
 
+    private java.util.function.BiConsumer<Player, java.util.UUID> onHeart = (p, t) -> {};
+
+    /** Runs after a heart was given (today's fortune: mission, friendship points). */
+    public void onHeart(java.util.function.BiConsumer<Player, java.util.UUID> hook) {
+        this.onHeart = hook;
+    }
+
     public PopService(Social social, PopStore store) {
         this.social = social;
         this.store = store;
@@ -56,6 +63,7 @@ public final class PopService {
                             player.playSound(
                                     player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.6f);
                             cheered(target, player, "heart", "");
+                            onHeart.accept(player, target.uuid());
                         }
                         case ALREADY_TODAY -> social.send(player, "social.heart.already");
                         case SELF -> social.send(player, "social.heart.self");

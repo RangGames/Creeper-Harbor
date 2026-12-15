@@ -64,6 +64,9 @@ public enum LedgerReason {
     CHART_REWARD,
     TOURNAMENT_REWARD,
 
+    // Social: lucky fish of today's fortune (proposed)
+    FORTUNE,
+
     // Boss
     BOSS_REWARD,
 

@@ -976,3 +976,33 @@ social:
     guestbook_max: 40          # 방명록 한 줄 글자 수
   hud:
     notice_seconds: 6          # 왼쪽 위 접속 알림이 떠 있는 시간 (초)
+
+# 오늘의 운세 (추가 제안, 모두 제안값). 문구·카드는 fortune.yml
+fortune:
+  shell:
+    block: crying_obsidian       # 운세 소라 대신 쓰는 테스트 블록 (우클릭)
+    furniture: furniture/fortune_shell   # 운세 소라 가구 id (가구가 생기면 이걸로)
+    server: lobby                # 이 서버의 소라에서만 운세를 볼 수 있다
+  bonus:
+    fishing_size_luck: 0.03      # 낚시운이 오늘의 운일 때 크기 행운 (등급 배수 곱함: 대길 2, 길 1.5)
+    wealth_sell_price: 0.03      # 재물운이 오늘의 운일 때 판매가 +3%
+    bond_points: 2               # 인연운 날 친구에게 ♥를 주면 우정도 (평소 1)
+  lucky:
+    place_rare_weight: 0.03      # 행운의 장소(지역)에 있는 동안 희귀 확률
+    hour_size_luck: 0.02         # 행운의 시간 동안 크기 행운
+    hour_from: 9                 # 행운의 시간 후보 (시)
+    hour_to: 23
+    number_max: 10               # 행운의 숫자 1~10
+    fish_scales: 2               # 행운의 물고기를 낚으면 물비늘
+    fish_daily_max: 3            # 하루 몇 번까지
+  stamp:
+    charm_every: 7               # 도장 7개마다 잔물결 부적 (다음 흉 1번 막기)
+    title_at: 30                 # 도장 30개: 칭호
+    title: title/fortune_teller
+    furniture_at: 100            # 도장 100개: 운세 소라 가구
+    furniture_item: ""           # 가구가 생기면 furniture/fortune_shell
+  match:
+    min_score: 70                # 궁합 이 점수 이상이면 같이 낚시할 때 보너스
+    size_luck: 0.01
+    range: 24                    # 이 거리 안에 있으면 "같이"
+  achievement_count: 10          # 대길·액땜 업적 횟수 (플래그 fortune/great_10 · fortune/cleared_10)

@@ -49,7 +49,7 @@ public interface SeasonClock {
     /** How much the week start has been delayed by operator shift (in hours, 0 or more). */
     int weekShiftHours();
 
-    /** Next daily reset time (Core HarborTime, default 06:00). */
+    /** Next daily reset time (Core HarborTime, default 00:00). */
     ZonedDateTime nextDailyReset();
 
     /** Next weekly reset time (Core HarborTime, default Monday 06:00). */

@@ -4,7 +4,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,9 +21,9 @@ import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.jobs.content.JobsBalance;
 
 /**
- * Catch-up (docs 20 2.4 CatchUpService). Every day at 06:00 a single server computes the median
- * level of players who joined in the last 7 days. From season week 5, if level ≤ median − 10,
- * exp_gain +0.5; from week 9, +1.0 ('7. Balance design' 3.3).
+ * Catch-up (docs 20 2.4 CatchUpService). Every day at the daily reset a single server computes the
+ * median level of players who joined in the last 7 days. From season week 5, if level ≤ median −
+ * 10, exp_gain +0.5; from week 9, +1.0 ('7. Balance design' 3.3).
  *
  * <p>The median is kept in the Core FlagService server flag {@code jobs/median} instead of the
  * documented Redis key (harbor:jobs:median). FlagService stores it in the DB and notifies other
@@ -35,7 +34,6 @@ public final class CatchUpService implements Listener {
 
     static final String FLAG = "jobs/median";
     private static final String SOURCE = "catchup";
-    private static final LocalTime RUN_AT = LocalTime.of(6, 0);
 
     private final HarborApi api;
     private final Tasks tasks;
@@ -52,7 +50,12 @@ public final class CatchUpService implements Listener {
     }
 
     private void schedule() {
-        long ticks = Math.max(20, api.time().untilNext(RUN_AT).toSeconds() * 20);
+        long ticks =
+                Math.max(
+                        20,
+                        java.time.Duration.between(api.time().now(), api.time().nextDailyReset())
+                                        .toSeconds()
+                                * 20);
         var _ =
                 tasks.later(
                         ticks,

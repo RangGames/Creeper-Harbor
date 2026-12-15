@@ -1,0 +1,123 @@
+# 오늘의 운세 (추가 제안). 로비의 운세 소라에서 하루 한 번 (일일 초기화 = harbor-infra.yml time.daily_reset).
+# 타로처럼 카드를 섞고 세 장을 고른다: 첫 장 = 총운(등급), 둘째 장 = 오늘의 운(분야), 셋째 장 = 행운.
+# 수치(보너스 크기·상한)는 balance.yml fortune.* 에 있다.
+#
+# card.icon  : 리소스팩 그림이 없을 때 보이는 아이템
+# card.model : 리소스팩 아이템 모델 (팩에 있으면 그림으로 보인다. 카드 그림은 이 이름으로 넣으면 된다)
+# 문구는 MiniMessage. 등급 greetings·분야 lines·closings·npc_lines에서 하나씩 골라 풀이를 만든다.
+
+back_model: harbor:fortune/back
+
+grades:
+  great:
+    name: 대길
+    color: "#F2C94C"
+    weight: 8
+    multiplier: 2.0
+    card: {name: 태양, icon: minecraft:sunflower, model: harbor:fortune/sun}
+    greetings:
+      - "바다 위로 해가 눈부시게 떠올랐어요. 오늘은 무엇을 해도 술술 풀리는 날!"
+      - "파도가 금빛으로 반짝여요. 이런 날은 일 년에 몇 번 없답니다."
+      - "고동 속에서 웃음소리가 들려요. 오늘은 바다가 당신 편이에요."
+  good:
+    name: 길
+    color: "#8FBF6A"
+    weight: 27
+    multiplier: 1.5
+    card: {name: 별, icon: minecraft:nether_star, model: harbor:fortune/star}
+    greetings:
+      - "밤바다에 별이 가득 떴어요. 길잡이 별이 오늘 하루를 비춰 줄 거예요."
+      - "순풍이 불어오네요. 돛을 활짝 펴도 좋은 날이에요."
+      - "물결이 부드럽게 등을 밀어 줘요. 하고 싶던 일을 시작해 보세요."
+  fair:
+    name: 중길
+    color: "#78C2D0"
+    weight: 35
+    multiplier: 1.0
+    card: {name: 등대, icon: minecraft:sea_lantern, model: harbor:fortune/lighthouse}
+    greetings:
+      - "등대 불빛처럼 잔잔하고 꾸준한 하루예요."
+      - "물결이 잔잔해요. 서두르지 않으면 좋은 일이 찾아와요."
+      - "평온한 바다예요. 익숙한 일을 차근차근 하기 좋은 날."
+  small:
+    name: 소길
+    color: "#B0A796"
+    weight: 22
+    multiplier: 1.0
+    card: {name: 닻, icon: minecraft:chain, model: harbor:fortune/anchor}
+    greetings:
+      - "닻을 내리고 잠깐 쉬어 가도 좋은 날이에요. 작은 행운이 곁에 있어요."
+      - "큰 파도는 없지만 작은 물고기가 자주 들러요."
+      - "조금 느긋하게, 주변을 둘러보면 소소한 기쁨이 보일 거예요."
+  bad:
+    name: 흉
+    color: "#8A7FA8"
+    weight: 8
+    multiplier: 0
+    card: {name: 폭풍, icon: minecraft:lightning_rod, model: harbor:fortune/storm}
+    greetings:
+      - "바다가 조금 거칠어요… 그래도 폭풍은 언젠가 지나가요."
+      - "먹구름이 살짝 끼었어요. 액땜을 하면 금방 맑아질 거예요."
+      - "고동 속 파도 소리가 요란하네요. 오늘은 조심조심!"
+
+fields:
+  fishing:
+    name: 낚시운
+    bonus: "크기 행운 ↑"
+    card: {name: 어부, icon: minecraft:fishing_rod, model: harbor:fortune/fisher}
+    lines:
+      - "낚싯대를 드리우면 <b>큰 녀석</b>이 찾아올지도 몰라요."
+      - "찌가 크게 출렁이는 순간을 놓치지 마세요."
+      - "오늘은 평소보다 묵직한 손맛이 기다리고 있어요."
+  wealth:
+    name: 재물운
+    bonus: "판매가 ↑"
+    card: {name: 금화, icon: minecraft:gold_nugget, model: harbor:fortune/coin}
+    lines:
+      - "주머니가 두둑해지는 날이에요. 어시장에 들러 보세요."
+      - "팔 물건이 있다면 오늘 파는 게 좋겠어요."
+      - "작은 금화가 모여 큰 보물이 되는 날."
+  bond:
+    name: 인연운
+    bonus: "친구에게 ♥를 주면 우정도 ↑↑"
+    card: {name: 연인, icon: minecraft:pink_tulip, model: harbor:fortune/lovers}
+    lines:
+      - "오늘은 처음 보는 사람에게 먼저 인사해 보세요."
+      - "오랜만에 친구에게 소라톡을 보내 보는 건 어때요?"
+      - "누군가와 함께하면 기쁨이 두 배가 되는 날이에요."
+  craft:
+    name: 손재주운
+    bonus: ""
+    card: {name: 장인, icon: minecraft:anvil, model: harbor:fortune/artisan}
+    lines:
+      - "손끝이 야무진 날이에요. 무엇이든 만들어 보세요."
+      - "칼질도 요리도 오늘은 척척 맞아떨어져요."
+      - "정성을 들인 만큼 멋진 결과가 나올 거예요."
+  adventure:
+    name: 모험운
+    bonus: ""
+    card: {name: 항해자, icon: minecraft:compass, model: harbor:fortune/voyager}
+    lines:
+      - "가 보지 않은 바다로 뱃머리를 돌려 보세요."
+      - "수평선 너머에 반짝이는 무언가가 기다려요."
+      - "오늘은 지도에 없는 길이 당신을 부르고 있어요."
+
+luck_card: {name: 운명의 수레바퀴, icon: minecraft:recovery_compass, model: harbor:fortune/wheel}
+
+closings:
+  - "오늘도 좋은 물결 만나기를!"
+  - "바다는 언제나 당신의 이야기를 듣고 있어요."
+  - "내일 또 고동에 귀를 기울여 주세요."
+  - "무리하지 말고, 즐겁게!"
+
+npc_lines:
+  - "<#78C2D0>해란</#78C2D0>: 산호처럼 천천히 자라는 행운도 있답니다."
+  - "<#E8C468>만복</#E8C468>: 운이 좋을 땐 물건값도 잘 받는 법이지!"
+  - "<#8FBF6A>소이</#8FBF6A>: 찌는 제가 잘 손봐 둘게요!"
+  - "<#B0A796>덕수</#B0A796>: 오늘 잡은 건 나한테 먼저 보여 주게."
+
+# 흉일 때 액땜 미션 (그날 하나). 다 하면 길로 바뀐다
+missions:
+  release: {text: "물고기 3마리 방류하기", count: 3}
+  heart: {text: "누군가에게 ♥ 주기", count: 1}
+  talk: {text: "소라톡 메시지 3번 보내기", count: 3}

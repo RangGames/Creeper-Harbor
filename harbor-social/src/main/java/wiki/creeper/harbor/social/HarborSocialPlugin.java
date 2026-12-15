@@ -8,6 +8,8 @@ import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
+import wiki.creeper.harbor.social.fortune.FortuneService;
+import wiki.creeper.harbor.social.fortune.Fortunes;
 import wiki.creeper.harbor.social.friend.FriendMenu;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.friend.FriendStore;
@@ -28,7 +30,7 @@ import wiki.creeper.harbor.social.talk.TalkStore;
 /**
  * Harbor-Social (proposed, lobby and main): friends across servers, popularity (hearts, praise
  * cards, fans), the profile screen and the Sora Talk messenger with bottle letters, and the status
- * HUD (face, title, name and join notices, top left).
+ * HUD (face, title, name and join notices, top left), and today's fortune at the lobby shell.
  */
 public final class HarborSocialPlugin extends HarborModule {
 
@@ -49,6 +51,7 @@ public final class HarborSocialPlugin extends HarborModule {
     @Override
     protected void enable(ModuleContext ctx) {
         HarborApi api = ctx.api();
+        SocialContent.TYPES.forEach(ctx::contentType);
         ctx.migrate();
         Social social = new Social(api, ctx.tasks().main(), getSLF4JLogger());
         Function<Player, String> regionOf =
@@ -89,6 +92,10 @@ public final class HarborSocialPlugin extends HarborModule {
                             }
                         });
 
+        FortuneService fortunes = Fortunes.enable(ctx, social, friends, talk);
+        pop.onHeart(fortunes::heartGiven);
+        talk.onSent(fortunes::talkSent);
+
         var bus = api.bus();
         var tasks = ctx.tasks();
         bus.subscribe(SocialBus.ONLINE, env -> tasks.sync(() -> friends.onOnline(env.payload())));
@@ -98,6 +105,7 @@ public final class HarborSocialPlugin extends HarborModule {
         bus.subscribe(SocialBus.POSTED, env -> tasks.sync(() -> talk.onPosted(env.payload())));
         bus.subscribe(SocialBus.READ, env -> tasks.sync(() -> talk.onRead(env.payload())));
         bus.subscribe(SocialBus.BOTTLE, env -> tasks.sync(() -> bottles.onBottle(env.payload())));
+        bus.subscribe(SocialBus.FORTUNE, env -> tasks.sync(() -> fortunes.onBrag(env.payload())));
 
         ctx.listen(new TalkBarListener(talk, tasks));
         ctx.listen(

@@ -76,6 +76,13 @@ public final class TalkService {
         this.menu = opener;
     }
 
+    private java.util.function.Consumer<Player> onSent = p -> {};
+
+    /** Runs after a player sent a message (today's fortune mission). */
+    public void onSent(java.util.function.Consumer<Player> hook) {
+        this.onSent = hook;
+    }
+
     public void profiles(ProfileOpener opener) {
         this.profiles = opener;
     }
@@ -314,6 +321,7 @@ public final class TalkService {
                                                 body),
                                         m -> {
                                             publish(room.get(), m);
+                                            onSent.accept(player);
                                             after.run();
                                         });
                             });

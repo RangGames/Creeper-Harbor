@@ -102,6 +102,9 @@ achievements:
   - {id: reputation_2, tab: growth, title: "낯익은 얼굴", description: "항구 평판 '이웃'이 된다", icon: minecraft:bread, objective: {reputation: 2}}
   - {id: reputation_3, tab: growth, parent: reputation_2, title: "단골손님", description: "항구 평판 '단골'이 된다", icon: minecraft:cake, objective: {reputation: 3}}
   - {id: reputation_5, tab: growth, parent: reputation_3, title: "항구의 기둥", description: "항구 평판 '항구의 기둥'이 된다", icon: minecraft:bell, frame: challenge, objective: {reputation: 5}}
+  - {id: fortune_first, tab: growth, title: "바다의 속삭임", description: "로비의 운세 소라에서 처음으로 운세를 본다", icon: minecraft:nautilus_shell, objective: {flag: fortune/first}}
+  - {id: fortune_great_10, tab: growth, parent: fortune_first, title: "태양의 아이", description: "운세에서 대길을 10번 뽑는다", icon: minecraft:sunflower, frame: goal, objective: {flag: fortune/great_10}}
+  - {id: fortune_cleared_10, tab: growth, parent: fortune_first, title: "폭풍을 잠재운 자", description: "흉이 나온 날 액땜을 10번 해낸다", icon: minecraft:lightning_rod, frame: goal, objective: {flag: fortune/cleared_10}}
 
   # ---------------------------------------------------------------- 바다의 주인들
   - {id: boss_first, tab: bosses, title: "첫 토벌", description: "보스를 처음으로 물리친다", icon: minecraft:iron_sword, objective: {boss: any}}

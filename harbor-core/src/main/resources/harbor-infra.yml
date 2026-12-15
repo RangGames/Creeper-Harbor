@@ -27,7 +27,7 @@ season:
 
 time:
   zone: Asia/Seoul
-  daily_reset: "06:00"     # 제안값
+  daily_reset: "00:00"     # 자정 (제안값)
   weekly_reset: MONDAY     # 제안값
 
 # content_dir: /path/to/content   # 비우면 plugins/Harbor/content

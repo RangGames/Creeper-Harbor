@@ -27,6 +27,7 @@ import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.season.content.SeasonContent;
 import wiki.creeper.harbor.shop.content.ShopContent;
+import wiki.creeper.harbor.social.SocialContent;
 import wiki.creeper.harbor.wildlife.content.WildSpecies;
 import wiki.creeper.harbor.wildlife.content.WildlifeContent;
 import wiki.creeper.harbor.world.content.WorldContent;
@@ -143,6 +144,7 @@ public final class HarborTools {
         QuestContent.register(loader);
         ShopContent.TYPES.forEach(loader::register);
         BossContent.TYPES.forEach(loader::register);
+        SocialContent.TYPES.forEach(loader::register);
         WorldContent.TYPES.forEach(loader::register);
         WildlifeContent.TYPES.forEach(loader::register);
         loader.addCheck(WildSpecies.TYPE, WildlifeContent.SPECIAL_CHECK);

@@ -216,20 +216,20 @@ public record InfraConfig(
         }
 
         ZoneId zone = HarborTime.DEFAULT_ZONE;
-        LocalTime dailyReset = LocalTime.of(6, 0);
+        LocalTime dailyReset = LocalTime.MIDNIGHT;
         DayOfWeek weeklyReset = DayOfWeek.MONDAY;
         Optional<YamlNode> time = root.get("time");
         if (time.isPresent()) {
             YamlNode t = time.get();
             try {
                 zone = ZoneId.of(t.string("zone", HarborTime.DEFAULT_ZONE.getId()));
-                dailyReset = LocalTime.parse(t.string("daily_reset", "06:00"));
+                dailyReset = LocalTime.parse(t.string("daily_reset", "00:00"));
                 weeklyReset =
                         DayOfWeek.valueOf(
                                 t.string("weekly_reset", "MONDAY").toUpperCase(Locale.ROOT));
             } catch (DateTimeException | IllegalArgumentException e) {
                 t.error(
-                        "time 설정이 틀렸습니다 (zone: Asia/Seoul, daily_reset: \"06:00\", weekly_reset: MONDAY): "
+                        "time 설정이 틀렸습니다 (zone: Asia/Seoul, daily_reset: \"00:00\", weekly_reset: MONDAY): "
                                 + e.getMessage());
             }
         }

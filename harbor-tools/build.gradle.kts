@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":harbor-boss"))
     implementation(project(":harbor-world"))
     implementation(project(":harbor-wildlife"))
+    implementation(project(":harbor-social"))
     implementation(libs.snakeyaml)
     implementation(libs.gson)
 }

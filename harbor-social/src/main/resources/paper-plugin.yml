@@ -24,8 +24,13 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
-    # 선택: 친구 목록에 지금 있는 섬(지역)
+    # 선택: 친구 목록에 지금 있는 섬(지역), 운세 행운의 장소
     Harbor-World:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # 선택: 운세 행운의 물고기
+    Harbor-Fishing:
       load: BEFORE
       required: false
       join-classpath: true

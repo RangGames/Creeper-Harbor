@@ -39,6 +39,9 @@ public final class SocialBus {
     /** A bottle letter was thrown into the sea. */
     public record Bottle(long id, String sender) {}
 
+    /** Someone bragged about today's fortune: every server tells its chat. */
+    public record FortuneBrag(String name, String text) {}
+
     public static final Channel<Online> ONLINE = new Channel<>(CHANNEL, Online.class);
     public static final Channel<FriendChanged> FRIEND = new Channel<>(CHANNEL, FriendChanged.class);
     public static final Channel<RequestArrived> REQUEST =
@@ -47,6 +50,7 @@ public final class SocialBus {
     public static final Channel<Posted> POSTED = new Channel<>(CHANNEL, Posted.class);
     public static final Channel<Read> READ = new Channel<>(CHANNEL, Read.class);
     public static final Channel<Bottle> BOTTLE = new Channel<>(CHANNEL, Bottle.class);
+    public static final Channel<FortuneBrag> FORTUNE = new Channel<>(CHANNEL, FortuneBrag.class);
 
     private SocialBus() {}
 }
