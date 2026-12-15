@@ -18,7 +18,8 @@ would sample the neighbouring atlas sprite).
 The element layout is kept as drawn: hand-made models layer decals on
 coplanar faces on purpose (the logo's letter plates sit on black blocks), so no faces are moved.
 
-Usage: python3 bbimport.py <model.bbmodel> <out assets/harbor dir> <id> <width blocks> <depth blocks>
+Usage: python3 bbimport.py <model.bbmodel> <out assets/harbor dir> <id> <width blocks> <depth blocks> [--flat]
+--flat turns off the game's side shading (every face as bright as the top), for pieces that glow.
 Prints the furniture.yml numbers (scale, offset_y, width, height).
 """
 import base64
@@ -130,7 +131,7 @@ def corners(f, t, rot, origin):
     return turn(pts, rot, origin)
 
 
-def main(path, out, ident, width_blocks, depth_blocks):
+def main(path, out, ident, width_blocks, depth_blocks, flat=False):
     bb = json.load(open(path, encoding="utf-8"))
     tex_dir = os.path.join(out, "textures/item/decor/ex")
     os.makedirs(tex_dir, exist_ok=True)
@@ -221,12 +222,16 @@ def main(path, out, ident, width_blocks, depth_blocks):
                 a, b = list(lo_e), list(hi_e)
                 a[ax] = b[ax] = at
                 fe = {"name": f"{e.get('name', 'cube')}_{d}", "from": a, "to": b, "faces": {d: face}}
+                if flat:
+                    fe["shade"] = False
                 if rot:
                     fe["rotation"] = dict(rot)
                 elements.append(fe)
                 boxes.append({"from": a, "to": b, "rot": rot})
         else:
             fe = {"name": e.get("name", "cube"), "from": lo_e, "to": hi_e, "faces": faces}
+            if flat:
+                fe["shade"] = False
             if rot:
                 fe["rotation"] = rot
             elements.append(fe)
@@ -258,4 +263,5 @@ def main(path, out, ident, width_blocks, depth_blocks):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]))
+    args = [a for a in sys.argv[1:] if a != "--flat"]
+    main(args[0], args[1], args[2], float(args[3]), float(args[4]), flat="--flat" in sys.argv)

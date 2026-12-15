@@ -45,6 +45,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *     minecraft:lantern}: the block above the hitbox (the light block's place, which it replaces)
  *     must be free to place the piece; it cannot be broken on its own (breaking it picks the piece
  *     up) and goes with the piece. null for none
+ * @param particle particle that drifts softly around the piece (proposed), such as {@code end_rod}:
+ *     a few at a time on a ring just outside the hitbox, from the floor to its top. null for none
  */
 public record FurnitureDef(
         HarborId id,
@@ -65,7 +67,8 @@ public record FurnitureDef(
         @Nullable Lie lie,
         boolean glow,
         int span,
-        @Nullable String topBlock) {
+        @Nullable String topBlock,
+        @Nullable String particle) {
 
     /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
     public enum Lie {
@@ -81,6 +84,8 @@ public record FurnitureDef(
 
     private static final Pattern BLOCK =
             Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+(\\[[a-z0-9_=,]*\\])?");
+
+    private static final Pattern PARTICLE = Pattern.compile("([a-z0-9_.-]+:)?[a-z0-9_./-]+");
 
     private static final Set<Integer> ROTATIONS = Set.of(4, 8, 16);
 
@@ -126,7 +131,8 @@ public record FurnitureDef(
                         "lie",
                         "glow",
                         "span",
-                        "top_block"));
+                        "top_block",
+                        "particle"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -165,6 +171,10 @@ public record FurnitureDef(
         if (topBlock != null && !BLOCK.matcher(topBlock).matches()) {
             node.error("top_block은 'minecraft:lantern' 같은 블록이어야 합니다: '" + topBlock + "'");
         }
+        String particle = node.has("particle") ? node.string("particle") : null;
+        if (particle != null && !PARTICLE.matcher(particle).matches()) {
+            node.error("particle은 'end_rod' 같은 파티클 이름이어야 합니다: '" + particle + "'");
+        }
         int span = node.integer("span", 1, 1, 5);
         if (span > 1 && rotation != 4) {
             node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
@@ -188,7 +198,8 @@ public record FurnitureDef(
                 lie,
                 node.bool("glow", false),
                 span,
-                topBlock);
+                topBlock,
+                particle);
     }
 
     private static double range(

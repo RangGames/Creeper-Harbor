@@ -3,11 +3,14 @@ package wiki.creeper.harbor.core.furniture;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -17,6 +20,8 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -41,6 +46,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
@@ -131,6 +137,14 @@ public final class FurnitureManager implements Listener {
      */
     private final Map<UUID, Integer> lastPickedUp = new HashMap<>();
 
+    /** Ticks between two puffs of a piece's particle (proposed: soft, not a stream). */
+    private static final int PARTICLE_PERIOD = 8;
+
+    /** Loaded models of furniture that has a particle (proposed); dropped once unloaded. */
+    private final Set<ItemDisplay> sparkling = new HashSet<>();
+
+    private final BukkitTask sparkleTask;
+
     /** True while the pick-up protection check (a synthetic BlockBreakEvent) is running. */
     private boolean checking;
 
@@ -140,6 +154,7 @@ public final class FurnitureManager implements Listener {
         this.messages = messages;
         this.ui = ui;
         this.seats = new FurnitureSeats(this::def, (p, key) -> bar(p, key), tasks);
+        this.sparkleTask = tasks.timer(PARTICLE_PERIOD, PARTICLE_PERIOD, this::sparkle);
     }
 
     private void bar(Player player, String key, TagResolver... resolvers) {
@@ -355,6 +370,9 @@ public final class FurnitureManager implements Listener {
                             }
                             e.getPersistentDataContainer().set(ID, PersistentDataType.STRING, id);
                         });
+        if (def.particle() != null) {
+            sparkling.add(display);
+        }
         byte[] bytes = stored.serializeAsBytes();
         String ownerId = owner == null ? null : owner.toString();
         world.spawn(
@@ -778,6 +796,8 @@ public final class FurnitureManager implements Listener {
 
     /** Clears seats on disable (seats are not saved, but seated players are dismounted). */
     public void shutdown() {
+        sparkleTask.cancel();
+        sparkling.clear();
         seats.shutdown();
     }
 
@@ -816,6 +836,9 @@ public final class FurnitureManager implements Listener {
         def.map(FurnitureManager::modelTransform)
                 .filter(t -> !t.equals(display.getTransformation()))
                 .ifPresent(display::setTransformation);
+        if (def.map(FurnitureDef::particle).isPresent()) {
+            sparkling.add(display);
+        }
         boolean glow = def.map(FurnitureDef::glow).orElse(false);
         if (glow) {
             if (!GLOW.equals(display.getBrightness())) {
@@ -824,6 +847,55 @@ public final class FurnitureManager implements Listener {
         } else if (GLOW.equals(display.getBrightness())) {
             display.setBrightness(null);
         }
+    }
+
+    /**
+     * One soft puff for every loaded piece that has a particle (proposed): a particle or two on a
+     * ring just outside the hitbox, anywhere from the floor to the top, drifting with no push.
+     */
+    private void sparkle() {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        sparkling.removeIf(
+                display -> {
+                    if (!display.isValid()) {
+                        return true;
+                    }
+                    Optional<FurnitureDef> def = furnitureOf(display).flatMap(this::def);
+                    Particle particle =
+                            def.map(FurnitureDef::particle)
+                                    .map(FurnitureManager::particle)
+                                    .orElse(null);
+                    if (particle == null) {
+                        return true; // no particle (any more), or not one without data
+                    }
+                    FurnitureDef d = def.get();
+                    Location model = display.getLocation();
+                    double floor = model.getY() - d.offsetY();
+                    int puffs = random.nextInt(3) == 0 ? 2 : 1;
+                    for (int i = 0; i < puffs; i++) {
+                        double angle = random.nextDouble(Math.PI * 2);
+                        double radius = d.width() / 2 * random.nextDouble(0.85, 1.3);
+                        model.getWorld()
+                                .spawnParticle(
+                                        particle,
+                                        model.getX() + Math.cos(angle) * radius,
+                                        floor + random.nextDouble(0.2, d.height()),
+                                        model.getZ() + Math.sin(angle) * radius,
+                                        1,
+                                        0,
+                                        0,
+                                        0,
+                                        0.005);
+                    }
+                    return false;
+                });
+    }
+
+    /** A particle without extra data by key (end_rod, minecraft:glow), or null. */
+    private static @Nullable Particle particle(String key) {
+        NamespacedKey nk = NamespacedKey.fromString(key);
+        Particle particle = nk == null ? null : Registry.PARTICLE_TYPE.get(nk);
+        return particle != null && particle.getDataType() == Void.class ? particle : null;
     }
 
     // ------------------------------------------------------------------ Helpers

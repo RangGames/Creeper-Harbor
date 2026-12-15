@@ -1000,7 +1000,7 @@ fortune:
     title_at: 30                 # 도장 30개: 칭호
     title: title/fortune_teller
     furniture_at: 100            # 도장 100개: 운세 소라 가구
-    furniture_item: ""           # 가구가 생기면 furniture/fortune_shell
+    furniture_item: furniture/fortune_shell
   match:
     min_score: 70                # 궁합 이 점수 이상이면 같이 낚시할 때 보너스
     size_luck: 0.01
