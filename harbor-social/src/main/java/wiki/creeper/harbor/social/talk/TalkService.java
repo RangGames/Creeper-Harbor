@@ -178,7 +178,7 @@ public final class TalkService {
         UUID self = player.getUniqueId();
         CompletableFuture<Optional<TalkStore.Room>> room = store.room(roomId, self);
         CompletableFuture<List<TalkStore.Msg>> messages =
-                store.messages(roomId, Long.MAX_VALUE, PAGE + 1);
+                store.messages(roomId, self, Long.MAX_VALUE, PAGE + 1);
         social.then(
                 player,
                 room.thenCombine(messages, Loaded::new),
@@ -431,11 +431,26 @@ public final class TalkService {
                                 }));
     }
 
-    /** The player left a room (or it is gone): switch it off if it was on. */
-    void left(Player player, long roomId) {
+    /** /톡 나가기: leaves the room that is on (clears it if it is a 1:1 room). */
+    public void leaveLive(Player player) {
         TalkStore.Room on = live.room(player.getUniqueId());
+        if (on == null) {
+            social.send(player, "social.talk.leave_none");
+            return;
+        }
+        rooms.leave(player, on.id(), () -> {}, () -> {});
+    }
+
+    /** The player left a room (or cleared or lost it): switch it off if it was on. */
+    void left(Player player, long roomId) {
+        UUID self = player.getUniqueId();
+        TalkStore.Room on = live.room(self);
         if (on != null && on.id() == roomId) {
             live.off(player);
+        }
+        TalkScreen screen = viewing.get(self);
+        if (screen != null && screen.roomId() == roomId && screen.showing(player)) {
+            player.closeInventory();
         }
     }
 

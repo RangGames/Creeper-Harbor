@@ -20,10 +20,10 @@ import wiki.creeper.harbor.social.profile.ProfileMenu;
 /**
  * The room list of Sora Talk (/톡, /소라톡, the Sora Talk shell): rooms newest first, each with its
  * last message and the unread count as the icon's stack size. Clicking a room switches it on (shown
- * at the bottom right of the screen), right clicking opens the full room screen. Buttons for a new
- * chat with a friend, a group room, open chat, the bottle letter, switching Sora Talk off and the
- * shell. Open chat has its own list of every open room (join by clicking, make one with a title).
- * Main thread.
+ * at the bottom right of the screen), right clicking opens the full room screen, shift clicking
+ * leaves it (clears a 1:1 room's history). Buttons for a new chat with a friend, a group room, open
+ * chat, the bottle letter, switching Sora Talk off and the shell. Open chat has its own list of
+ * every open room (join by clicking, make one with a title). Main thread.
  */
 public final class TalkListMenu {
 
@@ -92,7 +92,14 @@ public final class TalkListMenu {
                     i,
                     icon,
                     e -> {
-                        if (e.isRightClick()) {
+                        if (e.isShiftClick()) {
+                            talk.rooms()
+                                    .leave(
+                                            player,
+                                            room.id(),
+                                            () -> open(player),
+                                            () -> open(player));
+                        } else if (e.isRightClick()) {
                             talk.openScreen(player, room.id());
                         } else {
                             talk.openRoom(player, room.id());
@@ -221,6 +228,11 @@ public final class TalkListMenu {
             lore.add(msg.get("social.talk.room_unread", Social.text("count", room.unread())));
         }
         lore.add(click);
+        lore.add(
+                msg.get(
+                        TalkStore.named(room.kind())
+                                ? "social.talk.room_leave_hint"
+                                : "social.talk.room_clear_hint"));
         ItemStack stack =
                 face != null
                         ? Icons.head(face, title, lore)

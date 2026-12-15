@@ -304,6 +304,30 @@ public final class TalkStore {
                 });
     }
 
+    /**
+     * Clears a room's history for one member only (the others keep it): messages up to now are
+     * hidden from them and read.
+     */
+    public CompletableFuture<Void> clear(long room, UUID member) {
+        return db.asyncVoid(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "UPDATE social_room_member m SET m.cleared = (SELECT"
+                                            + " COALESCE(MAX(s.id), 0) FROM social_message s WHERE"
+                                            + " s.room = ?), m.last_read = GREATEST(m.last_read,"
+                                            + " (SELECT COALESCE(MAX(s.id), 0) FROM social_message s"
+                                            + " WHERE s.room = ?)) WHERE m.room = ? AND m.uuid ="
+                                            + " ?")) {
+                        ps.setLong(1, room);
+                        ps.setLong(2, room);
+                        ps.setLong(3, room);
+                        ps.setObject(4, member);
+                        ps.executeUpdate();
+                    }
+                });
+    }
+
     /** A new group room with these members. */
     public CompletableFuture<Long> group(String name, List<UUID> members) {
         return db.async(
@@ -378,9 +402,11 @@ public final class TalkStore {
                 c -> {
                     Map<Long, String[]> rooms = new LinkedHashMap<>();
                     Map<Long, Long> lastRead = new HashMap<>();
+                    Map<Long, Long> cleared = new HashMap<>();
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "SELECT r.id, r.kind, r.name, m.last_read, r.owner FROM"
+                                    "SELECT r.id, r.kind, r.name, m.last_read, r.owner,"
+                                            + " m.cleared FROM"
                                             + " social_room_member m JOIN social_room r ON r.id ="
                                             + " m.room WHERE m.uuid = ?")) {
                         ps.setObject(1, self);
@@ -392,13 +418,19 @@ public final class TalkStore {
                                             rs.getString(2), rs.getString(3), rs.getString(5)
                                         });
                                 lastRead.put(rs.getLong(1), rs.getLong(4));
+                                cleared.put(rs.getLong(1), rs.getLong(6));
                             }
                         }
                     }
                     List<Room> out = new ArrayList<>();
                     for (Map.Entry<Long, String[]> e : rooms.entrySet()) {
                         long id = e.getKey();
-                        List<Msg> last = messages(c, id, Long.MAX_VALUE, 1);
+                        long hidden = cleared.getOrDefault(id, 0L);
+                        List<Msg> last = messages(c, id, hidden, Long.MAX_VALUE, 1);
+                        if (last.isEmpty() && hidden > 0 && !named(e.getValue()[0])) {
+                            // a 1:1 room whose history the player cleared: back on a new message
+                            continue;
+                        }
                         out.add(
                                 new Room(
                                         id,
@@ -452,22 +484,40 @@ public final class TalkStore {
                 });
     }
 
-    /** Messages before {@code beforeId}, oldest first, at most {@code limit}. */
-    public CompletableFuture<List<Msg>> messages(long room, long beforeId, int limit) {
-        return db.async(c -> messages(c, room, beforeId, limit));
+    /**
+     * Messages {@code viewer} sees before {@code beforeId} (not those they cleared), oldest first,
+     * at most {@code limit}.
+     */
+    public CompletableFuture<List<Msg>> messages(long room, UUID viewer, long beforeId, int limit) {
+        return db.async(c -> messages(c, room, cleared(c, room, viewer), beforeId, limit));
     }
 
-    private static List<Msg> messages(Connection c, long room, long beforeId, int limit)
-            throws SQLException {
+    private static long cleared(Connection c, long room, UUID viewer) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT cleared FROM social_room_member WHERE room = ? AND uuid = ?")) {
+            ps.setLong(1, room);
+            ps.setObject(2, viewer);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0;
+            }
+        }
+    }
+
+    /** Messages after {@code afterId} and before {@code beforeId}, oldest first. */
+    private static List<Msg> messages(
+            Connection c, long room, long afterId, long beforeId, int limit) throws SQLException {
         List<Msg> out = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT s.id, s.sender, p.name, s.kind, s.body, s.created_at FROM"
                                 + " social_message s LEFT JOIN players p ON p.uuid = s.sender"
-                                + " WHERE s.room = ? AND s.id < ? ORDER BY s.id DESC LIMIT ?")) {
+                                + " WHERE s.room = ? AND s.id > ? AND s.id < ? ORDER BY s.id DESC"
+                                + " LIMIT ?")) {
             ps.setLong(1, room);
-            ps.setLong(2, beforeId);
-            ps.setInt(3, limit);
+            ps.setLong(2, afterId);
+            ps.setLong(3, beforeId);
+            ps.setInt(4, limit);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String sender = rs.getString(2);

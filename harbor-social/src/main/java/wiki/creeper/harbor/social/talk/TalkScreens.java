@@ -96,9 +96,16 @@ final class TalkScreens {
             screen.barButton(
                     8,
                     Icons.of(Material.OAK_DOOR, msg.get("social.talk.btn_leave"), List.of()),
-                    e -> talk.rooms().leave(player, screen.roomId()));
+                    e -> leave(player, screen.roomId()));
         } else if (others.size() == 1) {
             TalkStore.Member other = others.getFirst();
+            screen.barButton(
+                    7,
+                    Icons.of(
+                            Material.SPONGE,
+                            msg.get("social.talk.btn_clear"),
+                            List.of(msg.get("social.talk.btn_clear_tip"))),
+                    e -> leave(player, screen.roomId()));
             screen.barButton(
                     8,
                     Icons.head(
@@ -109,6 +116,16 @@ final class TalkScreens {
                             talk.profileOpener()
                                     .open(player, new PlayerRef(other.uuid(), other.name())));
         }
+    }
+
+    /** Leaves (or clears) the room shown, back to the room list after. */
+    private void leave(Player player, long roomId) {
+        talk.rooms()
+                .leave(
+                        player,
+                        roomId,
+                        () -> talk.openScreen(player, roomId),
+                        () -> talk.openMenu(player));
     }
 
     private void older(Player player, TalkScreen screen) {
@@ -122,7 +139,12 @@ final class TalkScreens {
         }
         social.then(
                 player,
-                talk.store().messages(screen.roomId(), screen.oldestId(), TalkService.PAGE + 1),
+                talk.store()
+                        .messages(
+                                screen.roomId(),
+                                player.getUniqueId(),
+                                screen.oldestId(),
+                                TalkService.PAGE + 1),
                 m -> {
                     if (!screen.showing(player)) {
                         return;

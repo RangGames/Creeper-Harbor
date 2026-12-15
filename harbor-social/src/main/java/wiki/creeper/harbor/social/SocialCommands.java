@@ -176,10 +176,11 @@ final class SocialCommands {
                         .then(Commands.literal("오픈").executes(ctx -> run(ctx, talkList::openChats)))
                         .then(Commands.literal("끄기").executes(ctx -> run(ctx, talk::off)))
                         .then(Commands.literal("켜기").executes(ctx -> run(ctx, talk::toggleOn)))
+                        .then(Commands.literal("나가기").executes(ctx -> run(ctx, talk::leaveLive)))
                         .then(Commands.literal("조개").executes(ctx -> run(ctx, talk::giveShell)))
                         .then(withName(talk::openDm))
                         .build(),
-                "소라톡 대화방 목록·방 바꾸기, 끄기·켜기, 1:1 대화, 오픈 채팅, 소라톡 조개 받기",
+                "소라톡 대화방 목록·방 바꾸기, 끄기·켜기, 방 나가기, 1:1 대화, 오픈 채팅, 소라톡 조개 받기",
                 List.of("소라톡", "talk"));
         commands.register(
                 Commands.literal("병편지")
