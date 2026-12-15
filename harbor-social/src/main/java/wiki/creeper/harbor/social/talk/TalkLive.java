@@ -35,7 +35,7 @@ final class TalkLive {
     private static final TalkLayout LAYOUT = new TalkLayout(TalkHudLine.WIDTH, GlyphText::width);
 
     private static final class State {
-        final TalkStore.Room room;
+        TalkStore.Room room;
         Component header;
         final List<TalkStore.Msg> messages;
         final Map<UUID, Long> lastRead = new HashMap<>();
@@ -87,6 +87,31 @@ final class TalkLive {
         if (s != null) {
             s.header = header;
         }
+    }
+
+    /** A reloaded room (members, owner, title) for the player who has it on; redraw after. */
+    boolean refresh(UUID player, TalkStore.Room room, Component header) {
+        State s = states.get(player);
+        if (s == null || s.room.id() != room.id()) {
+            return false;
+        }
+        s.room = room;
+        s.header = header;
+        members(s.lastRead, room);
+        return true;
+    }
+
+    /**
+     * Takes the members' read marks of a reloaded room: newcomers count, those who left no longer
+     * do (else their stale mark keeps the unread count up for good).
+     */
+    static void members(Map<UUID, Long> lastRead, TalkStore.Room room) {
+        java.util.Set<UUID> now = new java.util.HashSet<>();
+        for (TalkStore.Member m : room.members()) {
+            now.add(m.uuid());
+            lastRead.merge(m.uuid(), m.lastRead(), Math::max);
+        }
+        lastRead.keySet().retainAll(now);
     }
 
     /** The room the player's chat lines go to, if any (any thread). */

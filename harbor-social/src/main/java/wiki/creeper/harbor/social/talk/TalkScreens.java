@@ -91,7 +91,21 @@ final class TalkScreens {
                                 Material.NAME_TAG,
                                 msg.get("social.talk.btn_rename"),
                                 List.of(msg.get("social.talk.btn_rename_tip"))),
-                        e -> talk.rooms().rename(player, screen.roomId()));
+                        e ->
+                                talk.rooms()
+                                        .rename(
+                                                player,
+                                                screen.roomId(),
+                                                () -> talk.openScreen(player, screen.roomId())));
+            }
+            if (screen.room().kind().equals(TalkStore.OPEN)) {
+                screen.barButton(
+                        7,
+                        Icons.of(
+                                Material.COMPARATOR,
+                                msg.get("social.talk.btn_settings"),
+                                List.of(msg.get("social.talk.btn_settings_tip"))),
+                        e -> talk.openSettings(player, screen.roomId()));
             }
             screen.barButton(
                     8,

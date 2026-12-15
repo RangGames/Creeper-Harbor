@@ -61,7 +61,7 @@ final class TalkScreen extends Menu implements BareScreen {
     private record Button(ItemStack item, Consumer<InventoryClickEvent> handler) {}
 
     private final UUID viewer;
-    private final TalkStore.Room room;
+    private TalkStore.Room room;
     private Component header;
     private final List<TalkStore.Msg> messages;
     private final Map<UUID, Long> lastRead = new HashMap<>();
@@ -170,6 +170,12 @@ final class TalkScreen extends Menu implements BareScreen {
     /** Replaces the header line (redraw after). */
     void header(Component header) {
         this.header = header;
+    }
+
+    /** A reloaded room (members, owner, title); redraw after. */
+    void refresh(TalkStore.Room room) {
+        this.room = room;
+        TalkLive.members(lastRead, room);
     }
 
     void read(UUID member, long upTo) {

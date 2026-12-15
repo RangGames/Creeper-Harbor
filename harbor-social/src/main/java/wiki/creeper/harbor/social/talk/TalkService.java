@@ -46,6 +46,11 @@ public final class TalkService {
     private final TalkRooms rooms;
     private final TalkScreens screens;
 
+    /** Players away from the keyboard who got messages on their panel they have not read yet. */
+    private final Set<UUID> unseen = new java.util.HashSet<>();
+
+    private final TalkOpenMenu openMenu;
+
     /** Players whose next chat line goes to the public chat although a room is on (any thread). */
     private final Set<UUID> publicLine = ConcurrentHashMap.newKeySet();
 
@@ -69,6 +74,31 @@ public final class TalkService {
         this.status = new TalkStatus(social, presence, live, viewing);
         this.rooms = new TalkRooms(this);
         this.screens = new TalkScreens(this);
+        this.openMenu = new TalkOpenMenu(this);
+    }
+
+    TalkOpenMenu openMenu() {
+        return openMenu;
+    }
+
+    /** The open chat settings of a room the player is in. */
+    public void openSettings(Player player, long roomId) {
+        openMenu.open(player, roomId);
+    }
+
+    /** /톡 설정: settings of the open chat room that is on. */
+    public void settingsLive(Player player) {
+        TalkStore.Room on = live.room(player.getUniqueId());
+        if (on == null || !on.kind().equals(TalkStore.OPEN)) {
+            social.send(player, "social.talk.settings_none");
+            return;
+        }
+        openMenu.open(player, on.id());
+    }
+
+    /** /톡 참여 번호: joins an open chat room by its number (private rooms too). */
+    public void joinNumber(Player player, long roomId) {
+        rooms.joinOpen(player, roomId);
     }
 
     /** Sets what opens the Sora Talk menu (after the room list exists). */
@@ -202,16 +232,26 @@ public final class TalkService {
         if (upTo <= 0) {
             return;
         }
-        var _ = store.markRead(room.id(), player.getUniqueId(), upTo);
-        social.api()
-                .bus()
-                .publish(
-                        SocialBus.READ,
-                        new SocialBus.Read(
-                                room.id(),
-                                player.getUniqueId() + "",
-                                upTo,
-                                room.members().stream().map(m -> m.uuid() + "").toList()));
+        unseen.remove(player.getUniqueId());
+        String reader = player.getUniqueId() + "";
+        // The receipt goes to the members as the database has them now: the room the player has
+        // on may predate someone who joined since, whose "1" would then never go away
+        var _ =
+                store.markRead(room.id(), player.getUniqueId(), upTo)
+                        .thenCompose(v -> store.members(room.id()))
+                        .thenAccept(
+                                members ->
+                                        social.api()
+                                                .bus()
+                                                .publish(
+                                                        SocialBus.READ,
+                                                        new SocialBus.Read(
+                                                                room.id(),
+                                                                reader,
+                                                                upTo,
+                                                                members.stream()
+                                                                        .map(m -> m.uuid() + "")
+                                                                        .toList())));
     }
 
     // ------------------------------------------------------------------ sending
@@ -296,25 +336,136 @@ public final class TalkService {
     }
 
     private void publish(TalkStore.Room room, TalkStore.Msg m) {
+        publish(room.id(), room.members().stream().map(TalkStore.Member::uuid).toList(), m);
+    }
+
+    private void publish(long roomId, List<UUID> members, TalkStore.Msg m) {
         social.api()
                 .bus()
                 .publish(
                         SocialBus.POSTED,
                         new SocialBus.Posted(
-                                room.id(),
+                                roomId,
                                 m.id(),
                                 String.valueOf(m.sender()),
                                 m.senderName(),
                                 m.kind(),
                                 m.body(),
-                                room.members().stream().map(x -> x.uuid() + "").toList()));
+                                members.stream().map(x -> x + "").toList()));
     }
 
-    /** Posts a notice line to a room (a member left, a room was made). */
+    /** Posts a notice line to a room (a member left, a room was made), to its members now. */
     void notice(TalkStore.Room room, String body) {
+        notice(room.id(), body);
+    }
+
+    void notice(long roomId, String body) {
         var _ =
-                store.post(room.id(), null, TalkStore.SYSTEM, body)
-                        .thenAcceptAsync(m -> publish(room, m), social.main());
+                store.post(roomId, null, TalkStore.SYSTEM, body)
+                        .thenCombine(store.members(roomId), (m, members) -> Map.entry(m, members))
+                        .thenAcceptAsync(
+                                e ->
+                                        publish(
+                                                roomId,
+                                                e.getValue().stream().map(x -> x.uuid()).toList(),
+                                                e.getKey()),
+                                social.main());
+    }
+
+    /**
+     * Tells every server the room changed (members, owner, roles, title, settings), so panels and
+     * screens showing it reload it. {@code extra}: someone no longer a member who must hear it.
+     */
+    void roomChanged(long roomId, @org.jspecify.annotations.Nullable UUID kicked) {
+        var _ =
+                store.members(roomId)
+                        .thenAccept(
+                                members -> {
+                                    List<String> to =
+                                            new java.util.ArrayList<>(
+                                                    members.stream()
+                                                            .map(m -> m.uuid() + "")
+                                                            .toList());
+                                    if (kicked != null) {
+                                        to.add(kicked + "");
+                                    }
+                                    social.api()
+                                            .bus()
+                                            .publish(
+                                                    SocialBus.ROOM,
+                                                    new SocialBus.RoomChanged(
+                                                            roomId,
+                                                            to,
+                                                            kicked == null ? "" : kicked + ""));
+                                });
+    }
+
+    /** A room changed somewhere: reload it for the members here who have it on or open. */
+    public void onRoomChanged(SocialBus.RoomChanged event) {
+        for (String s : event.members()) {
+            UUID member = UUID.fromString(s);
+            Player p = Bukkit.getPlayer(member);
+            if (p == null) {
+                continue;
+            }
+            if (s.equals(event.kicked())) {
+                left(p, event.room());
+                social.send(p, "social.talk.kicked_you");
+                continue;
+            }
+            TalkStore.Room on = live.room(member);
+            TalkScreen screen = viewing.get(member);
+            boolean onHere = on != null && on.id() == event.room();
+            boolean openHere =
+                    screen != null && screen.roomId() == event.room() && screen.showing(p);
+            if (!onHere && !openHere) {
+                continue;
+            }
+            social.then(
+                    p,
+                    store.room(event.room(), member),
+                    found -> {
+                        if (found.isEmpty()) {
+                            left(p, event.room());
+                            return;
+                        }
+                        TalkStore.Room room = found.get();
+                        status.headerThen(
+                                p,
+                                room,
+                                header -> {
+                                    if (live.refresh(member, room, header)) {
+                                        live.redraw(p);
+                                    }
+                                    TalkScreen sc = viewing.get(member);
+                                    if (sc != null && sc.roomId() == room.id() && sc.showing(p)) {
+                                        sc.refresh(room);
+                                        sc.header(header);
+                                        sc.redraw(p);
+                                    }
+                                });
+                    });
+        }
+    }
+
+    /**
+     * The player is back at the keyboard (status no longer away): messages that came onto their
+     * panel meanwhile are read now.
+     */
+    public void resumed(UUID player) {
+        if (!unseen.remove(player)) {
+            return;
+        }
+        Player p = Bukkit.getPlayer(player);
+        TalkStore.Room on = live.room(player);
+        if (p != null && on != null) {
+            markRead(p, on, live.newestId(player));
+        }
+    }
+
+    /** Whether the player is away from the keyboard (has not moved for a while). */
+    private boolean away(Player p) {
+        return presence.status(p, social.balance().afkSeconds()).equals(Presence.AWAY);
     }
 
     /** Plain text of a message (notice lines are stored as plain text). */
@@ -492,19 +643,29 @@ public final class TalkService {
                 continue;
             }
             TalkStore.Room seen = null;
+            boolean looking = false;
             TalkScreen screen = viewing.get(member);
             if (screen != null && screen.roomId() == event.room() && screen.showing(p)) {
                 screen.append(m);
                 screen.redraw(p);
                 seen = screen.room();
+                looking = true;
             }
             if (live.append(member, event.room(), m)) {
                 live.redraw(p);
-                seen = live.room(member);
+                if (seen == null) {
+                    seen = live.room(member);
+                }
             }
             if (seen != null) {
                 if (!member.equals(sender)) {
-                    markRead(p, seen, m.id());
+                    // The panel being on is not reading it: someone away from the keyboard reads
+                    // it when they are back (resumed); the full screen open counts as reading
+                    if (looking || !away(p)) {
+                        markRead(p, seen, m.id());
+                    } else {
+                        unseen.add(member);
+                    }
                     p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BELL, 0.4f, 1.8f);
                 }
                 continue;
@@ -574,6 +735,7 @@ public final class TalkService {
 
     public void quit(UUID player) {
         viewing.remove(player);
+        unseen.remove(player);
         publicLine.remove(player);
         live.quit(player);
     }

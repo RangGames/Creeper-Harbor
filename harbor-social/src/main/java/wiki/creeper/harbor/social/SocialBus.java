@@ -42,6 +42,12 @@ public final class SocialBus {
      */
     public record Status(String uuid, String status) {}
 
+    /**
+     * A room's members, owner, roles or title changed: members who have it on or open reload it
+     * (head count, read receipts, rights). {@code kicked} = someone sent away from it ("" if none).
+     */
+    public record RoomChanged(long room, List<String> members, String kicked) {}
+
     /** A bottle letter was thrown into the sea. */
     public record Bottle(long id, String sender) {}
 
@@ -56,6 +62,7 @@ public final class SocialBus {
     public static final Channel<Posted> POSTED = new Channel<>(CHANNEL, Posted.class);
     public static final Channel<Read> READ = new Channel<>(CHANNEL, Read.class);
     public static final Channel<Status> STATUS = new Channel<>(CHANNEL, Status.class);
+    public static final Channel<RoomChanged> ROOM = new Channel<>(CHANNEL, RoomChanged.class);
     public static final Channel<Bottle> BOTTLE = new Channel<>(CHANNEL, Bottle.class);
     public static final Channel<FortuneBrag> FORTUNE = new Channel<>(CHANNEL, FortuneBrag.class);
 

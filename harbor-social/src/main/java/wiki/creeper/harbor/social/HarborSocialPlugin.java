@@ -110,6 +110,7 @@ public final class HarborSocialPlugin extends HarborModule {
         bus.subscribe(SocialBus.POSTED, env -> tasks.sync(() -> talk.onPosted(env.payload())));
         bus.subscribe(SocialBus.READ, env -> tasks.sync(() -> talk.onRead(env.payload())));
         bus.subscribe(SocialBus.STATUS, env -> tasks.sync(() -> talk.onStatus(env.payload())));
+        bus.subscribe(SocialBus.ROOM, env -> tasks.sync(() -> talk.onRoomChanged(env.payload())));
         bus.subscribe(SocialBus.BOTTLE, env -> tasks.sync(() -> bottles.onBottle(env.payload())));
         bus.subscribe(SocialBus.FORTUNE, env -> tasks.sync(() -> fortunes.onBrag(env.payload())));
 
@@ -150,10 +151,14 @@ public final class HarborSocialPlugin extends HarborModule {
                                             bal.presenceTtlSeconds(),
                                             bal.afkSeconds())
                                     .forEach(
-                                            (id, s) ->
-                                                    bus.publish(
-                                                            SocialBus.STATUS,
-                                                            new SocialBus.Status(id + "", s)));
+                                            (id, s) -> {
+                                                bus.publish(
+                                                        SocialBus.STATUS,
+                                                        new SocialBus.Status(id + "", s));
+                                                if (!s.equals(Presence.AWAY)) {
+                                                    talk.resumed(id);
+                                                }
+                                            });
                         });
         var _ =
                 tasks.timer(

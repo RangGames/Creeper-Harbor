@@ -1,8 +1,10 @@
 package wiki.creeper.harbor.social.talk;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -21,9 +23,11 @@ import wiki.creeper.harbor.social.profile.ProfileMenu;
  * The room list of Sora Talk (/톡, /소라톡, the Sora Talk shell): rooms newest first, each with its
  * last message and the unread count as the icon's stack size. Clicking a room switches it on (shown
  * at the bottom right of the screen), right clicking opens the full room screen, shift clicking
- * leaves it (clears a 1:1 room's history). Buttons for a new chat with a friend, a group room, open
- * chat, the bottle letter, switching Sora Talk off and the shell. Open chat has its own list of
- * every open room (join by clicking, make one with a title). Main thread.
+ * leaves it (clears a 1:1 room's history), shift right clicking pins it, Q opens an open chat
+ * room's settings. The player picks the sort order and what the room icons tell. Buttons for a new
+ * chat with a friend, a group room, open chat, the bottle letter, switching Sora Talk off and the
+ * shell. Open chat has its own list of every open room (join by clicking, make one with a title).
+ * Main thread.
  */
 public final class TalkListMenu {
 
@@ -43,15 +47,163 @@ public final class TalkListMenu {
         void open(Player player);
     }
 
-    public void open(Player player) {
-        Social social = talk.social();
-        social.then(
-                player, talk.store().rooms(player.getUniqueId()), rooms -> show(player, rooms, 0));
+    // ------------------------------------------------------------------ list settings
+
+    /** Room list sort orders, in the order the sort button goes through them. */
+    static final List<String> SORTS = List.of("recent", "unread", "name", "kind");
+
+    /** What the room icons tell (bits of {@link TalkStore.ListPrefs#lore}). */
+    static final int LAST = 1;
+
+    static final int TIME = 1 << 1;
+    static final int UNREAD = 1 << 2;
+    static final int MEMBERS = 1 << 3;
+    static final int ROLE = 1 << 4;
+    static final int HINTS = 1 << 5;
+    static final int LONG = 1 << 6;
+    static final int KIND = 1 << 7;
+
+    /** The bits shown before the player changed anything. */
+    static final int DEFAULT_LORE = LAST | TIME | UNREAD | MEMBERS | ROLE | HINTS | KIND;
+
+    /** The toggles of the list settings screen: bit and message key, in slot order. */
+    private static final List<Map.Entry<Integer, String>> TOGGLES =
+            List.of(
+                    Map.entry(KIND, "kind"),
+                    Map.entry(LAST, "last"),
+                    Map.entry(LONG, "long"),
+                    Map.entry(TIME, "time"),
+                    Map.entry(UNREAD, "unread"),
+                    Map.entry(MEMBERS, "members"),
+                    Map.entry(ROLE, "role"),
+                    Map.entry(HINTS, "hints"));
+
+    private static int lore(TalkStore.ListPrefs prefs) {
+        return prefs.lore() < 0 ? DEFAULT_LORE : prefs.lore();
     }
 
-    private void show(Player player, List<TalkStore.Room> rooms, int page) {
+    private static String sort(TalkStore.ListPrefs prefs) {
+        return SORTS.contains(prefs.sort()) ? prefs.sort() : SORTS.getFirst();
+    }
+
+    /** Pinned rooms first, then by the player's sort order. */
+    static List<TalkStore.Room> sorted(List<TalkStore.Room> rooms, String sort, UUID self) {
+        Comparator<TalkStore.Room> recent =
+                Comparator.comparingLong(TalkStore.Room::lastId).reversed();
+        Comparator<TalkStore.Room> order =
+                switch (sort) {
+                    case "unread" ->
+                            Comparator.comparing((TalkStore.Room r) -> r.unread() == 0)
+                                    .thenComparing(recent);
+                    case "name" ->
+                            Comparator.comparing(
+                                            (TalkStore.Room r) ->
+                                                    title(r, self)
+                                                            .toLowerCase(java.util.Locale.ROOT))
+                                    .thenComparing(recent);
+                    case "kind" ->
+                            Comparator.comparingInt((TalkStore.Room r) -> kindOrder(r.kind()))
+                                    .thenComparing(recent);
+                    default -> recent;
+                };
+        List<TalkStore.Room> out = new ArrayList<>(rooms);
+        out.sort(Comparator.comparing((TalkStore.Room r) -> !r.pinned()).thenComparing(order));
+        return out;
+    }
+
+    private static int kindOrder(String kind) {
+        return switch (kind) {
+            case TalkStore.DM -> 0;
+            case TalkStore.GROUP -> 1;
+            case TalkStore.OPEN -> 2;
+            default -> 3;
+        };
+    }
+
+    /** The name a room goes by in the list (for sorting by name). */
+    private static String title(TalkStore.Room room, UUID self) {
+        if (TalkStore.named(room.kind())) {
+            String name = room.name();
+            return name == null ? "" : name;
+        }
+        List<TalkStore.Member> others = room.others(self);
+        return others.isEmpty() ? "" : others.getFirst().name();
+    }
+
+    private void savePrefs(Player player, TalkStore.ListPrefs prefs, Runnable after) {
+        talk.social()
+                .then(
+                        player,
+                        talk.store().saveListPrefs(player.getUniqueId(), prefs),
+                        v -> after.run());
+    }
+
+    /** The list settings screen: one toggle per thing the room icons can tell. */
+    private void prefsMenu(Player player, TalkStore.ListPrefs prefs) {
+        MessageService msg = talk.social().api().messages();
+        int bits = lore(prefs);
+        Menu menu = new Menu(msg.get("social.talk.lore_title"), 3);
+        menu.onBack(() -> prefsMenu(player, prefs));
+        for (int i = 0; i < TOGGLES.size(); i++) {
+            int bit = TOGGLES.get(i).getKey();
+            String key = TOGGLES.get(i).getValue();
+            boolean on = (bits & bit) != 0;
+            menu.button(
+                    9 + i,
+                    Icons.of(
+                            on ? Material.LIME_DYE : Material.GRAY_DYE,
+                            msg.get(
+                                    "social.talk.lore_item",
+                                    Placeholder.component(
+                                            "name", msg.get("social.talk.lore." + key)),
+                                    Placeholder.component(
+                                            "state",
+                                            msg.get(
+                                                    on
+                                                            ? "social.talk.lore_on"
+                                                            : "social.talk.lore_off"))),
+                            List.of(msg.get("social.talk.lore." + key + "_tip"))),
+                    e -> {
+                        TalkStore.ListPrefs next = new TalkStore.ListPrefs(sort(prefs), bits ^ bit);
+                        savePrefs(player, next, () -> prefsMenu(player, next));
+                    });
+        }
+        menu.button(
+                18,
+                Icons.of(Material.ARROW, msg.get("social.talk.btn_list"), List.of()),
+                e -> open(player));
+        menu.button(
+                26,
+                Icons.of(Material.MILK_BUCKET, msg.get("social.talk.lore_reset"), List.of()),
+                e -> {
+                    TalkStore.ListPrefs next = new TalkStore.ListPrefs(sort(prefs), -1);
+                    savePrefs(player, next, () -> prefsMenu(player, next));
+                });
+        menu.open(player);
+    }
+
+    // ------------------------------------------------------------------ room list
+
+    private record Loaded(List<TalkStore.Room> rooms, TalkStore.ListPrefs prefs) {}
+
+    public void open(Player player) {
+        open(player, 0);
+    }
+
+    private void open(Player player, int page) {
+        Social social = talk.social();
+        UUID self = player.getUniqueId();
+        social.then(
+                player,
+                talk.store().rooms(self).thenCombine(talk.store().listPrefs(self), Loaded::new),
+                l -> show(player, sorted(l.rooms(), sort(l.prefs()), self), page, l.prefs()));
+    }
+
+    private void show(
+            Player player, List<TalkStore.Room> rooms, int page, TalkStore.ListPrefs prefs) {
         Social social = talk.social();
         MessageService msg = social.api().messages();
+        int bits = lore(prefs);
         int pages = Math.max(1, (rooms.size() + PER_PAGE - 1) / PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
@@ -61,7 +213,7 @@ public final class TalkListMenu {
                                 Social.text("page", shown + 1),
                                 Social.text("pages", pages)),
                         6);
-        menu.onBack(() -> open(player));
+        menu.onBack(() -> open(player, shown));
         UUID self = player.getUniqueId();
         TalkStore.Room on = talk.liveRoom(player);
         if (rooms.isEmpty()) {
@@ -81,7 +233,8 @@ public final class TalkListMenu {
                             msg,
                             room,
                             self,
-                            msg.get(isOn ? "social.talk.room_on" : "social.talk.room_click"));
+                            msg.get(isOn ? "social.talk.room_on" : "social.talk.room_click"),
+                            bits);
             if (isOn) {
                 icon.setData(
                         io.papermc.paper.datacomponent.DataComponentTypes
@@ -92,13 +245,31 @@ public final class TalkListMenu {
                     i,
                     icon,
                     e -> {
-                        if (e.isShiftClick()) {
+                        org.bukkit.event.inventory.ClickType click = e.getClick();
+                        if (click == org.bukkit.event.inventory.ClickType.DROP
+                                || click == org.bukkit.event.inventory.ClickType.CONTROL_DROP) {
+                            if (room.kind().equals(TalkStore.OPEN)) {
+                                talk.openSettings(player, room.id());
+                            }
+                        } else if (e.isShiftClick() && e.isRightClick()) {
+                            social.then(
+                                    player,
+                                    talk.store().pin(room.id(), self, !room.pinned()),
+                                    v -> {
+                                        social.send(
+                                                player,
+                                                room.pinned()
+                                                        ? "social.talk.unpinned"
+                                                        : "social.talk.pinned");
+                                        open(player, shown);
+                                    });
+                        } else if (e.isShiftClick()) {
                             talk.rooms()
                                     .leave(
                                             player,
                                             room.id(),
-                                            () -> open(player),
-                                            () -> open(player));
+                                            () -> open(player, shown),
+                                            () -> open(player, shown));
                         } else if (e.isRightClick()) {
                             talk.openScreen(player, room.id());
                         } else {
@@ -131,14 +302,57 @@ public final class TalkListMenu {
             menu.button(
                     48,
                     Icons.of(Material.ARROW, msg.get("social.prev"), List.of()),
-                    e -> show(player, rooms, shown - 1));
+                    e -> show(player, rooms, shown - 1, prefs));
         }
         if (shown < pages - 1) {
             menu.button(
                     50,
                     Icons.of(Material.ARROW, msg.get("social.next"), List.of()),
-                    e -> show(player, rooms, shown + 1));
+                    e -> show(player, rooms, shown + 1, prefs));
         }
+        String sort = sort(prefs);
+        List<Component> sortLore = new ArrayList<>();
+        for (String s : SORTS) {
+            sortLore.add(
+                    msg.get(
+                            s.equals(sort) ? "social.talk.sort_line_on" : "social.talk.sort_line",
+                            Placeholder.component("name", msg.get("social.talk.sort." + s))));
+        }
+        sortLore.add(msg.get("social.talk.sort_click"));
+        menu.button(
+                36,
+                Icons.of(
+                        Material.HOPPER,
+                        msg.get(
+                                "social.talk.btn_sort",
+                                Placeholder.component("name", msg.get("social.talk.sort." + sort))),
+                        sortLore),
+                e -> {
+                    int i = SORTS.indexOf(sort);
+                    int n = SORTS.size();
+                    String next = SORTS.get(((e.isRightClick() ? i - 1 : i + 1) % n + n) % n);
+                    TalkStore.ListPrefs p = new TalkStore.ListPrefs(next, prefs.lore());
+                    savePrefs(player, p, () -> open(player, 0));
+                });
+        menu.button(
+                37,
+                Icons.of(
+                        Material.SPYGLASS,
+                        msg.get("social.talk.btn_lore"),
+                        List.of(msg.get("social.talk.btn_lore_tip"))),
+                e -> prefsMenu(player, prefs));
+        menu.button(
+                38,
+                Icons.of(
+                        Material.BOOK,
+                        msg.get("social.talk.btn_keys"),
+                        List.of(
+                                msg.get("social.talk.keys_1"),
+                                msg.get("social.talk.keys_2"),
+                                msg.get("social.talk.keys_3"),
+                                msg.get("social.talk.keys_4"),
+                                msg.get("social.talk.keys_5"))),
+                null);
         menu.button(
                 49,
                 Icons.of(
@@ -181,7 +395,7 @@ public final class TalkListMenu {
     }
 
     private static ItemStack icon(
-            MessageService msg, TalkStore.Room room, UUID self, Component click) {
+            MessageService msg, TalkStore.Room room, UUID self, Component click, int bits) {
         List<TalkStore.Member> others = room.others(self);
         Component title;
         UUID face = null;
@@ -206,33 +420,76 @@ public final class TalkListMenu {
                             Social.name(others.getFirst().name()));
         }
         List<Component> lore = new ArrayList<>();
+        if (room.pinned()) {
+            lore.add(msg.get("social.talk.room_pinned"));
+        }
+        if ((bits & KIND) != 0) {
+            lore.add(msg.get("social.talk.room_kind." + room.kind()));
+        }
         TalkStore.Msg last = room.last();
-        if (last == null) {
-            lore.add(msg.get("social.talk.room_no_message"));
-        } else {
-            String body =
-                    last.body().length() > 30 ? last.body().substring(0, 30) + "…" : last.body();
-            lore.add(
-                    msg.get(
-                            last.sender() == null
-                                    ? "social.talk.room_last_notice"
-                                    : "social.talk.room_last",
-                            Social.name(last.senderName()),
-                            Social.text("text", body)));
+        if ((bits & LAST) != 0) {
+            if (last == null) {
+                lore.add(msg.get("social.talk.room_no_message"));
+            } else {
+                int cut = (bits & LONG) != 0 ? 90 : 30;
+                String body =
+                        last.body().length() > cut
+                                ? last.body().substring(0, cut) + "…"
+                                : last.body();
+                lore.add(
+                        msg.get(
+                                last.sender() == null
+                                        ? "social.talk.room_last_notice"
+                                        : "social.talk.room_last",
+                                Social.name(last.senderName()),
+                                Social.text("text", body)));
+            }
+        }
+        if ((bits & TIME) != 0 && last != null) {
             lore.add(
                     msg.get(
                             "social.talk.room_time",
                             Placeholder.component("ago", Icons.ago(msg, last.at()))));
         }
-        if (room.unread() > 0) {
+        if ((bits & UNREAD) != 0 && room.unread() > 0) {
             lore.add(msg.get("social.talk.room_unread", Social.text("count", room.unread())));
         }
-        lore.add(click);
-        lore.add(
-                msg.get(
-                        TalkStore.named(room.kind())
-                                ? "social.talk.room_leave_hint"
-                                : "social.talk.room_clear_hint"));
+        if ((bits & MEMBERS) != 0 && TalkStore.named(room.kind())) {
+            List<String> names =
+                    room.members().stream().map(TalkStore.Member::name).limit(5).toList();
+            int more = room.members().size() - names.size();
+            lore.add(
+                    msg.get(
+                            more > 0 ? "social.talk.room_members_more" : "social.talk.room_members",
+                            Social.text("names", String.join(", ", names)),
+                            Social.text("more", more)));
+        }
+        if ((bits & ROLE) != 0 && room.kind().equals(TalkStore.OPEN)) {
+            TalkStore.Member me = room.member(self);
+            lore.add(
+                    msg.get(
+                            self.equals(room.owner())
+                                    ? "social.talk.room_role_owner"
+                                    : me != null && me.manager()
+                                            ? "social.talk.room_role_manager"
+                                            : "social.talk.room_role_member"));
+        }
+        if ((bits & HINTS) != 0) {
+            lore.add(click);
+            lore.add(
+                    msg.get(
+                            TalkStore.named(room.kind())
+                                    ? "social.talk.room_leave_hint"
+                                    : "social.talk.room_clear_hint"));
+            lore.add(
+                    msg.get(
+                            room.pinned()
+                                    ? "social.talk.room_unpin_hint"
+                                    : "social.talk.room_pin_hint"));
+            if (room.kind().equals(TalkStore.OPEN)) {
+                lore.add(msg.get("social.talk.room_settings_hint"));
+            }
+        }
         ItemStack stack =
                 face != null
                         ? Icons.head(face, title, lore)
@@ -255,7 +512,10 @@ public final class TalkListMenu {
     /** The list of every open chat room (/톡 오픈). */
     public void openChats(Player player) {
         Social social = talk.social();
-        social.then(player, talk.store().openRooms(OPEN_LOAD), rooms -> showOpen(player, rooms, 0));
+        social.then(
+                player,
+                talk.store().openRooms(OPEN_LOAD, social.balance().openMax()),
+                rooms -> showOpen(player, rooms, 0));
     }
 
     private void showOpen(Player player, List<TalkStore.OpenRoom> rooms, int page) {
@@ -264,7 +524,6 @@ public final class TalkListMenu {
         int per = 45;
         int pages = Math.max(1, (rooms.size() + per - 1) / per);
         int shown = Math.clamp(page, 0, pages - 1);
-        int max = social.balance().openMax();
         Menu menu =
                 new Menu(
                         msg.get(
@@ -284,7 +543,16 @@ public final class TalkListMenu {
         }
         for (int i = 0; i < per && shown * per + i < rooms.size(); i++) {
             TalkStore.OpenRoom room = rooms.get(shown * per + i);
+            int max = room.max();
             List<Component> lore = new ArrayList<>();
+            String intro = room.intro();
+            if (intro != null) {
+                lore.add(msg.get("social.talk.open_intro", Social.text("text", intro)));
+            }
+            lore.add(msg.get("social.talk.set_info_id", Social.text("id", room.id())));
+            if (room.locked()) {
+                lore.add(msg.get("social.talk.set_info_locked"));
+            }
             String owner = room.ownerName();
             if (owner != null) {
                 lore.add(msg.get("social.talk.open_owner", Social.name(owner)));
@@ -318,6 +586,13 @@ public final class TalkListMenu {
                 45,
                 Icons.of(Material.ARROW, msg.get("social.talk.btn_list"), List.of()),
                 e -> open(player));
+        menu.button(
+                47,
+                Icons.of(
+                        Material.ENDER_PEARL,
+                        msg.get("social.talk.btn_join_number"),
+                        List.of(msg.get("social.talk.btn_join_number_tip"))),
+                e -> askNumber(player));
         if (shown > 0) {
             menu.button(
                     48,
@@ -338,6 +613,34 @@ public final class TalkListMenu {
                     e -> showOpen(player, rooms, shown + 1));
         }
         menu.open(player);
+    }
+
+    /** Asks for a room number and joins that open chat room (private rooms too). */
+    private void askNumber(Player player) {
+        MessageService msg = talk.social().api().messages();
+        talk.social()
+                .api()
+                .dialogs()
+                .input(
+                        player,
+                        msg.get("social.talk.btn_join_number"),
+                        List.of(msg.get("social.talk.join_number_body")),
+                        msg.get("social.talk.join_number_label"),
+                        "",
+                        12,
+                        false,
+                        msg.get("social.ok"),
+                        msg.get("social.cancel"),
+                        text -> {
+                            long id;
+                            try {
+                                id = Long.parseLong(text.strip().replace("#", ""));
+                            } catch (NumberFormatException ex) {
+                                talk.social().send(player, "social.talk.join_number_bad");
+                                return;
+                            }
+                            talk.joinNumber(player, id);
+                        });
     }
 
     // ------------------------------------------------------------------ new chats
