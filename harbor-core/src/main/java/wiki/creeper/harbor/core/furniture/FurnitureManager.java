@@ -137,13 +137,24 @@ public final class FurnitureManager implements Listener {
      */
     private final Map<UUID, Integer> lastPickedUp = new HashMap<>();
 
-    /** Ticks between two puffs of a piece's particle (proposed: soft, not a stream). */
-    private static final int PARTICLE_PERIOD = 8;
+    /**
+     * Ticks between two motion updates of a spinning or floating model (proposed). The client
+     * interpolates the transformation over the same ticks, so the motion is smooth.
+     */
+    private static final int MOTION_PERIOD = 4;
 
-    /** Loaded models of furniture that has a particle (proposed); dropped once unloaded. */
-    private final Set<ItemDisplay> sparkling = new HashSet<>();
+    /** Motion updates between two puffs of a piece's particle (proposed: soft, not a stream). */
+    private static final int PARTICLE_EVERY = 2;
 
-    private final BukkitTask sparkleTask;
+    /** Seconds of one slow float up and back down (proposed). */
+    private static final double BOB_SECONDS = 4.0;
+
+    /** Loaded models of furniture that moves or sparkles (proposed); dropped once unloaded. */
+    private final Set<ItemDisplay> lively = new HashSet<>();
+
+    private final BukkitTask livelyTask;
+
+    private int livelyTicks;
 
     /** True while the pick-up protection check (a synthetic BlockBreakEvent) is running. */
     private boolean checking;
@@ -154,7 +165,7 @@ public final class FurnitureManager implements Listener {
         this.messages = messages;
         this.ui = ui;
         this.seats = new FurnitureSeats(this::def, (p, key) -> bar(p, key), tasks);
-        this.sparkleTask = tasks.timer(PARTICLE_PERIOD, PARTICLE_PERIOD, this::sparkle);
+        this.livelyTask = tasks.timer(MOTION_PERIOD, MOTION_PERIOD, this::animate);
     }
 
     private void bar(Player player, String key, TagResolver... resolvers) {
@@ -370,8 +381,8 @@ public final class FurnitureManager implements Listener {
                             }
                             e.getPersistentDataContainer().set(ID, PersistentDataType.STRING, id);
                         });
-        if (def.particle() != null) {
-            sparkling.add(display);
+        if (lively(def)) {
+            lively.add(display);
         }
         byte[] bytes = stored.serializeAsBytes();
         String ownerId = owner == null ? null : owner.toString();
@@ -448,6 +459,17 @@ public final class FurnitureManager implements Listener {
 
     /** The blocks a piece centred at {@code center} stands in, from the placed block rightward. */
     static List<Block> columns(Location center, FurnitureDef def) {
+        if (def.footprint() > 1) {
+            // A square footprint (proposed) centred on the placed block, whatever the facing
+            int r = def.footprint() / 2;
+            List<Block> square = new ArrayList<>();
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    square.add(center.clone().add(dx, 0, dz).getBlock());
+                }
+            }
+            return square;
+        }
         double yaw = Math.toRadians(center.getYaw());
         double rx = Math.round(Math.cos(yaw));
         double rz = Math.round(Math.sin(yaw));
@@ -622,17 +644,30 @@ public final class FurnitureManager implements Listener {
         if (block.getType() != Material.BARRIER) {
             return Optional.empty();
         }
-        for (int i = 0; i < 4; i++) {
-            Optional<Interaction> box = hitboxIn(block.getRelative(BlockFace.DOWN, i));
-            if (box.isPresent()) {
-                Block base = feet(box.get()).getBlock();
-                int cells =
-                        box.flatMap(FurnitureManager::furnitureOf)
-                                .flatMap(this::def)
-                                .map(FurnitureDef::solidCells)
-                                .orElse(0);
-                int up = block.getY() - base.getY();
-                return up >= 0 && up < cells ? box : Optional.empty();
+        // Wide pieces (span, footprint) have barriers away from their hitbox's own block
+        Location at = block.getLocation().add(0.5, 0.5, 0.5);
+        for (Entity e :
+                block.getWorld()
+                        .getNearbyEntities(
+                                at,
+                                3.0,
+                                4.5,
+                                3.0,
+                                e -> e instanceof Interaction && isFurniture(e))) {
+            Interaction box = (Interaction) e;
+            Optional<FurnitureDef> def = furnitureOf(box).flatMap(this::def);
+            if (def.isEmpty()) {
+                continue;
+            }
+            Location base = placedAt(box);
+            int up = block.getY() - base.getBlockY();
+            if (up < 0 || up >= def.get().solidCells()) {
+                continue;
+            }
+            for (Block column : columns(base, def.get())) {
+                if (column.getX() == block.getX() && column.getZ() == block.getZ()) {
+                    return Optional.of(box);
+                }
             }
         }
         return Optional.empty();
@@ -796,8 +831,8 @@ public final class FurnitureManager implements Listener {
 
     /** Clears seats on disable (seats are not saved, but seated players are dismounted). */
     public void shutdown() {
-        sparkleTask.cancel();
-        sparkling.clear();
+        livelyTask.cancel();
+        lively.clear();
         seats.shutdown();
     }
 
@@ -836,8 +871,8 @@ public final class FurnitureManager implements Listener {
         def.map(FurnitureManager::modelTransform)
                 .filter(t -> !t.equals(display.getTransformation()))
                 .ifPresent(display::setTransformation);
-        if (def.map(FurnitureDef::particle).isPresent()) {
-            sparkling.add(display);
+        if (def.filter(FurnitureManager::lively).isPresent()) {
+            lively.add(display);
         }
         boolean glow = def.map(FurnitureDef::glow).orElse(false);
         if (glow) {
@@ -849,46 +884,81 @@ public final class FurnitureManager implements Listener {
         }
     }
 
+    /** Whether the piece moves or sparkles (proposed), so its model is kept in {@link #lively}. */
+    private static boolean lively(FurnitureDef def) {
+        return def.particle() != null || def.spin() != 0 || def.bob() > 0;
+    }
+
     /**
-     * One soft puff for every loaded piece that has a particle (proposed): a particle or two on a
-     * ring just outside the hitbox, anywhere from the floor to the top, drifting with no push.
+     * Moves and sparkles the loaded lively pieces (proposed): spinning and floating models get
+     * their next pose, interpolated by the client over {@link #MOTION_PERIOD} ticks, and every
+     * {@link #PARTICLE_EVERY} updates a particle or two rise on a ring just outside the hitbox.
      */
-    private void sparkle() {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        sparkling.removeIf(
+    private void animate() {
+        boolean puff = livelyTicks++ % PARTICLE_EVERY == 0;
+        double now = Bukkit.getCurrentTick() + MOTION_PERIOD;
+        lively.removeIf(
                 display -> {
                     if (!display.isValid()) {
                         return true;
                     }
-                    Optional<FurnitureDef> def = furnitureOf(display).flatMap(this::def);
-                    Particle particle =
-                            def.map(FurnitureDef::particle)
-                                    .map(FurnitureManager::particle)
-                                    .orElse(null);
-                    if (particle == null) {
-                        return true; // no particle (any more), or not one without data
+                    FurnitureDef def = furnitureOf(display).flatMap(this::def).orElse(null);
+                    if (def == null || !lively(def)) {
+                        return true;
                     }
-                    FurnitureDef d = def.get();
-                    Location model = display.getLocation();
-                    double floor = model.getY() - d.offsetY();
-                    int puffs = random.nextInt(3) == 0 ? 2 : 1;
-                    for (int i = 0; i < puffs; i++) {
-                        double angle = random.nextDouble(Math.PI * 2);
-                        double radius = d.width() / 2 * random.nextDouble(0.85, 1.3);
-                        model.getWorld()
-                                .spawnParticle(
-                                        particle,
-                                        model.getX() + Math.cos(angle) * radius,
-                                        floor + random.nextDouble(0.2, d.height()),
-                                        model.getZ() + Math.sin(angle) * radius,
-                                        1,
-                                        0,
-                                        0,
-                                        0,
-                                        0.005);
+                    if (display.getTrackedBy().isEmpty()) {
+                        return false; // nobody sees it
+                    }
+                    if (def.spin() != 0 || def.bob() > 0) {
+                        display.setInterpolationDelay(0);
+                        display.setInterpolationDuration(MOTION_PERIOD);
+                        display.setTransformation(motionTransform(def, now));
+                    }
+                    if (puff && def.particle() != null) {
+                        Particle particle = particle(def.particle());
+                        if (particle != null) {
+                            sparkle(display, def, particle);
+                        }
                     }
                     return false;
                 });
+    }
+
+    /** {@link #modelTransform} turned by the spin and lifted by the float at this tick. */
+    private static Transformation motionTransform(FurnitureDef def, double tick) {
+        double turn = def.spin() == 0 ? 0 : tick / (def.spin() * 20.0);
+        float angle = (float) (Math.toRadians(def.yaw()) + (turn - Math.floor(turn)) * Math.PI * 2);
+        float lift =
+                (float) (def.bob() * (1 - Math.cos(tick / (BOB_SECONDS * 20.0) * Math.PI * 2)) / 2);
+        float scale = (float) def.scale();
+        return new Transformation(
+                new Vector3f(0f, lift, 0f),
+                new AxisAngle4f(angle, 0f, 1f, 0f),
+                new Vector3f(scale, scale, scale),
+                new AxisAngle4f());
+    }
+
+    /** A particle or two on a ring just outside the hitbox, from the floor to the top. */
+    private static void sparkle(ItemDisplay display, FurnitureDef def, Particle particle) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Location model = display.getLocation();
+        double floor = model.getY() - def.offsetY();
+        int puffs = random.nextInt(3) == 0 ? 2 : 1;
+        for (int i = 0; i < puffs; i++) {
+            double angle = random.nextDouble(Math.PI * 2);
+            double radius = def.width() / 2 * random.nextDouble(0.85, 1.3);
+            model.getWorld()
+                    .spawnParticle(
+                            particle,
+                            model.getX() + Math.cos(angle) * radius,
+                            floor + random.nextDouble(0.2, def.height()),
+                            model.getZ() + Math.sin(angle) * radius,
+                            1,
+                            0,
+                            0,
+                            0,
+                            0.005);
+        }
     }
 
     /** A particle without extra data by key (end_rod, minecraft:glow), or null. */

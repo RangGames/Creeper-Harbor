@@ -13,6 +13,9 @@
 #   light      밝기 0~15 (빛 블록. solid면 가구 바로 위 칸)
 #   top_block  놓을 때 가구 바로 위 칸에 세우는 진짜 블록 (예: "minecraft:lantern"). 그 칸이 비어 있어야 놓이고, 그 블록을 캐면 가구째 주워지며 폭발·피스톤에도 안 빠진다. light 대신 쓴다 (추가 제안)
 #   particle   가구 둘레에 은은하게 떠오르는 파티클 (예: end_rod, glow). 데이터 없는 파티클만 (추가 제안)
+#   footprint  놓은 칸을 가운데로 차지하는 정사각형 한 변 1 · 3 · 5 (solid면 그 칸을 모두 방벽으로). span과 같이 못 씀 (추가 제안)
+#   spin       모델이 Y축으로 한 바퀴 도는 초 (0 = 안 돎, 음수면 반대로) (추가 제안)
+#   bob        모델이 위아래로 천천히 떠오르는 높이 (블록, 4초에 한 번 오르내림, 0 = 안 뜸) (추가 제안)
 #   rotation   회전 단계 4 · 8 · 16 (기본 8 = 45도)
 #   scale · offset_y  모델 크기 배율 (0.1~8) · 모델 높이 (기본 1 · 0.5)
 #   yaw        모델 자체 회전 (도, Y축, 기본 0). 옆을 보게 그려진 모델을 놓은 사람 쪽으로 돌린다 (추가 제안)
@@ -114,4 +117,4 @@
 - {id: furniture/large_creeper_plushie, name: 큰 크리퍼 인형, model: "harbor:decor/large_creeper_plushie", width: 1.0, height: 1.9, solid: true, yaw: 180}
 
 # 오늘의 운세 소라 (로비, Harbor-Social fortune). 모델은 models-src/decor/bbimport.py --flat (면 그림자 끔)
-- {id: furniture/fortune_shell, name: 운세 소라, model: "harbor:decor/fortune_shell", width: 3, height: 3.375, solid: true, rotation: 4, scale: 1.6875, offset_y: 0.8438, glow: true, particle: end_rod}
+- {id: furniture/fortune_shell, name: 운세 소라, model: "harbor:decor/fortune_shell", width: 3, height: 3.375, solid: true, rotation: 4, scale: 1.6875, offset_y: 0.8438, glow: true, particle: end_rod, footprint: 3, spin: 12, bob: 0.25}

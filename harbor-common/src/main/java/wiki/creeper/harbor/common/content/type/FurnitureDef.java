@@ -47,6 +47,12 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *     up) and goes with the piece. null for none
  * @param particle particle that drifts softly around the piece (proposed), such as {@code end_rod}:
  *     a few at a time on a ring just outside the hitbox, from the floor to its top. null for none
+ * @param footprint side of the square of blocks the piece stands on (1, 3 or 5, proposed), centred
+ *     on the placed block: solid fills them all. Not with span
+ * @param spin seconds the model takes for one turn about Y (proposed), 0 for still; negative turns
+ *     the other way
+ * @param bob how high the model floats up and down (blocks, proposed), slowly, never below where it
+ *     stands; 0 for still
  */
 public record FurnitureDef(
         HarborId id,
@@ -68,7 +74,10 @@ public record FurnitureDef(
         boolean glow,
         int span,
         @Nullable String topBlock,
-        @Nullable String particle) {
+        @Nullable String particle,
+        int footprint,
+        double spin,
+        double bob) {
 
     /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
     public enum Lie {
@@ -132,7 +141,10 @@ public record FurnitureDef(
                         "glow",
                         "span",
                         "top_block",
-                        "particle"));
+                        "particle",
+                        "footprint",
+                        "spin",
+                        "bob"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -176,6 +188,14 @@ public record FurnitureDef(
             node.error("particle은 'end_rod' 같은 파티클 이름이어야 합니다: '" + particle + "'");
         }
         int span = node.integer("span", 1, 1, 5);
+        int footprint = node.integer("footprint", 1, 1, 5);
+        if (footprint % 2 == 0) {
+            node.error("footprint는 1 · 3 · 5 중 하나여야 합니다 (놓은 칸이 가운데): " + footprint);
+            footprint = 1;
+        }
+        if (footprint > 1 && span > 1) {
+            node.error("footprint와 span은 함께 쓸 수 없습니다");
+        }
         if (span > 1 && rotation != 4) {
             node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
         }
@@ -199,7 +219,10 @@ public record FurnitureDef(
                 node.bool("glow", false),
                 span,
                 topBlock,
-                particle);
+                particle,
+                footprint,
+                range(node, "spin", 0.0, -600.0, 600.0),
+                range(node, "bob", 0.0, 0.0, 2.0));
     }
 
     private static double range(
