@@ -53,6 +53,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *     the other way
  * @param bob how high the model floats up and down (blocks, proposed), slowly, never below where it
  *     stands; 0 for still
+ * @param bobSeconds seconds of one float up and back down (proposed, 1~60, default 4); each placed
+ *     piece starts at its own point of the float, so pieces side by side never move together
  */
 public record FurnitureDef(
         HarborId id,
@@ -77,7 +79,8 @@ public record FurnitureDef(
         @Nullable String particle,
         int footprint,
         double spin,
-        double bob) {
+        double bob,
+        double bobSeconds) {
 
     /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
     public enum Lie {
@@ -144,7 +147,8 @@ public record FurnitureDef(
                         "particle",
                         "footprint",
                         "spin",
-                        "bob"));
+                        "bob",
+                        "bob_seconds"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -222,7 +226,8 @@ public record FurnitureDef(
                 particle,
                 footprint,
                 range(node, "spin", 0.0, -600.0, 600.0),
-                range(node, "bob", 0.0, 0.0, 2.0));
+                range(node, "bob", 0.0, 0.0, 2.0),
+                range(node, "bob_seconds", 4.0, 1.0, 60.0));
     }
 
     private static double range(

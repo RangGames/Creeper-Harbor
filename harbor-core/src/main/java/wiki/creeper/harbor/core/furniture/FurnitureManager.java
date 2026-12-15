@@ -146,9 +146,6 @@ public final class FurnitureManager implements Listener {
     /** Motion updates between two puffs of a piece's particle (proposed: soft, not a stream). */
     private static final int PARTICLE_EVERY = 2;
 
-    /** Seconds of one slow float up and back down (proposed). */
-    private static final double BOB_SECONDS = 4.0;
-
     /** Loaded models of furniture that moves or sparkles (proposed); dropped once unloaded. */
     private final Set<ItemDisplay> lively = new HashSet<>();
 
@@ -912,7 +909,7 @@ public final class FurnitureManager implements Listener {
                     if (def.spin() != 0 || def.bob() > 0) {
                         display.setInterpolationDelay(0);
                         display.setInterpolationDuration(MOTION_PERIOD);
-                        display.setTransformation(motionTransform(def, now));
+                        display.setTransformation(motionTransform(def, now, bobPhase(display)));
                     }
                     if (puff && def.particle() != null) {
                         Particle particle = particle(def.particle());
@@ -924,12 +921,27 @@ public final class FurnitureManager implements Listener {
                 });
     }
 
+    /**
+     * Where in its float a piece starts (0~1, proposed), from its model's id: every placed piece
+     * floats on its own beat, so neighbours never rise and fall together.
+     */
+    private static double bobPhase(ItemDisplay display) {
+        return Math.floorMod(display.getUniqueId().hashCode(), 1000) / 1000.0;
+    }
+
     /** {@link #modelTransform} turned by the spin and lifted by the float at this tick. */
-    private static Transformation motionTransform(FurnitureDef def, double tick) {
+    private static Transformation motionTransform(FurnitureDef def, double tick, double phase) {
         double turn = def.spin() == 0 ? 0 : tick / (def.spin() * 20.0);
         float angle = (float) (Math.toRadians(def.yaw()) + (turn - Math.floor(turn)) * Math.PI * 2);
         float lift =
-                (float) (def.bob() * (1 - Math.cos(tick / (BOB_SECONDS * 20.0) * Math.PI * 2)) / 2);
+                (float)
+                        (def.bob()
+                                * (1
+                                        - Math.cos(
+                                                (tick / (def.bobSeconds() * 20.0) + phase)
+                                                        * Math.PI
+                                                        * 2))
+                                / 2);
         float scale = (float) def.scale();
         return new Transformation(
                 new Vector3f(0f, lift, 0f),
