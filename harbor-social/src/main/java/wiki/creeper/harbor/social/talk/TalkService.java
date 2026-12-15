@@ -145,7 +145,10 @@ public final class TalkService {
 
     private record Loaded(Optional<TalkStore.Room> room, List<TalkStore.Msg> messages) {}
 
-    /** Switches a room the player is in on (shown at the left of the screen, chat goes to it). */
+    /**
+     * Switches a room the player is in on (shown at the bottom right of the screen, chat goes to
+     * it).
+     */
     public void openRoom(Player player, long roomId) {
         load(
                 player,

@@ -16,11 +16,11 @@ import wiki.creeper.harbor.common.redis.Redis;
 import wiki.creeper.harbor.core.api.GlyphText;
 
 /**
- * Sora Talk switched on (proposed): one room shown at the left of the screen while playing ({@link
- * TalkHud}), whose new messages appear there and are read at once, and to which the player's chat
- * lines go instead of the public chat. Which room is on, or was on last, is kept in Redis {@code
- * harbor:social:talk:live:<uuid>} = {@code on|<room>} or {@code off|<room>}, so it follows the
- * player to other servers. Main thread, except {@link #chatRoom}.
+ * Sora Talk switched on (proposed): one room shown at the bottom right of the screen while playing
+ * ({@link TalkHud}), whose new messages appear there and are read at once, and to which the
+ * player's chat lines go instead of the public chat. Which room is on, or was on last, is kept in
+ * Redis {@code harbor:social:talk:live:<uuid>} = {@code on|<room>} or {@code off|<room>}, so it
+ * follows the player to other servers. Main thread, except {@link #chatRoom}.
  */
 final class TalkLive {
 

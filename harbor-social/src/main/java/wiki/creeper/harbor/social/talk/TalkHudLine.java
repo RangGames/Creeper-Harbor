@@ -12,10 +12,10 @@ import net.kyori.adventure.text.object.ObjectContents;
 
 /**
  * Builds the Sora Talk HUD's boss bar title (read by text.vsh and position_tex_color.vsh {@code
- * hbTalk}): the paper panel at the left of the screen, the header and the last {@link #LINES} lines
- * of the room. Like the status HUD the title is zero wide, so the client starts it at the screen
- * centre; each part is moved into its own lane ({@code -1048576 + 256 * lane} GUI pixels from
- * there), drawn, and moved back by its width. The lane tells the shader what the part is.
+ * hbTalk}): the paper panel at the bottom right of the screen, the header and the last {@link
+ * #LINES} lines of the room. Like the status HUD the title is zero wide, so the client starts it at
+ * the screen centre; each part is moved into its own lane ({@code -1048576 + 256 * lane} GUI pixels
+ * from there), drawn, and moved back by its width. The lane tells the shader what the part is.
  */
 final class TalkHudLine {
 
@@ -27,8 +27,11 @@ final class TalkHudLine {
     /** Message lines on the panel. */
     static final int LINES = 9;
 
-    /** Width of the text area (GUI px); left lines start {@link TalkLayout#INDENT} in. */
-    static final double WIDTH = 146;
+    /**
+     * Width of the text area (GUI px): 3 px inside the panel's inner paper on both sides; left
+     * lines start {@link TalkLayout#INDENT} in, past the head.
+     */
+    static final double WIDTH = 133;
 
     private static final int PANEL = 0;
     private static final int HEADER = 1;

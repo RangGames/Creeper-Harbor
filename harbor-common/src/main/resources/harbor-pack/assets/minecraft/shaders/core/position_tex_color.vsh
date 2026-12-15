@@ -116,33 +116,39 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
 }
 
 // Harbor Sora Talk HUD (Harbor-Social TalkHud): the room a player has switched on, shown at the
-// left of the screen while playing. Like the status HUD it is one boss bar title of zero width
+// bottom right of the screen while playing. Like the status HUD it is one boss bar title of zero width
 // that starts at cx, with its parts in lanes of 256 GUI pixels, here from cx - 1048576 (far to
 // the left, so hbStatus never takes them): lane 0 the panel (one 16 px tall glyph, stretched over
 // the whole panel by its corners), 1 the header, 2..10 the message lines, 11..19 the heads of
 // lines 2..10 (player head text objects; the corner comes from the skin UVs, face u 8..16, hat
 // u 40..48, v 8..16 of 64, so a head lands right whatever its advance did to the pen). The
-// positions and sizes match TalkHudLine in Java. Returns false for anything else.
-const vec2 HB_TALK_POS = vec2(7.0, 122.0);
+// text area (left at 11, width 133) matches TalkHudLine in Java. The panel keeps 6 px from the
+// right edge and stays above the sailing gauge (fx_hud_ship.glsl: at most 70 px up when the screen
+// is narrow); when the screen is so narrow that it would reach over the fishing gauge (fx_hud.glsl
+// hudFishing: up to cx + 148, 71..125 px up) it goes above that instead. Returns false for anything
+// else.
 const vec2 HB_TALK_SIZE = vec2(156.0, 121.0);
 
-bool hbTalk(vec2 p, vec2 uv, float cx, float guiH, out vec2 dest) {
+bool hbTalk(vec2 p, vec2 uv, float cx, float guiW, float guiH, out vec2 dest) {
     dest = p;
     float rx = p.x - cx + 1048576.0;
     if (rx < -4.0 || rx > 20.0 * 256.0 || p.y > guiH * 0.34 + 20.0) return false;
     float laneF = floor((rx + 4.0) / 256.0);
     int e = int(laneF);
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    float left = guiW - 6.0 - HB_TALK_SIZE.x;
+    float bottom = left < cx + 152.0 ? guiH - 129.0 : guiH - 76.0;
+    vec2 pos = vec2(left, bottom - HB_TALK_SIZE.y);
     if (e == 0) {
         vec2 c = vec2(q.x > 10.0 ? 1.0 : 0.0, q.y > 8.0 ? 1.0 : 0.0);
-        dest = HB_TALK_POS + c * HB_TALK_SIZE;
+        dest = pos + c * HB_TALK_SIZE;
     } else if (e == 1) {
-        dest = HB_TALK_POS + vec2(6.0, 5.0) + q;
+        dest = pos + vec2(11.0, 6.0) + q;
     } else if (e < 11) {
-        dest = HB_TALK_POS + vec2(5.0, 21.0 + 10.0 * float(e - 2)) + q;
+        dest = pos + vec2(11.0, 22.0 + 10.0 * float(e - 2)) + q;
     } else {
         vec2 c = vec2(mod(uv.x * 64.0, 32.0) > 12.0 ? 1.0 : 0.0, uv.y * 64.0 > 12.0 ? 1.0 : 0.0);
-        dest = HB_TALK_POS + vec2(5.0, 21.0 + 10.0 * float(e - 11)) + c * 8.0;
+        dest = pos + vec2(11.0, 22.0 + 10.0 * float(e - 11)) + c * 8.0;
     }
     return true;
 }
@@ -192,7 +198,7 @@ void main() {
     // Sora Talk HUD heads (player head text objects), see hbTalk
     if (!done) {
         vec2 hbDest;
-        if (abs(ProjMat[3][3]) > 0.5 && hbTalk(pos.xy, uv, cx, guiH, hbDest)) {
+        if (abs(ProjMat[3][3]) > 0.5 && hbTalk(pos.xy, uv, cx, guiW, guiH, hbDest)) {
             pos.xy = hbDest;
             done = true;
             if (max(Color.r, max(Color.g, Color.b)) < 0.26) {

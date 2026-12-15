@@ -20,10 +20,10 @@ import wiki.creeper.harbor.social.profile.ProfileMenu;
 /**
  * The room list of Sora Talk (/톡, /소라톡, the Sora Talk shell): rooms newest first, each with its
  * last message and the unread count as the icon's stack size. Clicking a room switches it on (shown
- * at the left of the screen), right clicking opens the full room screen. Buttons for a new chat
- * with a friend, a group room, open chat, the bottle letter, switching Sora Talk off and the shell.
- * Open chat has its own list of every open room (join by clicking, make one with a title). Main
- * thread.
+ * at the bottom right of the screen), right clicking opens the full room screen. Buttons for a new
+ * chat with a friend, a group room, open chat, the bottle letter, switching Sora Talk off and the
+ * shell. Open chat has its own list of every open room (join by clicking, make one with a title).
+ * Main thread.
  */
 public final class TalkListMenu {
 
