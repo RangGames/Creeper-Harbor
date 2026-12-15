@@ -4176,6 +4176,16 @@ social:
     dropped: "<#B0A796>병편지를 바다에 버렸습니다."
     answer_title: "병편지 답장"
     gone: "<#E07A64>그 병편지는 이제 없습니다."
+  piano:
+    choose_title: "피아노"
+    basic_name: "<#F3EEE4>기본 피아노"
+    basic_lore: "<#B0A796>자주 쓰는 세 옥타브를 한 화면에서 연주합니다."
+    grand_name: "<#E8C468>고급 피아노"
+    grand_lore: "<#B0A796>88건반 전부와 셈여림(p·f)으로 연주합니다."
+    in_use: "<#E07A64><name> 님이 이 피아노를 연주하고 있습니다."
+    volume: "<#B0A796>셈여림 <#F3EEE4><level></#F3EEE4> / <max>"
+    too_soft: "<#E07A64>더 작은 소리로는 연주할 수 없습니다."
+    too_loud: "<#E07A64>더 큰 소리로는 연주할 수 없습니다."
   fortune:
     title_shuffle: "바다의 타로 · 카드를 섞는 중…"
     title_pick: "바다의 타로 · 마음이 가는 카드 세 장"

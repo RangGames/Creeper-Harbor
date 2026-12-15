@@ -14,6 +14,7 @@ import wiki.creeper.harbor.social.friend.FriendMenu;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.friend.FriendStore;
 import wiki.creeper.harbor.social.hud.StatusHud;
+import wiki.creeper.harbor.social.piano.Pianos;
 import wiki.creeper.harbor.social.pop.PopService;
 import wiki.creeper.harbor.social.pop.PopStore;
 import wiki.creeper.harbor.social.profile.ProfileFacts;
@@ -96,6 +97,7 @@ public final class HarborSocialPlugin extends HarborModule {
                         });
 
         FortuneService fortunes = Fortunes.enable(ctx, social, friends, talk);
+        Pianos.enable(ctx, social);
         pop.onHeart(fortunes::heartGiven);
         talk.onSent(fortunes::talkSent);
 

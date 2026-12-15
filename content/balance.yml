@@ -976,6 +976,13 @@ social:
     guestbook_max: 40          # 방명록 한 줄 글자 수
   hud:
     notice_seconds: 6          # 왼쪽 위 접속 알림이 떠 있는 시간 (초)
+  piano:                       # 피아노 가구 연주 (추가 제안, 모두 제안값)
+    furniture: furniture/piano # 우클릭하면 연주 화면이 열리는 가구 id
+    range: 20                  # 이 거리(블록) 안의 사람에게 들린다. 멀수록 작게 (팩 sounds.json attenuation_distance와 같게)
+    volume_start: 0.5          # 고급 피아노 처음 셈여림 (0~1)
+    volume_step: 0.1           # p·f 한 번에 바뀌는 셈여림
+    volume_min: 0.1
+    volume_max: 1.0
 
 # 오늘의 운세 (추가 제안, 모두 제안값). 문구·카드는 fortune.yml
 fortune:
