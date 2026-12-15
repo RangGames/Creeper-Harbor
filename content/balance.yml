@@ -868,6 +868,8 @@ social:
   talk:
     max_length: 120            # 소라톡 메시지 글자 수
     group_max: 8               # 단톡방 인원 (나 포함)
+    open_max: 50               # 오픈 채팅 한 방 인원
+    open_own_max: 2            # 한 사람이 방장인 오픈 채팅 수
   bottle:
     max_length: 200            # 병편지 글자 수
     min_play_minutes: 60       # 병편지를 띄우려면 필요한 플레이 시간

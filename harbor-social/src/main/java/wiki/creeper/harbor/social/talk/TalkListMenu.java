@@ -19,8 +19,9 @@ import wiki.creeper.harbor.social.profile.ProfileMenu;
 
 /**
  * The room list of Sora Talk (/톡): rooms newest first, each with its last message and the unread
- * count as the icon's stack size; buttons for a new chat with a friend, a group room and the bottle
- * letter. Main thread.
+ * count as the icon's stack size; buttons for a new chat with a friend, a group room, open chat and
+ * the bottle letter. Open chat has its own list of every open room (join by clicking, make one with
+ * a title). Main thread.
  */
 public final class TalkListMenu {
 
@@ -107,6 +108,13 @@ public final class TalkListMenu {
                     e -> show(player, rooms, shown + 1));
         }
         menu.button(
+                49,
+                Icons.of(
+                        Material.NAUTILUS_SHELL,
+                        msg.get("social.talk.btn_open"),
+                        List.of(msg.get("social.talk.btn_open_tip"))),
+                e -> openChats(player));
+        menu.button(
                 53,
                 Icons.of(Material.PLAYER_HEAD, msg.get("social.talk.btn_friends"), List.of()),
                 e -> player.performCommand("친구"));
@@ -117,11 +125,13 @@ public final class TalkListMenu {
         List<TalkStore.Member> others = room.others(self);
         Component title;
         UUID face = null;
-        if (room.kind().equals(TalkStore.GROUP)) {
+        if (TalkStore.named(room.kind())) {
             String name = room.name();
             title =
                     msg.get(
-                            "social.talk.room_group",
+                            room.kind().equals(TalkStore.OPEN)
+                                    ? "social.talk.room_open"
+                                    : "social.talk.room_group",
                             Social.name(name == null ? "" : name),
                             Social.text("count", room.members().size()));
         } else if (others.isEmpty()) {
@@ -161,12 +171,107 @@ public final class TalkListMenu {
                 face != null
                         ? Icons.head(face, title, lore)
                         : Icons.of(
-                                room.kind().equals(TalkStore.GROUP)
-                                        ? Material.BOOKSHELF
-                                        : Material.PAPER,
+                                switch (room.kind()) {
+                                    case TalkStore.GROUP -> Material.BOOKSHELF;
+                                    case TalkStore.OPEN -> Material.NAUTILUS_SHELL;
+                                    default -> Material.PAPER;
+                                },
                                 title,
                                 lore);
         return Icons.counted(stack, room.unread());
+    }
+
+    // ------------------------------------------------------------------ open chat
+
+    /** Open chat rooms loaded for the list (five pages). */
+    private static final int OPEN_LOAD = 45 * 5;
+
+    /** The list of every open chat room (/톡 오픈). */
+    public void openChats(Player player) {
+        Social social = talk.social();
+        social.then(player, talk.store().openRooms(OPEN_LOAD), rooms -> showOpen(player, rooms, 0));
+    }
+
+    private void showOpen(Player player, List<TalkStore.OpenRoom> rooms, int page) {
+        Social social = talk.social();
+        MessageService msg = social.api().messages();
+        int per = 45;
+        int pages = Math.max(1, (rooms.size() + per - 1) / per);
+        int shown = Math.clamp(page, 0, pages - 1);
+        int max = social.balance().openMax();
+        Menu menu =
+                new Menu(
+                        msg.get(
+                                "social.talk.open_list_title",
+                                Social.text("page", shown + 1),
+                                Social.text("pages", pages)),
+                        6);
+        menu.onBack(() -> openChats(player));
+        if (rooms.isEmpty()) {
+            menu.button(
+                    22,
+                    Icons.of(
+                            Material.NAUTILUS_SHELL,
+                            msg.get("social.talk.open_empty"),
+                            List.of(msg.get("social.talk.open_empty_tip"))),
+                    null);
+        }
+        for (int i = 0; i < per && shown * per + i < rooms.size(); i++) {
+            TalkStore.OpenRoom room = rooms.get(shown * per + i);
+            List<Component> lore = new ArrayList<>();
+            String owner = room.ownerName();
+            if (owner != null) {
+                lore.add(msg.get("social.talk.open_owner", Social.name(owner)));
+            }
+            lore.add(
+                    msg.get(
+                            "social.talk.open_members",
+                            Social.text("count", room.members()),
+                            Social.text("max", max)));
+            java.time.Instant last = room.last();
+            lore.add(
+                    last == null
+                            ? msg.get("social.talk.room_no_message")
+                            : msg.get(
+                                    "social.talk.open_last",
+                                    Placeholder.component("ago", Icons.ago(msg, last))));
+            lore.add(
+                    msg.get(
+                            room.members() >= max
+                                    ? "social.talk.open_click_full"
+                                    : "social.talk.open_click"));
+            menu.button(
+                    i,
+                    Icons.of(
+                            Material.NAUTILUS_SHELL,
+                            msg.get("social.talk.open_name", Social.name(room.name())),
+                            lore),
+                    e -> talk.joinOpen(player, room.id()));
+        }
+        menu.button(
+                45,
+                Icons.of(Material.ARROW, msg.get("social.talk.btn_list"), List.of()),
+                e -> open(player));
+        if (shown > 0) {
+            menu.button(
+                    48,
+                    Icons.of(Material.ARROW, msg.get("social.prev"), List.of()),
+                    e -> showOpen(player, rooms, shown - 1));
+        }
+        menu.button(
+                49,
+                Icons.of(
+                        Material.LIME_DYE,
+                        msg.get("social.talk.open_make"),
+                        List.of(msg.get("social.talk.open_make_tip"))),
+                e -> talk.createOpen(player));
+        if (shown < pages - 1) {
+            menu.button(
+                    50,
+                    Icons.of(Material.ARROW, msg.get("social.next"), List.of()),
+                    e -> showOpen(player, rooms, shown + 1));
+        }
+        menu.open(player);
     }
 
     // ------------------------------------------------------------------ new chats
@@ -261,12 +366,12 @@ public final class TalkListMenu {
                         List.of(),
                         msg.get("social.talk.group_name_label"),
                         "",
-                        24,
+                        TalkService.TITLE_MAX,
                         false,
                         msg.get("social.ok"),
                         msg.get("social.cancel"),
                         name -> {
-                            String clean = ProfileMenu.clean(name, 24);
+                            String clean = ProfileMenu.clean(name, TalkService.TITLE_MAX);
                             List<UUID> members = new ArrayList<>();
                             members.add(player.getUniqueId());
                             members.addAll(picked);

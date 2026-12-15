@@ -29,6 +29,14 @@ public final class TalkStore {
     public static final String GROUP = "group";
     public static final String BOTTLE = "bottle";
 
+    /** Open chat: listed for everyone, anyone may join; the owner may rename it. */
+    public static final String OPEN = "open";
+
+    /** Whether a room kind is a named room for many (group or open chat). */
+    public static boolean named(String kind) {
+        return kind.equals(GROUP) || kind.equals(OPEN);
+    }
+
     /** Message kinds. */
     public static final String TEXT = "text";
 
@@ -51,6 +59,7 @@ public final class TalkStore {
             long id,
             String kind,
             @Nullable String name,
+            @Nullable UUID owner,
             List<Member> members,
             @Nullable Msg last,
             int unread) {
@@ -131,6 +140,170 @@ public final class TalkStore {
         }
     }
 
+    /** An open chat room as the open chat list shows it. */
+    public record OpenRoom(
+            long id,
+            String name,
+            @Nullable String ownerName,
+            int members,
+            @Nullable Instant last) {}
+
+    /** A new open chat room with its owner as the first member. */
+    public CompletableFuture<Long> open(String name, UUID owner) {
+        return db.async(
+                c -> {
+                    long id = createRoom(c, OPEN, null, name);
+                    try (PreparedStatement ps =
+                            c.prepareStatement("UPDATE social_room SET owner = ? WHERE id = ?")) {
+                        ps.setObject(1, owner);
+                        ps.setLong(2, id);
+                        ps.executeUpdate();
+                    }
+                    addMember(c, id, owner);
+                    return id;
+                });
+    }
+
+    /** Open chat rooms someone owns. */
+    public CompletableFuture<Integer> ownedOpen(UUID owner) {
+        return db.async(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT COUNT(*) FROM social_room WHERE kind = ? AND owner ="
+                                            + " ?")) {
+                        ps.setString(1, OPEN);
+                        ps.setObject(2, owner);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            return rs.next() ? rs.getInt(1) : 0;
+                        }
+                    }
+                });
+    }
+
+    /** Open chat rooms with anyone in them, the most recently active first. */
+    public CompletableFuture<List<OpenRoom>> openRooms(int limit) {
+        return db.async(
+                c -> {
+                    List<OpenRoom> out = new ArrayList<>();
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT r.id, r.name, p.name, (SELECT COUNT(*) FROM"
+                                            + " social_room_member m WHERE m.room = r.id) AS n,"
+                                            + " (SELECT MAX(s.created_at) FROM social_message s WHERE"
+                                            + " s.room = r.id) AS last FROM social_room r LEFT JOIN"
+                                            + " players p ON p.uuid = r.owner WHERE r.kind = ? HAVING"
+                                            + " n > 0 ORDER BY last IS NULL, last DESC, r.id DESC LIMIT"
+                                            + " ?")) {
+                        ps.setString(1, OPEN);
+                        ps.setInt(2, limit);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                java.sql.Timestamp last = rs.getTimestamp(5);
+                                String name = rs.getString(2);
+                                out.add(
+                                        new OpenRoom(
+                                                rs.getLong(1),
+                                                name == null ? "" : name,
+                                                rs.getString(3),
+                                                rs.getInt(4),
+                                                last == null ? null : DbClock.at(c, last)));
+                            }
+                        }
+                    }
+                    return out;
+                });
+    }
+
+    /** Result of joining an open chat room. */
+    public enum JoinResult {
+        JOINED,
+        ALREADY,
+        FULL,
+        GONE
+    }
+
+    /** Joins an open chat room if it has room for one more. */
+    public CompletableFuture<JoinResult> joinOpen(long room, UUID uuid, int max) {
+        return db.async(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement("SELECT kind FROM social_room WHERE id = ?")) {
+                        ps.setLong(1, room);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next() || !OPEN.equals(rs.getString(1))) {
+                                return JoinResult.GONE;
+                            }
+                        }
+                    }
+                    List<Member> members = members(c, room);
+                    if (members.stream().anyMatch(m -> m.uuid().equals(uuid))) {
+                        return JoinResult.ALREADY;
+                    }
+                    if (members.isEmpty()) {
+                        return JoinResult.GONE;
+                    }
+                    if (members.size() >= max) {
+                        return JoinResult.FULL;
+                    }
+                    addMember(c, room, uuid);
+                    return JoinResult.JOINED;
+                });
+    }
+
+    /** Renames a group or open chat room. */
+    public CompletableFuture<Void> rename(long room, String name) {
+        return db.asyncVoid(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement("UPDATE social_room SET name = ? WHERE id = ?")) {
+                        ps.setString(1, name);
+                        ps.setLong(2, room);
+                        ps.executeUpdate();
+                    }
+                });
+    }
+
+    /**
+     * Leaves a room; an open chat owner hands the room to the member who joined first.
+     *
+     * @return the new owner, if the room changed hands
+     */
+    public CompletableFuture<Optional<Member>> leaveRoom(long room, UUID member) {
+        return db.async(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "DELETE FROM social_room_member WHERE room = ? AND uuid = ?")) {
+                        ps.setLong(1, room);
+                        ps.setObject(2, member);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT 1 FROM social_room WHERE id = ? AND kind = ? AND"
+                                            + " owner = ?")) {
+                        ps.setLong(1, room);
+                        ps.setString(2, OPEN);
+                        ps.setObject(3, member);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                return Optional.empty();
+                            }
+                        }
+                    }
+                    List<Member> left = members(c, room);
+                    Member next = left.isEmpty() ? null : left.getFirst();
+                    try (PreparedStatement ps =
+                            c.prepareStatement("UPDATE social_room SET owner = ? WHERE id = ?")) {
+                        ps.setObject(1, next == null ? null : next.uuid());
+                        ps.setLong(2, room);
+                        ps.executeUpdate();
+                    }
+                    return Optional.ofNullable(next);
+                });
+    }
+
     /** A new group room with these members. */
     public CompletableFuture<Long> group(String name, List<UUID> members) {
         return db.async(
@@ -145,19 +318,6 @@ public final class TalkStore {
 
     public CompletableFuture<Void> invite(long room, UUID member) {
         return db.asyncVoid(c -> addMember(c, room, member));
-    }
-
-    public CompletableFuture<Void> leave(long room, UUID member) {
-        return db.asyncVoid(
-                c -> {
-                    try (PreparedStatement ps =
-                            c.prepareStatement(
-                                    "DELETE FROM social_room_member WHERE room = ? AND uuid = ?")) {
-                        ps.setLong(1, room);
-                        ps.setObject(2, member);
-                        ps.executeUpdate();
-                    }
-                });
     }
 
     public CompletableFuture<List<Member>> members(long room) {
@@ -190,8 +350,10 @@ public final class TalkStore {
                 c -> {
                     String kind;
                     String name;
+                    UUID owner;
                     try (PreparedStatement ps =
-                            c.prepareStatement("SELECT kind, name FROM social_room WHERE id = ?")) {
+                            c.prepareStatement(
+                                    "SELECT kind, name, owner FROM social_room WHERE id = ?")) {
                         ps.setLong(1, id);
                         try (ResultSet rs = ps.executeQuery()) {
                             if (!rs.next()) {
@@ -199,13 +361,14 @@ public final class TalkStore {
                             }
                             kind = rs.getString(1);
                             name = rs.getString(2);
+                            owner = uuid(rs.getString(3));
                         }
                     }
                     List<Member> members = members(c, id);
                     if (members.stream().noneMatch(m -> m.uuid().equals(self))) {
                         return Optional.empty();
                     }
-                    return Optional.of(new Room(id, kind, name, members, null, 0));
+                    return Optional.of(new Room(id, kind, name, owner, members, null, 0));
                 });
     }
 
@@ -217,7 +380,7 @@ public final class TalkStore {
                     Map<Long, Long> lastRead = new HashMap<>();
                     try (PreparedStatement ps =
                             c.prepareStatement(
-                                    "SELECT r.id, r.kind, r.name, m.last_read FROM"
+                                    "SELECT r.id, r.kind, r.name, m.last_read, r.owner FROM"
                                             + " social_room_member m JOIN social_room r ON r.id ="
                                             + " m.room WHERE m.uuid = ?")) {
                         ps.setObject(1, self);
@@ -225,7 +388,9 @@ public final class TalkStore {
                             while (rs.next()) {
                                 rooms.put(
                                         rs.getLong(1),
-                                        new String[] {rs.getString(2), rs.getString(3)});
+                                        new String[] {
+                                            rs.getString(2), rs.getString(3), rs.getString(5)
+                                        });
                                 lastRead.put(rs.getLong(1), rs.getLong(4));
                             }
                         }
@@ -239,6 +404,7 @@ public final class TalkStore {
                                         id,
                                         e.getValue()[0],
                                         e.getValue()[1],
+                                        uuid(e.getValue()[2]),
                                         members(c, id),
                                         last.isEmpty() ? null : last.getFirst(),
                                         unread(c, id, self, lastRead.getOrDefault(id, 0L))));
@@ -246,6 +412,10 @@ public final class TalkStore {
                     out.sort((x, y) -> Long.compare(y.lastId(), x.lastId()));
                     return out;
                 });
+    }
+
+    private static @Nullable UUID uuid(@Nullable String raw) {
+        return raw == null ? null : UUID.fromString(raw);
     }
 
     private static int unread(Connection c, long room, UUID self, long lastRead)

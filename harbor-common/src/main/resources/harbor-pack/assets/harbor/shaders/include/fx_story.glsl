@@ -377,8 +377,9 @@ vec3 storyFade(ShFx f, Scene s, float aspect, vec3 color) {
         return mix(color, f.col, a * 0.85) + f.col * a * 0.3;
     }
     bool out_ = f.style == ST_FADE_OUT || f.style == ST_WIPE_OUT;
-    // Out rows hold the last 4 ticks fully covered (the server swaps scenes under it)
-    float e = storyEase(f.age / max(f.ticks - (out_ ? 4.0 : 0.0), 1.0));
+    // Out rows hold the last 4 ticks fully covered (the server swaps scenes under it);
+    // aux asks for a longer hold in ticks (place moves wait for a server switch under it)
+    float e = storyEase(f.age / max(f.ticks - (out_ ? max(4.0, f.aux) : 0.0), 1.0));
     if (f.style == ST_FADE_IN || f.style == ST_FADE_OUT) {
         return mix(color, f.col, out_ ? e : 1.0 - e);
     }

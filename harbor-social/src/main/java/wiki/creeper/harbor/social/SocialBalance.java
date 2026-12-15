@@ -12,6 +12,8 @@ import wiki.creeper.harbor.common.content.type.Balance;
  * @param heartMinPlayMinutes play time before a player may give hearts and praise
  * @param talkMax characters per Sora Talk message
  * @param groupMax members of a group room
+ * @param openMax members of an open chat room
+ * @param openOwnMax open chat rooms one player may own
  * @param bottleMax characters per bottle letter
  * @param bottleMinPlayMinutes play time before a player may throw a bottle
  * @param introMax characters of the one-line introduction
@@ -26,6 +28,8 @@ public record SocialBalance(
         int heartMinPlayMinutes,
         int talkMax,
         int groupMax,
+        int openMax,
+        int openOwnMax,
         int bottleMax,
         int bottleMinPlayMinutes,
         int introMax,
@@ -41,6 +45,8 @@ public record SocialBalance(
                 b.integer("social.popularity.min_play_minutes", 180),
                 b.integer("social.talk.max_length", 120),
                 b.integer("social.talk.group_max", 8),
+                b.integer("social.talk.open_max", 50),
+                b.integer("social.talk.open_own_max", 2),
                 b.integer("social.bottle.max_length", 200),
                 b.integer("social.bottle.min_play_minutes", 60),
                 b.integer("social.profile.intro_max", 40),

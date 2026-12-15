@@ -33,6 +33,9 @@ public final class TalkService {
     /** Messages loaded per page of a room. */
     private static final int PAGE = 30;
 
+    /** Characters of a room title (social_room.name). */
+    public static final int TITLE_MAX = 24;
+
     private final Social social;
     private final TalkStore store;
     private final Presence presence;
@@ -152,7 +155,7 @@ public final class TalkService {
             Player player, TalkStore.Room room, java.util.function.Consumer<Component> then) {
         MessageService msg = social.api().messages();
         List<TalkStore.Member> others = room.others(player.getUniqueId());
-        if (!room.kind().equals(TalkStore.GROUP) && others.size() == 1) {
+        if (!TalkStore.named(room.kind()) && others.size() == 1) {
             TalkStore.Member other = others.getFirst();
             social.then(
                     player,
@@ -177,7 +180,9 @@ public final class TalkService {
         String name = room.name();
         then.accept(
                 msg.get(
-                        "social.talk.header_group",
+                        room.kind().equals(TalkStore.OPEN)
+                                ? "social.talk.header_open"
+                                : "social.talk.header_group",
                         Social.name(name == null ? "" : name),
                         Social.text("count", room.members().size())));
     }
@@ -216,7 +221,16 @@ public final class TalkService {
                         List.of(msg.get("social.talk.btn_write_tip"))),
                 e -> write(player, screen.roomId()));
         List<TalkStore.Member> others = screen.room().others(player.getUniqueId());
-        if (screen.room().kind().equals(TalkStore.GROUP)) {
+        if (TalkStore.named(screen.room().kind())) {
+            if (mayRename(screen.room(), player.getUniqueId())) {
+                screen.barButton(
+                        6,
+                        Icons.of(
+                                Material.NAME_TAG,
+                                msg.get("social.talk.btn_rename"),
+                                List.of(msg.get("social.talk.btn_rename_tip"))),
+                        e -> rename(player, screen.roomId()));
+            }
             screen.barButton(
                     8,
                     Icons.of(Material.OAK_DOOR, msg.get("social.talk.btn_leave"), List.of()),
@@ -350,7 +364,7 @@ public final class TalkService {
                     }
                     List<TalkStore.Member> others = room.get().others(self);
                     CompletableFuture<Boolean> blocked =
-                            !room.get().kind().equals(TalkStore.GROUP) && others.size() == 1
+                            !TalkStore.named(room.get().kind()) && others.size() == 1
                                     ? friends.store().blockedEither(self, others.getFirst().uuid())
                                     : CompletableFuture.completedFuture(false);
                     social.then(
@@ -400,46 +414,203 @@ public final class TalkService {
 
     private void leave(Player player, long roomId) {
         MessageService msg = social.api().messages();
-        social.api()
-                .dialogs()
-                .confirm(
-                        player,
-                        msg.get("social.talk.leave_title"),
-                        List.of(msg.get("social.talk.leave_body")),
-                        msg.get("social.yes"),
-                        msg.get("social.no"),
-                        yes -> {
-                            if (!yes) {
-                                openRoom(player, roomId);
-                                return;
-                            }
-                            social.then(
+        social.then(
+                player,
+                store.room(roomId, player.getUniqueId()),
+                found -> {
+                    if (found.isEmpty()) {
+                        social.send(player, "social.talk.no_room");
+                        return;
+                    }
+                    TalkStore.Room room = found.get();
+                    boolean open = room.kind().equals(TalkStore.OPEN);
+                    boolean owner = player.getUniqueId().equals(room.owner());
+                    social.api()
+                            .dialogs()
+                            .confirm(
                                     player,
-                                    store.room(roomId, player.getUniqueId()),
-                                    room -> {
-                                        if (room.isEmpty()) {
+                                    msg.get("social.talk.leave_title"),
+                                    List.of(
+                                            msg.get(
+                                                    !open
+                                                            ? "social.talk.leave_body"
+                                                            : owner
+                                                                    ? "social.talk.leave_body_owner"
+                                                                    : "social.talk.leave_body_open")),
+                                    msg.get("social.yes"),
+                                    msg.get("social.no"),
+                                    yes -> {
+                                        if (!yes) {
+                                            openRoom(player, roomId);
                                             return;
                                         }
                                         social.then(
                                                 player,
-                                                store.leave(roomId, player.getUniqueId()),
-                                                v -> {
+                                                store.leaveRoom(roomId, player.getUniqueId()),
+                                                next -> {
                                                     notice(
-                                                            room.get(),
-                                                            PlainTextComponentSerializer.plainText()
-                                                                    .serialize(
-                                                                            social.api()
-                                                                                    .messages()
-                                                                                    .get(
-                                                                                            "social.talk.left",
-                                                                                            Social
-                                                                                                    .name(
-                                                                                                            player
-                                                                                                                    .getName()))));
-                                                    social.send(player, "social.talk.left_done");
+                                                            room,
+                                                            plain(
+                                                                    "social.talk.left",
+                                                                    Social.name(player.getName())));
+                                                    next.ifPresent(
+                                                            m ->
+                                                                    notice(
+                                                                            room,
+                                                                            plain(
+                                                                                    "social.talk.owner_changed",
+                                                                                    Social.name(
+                                                                                            m
+                                                                                                    .name()))));
+                                                    social.send(
+                                                            player,
+                                                            open
+                                                                    ? "social.talk.left_open"
+                                                                    : "social.talk.left_done");
                                                 });
                                     });
-                        });
+                });
+    }
+
+    /** Plain text of a message (notice lines are stored as plain text). */
+    private String plain(
+            String key,
+            net.kyori.adventure.text.minimessage.tag.resolver.TagResolver... resolvers) {
+        return PlainTextComponentSerializer.plainText()
+                .serialize(social.api().messages().get(key, resolvers));
+    }
+
+    // ------------------------------------------------------------------ named rooms
+
+    /** Group rooms: any member renames; open chat: only the owner. */
+    private static boolean mayRename(TalkStore.Room room, UUID self) {
+        return room.kind().equals(TalkStore.GROUP)
+                || (room.kind().equals(TalkStore.OPEN) && self.equals(room.owner()));
+    }
+
+    /** Asks for a new room title (Dialog input), renames, posts a notice, shows the room. */
+    void rename(Player player, long roomId) {
+        MessageService msg = social.api().messages();
+        social.then(
+                player,
+                store.room(roomId, player.getUniqueId()),
+                found -> {
+                    if (found.isEmpty()) {
+                        social.send(player, "social.talk.no_room");
+                        return;
+                    }
+                    TalkStore.Room room = found.get();
+                    if (!mayRename(room, player.getUniqueId())) {
+                        social.send(player, "social.talk.rename_owner_only");
+                        return;
+                    }
+                    String now = room.name();
+                    social.api()
+                            .dialogs()
+                            .input(
+                                    player,
+                                    msg.get("social.talk.rename_title"),
+                                    List.of(),
+                                    msg.get("social.talk.rename_label"),
+                                    now == null ? "" : now,
+                                    TITLE_MAX,
+                                    false,
+                                    msg.get("social.ok"),
+                                    msg.get("social.cancel"),
+                                    text -> {
+                                        String name = ProfileMenu.clean(text, TITLE_MAX);
+                                        if (name.isEmpty() || name.equals(now)) {
+                                            openRoom(player, roomId);
+                                            return;
+                                        }
+                                        social.then(
+                                                player,
+                                                store.rename(roomId, name),
+                                                v -> {
+                                                    notice(
+                                                            room,
+                                                            plain(
+                                                                    "social.talk.renamed",
+                                                                    Social.name(player.getName()),
+                                                                    Social.text("title", name)));
+                                                    openRoom(player, roomId);
+                                                });
+                                    });
+                });
+    }
+
+    /** Asks for a title and makes an open chat room owned by the player. */
+    public void createOpen(Player player) {
+        MessageService msg = social.api().messages();
+        int ownMax = social.balance().openOwnMax();
+        social.then(
+                player,
+                store.ownedOpen(player.getUniqueId()),
+                owned -> {
+                    if (owned >= ownMax) {
+                        social.send(
+                                player, "social.talk.open_own_full", Social.text("max", ownMax));
+                        return;
+                    }
+                    social.api()
+                            .dialogs()
+                            .input(
+                                    player,
+                                    msg.get("social.talk.open_make_title"),
+                                    List.of(msg.get("social.talk.open_make_body")),
+                                    msg.get("social.talk.rename_label"),
+                                    "",
+                                    TITLE_MAX,
+                                    false,
+                                    msg.get("social.talk.open_make_ok"),
+                                    msg.get("social.cancel"),
+                                    text -> {
+                                        String name = ProfileMenu.clean(text, TITLE_MAX);
+                                        if (name.isEmpty()) {
+                                            social.send(player, "social.talk.open_need_title");
+                                            return;
+                                        }
+                                        social.then(
+                                                player,
+                                                store.open(name, player.getUniqueId()),
+                                                room -> openRoom(player, room));
+                                    });
+                });
+    }
+
+    /** Joins an open chat room (if not in it yet) and shows it. */
+    public void joinOpen(Player player, long roomId) {
+        UUID self = player.getUniqueId();
+        social.then(
+                player,
+                store.joinOpen(roomId, self, social.balance().openMax()),
+                result -> {
+                    switch (result) {
+                        case GONE -> social.send(player, "social.talk.no_room");
+                        case FULL ->
+                                social.send(
+                                        player,
+                                        "social.talk.open_full",
+                                        Social.text("max", social.balance().openMax()));
+                        case ALREADY -> openRoom(player, roomId);
+                        case JOINED ->
+                                social.then(
+                                        player,
+                                        store.room(roomId, self),
+                                        room -> {
+                                            room.ifPresent(
+                                                    r ->
+                                                            notice(
+                                                                    r,
+                                                                    plain(
+                                                                            "social.talk.joined",
+                                                                            Social.name(
+                                                                                    player
+                                                                                            .getName()))));
+                                            openRoom(player, roomId);
+                                        });
+                    }
+                });
     }
 
     // ------------------------------------------------------------------ bus

@@ -173,9 +173,10 @@ final class SocialCommands {
                 Commands.literal("톡")
                         .requires(SocialCommands::player)
                         .executes(ctx -> run(ctx, talkList::open))
+                        .then(Commands.literal("오픈").executes(ctx -> run(ctx, talkList::openChats)))
                         .then(withName(talk::openDm))
                         .build(),
-                "소라톡 대화방 목록, 1:1 대화",
+                "소라톡 대화방 목록, 1:1 대화, 오픈 채팅",
                 List.of("talk"));
         commands.register(
                 Commands.literal("병편지")
