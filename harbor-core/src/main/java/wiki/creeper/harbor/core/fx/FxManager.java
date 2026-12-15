@@ -63,6 +63,7 @@ public final class FxManager implements FxService, Listener {
     private final Map<UUID, Long> joinedAt = new HashMap<>();
     private final Map<UUID, Viewer> viewers = new HashMap<>();
     private final Map<UUID, Set<String>> suppressed = new HashMap<>();
+    private final MoveCurtain curtain;
     private @Nullable BukkitTask task;
 
     /** One viewer's page, displays and holds. */
@@ -86,6 +87,7 @@ public final class FxManager implements FxService, Listener {
         this.flags = flags;
         this.balance = balance;
         this.lobby = lobby;
+        this.curtain = new MoveCurtain(plugin, this);
     }
 
     /** The settings in effect: the saved ones, or this server's default for a player without. */
@@ -258,6 +260,16 @@ public final class FxManager implements FxService, Listener {
         if (reasons != null && reasons.remove(reason) && reasons.isEmpty()) {
             suppressed.remove(player.getUniqueId());
         }
+    }
+
+    @Override
+    public Curtain curtain() {
+        return curtain;
+    }
+
+    /** The curtain's events (world change and join reveals), registered by the Core plugin. */
+    public Listener curtainEvents() {
+        return curtain;
     }
 
     // ------------------------------------------------------------------ Events

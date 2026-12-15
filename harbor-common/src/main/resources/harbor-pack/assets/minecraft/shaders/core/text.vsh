@@ -172,6 +172,7 @@ void main() {
     vec3 hbPosition = Position;
     bool hbLevelOutline = false;
     bool hbWhite = false;
+    bool hbHideLabel = false;
 #ifdef AFFECTED_BY_FOG_AND_LIGHT
     bool hbGui = false;
 #else
@@ -209,6 +210,13 @@ void main() {
         ivec4 c = ivec4(Color * 255.0 + 0.5);
         vec2 p = (ModelViewMat * vec4(hbPosition, 1.0)).xy;
         vec2 move = vec2(0.0);
+        // The reconfigure screen's disconnect button label (inactive grey 0xA0A0A0) on the spot
+        // the button sits (position_tex_color.vsh hbReconfigButton) is not drawn
+        {
+            vec2 o = vec2(floor((guiW - 170.0) * 0.5) + 10.0, floor((guiH - 69.0) * 0.5) + 39.0);
+            hbHideLabel = c.rgb == ivec3(160) && p.x > o.x - 0.01 && p.x < o.x + 150.01
+                    && p.y > o.y - 0.01 && p.y < o.y + 20.01;
+        }
         vec2 hbDest;
         float hbAlpha;
         vec3 hbFace;
@@ -314,6 +322,9 @@ void main() {
     ivec3 hbShade = ivec3(Color.rgb * 255.0 + 0.5);
     if (harborBus < 0.5 && max(hbShade.r, max(hbShade.g, hbShade.b)) <= 63
             && hbShade.r + hbShade.g + hbShade.b > 0) {
+        gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+    }
+    if (hbHideLabel) {
         gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
     }
 }

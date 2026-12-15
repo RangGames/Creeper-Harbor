@@ -7,7 +7,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.proxy.ProxyMessages;
@@ -20,10 +22,15 @@ import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveRequest;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveResult;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.ServerHeartbeat;
 import wiki.creeper.harbor.common.redis.MessageBus;
+import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.ProxyBridge;
 import wiki.creeper.harbor.core.task.Tasks;
 
-/** Proxy link: transfer requests (ProxyBridge) and a heartbeat every 5 seconds. */
+/**
+ * Proxy link: transfer requests (ProxyBridge) and a heartbeat every 5 seconds. Moves go behind the
+ * screen curtain ({@link FxService.Curtain}): the request is sent once the screen is covered, and a
+ * failed move sweeps the cover off again.
+ */
 public final class ProxyLink implements ProxyBridge {
 
     private static final long HEARTBEAT_TICKS = 5 * 20L;
@@ -37,15 +44,22 @@ public final class ProxyLink implements ProxyBridge {
     private final MessageBus bus;
     private final Tasks tasks;
     private final BooleanSupplier accepting;
+    private final Supplier<FxService.Curtain> curtain;
     private final Map<String, CompletableFuture<MoveResult>> pending = new ConcurrentHashMap<>();
     private final Map<String, CompletableFuture<MaintenanceResult>> maintenancePending =
             new ConcurrentHashMap<>();
 
-    public ProxyLink(InfraConfig infra, MessageBus bus, Tasks tasks, BooleanSupplier accepting) {
+    public ProxyLink(
+            InfraConfig infra,
+            MessageBus bus,
+            Tasks tasks,
+            BooleanSupplier accepting,
+            Supplier<FxService.Curtain> curtain) {
         this.infra = infra;
         this.bus = bus;
         this.tasks = tasks;
         this.accepting = accepting;
+        this.curtain = curtain;
     }
 
     public void start() {
@@ -76,10 +90,20 @@ public final class ProxyLink implements ProxyBridge {
             UUID player, String destination, String reason) {
         String requestId = UUID.randomUUID().toString();
         CompletableFuture<MoveResult> future = track(requestId, player);
-        bus.publish(
-                ProxyMessages.toProxy(MoveRequest.class),
-                new MoveRequest(requestId, player, infra.serverId(), destination, reason));
-        return future;
+        List<UUID> movers = List.of(player);
+        var _ =
+                covered(movers)
+                        .thenRun(
+                                () ->
+                                        bus.publish(
+                                                ProxyMessages.toProxy(MoveRequest.class),
+                                                new MoveRequest(
+                                                        requestId,
+                                                        player,
+                                                        infra.serverId(),
+                                                        destination,
+                                                        reason)));
+        return revealOnFailure(future, movers);
     }
 
     @Override
@@ -104,11 +128,20 @@ public final class ProxyLink implements ProxyBridge {
             requestId = UUID.randomUUID().toString();
         }
         CompletableFuture<MoveResult> future = track(requestId, party.getFirst());
-        bus.publish(
-                ProxyMessages.toProxy(InstanceRequest.class),
-                new InstanceRequest(
-                        requestId, List.copyOf(party), assignedServer, infra.serverId()));
-        return future;
+        List<UUID> movers = List.copyOf(party);
+        String id = requestId;
+        var _ =
+                covered(movers)
+                        .thenRun(
+                                () ->
+                                        bus.publish(
+                                                ProxyMessages.toProxy(InstanceRequest.class),
+                                                new InstanceRequest(
+                                                        id,
+                                                        movers,
+                                                        assignedServer,
+                                                        infra.serverId())));
+        return revealOnFailure(future, movers);
     }
 
     @Override
@@ -150,6 +183,51 @@ public final class ProxyLink implements ProxyBridge {
                         () ->
                                 bus.publish(
                                         ProxyMessages.toProxy(MaintenanceRequest.class), request));
+        return future;
+    }
+
+    /**
+     * Covers the movers' screens (main thread) and completes once they are covered: at once for
+     * players who do not see the curtain or are covered already.
+     */
+    private CompletableFuture<Void> covered(List<UUID> movers) {
+        CompletableFuture<Void> ready = new CompletableFuture<>();
+        tasks.main()
+                .execute(
+                        () -> {
+                            int wait = 0;
+                            for (UUID uuid : movers) {
+                                Player p = Bukkit.getPlayer(uuid);
+                                if (p != null) {
+                                    wait = Math.max(wait, curtain.get().cover(p));
+                                }
+                            }
+                            if (wait <= 0) {
+                                ready.complete(null);
+                            } else {
+                                var _ = tasks.later(wait, () -> ready.complete(null));
+                            }
+                        });
+        return ready;
+    }
+
+    /** Sweeps the cover off the movers still here when the move failed. */
+    private CompletableFuture<MoveResult> revealOnFailure(
+            CompletableFuture<MoveResult> future, List<UUID> movers) {
+        var _ =
+                future.thenAcceptAsync(
+                        result -> {
+                            if (result.ok()) {
+                                return;
+                            }
+                            for (UUID uuid : movers) {
+                                Player p = Bukkit.getPlayer(uuid);
+                                if (p != null) {
+                                    curtain.get().reveal(p);
+                                }
+                            }
+                        },
+                        tasks.main());
         return future;
     }
 

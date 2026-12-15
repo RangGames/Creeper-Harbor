@@ -299,7 +299,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         infra,
                         messageBus,
                         tasks,
-                        () -> playerManager.acceptingLogins() && !seasonWatcher.stale());
+                        () -> playerManager.acceptingLogins() && !seasonWatcher.stale(),
+                        this::curtain);
         WorldBorderManager borders = new WorldBorderManager();
         RigManager rigManager = new RigManager(this, content::snapshot, tasks, log);
         rigs = rigManager;
@@ -377,6 +378,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         this,
                         org.bukkit.plugin.ServicePriority.Normal);
         Bukkit.getPluginManager().registerEvents(fxManager, this);
+        Bukkit.getPluginManager().registerEvents(fxManager.curtainEvents(), this);
         fxManager.start();
         ModuleHost.install(new ModuleRegistry(api, content, playerManager, command, log));
 
@@ -604,5 +606,11 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         }
         Harbor.install(null);
         ModuleHost.install(null);
+    }
+
+    /** The move curtain, once the shader bus is up (moves before that go without it). */
+    private wiki.creeper.harbor.core.api.FxService.Curtain curtain() {
+        FxManager f = fx;
+        return f != null ? f.curtain() : wiki.creeper.harbor.core.api.FxService.Curtain.NOOP;
     }
 }

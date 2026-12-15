@@ -22,6 +22,7 @@ layout(location = 0) in vec2 texCoord0;
 layout(location = 1) in vec4 vertexColor;
 layout(location = 2) in vec3 harborClip;
 layout(location = 3) in vec3 harborFace;
+layout(location = 4) in float harborReconfig;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -55,6 +56,12 @@ void main() {
         discard;
     }
     ivec4 hb = ivec4(texel * 255.0 + 0.5);
+    // The reconfigure screen's disconnect button (position_tex_color.vsh): the pack's disabled
+    // button sprite is drawn at alpha 254 to tell it apart; on that spot it is not drawn, so a
+    // server switch shows only the curtain blue.
+    if (hb.a == 254 && harborReconfig > 0.999) {
+        discard;
+    }
     if (hb.r == 215 && hb.a == 253) {
         discard;
     }

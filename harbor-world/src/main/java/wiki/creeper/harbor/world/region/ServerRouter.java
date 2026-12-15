@@ -13,6 +13,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.world.WorldKit;
 
 /**
@@ -21,8 +22,9 @@ import wiki.creeper.harbor.world.WorldKit;
  * harbor:world:arrive:<uuid>} (60 seconds) and moves the player with Core ProxyBridge.requestMove.
  * The arrival server reads that key right after join and moves the player (Core has finished the
  * session handoff by then, so the data is already loaded). Redis I/O runs on virtual threads. Moves
- * go behind a {@link ScreenTransition}: the cover starts here, the uncover runs after the arrival
- * teleport (on the arrival server for a server switch).
+ * go behind Core's screen curtain ({@code FxService.Curtain}): the cover starts here, the arrival
+ * holds it until the arrival teleport is done and then sweeps it off (on the arrival server for a
+ * server switch).
  */
 public final class ServerRouter implements Listener {
 
@@ -32,15 +34,14 @@ public final class ServerRouter implements Listener {
     private static final String KEY = "harbor:world:arrive:";
     private static final long TTL_SECONDS = 60;
 
-    /** Ticks between the arrival teleport and the uncover (post effect back on). */
-    private static final long UNCOVER_DELAY = 3;
-
     private final WorldKit kit;
-    private final ScreenTransition transition;
 
     public ServerRouter(WorldKit kit) {
         this.kit = kit;
-        this.transition = new ScreenTransition(kit);
+    }
+
+    private FxService.Curtain curtain() {
+        return kit.api().fx().curtain();
     }
 
     /**
@@ -59,42 +60,31 @@ public final class ServerRouter implements Listener {
             kit.send(player, "world.route.unavailable");
             return false;
         }
-        boolean covered = !reason.equals("join") && transition.cover(player);
-        if (!covered) {
-            move(player, to, server, reason, false);
+        int wait = reason.equals("join") ? 0 : curtain().cover(player);
+        if (wait <= 0) {
+            move(player, to, server, reason);
             return true;
         }
         var _ =
                 kit.tasks()
                         .later(
-                                ScreenTransition.COVER_TICKS,
+                                wait,
                                 () -> {
                                     if (player.isOnline()) {
-                                        move(player, to, server, reason, true);
+                                        move(player, to, server, reason);
                                     }
                                 });
         return true;
     }
 
-    private void move(
-            Player player,
-            Destination to,
-            @Nullable String server,
-            String reason,
-            boolean covered) {
+    private void move(Player player, Destination to, @Nullable String server, String reason) {
         World world = kit.bukkitWorld(to.world());
         if (world != null) {
             var _ =
                     player.teleportAsync(
                                     new Location(world, to.x(), to.y(), to.z(), to.yaw(), 0),
                                     PlayerTeleportEvent.TeleportCause.PLUGIN)
-                            .thenAcceptAsync(
-                                    ok -> {
-                                        if (covered) {
-                                            uncoverSoon(player);
-                                        }
-                                    },
-                                    kit.tasks().main());
+                            .thenAcceptAsync(ok -> curtain().reveal(player), kit.tasks().main());
             return;
         }
         if (server == null) {
@@ -107,7 +97,6 @@ public final class ServerRouter implements Listener {
         json.addProperty("y", to.y());
         json.addProperty("z", to.z());
         json.addProperty("yaw", to.yaw());
-        json.addProperty("covered", covered);
         kit.send(player, "world.route.moving");
         var _ =
                 kit.tasks()
@@ -127,9 +116,7 @@ public final class ServerRouter implements Listener {
                                 (result, error) -> {
                                     if (error != null || result == null || !result.ok()) {
                                         kit.send(player, "world.route.failed");
-                                        if (covered) {
-                                            transition.uncover(player);
-                                        }
+                                        curtain().reveal(player);
                                         var _ =
                                                 kit.tasks()
                                                         .async(
@@ -141,14 +128,6 @@ public final class ServerRouter implements Listener {
                                     }
                                 },
                                 kit.tasks().main());
-    }
-
-    /**
-     * Uncovers after a teleport. A world change drops the viewer's effect rows and puts the post
-     * effect on again on the next tick, so wait a moment for it.
-     */
-    private void uncoverSoon(Player player) {
-        var _ = kit.tasks().later(UNCOVER_DELAY, () -> transition.uncover(player));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -178,12 +157,7 @@ public final class ServerRouter implements Listener {
                                         if (world == null) {
                                             return;
                                         }
-                                        boolean covered =
-                                                json.has("covered")
-                                                        && json.get("covered").getAsBoolean();
-                                        if (covered) {
-                                            transition.coverNow(player);
-                                        }
+                                        curtain().hold(player);
                                         var _ =
                                                 player.teleportAsync(
                                                                 new Location(
@@ -197,11 +171,7 @@ public final class ServerRouter implements Listener {
                                                                 PlayerTeleportEvent.TeleportCause
                                                                         .PLUGIN)
                                                         .thenAcceptAsync(
-                                                                ok -> {
-                                                                    if (covered) {
-                                                                        uncoverSoon(player);
-                                                                    }
-                                                                },
+                                                                ok -> curtain().reveal(player),
                                                                 kit.tasks().main());
                                     } catch (RuntimeException e) {
                                         kit.log().warn("도착 위치를 읽지 못했습니다: {}", String.valueOf(e));

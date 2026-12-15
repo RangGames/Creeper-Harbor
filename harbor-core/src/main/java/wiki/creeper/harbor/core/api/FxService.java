@@ -158,6 +158,55 @@ public interface FxService {
     /** Lifts a {@link #suppress}. */
     default void unsuppress(Player player, String reason) {}
 
+    /** The screen curtain of world and server moves (see {@link Curtain}). */
+    default Curtain curtain() {
+        return Curtain.NOOP;
+    }
+
+    /**
+     * Screen curtain of world and server moves (proposed): a slanted wipe in the deep sea blue of
+     * the pack's loading screens covers the screen before a move and sweeps off after arrival, so
+     * the client's own loading screens (blanked to the same blue by the pack) read as part of it.
+     * Core covers moves that go through {@link ProxyBridge} and reveals after every world change
+     * and join; modules that move players themselves cover first and wait the returned ticks.
+     * Players with story effects off in /설정 (or shader effects off) move without it. Main thread
+     * only.
+     */
+    interface Curtain {
+
+        /**
+         * Starts covering the screen (does nothing if it is covered already).
+         *
+         * @return ticks to wait before moving: 0 if the player does not see the curtain or it is
+         *     fully covered already
+         */
+        int cover(Player player);
+
+        /**
+         * Covers the screen at once and keeps it covered (an arrival whose final teleport is still
+         * to come): a pending reveal is called off.
+         */
+        void hold(Player player);
+
+        /** Sweeps the cover off shortly (after the arrival teleport, or when a move failed). */
+        void reveal(Player player);
+
+        /** Used when Core has not registered the service (tests). */
+        Curtain NOOP =
+                new Curtain() {
+                    @Override
+                    public int cover(Player player) {
+                        return 0;
+                    }
+
+                    @Override
+                    public void hold(Player player) {}
+
+                    @Override
+                    public void reveal(Player player) {}
+                };
+    }
+
     /** Used when Core has not registered the service (tests). */
     FxService NOOP =
             new FxService() {

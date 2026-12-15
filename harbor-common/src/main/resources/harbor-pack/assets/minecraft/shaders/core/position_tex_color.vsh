@@ -27,6 +27,9 @@ layout(location = 2) out vec3 harborClip;
 // Harbor: the status HUD face's position inside its 24x24 square (z = 1 on the face), so
 // position_tex_color.fsh can round its corners. Player head text objects are GUI textured quads.
 layout(location = 3) out vec3 harborFace;
+// Harbor: 1 when the vertex lies on the reconfigure screen's disconnect button (hbReconfigButton);
+// 1 across a whole quad only when all four corners do.
+layout(location = 4) out float harborReconfig;
 
 // Harbor HUD (docs/core.md "HUD"). The pack's HUD sprites are laid out by this shader instead of
 // where the game puts them (vanilla 26.3 Hud, GUI pixels, cx = guiWidth / 2, H = guiHeight):
@@ -144,6 +147,15 @@ bool hbTalk(vec2 p, vec2 uv, float cx, float guiH, out vec2 dest) {
     return true;
 }
 
+// Harbor: the client's "Reconfiguring..." screen (ServerReconfigScreen, every server switch) is
+// a vertical layout of the title (blanked by the server pack's lang) and a 150x20 disconnect button
+// that stays disabled for 30 s, each cell padded 10 px, centred on the screen. The layout is
+// 170x69, so the button sits at x = int((W - 170) / 2) + 10, y = int((H - 69) / 2) + 39.
+bool hbReconfigButton(vec2 p, float guiW, float guiH) {
+    vec2 o = vec2(floor((guiW - 170.0) * 0.5) + 10.0, floor((guiH - 69.0) * 0.5) + 39.0);
+    return p.x > o.x - 0.01 && p.x < o.x + 150.01 && p.y > o.y - 0.01 && p.y < o.y + 20.01;
+}
+
 void main() {
     vec4 pos = ModelViewMat * vec4(Position, 1.0);
     harborFace = vec3(0.0);
@@ -158,6 +170,7 @@ void main() {
     float cx = floor(guiW * 0.5 + 0.01);
     vec2 texel = 1.0 / vec2(textureSize(Sampler0, 0));
     bool done = false;
+    harborReconfig = abs(ProjMat[3][3]) > 0.5 && hbReconfigButton(pos.xy, guiW, guiH) ? 1.0 : 0.0;
 
     // Status HUD face (player head text object), see hbStatus
     {
