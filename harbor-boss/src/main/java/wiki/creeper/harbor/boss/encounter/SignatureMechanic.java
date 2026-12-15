@@ -39,7 +39,6 @@ import wiki.creeper.harbor.common.rig.Vec3;
 final class SignatureMechanic {
 
     private final Encounter e;
-    private final @Nullable BossMechanic def;
 
     /** Mud and broken ice (the blocks this mechanic changes). */
     final MechanicFloor floor;
@@ -65,35 +64,42 @@ final class SignatureMechanic {
 
     SignatureMechanic(Encounter e) {
         this.e = e;
-        this.def = e.def.mechanic();
         this.floor = new MechanicFloor(e, this);
     }
 
+    /**
+     * The boss's mechanic. Read when needed, not in the constructor: Encounter builds this as a
+     * field before its constructor sets {@code def}.
+     */
+    private @Nullable BossMechanic def() {
+        return e.def.mechanic();
+    }
+
     BossMechanic.@Nullable Kind kind() {
-        BossMechanic d = def;
+        BossMechanic d = def();
         return d == null ? null : d.kind();
     }
 
     double power(double fallback) {
-        BossMechanic d = def;
+        BossMechanic d = def();
         double p = d == null || d.power() <= 0 ? fallback : d.power();
         return e.hard ? p * e.bb.tuning().hardMechanicMult() : p;
     }
 
     private int window(int fallback) {
-        BossMechanic d = def;
+        BossMechanic d = def();
         return d == null || d.windowTicks() <= 0 ? fallback : d.windowTicks();
     }
 
     private int interval(int fallback) {
-        BossMechanic d = def;
+        BossMechanic d = def();
         int i = d == null || d.intervalTicks() <= 0 ? fallback : d.intervalTicks();
         return e.hard ? (int) Math.round(i / e.bb.tuning().hardMechanicMult()) : i;
     }
 
     private List<Location> points() {
         List<Location> out = new ArrayList<>();
-        BossMechanic d = def;
+        BossMechanic d = def();
         if (d != null) {
             for (Vec3 v : d.points()) {
                 Location at = e.deck(v);
@@ -151,7 +157,7 @@ final class SignatureMechanic {
     // ------------------------------------------------------------------ Pattern hooks
 
     void patternStarted(BossDef.PatternDef pattern, Telegraph t, long now) {
-        BossMechanic d = def;
+        BossMechanic d = def();
         if (d == null || !d.triggeredBy(pattern.id())) {
             return;
         }
@@ -174,7 +180,7 @@ final class SignatureMechanic {
     }
 
     void patternLanded(Telegraph t, long now) {
-        BossMechanic d = def;
+        BossMechanic d = def();
         if (d == null || !d.triggeredBy(t.pattern.id()) || e.ship.active()) {
             return;
         }
@@ -305,7 +311,7 @@ final class SignatureMechanic {
             if (i == hole) {
                 endHide(now);
                 e.fx.feedback.bigImpact(h, 0.8);
-                BossMechanic d = def;
+                BossMechanic d = def();
                 int groggy = d == null || d.groggyTicks() <= 0 ? 80 : d.groggyTicks();
                 e.stagger.mechanicGroggy(now, groggy, "boss.mechanic.dragged_out", m);
             } else {
