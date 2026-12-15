@@ -133,6 +133,29 @@ public final class Geometry {
         }
 
         /**
+         * Whether (x, z) is in the core of the area (proposed knock-down zone): within {@code
+         * share} of the circle/cone radius, of the line's half width, or of the ring's band around
+         * its middle.
+         */
+        public boolean core(double x, double z, double share) {
+            if (!contains(x, z)) {
+                return false;
+            }
+            double k = Math.clamp(share, 0, 1);
+            double rx = x - ox;
+            double rz = z - oz;
+            double dist = Math.hypot(rx, rz);
+            return switch (shape) {
+                case CIRCLE, CONE -> dist <= size * k;
+                case RING -> {
+                    double mid = (size + inner) / 2;
+                    yield Math.abs(dist - mid) <= (size - inner) / 2 * k;
+                }
+                case LINE -> Math.abs(-rx * dirZ + rz * dirX) <= size / 2 * k;
+            };
+        }
+
+        /**
          * Edge particle points (x, z). scale is the telegraph progress shrinking from 1 → 0
          * (contracting toward the center).
          *

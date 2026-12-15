@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.boss.encounter;
 
+import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import java.util.Optional;
 import java.util.UUID;
 import org.bukkit.Location;
@@ -73,11 +74,22 @@ public final class EncounterListener implements Listener {
         }
         Player p = event.getPlayer();
         ItemStack hand = event.getItem();
+        Encounter current = of(p.getUniqueId());
+        // Signature mechanics (proposed): scraping mud, re-laying ice
+        if (current != null && current.mechanic.click(p, event.getClickedBlock(), hand)) {
+            event.setCancelled(true);
+            return;
+        }
         Optional<ItemId> id = mgr.items().idOf(hand);
         if (id.isEmpty()) {
             return;
         }
-        Encounter current = of(p.getUniqueId());
+        if (current != null && current.roles.isLureItem(id.get())) {
+            if (current.roles.throwLure(p)) {
+                event.setCancelled(true);
+            }
+            return;
+        }
         if (current != null && mgr.items().isRepairKit(hand)) {
             if (current.freeRepair(p)) {
                 event.setCancelled(true);
@@ -197,6 +209,33 @@ public final class EncounterListener implements Listener {
         }
         // Leaving the party after a quit is handled by PartySync (only when the player left the
         // whole network, so moving to another server keeps the party)
+    }
+
+    /** Shift in spectator would leave a boss camera: keep the view. */
+    @EventHandler(ignoreCancelled = true)
+    public void onStopSpectating(PlayerStopSpectatingEntityEvent event) {
+        Encounter e = of(event.getPlayer().getUniqueId());
+        if (e != null && !e.camera.letsGo(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onSpectateTeleport(PlayerTeleportEvent event) {
+        if (event.getCause() != PlayerTeleportEvent.TeleportCause.SPECTATE) {
+            return;
+        }
+        Encounter e = of(event.getPlayer().getUniqueId());
+        if (e != null && e.camera.watching(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoinRestore(PlayerJoinEvent event) {
+        // A camera shot the server stopped in the middle of
+        BossCamera.restoreMarker(event.getPlayer());
+        Downs.unfreeze(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

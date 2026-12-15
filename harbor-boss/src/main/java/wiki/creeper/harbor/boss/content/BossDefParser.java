@@ -60,7 +60,8 @@ final class BossDefParser {
                     "loot",
                     "summon",
                     "presentation",
-                    "fx");
+                    "fx",
+                    "mechanic");
 
     static BossDef parse(YamlNode node, ParseContext ctx) {
         node.allowOnly(FIELDS);
@@ -112,6 +113,14 @@ final class BossDefParser {
         Loot loot = parseLoot(node, ctx);
         Summon summon = parseSummon(node, ctx);
         Presentation presentation = parsePresentation(node, ctx);
+        BossMechanic mechanic =
+                node.get("mechanic").map(m -> BossMechanic.parse(m, patterns)).orElse(null);
+        if (mechanic != null
+                && (mechanic.kind() == BossMechanic.Kind.TILT
+                        || mechanic.kind() == BossMechanic.Kind.SPIN)
+                && !arena.moving()) {
+            node.error("mechanic " + mechanic.kind().key() + "는 arena.moving: true 경기장에만 씁니다");
+        }
         if (arena.mode() == ArenaMode.WORLD && type != BossType.WORLD) {
             node.error("arena.mode: world는 type: world 보스만 쓸 수 있습니다");
         }
@@ -139,7 +148,8 @@ final class BossDefParser {
                 loot,
                 summon,
                 presentation,
-                fx);
+                fx,
+                mechanic);
     }
 
     /** Boss shader theme ({@code fx:}, proposed). */
@@ -187,11 +197,12 @@ final class BossDefParser {
                     ArenaMode.FIELD,
                     "harbor_main",
                     List.of(new Slot(Vec3.ZERO, 16)),
-                    new Deck(Vec3.ZERO, Vec3.ZERO, null, List.of()),
-                    null);
+                    new Deck(Vec3.ZERO, Vec3.ZERO, null, List.of(), List.of()),
+                    null,
+                    false);
         }
         YamlNode arena = a.get();
-        arena.allowOnly(Set.of("mode", "world", "slots", "deck", "radius", "structure"));
+        arena.allowOnly(Set.of("mode", "world", "slots", "deck", "radius", "structure", "moving"));
         ArenaMode mode = arena.enumValue("mode", ArenaMode.class).orElse(ArenaMode.FIELD);
         List<Slot> slots = new ArrayList<>();
         for (YamlNode s : arena.list("slots")) {
@@ -215,21 +226,26 @@ final class BossDefParser {
         if (mode == ArenaMode.WORLD && slots.size() != 1) {
             arena.error("월드 경기장은 슬롯이 하나여야 합니다");
         }
-        Deck deck = new Deck(new Vec3(0, 1, 0), new Vec3(0, 0, -12), null, List.of());
+        Deck deck = new Deck(new Vec3(0, 1, 0), new Vec3(0, 0, -12), null, List.of(), List.of());
         Optional<YamlNode> d = arena.get("deck");
         if (d.isPresent()) {
             YamlNode dn = d.get();
-            dn.allowOnly(Set.of("spawn", "boss", "wheel", "repair"));
+            dn.allowOnly(Set.of("spawn", "boss", "wheel", "repair", "gun"));
             List<Vec3> repair = new ArrayList<>();
             for (YamlNode r : dn.list("repair")) {
                 repair.add(vec(r));
+            }
+            List<Vec3> gun = new ArrayList<>();
+            for (YamlNode g : dn.list("gun")) {
+                gun.add(vec(g));
             }
             deck =
                     new Deck(
                             dn.get("spawn").map(BossDefParser::vec).orElse(new Vec3(0, 1, 0)),
                             dn.get("boss").map(BossDefParser::vec).orElse(new Vec3(0, 0, -12)),
                             dn.get("wheel").map(BossDefParser::vec).orElse(null),
-                            List.copyOf(repair));
+                            List.copyOf(repair),
+                            List.copyOf(gun));
         }
         if (type == BossType.WORLD && mode != ArenaMode.WORLD) {
             arena.error("월드 보스 경기장은 mode: world");
@@ -250,8 +266,18 @@ final class BossDefParser {
                                 file, sn.get("origin").map(BossDefParser::vec).orElse(Vec3.ZERO));
             }
         }
+        boolean moving = arena.bool("moving", false);
+        if (moving && structure == null) {
+            arena.error("moving은 structure가 있는 경기장에만 씁니다");
+            moving = false;
+        }
         return new Arena(
-                mode, arena.string("world", "harbor_main"), List.copyOf(slots), deck, structure);
+                mode,
+                arena.string("world", "harbor_main"),
+                List.copyOf(slots),
+                deck,
+                structure,
+                moving);
     }
 
     private static PartyRule parseParty(YamlNode node, BossType type) {

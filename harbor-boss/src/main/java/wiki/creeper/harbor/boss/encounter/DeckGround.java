@@ -57,7 +57,8 @@ final class DeckGround {
             s = found == null ? point : found;
             spawn = s;
         }
-        return s.clone();
+        // A moving deck carries the spot with it (proposed)
+        return e.ship.active() ? e.ship.carried(s) : s.clone();
     }
 
     /**
@@ -68,6 +69,10 @@ final class DeckGround {
     boolean fallen(Player player) {
         double deckY = spawn().getY();
         Location at = BossItems.loc(player);
+        if (e.ship.active()) {
+            // Moving deck: in the water anywhere off the deck, or well below it
+            return !e.ship.standing(player) && (player.isInWater() || at.getY() < deckY - 2.5);
+        }
         if (at.getY() < deckY - DROP_LIMIT) {
             return true;
         }

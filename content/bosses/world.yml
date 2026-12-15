@@ -27,9 +27,11 @@
   hull: {max: 1000, repair_per_action: 100}   # 고정 갑판이 없어 배 내구도 피해를 쓰지 않는다
   # 셰이더 테마 (추가 제안): 초록 번개빛
   fx: {primary: "#55FF55", secondary: "#C8FF7A", warning: "#B8FF3A", mist: true, aura: true, grade: 0.45}
+  # 고유 장치 (보스전 개선, 제안값): 피뢰침 중 하나에 전기가 모인다. 그 옆을 지키면 낙뢰가 보스에게 튄다 (최대 체력 2%)
+  mechanic: {kind: rods, points: [[-14, 0, 0], [14, 0, 0], [0, 0, -14], [0, 0, 22], [-10, 0, 18], [10, 0, 18]], interval: 15, window: 3, power: 2}
   phases:
     - id: hook
-      hook_seconds: 30
+      hook_seconds: 20             # 보스전 개선: 30 → 20 (제안값)
       patterns: [hiss_blast]
     - id: counter
       patterns: [hiss_blast, thunder_strike]

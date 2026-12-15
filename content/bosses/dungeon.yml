@@ -29,9 +29,11 @@
   hull: {max: 110, repair_per_action: 33}
   # 셰이더 테마 (추가 제안): 산호빛 청록, 보물빛 금색
   fx: {primary: "#4FE3C1", secondary: "#FFD36B", warning: "#FF4A6A", mist: false, aura: true, grade: 0.35}
+  # 고유 장치 (보스전 개선, 제안값): 수문 기둥 뒤로 숨는다. 거품 기둥이 솟는 곳에 작살 → 그로기
+  mechanic: {kind: hide, points: [[10, 0, -6], [10, 0, 6], [16, 0, -4], [16, 0, 4]], interval: 20, window: 7, groggy: 4, power: 12}
   phases:
     - id: hook
-      hook_seconds: 18
+      hook_seconds: 12             # 보스전 개선: 18 → 12 (제안값)
       patterns: [pillar_hide]
     - id: counter
       patterns: [gate_bite, pillar_hide, gate_tail]
@@ -106,14 +108,14 @@
   fx: {primary: "#FF5C7A", secondary: "#7A4DFF", warning: "#FF3B5C", mist: true, aura: true, grade: 0.5}
   phases:
     - id: hook
-      hook_seconds: 20
+      hook_seconds: 12             # 보스전 개선: 20 → 12 (제안값)
       patterns: [throne_ink_cloud]
       assist:
         snag: {interval: 5, window: 4.5, tension: 0.25, block: minecraft:black_concrete_powder, animation: arm_slam}   # 촉수 끝 먹물 덩이 (제안값)
         harpoon: {gauge: 0.03, cooldown: 2}
         pull: {interval: 6, window: 2.5, relief: 0.12, jolt: 0.2}
     - id: counter
-      patterns: [throne_tentacle_grab, throne_ink_cloud, throne_arm_slam, throne_abyss_pull]
+      patterns: [throne_tentacle_grab, throne_ink_cloud, throne_arm_slam, throne_abyss_pull, throne_pillar_collapse]
       weak_interval: 12
       weak_seconds: 3.5
       stages:
@@ -166,6 +168,15 @@
       cooldown: 10
       weight: 2
       fx: {telegraph: water, impact: wave, color: "#FF7A90", impact_seconds: 0.9}
+    - id: throne_pillar_collapse           # 보스전 개선 (제안값): 왕좌 기둥을 감아 그 쪽 천장을 무너뜨린다
+      name: "<#B0A89A>왕좌 기둥 감기"
+      animation: grab
+      telegraph: {shape: circle, size: 4, at: member, ticks: 34}
+      repeat: {count: 2, interval: 0.8}
+      effect: {hull_damage: 9, knockback: 0.6, debuff: slow, debuff_seconds: 2}
+      cooldown: 16
+      weight: 2
+      fx: {telegraph: water, impact: wave, color: "#B0A89A", impact_seconds: 1.0}
     - id: throne_abyss_pull
       name: "<#7A4DFF>심해 끌어당김"
       animation: pull

@@ -30,9 +30,11 @@
   hull: {max: 100, repair_per_action: 30}   # 선박 수리 키트 = 내구도 30% ('3. 아이템 목록' 5장)
   # 셰이더 연출 (리소스팩 harbor:fx 보스 페이지, 추가 제안): 늪의 생물발광. 바닥 예고·충격파·보스 빛·물안개·화면 효과
   fx: {primary: "#5CC96A", secondary: "#B5DE7E", warning: "#FF6A3D", mist: true, aura: true, grade: 0.35}
+  # 고유 장치 (보스전 개선, 제안값): 진흙 포격이 떨어진 자리에 진흙이 쌓여 느려지고, 3번 쌓이면 굳어 칸을 막는다 (우클릭 2번으로 치움)
+  mechanic: {kind: mud, patterns: [mud_barrage, mud_volley, swamp_surge], power: 1.5}
   phases:
     - id: hook
-      hook_seconds: 15
+      hook_seconds: 10             # 보스전 개선: 15 → 10 (제안값)
       patterns: [mud_spit]
       # 걸기 단계 협동 (추가 제안): 앵커 말고 모두에게 할 일. 비운 값은 balance.yml boss.hook.assist
       # · 진흙 덩이: 앵커 줄 위로 던진다. 우클릭(2번)이나 작살로 치우지 않으면 그 줄 텐션이 튄다

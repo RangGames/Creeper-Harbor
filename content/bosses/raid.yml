@@ -11,6 +11,7 @@
     mode: instance
     world: harbor_instance
     structure: {file: boss/lord_galleon, origin: [-9, -3, -16]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    moving: true                # 움직이는 갑판 (보스전 개선): 파도에 흔들리고 기울고 돈다
     slots:
       - {center: [0, 62, 0], radius: 32}
     deck:
@@ -32,9 +33,11 @@
   hull: {max: 200, repair_per_action: 60}
   # 셰이더 테마 (추가 제안): 해구 심연의 푸른 빛, 짙은 물안개
   fx: {primary: "#3FD0FF", secondary: "#7A4DFF", warning: "#FF4A6A", mist: true, aura: true, grade: 0.55}
+  # 고유 장치 (보스전 개선, 제안값): 소용돌이가 움직이는 갑판을 통째로 돌린다
+  mechanic: {kind: spin, patterns: [whirlpool], power: 60, window: 5}
   phases:
     - id: hook
-      hook_seconds: 25
+      hook_seconds: 16             # 보스전 개선: 25 → 16 (제안값)
       patterns: [trench_quake]
     - id: counter
       patterns: [trench_quake, whirlpool, minion_rush]
@@ -95,6 +98,7 @@
     mode: field
     world: harbor_main
     structure: {file: boss/trench_barge, origin: [-8, -3, -13]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    moving: true                # 움직이는 갑판 (보스전 개선): 파도에 흔들리고 기울고 돈다
     slots:
       - {center: [-2700, 62, 0], radius: 28}
     deck:
@@ -112,6 +116,8 @@
     - {id: body, bone: body_1, armor: true}
   hull: {max: 150, repair_per_action: 45}
   fx: {primary: "#3FD0FF", secondary: "#7A4DFF", warning: "#FF4A6A", mist: true, aura: true, grade: 0.5}   # 셰이더 테마 (추가 제안)
+  # 고유 장치 (보스전 개선, 제안값): 소용돌이가 움직이는 갑판을 통째로 돌린다
+  mechanic: {kind: spin, patterns: [whirlpool], power: 45, window: 5}
   phases:
     - id: hook
       patterns: [trench_quake]

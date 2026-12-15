@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.api.BossRole;
@@ -13,13 +14,14 @@ import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.content.BossFeel;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.boss.logic.FxBus;
+import wiki.creeper.harbor.boss.logic.Posture;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.core.api.RigHit;
 import wiki.creeper.harbor.core.api.RigInstance;
 
 /**
- * Boss damage: rig part click and harpoon hit detection, and the weak point exposure cycle in the
- * counter phase. Main thread only.
+ * Boss damage: rig part click and harpoon hit detection, the posture gauge that opens the weak
+ * point (proposed) and the slow timed weak point kept as a fallback. Main thread only.
  */
 final class HarpoonCombat {
 
@@ -27,6 +29,14 @@ final class HarpoonCombat {
     private double weakTimer;
     private boolean weakExposed;
     private long weakUntil = -1;
+
+    /** Crew pressure on the boss: full opens the weak point (proposed). */
+    final Posture posture = new Posture();
+
+    /** Anchors hoisted the boss in this weak window already (proposed). */
+    private boolean hoisted;
+
+    private int hoistTicks;
 
     HarpoonCombat(Encounter e) {
         this.e = e;
@@ -42,22 +52,79 @@ final class HarpoonCombat {
         weakTimer = 0;
     }
 
-    void tickWeak(long now, boolean anchorSafe) {
+    void tickWeak(long now, int anchorsSafe) {
         var bb = e.bb;
+        var t = bb.tuning();
         BossDef.PhaseDef counter = e.def.phase(BossDef.PhaseKind.COUNTER).orElseThrow();
-        // The phase's interval, or the one a counter stage set
-        int interval = e.patterns.stages.weakIntervalTicks();
+        // The phase's interval, or the one a counter stage set; only a slow fallback now that the
+        // crew opens the weak point by breaking the boss's posture (proposed)
+        int interval =
+                (int) Math.round(e.patterns.stages.weakIntervalTicks() * t.weakFallbackMult());
         int length = counter.weakTicks() > 0 ? counter.weakTicks() : bb.weakTicks();
+        Posture.Rules rules = t.postureRules();
         if (weakExposed) {
+            tickHoist();
             if (now >= weakUntil) {
                 setWeak(false);
                 weakTimer = 0;
             }
             return;
         }
-        weakTimer += anchorSafe ? bb.weakSafeSpeedup() : 1.0;
+        if (anchorsSafe > 0 && now % 20 == 0) {
+            addPosture(t.postureAnchor() * anchorsSafe, now);
+        }
+        posture.tick(now, rules);
+        if (posture.crossedStagger(rules)) {
+            e.fx.feedback.bigImpact(e.bossRig.location(), 0.25);
+            for (Player p : e.onlinePlayers()) {
+                e.mgr.api().ui().actionBar(p, e.msg("boss.posture.stagger"));
+            }
+        }
+        weakTimer += anchorsSafe > 0 ? bb.weakSafeSpeedup() : 1.0;
         if (weakTimer >= interval) {
             exposeWeak(now, length);
+        }
+    }
+
+    /** Adds crew pressure; a full gauge opens the weak point (counter phase only). */
+    void addPosture(double amount, long now) {
+        if (e.fight.state() != EncounterState.COUNTER || weakExposed || e.stagger.groggy()) {
+            return;
+        }
+        if (posture.add(amount, now)) {
+            posture.reset();
+            e.broadcast("boss.posture.broken", Placeholder.component("boss", e.bossName()));
+            e.fx.feedback.bigImpact(e.bossRig.location(), 0.6);
+            e.counters++;
+            exposeWeak(now, e.bb.tuning().postureOpenTicks());
+        }
+    }
+
+    /**
+     * Anchors hoist the boss (proposed): every raised line held with Shift together for a moment
+     * while the weak point is open keeps it open longer, once per window.
+     */
+    private void tickHoist() {
+        if (hoisted) {
+            return;
+        }
+        int lines = 0;
+        int pulling = 0;
+        for (Member m : e.members.values()) {
+            if (m.session != null && m.present()) {
+                lines++;
+                if (m.input.sneak()) {
+                    pulling++;
+                }
+            }
+        }
+        hoistTicks = lines > 0 && pulling == lines ? hoistTicks + 1 : 0;
+        if (hoistTicks >= e.bb.tuning().hoistHoldTicks()) {
+            hoisted = true;
+            weakUntil += e.bb.tuning().hoistExtraTicks();
+            e.broadcast("boss.roles.hoisted");
+            e.fx.feedback.bigImpact(e.bossRig.location(), 0.35);
+            e.ship.jolt(0.25);
         }
     }
 
@@ -70,6 +137,9 @@ final class HarpoonCombat {
             weakUntil = Math.max(weakUntil, now + length);
             return;
         }
+        hoisted = false;
+        hoistTicks = 0;
+        posture.reset();
         weakUntil = now + length;
         setWeak(true);
         e.fx.weakOpened();
@@ -165,11 +235,14 @@ final class HarpoonCombat {
         if (!m.present() || m.fallen(mgr.now())) {
             return;
         }
-        // Hook phase crew duty (proposed): a hit makes the boss flinch and helps the hook gauge
-        if (e.fight.state() == EncounterState.HOOK && e.assist.harpoonHit(p, m)) {
-            return;
+        var t = bb.tuning();
+        boolean hook = e.fight.state() == EncounterState.HOOK;
+        // Hook phase crew duty (proposed): a hit makes the boss flinch and helps the hook gauge,
+        // and it still chips the boss behind its shield
+        if (hook) {
+            e.assist.harpoonHit(p, m);
         }
-        if (e.fight.state() != EncounterState.COUNTER) {
+        if (!hook && e.fight.state() != EncounterState.COUNTER) {
             mgr.api()
                     .ui()
                     .actionBar(
@@ -181,22 +254,42 @@ final class HarpoonCombat {
             return;
         }
         BossDef.Part part = e.def.partByBone(bone).orElse(null);
+        // A crew member floating in a gravity zone reaches the boss's back: any part is weak
+        boolean reach = e.mechanic.weakReach(m);
+        // Harpooner snipe (proposed): the staggering boss's weak point opens on a clean hit
+        if (!hook
+                && !weakExposed
+                && m.role == BossRole.HARPOONER
+                && part != null
+                && part.weakpoint()
+                && posture.staggering(t.postureRules())) {
+            posture.reset();
+            e.counters++;
+            e.broadcast("boss.roles.sniped", Placeholder.unparsed("player", m.name));
+            exposeWeak(mgr.now(), t.postureOpenTicks());
+        }
         double partMult;
         boolean weak = false;
-        if (part != null && part.weakpoint() && weakExposed) {
+        if ((part != null && part.weakpoint() && weakExposed) || (reach && !hook)) {
             partMult = bb.weakMult() * (1 + BossItems.stat(harpoon, BossItems.STAT_WEAK_BONUS, 0));
             weak = true;
         } else if (part != null && part.armor()) {
             // A groggy boss's armor gives way (proposed)
             partMult = e.stagger.groggy() ? bb.groggyArmorMult() : bb.armorMult();
         } else {
-            partMult = bb.normalMult();
+            partMult = bb.normalMult() * e.affix.normalPartMult();
         }
         double base = BossItems.stat(harpoon, BossItems.STAT_HARPOON, bb.harpoonBaseDamage());
         double modifier = mgr.api().modifiers().apply(p.getUniqueId(), Encounter.BOSS_DAMAGE, 1.0);
-        double amount = base * partMult * modifier * mult;
+        double situational = e.roles.damageMult();
+        if (hook) {
+            situational *= t.hookDamageMult();
+        } else if (e.stagger.opening()) {
+            situational *= t.openingDamageMult();
+        }
+        double amount = base * partMult * modifier * mult * situational;
         List<Fight.Transition> out = new ArrayList<>();
-        double dealt = e.fight.damage(amount, out);
+        double dealt = hook ? e.fight.chip(amount, t.hookHpFloor()) : e.fight.damage(amount, out);
         m.damage += dealt;
         e.fx.hud.hit(m.uuid, dealt);
         m.activity(mgr.now());
@@ -212,6 +305,9 @@ final class HarpoonCombat {
                 dealt);
         // A weakpoint hit during a wind-up may interrupt it (counter → groggy, proposed)
         e.stagger.harpoonHit(p, m, part, mgr.now());
+        if (!weak) {
+            addPosture(t.postureHit(part != null && part.armor()), mgr.now());
+        }
         e.handle(out);
     }
 }

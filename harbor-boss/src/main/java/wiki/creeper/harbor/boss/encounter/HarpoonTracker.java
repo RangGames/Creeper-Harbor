@@ -154,6 +154,15 @@ final class HarpoonTracker {
                 e.assist.harpoonSnag(thrower, snag.id());
                 continue;
             }
+            // Signature mechanic (proposed): a harpoon into the hole the boss hides in
+            if (bestBone == null && e.mechanic.harpoonAt(thrower, now)) {
+                it.remove();
+                trident.remove();
+                if (recoverable(h)) {
+                    giveBack(thrower, h.stack);
+                }
+                continue;
+            }
             if (bestBone == null) {
                 if (trident.isInBlock()) {
                     it.remove();

@@ -30,6 +30,7 @@ import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.content.BossType;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.boss.logic.Qte;
+import wiki.creeper.harbor.boss.logic.WeeklyAffix;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.rig.Vec3;
@@ -56,7 +57,8 @@ public final class Encounter {
     enum ClickKind {
         WHEEL,
         REPAIR,
-        SNAG
+        SNAG,
+        GUN
     }
 
     public final UUID id;
@@ -99,6 +101,20 @@ public final class Encounter {
     final DeckGround ground = new DeckGround(this);
     final BossFx fx = new BossFx(this);
     final HookAssist assist = new HookAssist(this);
+
+    // Boss rework (proposed, {@link ReworkHooks})
+    final Downs downs = new Downs(this);
+    final RoleActions roles = new RoleActions(this);
+    final MovingDeck ship = new MovingDeck(this);
+    final SignatureMechanic mechanic = new SignatureMechanic(this);
+    final BossCamera camera = new BossCamera(this);
+    final TugMinigame tug = new TugMinigame(this);
+
+    final WeeklyAffix affix =
+            WeeklyAffix.of(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")));
+
+    boolean hard;
+    int counters;
 
     private boolean launched;
     boolean launching;
@@ -144,25 +160,8 @@ public final class Encounter {
         this.forced = forced;
         this.seed = seed;
         this.random = new SplittableRandom(seed);
-        for (Player p : players) {
-            BossRole preset = presetRoles.get(p.getUniqueId());
-            Member m =
-                    new Member(
-                            p.getUniqueId(),
-                            p.getName(),
-                            preset == null ? recommended(p) : preset,
-                            true);
-            // A remembered or party role is only the default: the Dialog still asks. Counting it
-            // as chosen launched at once when everyone had one, skipping the Dialog
-            m.preset = preset != null;
-            m.rememberIp(p);
-            members.put(p.getUniqueId(), m);
-        }
+        roster.seed(players, presetRoles);
         this.fight = FightSetup.create(def, bb, members.size());
-    }
-
-    private BossRole recommended(Player p) {
-        return BossRole.recommended(mgr.api().players().get(p).jobLine());
     }
 
     // ------------------------------------------------------------------ Location
@@ -237,6 +236,7 @@ public final class Encounter {
     private void launch() {
         launching = true;
         roster.fillAnchors();
+        ReworkHooks.launch(this);
         if (summonItem != null) {
             Player summoner = Bukkit.getPlayer(leader);
             if (summoner == null || !mgr.items().takeOne(summoner, summonItem)) {
@@ -321,7 +321,7 @@ public final class Encounter {
             if (!m.dropped && now - m.lastActivity <= bb.activeWindowTicks()) {
                 m.activeTicks++;
             }
-            if (m.fallenUntil >= 0 && now >= m.fallenUntil) {
+            if (def.isWorld() && m.fallenUntil >= 0 && now >= m.fallenUntil) {
                 m.fallenUntil = -1;
                 Player p = Bukkit.getPlayer(m.uuid);
                 if (p != null && m.present()) {
@@ -345,6 +345,10 @@ public final class Encounter {
         if (finished) {
             return;
         }
+        ReworkHooks.tick(this, now);
+        if (finished) {
+            return;
+        }
         assist.tick(now);
         switch (fight.phase()) {
             case Fight.Hook _ -> {
@@ -355,7 +359,7 @@ public final class Encounter {
                 patterns.checkStages(now);
                 patterns.run(now, BossDef.PhaseKind.COUNTER);
                 patterns.update(now);
-                combat.tickWeak(now, safe > 0);
+                combat.tickWeak(now, safe);
                 if (safe > 0) {
                     List<Fight.Transition> out = new ArrayList<>();
                     fight.damage(anchors.reelPerTick() * safe, out);
@@ -363,7 +367,13 @@ public final class Encounter {
                     handle(out);
                 }
             }
-            case Fight.FinalTug _ -> qte.tick(now);
+            case Fight.FinalTug _ -> {
+                if (bb.tuning().tugMinigame()) {
+                    tug.tick(now);
+                } else {
+                    qte.tick(now);
+                }
+            }
             default -> {
                 // Preparation, intro, end
             }
@@ -430,6 +440,8 @@ public final class Encounter {
         if (m.uuid.equals(stations.helm())) {
             patterns.steer(p, m, pressed);
             assist.steer(p, m, pressed);
+            mechanic.steer(p, m, pressed);
+            roles.steer(p, m, pressed);
         }
         qte.press(p, m, pressed, now);
     }
@@ -440,6 +452,7 @@ public final class Encounter {
     }
 
     void quit(Player p) {
+        ReworkHooks.quit(this, p);
         roster.quit(p);
     }
 
@@ -488,6 +501,7 @@ public final class Encounter {
     /** Removes the rig, Interactions, telegraphs, snags, boss bars, tension and chunk tickets. */
     void cleanup() {
         finished = true;
+        ReworkHooks.cleanup(this);
         patterns.clear();
         assist.clear();
         fx.close();
@@ -546,33 +560,16 @@ public final class Encounter {
     }
 
     int telegraphEntities() {
-        return patterns.entityCount();
+        return patterns.entityCount() + ship.entityCount() + mechanic.entityCount();
     }
 
     /** Who sees markers and the rig (party members; world bosses: players within the radius). */
     List<Player> viewers() {
-        if (!def.isWorld()) {
-            return onlinePlayers();
-        }
-        List<Player> out = new ArrayList<>();
-        double r2 = bb.worldRadius() * bb.worldRadius();
-        for (Player p : world.getPlayers()) {
-            if (BossItems.loc(p).distanceSquared(center) <= r2) {
-                out.add(p);
-            }
-        }
-        return out;
+        return roster.viewers();
     }
 
     List<Player> onlinePlayers() {
-        List<Player> out = new ArrayList<>();
-        for (Member m : members.values()) {
-            Player p = Bukkit.getPlayer(m.uuid);
-            if (p != null && !m.dropped) {
-                out.add(p);
-            }
-        }
-        return out;
+        return roster.onlinePlayers();
     }
 
     Collection<Member> memberList() {

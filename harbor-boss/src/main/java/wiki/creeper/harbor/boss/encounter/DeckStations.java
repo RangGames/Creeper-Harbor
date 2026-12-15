@@ -88,6 +88,7 @@ final class DeckStations {
         for (Player p : e.onlinePlayers()) {
             p.showEntity(e.mgr.plugin(), en);
         }
+        e.ship.carry(en, at);
         return en;
     }
 
@@ -172,6 +173,7 @@ final class DeckStations {
             }
             case REPAIR -> repair(p, m, index);
             case SNAG -> e.assist.click(p, m, index);
+            case GUN -> e.roles.gunClick(p, m, index);
         }
     }
 
@@ -235,6 +237,7 @@ final class DeckStations {
         }
         m.repair += (double) near * e.bb.supplySeconds();
         m.activity(e.mgr.now());
+        e.mechanic.fed(at);
         e.broadcast(
                 "boss.supply.done",
                 Placeholder.unparsed("player", m.name),

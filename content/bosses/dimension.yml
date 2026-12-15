@@ -32,9 +32,11 @@
   hull: {max: 160, repair_per_action: 48}
   # 셰이더 테마 (추가 제안): 타오르는 불빛, 열기 아지랑이 (용암 예고 데칼이 일렁인다), 붉은 색보정
   fx: {primary: "#FF8A2B", secondary: "#FFD36B", warning: "#FF3B1F", mist: false, aura: true, grade: 0.5}
+  # 고유 장치 (보스전 개선, 제안값): 그늘(points, 현무암 기둥 뒤) 밖에 있으면 개인 열기가 오르고 가득 차면 쓰러진다. 보급관 음식으로 식힘
+  mechanic: {kind: heat, points: [[-6, 1, -4], [6, 1, -4], [-6, 1, 5], [6, 1, 5]], power: 4}
   phases:
     - id: hook
-      hook_seconds: 22
+      hook_seconds: 14             # 보스전 개선: 22 → 14 (제안값)
       patterns: [lava_geyser]
       assist:
         snag: {interval: 6, window: 4.5, tension: 0.25, block: minecraft:magma_block, animation: spit}   # 용암 덩이 (제안값)
@@ -174,9 +176,11 @@
   hull: {max: 160, repair_per_action: 48}
   # 셰이더 테마 (추가 제안): 성운빛 오로라, 별빛 포자, 보랏빛 색보정
   fx: {primary: "#B48CFF", secondary: "#FF7BEA", warning: "#8A5CFF", mist: true, aura: true, grade: 0.55}
+  # 고유 장치 (보스전 개선, 제안값): 한 사람 자리에 중력 반전 구역. 떠오른 채로 작살을 맞히면 어느 부위든 약점 피해
+  mechanic: {kind: gravity, interval: 22, window: 8, power: 4}
   phases:
     - id: hook
-      hook_seconds: 22
+      hook_seconds: 14             # 보스전 개선: 22 → 14 (제안값)
       patterns: [gravity_flip]
       assist:
         snag: {interval: 6, window: 4.5, tension: 0.25, block: minecraft:crying_obsidian, animation: pulse}   # 별 부스러기 (제안값)

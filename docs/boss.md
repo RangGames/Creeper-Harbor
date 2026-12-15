@@ -98,6 +98,23 @@
   - **주의:** 셰이더는 문법 검사(glslang)만 했고 실제 클라이언트 화면은 확인하지 않았다. 효과 위치·세기는 게임에서 보며 조정해야 한다.
 - **월드 보스 하늘 연출:** 75·50·25% 단계(`WorldBossProgressEvent`)마다 경기장 `boss.world.sky_radius` 안 플레이어에게 개인 비, 노을(50%)·밤(25%) 개인 시간, 피해 없는 번개 연출, 25%에는 초록 빛기둥을 보여 주고 월드 보스가 끝나면 되돌린다 (`encounter/WorldBossSky`, 연출 수치는 제안).
 
+## 보스전 개선 (2026-12-15, 추가 제안, 수치는 모두 제안값)
+
+기획: Desktop `기획안_보스전_개선.md`. 게임에서 직접 확인하지 않았다 (카메라 부드러움, 관전 중 입력, 셜커 바닥 충돌, 움직이는 갑판은 실제 플레이로 조정해야 한다).
+
+- **초반 1분:** 준비 30 → 15초, 걸기 시간을 보스마다 약 2/3로 줄였다. 걸기 중에도 작살이 50% 피해로 들어간다 (체력 60% 아래로는 안 깎임, `Fight.chip`). 걸리는 순간 3인칭 "끌어올림" 연출 + 5초 개시 그로기 (약점 열림, 피해 2배). 고유 장치는 걸기 단계부터 돈다.
+- **쓰러짐·구조 (`Downs`):** 피해가 있는 예고의 한가운데(`boss.down.core`)에 맞거나 물에 빠지면 갑판에 쓰러진다 (물에 빠지면 갑판으로 돌아와 쓰러짐. 월드 보스는 예전 그대로). 동료가 옆(2.2블록)에서 Shift를 1.5초 누르면 일으키고 회피 기여 +1, 아니면 5초 뒤 스스로 일어난다. 쓰러진 사람 1명마다 초당 배 내구도 −1. 줄을 잡은 앵커는 쓰러지지 않는다.
+- **자세 게이지 (`Posture`):** 작살 명중·앵커 안전 구간·선장 회피·작살포가 채우고, 가득 차면 4초 약점이 열린다. 공격이 끊기면 줄어든다. HUD 오른쪽 막대(반격 단계는 WEAK POINT, 줄다리기는 TUG)로 보인다. 예전 시간 약점은 간격 ×2.4의 예비로 남았다.
+- **역할 행동 (`RoleActions`, `HarpoonCombat`):** 정비사 작살포(갑판 `deck.gun`, 없으면 뱃머리 양옆. 수리 키트 들고 우클릭 → 4초 장전 → 우클릭 발사, 최대 체력 3%·자세 +0.35), 보급관 미끼(새우 미끼 우클릭으로 던지면 다음 조준 공격이 미끼로, 20초 재사용), 선장 측면 대기(돌진 예고가 없을 때 조타륜 A/D → 8초 작살 피해 ×1.3), 앵커 끌어올리기(약점이 열린 동안 줄 잡은 앵커 전원 Shift 1초 → 약점 +2초), 작살수 저격(자세 80% 이상에서 약점 명중 → 바로 약점 열림).
+- **패턴 섞기:** 반격 1단계부터 30% 확률로 두 패턴이 겹쳐 오고, 분노 단계는 15%가 헛손질(예고만).
+- **고유 장치 (`SignatureMechanic`, 보스 `mechanic:`):** `mud`(그놈: 진흙이 쌓여 느려지고 3겹이면 굳어 칸을 막음, 우클릭 2번), `hide`(곰치·수문장 곰치: 구멍 중 거품 기둥이 솟는 곳에 작살 → 그로기, 못 맞히면 기습), `ice`(철갑상어: 맞은 바닥이 물이 됨, 정비사가 수리 키트로 3×3 다시 깖), `tilt`(대왕오징어: 움직이는 갑판이 기울고 선장이 반대 A/D로 버팀), `heat`(불꽃왕 잉어: 그늘 밖 열기, 가득 차면 쓰러짐, 보급관 음식으로 식힘), `gravity`(공허 성운어: 중력 반전 구역에서 떠오른 채 맞히면 모두 약점), `spin`(군주: 소용돌이가 갑판을 돌림), `rods`(녹빛 폭뢰어: 빛나는 피뢰침 옆을 지키면 낙뢰가 보스에게). 왕좌 대왕오징어는 `throne_pillar_collapse` 패턴을 더했다. 바꾼 블록은 전장과 함께 되돌아간다 (`TempDecks.edit`).
+- **움직이는 갑판 (`MovingDeck`, `arena.moving: true`):** 대왕오징어·군주(스토리·레이드). 시작 때 전장 블록을 블록 디스플레이로 바꾸고 그 자리는 원래 물로 되돌린다. 바닥은 보이지 않는 2×2 셜커(디스플레이에 태움)라 밟고 설 수 있다. 파도에 흔들리고, 기울면 낮은 쪽으로 미끄러지며, 가장자리는 안으로 밀어 준다. 갑판 위 사람·조타륜·수리 자리·작살포는 같이 움직인다. 끝나면 블록을 원래 자리에 다시 놓는다.
+- **3인칭 연출 (`BossCamera`):** 등장 4초, 걸림 3초, 체력 단계 3초, 첫 그로기 2초. 관전 카메라 + 내 스킨 대역(마네킹). `/보스 카메라`로 끄고 켠다. 서버가 연출 중에 꺼지면 다음 접속 때 제자리로 돌려 놓는다.
+- **줄다리기 (`TugMinigame`, `TugOfWar`):** 예전 키 맞추기 QTE 대신. 옆에서 보는 3인칭 카메라로, 보스가 쉴 때 앵커가 Shift로 감고 당길 때는 놓는다 (당길 때 감으면 줄이 튕김). 선장 A/D 버티기, 작살수 스페이스(몸부림·도약 찌르기), 정비사 Shift(풀린 줄 묶기), 보급관 스페이스(응원 +25%). 끝까지 감으면 보스가 뛰어오르고 그때 찌르면 잡는다. 월드 보스와 카메라를 끈 사람은 1인칭. `boss.tug.minigame: false`면 예전 QTE.
+- **클리어 등급 (`ClearRank`, `ClearBonus`):** 남은 배 내구도·반격 수·쓰러짐·시간으로 S~D. 보스별 첫 S는 `boss_rank_s/<이름>` 플래그.
+- **이번 주 바다 (`WeeklyAffix`):** 거친 파도(밀려남 ×1.5)·짙은 안개(예고 −20%)·단단한 비늘(일반 부위 −30%)·굶주림(패턴 간격 −20%, 골드 +20%)·순풍(돌진 회피 쉬움)이 주마다 돈다. 출발 때 알린다.
+- **어렵게:** 그 보스를 깬 파티장이 역할을 고른 뒤 고른다 (`boss_clear/<이름>`). 체력 ×1.3, 패턴 간격 ×0.75, 예고 −15%, 처음부터 겹치기, 고유 장치 ×1.5, 치장 뽑기 한 번 더. `boss_hard/<이름>` 플래그 (전용 칭호 콘텐츠는 기획 필요).
+
 ## 해저 유적 던전 (추가 제안)
 
 기획 탭 4 "잠수 장비로 들어가는 단계별 방 구성 던전, 산소 관리 + 퍼즐 + 유적 어종, 상시 (일일 입장 제한)"와 스토리 6장 "가라앉은 왕관"(유적 = 가라앉은 옛 왕궁)을 따른다. 기획서에 던전 수치·방 구성이 없어 아래는 모두 제안이다.
@@ -183,6 +200,7 @@
 | `/보스 보상` | `harbor.boss` | 받지 못한 보상 받기 |
 | `/보스 입장 <보스>` | `harbor.boss` | 인스턴스 보스 입장 신청 |
 | `/보스 역할 <역할>` | `harbor.boss` | 내 역할 고르기 |
+| `/보스 카메라` | `harbor.boss` | 보스전 3인칭 연출 끄기·켜기 (추가 제안) |
 | `/파티 만들기` · `수락` · `나가기` · `해산` | `harbor.party` | 파티 만들기·초대 수락·나가기·해산 |
 | `/파티 초대 <플레이어>` · `추방 <플레이어>` · `위임 <플레이어>` | `harbor.party` | 초대·추방·파티장 넘기기 |
 | `/파티 역할 <역할> [플레이어]` | `harbor.party` | 내 역할 또는 파티원 역할 지정 |
@@ -220,13 +238,14 @@
 | 필드 | 내용 |
 |---|---|
 | `id` `name` `type` `goal` `region` | 기본 정보 (`goal: capture` 등) |
-| `arena` | `mode`(field·instance·world) `world` `slots`(`center` `radius`) `deck`(`spawn` `boss` `wheel` `repair`) `structure`(`file` `origin`: 전투 동안만 놓이는 전장) |
+| `arena` | `mode`(field·instance·world) `world` `slots`(`center` `radius`) `deck`(`spawn` `boss` `wheel` `repair` `gun`) `structure`(`file` `origin`: 전투 동안만 놓이는 전장) `moving`(움직이는 갑판, structure 필요) |
 | `party` | `min` `max` `base` |
 | `hp` | `base` (인원 보정은 유형 표) |
 | `rig` · `parts` | 보스 리그와 부위 (`bone` `weakpoint` `armor`) |
 | `hull` | 선체 `max` `repair_per_action` |
 | `phases` | `id`(hook·counter·final_tug) `patterns` `hook_seconds` `weak_interval` `weak_seconds` `enter`(`hp_below`) `stages`(counter만, 체력 큰 순: `hp_below` `patterns` `remove` `pattern_gap` `weak_interval` `pause` `message` `enraged` `fx`) `assist`(hook만, 추가 제안: `credit_seconds`, `snag`{`interval` `window` `tension` `gauge` `clicks` `distance` `max` `block` `animation`}, `harpoon`{`gauge` `cooldown`}, `pull`{`interval` `window` `relief` `jolt` `gauge`}. 비운 값은 balance, `interval: 0`이면 그 일만 끔) |
 | `patterns` | `id` `name` `animation` `telegraph`(`shape` `size` `length` `angle` `inner` `ticks` `at`) `effect`(`hull_damage` `knockback` `debuff` `tension`) `cooldown` `weight` `charge` `repeat`(`count` `interval`) `expose_weak`(초) `counter`(`by`: captain_dodge·anchors_hold·harpoon_weak, `groggy`(초) `hits` `hold` `message`) `fx`(`telegraph`: danger·mud·water·slash·storm·frost·ink·lava·void, `impact`: none·shock·mud·wave·slash·bolt·shatter·ink·erupt·nebula, `color` "#rrggbb", `impact_seconds`) |
+| `mechanic` | 고유 장치 (추가 제안): `kind`(mud·hide·ice·tilt·heat·gravity·spin·rods) `points` `patterns` `interval` `window` `power` `groggy`(초) |
 | `fx` | 보스 셰이더 테마: `primary`(보스 빛) `secondary` `warning`(기본 예고 색) `mist` `aura` `grade`(화면 색보정 0~1) |
 | `fish` | 보스 어종 (`fish/boss.yml`) |
 | `loot` | `gold`(`min` `max`) `drops`(`item` `chance` `count` `pity`) `top_bonus` `participation` `pity_after` `title` `cosmetics`(`cosmetic` `chance`, 추가 제안: Shop 치장) |
@@ -245,6 +264,8 @@
 | `loot` | `gold`(`min` `max`) `drops`(`item` `chance` `count`) `fish`(`fish` `chance`) |
 
 ## 설정 값
+
+`balance.yml` `boss` 보스전 개선 (모두 제안값): `down.*`(쓰러짐·구조) `posture.*`(자세 게이지) `opening.*`(초반) `roles.*`(작살포·미끼·측면 대기·끌어올리기) `patterns.*`(겹치기·헛손질) `deck_motion.*`(움직이는 갑판) `mechanic.*`(고유 장치) `camera.*`(3인칭, `enabled`로 전체 끄기) `tug.*`(줄다리기, `minigame: false`면 예전 QTE) `hard.*`(어렵게).
 
 `balance.yml` `dungeon` (해저 유적 던전, 모두 제안값): `cells`(서버당 동시 던전) `cell_spacing` `base_y` `start_delay_seconds` `leave_keep_seconds`(접속이 끊긴 사람 자리 유지) `end_return_seconds` `gate_block` `goal_radius` `oxygen.*`(`max_s` `no_helmet_mult` `recover` `damage` `pocket_radius` `warn_ratio` `helmet_item`) `glyph.*`(`reveal_ticks` `gap_ticks` `penalty_oxygen` `retry_seconds` `idle_block` `lit_block`) `ring.radius` `mob.*`(`hp_per_player` `wave_gap_seconds`). `local_fallback`은 지금 읽기만 하고 쓰지 않는다 (인스턴스 서버 배정을 넣을 때 쓸 자리).
 

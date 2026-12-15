@@ -121,6 +121,31 @@ final class BossRig {
         face(r, d);
     }
 
+    private boolean hidden;
+
+    /**
+     * Dives out of sight (proposed, hide mechanic): the rig sinks under the water and stops
+     * swimming; coming back it rises at its home point.
+     */
+    void hide(boolean on) {
+        RigInstance r = rig;
+        if (r == null || !r.isValid() || hidden == on) {
+            return;
+        }
+        hidden = on;
+        Location home = e.bossLocation();
+        if (on) {
+            r.moveTo(r.location().subtract(0, 8, 0), 10);
+            restUntil = Long.MAX_VALUE;
+        } else {
+            Location below = home.clone().subtract(0, 8, 0);
+            r.moveTo(below, 1);
+            r.moveTo(home, 10);
+            restUntil = e.mgr.now() + 20;
+            moveTarget = null;
+        }
+    }
+
     private Location pickTarget(Location deck) {
         Location home = e.bossLocation();
         var bb = e.bb;

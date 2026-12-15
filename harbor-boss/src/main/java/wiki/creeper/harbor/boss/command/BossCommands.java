@@ -33,6 +33,7 @@ import wiki.creeper.harbor.boss.api.WorldBossService;
 import wiki.creeper.harbor.boss.content.BossBalance;
 import wiki.creeper.harbor.boss.content.BossDef;
 import wiki.creeper.harbor.boss.data.PendingReward;
+import wiki.creeper.harbor.boss.encounter.CameraToggle;
 import wiki.creeper.harbor.boss.encounter.EncounterManager;
 import wiki.creeper.harbor.boss.instance.InstanceManager;
 import wiki.creeper.harbor.boss.world.WorldBossManager;
@@ -99,7 +100,15 @@ public final class BossCommands {
                         .then(
                                 Commands.literal("역할")
                                         .requires(BossCommands::isPlayer)
-                                        .then(PartyCommands.roleArg().executes(this::role)));
+                                        .then(PartyCommands.roleArg().executes(this::role)))
+                        .then(
+                                Commands.literal("카메라")
+                                        .requires(BossCommands::isPlayer)
+                                        .executes(
+                                                ctx ->
+                                                        CameraToggle.run(
+                                                                api,
+                                                                ctx.getSource().getExecutor())));
         commands.register(root.build(), "보스전 정보·기록·보상", List.of());
     }
 
@@ -258,7 +267,9 @@ public final class BossCommands {
     }
 
     private int enter(CommandContext<CommandSourceStack> ctx) {
-        Player p = java.util.Objects.requireNonNull((Player) ctx.getSource().getExecutor());
+        Player p =
+                java.util.Objects.requireNonNull(
+                        java.util.Objects.requireNonNull((Player) ctx.getSource().getExecutor()));
         Optional<BossDef> def = boss(ctx);
         if (def.isEmpty()) {
             api.messages().send(p, "boss.cmd.unknown_boss");
@@ -276,7 +287,9 @@ public final class BossCommands {
      * Role in the current encounter during preparation, otherwise the preferred role (BossProfile).
      */
     private int role(CommandContext<CommandSourceStack> ctx) {
-        Player p = java.util.Objects.requireNonNull((Player) ctx.getSource().getExecutor());
+        Player p =
+                java.util.Objects.requireNonNull(
+                        java.util.Objects.requireNonNull((Player) ctx.getSource().getExecutor()));
         Optional<BossRole> role = PartyCommands.role(ctx);
         if (role.isEmpty()) {
             api.messages().send(p, "boss.role.unknown");

@@ -243,6 +243,25 @@ public final class Fight {
         return before - hp;
     }
 
+    /**
+     * Chip damage behind the hook-phase shield (proposed): harpoons already hurt the boss while it
+     * is being hooked, but never below {@code floorRatio} of max HP and with no transitions.
+     *
+     * @return HP actually removed
+     */
+    public double chip(double amount, double floorRatio) {
+        if (!(phase instanceof Hook) || amount <= 0) {
+            return 0;
+        }
+        double floor = maxHp * Math.clamp(floorRatio, 0.0, 1.0);
+        if (hp <= floor) {
+            return 0;
+        }
+        double before = hp;
+        hp = Math.max(floor, hp - amount);
+        return before - hp;
+    }
+
     /** Ship durability damage. Only in the hook and counter stages. Fails at 0. */
     public int hullDamage(int amount, List<Transition> out) {
         if (amount <= 0 || !(phase instanceof Hook || phase instanceof Counter)) {

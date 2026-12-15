@@ -17,6 +17,11 @@ public record BossBalance(Balance balance) {
         return new BossBalance(Balance.of(java.util.Map.of()));
     }
 
+    /** Boss rework knobs (proposed). */
+    public BossTuning tuning() {
+        return new BossTuning(balance);
+    }
+
     // ----------------------------------------------- Type defaults ('7. Balance design' chapter 9)
 
     /** HP increase per player: intro 0.60 · sea 0.50 · dimension 0.45 · raid 0.40. */

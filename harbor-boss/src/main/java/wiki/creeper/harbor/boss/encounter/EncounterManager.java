@@ -469,6 +469,7 @@ public final class EncounterManager implements BossService {
         try {
             results.showResult(e, result, contributions);
             results.playOutro(e, result);
+            ClearBonus.apply(e, result);
         } catch (RuntimeException ex) {
             log.error("보스 결과 연출 오류 {}", e.id, ex);
         }

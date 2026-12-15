@@ -48,8 +48,20 @@ final class Member {
     /** Released the slot and left the encounter (contribution is kept). */
     boolean dropped;
 
-    /** Tick to return after falling into the water (−1 if not). */
+    /**
+     * Tick a knocked-down player gets up by themselves (−1 if standing; proposed: telegraph cores
+     * and falls into the water knock down, a crewmate picks them up sooner).
+     */
     long fallenUntil = -1;
+
+    /** Ticks a crewmate has held Shift next to this downed player. */
+    int rescueTicks;
+
+    /** Times knocked down this fight (clear rank). */
+    int downs;
+
+    /** Tick the role action cools down (gun, lure, broadside; proposed). */
+    long actionReadyAt;
 
     /** Tick when the control reversal debuff ends. */
     long invertedUntil = -1;

@@ -48,6 +48,9 @@ final class Telegraph {
 
     boolean evaded;
 
+    /** A feint (proposed): laid like any telegraph, but nothing lands. */
+    boolean feint;
+
     /** anchors_hold counter: telegraph ticks every raised anchor line held the safe band. */
     int heldTicks;
 

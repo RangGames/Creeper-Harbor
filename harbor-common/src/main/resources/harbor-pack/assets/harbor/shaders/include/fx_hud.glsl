@@ -170,13 +170,24 @@ void hudBoss(sampler2D bus, Hud u, inout vec3 color) {
         uiLabel(color, q - ivec2(0, 22), HUD_L_HULL, 1, danger ? uiRed().hi : UI_ICE, a);
         uiBar(color, q - ivec2(26, 22), ivec2(uiSegWidth(8), 5), hull, hull, danger ? uiRed() : uiBlue(), 8, a * hb);
     }
+    // Counter phase: the boss's posture gauge (full opens the weak point; proposed)
+    if (phase == HUD_PHASE_FIGHT) {
+        float pst = hudR(bus, SH_H_BOSS_HEAT);
+        if (pst > 0.0) {
+            UiPal pc = uiMix(uiBlue(), uiGold(), smoothstep(0.5, 0.8, pst));
+            float pf = pst >= 0.8 ? 0.75 + 0.25 * step(0.5, fract(u.now * 0.4)) : 1.0;
+            int pw = uiSegWidth(12);
+            uiBar(color, q - ivec2(fw - pw, 22), ivec2(pw, 5), pst, pst, pc, 12, a * pf);
+            uiLabel(color, q - ivec2(fw - pw - 3 - uiLabelWidth(HUD_L_WEAK_POINT), 22), HUD_L_WEAK_POINT, 1, pc.hi, a);
+        }
+    }
     if (phase == HUD_PHASE_TUG) {
         float heat = hudR(bus, SH_H_BOSS_HEAT);
         UiPal hot = uiMix(uiGold(), uiRed(), smoothstep(0.6, 0.95, heat));
         float flick = heat > 0.85 ? 0.75 + 0.25 * step(0.5, fract(u.now * 0.4)) : 1.0;
         int hw = uiSegWidth(12);
         uiBar(color, q - ivec2(fw - hw, 22), ivec2(hw, 5), heat, heat, hot, 12, a * flick);
-        uiLabel(color, q - ivec2(fw - hw - 3 - uiLabelWidth(HUD_L_HEAT), 22), HUD_L_HEAT, 1, hot.hi, a);
+        uiLabel(color, q - ivec2(fw - hw - 3 - uiLabelWidth(HUD_L_TUG), 22), HUD_L_TUG, 1, hot.hi, a);
         // Round pips under the heat bar, right aligned: wins (gold) then losses (red)
         int tug = hudU(bus, HUD_H_BOSS_TUG);
         int won = tug & 15;

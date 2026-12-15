@@ -29,9 +29,11 @@
   hull: {max: 120, repair_per_action: 36}
   # 셰이더 테마 (추가 제안): 산호빛 청록, 보물빛 금색
   fx: {primary: "#4FE3C1", secondary: "#FFD36B", warning: "#FF4A6A", mist: false, aura: true, grade: 0.35}
+  # 고유 장치 (보스전 개선, 제안값): 난파선 구멍 중 하나로 숨는다. 거품 기둥이 솟는 구멍에 작살 → 4초 그로기, 못 맞히면 기습
+  mechanic: {kind: hide, points: [[-8, 0, -11], [8, 0, -11], [0, 0, -17], [11, 0, -3]], interval: 20, window: 7, groggy: 4, power: 15}
   phases:
     - id: hook
-      hook_seconds: 18
+      hook_seconds: 12             # 보스전 개선: 18 → 12 (제안값)
       patterns: [wreck_hide]
     - id: counter
       patterns: [bite_rush, wreck_hide, tail_lash]
@@ -112,9 +114,11 @@
   hull: {max: 120, repair_per_action: 36}
   # 셰이더 테마 (추가 제안): 얼음빛 오로라, 흰 물안개, 차가운 색보정
   fx: {primary: "#9FE7FF", secondary: "#FFFFFF", warning: "#5FB8FF", mist: true, aura: true, grade: 0.4}
+  # 고유 장치 (보스전 개선, 제안값): 얼음판 깨기·꼬리 내리치기를 맞은 칸이 실제로 깨져 물이 된다 (정비사가 수리 키트로 다시 깜)
+  mechanic: {kind: ice, patterns: [ice_break, tail_crash, glacier_rain]}
   phases:
     - id: hook
-      hook_seconds: 18
+      hook_seconds: 12             # 보스전 개선: 18 → 12 (제안값)
       patterns: [ice_break]
       assist:
         snag: {interval: 6, window: 4.5, tension: 0.25, block: minecraft:packed_ice, animation: ice_slam}   # 얼음 덩이를 줄 위로 (제안값)
@@ -232,6 +236,7 @@
     mode: field
     world: harbor_main
     structure: {file: boss/trench_barge, origin: [-8, -3, -13]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
+    moving: true                # 움직이는 갑판 (보스전 개선): 파도에 흔들리고 기울고 돈다
     slots:
       - {center: [-2500, 28, -350], radius: 24}
       - {center: [-2900, 28, 350], radius: 24}
@@ -252,9 +257,11 @@
   hull: {max: 140, repair_per_action: 42}
   # 셰이더 테마 (추가 제안): 심해의 붉은 발광, 짙은 물안개
   fx: {primary: "#FF5C7A", secondary: "#7A4DFF", warning: "#FF3B5C", mist: true, aura: true, grade: 0.5}
+  # 고유 장치 (보스전 개선, 제안값): 촉수로 배를 붙잡으면 움직이는 갑판이 한쪽으로 기운다 (선장이 반대 A/D로 버팀)
+  mechanic: {kind: tilt, patterns: [tentacle_grab, abyss_pull, tentacle_frenzy], power: 10, window: 4}
   phases:
     - id: hook
-      hook_seconds: 20
+      hook_seconds: 12             # 보스전 개선: 20 → 12 (제안값)
       patterns: [ink_cloud]
       assist:
         snag: {interval: 5, window: 4.5, tension: 0.25, block: minecraft:black_concrete_powder, animation: arm_slam}   # 촉수 끝 먹물 덩이 (제안값)

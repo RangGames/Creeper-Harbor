@@ -253,7 +253,7 @@ public final class RewardService {
         BossBalance bb = e.bb;
         UUID uuid = c.player();
         SplittableRandom random = new SplittableRandom(LootRoller.seed(e.seed, uuid));
-        long gold = goldRange(def, bb, random);
+        long gold = Math.round(goldRange(def, bb, random) * e.affix.goldMult());
         List<PendingReward.Entry> entries = new ArrayList<>();
         Map<String, Integer> pityOut = new HashMap<>();
         List<HarborId> cosmetics = List.of();

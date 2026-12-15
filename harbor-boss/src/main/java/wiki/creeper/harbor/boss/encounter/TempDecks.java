@@ -103,6 +103,52 @@ final class TempDecks {
                         point.getBlockZ());
     }
 
+    /**
+     * Cells this encounter's arena structure took, with the block each had before (the moving deck
+     * turns the built cells into display blocks and puts the water back, proposed).
+     */
+    List<Map.Entry<Block, BlockData>> claimed(Encounter e) {
+        List<Map.Entry<Block, BlockData>> out = new ArrayList<>();
+        for (Deck d : decks.values()) {
+            if (d.owner == e) {
+                for (Placed p : d.blocks) {
+                    out.add(Map.entry(p.block(), p.original()));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Changes a block during a fight (mud, broken ice), remembering the original so it is put back
+     * with the deck. A block outside every deck is restored at the encounter's release instead.
+     */
+    void edit(Encounter e, Block block, BlockData data) {
+        Deck owner = null;
+        for (Deck d : decks.values()) {
+            if (d.owner == e) {
+                owner = d;
+                break;
+            }
+        }
+        if (owner == null) {
+            owner = new Deck();
+            owner.owner = e;
+            decks.put("edit:" + e.id, owner);
+        }
+        boolean known = false;
+        for (Placed p : owner.blocks) {
+            if (p.block().equals(block)) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            owner.blocks.add(new Placed(block, block.getBlockData()));
+        }
+        block.setBlockData(data, false);
+    }
+
     /** The encounter ended: its deck is removed after keep_seconds (players get off first). */
     void release(Encounter e) {
         for (Deck d : decks.values()) {

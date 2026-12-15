@@ -95,6 +95,16 @@ final class PatternTelegraphs {
         pending.clear();
     }
 
+    /** Whether a charge waits for the captain's dodge (steering goes to the dodge then). */
+    boolean chargeUp() {
+        for (Telegraph t : telegraphs) {
+            if (t.chargeSide != null && !t.evaded) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether a telegraph is up (the HUD holds back role hints so the warning stays visible). */
     boolean telegraphing() {
         return !telegraphs.isEmpty();
@@ -120,11 +130,52 @@ final class PatternTelegraphs {
                         : phase.patternGapTicks() > 0
                                 ? phase.patternGapTicks()
                                 : e.bb.patternGapTicks(e.def.type());
+        gap =
+                (int)
+                        Math.round(
+                                gap
+                                        * e.affix.gapMult()
+                                        * (e.hard ? e.bb.tuning().hardGapMult() : 1));
         // A volley still firing keeps the next pattern back until its last shot is laid
         if (!pending.isEmpty()) {
             return;
         }
-        scheduler.next(candidates, now, gap, e.random).ifPresent(p -> start(p, now, true));
+        scheduler
+                .next(candidates, now, gap, e.random)
+                .ifPresent(
+                        p -> {
+                            start(p, now, true);
+                            if (counter) {
+                                combo(p, candidates, now);
+                            }
+                        });
+    }
+
+    /**
+     * From the first counter stage (from the start in hard mode) a second pattern may land with the
+     * first (proposed): the overlap leaves one safe spot, or dodging one walks into the other.
+     */
+    private void combo(BossDef.PatternDef first, List<BossDef.PatternDef> pool, long now) {
+        if ((stages.entered() == 0 && !e.hard)
+                || e.random.nextDouble() >= e.bb.tuning().comboChance()
+                || telegraphs.isEmpty()) {
+            return;
+        }
+        List<BossDef.PatternDef> others = new ArrayList<>();
+        for (BossDef.PatternDef p : pool) {
+            if (!p.id().equals(first.id())
+                    && !p.charge()
+                    && p.repeat() <= 1
+                    && p.telegraph().shape() != first.telegraph().shape()) {
+                others.add(p);
+            }
+        }
+        if (others.isEmpty()) {
+            return;
+        }
+        BossDef.PatternDef second = others.get(e.random.nextInt(others.size()));
+        start(second, now, false);
+        e.broadcast("boss.pattern.combo");
     }
 
     /**
@@ -155,7 +206,11 @@ final class PatternTelegraphs {
         double dirZ = spawn.getZ() - boss.getZ();
         switch (pattern.telegraph().at()) {
             case MEMBER -> {
-                if (present.isEmpty()) {
+                Location lure = first ? e.roles.takeLure(now) : null;
+                if (lure != null) {
+                    ox = lure.getX();
+                    oz = lure.getZ();
+                } else if (present.isEmpty()) {
                     ox = spawn.getX();
                     oz = spawn.getZ();
                 } else {
@@ -195,6 +250,12 @@ final class PatternTelegraphs {
                 pattern.telegraph().ticks() > 0
                         ? pattern.telegraph().ticks()
                         : bb.telegraphTicks(def.type());
+        ticks =
+                (int)
+                        Math.round(
+                                ticks
+                                        * e.affix.telegraphMult()
+                                        * (e.hard ? bb.tuning().hardTelegraphMult() : 1));
         if (e.latencySlow) {
             ticks += bb.latencyExtraTicks();
         }
@@ -204,6 +265,13 @@ final class PatternTelegraphs {
             side = random.nextBoolean() ? Qte.Key.LEFT : Qte.Key.RIGHT;
         }
         Telegraph t = new Telegraph(pattern, area, now, now + ticks, floorY, e.world, side);
+        // While enraged a pattern may be a feint (proposed): the boss winds up and pulls back
+        t.feint =
+                first
+                        && side == null
+                        && stages.enraged()
+                        && pattern.counter() == null
+                        && random.nextDouble() < bb.tuning().feintChance();
         List<Player> tileViewers = new ArrayList<>();
         List<Player> hidden = new ArrayList<>();
         for (Player p : e.viewers()) {
@@ -222,6 +290,7 @@ final class PatternTelegraphs {
             }
         }
         telegraphs.add(t);
+        e.mechanic.patternStarted(pattern, t, now);
         if (!first) {
             return;
         }
@@ -324,8 +393,19 @@ final class PatternTelegraphs {
      */
     private void resolve(Telegraph t, long now) {
         BossDef.Effect effect = t.pattern.effect();
+        if (t.feint) {
+            e.fx.cancelled(t);
+            e.broadcast("boss.pattern.feint");
+            for (Member m : e.members.values()) {
+                if (t.insideAtStart.contains(m.uuid)) {
+                    m.evasion += 0.5;
+                }
+            }
+            return;
+        }
         boolean anyInside = false;
         boolean evaded = t.chargeSide != null && t.evaded;
+        double core = e.bb.tuning().downCore();
         for (Member m : e.members.values()) {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p == null || !m.present() || m.fallen(now)) {
@@ -353,12 +433,19 @@ final class PatternTelegraphs {
                 // knockback (it would push them into the water) or debuff (proposed)
                 continue;
             }
+            // The core of a big hit knocks down (proposed); the edge only pushes
+            if (effect.hullDamage() > 0
+                    && !e.def.isWorld()
+                    && t.area.core(loc.getX(), loc.getZ(), core)
+                    && e.downs.knockDown(m, p)) {
+                continue;
+            }
             if (effect.knockback() > 0) {
                 Vector push = new Vector(loc.getX() - t.area.ox(), 0, loc.getZ() - t.area.oz());
                 if (push.lengthSquared() < 1e-4) {
                     push = new Vector(e.random.nextDouble(-1, 1), 0, e.random.nextDouble(-1, 1));
                 }
-                push.normalize().multiply(effect.knockback()).setY(0.35);
+                push.normalize().multiply(effect.knockback() * e.affix.knockbackMult()).setY(0.35);
                 Entity vehicle = p.getVehicle();
                 if (vehicle != null) {
                     // A passenger ignores velocity: shove the boat they ride instead
@@ -387,7 +474,9 @@ final class PatternTelegraphs {
                 captain.activity(now);
             }
             e.broadcast("boss.charge.evaded");
+            e.combat.addPosture(e.bb.tuning().postureDodge(), now);
             exposeAfter(t, now);
+            e.mechanic.patternLanded(t, now);
             return;
         }
         Location spawn = e.deckSpawn();
@@ -411,6 +500,9 @@ final class PatternTelegraphs {
             e.handle(out);
         }
         exposeAfter(t, now);
+        if (!e.finished()) {
+            e.mechanic.patternLanded(t, now);
+        }
     }
 
     /** Opens the weak point after a pattern with expose_weak (counter only). */
@@ -472,7 +564,7 @@ final class PatternTelegraphs {
                 continue;
             }
             Qte.Key opposite = side.inverted();
-            if (pressed.contains(opposite)) {
+            if (pressed.contains(opposite) || (e.affix.easyDodge() && pressed.contains(side))) {
                 t.evaded = true;
                 e.fx.prompts.judge(m.uuid, FxBus.P_DODGE, true);
                 e.mgr.api().ui().actionBar(p, e.msg("boss.charge.ok"));

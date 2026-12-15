@@ -185,7 +185,7 @@ final class BossFx {
         bus.set(FxBus.FLAGS, flags);
         bus.set(FxBus.HP, FxBus.ratio(e.fight.hpRatio()));
         bus.set(FxBus.HULL, FxBus.ratio((double) e.fight.hull() / e.fight.hullMax()));
-        bus.set(FxBus.HEAT, FxBus.ratio(e.qte.heat(e.mgr.now())));
+        bus.set(FxBus.HEAT, FxBus.ratio(ReworkHooks.tugHeat(e, e.mgr.now())));
         bus.set(FxBus.COLOR_A, FxBus.rgb565(theme.primary()));
         bus.set(FxBus.COLOR_B, FxBus.rgb565(theme.secondary()));
         bus.set(FxBus.COLOR_WARN, FxBus.rgb565(theme.warning()));

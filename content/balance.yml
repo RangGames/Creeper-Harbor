@@ -478,11 +478,104 @@ boss:
     dimension: {per_player_rate: 0.45, time_limit: 720,  weekly: 2, gold: 1500, telegraph_ticks: 20, pattern_gap_ticks: 70,  anchors_min: 1, tension_mult: 1.1}
     raid:      {per_player_rate: 0.40, time_limit: 1200, weekly: 1, gold: 3000, telegraph_ticks: 18, pattern_gap_ticks: 60,  anchors_min: 2, tension_mult: 0.9}   # 전설 등급 텐션 0.035에 곱해짐: 1.2는 1초 만에 차서 낮춤
     world:     {per_player_rate: 0,    time_limit: 1800, weekly: 1, gold: 2000, telegraph_ticks: 30, pattern_gap_ticks: 60,  anchors_min: 0, tension_mult: 1.0}
+  # ---- 보스전 개선 (Desktop\기획안_보스전_개선.md, 2026-12-15, 모두 제안값) ----
+  down:                                         # 쓰러짐: 큰 공격 한가운데에 맞거나 물에 빠지면 갑판에 쓰러진다
+    seconds: 5                                  # 아무도 안 일으키면 이만큼 뒤 스스로 일어남
+    rescue_seconds: 1.5                         # 옆에서 Shift를 이만큼 누르고 있으면 일으킴
+    rescue_range: 2.2
+    hull_per_second: 1                          # 쓰러진 사람 1명마다 초당 배 내구도 −
+    core: 0.55                                  # 예고 범위 중심에서 이 비율 안쪽이 "한가운데" (바깥은 밀려나기만)
+  posture:                                      # 자세 게이지: 가득 차면 약점이 열린다 (시간 약점은 느린 예비)
+    hit: 0.035                                  # 일반 부위 작살 한 방
+    armor_hit: 0.015                            # 갑옷 부위
+    anchor_per_second: 0.008                    # 안전 구간 앵커 1명당 초당
+    dodge: 0.25                                 # 선장 돌진 회피
+    gun: 0.35                                   # 갑판 작살포
+    decay_per_second: 0.03                      # 공격이 끊기면 줄어듦
+    idle_seconds: 3                             # 마지막 공격 뒤 이만큼 지나면 줄기 시작
+    stagger_at: 0.8                             # 이 이상이면 비틀거림 (작살수 저격 가능)
+    open_seconds: 4                             # 가득 차서 열린 약점 시간
+    fallback_mult: 2.4                          # 시간 약점 간격 배수 (12초 → 약 28초)
+  opening:                                      # 초반 1분
+    hook_damage: 0.5                            # 걸기 중 작살 피해 배수 (방패 너머로 깎임)
+    hook_hp_floor: 0.6                          # 걸기 중 피해는 체력 60% 아래로 못 내림
+    groggy_seconds: 5                           # 걸리는 순간 그로기 (약점 열림)
+    groggy_damage: 2.0                          # 그 그로기 동안 피해 배수
+  roles:
+    hoist_hold_seconds: 1                       # 앵커 전원 Shift 동시 유지 → 약점 연장
+    hoist_extra_seconds: 2
+    broadside_seconds: 8                        # 선장 측면 대기 (조타륜 A/D, 돌진 예고가 없을 때)
+    broadside_cooldown_seconds: 16
+    broadside_damage: 1.3
+    gun_load_seconds: 4                         # 정비사 작살포 장전 (수리 키트 1개)
+    gun_cooldown_seconds: 10
+    gun_damage: 0.03                            # 최대 체력의 3% (약점이 열려 있으면 2배)
+    gun_range: 3.5                              # 장전 중 이보다 멀어지면 끊김
+    lure_item: item/bait/shrimp                 # 보급관 미끼 (우클릭으로 던짐, 1개 소모)
+    lure_seconds: 10                            # 던진 미끼 유지 시간
+    lure_cooldown_seconds: 20
+    lure_range: 14
+  patterns:
+    combo_chance: 0.3                           # 반격 1단계부터 두 패턴이 겹쳐 올 확률
+    feint_chance: 0.15                          # 분노 단계에서 헛손질(예고만 하고 안 떨어짐) 확률
+  deck_motion:                                  # 움직이는 갑판 (bosses arena.moving: true)
+    bob: 0.12                                   # 파도 오르내림 (블록)
+    sway: 1.5                                   # 좌우 흔들림 (도)
+    period_seconds: 6
+    tilt_rate: 0.6                              # 기울기가 바뀌는 빠르기 (틱당 도)
+    update_ticks: 4                             # 갑판 갱신 간격 (사이는 클라이언트가 보간)
+    slide: 0.004                                # 기울기 1도당 낮은 쪽으로 미끄러지는 힘
+    captain_counter: 0.6                        # 선장이 반대로 버티면 기울기를 이만큼 덜어냄
+  mechanic:
+    mud_layers: 3                               # 진흙이 이만큼 쌓이면 굳어서 칸을 막음
+    mud_clicks: 2                               # 진흙 치우기 우클릭 횟수
+    ice_max_broken: 24                          # 얼음판이 동시에 깨져 있을 수 있는 최대 칸
+    heat_shade_cool: 0.12                       # 그늘에서 초당 열기 −
+    heat_food_cool: 0.5                         # 보급관이 음식을 먹으면 근처 열기 −
+  camera:                                       # 3인칭 연출 (/보스 카메라로 개인 끄기)
+    enabled: true
+    intro_seconds: 4
+    hooked_seconds: 3
+    stage_seconds: 3
+    groggy_seconds: 2
+    groggy_shots: 1                             # 그로기 연출은 처음 몇 번만
+    finish_seconds: 4
+  tug:                                          # 마지막 줄다리기 (false면 예전 QTE)
+    minigame: true
+    pull_min_seconds: 2                         # 보스가 당기는 시간
+    pull_max_seconds: 3
+    rest_min_seconds: 1.75                      # 보스가 쉬는 시간 (앵커가 감을 때)
+    rest_max_seconds: 2.75
+    tell_seconds: 0.6                           # 바뀌기 전 예고
+    reel_per_second: 0.24                       # 앵커 전원이 감을 때 초당 진행
+    drift_per_second: 0.14                      # 보스가 당길 때 초당 밀림
+    strain_per_second: 0.6                      # 당길 때 감으면 초당 줄 부담 (가득 → 끊어짐)
+    strain_relief_per_second: 0.6
+    snap_loss: 0.25
+    captain_cut: 0.5                            # 선장이 반대로 버티면 밀림 −50%
+    captain_wrong: 0.3                          # 같은 쪽이면 +30%
+    thrash_chance: 0.02
+    thrash_seconds: 0.7
+    thrash_gain: 0.06
+    fray_chance: 0.012
+    fray_seconds: 1.5
+    fray_loss: 0.15
+    cheer_cooldown_seconds: 8
+    cheer_seconds: 4
+    cheer_mult: 1.25
+    leap_seconds: 0.8                           # 끝에서 보스가 뛰어오를 때 작살로 찌를 시간
+    leap_fallback: 0.6
+  hard:                                         # 어렵게 (그 보스를 깬 파티장이 역할 창에서 고름)
+    hp_mult: 1.3
+    gap_mult: 0.75
+    telegraph_mult: 0.85
+    mechanic_mult: 1.5
+    cosmetic_mult: 2.0
   latency: {ping_ms: 150, extra_ticks: 4}       # 핑 150ms 이상 파티원이 있으면 예고 +0.2초 ('7. 밸런스 기획' 5장)
-  prepare_seconds: 30                           # 파티 대기 (역할 선택)
+  prepare_seconds: 15                           # 파티 대기 (역할 선택). 보스전 개선: 30 → 15 (제안값)
   intro_seconds: 5                              # 등장 연출
   hook:
-    seconds: 20                                 # 걸기 게이지 0 → 100% (안전 구간 유지)
+    seconds: 12                                 # 걸기 게이지 0 → 100% (안전 구간 유지). 보스전 개선: 20 → 12 (제안값)
     line_break_cap: 0.5                         # 줄 끊김 → 게이지 50%로
     decay_per_second: 0.05                      # 앵커 후보가 없으면 초당 5%
     reopen_ticks: 40

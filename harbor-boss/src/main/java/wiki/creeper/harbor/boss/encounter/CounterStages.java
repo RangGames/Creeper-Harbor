@@ -61,6 +61,7 @@ final class CounterStages {
         e.fx.stageSurge(track().theme().primary(), e.bb.stageSurgeTicks());
         int pause = s.pauseTicks() >= 0 ? s.pauseTicks() : e.bb.stagePauseTicks();
         e.patterns.delay(now + pause);
+        e.camera.shot(BossCamera.Shot.STAGE);
     }
 
     /** Counter pattern IDs to pick from now. */

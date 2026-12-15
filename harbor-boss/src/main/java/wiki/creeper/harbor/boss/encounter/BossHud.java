@@ -100,7 +100,7 @@ final class BossHud {
                             fight.rules().qteLose());
         }
         int shield = state == EncounterState.HOOK ? FxShared.ratio(1.0 - fight.hookGauge()) : 0;
-        int heat = state == EncounterState.FINAL_TUG ? FxShared.ratio(e.qte.heat(e.mgr.now())) : 0;
+        int heat = FxShared.ratio(ReworkHooks.hudHeat(e, e.mgr.now()));
         int hull = FxShared.ratio((double) fight.hull() / fight.hullMax());
         int secs = (int) Math.min(0xFFFF, fight.remainingTicks() / 20);
         int mark = FxShared.ratio(fight.rules().finalTugBelow());

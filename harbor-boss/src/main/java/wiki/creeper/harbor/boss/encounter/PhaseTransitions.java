@@ -26,6 +26,8 @@ final class PhaseTransitions {
             case INTRO -> onIntro();
             case HOOK -> {
                 e.hud.titleAll("boss.phase.hook.title", "boss.phase.hook.subtitle");
+                // The signature mechanic is live from the first seconds (proposed)
+                e.mechanic.start(e.mgr.now());
                 for (Member m : e.members.values()) {
                     if (m.role == BossRole.ANCHOR && m.present()) {
                         e.anchors.open(m);
@@ -36,6 +38,7 @@ final class PhaseTransitions {
                 if ("tug_failed".equals(t.cause())) {
                     e.hud.titleAll("boss.phase.recover.title", "boss.phase.recover.subtitle");
                     e.qte.end();
+                    e.tug.end();
                     for (Member m : e.members.values()) {
                         if (m.role == BossRole.ANCHOR && m.present()) {
                             e.anchors.open(m);
@@ -53,6 +56,12 @@ final class PhaseTransitions {
                 if (r != null) {
                     r.play("idle");
                 }
+                if (!"tug_failed".equals(t.cause())) {
+                    // Hooked (proposed): hauled up and stunned, the fight opens with a burst
+                    e.camera.shot(BossCamera.Shot.HOOKED);
+                    e.ship.jolt(0.35);
+                    e.stagger.openingGroggy(e.mgr.now(), e.bb.tuning().openingGroggyTicks());
+                }
             }
             case FINAL_TUG -> {
                 if ("tug_retry".equals(t.cause())) {
@@ -67,9 +76,18 @@ final class PhaseTransitions {
                 for (Member m : e.members.values()) {
                     e.anchors.close(m);
                 }
-                e.qte.arm(e.mgr.now());
+                e.downs.clear();
+                if (e.bb.tuning().tugMinigame()) {
+                    e.tug.arm(e.mgr.now());
+                } else {
+                    e.qte.arm(e.mgr.now());
+                }
             }
-            case CLEARED, FAILED, ABORTED -> e.mgr.finish(e, t.to(), t.cause());
+            case CLEARED, FAILED, ABORTED -> {
+                e.camera.releaseAll();
+                e.downs.clear();
+                e.mgr.finish(e, t.to(), t.cause());
+            }
             default -> {
                 // PREPARING
             }
@@ -78,7 +96,11 @@ final class PhaseTransitions {
 
     private void onIntro() {
         e.bossRig.spawn();
+        // A moving arena turns into the moving deck before anything is placed on it (proposed)
+        e.ship.spawn();
         e.stations.spawnInteractions();
+        e.roles.spawn();
+        e.camera.shot(BossCamera.Shot.INTRO);
         // Boss theme for the whole fight (looped, stops when the fight ends). Core HarborSounds
         // skips keys missing from the pack (no fallback sound)
         music.start();

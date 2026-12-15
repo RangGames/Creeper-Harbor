@@ -67,7 +67,8 @@ public record BossDef(
         Loot loot,
         @Nullable Summon summon,
         Presentation presentation,
-        FxTheme fx) {
+        FxTheme fx,
+        @Nullable BossMechanic mechanic) {
 
     /** Hit part cap (proposed value, docs 20 10.3). */
     public static final int MAX_HIT_PARTS = 8;
@@ -121,8 +122,10 @@ public record BossDef(
      * @param boss boss spawn position
      * @param wheel helm Interaction position (captain dodging; no dodge input if absent)
      * @param repair damaged spots (mechanic repairs)
+     * @param gun deck harpoon guns the mechanic loads and fires (proposed)
      */
-    public record Deck(Vec3 spawn, Vec3 boss, @Nullable Vec3 wheel, List<Vec3> repair) {}
+    public record Deck(
+            Vec3 spawn, Vec3 boss, @Nullable Vec3 wheel, List<Vec3> repair, List<Vec3> gun) {}
 
     /**
      * Arena platform placed for the fight (proposed): a structure file under content/structures/.
@@ -135,13 +138,16 @@ public record BossDef(
     /**
      * @param structure platform placed at the slot center when a fight starts and removed
      *     afterwards; null: whatever is built there (or the temporary deck)
+     * @param moving the structure floats as a moving deck (display blocks over invisible colliders:
+     *     it bobs, tilts and turns, proposed)
      */
     public record Arena(
             ArenaMode mode,
             String world,
             List<Slot> slots,
             Deck deck,
-            @Nullable ArenaStructure structure) {}
+            @Nullable ArenaStructure structure,
+            boolean moving) {}
 
     /**
      * @param base balance reference party size (reference value for HP scaling)

@@ -49,10 +49,45 @@ final class EncounterRoster {
                         List.of(e.msg("boss.prepare.body")),
                         choices,
                         3,
-                        idx ->
-                                chooseRole(
-                                        uuid,
-                                        List.of(BossRole.values()).get(Math.clamp(idx, 0, 4))));
+                        idx -> {
+                            chooseRole(uuid, List.of(BossRole.values()).get(Math.clamp(idx, 0, 4)));
+                            askHard(uuid);
+                        });
+    }
+
+    /**
+     * Hard mode (proposed): the leader of a party that already cleared this boss picks the
+     * difficulty after their role.
+     */
+    private void askHard(UUID uuid) {
+        Player p = Bukkit.getPlayer(uuid);
+        if (p == null
+                || !uuid.equals(e.leader)
+                || e.def.isWorld()
+                || e.def.story()
+                || e.fight.state() != EncounterState.PREPARING
+                || !e.mgr.api().flags().hasPlayer(uuid, "boss_clear/" + e.def.id().id().name())) {
+            return;
+        }
+        e.mgr.api()
+                .dialogs()
+                .choose(
+                        p,
+                        e.msg("boss.hard.title", Placeholder.component("boss", e.bossName())),
+                        List.of(e.msg("boss.hard.body")),
+                        List.of(
+                                new Dialogs.Choice(
+                                        e.msg("boss.hard.normal"), e.msg("boss.hard.normal_desc")),
+                                new Dialogs.Choice(
+                                        e.msg("boss.hard.hard"), e.msg("boss.hard.hard_desc"))),
+                        2,
+                        idx -> {
+                            if (e.fight.state() != EncounterState.PREPARING || e.launching) {
+                                return;
+                            }
+                            e.hard = idx == 1;
+                            e.broadcast(e.hard ? "boss.hard.on" : "boss.hard.off");
+                        });
     }
 
     /** Role selection during preparation (Dialog or /boss role). */
@@ -162,7 +197,9 @@ final class EncounterRoster {
                 continue;
             }
             Player p = Bukkit.getPlayer(m.uuid);
-            boolean here = p != null && p.isOnline() && e.inArena(BossItems.loc(p));
+            // A player watching a camera shot stays where their stand-in is
+            boolean watching = e.camera.watching(m.uuid);
+            boolean here = p != null && p.isOnline() && (watching || e.inArena(BossItems.loc(p)));
             if (p != null && p.getPing() >= e.bb.latencyPingMs()) {
                 slow = true;
             }
@@ -175,7 +212,7 @@ final class EncounterRoster {
                     }
                 }
                 if (p != null && !e.def.isWorld() && e.fight.state().fighting()) {
-                    if (!m.fallen(now) && e.ground.fallen(p)) {
+                    if (!watching && !m.fallen(now) && e.ground.fallen(p)) {
                         fall(m, p);
                     }
                 }
@@ -269,6 +306,19 @@ final class EncounterRoster {
         if (m.fallen(now)) {
             return;
         }
+        if (!e.def.isWorld()) {
+            // Party arenas (proposed): back on the deck at once, lying down until picked up
+            Location spawn = e.deckSpawn();
+            spawn.add(e.random.nextDouble(-1, 1), 0, e.random.nextDouble(-1, 1));
+            BossItems.teleport(p, spawn);
+            p.setFallDistance(0);
+            e.downs.knockDown(m, p);
+            Qte.Track track = m.track;
+            if (track != null) {
+                track.setExcluded(true);
+            }
+            return;
+        }
         m.fallenUntil = now + bb.fallTicks();
         p.setHealth(Math.max(1.0, p.getHealth()));
         p.setFireTicks(0);
@@ -299,5 +349,48 @@ final class EncounterRoster {
                         Duration.ZERO,
                         Duration.ofMillis(bb.fallTicks() * 50L),
                         Duration.ofMillis(200));
+    }
+
+    /** The party at the start (constructor): members with their remembered or recommended role. */
+    void seed(List<Player> players, java.util.Map<UUID, BossRole> presetRoles) {
+        for (Player p : players) {
+            BossRole preset = presetRoles.get(p.getUniqueId());
+            BossRole role =
+                    preset != null
+                            ? preset
+                            : BossRole.recommended(e.mgr.api().players().get(p).jobLine());
+            Member m = new Member(p.getUniqueId(), p.getName(), role, true);
+            // A remembered or party role is only the default: the Dialog still asks. Counting it
+            // as chosen launched at once when everyone had one, skipping the Dialog
+            m.preset = preset != null;
+            m.rememberIp(p);
+            e.members.put(p.getUniqueId(), m);
+        }
+    }
+
+    /** Who sees markers and the rig (party members; world bosses: players within the radius). */
+    List<Player> viewers() {
+        if (!e.def.isWorld()) {
+            return onlinePlayers();
+        }
+        List<Player> out = new ArrayList<>();
+        double r2 = e.bb.worldRadius() * e.bb.worldRadius();
+        for (Player p : e.world.getPlayers()) {
+            if (BossItems.loc(p).distanceSquared(e.center) <= r2) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    List<Player> onlinePlayers() {
+        List<Player> out = new ArrayList<>();
+        for (Member m : e.members.values()) {
+            Player p = Bukkit.getPlayer(m.uuid);
+            if (p != null && !m.dropped) {
+                out.add(p);
+            }
+        }
+        return out;
     }
 }

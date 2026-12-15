@@ -38,6 +38,12 @@ final class BossStagger {
     /** harpoon_weak hits during the current wind-up, by pattern ID. */
     private final Map<String, Integer> hits = new HashMap<>();
 
+    /** End of the groggy window that opens the fight right after the hook (proposed). */
+    private long openingUntil = -1;
+
+    /** Groggy windows so far (the first ones get a camera shot). */
+    int staggers;
+
     BossStagger(Encounter e) {
         this.e = e;
     }
@@ -52,6 +58,50 @@ final class BossStagger {
     /** Tick the groggy window ends (−1 if not groggy). */
     long groggyUntil() {
         return groggy() ? groggy.until() : -1;
+    }
+
+    /** Whether the current groggy window is the one right after the hook (double damage). */
+    boolean opening() {
+        return groggy() && e.mgr.now() < openingUntil;
+    }
+
+    /**
+     * Hooked (proposed): the boss is hauled out of the water and lies stunned for a moment, so the
+     * fight opens with a burst of damage.
+     */
+    void openingGroggy(long now, int ticks) {
+        if (ticks <= 0) {
+            return;
+        }
+        groggy.start(now, ticks, BossDef.CounterBy.ANCHORS_HOLD);
+        openingUntil = now + ticks;
+        e.patterns.cancelAll();
+        e.patterns.delay(groggy.until() + e.bb.groggyRecoverTicks());
+        e.combat.exposeWeak(now, ticks);
+        e.hud.titleAll("boss.opening.title", "boss.opening.subtitle");
+        e.fx.feedback.groggyStart();
+    }
+
+    /** A signature mechanic staggered the boss (proposed: dragged out of its hole, struck). */
+    void mechanicGroggy(long now, int ticks, String messageKey, @Nullable Member by) {
+        if (ticks <= 0 || groggy() || e.fight.state() != EncounterState.COUNTER) {
+            return;
+        }
+        e.counters++;
+        staggers++;
+        if (by != null) {
+            by.evasion += 1;
+            by.activity(now);
+        }
+        groggy.start(now, ticks, BossDef.CounterBy.HARPOON_WEAK);
+        e.patterns.cancelAll();
+        e.patterns.delay(groggy.until() + e.bb.groggyRecoverTicks());
+        e.combat.exposeWeak(now, ticks);
+        e.broadcast(
+                messageKey,
+                Placeholder.component("boss", e.bossName()),
+                Placeholder.unparsed("player", by == null ? "" : by.name));
+        onStagger();
     }
 
     /** How the boss was countered into the current or last groggy window (null if never). */
@@ -183,6 +233,7 @@ final class BossStagger {
     void clear() {
         groggy.clear();
         hits.clear();
+        openingUntil = -1;
     }
 
     // ------------------------------------------------------------------ Stagger
@@ -194,6 +245,11 @@ final class BossStagger {
     private void stagger(
             BossDef.PatternDef pattern, BossDef.Counter c, long now, @Nullable Member by) {
         hits.clear();
+        e.counters++;
+        staggers++;
+        if (c.by() == BossDef.CounterBy.CAPTAIN_DODGE) {
+            e.combat.posture.reset();
+        }
         if (by != null) {
             by.evasion += 1;
             by.activity(now);
@@ -221,6 +277,9 @@ final class BossStagger {
      */
     private void onStagger() {
         e.hud.titleAll("boss.groggy.title", "boss.groggy.subtitle");
+        if (staggers <= e.bb.tuning().cameraGroggyShots()) {
+            e.camera.shot(BossCamera.Shot.GROGGY);
+        }
         // Heavy stagger: long hit-stop, recoil with the head up, stagger flash and shake
         e.fx.feedback.groggyStart();
     }
