@@ -9,13 +9,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.model.PlayerRef;
-import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.social.Presence;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.SocialBus;
@@ -44,6 +42,7 @@ public final class TalkService {
     private final FriendService friends;
     private final Map<UUID, TalkScreen> viewing = new HashMap<>();
     private final TalkLive live;
+    private final TalkStatus status;
     private final TalkRooms rooms;
     private final TalkScreens screens;
 
@@ -67,6 +66,7 @@ public final class TalkService {
         this.presence = presence;
         this.friends = friends;
         this.live = new TalkLive(social.api().redis());
+        this.status = new TalkStatus(social, presence, live, viewing);
         this.rooms = new TalkRooms(this);
         this.screens = new TalkScreens(this);
     }
@@ -193,45 +193,9 @@ public final class TalkService {
                     }
                     boolean more = m.size() > PAGE;
                     List<TalkStore.Msg> shown = more ? m.subList(1, m.size()) : m;
-                    headerThen(player, r.get(), header -> then.open(r.get(), header, shown, more));
+                    status.headerThen(
+                            player, r.get(), header -> then.open(r.get(), header, shown, more));
                 });
-    }
-
-    /** The header line: the other member and their status, or the room name and head count. */
-    private void headerThen(
-            Player player, TalkStore.Room room, java.util.function.Consumer<Component> then) {
-        MessageService msg = social.api().messages();
-        List<TalkStore.Member> others = room.others(player.getUniqueId());
-        if (!TalkStore.named(room.kind()) && others.size() == 1) {
-            TalkStore.Member other = others.getFirst();
-            social.then(
-                    player,
-                    presence.lookup(other.uuid()),
-                    where ->
-                            then.accept(
-                                    msg.get(
-                                            room.kind().equals(TalkStore.BOTTLE)
-                                                    ? "social.talk.header_bottle"
-                                                    : "social.talk.header_dm",
-                                            Social.name(other.name()),
-                                            Placeholder.component(
-                                                    "status",
-                                                    msg.get(
-                                                            "social.talk.status."
-                                                                    + where.map(
-                                                                                    Presence.Where
-                                                                                            ::status)
-                                                                            .orElse("offline"))))));
-            return;
-        }
-        String name = room.name();
-        then.accept(
-                msg.get(
-                        room.kind().equals(TalkStore.OPEN)
-                                ? "social.talk.header_open"
-                                : "social.talk.header_group",
-                        Social.name(name == null ? "" : name),
-                        Social.text("count", room.members().size())));
     }
 
     void markRead(Player player, TalkStore.Room room, long upTo) {
@@ -552,6 +516,11 @@ public final class TalkService {
                                         Social.name(event.senderName()),
                                         Social.text("text", preview)));
         p.playSound(p, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.6f);
+    }
+
+    /** A player's status changed on some server: 1:1 room headers showing them follow. */
+    public void onStatus(SocialBus.Status event) {
+        status.onStatus(event);
     }
 
     public void onRead(SocialBus.Read event) {

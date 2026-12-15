@@ -62,7 +62,7 @@ final class TalkScreen extends Menu implements BareScreen {
 
     private final UUID viewer;
     private final TalkStore.Room room;
-    private final Component header;
+    private Component header;
     private final List<TalkStore.Msg> messages;
     private final Map<UUID, Long> lastRead = new HashMap<>();
     private final Map<Integer, Button> bar = new HashMap<>();
@@ -165,6 +165,11 @@ final class TalkScreen extends Menu implements BareScreen {
     void prepend(List<TalkStore.Msg> older, boolean hasMore) {
         messages.addAll(0, older);
         more = hasMore;
+    }
+
+    /** Replaces the header line (redraw after). */
+    void header(Component header) {
+        this.header = header;
     }
 
     void read(UUID member, long upTo) {

@@ -36,7 +36,7 @@ final class TalkLive {
 
     private static final class State {
         final TalkStore.Room room;
-        final Component header;
+        Component header;
         final List<TalkStore.Msg> messages;
         final Map<UUID, Long> lastRead = new HashMap<>();
 
@@ -67,6 +67,26 @@ final class TalkLive {
     TalkStore.@Nullable Room room(UUID player) {
         State s = states.get(player);
         return s == null ? null : s.room;
+    }
+
+    /** Players whose switched on room is a 1:1 room with {@code other}. */
+    List<UUID> viewersWith(UUID other) {
+        List<UUID> out = new ArrayList<>();
+        for (Map.Entry<UUID, State> e : states.entrySet()) {
+            TalkStore.Member m = TalkStatus.partner(e.getValue().room, e.getKey());
+            if (m != null && m.uuid().equals(other)) {
+                out.add(e.getKey());
+            }
+        }
+        return out;
+    }
+
+    /** Replaces the header of the room that is on (redraw after). */
+    void header(UUID player, Component header) {
+        State s = states.get(player);
+        if (s != null) {
+            s.header = header;
+        }
     }
 
     /** The room the player's chat lines go to, if any (any thread). */

@@ -65,6 +65,7 @@ public final class Presence {
     private final Logger log;
     private final Map<UUID, Long> lastActive = new ConcurrentHashMap<>();
     private final Map<UUID, String> forced = new ConcurrentHashMap<>();
+    private final Map<UUID, String> sent = new ConcurrentHashMap<>();
 
     /**
      * @param regionOf name of the region an online player is in ("" if unknown); main thread
@@ -117,6 +118,27 @@ public final class Presence {
         }
     }
 
+    /**
+     * Players on this server whose status changed since the last call, with the new status (main
+     * thread). Only those entries are written, at once; the first call after a join counts as a
+     * change. Cheap enough to run every second: no Redis work while nothing changes.
+     */
+    public Map<UUID, String> changes(
+            Collection<? extends Player> players, int ttlSeconds, int afkSeconds) {
+        Map<UUID, String> out = new HashMap<>();
+        for (Player p : players) {
+            String s = status(p, afkSeconds);
+            if (!s.equals(sent.put(p.getUniqueId(), s))) {
+                write(
+                        p.getUniqueId(),
+                        new Where(serverId, regionOf.apply(p), s, p.getName()),
+                        ttlSeconds);
+                out.put(p.getUniqueId(), s);
+            }
+        }
+        return out;
+    }
+
     private void write(UUID player, Where where, long ttlSeconds) {
         try {
             var _ =
@@ -139,6 +161,7 @@ public final class Presence {
     public void quit(UUID player) {
         lastActive.remove(player);
         forced.remove(player);
+        sent.remove(player);
         try {
             var _ = redis.connection().async().expire(KEY + player, QUIT_TTL);
         } catch (RuntimeException e) {

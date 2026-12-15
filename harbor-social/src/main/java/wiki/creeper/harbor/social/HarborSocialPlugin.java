@@ -37,6 +37,9 @@ public final class HarborSocialPlugin extends HarborModule {
     /** Presence refresh period (ticks). */
     private static final long PRESENCE_PERIOD = 20L * 30;
 
+    /** Status change check period (ticks). */
+    private static final long STATUS_PERIOD = 20L;
+
     /** Profile facts save period (ticks). */
     private static final long FACTS_PERIOD = 20L * 60 * 5;
 
@@ -104,6 +107,7 @@ public final class HarborSocialPlugin extends HarborModule {
         bus.subscribe(SocialBus.CHEERED, env -> tasks.sync(() -> pop.onCheered(env.payload())));
         bus.subscribe(SocialBus.POSTED, env -> tasks.sync(() -> talk.onPosted(env.payload())));
         bus.subscribe(SocialBus.READ, env -> tasks.sync(() -> talk.onRead(env.payload())));
+        bus.subscribe(SocialBus.STATUS, env -> tasks.sync(() -> talk.onStatus(env.payload())));
         bus.subscribe(SocialBus.BOTTLE, env -> tasks.sync(() -> bottles.onBottle(env.payload())));
         bus.subscribe(SocialBus.FORTUNE, env -> tasks.sync(() -> fortunes.onBrag(env.payload())));
 
@@ -131,6 +135,23 @@ public final class HarborSocialPlugin extends HarborModule {
                                     Bukkit.getOnlinePlayers(),
                                     bal.presenceTtlSeconds(),
                                     bal.afkSeconds());
+                        });
+        // Status changes: every second, publishing (and writing) only what changed
+        var _ =
+                tasks.timer(
+                        20L,
+                        STATUS_PERIOD,
+                        () -> {
+                            SocialBalance bal = social.balance();
+                            presence.changes(
+                                            Bukkit.getOnlinePlayers(),
+                                            bal.presenceTtlSeconds(),
+                                            bal.afkSeconds())
+                                    .forEach(
+                                            (id, s) ->
+                                                    bus.publish(
+                                                            SocialBus.STATUS,
+                                                            new SocialBus.Status(id + "", s)));
                         });
         var _ =
                 tasks.timer(

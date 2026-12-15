@@ -36,6 +36,12 @@ public final class SocialBus {
     /** A member read a room up to a message (read receipts of the others' screens). */
     public record Read(long room, String reader, long upTo, List<String> members) {}
 
+    /**
+     * A player's presence status changed on the server they are on (proposed): a Presence status
+     * key, or "" when they left that server (maybe for another one).
+     */
+    public record Status(String uuid, String status) {}
+
     /** A bottle letter was thrown into the sea. */
     public record Bottle(long id, String sender) {}
 
@@ -49,6 +55,7 @@ public final class SocialBus {
     public static final Channel<Cheered> CHEERED = new Channel<>(CHANNEL, Cheered.class);
     public static final Channel<Posted> POSTED = new Channel<>(CHANNEL, Posted.class);
     public static final Channel<Read> READ = new Channel<>(CHANNEL, Read.class);
+    public static final Channel<Status> STATUS = new Channel<>(CHANNEL, Status.class);
     public static final Channel<Bottle> BOTTLE = new Channel<>(CHANNEL, Bottle.class);
     public static final Channel<FortuneBrag> FORTUNE = new Channel<>(CHANNEL, FortuneBrag.class);
 

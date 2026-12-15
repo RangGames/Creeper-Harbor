@@ -103,6 +103,9 @@ final class SocialListener implements Listener {
         Player player = event.getPlayer();
         facts.save(player);
         presence.quit(player.getUniqueId());
+        social.api()
+                .bus()
+                .publish(SocialBus.STATUS, new SocialBus.Status(player.getUniqueId() + "", ""));
         friends.unload(player.getUniqueId());
         talk.quit(player.getUniqueId());
     }
