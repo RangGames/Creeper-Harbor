@@ -134,6 +134,17 @@ class FxSettingsTest {
     }
 
     @Test
+    void presetKeysAndLobbyDefault() {
+        assertEquals(FxSettings.Preset.LOW, FxSettings.Preset.byKey(" Low "));
+        assertNull(FxSettings.Preset.byKey(""));
+        assertNull(FxSettings.Preset.byKey("ultra"));
+        // The lobby default (low) leaves no look option on, so the lobby ambience is not drawn and
+        // the post effect stays off there
+        FxSettings low = FxSettings.DEFAULT.preset(FxSettings.Preset.LOW, PRESETS);
+        assertEquals(0, low.options() & FxOption.AMBIENCE_BITS);
+    }
+
+    @Test
     void everyOptionHasTexts() throws IOException {
         String msg =
                 Files.readString(Path.of("../content/messages_ko.yml"), StandardCharsets.UTF_8);

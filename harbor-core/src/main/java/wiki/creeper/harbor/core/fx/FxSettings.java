@@ -41,6 +41,16 @@ public record FxSettings(int intensity, int options) {
         public String key() {
             return name().toLowerCase(Locale.ROOT);
         }
+
+        /** The preset with this key (high, medium, low, off), or null. */
+        public static @Nullable Preset byKey(String key) {
+            for (Preset p : values()) {
+                if (p.key().equals(key.trim().toLowerCase(Locale.ROOT))) {
+                    return p;
+                }
+            }
+            return null;
+        }
     }
 
     public boolean on(FxOption option) {
@@ -56,9 +66,19 @@ public record FxSettings(int intensity, int options) {
     }
 
     public static FxSettings of(FlagService flags, UUID player) {
-        return parse(
-                flags.playerValue(player, INTENSITY_FLAG).orElse(null),
-                flags.playerValue(player, OPTIONS_FLAG).orElse(null));
+        return of(flags, player, DEFAULT);
+    }
+
+    /**
+     * The saved settings, or {@code fallback} for a player who never saved any (no intensity flag:
+     * every save writes it, so its absence means /설정 and /낚시 설정 were never used).
+     */
+    public static FxSettings of(FlagService flags, UUID player, FxSettings fallback) {
+        String intensity = flags.playerValue(player, INTENSITY_FLAG).orElse(null);
+        if (intensity == null) {
+            return fallback;
+        }
+        return parse(intensity, flags.playerValue(player, OPTIONS_FLAG).orElse(null));
     }
 
     /** From the stored flag values (null = absent; bad values fall back to the defaults). */

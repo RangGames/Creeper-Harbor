@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -20,12 +21,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxPage;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FlagService;
@@ -50,8 +53,14 @@ public final class FxManager implements FxService, Listener {
     /** Flags are re-read this often (other screens such as /낚시 설정 change the intensity). */
     private static final int SETTINGS_REFRESH = 40;
 
+    /** Ticks after joining before the post effect goes on (proposed value). */
+    private static final int JOIN_DELAY_DEFAULT = 100;
+
     private final Plugin plugin;
     private final FlagService flags;
+    private final Supplier<Balance> balance;
+    private final boolean lobby;
+    private final Map<UUID, Long> joinedAt = new HashMap<>();
     private final Map<UUID, Viewer> viewers = new HashMap<>();
     private final Map<UUID, Set<String>> suppressed = new HashMap<>();
     private @Nullable BukkitTask task;
@@ -67,9 +76,38 @@ public final class FxManager implements FxService, Listener {
         @Nullable Key post;
     }
 
-    public FxManager(Plugin plugin, FlagService flags) {
+    /**
+     * @param lobby players who never chose settings get balance.yml {@code lobby.fx_preset} here
+     *     (proposed: low-end PCs crashed when the full look went on right after the first pack
+     *     download)
+     */
+    public FxManager(Plugin plugin, FlagService flags, Supplier<Balance> balance, boolean lobby) {
         this.plugin = plugin;
         this.flags = flags;
+        this.balance = balance;
+        this.lobby = lobby;
+    }
+
+    /** The settings in effect: the saved ones, or this server's default for a player without. */
+    public FxSettings settings(UUID player) {
+        return FxSettings.of(flags, player, defaults());
+    }
+
+    private FxSettings defaults() {
+        if (!lobby) {
+            return FxSettings.DEFAULT;
+        }
+        Balance b = balance.get();
+        FxSettings.@Nullable Preset preset =
+                FxSettings.Preset.byKey(b.string("lobby.fx_preset").orElse(""));
+        return preset == null ? FxSettings.DEFAULT : FxSettings.DEFAULT.preset(preset, b);
+    }
+
+    /** Whether the player joined long enough ago (fx_settings.join_delay ticks) for the effect. */
+    private boolean settled(UUID player, long now) {
+        Long at = joinedAt.get(player);
+        int delay = balance.get().integer("fx_settings.join_delay", JOIN_DELAY_DEFAULT);
+        return at == null || now - at >= delay;
     }
 
     public void start() {
@@ -119,7 +157,7 @@ public final class FxManager implements FxService, Listener {
         if (v != null) {
             return v.intensity;
         }
-        return FxSettings.of(flags, player.getUniqueId()).intensity();
+        return settings(player.getUniqueId()).intensity();
     }
 
     @Override
@@ -128,7 +166,7 @@ public final class FxManager implements FxService, Listener {
         if (v != null) {
             return v.options;
         }
-        return FxSettings.of(flags, player.getUniqueId()).options();
+        return settings(player.getUniqueId()).options();
     }
 
     @Override
@@ -137,7 +175,7 @@ public final class FxManager implements FxService, Listener {
         if (v != null) {
             return v.intensity > 0 && (v.options & option.bit()) != 0;
         }
-        FxSettings s = FxSettings.of(flags, player.getUniqueId());
+        FxSettings s = settings(player.getUniqueId());
         return s.intensity() > 0 && s.on(option);
     }
 
@@ -148,7 +186,7 @@ public final class FxManager implements FxService, Listener {
     public void refresh(Player player) {
         Viewer v = viewers.get(player.getUniqueId());
         if (v != null) {
-            applySettings(v, FxSettings.of(flags, player.getUniqueId()));
+            applySettings(v, settings(player.getUniqueId()));
             v.settingsAt = Bukkit.getCurrentTick();
         }
     }
@@ -225,7 +263,13 @@ public final class FxManager implements FxService, Listener {
     // ------------------------------------------------------------------ Events
 
     @EventHandler
+    void onJoin(PlayerJoinEvent event) {
+        joinedAt.put(event.getPlayer().getUniqueId(), (long) Bukkit.getCurrentTick());
+    }
+
+    @EventHandler
     void onQuit(PlayerQuitEvent event) {
+        joinedAt.remove(event.getPlayer().getUniqueId());
         suppressed.remove(event.getPlayer().getUniqueId());
         Viewer v = viewers.remove(event.getPlayer().getUniqueId());
         if (v != null) {
@@ -273,11 +317,14 @@ public final class FxManager implements FxService, Listener {
             }
             if (now - v.settingsAt >= SETTINGS_REFRESH) {
                 v.settingsAt = now;
-                applySettings(v, FxSettings.of(flags, p.getUniqueId()));
+                applySettings(v, settings(p.getUniqueId()));
             }
             World w = p.getWorld();
             v.page.expire(w.getGameTime());
-            boolean wanted = v.intensity > 0 && (v.page.active() || !v.holds.isEmpty());
+            boolean wanted =
+                    v.intensity > 0
+                            && (v.page.active() || !v.holds.isEmpty())
+                            && settled(e.getKey(), now);
             if (suppressed.containsKey(e.getKey())) {
                 detach(p, v);
                 continue;
@@ -393,7 +440,7 @@ public final class FxManager implements FxService, Listener {
                 p.getUniqueId(),
                 u -> {
                     Viewer v = new Viewer();
-                    FxSettings s = FxSettings.of(flags, p.getUniqueId());
+                    FxSettings s = settings(p.getUniqueId());
                     v.intensity = s.intensity();
                     v.options = s.options();
                     v.settingsAt = Bukkit.getCurrentTick();

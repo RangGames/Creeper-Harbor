@@ -83,7 +83,7 @@ public final class FxSettingsCommand {
      */
     public void open(Player player) {
         Balance balance = content.snapshot().single(Balance.TYPE);
-        FxSettings s = FxSettings.of(flags, player.getUniqueId());
+        FxSettings s = fx.settings(player.getUniqueId());
         FxSettings.@Nullable Preset current = s.matching(balance);
         Menu menu = new Menu(messages.get("fx_settings.title"), 6);
         menu.band(0).band(5);

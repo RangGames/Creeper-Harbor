@@ -363,7 +363,12 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         this,
                         org.bukkit.plugin.ServicePriority.Normal);
         Bukkit.getPluginManager().registerEvents(waypointManager, this);
-        FxManager fxManager = new FxManager(this, flags);
+        FxManager fxManager =
+                new FxManager(
+                        this,
+                        flags,
+                        () -> content.snapshot().single(Balance.TYPE),
+                        infra.role() == ServerRole.LOBBY);
         fx = fxManager;
         Bukkit.getServicesManager()
                 .register(
