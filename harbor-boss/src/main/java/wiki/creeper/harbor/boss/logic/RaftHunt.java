@@ -1,91 +1,47 @@
 package wiki.creeper.harbor.boss.logic;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
-/** Server-owned raft encounter. Actions are discrete and never require simultaneous inputs. */
+/** Fixed server windows. A late packet cannot retarget an announced attack. */
 public final class RaftHunt {
     public enum Step {
         SWIM,
+        MUD,
+        DIVE,
         WARN,
-        ATTACK,
-        LURE,
-        TRAPPED,
-        NET,
+        IMPACT,
+        OPEN,
+        REEL,
         CLOSING
     }
 
     public enum Move {
-        MUD,
+        RAM,
         SWEEP,
         BREACH,
-        RAM,
-        FEINT,
-        DOUBLE
+        SURGE
     }
 
-    public enum Use {
-        TAKEN,
-        CARRYING,
-        NEED_BAIT,
-        SET,
-        READY,
-        HAUL,
-        FASTEN,
-        CLOSED,
-        WAIT
-    }
+    public record Pose(double x, double y, double z) {}
 
-    private final Set<UUID> carriers = new HashSet<>();
     private final RandomGenerator random;
-    private final int trapTicks;
-    private final int warnTicks;
+    private final boolean hard;
     private Step step = Step.SWIM;
-    private Move move = Move.MUD;
+    private Move move = Move.RAM;
     private long start;
-    private long swimStart;
-    private int duration = 80;
-    private int armed;
-    private int side = 1;
-    private int stage;
-    private int waves;
-    private int sequence;
-    private int needed = 1;
-    private int impacts;
-    private boolean hauled;
+    private int duration, stage, attacks, side = -1, bait, lures = 2, metres, misses, crew = 1;
+    private boolean braced, muddy, first = true;
+    private final Map<UUID, Integer> holds = new HashMap<>();
+    private final Set<UUID> hits = new HashSet<>();
 
-    public RaftHunt(RandomGenerator random, int trapTicks, int warnTicks) {
+    public RaftHunt(RandomGenerator random, boolean hard) {
         this.random = random;
-        this.trapTicks = Math.max(140, trapTicks);
-        this.warnTicks = Math.max(50, warnTicks);
-    }
-
-    private void enter(Step next, long now, int ticks) {
-        step = next;
-        start = now;
-        duration = ticks;
-        impacts = 0;
-    }
-
-    public void begin(long now) {
-        swimStart = now;
-        enter(Step.SWIM, now, 80);
-    }
-
-    public void net(long now) {
-        armed = 0;
-        carriers.clear();
-        enter(Step.NET, now, Integer.MAX_VALUE);
-    }
-
-    public int stage() {
-        return stage;
-    }
-
-    public int side() {
-        return side;
+        this.hard = hard;
     }
 
     public Step step() {
@@ -96,176 +52,223 @@ public final class RaftHunt {
         return move;
     }
 
+    public int side() {
+        return side;
+    }
+
+    public int stage() {
+        return stage;
+    }
+
+    public int metres() {
+        return metres;
+    }
+
+    public int bait() {
+        return bait;
+    }
+
+    public int lures() {
+        return lures;
+    }
+
+    public boolean first() {
+        return first;
+    }
+
+    public boolean braced() {
+        return braced;
+    }
+
+    public boolean closing() {
+        return step == Step.CLOSING;
+    }
+
     public long left(long now) {
-        return start + duration - now;
+        return Math.max(0, start + duration - now);
     }
 
     public double progress(long now) {
         return Math.clamp((double) (now - start) / duration, 0, 1);
     }
 
-    public boolean carrying(UUID id) {
-        return carriers.contains(id);
+    private void enter(Step next, long now, int ticks) {
+        step = next;
+        start = now;
+        duration = ticks;
     }
 
-    public boolean set(int index) {
-        return (armed & index) != 0;
+    public void begin(long now) {
+        enter(Step.SWIM, now, 110);
     }
 
-    public boolean ready() {
-        return Integer.bitCount(armed) >= needed;
+    public void tug(long now) {
+        metres = 18;
+        bait = 0;
+        braced = false;
+        first = false;
+        enter(Step.SWIM, now, 60);
     }
 
-    public boolean hitNow(long now) {
-        if (step != Step.ATTACK && step != Step.LURE) return false;
-        boolean twice = step == Step.ATTACK && move == Move.DOUBLE;
-        if (impacts >= (twice ? 2 : 1)) return false;
-        double moment = twice ? .25 + .50 * impacts : step == Step.LURE ? .92 : .5;
-        if (progress(now) < moment) return false;
-        impacts++;
+    public boolean lure(int direction) {
+        if (stage < 1 || metres > 0 || lures <= 0 || bait != 0 || Math.abs(direction) != 1)
+            return false;
+        bait = direction;
+        lures--;
         return true;
     }
 
-    /** Index 0 is the bait barrel, 1 and 2 are the left and right winches. */
-    public Use use(UUID id, int index, long now) {
-        if (index < 0 || index > 2) return Use.WAIT;
-        if (step == Step.NET) {
-            if (index == 0 || set(index)) return Use.WAIT;
-            armed |= index;
-            if (armed == 3) {
-                enter(Step.CLOSING, now, 82);
-                return Use.CLOSED;
-            }
-            return Use.FASTEN;
-        }
-        if (step == Step.TRAPPED) {
-            if (hauled || left(now) <= 0 || index != (side < 0 ? 1 : 2)) return Use.WAIT;
-            hauled = true;
-            return Use.HAUL;
-        }
-        if (step == Step.CLOSING || step == Step.LURE || ready()) return Use.WAIT;
-        if (index == 0) return carriers.add(id) ? Use.TAKEN : Use.CARRYING;
-        if (set(index)) return Use.WAIT;
-        if (!carriers.remove(id)) return Use.NEED_BAIT;
-        armed |= index;
-        if (step == Step.SWIM) side = index == 1 ? -1 : 1;
-        return ready() ? Use.READY : Use.SET;
+    public double ringX() {
+        return move == Move.RAM ? -side * 3.2 : 0;
     }
 
-    /** Returns true once per transition. A missed haul resets only the current lure. */
-    public boolean tick(long now, double hp, boolean slow) {
-        if (left(now) > 0 || step == Step.NET || step == Step.CLOSING) return false;
+    public double ringZ() {
+        return move == Move.RAM ? 0 : move == Move.SWEEP ? -side * 3.5 : 3;
+    }
+
+    public double radius() {
+        return misses >= 2 ? 2.4 : 1.8;
+    }
+
+    public boolean unsafe(double x, double z) {
+        return switch (move) {
+            case RAM -> x * side > .35;
+            case SWEEP -> z * side > 0;
+            case BREACH -> Math.abs(z + 1.5) < 2.4;
+            case SURGE -> z < 1;
+        };
+    }
+
+    public boolean hold(UUID id, double x, double z) {
+        if (step != Step.WARN || Math.hypot(x - ringX(), z - ringZ()) > radius()) return false;
+        if (holds.merge(id, 1, Integer::sum) != 16) return false;
+        braced = true;
+        return true;
+    }
+
+    public int held(UUID id) {
+        return Math.min(16, holds.getOrDefault(id, 0));
+    }
+
+    public boolean hit(UUID id) {
+        return hits.contains(id) || (!braced && !hits.isEmpty());
+    }
+
+    public int strike(UUID id, long now) {
+        if (step != Step.OPEN
+                || left(now) == 0
+                || hits.size() >= crew
+                || (!braced && !hits.isEmpty())
+                || !hits.add(id)) return 0;
+        if (!braced) return hits.size() == 1 ? 3 : 0;
+        return crew == 1 ? 7 : hits.size() == 1 ? 5 : 2;
+    }
+
+    public boolean reel(long now) {
+        if (step != Step.REEL || left(now) == 0) return false;
+        metres -= 6;
+        misses = 0;
+        enter(metres == 0 ? Step.CLOSING : Step.SWIM, now, metres == 0 ? 80 : 50);
+        return true;
+    }
+
+    private void warn(long now, boolean slow) {
+        braced = false;
+        holds.clear();
+        hits.clear();
+        enter(Step.WARN, now, 80 + (slow ? 10 : 0));
+    }
+
+    private void choose() {
+        if (metres > 0) {
+            move = metres == 18 ? Move.RAM : metres == 12 ? Move.SWEEP : Move.SURGE;
+            side = metres == 18 ? -1 : 1;
+            return;
+        }
+        if (first) return;
+        if (bait != 0) {
+            move = Move.RAM;
+            side = bait;
+            bait = 0;
+            return;
+        }
+        side = random.nextBoolean() ? 1 : -1;
+        if (stage == 2 && move != Move.BREACH && (attacks % 2 == 0 || random.nextBoolean()))
+            move = Move.BREACH;
+        else move = move == Move.RAM ? Move.SWEEP : Move.RAM;
+    }
+
+    public boolean tick(long now, double hp, boolean slow, int present) {
+        if (metres == 0) stage = hp <= .4 ? 2 : hp <= .7 ? 1 : 0;
+        if (left(now) > 0 || closing()) return false;
         switch (step) {
             case SWIM -> {
-                if (ready() && waves >= 2) {
-                    if (armed != 3) side = armed == 1 ? -1 : 1;
-                    enter(Step.LURE, now, 90 + (slow ? 10 : 0));
+                if (metres == 0 && stage > 0 && !muddy && (hard || attacks % 2 == 1)) {
+                    muddy = true;
+                    enter(Step.MUD, now, slow ? 90 : 80);
+                    break;
+                }
+                choose();
+                if (metres == 0 && move == Move.BREACH) enter(Step.DIVE, now, 36);
+                else warn(now, slow);
+            }
+            case MUD -> enter(Step.SWIM, now, 24);
+            case DIVE -> warn(now, slow);
+            case WARN -> enter(Step.IMPACT, now, 36);
+            case IMPACT -> {
+                if (metres > 0) {
+                    if (!braced) misses++;
+                    enter(braced ? Step.REEL : Step.SWIM, now, braced ? 120 : 48);
                 } else {
-                    side = armed == 1 ? -1 : armed == 2 ? 1 : random.nextBoolean() ? 1 : -1;
-                    move =
-                            switch (stage) {
-                                case 0 -> sequence % 2 == 0 ? Move.MUD : Move.SWEEP;
-                                case 1 ->
-                                        switch (sequence % 4) {
-                                            case 0 -> Move.RAM;
-                                            case 1 -> Move.FEINT;
-                                            case 2 -> Move.BREACH;
-                                            default -> Move.MUD;
-                                        };
-                                default ->
-                                        switch (sequence % 4) {
-                                            case 0 -> Move.DOUBLE;
-                                            case 1 -> Move.RAM;
-                                            case 2 -> Move.FEINT;
-                                            default -> Move.BREACH;
-                                        };
-                            };
-                    sequence++;
-                    enter(Step.WARN, now, warnTicks + (slow ? 10 : 0));
+                    crew = Math.clamp(present, 1, 2);
+                    enter(
+                            Step.OPEN,
+                            now,
+                            (braced ? (first || move == Move.BREACH ? 160 : 120) : 60) + 6);
                 }
             }
-            case WARN -> enter(Step.ATTACK, now, move == Move.DOUBLE ? 60 : 36);
-            case ATTACK -> {
-                waves++;
-                enter(Step.SWIM, now, ready() && waves >= 2 ? 26 : 60 - stage * 10);
+            case OPEN -> {
+                first = false;
+                attacks++;
+                muddy = false;
+                enter(Step.SWIM, now, hard ? 70 : 110);
             }
-            case LURE -> {
-                hauled = false;
-                enter(Step.TRAPPED, now, trapTicks);
+            case REEL -> {
+                misses++;
+                enter(Step.SWIM, now, 48);
             }
-            case TRAPPED -> {
-                armed = 0;
-                waves = hauled ? 0 : 1;
-                int next = hp <= .35 ? 2 : hp <= .70 ? 1 : 0;
-                if (stage != next) sequence = 0;
-                stage = next;
-                needed = stage == 2 ? 2 : 1;
-                enter(Step.SWIM, now, 80);
+            case CLOSING -> {
+                return false;
             }
-            default -> throw new IllegalStateException();
         }
         return true;
     }
 
-    public boolean hauled() {
-        return hauled;
-    }
-
-    /** Signed lateral distance from the deck centre and the locked mud target. */
-    public boolean unsafe(double x, double z, double targetX, double targetZ) {
-        if (step == Step.LURE) return side * x > .65;
-        return switch (move) {
-            case MUD -> Math.hypot(x - targetX, z - targetZ) <= 2.7;
-            case SWEEP, RAM -> x * side > 0;
-            case BREACH, DOUBLE -> Math.abs(z + 1.5) < 1.8;
-            case FEINT -> Math.abs(x) > 2.4;
-        };
-    }
-
-    public record Pose(double x, double y, double z) {}
-
-    /** Relative to deck height. A second breach reverses the same safe corridor. */
+    /** Horseshoe around the bow. Only a breach may cross above the boat. */
     public Pose target(long now) {
-        double u = progress(now);
-        double a = .25 + (now - swimStart) * (.022 + stage * .006);
-        double x = 12 * Math.sin(a);
-        double z = -12 * Math.cos(a);
-        double bob = .45 * Math.sin(4 * a);
-        return switch (step) {
-            case SWIM -> new Pose(x, .25 + bob, z);
-            case WARN ->
-                    switch (move) {
-                        case MUD -> new Pose(x, 1, z);
-                        case FEINT ->
-                                new Pose(
-                                        side * 10 * Math.cos(Math.PI * u),
-                                        -3 * Math.sin(Math.PI * u),
-                                        -9);
-                        case SWEEP, RAM -> new Pose(side * (12 - 2 * u), .25 + bob, -1);
-                        case BREACH, DOUBLE -> new Pose(-side * 11, -2 * u, -1.5);
-                    };
-            case ATTACK ->
-                    switch (move) {
-                        case MUD -> new Pose(x, .25 + bob, z);
-                        case FEINT -> new Pose(-side * 8, 4 * Math.sin(Math.PI * u), -8);
-                        case SWEEP, RAM ->
-                                new Pose(
-                                        side * (10 - 3 * Math.sin(Math.PI * u)),
-                                        1.6 * Math.sin(Math.PI * u),
-                                        -1);
-                        case BREACH, DOUBLE -> {
-                            double v = move == Move.DOUBLE ? 1 - Math.abs(2 * u - 1) : u;
-                            yield new Pose(side * (22 * v - 11), -1 + 10 * 4 * v * (1 - v), -1.5);
-                        }
-                    };
-            case LURE ->
-                    new Pose(
-                            side * (13 - 6.5 * u * u * u),
-                            1 - 1.5 * Math.sin(Math.PI * u),
-                            -2 - 5 * (1 - u));
-            case TRAPPED -> new Pose(side * 6.5, 1.1 + .35 * Math.sin(10 * Math.PI * u), -2);
-            case NET -> new Pose(3, .8 + bob, -11);
-            case CLOSING -> new Pose(3, 1 + 3 * Math.sin(Math.PI * u), -11);
-        };
+        double u = progress(now), bob = .28 * Math.sin((now % 100000) * .15);
+        if (closing()) return new Pose(2.8, 1 + 5 * Math.sin(Math.PI * u), -10.5);
+        if (metres > 0)
+            return new Pose(
+                    side * 3,
+                    .55 + bob + (step == Step.IMPACT ? 1.2 * Math.sin(Math.PI * u) : 0),
+                    -9 - metres * .42);
+        if (step == Step.SWIM || step == Step.MUD) {
+            double angle = first ? .25 - u * 1.6 : 2 * Math.sin(now * .021);
+            return new Pose(12 * Math.sin(angle), .3 + bob, -12 * Math.cos(angle));
+        }
+        if (step == Step.DIVE) return new Pose(-side * 11, -2.4 * Math.sin(Math.PI * u), -2);
+        if (step == Step.OPEN)
+            return new Pose(side * 8, braced ? 1.1 + bob : .25 + bob, -3 + u * 3);
+        if (step == Step.WARN) {
+            double z = move == Move.SWEEP ? side * 3 * u : -2;
+            return new Pose((move == Move.BREACH ? -side : side) * (12 - u * 2), .3 + bob, z);
+        }
+        if (move == Move.SWEEP)
+            return new Pose(side * (10 - 2 * Math.sin(Math.PI * u)), .75 + bob, side * (3 - 6 * u));
+        if (move == Move.BREACH)
+            return new Pose(side * (22 * u - 11), .4 + 8 * Math.sin(Math.PI * u), -1.5);
+        return new Pose(
+                side * (10 - 3 * Math.sin(Math.PI * u)), .4 + 1.5 * Math.sin(Math.PI * u), -2);
     }
 }

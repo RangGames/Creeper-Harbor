@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.logic.RaftHunt.Move;
 import wiki.creeper.harbor.boss.logic.RaftHunt.Step;
-import wiki.creeper.harbor.boss.logic.RaftHunt.Use;
 
 class RaftHuntTest {
     private static final UUID A = new UUID(0, 1);
@@ -34,122 +33,146 @@ class RaftHuntTest {
     }
 
     @Test
-    void openingFacesTheCrewAndStaysAboveTheWaterAtAnyServerUptime() {
-        for (long start : new long[] {0, 314159, 999999}) {
-            var hunt = new RaftHunt(new Random(1), 160, 60);
-            hunt.begin(start);
-            assertEquals(3, hunt.target(start).x(), .1);
-            assertTrue(hunt.target(start).z() < -11);
-            for (int i = 0; i < 80; i++) {
-                var pose = hunt.target(start + i);
-                assertTrue(pose.y() >= -.21);
-                assertEquals(12, Math.hypot(pose.x(), pose.z()), .001);
-            }
-            hunt.net(start + 80);
-            assertTrue(hunt.target(start + 81).y() > 0);
-        }
-    }
-
-    @Test
-    void soloAndDuoCanFinishWithoutHooksOrTimedKeyPresses() {
-        for (boolean slow : new boolean[] {false, true})
-            for (UUID partner : new UUID[] {A, B}) {
-                var hunt = new RaftHunt(new Random(51), 160, 60);
-                var fight =
-                        new Fight(
-                                new Fight.Rules(0, 20, -1, .3, .01, 0, 2, 2, .2, 7200, 100),
-                                2000,
-                                100);
-                fight.begin(0);
-                fight.allReady();
-                fight.tick(20, Fight.Inputs.IDLE);
-                assertEquals(EncounterState.COUNTER, fight.state());
-                hunt.begin(20);
-                var seen = EnumSet.noneOf(Move.class);
-                int hauls = 0;
-                int doubleHits = 0;
-                int last = 0;
-                for (int now = 21; now < 7200; now++) {
-                    fight.tick(now, Fight.Inputs.IDLE);
-                    hunt.tick(now, fight.hpRatio(), slow);
-                    if (hunt.step() == Step.WARN) seen.add(hunt.move());
-                    if (hunt.step() == Step.SWIM && !hunt.ready()) {
-                        assertEquals(Use.TAKEN, hunt.use(A, 0, now));
-                        if (hunt.stage() == 2) {
-                            assertEquals(Use.SET, hunt.use(A, 1, now));
-                            assertEquals(Use.TAKEN, hunt.use(partner, 0, now));
-                            assertEquals(Use.READY, hunt.use(partner, 2, now));
-                        } else assertEquals(Use.READY, hunt.use(A, 1, now));
-                    }
-                    if (hunt.hitNow(now)
-                            && hunt.step() == Step.ATTACK
-                            && hunt.move() == Move.DOUBLE) doubleHits++;
-                    var pos = hunt.target(now);
-                    assertTrue(Math.hypot(pos.x(), pos.z()) < 16);
-                    if (hunt.step() == Step.TRAPPED && hunt.left(now) == 12) {
-                        int side = hunt.side() < 0 ? 1 : 2;
-                        assertEquals(Use.HAUL, hunt.use(partner, side, now));
-                        assertEquals(Use.WAIT, hunt.use(A, side, now));
-                        fight.damage(286, new ArrayList<>());
-                        hauls++;
-                        if (fight.state() == EncounterState.FINAL_TUG) {
-                            assertEquals(0.0, fight.hp());
-                            hunt.net(now);
-                            assertEquals(Use.FASTEN, hunt.use(A, 1, now + 10));
-                            assertEquals(Use.WAIT, hunt.use(A, 1, now + 40));
-                            assertEquals(Use.CLOSED, hunt.use(partner, 2, now + 120));
-                            assertEquals(Step.CLOSING, hunt.step());
-                            last = now + 202;
-                            break;
+    void crewCanFinishWithDelayedInput() {
+        for (int crew : new int[] {1, 2})
+            for (boolean slow : new boolean[] {false, true})
+                for (boolean hard : new boolean[] {false, true}) {
+                    var h = new RaftHunt(new Random(39), hard);
+                    var f =
+                            new Fight(
+                                    new Fight.Rules(0, 20, -1, .3, .01, .2, 2, 2, .2, 7200, 100),
+                                    2000,
+                                    100);
+                    f.begin(0);
+                    f.allReady();
+                    f.tick(20, Fight.Inputs.IDLE);
+                    h.begin(20);
+                    var moves = EnumSet.noneOf(Move.class);
+                    int strikes = 0;
+                    int reels = 0;
+                    for (int t = 21; t < 7200; t++) {
+                        f.tick(t, Fight.Inputs.IDLE);
+                        boolean change = h.tick(t, f.hpRatio(), slow, crew);
+                        if (h.step() == Step.WARN) {
+                            moves.add(h.move());
+                            assertFalse(h.unsafe(h.ringX(), h.ringZ()));
+                            if (h.left(t) < 45 && t % 2 == 0) h.hold(A, h.ringX(), h.ringZ());
                         }
+                        if (change && h.step() == Step.OPEN) {
+                            assertTrue(h.braced());
+                            f.damage(60, new ArrayList<>());
+                        }
+                        if (h.step() == Step.OPEN && h.left(t) == 3) {
+                            int score = h.strike(A, t);
+                            assertEquals(0, h.strike(A, t));
+                            if (crew == 2) score += h.strike(B, t);
+                            assertEquals(7, score);
+                            f.damage(score * 20, new ArrayList<>());
+                            strikes++;
+                            if (f.state() == EncounterState.FINAL_TUG) h.tug(t);
+                        }
+                        if (h.step() == Step.REEL && h.left(t) == 5) {
+                            assertTrue(h.reel(t));
+                            reels++;
+                            assertFalse(h.reel(t));
+                        }
+                        if (h.closing() && h.left(t) == 0) break;
                     }
+                    assertEquals(8, strikes);
+                    assertEquals(3, reels);
+                    assertEquals(EnumSet.allOf(Move.class), moves);
+                    assertTrue(h.closing());
+                    assertEquals(0, h.metres());
                 }
-                assertEquals(7, hauls);
-                assertEquals(EnumSet.allOf(Move.class), seen);
-                assertEquals(2, doubleHits);
-                assertTrue(last > 3600 && last < 6000, "ticks=" + last);
-            }
     }
 
     @Test
-    void warningsStayLockedAndMissedHaulsCanRetry() {
-        RaftHunt h = new RaftHunt(new Random(1), 160, 60);
-        h.begin(0);
-        assertEquals(Use.NEED_BAIT, h.use(A, 1, 0));
-        h.tick(80, 1, true);
-        int side = h.side();
-        assertEquals(70, h.left(80));
-        assertEquals(Use.TAKEN, h.use(A, 0, 81));
-        assertEquals(Use.READY, h.use(A, side < 0 ? 2 : 1, 91));
-        assertEquals(side, h.side());
-        boolean missed = false;
-        for (int i = 92; i < 1800; i++) {
-            h.tick(i, 1, true);
-            if (h.step() == Step.TRAPPED) {
-                if (missed) {
-                    assertEquals(Use.HAUL, h.use(B, h.side() < 0 ? 1 : 2, i));
-                    return;
-                }
-                assertEquals(-side, h.side());
-                if (h.left(i) == 1) {
-                    h.tick(i + 1, 1, true);
-                    missed = true;
-                    assertFalse(h.ready());
-                    h.use(A, 0, i + 1);
-                    h.use(A, 1, i + 1);
-                }
-            }
-        }
-        fail("No retry opportunity");
+    void missingRingOrWinchDoesNotResetTheLine() {
+        var h = new RaftHunt(new Random(3), false);
+        h.tug(0);
+        h.tick(60, .2, false, 1);
+        h.tick(140, .2, false, 1);
+        h.tick(176, .2, false, 1);
+        assertEquals(18, h.metres());
+        assertEquals(Step.SWIM, h.step());
+        h.tick(224, .2, false, 1);
+        for (int i = 0; i < 16; i++) h.hold(A, h.ringX(), h.ringZ());
+        h.tick(304, .2, false, 1);
+        h.tick(340, .2, false, 1);
+        assertFalse(h.reel(460));
+        h.tick(460, .2, false, 1);
+        assertTrue(h.radius() > 1.8);
+        assertEquals(18, h.metres());
     }
 
     @Test
-    void noBaitCannotAutoClear() {
-        RaftHunt h = new RaftHunt(new Random(0), 160, 60);
+    void lureDoesNotChangePublishedSideOrPermitDuplicateStrikes() {
+        var h = new RaftHunt(new Random(3), false);
         h.begin(0);
-        for (int i = 0; i < 7200; i++) {
-            h.tick(i, 1, false);
-            assertFalse(h.step() == Step.TRAPPED || h.step() == Step.NET);
+        assertFalse(h.lure(1));
+        h.tick(110, .7, false, 2);
+        assertTrue(h.lure(1));
+        assertFalse(h.lure(-1));
+        assertEquals(-1, h.side());
+        h.tick(190, .7, false, 2);
+        h.tick(226, .7, false, 2);
+        assertEquals(3, h.strike(A, 230));
+        assertEquals(0, h.strike(B, 231));
+        h.tick(292, .7, false, 2);
+        h.tick(402, .7, false, 2);
+        h.tick(482, .7, false, 2);
+        h.tick(506, .7, false, 2);
+        assertEquals(1, h.side());
+        assertEquals(1, h.lures());
+    }
+
+    @Test
+    void finalMissCanSinkTheBoatOnlyDuringTheTug() {
+        var f = new Fight(new Fight.Rules(0, 20, -1, .3, .01, .2, 2, 2, .2, 7200, 100), 2000, 5);
+        f.begin(0);
+        f.allReady();
+        f.tick(20, Fight.Inputs.IDLE);
+        assertEquals(0, f.tugHullDamage(5, new ArrayList<>()));
+        f.damage(1600, new ArrayList<>());
+        assertEquals(5, f.tugHullDamage(5, new ArrayList<>()));
+        assertEquals(EncounterState.FAILED, f.state());
+    }
+
+    @Test
+    void stanceAccumulatesThroughExitsAndIsLockedUntilImpact() {
+        var h = new RaftHunt(new Random(1), false);
+        h.begin(10000);
+        assertEquals(3, h.target(10000).x(), .1);
+        h.tick(10110, 1, true, 1);
+        assertEquals(90, h.left(10110));
+        assertEquals(-1, h.side());
+        for (int i = 0; i < 15; i++) {
+            assertFalse(h.hold(A, h.ringX(), 0));
+            assertFalse(h.hold(A, -4, 0));
         }
+        assertFalse(h.braced());
+        assertTrue(h.hold(A, h.ringX(), 0));
+        assertFalse(h.hold(A, -4, 0));
+        assertTrue(h.braced());
+        h.tick(10200, 1, false, 1);
+        assertTrue(h.braced());
+        assertEquals(Step.IMPACT, h.step());
+        assertFalse(h.hold(B, h.ringX(), 0));
+    }
+
+    @Test
+    void aMissAfterOneHaulKeepsTheShorterLine() {
+        var h = new RaftHunt(new Random(1), false);
+        h.tug(0);
+        h.tick(60, .2, false, 1);
+        for (int i = 0; i < 16; i++) h.hold(A, h.ringX(), h.ringZ());
+        h.tick(140, .2, false, 1);
+        h.tick(176, .2, false, 1);
+        assertTrue(h.reel(180));
+        h.tick(230, .2, false, 1);
+        h.tick(310, .2, false, 1);
+        h.tick(346, .2, false, 1);
+        assertEquals(12, h.metres());
+        assertEquals(Step.SWIM, h.step());
     }
 }

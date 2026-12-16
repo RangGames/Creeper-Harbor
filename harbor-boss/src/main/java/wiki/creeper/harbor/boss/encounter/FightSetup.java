@@ -31,7 +31,7 @@ final class FightSetup {
                         hunt ? -1 : hook.hookTicks() > 0 ? hook.hookTicks() : bb.hookTicks(),
                         bb.hookLineBreakCap(),
                         bb.hookDecayPerSecond() / 20.0,
-                        hunt ? 0 : def.finalTugBelow(),
+                        def.finalTugBelow(),
                         bb.qteWin(),
                         bb.qteLose(),
                         bb.qteRecover(),

@@ -111,6 +111,14 @@ public final class RewardService {
         if (result == EncounterState.CLEARED) {
             for (Contribution c : eligible) {
                 ClearProgress.record(api, c.player(), def, releaseOnly);
+                if (e.catfish.enabled()) {
+                    var _ =
+                            SeasonServices.titles()
+                                    .grant(
+                                            c.player(),
+                                            new TitleId(HarborId.parse("title/gnome_line")),
+                                            "boss:" + e.id);
+                }
             }
             if (def.story()) {
                 return;

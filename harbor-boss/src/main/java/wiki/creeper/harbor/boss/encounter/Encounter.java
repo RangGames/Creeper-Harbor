@@ -303,6 +303,10 @@ public final class Encounter {
         if (!launched) {
             return;
         }
+        if (catfish.enabled() && catfish.closing()) {
+            catfish.tick(now);
+            return;
+        }
         if (now % 10 == 0) {
             roster.updatePresence(now);
         }

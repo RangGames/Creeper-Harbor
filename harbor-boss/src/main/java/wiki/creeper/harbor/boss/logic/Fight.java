@@ -268,6 +268,14 @@ public final class Fight {
         if (amount <= 0 || !(phase instanceof Hook || phase instanceof Counter)) {
             return 0;
         }
+        return loseHull(amount, out);
+    }
+
+    public int tugHullDamage(int amount, List<Transition> out) {
+        return amount > 0 && phase instanceof FinalTug ? loseHull(amount, out) : 0;
+    }
+
+    private int loseHull(int amount, List<Transition> out) {
         int before = hull;
         hull = Math.max(0, hull - amount);
         if (hull == 0) {

@@ -1,7 +1,6 @@
 package wiki.creeper.harbor.boss.encounter;
 
 import java.util.ArrayList;
-import java.util.Locale;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -23,14 +22,14 @@ final class SwampCatfish {
     private final RaftEffects effects;
     private @Nullable RaftHunt hunt;
     private long repairedAt = -1000;
-    private double targetX;
-    private double targetZ;
-    private long mudUntil;
-    private double mudX;
-    private double mudZ;
-    private final java.util.Map<UUID, Location> lastPosition = new java.util.HashMap<>();
+    private final java.util.Map<UUID, Location> last = new java.util.HashMap<>();
     private final java.util.Map<UUID, Long> clicks = new java.util.HashMap<>();
-    private final java.util.Set<UUID> setters = new java.util.HashSet<>();
+    private final java.util.List<Pool> pools = new ArrayList<>();
+    private final java.util.ArrayDeque<Location> trail = new java.util.ArrayDeque<>();
+
+    private record Pool(Location at, long lands) {}
+
+    private long missingSince = -1;
 
     SwampCatfish(Encounter e) {
         this.e = e;
@@ -55,12 +54,7 @@ final class SwampCatfish {
     }
 
     private RaftHunt state() {
-        if (hunt == null)
-            hunt =
-                    new RaftHunt(
-                            e.random,
-                            e.bb.balance().integer("boss.raft.haul_ticks", 160),
-                            e.bb.balance().integer("boss.raft.warning_ticks", 60));
+        if (hunt == null) hunt = new RaftHunt(e.random, e.hard);
         return hunt;
     }
 
@@ -68,264 +62,362 @@ final class SwampCatfish {
         state().begin(e.mgr.now());
         e.broadcast("raft.guide");
         effects.animate("emerge");
+        e.ship.jolt(.1);
     }
 
     void net() {
-        state().net(e.mgr.now());
-        mudUntil = 0;
+        state().tug(e.mgr.now());
+        pools.clear();
         e.hud.titleAll("raft.net_title", "raft.net_hint");
         e.broadcast("raft.net_hint");
+        e.bossRig.roar();
         effects.splash();
         stations.update(state(), e.mgr.now(), false);
     }
 
+    boolean closing() {
+        return hunt != null && hunt.closing();
+    }
+
+    int metres() {
+        return hunt == null ? 0 : hunt.metres();
+    }
+
+    double bar() {
+        return e.fight.state() == EncounterState.FINAL_TUG ? metres() / 18.0 : e.fight.hpRatio();
+    }
+
     double progress() {
-        RaftHunt h = hunt;
-        if (h == null) return 0;
-        return switch (h.step()) {
-            case TRAPPED -> h.hauled() ? 1 : 1 - h.progress(e.mgr.now());
-            case NET, CLOSING -> (h.set(1) ? .5 : 0) + (h.set(2) ? .5 : 0);
-            default -> h.ready() ? 1 : h.set(1) || h.set(2) ? .5 : 0;
-        };
+        return hunt == null
+                ? 0
+                : switch (hunt.step()) {
+                    case WARN, IMPACT -> hunt.braced() ? 1 : hunt.progress(e.mgr.now());
+                    case OPEN, REEL -> 1 - hunt.progress(e.mgr.now());
+                    default -> 0;
+                };
     }
 
     private boolean repairReady(long now) {
         return now - repairedAt >= e.bb.balance().integer("boss.raft.repair_ticks", 500);
     }
 
+    private boolean active(Player p, Member m, long now) {
+        return m.present()
+                && !m.fallen(now)
+                && !e.camera.watching(m.uuid)
+                && e.inArena(BossItems.loc(p))
+                && BossItems.loc(p).getY() >= e.deckSpawn().getY() - .5
+                && (e.fight.state() == EncounterState.COUNTER
+                        || e.fight.state() == EncounterState.FINAL_TUG)
+                && !closing();
+    }
+
     void click(Player p, int index) {
+        long now = e.mgr.now();
         UUID id = p.getUniqueId();
         Member m = e.members.get(id);
-        long now = e.mgr.now();
         if (m == null
-                || !m.present()
-                || m.fallen(now)
-                || e.camera.watching(id)
+                || !active(p, m, now)
                 || !stations.near(p, index)
                 || now - clicks.getOrDefault(id, -100L) < 5) return;
-        if (e.fight.state() != EncounterState.COUNTER
-                && e.fight.state() != EncounterState.FINAL_TUG) return;
         clicks.put(id, now);
-        if (index == 3) {
-            if (e.fight.state() != EncounterState.COUNTER || !repairReady(now)) return;
-            int n = e.fight.repair(e.bb.balance().integer("boss.raft.repair_amount", 16));
-            if (n > 0) {
-                repairedAt = now;
-                m.repair += n;
-                m.activity(now);
-                e.broadcast("raft.repaired", Placeholder.unparsed("amount", String.valueOf(n)));
-            } else e.send(id, "raft.full");
-            return;
-        }
         RaftHunt h = state();
-        var use = h.use(id, index, now);
-        switch (use) {
-            case WAIT -> {
-                return;
-            }
-            case NEED_BAIT, CARRYING -> {
-                e.send(id, use == RaftHunt.Use.NEED_BAIT ? "raft.need" : "raft.carry");
-                return;
-            }
-            case TAKEN -> e.send(id, "raft.carry");
-            case SET, READY -> {
-                setters.add(id);
-                e.broadcast(use == RaftHunt.Use.SET ? "raft.more" : "raft.ready");
-            }
-            case HAUL -> {
-                setters.add(id);
-                e.counters++;
-                var out = new ArrayList<Fight.Transition>();
-                int turns =
-                        Math.clamp(e.bb.balance().integer("boss.raft.hauls", 7), 4, 10)
-                                + (e.hard ? 1 : 0);
-                double amount = Math.ceil(e.fight.maxHp() / turns);
-                double damage = e.fight.damage(amount, out);
-                for (UUID who : setters) {
-                    Member member = e.members.get(who);
-                    if (member != null) {
-                        member.damage += damage / setters.size();
-                        member.activity(now);
-                    }
-                }
-                e.fx.hud.hit(id, damage);
-                e.fx.feedback.bigImpact(e.bossRig.location(), .7);
-                effects.splash();
-                e.ship.jolt(.09);
-                e.fx.shake(.3);
-                e.broadcast(
-                        "raft.success",
-                        Placeholder.unparsed("amount", String.valueOf(Math.round(damage))));
-                e.handle(out);
-            }
-            case FASTEN -> {
-                m.evasion++;
-                e.broadcast("raft.one");
-            }
-            case CLOSED -> {
-                m.evasion++;
+        if (index == 0) {
+            if (!h.reel(now)) return;
+            effects.splash();
+            e.ship.jolt(.1);
+            e.fx.shake(.32);
+            m.tensionTicks += 20;
+            if (h.closing()) {
+                e.downs.clear();
                 e.camera.shot(BossCamera.Shot.FINISH);
                 effects.animate("emerge");
                 e.bossRig.roar();
                 e.broadcast("raft.closing");
+            } else
+                e.broadcast(
+                        "raft.reeled", Placeholder.unparsed("metres", String.valueOf(h.metres())));
+        } else if (index == 3) {
+            if (h.metres() > 0 || !repairReady(now)) return;
+            int n = e.fight.repair(e.bb.balance().integer("boss.raft.repair_amount", 16));
+            if (n == 0) {
+                e.send(id, "raft.full");
+                return;
             }
+            repairedAt = now;
+            m.repair += n;
+            m.repairsMade++;
+            e.broadcast("raft.repaired", Placeholder.unparsed("amount", String.valueOf(n)));
+        } else {
+            if (!h.lure(index == 1 ? -1 : 1)) return;
+            e.broadcast(
+                    index == 1 ? "raft.lure_left" : "raft.lure_right",
+                    Placeholder.unparsed("uses", String.valueOf(h.lures())));
         }
         m.activity(now);
         p.playSound(BossItems.loc(p), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.35f);
         stations.update(h, now, repairReady(now));
     }
 
-    void tick(long now) {
-        if (e.fight.state() != EncounterState.COUNTER
-                && e.fight.state() != EncounterState.FINAL_TUG) return;
-        RaftHunt h = state();
-        if (h.step() == Step.CLOSING && h.left(now) <= 0) {
-            e.handle(e.fight.end(EncounterState.CLEARED, "captured"));
-            return;
-        }
-        // Keep the bait setter involved throughout the actual lure and recovery.
-        if (h.step() == Step.LURE || h.step() == Step.TRAPPED) {
-            for (UUID id : setters)
-                e.member(id).filter(Member::present).ifPresent(m -> m.activity(now));
-        }
-        Step old = h.step();
-        if (h.tick(now, e.fight.hpRatio(), e.latencySlow)) {
-            if (old == Step.TRAPPED) {
-                setters.clear();
-                if (!h.hauled()) e.broadcast("raft.missed");
-                e.patterns.checkStages(now);
-            }
-            switch (h.step()) {
-                case WARN -> {
-                    var players =
-                            e.onlinePlayers().stream()
-                                    .filter(
-                                            p ->
-                                                    e.inArena(BossItems.loc(p))
-                                                            && !e.camera.watching(p.getUniqueId()))
-                                    .toList();
-                    if (!players.isEmpty()) {
-                        Location at =
-                                e.ship.level(
-                                                BossItems.loc(
-                                                        players.get(
-                                                                e.random.nextInt(players.size()))))
-                                        .subtract(e.ship.level(e.deckSpawn()));
-                        targetX = at.getX();
-                        targetZ = at.getZ();
-                    }
-                    effects.warn(h);
-                }
-                case ATTACK ->
-                        effects.animate(
-                                switch (h.move()) {
-                                    case MUD -> "mud_spit";
-                                    case SWEEP -> "tail_sweep";
-                                    default -> "emerge";
-                                });
-                case LURE -> {
-                    effects.warn(h);
-                    effects.animate("dive");
-                }
-                case TRAPPED -> {
-                    effects.splash();
-                    effects.animate("emerge");
-                    e.broadcast("raft.trapped");
-                }
-                default -> {}
-            }
-        }
-        if (h.hitNow(now)) {
-            resolve(h, now);
-            if (e.finished()) return;
-        }
-        effects.move(h, now);
-        if (now % 5 == 0) {
-            stations.update(h, now, repairReady(now));
-            boolean danger =
-                    h.step() == Step.WARN || h.step() == Step.LURE || h.step() == Step.ATTACK;
-            if (danger) effects.mark(h, targetX, targetZ);
-            if (mudUntil > now) effects.mud(mudX, mudZ);
-            for (Player p : e.onlinePlayers()) {
-                var m = e.members.get(p.getUniqueId());
-                if (m == null
-                        || !m.present()
-                        || !e.inArena(BossItems.loc(p))
-                        || m.fallen(now)
-                        || e.camera.watching(m.uuid)) continue;
-                Location here = e.ship.level(BossItems.loc(p));
-                Location prior = lastPosition.put(m.uuid, here);
-                if (prior != null
-                        && Math.hypot(here.getX() - prior.getX(), here.getZ() - prior.getZ()) > .45)
+    boolean interact(Player p, org.bukkit.block.@Nullable Block block) {
+        long now = e.mgr.now();
+        Member m = e.members.get(p.getUniqueId());
+        if (m == null || !active(p, m, now)) return false;
+        if (block != null) {
+            var at = block.getLocation().add(.5, 1, .5);
+            for (var pool : pools) {
+                if (now >= pool.lands()
+                        && pool.at().distanceSquared(at) < 4
+                        && BossItems.loc(p).distanceSquared(at) < 30) {
+                    pools.remove(pool);
+                    m.poolsCleared++;
+                    m.evasion++;
                     m.activity(now);
-                if (mudUntil > now) {
-                    Location offset =
-                            e.ship.level(BossItems.loc(p)).subtract(e.ship.level(e.deckSpawn()));
-                    if (Math.hypot(offset.getX() - mudX, offset.getZ() - mudZ) < 2.6)
-                        p.addPotionEffect(
-                                new PotionEffect(PotionEffectType.SLOWNESS, 12, 0, false, false));
+                    effects.clean(at);
+                    return true;
                 }
-                String key =
-                        switch (h.step()) {
-                            case NET -> "net_hint";
-                            case CLOSING -> "closing";
-                            case LURE -> "evade";
-                            case TRAPPED -> h.hauled() ? "done" : "pull";
-                            case WARN, ATTACK -> h.move().name().toLowerCase(Locale.ROOT);
-                            case SWIM ->
-                                    h.ready()
-                                            ? "ready"
-                                            : h.carrying(m.uuid)
-                                                    ? "carry"
-                                                    : h.set(1) || h.set(2) ? "more" : "fetch";
-                        };
-                e.mgr.api()
-                        .ui()
-                        .actionBar(
-                                p,
-                                e.msg(
-                                        "raft." + key,
-                                        Placeholder.unparsed(
-                                                "seconds",
-                                                String.valueOf((h.left(now) + 19) / 20))));
             }
         }
+        RaftHunt h = state();
+        if (h.step() != Step.OPEN) return false;
+        if (h.hit(m.uuid)) return true;
+        var eye = BossItems.eye(p);
+        if (trail.stream()
+                .noneMatch(
+                        t ->
+                                eye.getDirection()
+                                                .dot(
+                                                        t.toVector()
+                                                                .subtract(eye.toVector())
+                                                                .normalize())
+                                        > .79)) {
+            if (now - clicks.getOrDefault(m.uuid, -100L) > 12) {
+                e.send(m.uuid, "raft.aim");
+                clicks.put(m.uuid, now);
+            }
+            return true;
+        }
+        int points = h.strike(m.uuid, now);
+        if (points > 0) {
+            m.activity(now);
+            e.counters++;
+            m.countersLanded++;
+            effects.strike(eye);
+            damage(points, java.util.List.of(m));
+        }
+        return true;
     }
 
-    private void resolve(RaftHunt h, long now) {
-        boolean lure = h.step() == Step.LURE;
-        boolean mud = !lure && h.move() == Move.MUD;
-        if (mud) {
-            mudX = targetX;
-            mudZ = targetZ;
-            mudUntil = now + 120;
+    private void damage(int points, java.util.List<Member> crew) {
+        var out = new ArrayList<Fight.Transition>();
+        double amount = e.fight.damage(e.fight.maxHp() * points / 100.0, out);
+        for (Member m : crew) {
+            m.damage += amount / crew.size();
+            e.fx.hud.hit(m.uuid, amount / crew.size());
+            m.activity(e.mgr.now());
         }
-        if (lure || h.move() == Move.RAM) {
-            e.ship.tilt(h.side() * 3.5, 46);
-            e.ship.jolt(.1);
-        }
-        e.fx.shake(lure || h.move() == Move.RAM ? .65 : .45);
+        e.fx.feedback.bigImpact(e.bossRig.location(), .6);
+        e.handle(out);
+    }
+
+    private void impact(RaftHunt h, long now) {
+        e.ship.tilt(h.side() * 3.5, 46);
+        e.ship.jolt(.1);
+        e.fx.shake(.55);
         effects.splash();
         boolean hit = false;
         for (Player p : e.onlinePlayers()) {
             Member m = e.members.get(p.getUniqueId());
-            if (m == null
-                    || !m.present()
-                    || m.fallen(now)
-                    || e.camera.watching(m.uuid)
-                    || !p.getWorld().equals(e.world)) continue;
-            Location at = e.ship.level(BossItems.loc(p)).subtract(e.ship.level(e.deckSpawn()));
-            if (h.unsafe(at.getX(), at.getZ(), targetX, targetZ)) {
-                hit = true;
-                e.fx.playerHit(m.uuid, mud);
-                if (!mud) e.downs.knockDown(m, p);
-            } else {
-                // Only active crew receive dodge credit; idle passengers never accrue it.
-                if (now - m.lastActivity <= e.bb.activeWindowTicks()) m.evasion++;
-            }
+            if (m == null || !active(p, m, now)) continue;
+            Location at = BossItems.loc(p).subtract(e.deckSpawn());
+            if (h.unsafe(at.getX(), at.getZ())) {
+                if (!h.first() && h.metres() == 0) {
+                    hit = true;
+                    e.fx.playerHit(m.uuid, false);
+                    e.downs.knockDown(m, p);
+                }
+            } else if (now - m.lastActivity <= e.bb.activeWindowTicks()) m.evasion++;
         }
         var out = new ArrayList<Fight.Transition>();
-        if (hit) e.fight.hullDamage(e.hard ? 11 : 7, out);
+        if (h.metres() > 0 && !h.braced()) e.fight.tugHullDamage(5, out);
+        else if (hit) e.fight.hullDamage(e.hard ? 11 : 8, out);
         e.handle(out);
+    }
+
+    void tick(long now) {
+        if (closing()) {
+            if (state().left(now) == 0) {
+                e.handle(e.fight.end(EncounterState.CLEARED, "captured"));
+                return;
+            }
+            e.camera.tick(now);
+            e.ship.tick(now);
+            if (state().left(now) == 24) {
+                e.ship.jolt(.1);
+                e.ship.tilt(-3.5, 16);
+                effects.splash();
+            }
+            effects.move(state(), now);
+            return;
+        }
+        var rig = e.bossRig.instance();
+        if (rig == null
+                || !rig.isValid()
+                || (now % 10 == 0
+                        && rig.entities().stream()
+                                .noneMatch(
+                                        part ->
+                                                part instanceof org.bukkit.entity.ItemDisplay item
+                                                        && !item.getItemStack()
+                                                                .getType()
+                                                                .isAir()))) {
+            if (missingSince < 0) missingSince = now;
+            if (now - missingSince >= 20) {
+                e.broadcast("raft.missing");
+                e.handle(e.fight.end(EncounterState.ABORTED, "rig_missing"));
+            }
+            return;
+        }
+        if (now % 10 == 0) missingSince = -1;
+        if (missingSince >= 0) return;
+        if (e.fight.state() == EncounterState.INTRO) {
+            if (e.fight.elapsed() % 20 == 0) effects.splash();
+            return;
+        }
+        if (e.fight.state() != EncounterState.COUNTER
+                && e.fight.state() != EncounterState.FINAL_TUG) return;
+        var h = state();
+        var players = e.onlinePlayers().stream().filter(p -> e.inArena(BossItems.loc(p))).toList();
+        Step before = h.step();
+        if (h.tick(
+                now,
+                e.fight.hpRatio(),
+                players.stream().anyMatch(p -> p.getPing() >= 150),
+                players.size())) {
+            switch (h.step()) {
+                case SWIM -> {
+                    if (before == Step.OPEN) e.patterns.checkStages(now);
+                    if (before == Step.REEL || before == Step.IMPACT) e.broadcast("raft.retry");
+                }
+                case MUD -> {
+                    effects.animate("mud_spit");
+                    mud(players, now);
+                }
+                case DIVE -> effects.animate("dive");
+                case WARN -> {
+                    pools.removeIf(
+                            pool -> {
+                                var offset = pool.at().clone().subtract(e.deckSpawn());
+                                return Math.hypot(
+                                                offset.getX() - h.ringX(),
+                                                offset.getZ() - h.ringZ())
+                                        < 3.7;
+                            });
+                    effects.warn(h);
+                }
+                case IMPACT -> {
+                    effects.animate(h.move() == Move.SWEEP ? "tail_sweep" : "emerge");
+                    impact(h, now);
+                    if (e.finished()) return;
+                }
+                case OPEN -> {
+                    trail.clear();
+                    effects.splash();
+                    if (h.braced()) {
+                        var crew =
+                                e.members.values().stream()
+                                        .filter(m -> h.held(m.uuid) == 16)
+                                        .toList();
+                        damage(3, crew);
+                        if (e.finished()) return;
+                    }
+                }
+                case REEL -> {
+                    effects.splash();
+                    e.broadcast("raft.reel");
+                }
+                default -> {}
+            }
+            stations.update(h, now, repairReady(now));
+        }
+        if (h.step() == Step.IMPACT && h.left(now) == 18) {
+            e.ship.jolt(.1);
+            effects.splash();
+        }
+        if (h.step() == Step.MUD && h.left(now) == 52) mud(players, now);
+        effects.move(h, now);
+        if (h.step() == Step.OPEN) {
+            trail.addLast(e.bossRig.location().add(0, .8, 0));
+            if (trail.size() > 7) trail.removeFirst();
+        }
+        pools.removeIf(pool -> now >= pool.lands() + 240);
+        if (now % 5 == 0) {
+            stations.update(h, now, repairReady(now));
+            if (h.step() == Step.WARN) effects.mark(h);
+            for (var pool : pools) effects.mud(pool.at(), now < pool.lands());
+        }
+        for (Player p : players) {
+            Member m = e.members.get(p.getUniqueId());
+            if (m == null || !active(p, m, now)) continue;
+            Location at = BossItems.loc(p);
+            Location local = at.clone().subtract(e.deckSpawn());
+            if (h.step() == Step.WARN
+                    && Math.abs(local.getY()) <= 1.5
+                    && h.hold(m.uuid, local.getX(), local.getZ())) {
+                m.tensionTicks += 16;
+                m.braces++;
+                m.activity(now);
+                effects.lock(p, h);
+            }
+            if (now % 5 != 0) continue;
+            Location prev = last.put(m.uuid, at);
+            if (prev != null && Math.hypot(at.getX() - prev.getX(), at.getZ() - prev.getZ()) > .35)
+                m.activity(now);
+            for (var pool : pools)
+                if (now >= pool.lands() && at.distanceSquared(pool.at()) < 3.24)
+                    p.addPotionEffect(
+                            new PotionEffect(PotionEffectType.SLOWNESS, 12, 0, false, false));
+            String key =
+                    switch (h.step()) {
+                        case SWIM ->
+                                h.metres() > 0
+                                        ? "tug"
+                                        : h.first()
+                                                ? "guide_short"
+                                                : h.stage() > 0 && h.lures() > 0
+                                                        ? "choose"
+                                                        : "swim";
+                        case MUD -> "mud";
+                        case DIVE -> "dive";
+                        case WARN ->
+                                h.braced()
+                                        ? "braced"
+                                        : h.move() == Move.RAM
+                                                ? (h.side() < 0 ? "right" : "left")
+                                                : h.ringZ() < 0 ? "front" : "back";
+                        case IMPACT -> h.braced() ? "braced" : "evade";
+                        case OPEN -> h.hit(m.uuid) ? "done" : h.braced() ? "head" : "flank";
+                        case REEL -> "reel";
+                        case CLOSING -> "closing";
+                    };
+            e.mgr.api()
+                    .ui()
+                    .actionBar(
+                            p,
+                            e.msg(
+                                    "raft." + key,
+                                    Placeholder.unparsed(
+                                            "seconds", String.valueOf((h.left(now) + 19) / 20)),
+                                    Placeholder.unparsed(
+                                            "hold", String.valueOf(h.held(m.uuid) * 100 / 16)),
+                                    Placeholder.unparsed("metres", String.valueOf(h.metres()))));
+        }
+    }
+
+    private void mud(java.util.List<Player> players, long now) {
+        if (players.isEmpty()) return;
+        var at = BossItems.loc(players.get(e.random.nextInt(players.size())));
+        at.setY(e.deckSpawn().getY());
+        pools.add(new Pool(at, now + 50));
     }
 }

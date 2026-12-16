@@ -60,6 +60,22 @@ final class EncounterResults {
                                 Placeholder.unparsed(
                                         "time",
                                         EncounterManager.formatMs(e.fight.elapsed() * 50L))));
+        if (e.catfish.enabled()) {
+            body.add(
+                    e.msg(
+                            "raft.hull",
+                            Placeholder.unparsed("hull", String.valueOf(e.fight.hull()))));
+            for (Member m : e.memberList()) {
+                body.add(
+                        e.msg(
+                                "raft.stats",
+                                Placeholder.unparsed("player", m.name),
+                                Placeholder.unparsed("braces", String.valueOf(m.braces)),
+                                Placeholder.unparsed("hits", String.valueOf(m.countersLanded)),
+                                Placeholder.unparsed("pools", String.valueOf(m.poolsCleared)),
+                                Placeholder.unparsed("repairs", String.valueOf(m.repairsMade))));
+            }
+        }
         int shown = 0;
         Map<UUID, String> names = new HashMap<>();
         for (Member m : e.memberList()) {

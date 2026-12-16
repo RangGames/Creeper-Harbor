@@ -41,3 +41,5 @@
 
 # ---- 오늘의 운세 (balance.yml fortune.stamp)
 - {id: title/fortune_teller, name: "<#8A7FA8>바다의 점쟁이", style: rare, source_hint: "운세 도장 30개"}
+
+- {id: title/gnome_line, name: "<#9FE4AD>그놈을 잡은", style: rare, source_hint: "늪지의 주인 그놈 포획"}

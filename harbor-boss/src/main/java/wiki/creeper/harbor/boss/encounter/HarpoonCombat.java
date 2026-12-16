@@ -180,6 +180,10 @@ final class HarpoonCombat {
      */
     void onRigHit(RigHit hit) {
         Player p = hit.player();
+        if (e.catfish.enabled()) {
+            if (!hit.attack()) e.catfish.interact(p, null);
+            return;
+        }
         Member m = e.members.get(p.getUniqueId());
         if (hit.attack()) {
             Optional<ItemDef> harpoon = e.mgr.items().harpoon(p.getInventory().getItemInMainHand());

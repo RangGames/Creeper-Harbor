@@ -64,6 +64,15 @@ public final class EncounterListener implements Listener {
 
     // ------------------------------------------------------------------ Listeners
 
+    // Empty-handed use in open air is not always sent by the client.
+    @EventHandler
+    public void swing(io.papermc.paper.event.player.PlayerArmSwingEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        Player player = event.getPlayer();
+        Encounter current = of(player.getUniqueId());
+        if (current != null && current.catfish.enabled()) current.catfish.interact(player, null);
+    }
+
     /** Summon bait use (right-click) · repair kit on a deck without repair spots. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
@@ -75,6 +84,12 @@ public final class EncounterListener implements Listener {
         Player p = event.getPlayer();
         ItemStack hand = event.getItem();
         Encounter current = of(p.getUniqueId());
+        if (current != null
+                && current.catfish.enabled()
+                && current.catfish.interact(p, event.getClickedBlock())) {
+            event.setCancelled(true);
+            return;
+        }
         // Signature mechanics (proposed): scraping mud, re-laying ice
         if (current != null && current.mechanic.click(p, event.getClickedBlock(), hand)) {
             event.setCancelled(true);

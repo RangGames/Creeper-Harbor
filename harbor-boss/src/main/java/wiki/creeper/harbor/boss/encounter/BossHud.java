@@ -77,7 +77,7 @@ final class BossHud {
         }
         long gt = e.world.getGameTime();
         Fight fight = e.fight;
-        if (trail.update(fight.hpRatio(), gt)) {
+        if (trail.update((e.catfish.enabled() ? e.catfish.bar() : fight.hpRatio()), gt)) {
             hitStamp = FxShared.stamp(gt);
         }
         EncounterState state = fight.state();
@@ -122,7 +122,9 @@ final class BossHud {
             v.shader = true;
             v.written = true;
             view.widgets(BOSS_WIDGETS, true);
-            view.set(FxHud.slot(FxShared.H_BOSS_HP), FxShared.ratio(fight.hpRatio()));
+            view.set(
+                    FxHud.slot(FxShared.H_BOSS_HP),
+                    FxShared.ratio((e.catfish.enabled() ? e.catfish.bar() : fight.hpRatio())));
             view.set(FxHud.slot(FxShared.H_BOSS_TRAIL), FxShared.ratio(trail.trail()));
             view.set(FxHud.slot(FxShared.H_BOSS_SHIELD), shield);
             view.set(FxHud.slot(FxShared.H_BOSS_STATE), bossState);

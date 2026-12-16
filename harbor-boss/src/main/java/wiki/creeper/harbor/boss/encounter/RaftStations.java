@@ -27,11 +27,19 @@ final class RaftStations {
         this.e = e;
     }
 
+    private final List<TextDisplay> rings = new ArrayList<>();
+
     void spawn() {
-        add(0, 2, "barrel", Material.BARREL);
-        add(-3, -2, "winch", Material.LODESTONE);
-        add(3, -2, "winch", Material.LODESTONE);
+        add(0, -1, "drum", Material.LODESTONE);
+        add(-3, -2, "idle", Material.BARREL);
+        add(3, -2, "idle", Material.BARREL);
         add(0, 4, "repair", Material.CRAFTING_TABLE);
+        for (double[] pos : new double[][] {{-3.2, 0}, {3.2, 0}, {0, -3.5}, {0, 3.5}, {0, 3}}) {
+            var ring = attach(e.deckSpawn().add(pos[0], .55, pos[1]), TextDisplay.class);
+            ring.setBillboard(Display.Billboard.CENTER);
+            ring.setSeeThrough(true);
+            rings.add(ring);
+        }
         for (Player p : e.onlinePlayers()) show(p);
     }
 
@@ -75,29 +83,35 @@ final class RaftStations {
 
     void update(RaftHunt hunt, long now, boolean repairReady) {
         Step step = hunt.step();
-        boolean net = step == Step.NET || step == Step.CLOSING;
+        int index =
+                hunt.ringX() < 0
+                        ? 0
+                        : hunt.ringX() > 0 ? 1 : hunt.ringZ() < 0 ? 2 : hunt.ringZ() > 3 ? 3 : 4;
+        for (int i = 0; i < rings.size(); i++) {
+            var ring = rings.get(i);
+            var label =
+                    step == Step.WARN && i == index
+                            ? e.msg(hunt.braced() ? "raft.locked" : "raft.ring")
+                            : net.kyori.adventure.text.Component.empty();
+            if (!label.equals(ring.text())) ring.text(label);
+        }
         for (int i = 0; i < stations.size(); i++) {
             Station station = stations.get(i);
             String key;
-            if (i == 0) key = net ? "empty" : "barrel";
-            else if (i == 3) key = net ? "empty" : repairReady ? "repair" : "cooling";
-            else if (net) key = hunt.set(i) ? "fixed" : "secure";
-            else if (step == Step.TRAPPED)
-                key = !hunt.hauled() && i == (hunt.side() < 0 ? 1 : 2) ? "haul" : "idle";
-            else key = hunt.set(i) ? "armed" : hunt.ready() ? "idle" : "winch";
-            boolean glow = key.equals("secure") || key.equals("haul");
+            if (i == 0) key = step == Step.REEL ? "reel" : "drum";
+            else if (hunt.metres() > 0 || hunt.closing()) key = "empty";
+            else if (i == 3) key = repairReady ? "repair" : "cooling";
+            else if (hunt.bait() != 0) key = (i == 1 ? -1 : 1) == hunt.bait() ? "armed" : "empty";
+            else key = hunt.stage() == 0 ? "idle" : hunt.lures() > 0 ? "lure" : "empty";
+            boolean glow = key.equals("reel") || key.equals("armed");
             if (!labels.get(i).equals(key)) {
                 labels.set(i, key);
                 station.label().text(e.msg("raft." + key));
                 station.prop().setGlowing(glow);
-                if (i == 1 || i == 2)
+                if (i == 0)
                     station.prop()
                             .setBlock(
-                                    (glow
-                                                    ? Material.SEA_LANTERN
-                                                    : hunt.set(i)
-                                                            ? Material.OXIDIZED_COPPER
-                                                            : Material.LODESTONE)
+                                    (glow ? Material.SEA_LANTERN : Material.LODESTONE)
                                             .createBlockData());
             }
             if (glow && now % 10 == 0)
@@ -120,6 +134,7 @@ final class RaftStations {
     void remove() {
         for (Station station : stations) e.mgr.unbindClick(station.box());
         for (Entity part : parts) part.remove();
+        rings.clear();
         stations.clear();
         parts.clear();
         labels.clear();

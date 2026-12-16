@@ -79,7 +79,8 @@ final class BossCamera {
         }
         int ticks =
                 switch (shot) {
-                    case INTRO -> e.bb.tuning().cameraShotTicks("intro", 4);
+                    case INTRO ->
+                            e.catfish.enabled() ? 60 : e.bb.tuning().cameraShotTicks("intro", 4);
                     case HOOKED -> e.bb.tuning().cameraShotTicks("hooked", 3);
                     case STAGE -> e.bb.tuning().cameraShotTicks("stage", 3);
                     case GROGGY -> e.bb.tuning().cameraShotTicks("groggy", 2);

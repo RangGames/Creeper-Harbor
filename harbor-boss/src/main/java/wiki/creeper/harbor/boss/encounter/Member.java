@@ -24,6 +24,11 @@ final class Member {
     /** Whether they took part from the start (fastest record candidate condition). */
     final boolean fromStart;
 
+    int braces;
+    int countersLanded;
+    int poolsCleared;
+    int repairsMade;
+
     // Raw contribution data
     double damage;
     long tensionTicks;

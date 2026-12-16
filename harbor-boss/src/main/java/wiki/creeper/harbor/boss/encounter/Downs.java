@@ -41,7 +41,8 @@ final class Downs {
             return false;
         }
         var t = e.bb.tuning();
-        m.fallenUntil = now + t.downTicks();
+        m.fallenUntil =
+                now + (e.catfish.enabled() && e.onlinePlayers().size() == 1 ? 40 : t.downTicks());
         m.rescueTicks = 0;
         m.downs++;
         p.setPose(Pose.SWIMMING, true);
@@ -57,7 +58,7 @@ final class Downs {
                         e.msg("boss.down.title"),
                         EncounterHud.subtitle(e.msg("boss.down.subtitle")),
                         Duration.ZERO,
-                        Duration.ofMillis(t.downTicks() * 50L),
+                        Duration.ofMillis((m.fallenUntil - now) * 50L),
                         Duration.ofMillis(200));
         for (Member o : e.members.values()) {
             if (o != m && o.present()) {
@@ -121,9 +122,11 @@ final class Downs {
                                 0.1,
                                 0.3,
                                 0.01);
-                hullDrain(t.downHullPerSecond());
+                if (!e.catfish.enabled()) hullDrain(t.downHullPerSecond());
             }
             if (now >= m.fallenUntil) {
+                if (e.catfish.enabled() && e.onlinePlayers().size() == 1)
+                    BossItems.teleport(p, e.ground.landing());
                 standUp(m, null);
             }
         }

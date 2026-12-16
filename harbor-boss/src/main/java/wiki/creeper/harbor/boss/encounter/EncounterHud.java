@@ -63,7 +63,10 @@ final class EncounterHud {
 
     void update(long now) {
         var fight = e.fight;
-        float progress = (float) Math.clamp(fight.hpRatio(), 0.0, 1.0);
+        float progress =
+                (float)
+                        Math.clamp(
+                                e.catfish.enabled() ? e.catfish.bar() : fight.hpRatio(), 0.0, 1.0);
         String key =
                 switch (fight.state()) {
                     case HOOK -> "boss.bar.hook";
@@ -79,6 +82,7 @@ final class EncounterHud {
                                 "hp", String.valueOf(Math.round(fight.hpRatio() * 100))),
                         Placeholder.unparsed(
                                 "gauge", String.valueOf(Math.round(fight.hookGauge() * 100))),
+                        Placeholder.unparsed("metres", String.valueOf(e.catfish.metres())),
                         Placeholder.unparsed("hull", String.valueOf(fight.hull())),
                         Placeholder.unparsed("max", String.valueOf(fight.hullMax())),
                         Placeholder.unparsed("time", time(fight.remainingTicks())));
@@ -90,7 +94,7 @@ final class EncounterHud {
                 // Shader HUD viewers: the shader draws the bar; the vanilla bar keeps only its
                 // title (Korean boss name) with the pack's transparent pink bar sprites
                 boolean shader = e.fx.hud.shows(m.uuid);
-                b.name(shader ? hudName : name);
+                b.name(shader && !e.catfish.enabled() ? hudName : name);
                 b.color(shader ? BossBar.Color.PINK : BossBar.Color.RED);
                 b.overlay(shader ? BossBar.Overlay.PROGRESS : BossBar.Overlay.NOTCHED_10);
                 b.progress(Math.clamp(bar, 0f, 1f));
@@ -129,6 +133,8 @@ final class EncounterHud {
                                 p,
                                 msg(
                                         hint,
+                                        Placeholder.unparsed(
+                                                "metres", String.valueOf(e.catfish.metres())),
                                         Placeholder.unparsed("hull", String.valueOf(fight.hull())),
                                         Placeholder.unparsed(
                                                 "max", String.valueOf(fight.hullMax()))));
