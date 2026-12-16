@@ -90,6 +90,7 @@ public final class HarborEconomyPlugin extends HarborModule {
         alerts.start();
         market.start();
         mail.start();
+        ctx.listen(mail);
         auction.start();
         ctx.handoffBlocker(guard);
         SellMenu sellMenu = new SellMenu(api, ctx.tasks(), sell, mail);

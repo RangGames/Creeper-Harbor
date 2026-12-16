@@ -31,20 +31,9 @@ final class MailMenu {
         this.mail = mail;
     }
 
-    void show(Player player, List<MailManager.Mail> mails) {
-        show(player, mails, 0);
-    }
-
-    private void show(Player player, List<MailManager.Mail> mails, int page) {
+    void show(Player player, List<MailManager.Mail> mails, long unread, int page) {
         HarborApi api = mail.api();
-        if (!player.isOnline()) {
-            return;
-        }
-        if (mails.isEmpty()) {
-            api.messages().send(player, "economy.mail.empty");
-            player.closeInventory();
-            return;
-        }
+        if (!player.isOnline()) return;
         int pages = Math.max(1, (mails.size() + PER_PAGE - 1) / PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
@@ -56,6 +45,29 @@ final class MailMenu {
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
         menu.band(0).band(5);
+        menu.button(
+                2,
+                named(Material.CHEST, api.messages().get("economy.mail.gifts"), List.of()),
+                null);
+        menu.button(
+                6,
+                named(
+                        Material.WRITTEN_BOOK,
+                        api.messages()
+                                .get(
+                                        "economy.mail.inbox",
+                                        Placeholder.unparsed("count", Long.toString(unread))),
+                        List.of(api.messages().get("economy.mail.inbox_hint"))),
+                e -> mail.post.letters(player, false, 0));
+        if (mails.isEmpty()) {
+            menu.button(
+                    22,
+                    named(
+                            Material.BARREL,
+                            api.messages().get("economy.mail.empty"),
+                            List.of(api.messages().get("economy.mail.inbox_hint"))),
+                    e -> mail.post.letters(player, false, 0));
+        }
         menu.button(
                 4,
                 named(
@@ -79,7 +91,7 @@ final class MailMenu {
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, mails.size() - start, 1, 4, COLUMNS),
                     icon(m),
-                    mail.isViewOnly()
+                    mail.isViewOnly() || m.held()
                             ? null
                             : e -> {
                                 var _ = mail.claim(player, m, true, true);
@@ -89,16 +101,13 @@ final class MailMenu {
             menu.button(
                     45,
                     named(Material.ARROW, api.messages().get("economy.mail.previous"), List.of()),
-                    e -> show(player, mails, shown - 1));
+                    e -> show(player, mails, unread, shown - 1));
         }
         long claimable = mails.stream().filter(m -> !m.held()).count();
-        if (mail.isViewOnly()) {
+        if (mail.isViewOnly() || claimable == 0) {
             menu.button(
                     49,
-                    named(
-                            Material.CLOCK,
-                            api.messages().get("economy.mail.refresh"),
-                            List.of(api.messages().get("economy.mail.preview"))),
+                    named(Material.CLOCK, api.messages().get("economy.mail.refresh"), List.of()),
                     e -> mail.open(player));
         } else
             menu.button(
@@ -122,7 +131,7 @@ final class MailMenu {
             menu.button(
                     53,
                     named(Material.ARROW, api.messages().get("economy.mail.next"), List.of()),
-                    e -> show(player, mails, shown + 1));
+                    e -> show(player, mails, unread, shown + 1));
         }
         menu.open(player);
     }
@@ -157,6 +166,27 @@ final class MailMenu {
                         .get(
                                 api.messages().has(sourceKey) ? sourceKey : "economy.mail.from",
                                 Placeholder.unparsed("source", mail.source())));
+        lore.add(
+                api.messages()
+                        .get(
+                                "economy.mail.date",
+                                Placeholder.unparsed(
+                                        "time", PostOffice.date(api, mail.createdAt()))));
+        Instant expires = mail.expires();
+        lore.add(
+                expires == null
+                        ? api.messages().get("economy.mail.permanent")
+                        : api.messages()
+                                .get(
+                                        "economy.mail.expiry",
+                                        Placeholder.unparsed(
+                                                "time", PostOffice.date(api, expires))));
+        String sender = mail.sender();
+        String body = mail.body();
+        if (sender != null && body != null) {
+            lore.add(api.messages().get("economy.mail.by", Placeholder.unparsed("sender", sender)));
+            lore.add(Component.text(LetterText.preview(body)));
+        }
         if (mail.held()) {
             Instant until = mail.holdUntil();
             lore.add(
@@ -189,7 +219,7 @@ final class MailMenu {
         return icon;
     }
 
-    private static ItemStack named(Material material, Component name, List<Component> lore) {
+    static ItemStack named(Material material, Component name, List<Component> lore) {
         ItemStack stack = ItemStack.of(material);
         stack.setData(DataComponentTypes.ITEM_NAME, name);
         if (!lore.isEmpty()) {

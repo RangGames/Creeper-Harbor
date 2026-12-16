@@ -109,7 +109,7 @@ public final class EconomyCommands {
                         .build(),
                 "시세",
                 List.of());
-        commands.register(player("우편함", "harbor.economy.mail", mail::open), "우편함", List.of());
+        mail.post.register(commands);
         commands.register(
                 player("거래내역", "harbor.economy.history", history::open),
                 "내 골드·물비늘 거래 내역",
@@ -140,7 +140,7 @@ public final class EconomyCommands {
                 player("거래내역", "harbor.economy.history", history::open),
                 "내 골드·물비늘 거래 내역",
                 List.of());
-        commands.register(player("우편함", "harbor.economy.mail", mail::open), "우편함", List.of());
+        mail.post.register(commands);
         commands.register(player("수리", "harbor.economy.repair", repair::open), "장비 수리", List.of());
         commands.register(
                 player("큰손", "harbor.economy.big_deal", sell::bigDeal),

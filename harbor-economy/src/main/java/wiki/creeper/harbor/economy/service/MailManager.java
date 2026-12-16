@@ -45,7 +45,7 @@ import wiki.creeper.harbor.core.task.Tasks;
  *       the auction row change, so an item is only ever in one place at a time.
  * </ul>
  */
-public final class MailManager implements MailService {
+public final class MailManager implements MailService, org.bukkit.event.Listener {
 
     /** Mail arrival notice (harbor:mail, proposed). */
     public record MailNotice(UUID player) {}
@@ -62,7 +62,10 @@ public final class MailManager implements MailService {
             String source,
             Instant createdAt,
             boolean held,
-            @Nullable Instant holdUntil) {
+            @Nullable Instant holdUntil,
+            @Nullable Instant expires,
+            @Nullable String sender,
+            @Nullable String body) {
 
         @Nullable ItemStack item() {
             return itemData == null
@@ -79,15 +82,15 @@ public final class MailManager implements MailService {
     public static final String SOURCE_AUCTION_RETURN = "auction_return";
     public static final String SOURCE_AUCTION_HOLD = "auction_hold";
 
-    private static final String SELECT =
-            "SELECT id, kind, item_data, gold, source, created_at, state, hold_until FROM mailbox";
+    static final String SELECT =
+            "SELECT id, kind, item_data, gold, source, created_at, state, hold_until, expires_at, letter_sender, letter_body FROM mailbox";
 
     private final HarborApi api;
     private final Tasks tasks;
     private final Logger log;
     private final TradeGuard guard;
 
-    private final MailMenu menu = new MailMenu(this);
+    final PostOffice post;
 
     HarborApi api() {
         return api;
@@ -98,6 +101,7 @@ public final class MailManager implements MailService {
         this.tasks = tasks;
         this.log = log;
         this.guard = guard;
+        post = new PostOffice(this, tasks, log);
     }
 
     private boolean viewOnly;
@@ -107,7 +111,6 @@ public final class MailManager implements MailService {
         viewOnly = true;
     }
 
-    /** Tells the player the action needs the main server. True if this server is view-only. */
     boolean isViewOnly() {
         return viewOnly;
     }
@@ -117,6 +120,11 @@ public final class MailManager implements MailService {
             api.messages().send(player, "economy.main_only");
         }
         return viewOnly;
+    }
+
+    @org.bukkit.event.EventHandler
+    public void joined(org.bukkit.event.player.PlayerJoinEvent event) {
+        post.remind(event.getPlayer());
     }
 
     public void start() {
@@ -275,7 +283,8 @@ public final class MailManager implements MailService {
                         c -> {
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "SELECT COUNT(*) FROM mailbox WHERE uuid = ? AND state = 'UNCLAIMED'")) {
+                                            "SELECT COUNT(*) FROM mailbox WHERE uuid = ? AND state = 'UNCLAIMED'"
+                                                    + LetterStore.LIVE)) {
                                 ps.setString(1, player.toString());
                                 try (ResultSet rs = ps.executeQuery()) {
                                     return rs.next() ? rs.getInt(1) : 0;
@@ -363,48 +372,8 @@ public final class MailManager implements MailService {
 
     // ------------------------------------------------------------------ screen
 
-    private static Mail read(ResultSet rs) throws SQLException {
-        byte[] data = rs.getBytes(3);
-        Timestamp hold = rs.getTimestamp(8);
-        return new Mail(
-                rs.getLong(1),
-                rs.getString(2),
-                data == null ? null : Base64.getEncoder().encodeToString(data),
-                rs.getLong(4),
-                rs.getString(5),
-                rs.getTimestamp(6).toInstant(),
-                "HELD".equals(rs.getString(7)),
-                hold == null ? null : hold.toInstant());
-    }
-
-    /**
-     * /우편함: list of unclaimed mails (including held ones). Clicking claims one; "claim all" is
-     * {@link #claimAll}.
-     */
     public void open(Player player) {
-        var _ = load(player.getUniqueId()).thenAccept(mails -> menu.show(player, mails));
-    }
-
-    /** Unclaimed mails (including held, oldest first, up to 270). Completes on the main thread. */
-    private CompletableFuture<List<Mail>> load(UUID uuid) {
-        return api.database()
-                .async(
-                        c -> {
-                            List<Mail> mails = new ArrayList<>();
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            SELECT
-                                                    + " WHERE uuid = ? AND state IN ('UNCLAIMED', 'HELD') ORDER BY id LIMIT 270")) {
-                                ps.setString(1, uuid.toString());
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    while (rs.next()) {
-                                        mails.add(read(rs));
-                                    }
-                                }
-                            }
-                            return mails;
-                        })
-                .thenApplyAsync(m -> m, tasks.main());
+        post.open(player);
     }
 
     /**
@@ -417,7 +386,7 @@ public final class MailManager implements MailService {
             return;
         }
         var _ =
-                load(player.getUniqueId())
+                post.load(player.getUniqueId())
                         .thenAccept(mails -> claimNext(player, mails.iterator(), 0, 0));
     }
 
@@ -463,13 +432,14 @@ public final class MailManager implements MailService {
                                     try (PreparedStatement ps =
                                             c.prepareStatement(
                                                     SELECT
-                                                            + " WHERE uuid = ? AND source = ? AND ref_id = ? AND state = 'UNCLAIMED'")) {
+                                                            + " WHERE uuid = ? AND source = ? AND ref_id = ? AND state = 'UNCLAIMED'"
+                                                            + LetterStore.LIVE)) {
                                         ps.setString(1, uuid.toString());
                                         ps.setString(2, source);
                                         ps.setString(3, refId);
                                         try (ResultSet rs = ps.executeQuery()) {
                                             return rs.next()
-                                                    ? Optional.of(read(rs))
+                                                    ? Optional.of(PostOffice.read(rs))
                                                     : Optional.<Mail>empty();
                                         }
                                     }
@@ -514,8 +484,6 @@ public final class MailManager implements MailService {
             api.messages().send(player, "economy.busy");
             return CompletableFuture.completedFuture(false);
         }
-        String update =
-                "UPDATE mailbox SET state = 'CLAIMED', claimed_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND state = 'UNCLAIMED'";
         CompletableFuture<Boolean> claimed;
         if (mail.kind().equals("gold")) {
             claimed =
@@ -529,8 +497,10 @@ public final class MailManager implements MailService {
                                                     LedgerReason.MAIL_GOLD,
                                                     "mail:" + mail.id())),
                                     c -> {
-                                        try (PreparedStatement ps = c.prepareStatement(update)) {
+                                        try (PreparedStatement ps =
+                                                c.prepareStatement(LetterStore.CLAIM)) {
                                             ps.setLong(1, mail.id());
+                                            ps.setString(2, uuid.toString());
                                             if (ps.executeUpdate() != 1) {
                                                 throw new LedgerException(
                                                         LedgerError.REJECTED,
@@ -544,8 +514,10 @@ public final class MailManager implements MailService {
                     api.database()
                             .async(
                                     c -> {
-                                        try (PreparedStatement ps = c.prepareStatement(update)) {
+                                        try (PreparedStatement ps =
+                                                c.prepareStatement(LetterStore.CLAIM)) {
                                             ps.setLong(1, mail.id());
+                                            ps.setString(2, uuid.toString());
                                             return ps.executeUpdate() == 1;
                                         }
                                     })
