@@ -141,6 +141,9 @@ public final class QuestContent {
         Set<String> types = Set.copyOf(known);
         return (quest, check) -> {
             for (Objective o : quest.objectives()) {
+                if (!LifeObjective.reachable(check.snapshot(), o)) {
+                    check.error("목표 " + o.key() + "에 해당하는 제작법·납품 대상이 없습니다: " + o.target().raw());
+                }
                 if (!types.contains(o.type())) {
                     check.error("등록되지 않은 목표 유형입니다: " + o.type() + " (목표 " + o.key() + ")");
                 }
@@ -158,6 +161,9 @@ public final class QuestContent {
             Map<HarborId, QuestDef> quests = check.snapshot().all(QuestDef.TYPE);
             for (AchievementDef.Achievement a : def.achievements()) {
                 Objective o = a.objective();
+                if (!LifeObjective.reachable(check.snapshot(), o)) {
+                    check.error("업적 " + a.id() + "에 해당하는 제작법·납품 대상이 없습니다: " + o.target().raw());
+                }
                 if (!types.contains(o.type()) && !AchievementDef.EXTRA_TYPES.contains(o.type())) {
                     check.error("업적 " + a.id() + ": 등록되지 않은 목표 유형입니다: " + o.type());
                 }

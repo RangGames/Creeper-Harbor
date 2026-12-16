@@ -28,6 +28,7 @@ import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
@@ -81,6 +82,10 @@ final class AquariumDonationFlow {
     CompletableFuture<Boolean> donateSlot(
             Player player, int slot, String source, String changedKey) {
         ItemStack held = player.getInventory().getItem(slot);
+        if (ItemProtection.locked(held)) {
+            api.messages().send(player, "collection.item_locked");
+            return CompletableFuture.completedFuture(false);
+        }
         Optional<HarborItem.Fish> item = manager.fishOf(held);
         Optional<FishDef> fish =
                 item.flatMap(i -> api.content().snapshot().get(FishDef.TYPE, i.species().id()));
@@ -125,6 +130,8 @@ final class AquariumDonationFlow {
                             // open
                             ItemStack now = player.getInventory().getItem(slot);
                             if (now == null
+                                    || ItemProtection.locked(now)
+                                    || api.players().frozen(player.getUniqueId())
                                     || !manager.fishOf(now).map(item.get()::equals).orElse(false)) {
                                 api.messages().send(player, changedKey);
                                 result.complete(false);

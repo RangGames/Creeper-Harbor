@@ -11,6 +11,25 @@ import wiki.creeper.harbor.quest.content.QuestType;
 
 class QuestDraftTest {
 
+    @Test
+    void changingFromCatchKeepsKeyAndCountButClearsIncompatibleFilters() {
+        var d = QuestDraft.create("quest/daily/test", "Test", QuestType.DAILY);
+        var o = d.addObjective("catch");
+        var key = o.get("key");
+        o.put("count", "4");
+        o.put("target", "fish/harbor_mackerel");
+        o.put("quality_min", "3");
+        o.put("source", "rod");
+        o.put("size_min", "15");
+        o.put("region", "region/harbor");
+        d.changeType(o, "cook");
+        assertEquals(Map.of("type", "cook", "key", key, "target", "any", "count", "4"), o);
+        d.changeType(o, "sell");
+        assertFalse(o.containsKey("target"));
+        assertEquals("4", o.get("count"));
+        assertFalse(d.addObjective("gather_pair").containsKey("target"));
+    }
+
     static final String FILE =
             """
             - id: quest/region/a

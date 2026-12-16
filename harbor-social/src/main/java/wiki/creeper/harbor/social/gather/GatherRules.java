@@ -24,6 +24,10 @@ final class GatherRules {
         }
     }
 
+    static String target(String reward) {
+        return wiki.creeper.harbor.core.api.GatheringDrops.target(reward);
+    }
+
     static boolean together(long elapsed, double distanceSquared) {
         return elapsed >= 0 && elapsed <= 10000 && distanceSquared <= 25;
     }

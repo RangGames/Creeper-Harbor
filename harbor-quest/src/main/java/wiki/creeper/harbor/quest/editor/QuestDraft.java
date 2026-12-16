@@ -19,7 +19,7 @@ import wiki.creeper.harbor.quest.content.QuestType;
 public final class QuestDraft {
 
     /** Types whose value in the short form is an amount (same as Objective). */
-    private static final Set<String> VALUE_IS_COUNT = Set.of("job_level", "job_tier", "reputation");
+    private static final Set<String> VALUE_IS_COUNT = Objective.VALUE_IS_COUNT;
 
     private final String id;
     private final String file;
@@ -272,6 +272,23 @@ public final class QuestDraft {
         Map<String, Object> o = list.remove(index);
         list.add(to, o);
         dirty = true;
+    }
+
+    /** Changing activity should not carry a catch filter into a kitchen or trading objective. */
+    public void changeType(Map<String, Object> o, String type) {
+        if (type.equals(o.get("type"))) return;
+        objectiveSet(o, "type", type);
+        objectiveSet(o, "target", VALUE_IS_COUNT.contains(type) ? null : "any");
+        if (!Set.of("catch", "deliver", "donate").contains(type)) o.remove("quality_min");
+        if (!type.equals("catch") && !type.equals("deliver")) o.remove("size_min");
+        if (!type.equals("catch")) {
+            o.remove("source");
+            o.remove("region");
+        }
+        if (!type.equals("talk") && !type.equals("deliver")) o.remove("npc");
+        if (!type.equals("talk")) o.remove("node");
+        if (!type.equals("flag")) o.remove("server");
+        if (!type.equals("collection")) o.remove("scope");
     }
 
     public void objectiveSet(Map<String, Object> o, String key, @Nullable String value) {

@@ -29,6 +29,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.event.ServerFlagChangedEvent;
 import wiki.creeper.harbor.core.item.FishLedger;
@@ -94,6 +95,10 @@ public final class ReleaseManager implements ReleaseService, Listener {
             api.messages().send(player, "collection.main_only");
             return CompletableFuture.completedFuture(Result.LOCKED);
         }
+        if (ItemProtection.locked(stack)) {
+            api.messages().send(player, "collection.item_locked");
+            return CompletableFuture.completedFuture(Result.NOT_ALLOWED);
+        }
         ReleaseRules rules = rules();
         Optional<HarborItem.Fish> item = fishOf(stack);
         Optional<FishDef> fish =
@@ -114,6 +119,13 @@ public final class ReleaseManager implements ReleaseService, Listener {
             }
             case ALLOWED -> {}
         }
+        var inventory = player.getInventory();
+        int slot =
+                inventory.getItemInMainHand().equals(stack)
+                        ? inventory.getHeldItemSlot()
+                        : inventory.first(stack);
+        if (slot < 0) return CompletableFuture.completedFuture(Result.NOT_ALLOWED);
+        var sample = stack.clone();
         HarborItem.Fish held = item.orElseThrow();
         FishDef def = fish.orElseThrow();
         boolean rewards = rules.rewards(def.grade());
@@ -152,15 +164,22 @@ public final class ReleaseManager implements ReleaseService, Listener {
                             }
                             // Cancel if the item changed or moved while the confirmation screen was
                             // open
-                            if (stack.getAmount() <= 0
-                                    || !fishOf(stack).map(held::equals).orElse(false)
-                                    || !player.getInventory().contains(stack)) {
+                            var current = inventory.getItem(slot);
+                            if (!player.isOnline()
+                                    || api.players().frozen(player.getUniqueId())
+                                    || current == null
+                                    || !current.equals(sample)
+                                    || ItemProtection.locked(current)) {
                                 api.messages().send(player, "collection.release.changed");
                                 result.complete(Result.CANCELLED);
                                 return;
                             }
-                            ItemStack taken = stack.asOne();
-                            stack.setAmount(stack.getAmount() - 1);
+                            ItemStack taken = current.asOne();
+                            inventory.setItem(
+                                    slot,
+                                    current.getAmount() == 1
+                                            ? null
+                                            : current.asQuantity(current.getAmount() - 1));
                             var _ = commit(player, taken, held, def).thenAccept(result::complete);
                         });
         return result;

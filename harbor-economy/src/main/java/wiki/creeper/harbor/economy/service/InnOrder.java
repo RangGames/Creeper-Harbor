@@ -11,20 +11,17 @@ import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.economy.api.event.InnOrderDeliveredEvent;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 
 /** The per-day sale reference is unique per player, including concurrent submissions. */
 record InnOrder(LocalDate day, RecipeDef recipe, int gold) {
     static Optional<InnOrder> today(Kitchen kitchen, List<RecipeDef> recipes) {
         LocalDate day = kitchen.api.time().gameDay();
-        int gold =
-                kitchen.api
-                        .content()
-                        .snapshot()
-                        .single(Balance.TYPE)
-                        .integer("kitchen.daily_gold", 120);
+        Balance balance = kitchen.api.content().snapshot().single(Balance.TYPE);
+        int gold = balance.integer("kitchen.daily_gold", 120);
         if (gold < 1) return Optional.empty();
-        var options = recipes.stream().filter(r -> kitchen.dish(r).required() <= 3).toList();
+        var options = recipes.stream().filter(r -> r.orderable(balance)).toList();
         if (options.isEmpty()) return Optional.empty();
         return Optional.of(
                 new InnOrder(
@@ -77,8 +74,14 @@ record InnOrder(LocalDate day, RecipeDef recipe, int gold) {
                                                     failure == LedgerError.DUPLICATE
                                                             ? "오늘 주문은 이미 마쳤습니다."
                                                             : "납품에 실패해 요리를 돌려드렸습니다.");
-                                    } else if (p.isOnline())
-                                        Kitchen.note(p, "오늘의 주문 완료!  +" + gold + "G");
+                                    } else {
+                                        org.bukkit.Bukkit.getPluginManager()
+                                                .callEvent(
+                                                        new InnOrderDeliveredEvent(
+                                                                uuid, recipe.result()));
+                                        if (p.isOnline())
+                                            Kitchen.note(p, "오늘의 주문 완료!  +" + gold + "G");
+                                    }
                                 });
     }
 }

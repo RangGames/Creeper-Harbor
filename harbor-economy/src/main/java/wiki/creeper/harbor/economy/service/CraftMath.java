@@ -149,6 +149,23 @@ public final class CraftMath {
         return Optional.of(taken);
     }
 
+    /** Both workstations skip trophy, release-only and unrecognized fish. */
+    public static boolean usable(HarborItem.Fish fish, Function<FishId, Optional<FishDef>> lookup) {
+        return fish.uid() == null
+                && !fish.quality().isMax()
+                && lookup.apply(fish.species())
+                        .filter(
+                                def ->
+                                        !def.releaseOnly()
+                                                && !def.grade().isAtLeast(Grade.LEGENDARY))
+                        .isPresent();
+    }
+
+    /** Automatic workbench recipes use lower quality fish first. Kitchen selection stays manual. */
+    public static int ingredientOrder(Slot slot) {
+        return slot.item() instanceof HarborItem.Fish fish ? fish.quality().stars() : 0;
+    }
+
     /** Lower is assigned first. */
     static int specificity(Need need) {
         return switch (need.ingredient()) {

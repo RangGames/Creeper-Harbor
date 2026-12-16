@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.logic.CatchFacts;
 import wiki.creeper.harbor.quest.logic.DeliverPlan;
@@ -29,7 +30,7 @@ final class DeliverCheck {
         ItemStack[] contents = player.getInventory().getStorageContents();
         for (int i = 0; i < contents.length; i++) {
             ItemStack stack = contents[i];
-            if (stack == null || stack.isEmpty()) {
+            if (stack == null || stack.isEmpty() || ItemProtection.locked(stack)) {
                 continue;
             }
             Optional<HarborItem> item = engine.api.items().read(stack);
@@ -41,7 +42,7 @@ final class DeliverCheck {
             switch (item.get()) {
                 case HarborItem.Fish fish -> {
                     Optional<FishDef> fd = engine.snapshot().get(FishDef.TYPE, fish.species().id());
-                    if (fd.isEmpty()) {
+                    if (fd.isEmpty() || fd.get().releaseOnly()) {
                         continue;
                     }
                     facts =

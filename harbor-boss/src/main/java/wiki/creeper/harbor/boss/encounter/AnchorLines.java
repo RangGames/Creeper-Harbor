@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.fishing.api.MinigameResult;
 import wiki.creeper.harbor.fishing.api.TensionSession;
 import wiki.creeper.harbor.fishing.api.TensionSpec;
@@ -16,6 +17,7 @@ import wiki.creeper.harbor.fishing.api.TensionSpec;
  */
 final class AnchorLines {
 
+    private static final StatKey ANCHOR_STRENGTH = StatKey.of("anchor_tension_limit");
     private final Encounter e;
 
     AnchorLines(Encounter e) {
@@ -54,7 +56,7 @@ final class AnchorLines {
                         grade,
                         1_000_000_000,
                         e.bb.anchorTensionMult(e.def.type()),
-                        0,
+                        e.mgr.api().modifiers().value(m.uuid, ANCHOR_STRENGTH),
                         true,
                         false);
         Optional<TensionSession> opened = e.mgr.fishing().openTension(p, spec);

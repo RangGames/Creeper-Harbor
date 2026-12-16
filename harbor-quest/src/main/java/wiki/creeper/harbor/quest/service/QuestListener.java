@@ -90,6 +90,18 @@ public final class QuestListener implements Listener {
                                                     .withTracked(e.getKey().id())));
         }
         engine.refreshGauges(player, null);
+        wiki.creeper.harbor.core.api.InstanceProgress.OBJECTIVES.apply(
+                engine.api,
+                player,
+                id -> {
+                    if (id.hasPrefix("boss/")) {
+                        engine.progress(player, "boss", o -> Matchers.matchesId(o, id), 1, false);
+                    } else if (id.hasPrefix("item/food/")) {
+                        engine.progress(player, "eat", o -> Matchers.matchesId(o, id), 1, false);
+                        engine.progress(
+                                player, "use_item", o -> Matchers.matchesId(o, id), 1, false);
+                    }
+                });
         // cutscene objectives missed by quitting during the cutscene are played again (docs 20 6.4
         // edge cases)
         engine.open(hp).forEach(e -> engine.startCutsceneObjective(player, e.getKey()));
@@ -234,40 +246,38 @@ public final class QuestListener implements Listener {
                         && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {
             return;
         }
-        useItem(event.getPlayer(), event.getItem());
+        var stack = event.getItem();
+        // Starting to eat or cancelling midway must never count as consumption.
+        if (stack == null
+                || stack.isEmpty()
+                || stack.hasData(io.papermc.paper.datacomponent.DataComponentTypes.CONSUMABLE))
+            return;
+        useItem(event.getPlayer(), stack, false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
-        useItem(event.getPlayer(), event.getItem());
+        useItem(event.getPlayer(), event.getItem(), true);
     }
 
-    private void useItem(Player player, @org.jspecify.annotations.Nullable ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            return;
+    private void useItem(Player player, ItemStack stack, boolean consumed) {
+        var index = engine.index(engine.api.players().get(player));
+        boolean use = index.containsKey("use_item") || engine.achievementWants("use_item");
+        boolean meal = consumed && (index.containsKey("eat") || engine.achievementWants("eat"));
+        if (!use && !meal) return;
+        var item = engine.api.items().read(stack).orElse(null);
+        if (!(item instanceof HarborItem.Plain plain)) return;
+        var id = plain.id().id();
+        if (meal && id.hasPrefix("item/food/")) {
+            engine.progress(player, "eat", o -> Matchers.matchesId(o, id), 1, false);
         }
-        var visits = engine.index(engine.api.players().get(player)).get("use_item");
-        if (visits == null || visits.isEmpty()) {
-            return;
+        if (!use) return;
+        if (!consumed) {
+            long now = System.currentTimeMillis();
+            if (now - lastUse.getOrDefault(player.getUniqueId(), 0L) < 500) return;
+            lastUse.put(player.getUniqueId(), now);
         }
-        long now = System.currentTimeMillis();
-        if (now - lastUse.getOrDefault(player.getUniqueId(), 0L) < 500) {
-            return;
-        }
-        lastUse.put(player.getUniqueId(), now);
-        engine.api
-                .items()
-                .read(stack)
-                .ifPresent(
-                        item -> {
-                            HarborId id =
-                                    switch (item) {
-                                        case HarborItem.Plain plain -> plain.id().id();
-                                        case HarborItem.Fish fish -> fish.species().id();
-                                    };
-                            engine.progress(
-                                    player, "use_item", o -> Matchers.matchesId(o, id), 1, false);
-                        });
+        engine.progress(player, "use_item", o -> Matchers.matchesId(o, id), 1, false);
     }
 
     // ------------------------------------------------------------------ Requirement re-evaluation

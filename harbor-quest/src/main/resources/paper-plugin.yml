@@ -38,6 +38,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    Harbor-Economy:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   harbor.quest:
     description: '/퀘스트 · /퀘스트 추적 · 포기 · /의뢰'

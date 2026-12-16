@@ -59,6 +59,9 @@ final class QuestTexts {
                             .map(n -> plain(engine.deps.npcs().displayName(viewer, n)))
                             .orElse("");
                 }
+                if (wiki.creeper.harbor.quest.content.LifeObjective.TYPES.contains(o.type())) {
+                    yield plain(messages.get("quest.target.any_" + o.type()));
+                }
                 yield plain(messages.get("quest.target.any"));
             }
             case GRADE -> {
@@ -89,6 +92,10 @@ final class QuestTexts {
     String idName(Player viewer, @Nullable HarborId id) {
         if (id == null) {
             return "";
+        }
+        if (wiki.creeper.harbor.quest.content.LifeObjective.VANILLA_GATHER.contains(
+                id.toString())) {
+            return plain(engine.api.messages().get("gather.loot." + id.name()));
         }
         ContentSnapshot s = engine.snapshot();
         return switch (id.category()) {

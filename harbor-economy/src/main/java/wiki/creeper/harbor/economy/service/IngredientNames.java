@@ -31,6 +31,7 @@ final class IngredientNames {
                                     .map(ItemDef::name)
                                     .orElse(id.toString()));
             case RecipeDef.Vanilla(var key, var _) -> {
+                if (key.equals("minecraft:potion")) yield api.messages().get("gather.water_bottle");
                 Material material = Material.matchMaterial(key);
                 yield material == null
                         ? Component.text(key)

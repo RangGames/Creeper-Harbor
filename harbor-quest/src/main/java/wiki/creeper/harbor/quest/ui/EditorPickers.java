@@ -22,6 +22,7 @@ import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.npc.content.CutsceneDef;
 import wiki.creeper.harbor.npc.content.NpcDef;
+import wiki.creeper.harbor.quest.content.LifeObjective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 
 /**
@@ -150,9 +151,32 @@ final class EditorPickers {
         return out;
     }
 
+    List<Option> lifeTargets(String type) {
+        List<Option> out = new ArrayList<>();
+        out.add(option(Material.BOOK, plain("quest.target.any_" + type), "any"));
+        if (type.equals("gather")) {
+            for (String key : LifeObjective.VANILLA_GATHER.stream().sorted().toList()) {
+                out.add(
+                        option(
+                                Optional.ofNullable(Material.matchMaterial(key))
+                                        .orElse(Material.PAPER),
+                                plain("gather.loot." + key.substring("minecraft:".length())),
+                                key));
+            }
+        }
+        var valid = LifeObjective.available(snapshot(), type);
+        out.addAll(items(d -> valid.test(d.id().id())));
+        return out;
+    }
+
     List<Option> items() {
+        return items(d -> true);
+    }
+
+    private List<Option> items(java.util.function.Predicate<ItemDef> include) {
         List<Option> out = new ArrayList<>();
         snapshot().all(ItemDef.TYPE).values().stream()
+                .filter(include)
                 .sorted(Comparator.comparing(d -> d.id().id().toString()))
                 .forEach(
                         d -> {

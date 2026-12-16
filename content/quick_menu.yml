@@ -23,14 +23,17 @@ buttons:
   - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", skin: blue, icon: squid}
   - {label: "선박", tooltip: "<gray>내 배 부르기", command: "선박", roles: [main], skin: beige, icon: boat}
   - {label: "도감", tooltip: "<gray>잡은 물고기 도감과 지역별 수집률", command: "도감", roles: [main, lobby], skin: beige, icon: book}
-  - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", skin: beige, icon: fish}
-  - {label: "의뢰", tooltip: "<gray>어부 길드 게시판 의뢰", command: "의뢰", roles: [main], skin: beige, icon: paper}
+  - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", roles: [main, instance], skin: beige, icon: fish}
+  - {label: "의뢰", tooltip: "<gray>낚시 · 채집 · 요리 · 판매 의뢰", command: "의뢰", roles: [main], skin: beige, icon: paper}
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", roles: [main, lobby], skin: beige, icon: quill}
   - {label: "해도", tooltip: "<gray>지역 해도와 이동", command: "해도", roles: [main], skin: beige, icon: map}
   - {label: "보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", skin: beige, icon: chest}
+  - {label: "채집과 물때", tooltip: "<aqua>잠수 · 갯벌 채집<newline><gray>다음 물때와 갈퀴 사용법", command: "채집", roles: [main], skin: green, icon: nautilus}
+  - {label: "여관 요리책", tooltip: "<gold>재료와 조리법 · 오늘의 주문<newline><gray>여관 앞 화로에서 레시피 배우기", command: "요리", roles: [main], skin: beige, icon: book}
+  - {label: "근처 작업대", tooltip: "<gray>길드 작업대 · 여관 화로 · 조선소", command: "제작", roles: [main], skin: beige, icon: chest}
   - {label: "어획과 수집", tooltip: "<aqua>도감 · 최대어 · 수족관<newline><gray>퀘스트 · 연대기 · 스킬", command: "항구수첩 어획과수집", roles: [main, lobby], skin: blue, icon: fish}
   - {label: "항구 시장", tooltip: "<gold>시세 · 판매 · 경매<newline><gray>우편 · 거래 내역 · 수리", command: "항구수첩 항구시장", roles: [main, lobby], skin: beige, icon: chest}
   - {label: "친구와 교류", tooltip: "<green>프로필 · 친구 · 칭호<newline><gray>소라톡 · 오픈 채팅 · 병편지", command: "항구수첩 친구와교류", roles: [main, lobby], skin: green, icon: nautilus}
   - {label: "친구", tooltip: "<gray>친구 목록·추가·소라톡", command: "친구", roles: [main, lobby], skin: beige, icon: nautilus}
-  - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", skin: slate, icon: rod}
+  - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", roles: [main, instance], skin: slate, icon: rod}
   - {label: "쉐이더 설정", tooltip: "<gray>그래픽(쉐이더 연출) 설정", command: "설정", skin: slate, icon: spyglass}

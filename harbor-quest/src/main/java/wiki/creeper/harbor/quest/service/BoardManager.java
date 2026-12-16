@@ -164,6 +164,7 @@ public final class BoardManager implements Listener {
             if (region != null && rules.rank(region) > Math.max(0, highest)) {
                 continue;
             }
+            if (def.objectives().stream().anyMatch(o -> !available(o.type()))) continue;
             boolean overCap = false;
             for (Objective o : def.objectives()) {
                 var q = o.qualityMin();
@@ -177,6 +178,18 @@ public final class BoardManager implements Listener {
             result.add(new BoardRoller.Candidate(def.id(), pool.weight()));
         }
         return result;
+    }
+
+    private static boolean available(String type) {
+        var plugins = Bukkit.getPluginManager();
+        return switch (type) {
+            case "gather", "gather_pair" ->
+                    plugins.isPluginEnabled("Harbor-World")
+                            && plugins.isPluginEnabled("Harbor-Social");
+            case "cook", "craft", "sell", "inn_order", "auction_buy" ->
+                    plugins.isPluginEnabled("Harbor-Economy");
+            default -> true;
+        };
     }
 
     /**

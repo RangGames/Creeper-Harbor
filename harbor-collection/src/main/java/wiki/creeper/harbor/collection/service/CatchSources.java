@@ -121,6 +121,24 @@ public final class CatchSources implements Listener {
         log.info("보스 어종 도감 등록 연결: {}", BOSS_END);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onReturn(org.bukkit.event.player.PlayerJoinEvent event) {
+        var player = event.getPlayer();
+        wiki.creeper.harbor.core.api.InstanceProgress.COLLECTION.apply(
+                api,
+                player,
+                id -> {
+                    var def =
+                            api.content()
+                                    .snapshot()
+                                    .get(FishDef.TYPE, id)
+                                    .filter(FishDef::releaseOnly);
+                    var hp = api.players().get(player.getUniqueId());
+                    if (def.isPresent() && hp.isPresent())
+                        recordBoss(hp.get(), def.get(), Instant.now());
+                });
+    }
+
     private void onBossEnd(Event event) {
         if (!Boolean.TRUE.equals(call(event, "cleared"))
                 || Boolean.TRUE.equals(call(event, "story"))
@@ -144,12 +162,16 @@ public final class CatchSources implements Listener {
             if (hp.isEmpty()) {
                 continue;
             }
-            double size =
-                    fish.sizeMax() > fish.sizeMin()
-                            ? ThreadLocalRandom.current().nextDouble(fish.sizeMin(), fish.sizeMax())
-                            : fish.sizeMin();
-            collection.record(hp.get(), fish, Math.round(size * 10) / 10.0, 1, now, false);
+            recordBoss(hp.get(), fish, now);
         }
+    }
+
+    private void recordBoss(HarborPlayer hp, FishDef fish, Instant now) {
+        double size =
+                fish.sizeMax() > fish.sizeMin()
+                        ? ThreadLocalRandom.current().nextDouble(fish.sizeMin(), fish.sizeMax())
+                        : fish.sizeMin();
+        collection.record(hp, fish, Math.round(size * 10) / 10.0, 1, now, false);
     }
 
     private static @Nullable Object call(Object target, String method) {

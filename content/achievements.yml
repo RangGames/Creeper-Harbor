@@ -10,7 +10,7 @@
 #   collection은 scope: total(누적 도감)로 쓴다. 세는 목표는 업적이 생긴 뒤부터 센다.
 # - 퀘스트 모듈은 로비·인스턴스 서버에서 목표를 세지 않는다. 인스턴스 서버에서 잡는 보스(던전·레이드)도 잡히도록 보스별 업적은
 #   Boss가 남기는 플래그 boss_clear/<보스>로 판정한다 (플래그는 DB에 남으므로 본 서버로 돌아오면 달성된다).
-#   boss: any 업적(첫 토벌·토벌 횟수)은 본 서버에서 잡은 보스만 센다.
+#   boss: any 업적은 본 서버 토벌에 더해 인스턴스 보상 대상자의 토벌도 복귀할 때 반영한다.
 # - parent는 같은 탭에서 이 업적보다 앞에 있어야 한다. 비우면 탭 첫 칸(뿌리)에 붙는다.
 # - frame: task(기본) · goal · challenge. challenge는 달성하면 서버 전체 채팅에 알린다.
 # - hidden: true면 달성 전에는 화면에 안 보인다.
@@ -48,6 +48,12 @@ tabs:
     description: "꺼진 등대와 항구에 얽힌 이야기"
     icon: minecraft:lantern
     background: minecraft:block/stone_bricks
+
+  - id: harbor_life
+    title: "<gold>항구의 하루"
+    description: "갯벌에 발자국을 남기고, 여관에 저녁상을 차린 기록"
+    icon: minecraft:campfire
+    background: minecraft:block/stripped_oak_log
 
 achievements:
   # ---------------------------------------------------------------- 낚시
@@ -134,3 +140,16 @@ achievements:
   - {id: board_first, tab: story, title: "길드의 일꾼", description: "어부 길드 게시판 의뢰를 처음 완료한다", icon: minecraft:paper, objective: {type: board, target: any}}
   - {id: board_50, tab: story, parent: board_first, title: "믿음직한 일꾼", description: "게시판 의뢰를 50개 완료한다", icon: minecraft:writable_book, frame: goal, objective: {type: board, target: any, count: 50}}
   - {id: board_200, tab: story, parent: board_50, title: "길드의 전설", description: "게시판 의뢰를 200개 완료한다", icon: minecraft:written_book, frame: challenge, objective: {type: board, target: any, count: 200}}
+
+  - {id: life_gather, tab: harbor_life, title: "주머니에 쏙", description: "직접 재료를 채집한다", icon: minecraft:sweet_berries, objective: {gather: any}}
+  - {id: life_pair, tab: harbor_life, parent: life_gather, title: "이쪽에도 있어!", description: "친구와 5블록 안에서 10초 이내에 함께 채집한다", icon: minecraft:glow_berries, objective: {gather_pair: 1}}
+  - {id: life_clam, tab: harbor_life, parent: life_gather, title: "모래 밑의 숨소리", description: "썰물에 갈퀴로 조개를 캔다", icon: minecraft:nautilus_shell, objective: {gather: item/material/clam}}
+  - {id: life_soup, tab: harbor_life, parent: life_clam, title: "한솔의 비밀 한 국자", description: "소라톡에서 한솔의 힌트를 읽고 조개탕을 끓인다", icon: minecraft:mushroom_stew, frame: goal, objective: {cook: item/food/clam_soup}}
+  - {id: life_cook, tab: harbor_life, title: "화로에 불을 지피고", description: "여관 앞 화로에서 요리를 한 접시 완성한다", icon: minecraft:smoker, objective: {cook: any}}
+  - {id: life_meal, tab: harbor_life, parent: life_cook, title: "잘 먹었습니다", description: "항구 요리를 한 접시 다 먹는다", icon: minecraft:bowl, objective: {eat: any}}
+  - {id: life_inn, tab: harbor_life, parent: life_cook, title: "주문하신 요리 나왔습니다", description: "여관에 오늘의 요리를 납품하고 대금을 받는다", icon: minecraft:writable_book, frame: goal, objective: {inn_order: any}}
+  - {id: life_chef, tab: harbor_life, parent: life_inn, title: "오늘도 만석", description: "여관 앞 화로에서 요리 50접시를 완성한다", icon: minecraft:golden_carrot, frame: challenge, objective: {cook: any, count: 50}}
+  - {id: life_craft, tab: harbor_life, title: "손에 익은 연장", description: "길드 작업대나 조선소에서 물건을 만든다", icon: minecraft:crafting_table, objective: {craft: any}}
+  - {id: life_ink, tab: harbor_life, parent: life_craft, title: "손끝이 반짝", description: "길드 작업대에서 오징어를 손질해 발광 먹물 주머니를 만든다", icon: minecraft:glow_ink_sac, objective: {craft: item/material/glow_ink_sac}}
+  - {id: life_sell, tab: harbor_life, title: "첫 경매 전 밑천", description: "어시장에 어획물을 판매한다", icon: minecraft:gold_nugget, objective: {sell: 1}}
+  - {id: life_buyer, tab: harbor_life, parent: life_sell, title: "좋은 물건 건졌네", description: "경매장에서 물건을 구매한다. 보류된 거래는 제외된다", icon: minecraft:chest, objective: {auction_buy: 1}}

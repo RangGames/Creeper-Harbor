@@ -57,7 +57,7 @@ final class CookRules {
             }
             return new Dish(
                     method,
-                    Math.clamp(balance.integer(path + "level", 1), 1, 50),
+                    wiki.creeper.harbor.economy.content.RecipeDef.cookingLevel(balance, key),
                     balance.string(path + "effect").orElse("허기 회복"));
         }
     }

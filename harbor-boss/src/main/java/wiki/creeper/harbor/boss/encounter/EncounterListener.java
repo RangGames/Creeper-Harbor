@@ -138,7 +138,7 @@ public final class EncounterListener implements Listener {
                         in.isSneak()));
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
         Encounter e = of(event.getPlayer().getUniqueId());
         if (e == null) {

@@ -9,6 +9,26 @@ import org.junit.jupiter.api.Test;
 
 class GatheringTest {
     @Test
+    void everyHarvestRollHasAnObjectiveId() {
+        Set<String> targets = new HashSet<>();
+        for (var kind : GatherRules.Kind.values()) {
+            for (int i = 0; i < 100; i++) targets.add(GatherRules.target(kind.roll(i, 15)));
+        }
+        assertEquals(
+                Set.of(
+                        "minecraft:potato",
+                        "minecraft:brown_mushroom",
+                        "item/material/clam",
+                        "item/material/octopus",
+                        "item/material/berry",
+                        "item/material/herb",
+                        "item/material/seaweed",
+                        "item/material/urchin",
+                        "item/material/abalone"),
+                targets);
+    }
+
+    @Test
     void warningOnlyOnceBeforeOpeningIncludingRestart() {
         var r = new Random(42);
         Tide clock = new Tide(false, 1200000, false);

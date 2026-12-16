@@ -9,6 +9,7 @@ sections:
   - title: "<aqua>낚시"
     commands:
       - {command: "요리", text: "요리책 · 여관 앞 화로에서 재료 선택, 조리, 오늘의 주문 납품"}
+      - {command: "채집", text: "풀·나뭇잎·잠수 채집과 갯벌 물때 · 친구와 함께 캐기 · 갈퀴 재발급은 /채집 갈퀴"}
       - {command: "낚시 설정", text: "미니게임 조작·알림 설정"}
       - {command: "설정", text: "그래픽 설정: 셰이더 연출을 프리셋(High·Medium·Low·끄기)이나 항목별로 켜고 끄기 (사양 낮은 컴퓨터용)"}
       - {command: "낚시 요약", text: "오늘 낚은 마릿수·최고 등급·최대어 (G 키 빠른 메뉴에도 있음)"}
@@ -24,7 +25,7 @@ sections:
       - {command: "직업", text: "직업 계열·차수·레벨"}
       - {command: "스킬", text: "스킬 트리"}
       - {command: "퀘스트", text: "진행 중인 퀘스트 · 추적 · 포기"}
-      - {command: "의뢰", text: "어부 길드 게시판 의뢰"}
+      - {command: "의뢰", text: "어부 길드 게시판 · 낚시, 채집, 요리, 판매 일일·주간 의뢰"}
       - {command: "연대기", text: "지금까지의 이야기"}
       - {command: "평판", text: "항구 평판 등급"}
       - {command: "호감도", text: "주민 호감도"}
@@ -32,6 +33,7 @@ sections:
   - title: "<gold>거래"
     commands:
       - {command: "판매", text: "물고기·아이템 팔기"}
+      - {command: "잠금", text: "손에 든 물건 보호 · 일괄 판매, 경매 등록, 제작, 납품, 기증, 방류에서 제외"}
       - {command: "시세 <어종>", text: "어종 시세 보기"}
       - {command: "경매", text: "경매장 · <white>/경매 등록 [가격]</white> · 분류: 전체 어종 장비 미끼 재료 요리"}
       - {command: "제작", text: "근처 작업대에서 제작"}

@@ -43,6 +43,7 @@ public final class Gathering implements Listener {
     private final Social social;
     private final HarborApi api;
     private final FriendService friends;
+    private final boolean quests;
     private final Map<UUID, Shore> shores = new HashMap<>();
     private final Map<UUID, Pick> recent = new HashMap<>();
     private final Map<UUID, Long> retries = new HashMap<>();
@@ -55,6 +56,7 @@ public final class Gathering implements Listener {
     public Gathering(ModuleContext ctx, Social social, FriendService friends) {
         this.social = social;
         this.friends = friends;
+        quests = Bukkit.getPluginManager().isPluginEnabled("Harbor-Quest");
         api = social.api();
         String saved = api.flags().serverValue(CLOCK).orElse("");
         tide = Tide.restore(saved, System.currentTimeMillis(), ThreadLocalRandom.current());
@@ -166,7 +168,7 @@ public final class Gathering implements Listener {
     private ItemStack item(String name) {
         if (name.equals("potato")) return ItemStack.of(Material.POTATO);
         if (name.equals("brown_mushroom")) return ItemStack.of(Material.BROWN_MUSHROOM);
-        String path = name.equals(RAKE) ? RAKE : "item/material/" + name;
+        String path = name.equals(RAKE) ? RAKE : GatherRules.target(name);
         return api.items()
                 .create(
                         api.content()
@@ -184,6 +186,7 @@ public final class Gathering implements Listener {
     }
 
     private void rake(Player p) {
+        if (api.players().frozen(p.getUniqueId())) return;
         for (var stack : p.getInventory().getContents())
             if (tool(stack)) {
                 if (!api.flags().hasPlayer(p.getUniqueId(), TOOL)) mark(p, TOOL);
@@ -195,6 +198,7 @@ public final class Gathering implements Listener {
             return;
         }
         if (!api.flags().hasPlayer(p.getUniqueId(), TOOL)) mark(p, TOOL);
+        api.players().saveSoon(p.getUniqueId());
         social.send(p, "gather.tool");
     }
 
@@ -245,6 +249,7 @@ public final class Gathering implements Listener {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND) return;
         Player p = e.getPlayer();
         UUID id = p.getUniqueId();
+        if (api.players().frozen(id)) return;
         var b = e.getClickedBlock();
         Shore shore = shores.get(id);
         if (shore == null || b == null || p.getGameMode() == GameMode.SPECTATOR) return;
@@ -284,6 +289,8 @@ public final class Gathering implements Listener {
             mark(p, SOUP);
             social.send(p, "gather.learn");
         }
+        api.players().saveSoon(id);
+        if (quests) GatherSignals.picked(api, p, reward);
         cooperate(p, kind, now);
     }
 
@@ -298,6 +305,7 @@ public final class Gathering implements Listener {
                             now - last.when(), here.distanceSquared(last.location()))) continue;
             Player q = Bukkit.getPlayer(other);
             if (q == null
+                    || api.players().frozen(other)
                     || !q.getWorld().equals(p.getWorld())
                     || here.distanceSquared(q.getLocation()) > 25) continue;
             recent.remove(other);
@@ -313,6 +321,8 @@ public final class Gathering implements Listener {
                                     });
             bonus(p, kind);
             bonus(q, last.kind());
+            api.players().saveSoon(other);
+            if (quests) GatherSignals.pair(api, p, q);
             return;
         }
         recent.put(id, new Pick(here, now, kind));

@@ -86,6 +86,67 @@ class CraftMathTest {
     }
 
     @Test
+    void workbenchUsesTheOrdinaryLowStarCatchFirst() {
+        var first = fish("mackerel");
+        var best =
+                new HarborItem.Fish(
+                        first.species(),
+                        first.sizeCm(),
+                        Quality.of(4),
+                        first.catcher(),
+                        first.season(),
+                        first.caughtAt(),
+                        null,
+                        1);
+        var rare =
+                new HarborItem.Fish(
+                        first.species(),
+                        first.sizeCm(),
+                        Quality.of(3),
+                        first.catcher(),
+                        first.season(),
+                        first.caughtAt(),
+                        UUID.randomUUID(),
+                        1);
+        var five =
+                new HarborItem.Fish(
+                        first.species(),
+                        first.sizeCm(),
+                        Quality.of(5),
+                        first.catcher(),
+                        first.season(),
+                        first.caughtAt(),
+                        null,
+                        1);
+        assertTrue(CraftMath.usable(first, CraftMathTest::lookup));
+        org.junit.jupiter.api.Assertions.assertFalse(CraftMath.usable(rare, CraftMathTest::lookup));
+        org.junit.jupiter.api.Assertions.assertFalse(CraftMath.usable(five, CraftMathTest::lookup));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                CraftMath.usable(fish("unknown"), CraftMathTest::lookup));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                CraftMath.usable(first, id -> Optional.of(def("mackerel", Grade.LEGENDARY))));
+        var slots =
+                List.of(
+                        new CraftMath.Slot(0, best, null, 1),
+                        new CraftMath.Slot(1, first, null, 1));
+        var sorted =
+                slots.stream()
+                        .sorted(java.util.Comparator.comparingInt(CraftMath::ingredientOrder))
+                        .toList();
+        var needs =
+                List.of(
+                        new CraftMath.Need(
+                                new RecipeDef.FishMatch(null, List.of(first.species()), null, 1),
+                                1));
+        assertEquals(
+                Map.of(1, 1),
+                CraftMath.allocate(needs, sorted, CraftMathTest::lookup).orElseThrow());
+        assertEquals(
+                Map.of(0, 1),
+                CraftMath.allocate(needs, slots, CraftMathTest::lookup).orElseThrow());
+    }
+
+    @Test
     void materialSaveOnlyForGear() {
         // Artisan's Hand rank 2 (0.2): ceil(8 × 0.8) = 7 (6.4 → 7)
         assertEquals(7, CraftMath.materialCount(8, RecipeDef.Category.GEAR, 0.2, 0.5));

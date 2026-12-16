@@ -38,6 +38,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    Harbor-Quest:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   harbor.social:
     description: '/친구 · /인기 · /정보 · /톡 · /병편지'

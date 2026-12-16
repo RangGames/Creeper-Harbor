@@ -232,7 +232,10 @@ final class DeckStations {
         int near = 0;
         for (Member o : e.members.values()) {
             Player op = Bukkit.getPlayer(o.uuid);
-            if (op != null && o.present() && BossItems.loc(op).distanceSquared(at) <= 64) {
+            if (op != null
+                    && o.present()
+                    && op.getWorld().equals(at.getWorld())
+                    && BossItems.loc(op).distanceSquared(at) <= 64) {
                 near++;
             }
         }

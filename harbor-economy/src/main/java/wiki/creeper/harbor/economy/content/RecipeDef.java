@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentType;
 import wiki.creeper.harbor.common.content.ParseContext;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
@@ -73,6 +74,7 @@ public record RecipeDef(
         BAIT,
         FOOD,
         TRAP,
+        MATERIAL,
         BOAT;
 
         @Override
@@ -157,6 +159,19 @@ public record RecipeDef(
     public static final ContentType.Entries<RecipeDef> TYPE =
             new ContentType.Entries<>(
                     "recipe", List.of("recipes.yml"), PREFIX, RecipeDef::parse, RecipeDef::id);
+
+    public static int cookingLevel(Balance balance, String key) {
+        String name = key.substring(key.lastIndexOf('/') + 1);
+        return Math.clamp(balance.integer("kitchen.recipes." + name + ".level", 1), 1, 50);
+    }
+
+    /** Only introductory, unrestricted dishes can appear in the daily inn rotation. */
+    public boolean orderable(Balance balance) {
+        return station == Station.COOKING
+                && Unlock.NONE.equals(unlock)
+                && cookingLevel(balance, id.name()) <= 3
+                && balance.integer("kitchen.daily_gold", 120) > 0;
+    }
 
     /** Name used in the weekly limit key (after recipe/). */
     public String limitName() {

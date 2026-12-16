@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    compileOnly(project(":harbor-economy"))
     // Required dependencies (docs 20 6.2, 0.3): only each module's api package is used
     compileOnly(project(":harbor-npc"))
     compileOnly(project(":harbor-fishing"))

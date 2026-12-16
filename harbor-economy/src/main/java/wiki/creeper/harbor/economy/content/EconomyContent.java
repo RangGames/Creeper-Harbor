@@ -22,9 +22,15 @@ public final class EconomyContent {
                         && result.get().type() != ItemDef.Type.FOOD) {
                     check.error("요리(food) 레시피의 결과는 type: food 아이템이어야 합니다: " + recipe.result());
                 }
-                if (recipe.station() == RecipeDef.Station.COOKING
-                        && recipe.category() != RecipeDef.Category.FOOD) {
-                    check.error("요리 화로(cooking) 레시피는 category: food여야 합니다");
+                boolean kitchen = recipe.station() == RecipeDef.Station.COOKING;
+                if (kitchen != (recipe.category() == RecipeDef.Category.FOOD)) {
+                    check.error("요리는 화로(cooking)에서만 만들 수 있으며 category: food여야 합니다");
+                }
+                if (result.isPresent()
+                        && (result.get().type() == ItemDef.Type.FOOD
+                                || recipe.result().id().hasPrefix("item/food/"))
+                        && (!kitchen || !recipe.result().id().hasPrefix("item/food/"))) {
+                    check.error("음식은 item/food/ 경로의 화로 요리여야 합니다: " + recipe.result());
                 }
                 for (RecipeDef.Ingredient ingredient : recipe.ingredients()) {
                     if (ingredient instanceof RecipeDef.Item(var item, var _)

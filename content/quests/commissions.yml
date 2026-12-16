@@ -118,3 +118,43 @@
     - {key: halfbeak, type: deliver, target: fish/gull_halfbeak, count: 3}
   rewards:
     hints: {count: 1}
+
+- id: quest/daily/inn_breakfast
+  name: "[일일] 여관의 아침상"
+  type: daily
+  pool: {board: daily, region: region/harbor, weight: 60}
+  description: "손님이 몰리기 전에 고등어 한 마리만 구워 주겠어? 화로에서 /요리를 열면 돼."
+  objectives_mode: sequence
+  objectives:
+    - {key: mackerel, type: catch, target: fish/harbor_mackerel, count: 1}
+    - {key: breakfast, type: cook, target: item/food/salt_mackerel, waypoint: "harbor_main,3.5,52,3.5", text: "여관 앞 화로에서 고등어 소금구이 한 접시 만들기"}
+
+- id: quest/daily/shore_pantry
+  name: "[일일] 저녁거리 장만"
+  type: daily
+  pool: {board: daily, region: region/harbor, weight: 65}
+  description: "풀숲이나 얕은 바닷속에서 반짝이는 곳을 찾아봐. 갯벌은 /채집으로 물때를 확인해."
+  objectives:
+    - {key: greens, type: gather, target: any, count: 6, text: "반짝이는 지점에서 직접 6회 채집하기"}
+    - {key: supper, type: cook, target: any, count: 2, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 아무 요리 2접시 만들기"}
+
+- id: quest/daily/market_basket
+  name: "[일일] 어시장 가는 길"
+  type: daily
+  pool: {board: daily, region: region/harbor, weight: 70}
+  description: "배를 댈 때쯤 시세를 한번 봐 둬. /판매로 팔 물고기를 고를 수 있어."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: any, count: 8}
+    - {key: trade, type: sell, target: any, text: "어획물을 골라 어시장에 한 번 판매하기"}
+
+- id: quest/weekly/harbor_table
+  name: "[주간] 항구의 한 상"
+  type: weekly
+  pool: {board: weekly, region: region/harbor, weight: 65}
+  description: "이번 주는 뭘 먹을까? 물고기와 채집 재료를 모아 여관 앞 화로에 들러 봐."
+  objectives:
+    - {key: catch, type: catch, target: any, count: 25}
+    - {key: gather, type: gather, target: any, count: 12}
+    - {key: cook, type: cook, target: any, count: 6, waypoint: "harbor_main,3.5,52,3.5"}
+    - {key: dinner, type: eat, target: any, count: 1}

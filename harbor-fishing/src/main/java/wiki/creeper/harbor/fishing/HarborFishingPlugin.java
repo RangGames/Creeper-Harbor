@@ -80,7 +80,9 @@ public final class HarborFishingPlugin extends HarborModule {
         // player data and offers its services, so that the modules that show them (collection,
         // aquarium) can run in the lobby; no listeners, timers, traps or player commands
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
-        if (!lobby) {
+        if (lobby) {
+            ctx.listen(new wiki.creeper.harbor.fishing.food.LobbyMeals(api));
+        } else {
             CrabAreas crabs = new CrabAreas(this, api);
             areas = crabs;
             ctx.listen(crabs);

@@ -131,9 +131,7 @@ public final class CraftManager implements CraftService {
 
     /** /제작: the screen of a nearby station. False if none. */
     public boolean openNearby(Player player) {
-        Optional<StationDef> near =
-                stations.nearest(player, null, balance().craftStationRadius())
-                        .filter(s -> s.kind().craftStation().isPresent());
+        Optional<StationDef> near = stations.nearestCraft(player, balance().craftStationRadius());
         return near.isPresent() && openStation(player, near.get().id());
     }
 
@@ -151,6 +149,8 @@ public final class CraftManager implements CraftService {
             api.messages().send(player, "economy.craft.none");
             return;
         }
+        // One preview snapshot per menu. Confirmation always allocates from live inventory.
+        var preview = slots(player);
         PagedMenu<RecipeDef> menu =
                 new PagedMenu<>(
                         title,
@@ -158,7 +158,7 @@ public final class CraftManager implements CraftService {
                         recipes,
                         recipe ->
                                 new PagedMenu.Entry(
-                                        icon(player, recipe), e -> start(player, recipe)),
+                                        icon(player, recipe, preview), e -> start(player, recipe)),
                         named(Material.ARROW, "economy.craft.previous"),
                         named(Material.ARROW, "economy.craft.next"));
         menu.show(player, 0);
@@ -174,7 +174,7 @@ public final class CraftManager implements CraftService {
         return api.content().snapshot().get(ItemDef.TYPE, recipe.result().id());
     }
 
-    private ItemStack icon(Player player, RecipeDef recipe) {
+    private ItemStack icon(Player player, RecipeDef recipe, List<CraftMath.Slot> slots) {
         Optional<ItemDef> def = resultDef(recipe);
         if (def.isEmpty()) {
             return ItemStack.of(Material.BARRIER);
@@ -191,7 +191,6 @@ public final class CraftManager implements CraftService {
             lore.add(Component.empty());
         }
         lore.add(api.messages().get("economy.craft.lore.header"));
-        List<CraftMath.Slot> slots = slots(player);
         for (CraftMath.Need need : needs(uuid, recipe)) {
             boolean have = CraftMath.allocate(List.of(need), slots, this::fish).isPresent();
             lore.add(
@@ -201,6 +200,10 @@ public final class CraftManager implements CraftService {
                                     Placeholder.component(
                                             "name", ingredientName(need.ingredient())),
                                     Placeholder.unparsed("count", String.valueOf(need.count()))));
+            if (need.ingredient() instanceof RecipeDef.Item i) {
+                String source = "gather.source." + i.item().id().name();
+                if (api.messages().has(source)) lore.add(api.messages().get(source));
+            }
         }
         if (recipe.gold() > 0) {
             lore.add(
@@ -307,10 +310,12 @@ public final class CraftManager implements CraftService {
         List<CraftMath.Slot> slots = new ArrayList<>();
         for (int i = 0; i < 36; i++) {
             ItemStack stack = inv.getItem(i);
-            if (stack == null || stack.isEmpty()) {
+            if (stack == null || stack.isEmpty() || ItemLock.locked(stack)) {
                 continue;
             }
             Optional<HarborItem> item = api.items().read(stack);
+            if (item.orElse(null) instanceof HarborItem.Fish fish
+                    && !CraftMath.usable(fish, this::fish)) continue;
             slots.add(
                     new CraftMath.Slot(
                             i,
@@ -319,6 +324,12 @@ public final class CraftManager implements CraftService {
                             stack.getAmount()));
         }
         return slots;
+    }
+
+    private List<CraftMath.Slot> automatic(Player player) {
+        return slots(player).stream()
+                .sorted(Comparator.comparingInt(CraftMath::ingredientOrder))
+                .toList();
     }
 
     // ------------------------------------------------------------------ Crafting
@@ -331,7 +342,7 @@ public final class CraftManager implements CraftService {
         }
         UUID uuid = player.getUniqueId();
         Optional<Map<Integer, Integer>> plan =
-                CraftMath.allocate(needs(uuid, recipe), slots(player), this::fish);
+                CraftMath.allocate(needs(uuid, recipe), automatic(player), this::fish);
         if (plan.isEmpty()) {
             api.messages().send(player, "economy.craft.missing");
             return;
@@ -401,7 +412,7 @@ public final class CraftManager implements CraftService {
             return done(TradeResult.Status.LOCKED);
         }
         Optional<Map<Integer, Integer>> plan =
-                CraftMath.allocate(needs(uuid, recipe), slots(player), this::fish);
+                CraftMath.allocate(needs(uuid, recipe), automatic(player), this::fish);
         if (plan.isEmpty()) {
             api.messages().send(player, "economy.craft.missing");
             return done(TradeResult.Status.MISSING);
@@ -415,9 +426,24 @@ public final class CraftManager implements CraftService {
             ItemDef result,
             Map<Integer, Integer> allocation,
             @Nullable CookOrder order) {
-        if (recipe.station() == RecipeDef.Station.COOKING
-                && (order == null || !order.recipe().equals(recipe.id().toString()))) {
+        if (!player.isOnline()
+                || !api.content()
+                        .snapshot()
+                        .get(RecipeDef.TYPE, recipe.id())
+                        .filter(recipe::equals)
+                        .isPresent()
+                || !resultDef(recipe).filter(result::equals).isPresent()
+                || (recipe.station() == RecipeDef.Station.COOKING) != (order != null)
+                || (order != null && !order.recipe().equals(recipe.id().toString()))) {
             return done(TradeResult.Status.LOCKED);
+        }
+        PlayerInventory inv = player.getInventory();
+        for (var take : allocation.entrySet()) {
+            var stack = inv.getItem(take.getKey());
+            if (stack == null
+                    || take.getValue() <= 0
+                    || stack.getAmount() < take.getValue()
+                    || ItemLock.locked(stack)) return done(TradeResult.Status.MISSING);
         }
         UUID uuid = player.getUniqueId();
         Optional<TradeGuard.Ticket> ticket = guard.begin(uuid);
@@ -426,14 +452,10 @@ public final class CraftManager implements CraftService {
             return done(TradeResult.Status.BUSY);
         }
         // Hold: take from the assigned slots
-        PlayerInventory inv = player.getInventory();
         List<ItemStack> custody = new ArrayList<>();
         List<UUID> uids = new ArrayList<>();
         for (Map.Entry<Integer, Integer> take : allocation.entrySet()) {
-            ItemStack stack = inv.getItem(take.getKey());
-            if (stack == null || stack.isEmpty()) {
-                continue;
-            }
+            ItemStack stack = java.util.Objects.requireNonNull(inv.getItem(take.getKey()));
             ItemStack taken = stack.clone();
             taken.setAmount(take.getValue());
             custody.add(taken);

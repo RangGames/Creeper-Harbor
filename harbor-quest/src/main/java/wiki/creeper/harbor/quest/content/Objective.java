@@ -59,23 +59,26 @@ public record Objective(
 
     /** Built-in objective types. Other modules add more through ObjectiveTypeRegistry. */
     public static final Set<String> BUILTIN =
-            Set.of(
-                    "catch",
-                    "deliver",
-                    "visit",
-                    "talk",
-                    "donate",
-                    "collection",
-                    "job_level",
-                    "job_tier",
-                    "boss",
-                    "chart_percent",
-                    "use_item",
-                    "flag",
-                    "cutscene",
-                    "affinity",
-                    "reputation",
-                    "release");
+            java.util.stream.Stream.concat(
+                            LifeObjective.TYPES.stream(),
+                            java.util.stream.Stream.of(
+                                    "catch",
+                                    "deliver",
+                                    "visit",
+                                    "talk",
+                                    "donate",
+                                    "collection",
+                                    "job_level",
+                                    "job_tier",
+                                    "boss",
+                                    "chart_percent",
+                                    "use_item",
+                                    "flag",
+                                    "cutscene",
+                                    "affinity",
+                                    "reputation",
+                                    "release"))
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     /**
      * Types whose progress value is a "reached value" (overwritten with the current value instead
@@ -124,7 +127,8 @@ public record Objective(
     }
 
     /** Types whose value in the short form is an amount, not a target ({@code - job_level: 5}). */
-    private static final Set<String> VALUE_IS_COUNT = Set.of("job_level", "job_tier", "reputation");
+    public static final Set<String> VALUE_IS_COUNT =
+            Set.of("job_level", "job_tier", "reputation", "sell", "gather_pair", "auction_buy");
 
     /**
      * One objective line. It can be written two ways:
@@ -189,6 +193,12 @@ public record Objective(
             target = Target.parse(rawTarget, targetNode.pos(), ctx, targetNode::error);
         }
         checkTarget(n, type, target);
+        if (LifeObjective.TYPES.contains(type)) {
+            if (!LifeObjective.accepts(type, target))
+                n.error(type + " 목표에 사용할 수 없는 대상입니다: " + rawTarget);
+            if (n.has("quality_min") || n.has("size_min") || n.has("source") || n.has("region"))
+                n.error(type + " 목표에는 어획 조건을 쓸 수 없습니다");
+        }
         int count =
                 valueIsCount
                         ? n.integer(java.util.Objects.requireNonNull(shorthand), 1, 1, 1_000_000)

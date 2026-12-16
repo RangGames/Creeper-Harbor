@@ -123,11 +123,20 @@ public final class StationManager implements Listener {
     /** Nearest station within the radius (any kind if kind is null). */
     public Optional<StationDef> nearest(
             Player player, StationDef.@Nullable Kind kind, double radius) {
+        return nearestMatching(player, s -> kind == null || s.kind() == kind, radius);
+    }
+
+    Optional<StationDef> nearestCraft(Player player, double radius) {
+        return nearestMatching(player, s -> s.kind().craftStation().isPresent(), radius);
+    }
+
+    private Optional<StationDef> nearestMatching(
+            Player player, java.util.function.Predicate<StationDef> filter, double radius) {
         Location at = Objects.requireNonNull(player.getLocation());
         StationDef best = null;
         double bestDist = radius * radius;
         for (StationDef station : all()) {
-            if (kind != null && station.kind() != kind) {
+            if (!filter.test(station)) {
                 continue;
             }
             Optional<Location> loc = location(station);

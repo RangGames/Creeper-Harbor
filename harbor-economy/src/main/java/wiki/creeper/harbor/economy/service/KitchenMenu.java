@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -48,12 +49,7 @@ final class KitchenMenu {
 
     private boolean safe(CraftMath.Slot slot) {
         var stack = p.getInventory().getItem(slot.index());
-        if (stack == null || ItemLock.locked(stack)) return false;
-        if (slot.item() instanceof HarborItem.Fish fish
-                && (fish.uid() != null
-                        || fish.quality().isMax()
-                        || craft.fish(fish.species()).map(FishDef::releaseOnly).orElse(true)))
-            return false;
+        if (stack == null) return false;
         if (stack.getType() == Material.POTION
                 && (!(stack.getItemMeta() instanceof PotionMeta potion)
                         || potion.getBasePotionType() != PotionType.WATER
@@ -114,6 +110,15 @@ final class KitchenMenu {
                     line(" · ", NamedTextColor.GRAY)
                             .append(craft.ingredientName(n.ingredient()))
                             .append(Component.text(" × " + n.count())));
+            String source =
+                    switch (n.ingredient()) {
+                        case RecipeDef.Item it -> it.item().id().name();
+                        case RecipeDef.Vanilla v -> v.key().replace("minecraft:", "");
+                        case RecipeDef.FishMatch ignored -> "";
+                    };
+            if (!source.isEmpty() && kitchen.api.messages().has("gather.source." + source)) {
+                lore.add(kitchen.api.messages().get("gather.source." + source));
+            }
         }
         if (r.gold() > 0) lore.add(line(r.gold() + " G", NamedTextColor.GOLD));
         if (r.unlock().flags().contains("gather/clam_soup")
@@ -123,7 +128,18 @@ final class KitchenMenu {
                     DataComponentTypes.CUSTOM_NAME, kitchen.api.messages().get("gather.secret"));
             hidden.setData(
                     DataComponentTypes.LORE,
-                    ItemLore.lore(List.of(kitchen.api.messages().get("gather.read"))));
+                    ItemLore.lore(
+                            List.of(
+                                    kitchen.api
+                                            .messages()
+                                            .get(
+                                                    kitchen.api
+                                                                    .flags()
+                                                                    .hasPlayer(
+                                                                            p.getUniqueId(),
+                                                                            "gather/hint")
+                                                            ? "gather.seek_clam"
+                                                            : "gather.read"))));
             return hidden;
         }
         if (!eligible(r)) lore.add(line("숙련도와 해금 조건을 확인하세요.", NamedTextColor.RED));
@@ -406,6 +422,22 @@ final class KitchenMenu {
                 if (main.isEmpty())
                     main = craft.fish(fish.species()).map(FishDef::name).orElse("생선");
             }
+        }
+        if (main.isEmpty()) {
+            main =
+                    r.ingredients().stream()
+                            .filter(RecipeDef.Item.class::isInstance)
+                            .map(RecipeDef.Item.class::cast)
+                            .map(
+                                    it ->
+                                            kitchen.api
+                                                    .content()
+                                                    .snapshot()
+                                                    .get(ItemDef.TYPE, it.item().id()))
+                            .flatMap(Optional::stream)
+                            .map(ItemDef::name)
+                            .findFirst()
+                            .orElse(result.get().name());
         }
         kitchen.start(
                 p,

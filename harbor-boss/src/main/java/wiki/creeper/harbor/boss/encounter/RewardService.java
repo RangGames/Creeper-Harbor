@@ -35,7 +35,6 @@ import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.util.Result;
-import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.api.ReputationService;
 import wiki.creeper.harbor.npc.api.ReputationSource;
@@ -111,7 +110,7 @@ public final class RewardService {
         String name = def.id().id().name();
         if (result == EncounterState.CLEARED) {
             for (Contribution c : eligible) {
-                clearFlags(c.player(), name);
+                ClearProgress.record(api, c.player(), def, releaseOnly);
             }
             if (def.story()) {
                 return;
@@ -165,24 +164,6 @@ public final class RewardService {
             }
         }
         return blocked;
-    }
-
-    private void clearFlags(UUID player, String bossName) {
-        String flag = "boss_clear/" + bossName;
-        boolean first = !api.flags().hasPlayer(player, flag);
-        var _ = api.flags().setPlayer(player, FlagService.Scope.SEASON, flag);
-        if (first) {
-            api.service(ReputationService.class)
-                    .ifPresent(
-                            rep -> {
-                                var _ =
-                                        rep.add(
-                                                player,
-                                                rep.defaultValue(ReputationSource.BOSS_FIRST_KILL),
-                                                ReputationSource.BOSS_FIRST_KILL,
-                                                "boss1:" + bossName);
-                            });
-        }
     }
 
     private long goldRange(BossDef def, BossBalance bb, SplittableRandom random) {

@@ -46,6 +46,7 @@ public final class FoodManager implements Listener {
     private final HarborApi api;
     private final PlayerComponent<FishingData> component;
     private final Logger log;
+    private final FoodWrites writes = new FoodWrites();
 
     public FoodManager(HarborApi api, PlayerComponent<FishingData> component, Logger log) {
         this.api = api;
@@ -76,6 +77,9 @@ public final class FoodManager implements Listener {
         if (!food) {
             return;
         }
+        // Include dishes without a stat effect. A shared buff is never a meal.
+        wiki.creeper.harbor.core.api.InstanceProgress.OBJECTIVES.append(
+                api, event.getPlayer(), item.get().id());
         Optional<FoodBuffs.Buff> buff = buffs().of(item.get());
         if (buff.isEmpty()) {
             return;
@@ -119,6 +123,7 @@ public final class FoodManager implements Listener {
             }
             Player other = Bukkit.getPlayer(member);
             if (other == null
+                    || api.players().frozen(member)
                     || !other.getWorld().equals(eater.getWorld())
                     || Locs.of(other).distanceSquared(at) > radius * radius) {
                 continue;
@@ -143,14 +148,7 @@ public final class FoodManager implements Listener {
         // The buff goes straight to the DB, so also save the inventory without the eaten food soon
         // (if the server dies, the food comes back and the buff remains)
         api.players().saveSoon(uuid);
-        var _ =
-                api.database()
-                        .asyncVoid(c -> FishingRepository.saveFood(c, uuid, r.next()))
-                        .exceptionally(
-                                e -> {
-                                    log.warn("요리 버프 저장 실패 ({}): {}", uuid, String.valueOf(e));
-                                    return null;
-                                });
+        persist(uuid, r.next());
         long minutes = Math.max(1, Duration.between(now, r.next().expiresAt()).toMinutes());
         String name = itemName(buff.item());
         api.messages()
@@ -233,14 +231,7 @@ public final class FoodManager implements Listener {
         }
         api.modifiers().removeSource(uuid, food.source());
         hp.set(component, data.withFood(null));
-        var _ =
-                api.database()
-                        .asyncVoid(c -> FishingRepository.saveFood(c, uuid, null))
-                        .exceptionally(
-                                e -> {
-                                    log.warn("요리 버프 삭제 실패 ({}): {}", uuid, String.valueOf(e));
-                                    return null;
-                                });
+        persist(uuid, null);
         return food.isActive(Instant.now());
     }
 
@@ -248,6 +239,21 @@ public final class FoodManager implements Listener {
     public @Nullable ActiveFood active(Player player) {
         ActiveFood food = api.players().get(player).get(component).food();
         return food != null && food.isActive(Instant.now()) ? food : null;
+    }
+
+    private void persist(UUID uuid, @Nullable ActiveFood food) {
+        var database = api.database();
+        var saved =
+                writes.append(
+                        uuid,
+                        () -> database.asyncVoid(c -> FishingRepository.saveFood(c, uuid, food)));
+        api.players().holdSession(uuid, saved);
+        var ignored =
+                saved.exceptionally(
+                        error -> {
+                            log.warn("요리 버프 저장 실패 ({}): {}", uuid, String.valueOf(error));
+                            return null;
+                        });
     }
 
     private String itemName(ItemId item) {

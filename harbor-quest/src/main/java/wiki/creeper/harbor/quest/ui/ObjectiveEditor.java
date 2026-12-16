@@ -34,6 +34,15 @@ final class ObjectiveEditor {
                     "boss",
                     "donate",
                     "use_item",
+                    "release",
+                    "gather",
+                    "gather_pair",
+                    "cook",
+                    "eat",
+                    "craft",
+                    "sell",
+                    "inn_order",
+                    "auction_buy",
                     "cutscene",
                     "collection",
                     "job_level",
@@ -44,7 +53,8 @@ final class ObjectiveEditor {
                     "chart_percent");
 
     /** Types that use only count, without a target. */
-    private static final List<String> NO_TARGET = List.of("job_level", "job_tier", "reputation");
+    private static final java.util.Set<String> NO_TARGET =
+            wiki.creeper.harbor.quest.content.Objective.VALUE_IS_COUNT;
 
     private final HarborApi api;
     private final QuestServices q;
@@ -101,7 +111,7 @@ final class ObjectiveEditor {
      */
     void chooseType(Player admin, QuestDraft d, int index) {
         // Picking a type adds the objective at once; going back must not offer the picker again
-        Menu menu = new Menu(text("title.objective_type"), 2).oneShot();
+        Menu menu = new Menu(text("title.objective_type"), 3).oneShot();
         int slot = 0;
         for (String type : TYPES) {
             menu.button(
@@ -117,18 +127,13 @@ final class ObjectiveEditor {
                             open(admin, d, d.objectives().size() - 1);
                         } else {
                             Map<String, Object> o = d.objectives().get(index);
-                            d.objectiveSet(o, "type", type);
-                            if (NO_TARGET.contains(type)) {
-                                d.objectiveSet(o, "target", null);
-                            } else {
-                                d.objectiveSet(o, "target", "any");
-                            }
+                            d.changeType(o, type);
                             open(admin, d, index);
                         }
                     });
         }
         menu.button(
-                17,
+                26,
                 MenuIcons.icon(Material.ARROW, api.messages().get("quest.dialog.back")),
                 e -> {
                     if (index < 0) {
@@ -326,7 +331,7 @@ final class ObjectiveEditor {
             case "talk", "affinity" -> "npc";
             case "visit" -> "visit";
             case "cutscene" -> "cutscene";
-            case "use_item" -> "item";
+            case "use_item", "gather", "cook", "craft", "eat", "inn_order" -> "item";
             case "collection", "chart_percent" -> "region";
             default -> "text";
         };
@@ -401,7 +406,13 @@ final class ObjectiveEditor {
                 }
             }
             case "cutscene" -> pickers.pick(admin, title, pickers.cutscenes(), set, back);
-            case "item" -> pickers.pick(admin, title, pickers.items(), set, back);
+            case "item" ->
+                    pickers.pick(
+                            admin,
+                            title,
+                            type.equals("use_item") ? pickers.items() : pickers.lifeTargets(type),
+                            set,
+                            back);
             case "region" -> {
                 List<EditorPickers.Option> options = new java.util.ArrayList<>();
                 options.add(
@@ -449,6 +460,14 @@ final class ObjectiveEditor {
             case "donate" -> Material.AXOLOTL_BUCKET;
             case "release" -> Material.TROPICAL_FISH_BUCKET;
             case "use_item" -> Material.BLAZE_POWDER;
+            case "cook" -> Material.CAMPFIRE;
+            case "eat" -> Material.COOKED_SALMON;
+            case "craft" -> Material.CRAFTING_TABLE;
+            case "sell" -> Material.GOLD_INGOT;
+            case "auction_buy" -> Material.CHEST;
+            case "inn_order" -> Material.WRITABLE_BOOK;
+            case "gather" -> Material.SEAGRASS;
+            case "gather_pair" -> Material.SWEET_BERRIES;
             case "cutscene" -> Material.ENDER_EYE;
             case "collection" -> Material.KNOWLEDGE_BOOK;
             case "job_level", "job_tier" -> Material.EXPERIENCE_BOTTLE;

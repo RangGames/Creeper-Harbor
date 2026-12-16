@@ -1,9 +1,9 @@
 package wiki.creeper.harbor.economy.service;
 
-import java.util.Objects;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import wiki.creeper.harbor.core.api.ItemProtection;
 
 /**
  * Item lock (proposed). Sets 1 in the item PDC {@code harbor:item_locked}. Locked items are skipped
@@ -13,17 +13,12 @@ import org.bukkit.persistence.PersistentDataType;
  */
 public final class ItemLock {
 
-    static final NamespacedKey KEY =
-            Objects.requireNonNull(NamespacedKey.fromString("harbor:item_locked"));
+    static final NamespacedKey KEY = ItemProtection.LOCK;
 
     private ItemLock() {}
 
     public static boolean locked(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
-        }
-        Byte v = stack.getPersistentDataContainer().get(KEY, PersistentDataType.BYTE);
-        return v != null && v == 1;
+        return ItemProtection.locked(stack);
     }
 
     /** Toggles the lock. @return true if now locked */
