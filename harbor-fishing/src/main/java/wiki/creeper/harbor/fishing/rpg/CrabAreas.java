@@ -42,6 +42,7 @@ import wiki.creeper.harbor.fishing.rod.RodParts;
 
 /** World PDC stores centers only. Hitboxes, labels and rigs exist while players are nearby. */
 public final class CrabAreas implements Listener {
+    public static final int MOVE_TICKS = CrabMotion.PERIOD;
     private static final RigId MODEL = RigId.parse("rig/fish/red_crab");
     private static final Key FONT = Key.key("harbor", "crab_hp");
     private static final int RADIUS = 15;
@@ -169,6 +170,15 @@ public final class CrabAreas implements Listener {
                 1, api.content().snapshot().single(Balance.TYPE).integer("rpg." + name, fallback));
     }
 
+    public void move() {
+        if (targets.isEmpty()) return;
+        var settings = CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE));
+        for (Crab crab : List.copyOf(targets.values())) {
+            if (crab.hit.isValid() && crab.rig.isValid() && crab.label.isValid())
+                crab.motion.update(settings);
+        }
+    }
+
     public void tick() {
         seconds++;
         for (Crab crab : List.copyOf(targets.values())) {
@@ -252,6 +262,8 @@ public final class CrabAreas implements Listener {
             crab.remove();
         } else {
             crab.label.text(crab.caption());
+            crab.motion.provoke(
+                    p, CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE)));
         }
     }
 
@@ -285,12 +297,21 @@ public final class CrabAreas implements Listener {
         final RigInstance rig;
         final Interaction hit;
         final TextDisplay label;
+        final CrabMotion motion;
         final int max = setting("crab_health", 10);
         int hp = max;
 
         Crab(Area area, World world, Location at) {
             this.area = area;
-            rig = api.rigs().spawn(MODEL, at, RigOptions.publicRig().withScale(1.5).withPhase(-1));
+            rig =
+                    api.rigs()
+                            .spawn(
+                                    MODEL,
+                                    at,
+                                    RigOptions.publicRig()
+                                            .withScale(1.5)
+                                            .withAnimation("idle")
+                                            .withPhase(-1));
             hit =
                     world.spawn(
                             at,
@@ -307,6 +328,7 @@ public final class CrabAreas implements Listener {
                             TextDisplay.class,
                             t -> {
                                 t.setPersistent(false);
+                                t.setTeleportDuration(CrabMotion.PERIOD);
                                 t.setBillboard(Display.Billboard.CENTER);
                                 t.setDefaultBackground(false);
                                 t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
@@ -314,6 +336,7 @@ public final class CrabAreas implements Listener {
                                 t.setBrightness(new Display.Brightness(15, 15));
                                 t.text(caption());
                             });
+            motion = new CrabMotion(area.center, rig, hit, label);
             rig.onRemove(
                     reason -> {
                         targets.remove(hit.getUniqueId());

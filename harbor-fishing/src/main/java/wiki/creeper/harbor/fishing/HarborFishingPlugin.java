@@ -86,6 +86,7 @@ public final class HarborFishingPlugin extends HarborModule {
             ctx.listen(crabs);
             ctx.adminCommand(crabs.command());
             var _ = ctx.tasks().timer(20, 20, crabs::tick);
+            var _ = ctx.tasks().timer(20, CrabAreas.MOVE_TICKS, crabs::move);
             ctx.listen(fishing);
             ctx.listen(fishing.guards());
             ctx.listen(fishing.trapManager());
