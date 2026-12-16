@@ -24,4 +24,13 @@ class MenuGridTest {
         }
         assertEquals(22, MenuGrid.slot(0, 1, 1, 4, 7));
     }
+
+    @Test
+    void showcasesHaveAGapBetweenEveryItemAndClearControls() {
+        for (int i = 0; i < 16; i++) {
+            int slot = MenuGrid.showcase(i);
+            assertEquals(1 + i / 4, slot / 9);
+            assertEquals(1 + 2 * (i % 4), slot % 9);
+        }
+    }
 }

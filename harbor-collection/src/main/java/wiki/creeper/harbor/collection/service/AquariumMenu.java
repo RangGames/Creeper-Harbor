@@ -24,6 +24,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuGrid;
@@ -33,9 +34,8 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  *
  * <ul>
  *   <li>top row (information only): the current stage with the donation rate bar and species
- *       remaining until the next stage, then one marker per stage (its number as the stack size)
- *       with its threshold and buffs
- *   <li>middle 4 rows, 7 columns with a margin on both sides: donatable species; species in the
+ *       remaining until the next stage, then one pearl per stage with its threshold and buffs
+ *   <li>middle 4 rows, 4 columns with a margin on both sides: donatable species; species in the
  *       inventory come first and glint, and clicking opens the donation confirmation screen (the
  *       same {@link AquariumManager#donateSlot} → donateItems transaction as donating from hand).
  *       Species not yet donated and not in your collection are hidden as silhouettes
@@ -45,7 +45,7 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  */
 final class AquariumMenu {
 
-    private static final int COLUMNS = 7;
+    private static final int COLUMNS = 4;
 
     private static final int PER_PAGE = 4 * COLUMNS;
 
@@ -62,6 +62,13 @@ final class AquariumMenu {
         this.api = api;
         this.aquarium = aquarium;
         this.collection = collection;
+    }
+
+    private static ItemStack control(
+            String art, Material fallback, Component label, List<Component> lore, boolean glint) {
+        ItemStack item = MenuItems.icon(fallback, label, lore, glint);
+        ItemModels.apply(item, "harbor:ui/reef_" + art);
+        return item;
     }
 
     private MessageService msg() {
@@ -87,11 +94,19 @@ final class AquariumMenu {
                         donatable, aquarium.donatedSpecies(), inventory(viewer), filter);
         int pages = CollectionView.pages(rows.size(), PER_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
-        Menu menu = new Menu(msg().get("collection.aquarium.menu.title"), 6);
+        Menu menu =
+                new Menu(
+                        msg().get("collection.aquarium.menu.title")
+                                .append(
+                                        Component.text(
+                                                "  ·  " + (shown + 1) + " / " + pages,
+                                                net.kyori.adventure.text.format.NamedTextColor
+                                                        .AQUA)),
+                        6);
         header(menu, status, stages);
         menu.button(
                 7,
-                MenuItems.icon(Material.BOOK, Component.text("물고기 도감")),
+                control("book", Material.BOOK, Component.text("물고기 도감"), List.of(), false),
                 e -> menu.afterClick(viewer, () -> viewer.performCommand("도감")));
         controls(menu, viewer, filter);
         CollectionData mine = collection.data(viewer.getUniqueId());
@@ -103,7 +118,7 @@ final class AquariumMenu {
                 continue;
             }
             menu.button(
-                    MenuGrid.slot(i, rows.size() - start, 1, 4, COLUMNS),
+                    MenuGrid.showcase(i),
                     species(viewer.getUniqueId(), def, row, mine, rules),
                     row.inInventory() && !aquarium.viewOnly()
                             ? e -> donate(viewer, row.inventorySlot(), filter, shown)
@@ -126,14 +141,16 @@ final class AquariumMenu {
         }
         menu.button(
                 49,
-                MenuItems.icon(
+                control(
+                        "log",
                         Material.MAP,
                         msg().get(
                                         "collection.menu.page",
                                         Placeholder.unparsed("page", String.valueOf(shown + 1)),
                                         Placeholder.unparsed("pages", String.valueOf(pages)),
-                                        Placeholder.unparsed(
-                                                "count", String.valueOf(rows.size())))),
+                                        Placeholder.unparsed("count", String.valueOf(rows.size()))),
+                        List.of(),
+                        false),
                 null);
         if (shown < pages - 1) {
             menu.button(
@@ -189,7 +206,8 @@ final class AquariumMenu {
                                 Placeholder.unparsed("points", String.valueOf(status.points()))));
         menu.button(
                 1,
-                MenuItems.icon(
+                control(
+                        "shell",
                         Material.HEART_OF_THE_SEA,
                         msg().get(
                                         "collection.aquarium.menu.stage",
@@ -240,7 +258,9 @@ final class AquariumMenu {
                                                     "stage", String.valueOf(row.stage().stage()))),
                             stageLore,
                             false);
-            marker.setAmount(Math.clamp(row.stage().stage(), 1, marker.getMaxStackSize()));
+            ItemModels.apply(
+                    marker,
+                    "harbor:ui/pearl_" + (row.reached() ? "lit" : row.next() ? "next" : "dim"));
             menu.button(slot++, marker, null);
         }
     }
@@ -252,7 +272,8 @@ final class AquariumMenu {
         }
         menu.button(
                 51,
-                MenuItems.icon(
+                control(
+                        "filter",
                         Material.HOPPER,
                         msg().get(
                                         "collection.aquarium.menu.filter",
@@ -269,7 +290,8 @@ final class AquariumMenu {
     private void box(Menu menu, Player viewer) {
         menu.button(
                 47,
-                MenuItems.icon(
+                control(
+                        "chest",
                         Material.CHEST,
                         msg().get("collection.aquarium.menu.box"),
                         List.of(msg().get("collection.aquarium.menu.box_hint")),
@@ -287,7 +309,8 @@ final class AquariumMenu {
             CollectionData mine,
             AquariumRules rules) {
         boolean known =
-                row.donated()
+                row.inInventory()
+                        || row.donated()
                         || collection.entry(viewer, fish.id(), CollectionScope.TOTAL).isPresent();
         List<Component> lore = new ArrayList<>();
         lore.add(

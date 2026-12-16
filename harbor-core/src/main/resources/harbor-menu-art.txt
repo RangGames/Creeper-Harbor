@@ -81,3 +81,6 @@ HousingMenu#visitorsMenu mail
 PlotGuestbook#show mail
 ShipyardMenu#open deck
 ShipyardMenu#manage forge
+HarborGuide#open framed
+FishingPlayerCommands#summary framed
+WorldCommands#openChart framed

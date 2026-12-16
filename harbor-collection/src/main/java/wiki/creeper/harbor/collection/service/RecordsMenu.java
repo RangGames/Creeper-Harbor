@@ -24,6 +24,7 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
 
 /**
  * Biggest-catch records screen (/기록, proposed). Opened without arguments it shows species selection
@@ -36,7 +37,7 @@ import wiki.creeper.harbor.core.gui.Menu;
  */
 final class RecordsMenu {
 
-    private static final int COLUMNS = 7;
+    private static final int COLUMNS = 4;
     private static final int PER_PAGE = 4 * COLUMNS;
     private static final int TOP = 10;
 
@@ -103,8 +104,7 @@ final class RecordsMenu {
                                             ? "collection.records.pick_hint"
                                             : "collection.records.pick_locked"));
             menu.button(
-                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                            i, fish.size() - start, 1, 4, COLUMNS),
+                    MenuGrid.showcase(i),
                     MenuItems.fish(
                             api,
                             f,

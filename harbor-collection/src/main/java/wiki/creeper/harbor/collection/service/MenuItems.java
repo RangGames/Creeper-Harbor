@@ -67,13 +67,15 @@ final class MenuItems {
         String baseItem = balance.string("items.fish_base_item").orElse("minecraft:cod");
         Material material =
                 Optional.ofNullable(Material.matchMaterial(baseItem)).orElse(Material.COD);
-        ItemStack stack = icon(material, name, lore, glint);
+        ItemStack stack = icon(known ? material : Material.GRAY_DYE, name, lore, glint);
         if (known) {
             ItemModels.apply(stack, fish.model());
         } else {
-            ItemModels.apply(
+            if (!ItemModels.apply(
                     stack,
-                    balance.string("items.silhouette_model").orElse("harbor:fish/silhouette"));
+                    balance.string("items.silhouette_model").orElse("harbor:fish/silhouette"))) {
+                ItemModels.apply(stack, "harbor:ui/undiscovered");
+            }
         }
         return stack;
     }

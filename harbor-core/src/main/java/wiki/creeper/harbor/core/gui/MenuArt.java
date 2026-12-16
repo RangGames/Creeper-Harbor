@@ -33,21 +33,33 @@ final class MenuArt {
         }
     }
 
-    static Component decorate(@Nullable InventoryHolder holder, int rows, Component title) {
-        if (holder == null) return title;
+    static boolean illustrated(String key) {
+        return SCREENS.containsKey(key);
+    }
+
+    static Component decorate(
+            @Nullable InventoryHolder holder, int rows, Component title, Component vanilla) {
+        if (holder == null) return Component.empty().append(vanilla).append(title);
         String name = holder.getClass().getName();
-        if (!name.startsWith("wiki.creeper.harbor.")) return title;
+        if (!name.startsWith("wiki.creeper.harbor."))
+            return Component.empty().append(vanilla).append(title);
         String key =
                 holder instanceof Menu m
                         ? m.artworkKey()
                         : name.substring(name.lastIndexOf('.') + 1);
         Integer index = SCREENS.get(key);
-        if (index == null) return title;
+        if (index == null) return Component.empty().append(vanilla).append(title);
         char glyph = (char) (0xE100 + (rows - 1) * 128 + index);
         Component art =
-                Component.text("\ue000" + glyph + "\ue007", NamedTextColor.WHITE)
+                Component.text(
+                                "\ue000"
+                                        + glyph
+                                        + "\ue007\ue000"
+                                        + (char) (0xe010 + rows)
+                                        + "\ue007",
+                                NamedTextColor.WHITE)
                         .font(Key.key("harbor", "menu_art"))
                         .shadowColor(ShadowColor.none());
-        return Component.empty().append(art).append(title);
+        return Component.empty().append(art).append(title.colorIfAbsent(NamedTextColor.WHITE));
     }
 }

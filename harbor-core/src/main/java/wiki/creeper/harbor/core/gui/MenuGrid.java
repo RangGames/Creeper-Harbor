@@ -4,6 +4,12 @@ package wiki.creeper.harbor.core.gui;
 public final class MenuGrid {
     private MenuGrid() {}
 
+    /** Four columns of individual display cases, centered on slots 1, 3, 5 and 7. */
+    public static int showcase(int index) {
+        if (index < 0 || index >= 16) throw new IllegalArgumentException("Invalid case index");
+        return 10 + 9 * (index / 4) + 2 * (index % 4);
+    }
+
     public static int slot(int index, int available, int firstRow, int rows, int columns) {
         int count = Math.min(available, rows * columns);
         if (index < 0

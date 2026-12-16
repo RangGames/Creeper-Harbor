@@ -276,6 +276,8 @@ public class Menu implements InventoryHolder {
      * inventory is made again with the same contents once the layout is known (first open).
      */
     private void applyBands() {
+        // Illustrated screens already contain their own navigation wells and separators.
+        if (MenuArt.illustrated(artworkKey())) return;
         int rows = size() / 9;
         Set<Integer> marked = new TreeSet<>(bands);
         if (rows >= 3) {

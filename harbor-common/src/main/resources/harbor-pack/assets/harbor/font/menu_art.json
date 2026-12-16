@@ -3,15 +3,15 @@
     {
       "type": "space",
       "advances": {
-        "\ue000": -8,
-        "\ue007": -169
+        "\ue000": -22,
+        "\ue007": -183
       }
     },
     {
       "type": "bitmap",
       "file": "harbor:font/menu_art_1.png",
-      "height": 36,
-      "ascent": 13,
+      "height": 44,
+      "ascent": 21,
       "chars": [
         "\ue100\ue101\ue102\ue103\ue104\ue105\ue106\ue107",
         "\ue108\ue109\ue10a\ue10b\ue10c\ue10d\ue10e\ue10f",
@@ -23,14 +23,23 @@
         "\ue138\ue139\ue13a\ue13b\ue13c\ue13d\ue13e\ue13f",
         "\ue140\ue141\ue142\ue143\ue144\ue145\ue146\ue147",
         "\ue148\ue149\ue14a\ue14b\ue14c\ue14d\ue14e\ue14f",
-        "\ue150\ue151\ue152\u0000\u0000\u0000\u0000\u0000"
+        "\ue150\ue151\ue152\ue153\ue154\ue155\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/menu_inventory.png",
+      "height": 101,
+      "ascent": -23,
+      "chars": [
+        "\ue011"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/menu_art_2.png",
-      "height": 54,
-      "ascent": 13,
+      "height": 62,
+      "ascent": 21,
       "chars": [
         "\ue180\ue181\ue182\ue183\ue184\ue185\ue186\ue187",
         "\ue188\ue189\ue18a\ue18b\ue18c\ue18d\ue18e\ue18f",
@@ -42,14 +51,23 @@
         "\ue1b8\ue1b9\ue1ba\ue1bb\ue1bc\ue1bd\ue1be\ue1bf",
         "\ue1c0\ue1c1\ue1c2\ue1c3\ue1c4\ue1c5\ue1c6\ue1c7",
         "\ue1c8\ue1c9\ue1ca\ue1cb\ue1cc\ue1cd\ue1ce\ue1cf",
-        "\ue1d0\ue1d1\ue1d2\u0000\u0000\u0000\u0000\u0000"
+        "\ue1d0\ue1d1\ue1d2\ue1d3\ue1d4\ue1d5\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/menu_inventory.png",
+      "height": 101,
+      "ascent": -41,
+      "chars": [
+        "\ue012"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/menu_art_3.png",
-      "height": 72,
-      "ascent": 13,
+      "height": 80,
+      "ascent": 21,
       "chars": [
         "\ue200\ue201\ue202\ue203\ue204\ue205\ue206\ue207",
         "\ue208\ue209\ue20a\ue20b\ue20c\ue20d\ue20e\ue20f",
@@ -61,14 +79,23 @@
         "\ue238\ue239\ue23a\ue23b\ue23c\ue23d\ue23e\ue23f",
         "\ue240\ue241\ue242\ue243\ue244\ue245\ue246\ue247",
         "\ue248\ue249\ue24a\ue24b\ue24c\ue24d\ue24e\ue24f",
-        "\ue250\ue251\ue252\u0000\u0000\u0000\u0000\u0000"
+        "\ue250\ue251\ue252\ue253\ue254\ue255\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/menu_inventory.png",
+      "height": 101,
+      "ascent": -59,
+      "chars": [
+        "\ue013"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/menu_art_4.png",
-      "height": 90,
-      "ascent": 13,
+      "height": 98,
+      "ascent": 21,
       "chars": [
         "\ue280\ue281\ue282\ue283\ue284\ue285\ue286\ue287",
         "\ue288\ue289\ue28a\ue28b\ue28c\ue28d\ue28e\ue28f",
@@ -80,14 +107,23 @@
         "\ue2b8\ue2b9\ue2ba\ue2bb\ue2bc\ue2bd\ue2be\ue2bf",
         "\ue2c0\ue2c1\ue2c2\ue2c3\ue2c4\ue2c5\ue2c6\ue2c7",
         "\ue2c8\ue2c9\ue2ca\ue2cb\ue2cc\ue2cd\ue2ce\ue2cf",
-        "\ue2d0\ue2d1\ue2d2\u0000\u0000\u0000\u0000\u0000"
+        "\ue2d0\ue2d1\ue2d2\ue2d3\ue2d4\ue2d5\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/menu_inventory.png",
+      "height": 101,
+      "ascent": -77,
+      "chars": [
+        "\ue014"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/menu_art_5.png",
-      "height": 108,
-      "ascent": 13,
+      "height": 116,
+      "ascent": 21,
       "chars": [
         "\ue300\ue301\ue302\ue303\ue304\ue305\ue306\ue307",
         "\ue308\ue309\ue30a\ue30b\ue30c\ue30d\ue30e\ue30f",
@@ -99,14 +135,23 @@
         "\ue338\ue339\ue33a\ue33b\ue33c\ue33d\ue33e\ue33f",
         "\ue340\ue341\ue342\ue343\ue344\ue345\ue346\ue347",
         "\ue348\ue349\ue34a\ue34b\ue34c\ue34d\ue34e\ue34f",
-        "\ue350\ue351\ue352\u0000\u0000\u0000\u0000\u0000"
+        "\ue350\ue351\ue352\ue353\ue354\ue355\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/menu_inventory.png",
+      "height": 101,
+      "ascent": -95,
+      "chars": [
+        "\ue015"
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/menu_art_6.png",
-      "height": 126,
-      "ascent": 13,
+      "height": 134,
+      "ascent": 21,
       "chars": [
         "\ue380\ue381\ue382\ue383\ue384\ue385\ue386\ue387",
         "\ue388\ue389\ue38a\ue38b\ue38c\ue38d\ue38e\ue38f",
@@ -118,7 +163,16 @@
         "\ue3b8\ue3b9\ue3ba\ue3bb\ue3bc\ue3bd\ue3be\ue3bf",
         "\ue3c0\ue3c1\ue3c2\ue3c3\ue3c4\ue3c5\ue3c6\ue3c7",
         "\ue3c8\ue3c9\ue3ca\ue3cb\ue3cc\ue3cd\ue3ce\ue3cf",
-        "\ue3d0\ue3d1\ue3d2\u0000\u0000\u0000\u0000\u0000"
+        "\ue3d0\ue3d1\ue3d2\ue3d3\ue3d4\ue3d5\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/menu_inventory.png",
+      "height": 101,
+      "ascent": -113,
+      "chars": [
+        "\ue016"
       ]
     }
   ]

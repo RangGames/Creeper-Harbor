@@ -2,8 +2,7 @@
 import json
 import math
 import random
-import struct
-import zlib
+from marine import Canvas, CLEAR, icons, mix, png
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,22 +23,10 @@ PALETTES = {
 }
 
 
-def png(path, rows, scale=1):
-    def chunk(name, data):
-        return struct.pack('>I', len(data)) + name + data + struct.pack('>I',zlib.crc32(name+data))
-    hdr = struct.pack('>IIBBBBB', len(rows[0])*scale, len(rows)*scale, 8, 2, 0, 0, 0)
-    data = b''.join((b'\0'+b''.join(bytes.fromhex(c)*scale for c in row))*scale for row in rows)
-    path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',hdr)+chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b''))
-
-
-def mix(a,b,t):
-    return bytes(round(x+(y-x)*t) for x,y in zip(bytes.fromhex(a),bytes.fromhex(b))).hex()
-
-
 def draw(index, rows):
     name, theme = SCREENS[index]
     rand = random.Random(index+123)
-    dark, sky, water, light = next(p for k,p in PALETTES.items() if theme in k.split())
+    dark, sky, water, light = next((p for k,p in PALETTES.items() if theme in k.split()),PALETTES['guild deck tide'])
     sky = mix(sky, light, (index%6)*.035)
     h = 18+18*rows
     pic = [[dark]*176 for _ in range(h)]
@@ -296,48 +283,74 @@ def draw(index, rows):
             for x in range(58,119):
                 if pic[y][x]!=before[y][x]:
                     pic[y][x]=mix(before[y][x],pic[y][x],.46)
-    # The outer gold fillet and the parchment label stay clear of the player inventory.
-    for x in [0,173]:
-        rect(x,0,3,h,INK)
-        rect(x+1,2,1,h-3,light)
-    rect(0,0,176,16,dark)
-    box(3,2,170,13,'ffebc1')
-    rect(0,h-2,176,2,INK)
-    rect(3,h-2,170,1,light)
-    if theme in ('shoal','reef','tide','coral','reed'):
-        fish(162,8,water)
+    panel=Canvas(204,h+8,14,8)
+    panel.head(h,light)
+    r=panel.rect
+    gallery=name in {'AuctionMenu#show','AuctionMenu#showHistory','AquariumMenu#open','CollectionMenu#open','RecordsMenu#pick','QuestBook#open','MarketBoard#show'}
+    marine=theme in ('reef','shoal','pearl','coral','reed')
+    if marine:
+        # Clip the kelp and light shafts to the inside of the brass frame.
+        frame=[(row[:8],row[-8:]) for row in panel.img]
+        panel.reef(h,rand)
+        for row,(left,right) in zip(panel.img,frame):
+            row[:8],row[-8:]=left,right
     else:
-        emblem(164,8,light)
-    # Catalogue panes leave the illustrated side rails and navigation strip exposed.
-    if rows==6 and name in ('AuctionMenu#show','AuctionMenu#showHistory','AquariumMenu#open','CollectionMenu#open','QuestBook#open'):
-        for row in range(4):
-            for col in range(7):
-                x,y=34+col*18,44+row*18
-                box(x-9,y-9,18,18,dark)
-                box(x-8,y-8,16,16,mix(water,IVORY,.22 if (col+row)%2 else .29))
-                rect(x-6,y-8,12,1,mix(light,IVORY,.55))
-        for x in ([70,106] if name=='AuctionMenu#showHistory' else range(34,143,18)):
-            box(x-8,18,16,16,mix(dark,sky,.45))
-        for x in ([16,88,160] if name=='AuctionMenu#showHistory' else [16,52,88,124,160]):
-            socket(x,116,mix(IVORY,light,.3))
-    elif theme not in ('guild','constellation') and rows>=2:
-        # Light bevels give dense listings a readable grid while retaining the scene.
-        for y in range(26,h,18):
-            for x in range(16,170,18):
-                rect(x-8,y-8,2,1,mix(pic[y-8][x-8],light,.42))
-                rect(x+6,y+7,2,1,mix(pic[y+7][x+6],dark,.45))
-    # Each screen has a tiny maritime pennant beside the title seal.
-    for k in range(7):
-        tone = water if index & (1<<k) else light
-        rect(143+k*2,3,2,3+k%2,tone)
-    return pic
+        # Dim the scene behind item silhouettes, keeping the edges lit.
+        for y in range(17,h):
+            for x in range(-6,182):
+                c=pic[y][min(175,max(0,x))]
+                t=.08 if theme in ('guild','constellation') else (.32 if x<7 or x>=169 else .55)
+                panel.img[y+8][x+14]=mix(c,'0e1e32',t)
+    if rows==6 and gallery:
+        if name=='AquariumMenu#open':
+            panel.box(20,17,136,18,'0e3046',5)
+            panel.box(42,20,92,12,'092336',5)
+            r(51,25,74,1,'5d8d91')
+            r(51,26,74,1,'334f62')
+        elif name!='MarketBoard#show':
+            panel.box(23,17,130,18,mix(dark,'061121',.5),4)
+        for y in [44,62,80,98]:
+            for x in [34,70,106,142]:
+                panel.case(x,y,marine or theme=='tide','63c3c1' if marine else light)
+        if theme in ('auction','coin','ledger'):
+            for x in [-2,165]:
+                for j in range(3):
+                    r(x+2*j,h-26-3*j,10,3,'a5653f')
+                    r(x+2*j,h-26-3*j,10,1,GOLD)
+    if rows>=3 and theme not in ('guild','constellation','framed'):
+        panel.box(-5,h-19,186,19,'102236',4)
+        r(0,h-19,176,1,mix('102236',light,.47))
+        for x in [-1,176]:
+            panel.diamond(x,h-10,2,light)
+    if theme=='constellation':
+        panel.box(18,17,140,18,'141b39',5)
+        for y in [44,62,80]:
+            for x in [70,106]:
+                panel.dot(x,y,9,INK)
+                panel.dot(x,y,8,'34436d')
+                panel.dot(x,y,7,'20294e')
+        for x in [34,88,142]:
+            panel.box(x-10,107,20,18,'121e37',3)
+            panel.box(x-9,108,18,16,'42527b',3)
+    if theme=='guild':
+        for x,y in [(88,26),(52,62),(124,62),(52,98),(124,98),(88,116)]:
+            panel.box(x-10,y-9,20,18,INK,3)
+            panel.box(x-9,y-8,18,16,'4a5966',2)
+            r(x-6,y-8,12,1,GOLD)
+    if theme=='framed':
+        # The existing guide and chart already supply the illustration inside their frames.
+        for y in range(0,h):
+            r(0,y,176,1,CLEAR)
+    return panel.img
 
 
 def build():
     assert len(SCREENS)<=128 and len(set(k for k,t in SCREENS))==len(SCREENS)
-    providers=[dict(type='space',advances={'\ue000':-8,'\ue007':-169})]
+    icons(PACK)
+    png(FONT/'menu_inventory.png',Canvas(204,101,14,0).inventory())
+    providers=[dict(type='space',advances={chr(0xe000):-22,chr(0xe007):-183})]
     for rows in range(1,7):
-        height=18*(rows+1)
+        height=18*(rows+1)+8
         chars=[]
         atlas=[]
         for start in range(0,len(SCREENS),8):
@@ -348,18 +361,20 @@ def build():
                     tiles.append(draw(i,rows))
                     line+=chr(0xe100+(rows-1)*128+i)
                 else:
-                    tiles.append([[INK]*176]*height)
-                    line+='\0'
+                    tiles.append([[CLEAR]*204]*height)
+                    line+=chr(0)
             chars.append(line)
             atlas.extend([sum(parts,[]) for parts in zip(*tiles)])
         name='menu_art_'+str(rows)+'.png'
         png(FONT/name,atlas)
-        providers.append(dict(type='bitmap',file='harbor:font/'+name,height=height,ascent=13,chars=chars))
+        providers.append(dict(type='bitmap',file='harbor:font/'+name,height=height,ascent=21,chars=chars))
+        providers.append(dict(type='bitmap',file='harbor:font/menu_inventory.png',height=101,
+                              ascent=13-18*(rows+1),chars=[chr(0xe010+rows)]))
     (PACK/'assets/harbor/font/menu_art.json').write_text(json.dumps(dict(providers=providers),indent=2)+'\n')
     index=PACK/'index.txt'
     lines=index.read_text().splitlines()
-    assets={p.relative_to(PACK).as_posix() for p in PACK.glob('assets/harbor/**/menu_art*')}
-    index.write_text(lines[0]+'\n'+'\n'.join(sorted(set(lines[1:])|assets))+'\n')
+    assets={p.relative_to(PACK).as_posix() for p in PACK.rglob('*') if p.is_file() and p!=index}
+    index.write_text(lines[0]+'\n'+'\n'.join(sorted(assets))+'\n')
 
 
 if __name__=='__main__':

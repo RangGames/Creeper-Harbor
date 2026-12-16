@@ -40,7 +40,7 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  */
 final class CollectionMenu {
 
-    private static final int COLUMNS = 7;
+    private static final int COLUMNS = 4;
     private static final int PER_PAGE = 4 * COLUMNS;
 
     private static final int NAV = 45;
@@ -100,7 +100,7 @@ final class CollectionMenu {
         int start = page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < shown.size(); i++) {
             CollectionView.Item item = shown.get(start + i);
-            int slot = MenuGrid.slot(i, shown.size() - start, 1, 4, COLUMNS);
+            int slot = MenuGrid.showcase(i);
             api.content()
                     .snapshot()
                     .get(FishDef.TYPE, item.id().id())

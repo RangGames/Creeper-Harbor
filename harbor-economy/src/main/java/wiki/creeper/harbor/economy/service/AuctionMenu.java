@@ -26,7 +26,7 @@ import wiki.creeper.harbor.economy.service.AuctionHouse.Row;
  * confirmation screen. Main thread only.
  *
  * <p>Layout (proposed): the top row has the tabs (6 categories and my auctions; the selected one
- * glints and is marked "▶"); the middle 4 rows hold 28 listings in 7 columns with a margin on both
+ * glints and is marked "▶"); the middle 4 rows hold 16 listings in 4 columns with a margin on both
  * sides; the bottom row has the controls between the paging arrows: sort · search (and, while a
  * search is on, clear search) · trade history. The page is in the title. Trade history has tabs for
  * what I sold / bought and the way back in the bottom row.
@@ -42,7 +42,7 @@ final class AuctionMenu {
         }
     }
 
-    private static final int COLUMNS = 7;
+    private static final int COLUMNS = 4;
 
     /** Listings per page (also the size of one database page). */
     static final int PAGE = 4 * COLUMNS;
@@ -146,7 +146,7 @@ final class AuctionMenu {
         for (int i = 0; i < rows.size() && i < PAGE; i++) {
             Row row = rows.get(i);
             menu.button(
-                    MenuGrid.slot(i, rows.size(), 1, 4, COLUMNS),
+                    MenuGrid.showcase(i),
                     icon(row, view.mine()),
                     e -> clicked(player, row, view.mine()));
         }
@@ -346,7 +346,7 @@ final class AuctionMenu {
             }
             lore.add(api.messages().get("economy.auction.history_time", tags));
             menu.button(
-                    MenuGrid.slot(i, rows.size() - start, 1, 4, COLUMNS),
+                    MenuGrid.showcase(i),
                     named(
                             row.sold() ? Material.GOLD_INGOT : Material.CHEST,
                             api.messages().get("economy.auction.history_name", tags),
