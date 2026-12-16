@@ -1,6 +1,9 @@
 package wiki.creeper.harbor.economy.service;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.SplittableRandom;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
@@ -11,15 +14,21 @@ public final class MarketMath {
     private MarketMath() {}
 
     /**
-     * M = clamp(1 − k × (S / S₀ − 1), min, max). max if there are no sales ("7. Balance design"
-     * 6.2).
+     * Reserve room for hourly demand even when sales are zero. Zero swing restores legacy pricing.
      */
-    public static double coefficient(long sales, double s0, EconomyBalance balance) {
-        if (sales <= 0) {
-            return balance.marketMax();
+    public static double coefficient(
+            String id, Instant hour, long sales, double s0, EconomyBalance balance) {
+        double swing = balance.demandSwing();
+        double gap = 1 - sales / Math.max(1e-9, s0);
+        double slope = balance.marketK();
+        if (gap > 0 && swing > 0) {
+            slope = Math.min(slope, balance.marketMax() - 1 - swing);
         }
-        double m = 1 - balance.marketK() * (sales / Math.max(1e-9, s0) - 1);
-        return Math.clamp(m, balance.marketMin(), balance.marketMax());
+        // Use the stored market hour so restarts, forecasts and bulk quotes agree.
+        long seed =
+                ((long) id.hashCode() << 32) ^ hour.truncatedTo(ChronoUnit.HOURS).getEpochSecond();
+        double demand = swing * new SplittableRandom(seed).nextDouble(-1.0, 1.0);
+        return Math.clamp(1 + slope * gap + demand, balance.marketMin(), balance.marketMax());
     }
 
     /**
@@ -55,8 +64,19 @@ public final class MarketMath {
      * @param lastHour sales in the last hour
      */
     public static double forecast(
-            long sales, long leaving, long lastHour, double s0, EconomyBalance balance) {
-        return coefficient(Math.max(0, sales - leaving + lastHour), s0, balance);
+            String id,
+            Instant hour,
+            long sales,
+            long leaving,
+            long lastHour,
+            double s0,
+            EconomyBalance balance) {
+        return coefficient(
+                id,
+                hour.plus(1, ChronoUnit.HOURS),
+                Math.max(0, sales - leaving + lastHour),
+                s0,
+                balance);
     }
 
     /**
@@ -69,11 +89,18 @@ public final class MarketMath {
      * @param slip sum of bulk_sell_slip modifiers (default 0; more negative means a smaller drop)
      */
     public static double bulkCoefficient(
-            double current, long sales, int count, double s0, double slip, EconomyBalance balance) {
+            String id,
+            Instant hour,
+            double current,
+            long sales,
+            int count,
+            double s0,
+            double slip,
+            EconomyBalance balance) {
         if (count <= balance.bulkThreshold() || s0 <= 0) {
             return current;
         }
-        double after = coefficient(sales + count, s0, balance);
+        double after = coefficient(id, hour, sales + count, s0, balance);
         if (after >= current) {
             return current;
         }

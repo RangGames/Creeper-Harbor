@@ -64,7 +64,8 @@ fishing:
     feast_share_bonus: 0.5          # 연회 요리 2랭크: 공유 버프 지속 +50% ('10. 스킬 트리' 생산 3차)
 
 economy:
-  market:                # 6.2 시세 계수 M = clamp(1 − 0.35 × (S/S₀ − 1), 0.5, 1.2)
+  market:
+    demand_swing: 0.15   # 어종별 시간당 수요 변동 폭 ±15%p (제안값, 0이면 기존 판매량 공식)
     slope: 0.35
     min: 0.5
     max: 1.2

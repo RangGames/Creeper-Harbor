@@ -1,7 +1,10 @@
 package wiki.creeper.harbor.economy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -18,13 +21,46 @@ class MarketMathTest {
     private static final EconomyBalance BALANCE = new EconomyBalance(Balance.of(Map.of()));
 
     @Test
-    void coefficientFollowsBalanceFormula() {
+    void zeroSwingRestoresBalanceFormula() {
+        EconomyBalance legacy =
+                new EconomyBalance(Balance.of(Map.of("economy.market.demand_swing", "0")));
         // "7. Balance design" 6.2: M = clamp(1 − 0.35 × (S/S₀ − 1), 0.5, 1.2)
-        assertEquals(1.2, MarketMath.coefficient(0, 100, BALANCE), 1e-9);
-        assertEquals(1.0, MarketMath.coefficient(100, 100, BALANCE), 1e-9);
-        assertEquals(0.65, MarketMath.coefficient(200, 100, BALANCE), 1e-9);
-        assertEquals(0.5, MarketMath.coefficient(1000, 100, BALANCE), 1e-9);
-        assertEquals(1.175, MarketMath.coefficient(50, 100, BALANCE), 1e-9);
+        assertEquals(1.2, MarketMath.coefficient("a", Instant.EPOCH, 0, 100, legacy), 1e-9);
+        assertEquals(1.0, MarketMath.coefficient("a", Instant.EPOCH, 100, 100, legacy), 1e-9);
+        assertEquals(0.65, MarketMath.coefficient("a", Instant.EPOCH, 200, 100, legacy), 1e-9);
+        assertEquals(0.5, MarketMath.coefficient("a", Instant.EPOCH, 1000, 100, legacy), 1e-9);
+        assertEquals(1.175, MarketMath.coefficient("a", Instant.EPOCH, 50, 100, legacy), 1e-9);
+    }
+
+    @Test
+    void hourlyDemandIsStableAndSpeciesSpecific() {
+        Instant hour = Instant.EPOCH;
+        double price = MarketMath.coefficient("a", hour, 0, 100, BALANCE);
+        assertEquals(price, MarketMath.coefficient("a", hour.plusSeconds(3599), 0, 100, BALANCE));
+        assertNotEquals(price, MarketMath.coefficient("b", hour, 0, 100, BALANCE));
+        assertNotEquals(
+                price, MarketMath.coefficient("a", hour.plusSeconds(3600), 0, 100, BALANCE));
+        for (int i = 0; i < 500; i++) {
+            Instant tick = hour.plusSeconds(3600L * i);
+            double idle = MarketMath.coefficient("a", tick, 0, 100, BALANCE);
+            assertTrue(idle >= 0.9 && idle <= 1.2);
+            assertTrue(idle > MarketMath.coefficient("a", tick, 10, 100, BALANCE));
+            assertEquals(0.5, MarketMath.coefficient("a", tick, 1000, 100, BALANCE));
+        }
+    }
+
+    @Test
+    void forecastUsesNextDemandAndBulkUsesCurrentDemand() {
+        Instant hour = Instant.EPOCH;
+        assertEquals(
+                MarketMath.coefficient("a", hour.plusSeconds(3600), 103, 100, BALANCE),
+                MarketMath.forecast("a", hour, 100, 2, 5, 100, BALANCE));
+        double now = MarketMath.coefficient("a", hour, 100, 100, BALANCE);
+        double after = MarketMath.coefficient("a", hour, 140, 100, BALANCE);
+        assertEquals(
+                (now + after) / 2,
+                MarketMath.bulkCoefficient("a", hour, now, 100, 40, 100, 0, BALANCE),
+                1e-9);
     }
 
     private static FishDef fish(String id, Grade grade, int weight) {

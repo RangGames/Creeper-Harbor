@@ -298,9 +298,7 @@ public final class SellService {
         counts.forEach(
                 (fish, n) -> {
                     double now = market.coefficient(fish);
-                    double coef =
-                            MarketMath.bulkCoefficient(
-                                    now, market.sales(fish), n, market.s0(fish), slip, b);
+                    double coef = market.bulkCoefficient(fish, n, slip, b);
                     if (coef != now) {
                         adjusted.put(fish, coef);
                     }

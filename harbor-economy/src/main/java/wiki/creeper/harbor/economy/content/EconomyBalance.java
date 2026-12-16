@@ -43,6 +43,14 @@ public record EconomyBalance(Balance balance) {
         return balance.number("economy.market.max", 1.2);
     }
 
+    /** Proposed hourly demand half-range in coefficient points. */
+    public double demandSwing() {
+        return Math.clamp(
+                balance.number("economy.market.demand_swing", 0.15),
+                0.0,
+                Math.max(0.0, marketMax() - 1.0));
+    }
+
     public int marketWindowHours() {
         return balance.integer("economy.market.window_h", 24);
     }

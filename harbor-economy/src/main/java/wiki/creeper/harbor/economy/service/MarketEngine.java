@@ -151,16 +151,20 @@ public final class MarketEngine implements PriceService {
         return stat == null ? OptionalDouble.empty() : stat.next();
     }
 
-    /** Sales volume S over the last 24 hours (as of the last computation). */
-    long sales(FishId fish) {
+    double bulkCoefficient(FishId fish, int count, double slip, EconomyBalance balance) {
         Stat stat = stats.get(fish);
-        return stat == null ? 0 : stat.sales();
-    }
-
-    /** Baseline S₀ (as of the last computation, 0 if none). */
-    double s0(FishId fish) {
-        Stat stat = stats.get(fish);
-        return stat == null ? 0 : stat.s0();
+        if (stat == null) {
+            return 1.0;
+        }
+        return MarketMath.bulkCoefficient(
+                fish.toString(),
+                stat.hour(),
+                stat.coef(),
+                stat.sales(),
+                count,
+                stat.s0(),
+                slip,
+                balance);
     }
 
     @Override
@@ -388,12 +392,15 @@ public final class MarketEngine implements PriceService {
                                                 5,
                                                 pinned != null
                                                         ? pinned
-                                                        : MarketMath.coefficient(s, s0, b));
+                                                        : MarketMath.coefficient(
+                                                                id, hour, s, s0, b));
                                         ps.setDouble(
                                                 6,
                                                 pinned != null
                                                         ? pinned
                                                         : MarketMath.forecast(
+                                                                id,
+                                                                hour,
                                                                 s,
                                                                 leaving.getOrDefault(id, 0L),
                                                                 lastHour.getOrDefault(id, 0L),
