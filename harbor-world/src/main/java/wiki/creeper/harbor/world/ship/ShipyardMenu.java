@@ -72,6 +72,8 @@ final class ShipyardMenu {
                     msg.get(
                             "world.yard.lore.durability",
                             Placeholder.unparsed("value", String.valueOf(def.durability()))));
+            if (MarineTrade.standardHull(def.id().name()))
+                lore.add(msg.get("world.ocean." + def.id().name()));
             if (row.isPresent()) {
                 ShipRepository.Row r = row.get();
                 lore.add(

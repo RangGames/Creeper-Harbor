@@ -56,6 +56,7 @@ final class ShipNavigator {
     private final RegionManager regions;
     private final ShipFleet fleet;
     private final ShipFx fx;
+    final MarineTrade trade;
     private @Nullable SeaEventService seaEvents;
     private final Deque<Melt> melted = new ArrayDeque<>();
 
@@ -64,6 +65,7 @@ final class ShipNavigator {
         this.regions = regions;
         this.fleet = fleet;
         this.fx = new ShipFx(kit, fleet);
+        trade = new MarineTrade(kit, regions, fleet);
     }
 
     /** Plugin shutdown: turns the sailing gauges off. */
@@ -97,7 +99,8 @@ final class ShipNavigator {
         if (s.isPresent() && kit.stat(driver, "feature_storm_sailing", 0) < 1) {
             storm = s.get().speedMult();
         }
-        return ShipMath.speed(base, kit.stat(driver, "boat_speed", 1.0), storm);
+        return ShipMath.speed(
+                base, kit.stat(driver, "boat_speed", 1.0), storm * (1 + a.passage.effect));
     }
 
     private Optional<SeaEventDef.Storm> storm(Location at) {
@@ -131,9 +134,17 @@ final class ShipNavigator {
                 rig.moveTo(at, 1);
                 rig.setHeading(at.getYaw(), 0);
             }
-            var weather = storm(WorldKit.loc(a.boat));
+            Location pos = WorldKit.loc(a.boat);
+            var weather = storm(pos);
             boolean inStorm = weather.isPresent();
             Player driver = helm(a);
+            if (driver == null) a.passage.reset();
+            else if (a.ticks % 10 == 0) {
+                if (a.boat.isInWater()
+                        || pos.clone().subtract(0, 0.4, 0).getBlock().getType() == Material.WATER)
+                    a.passage.sample(kit, trade, a, driver, pos);
+                else a.passage.reset();
+            }
             boolean forward = driver != null && driver.getCurrentInput().isForward();
             double mult =
                     driver != null

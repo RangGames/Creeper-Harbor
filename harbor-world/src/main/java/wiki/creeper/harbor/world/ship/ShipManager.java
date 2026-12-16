@@ -98,6 +98,10 @@ public final class ShipManager implements ShipService, Listener {
         this.yard = new ShipyardMenu(kit, this);
     }
 
+    public MarineTrade trade() {
+        return navigator.trade;
+    }
+
     public void seaEvents(SeaEventService service) {
         navigator.seaEvents(service);
     }

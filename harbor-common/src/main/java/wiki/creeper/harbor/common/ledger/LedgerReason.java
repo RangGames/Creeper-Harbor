@@ -62,6 +62,7 @@ public enum LedgerReason {
     SHIP_PURCHASE,
     SHIP_UPGRADE,
     CHART_REWARD,
+    SEA_TRADE,
     TOURNAMENT_REWARD,
 
     // Social: lucky fish of today's fortune (proposed)

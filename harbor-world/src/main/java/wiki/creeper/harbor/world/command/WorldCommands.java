@@ -90,6 +90,13 @@ public final class WorldCommands {
                 Commands.literal("항해")
                         .requires(src -> src.getSender().hasPermission("harbor.world.chart"))
                         .executes(ctx -> player(ctx, p -> chartDialog(p, null)))
+                        .then(
+                                Commands.literal("무역")
+                                        .executes(
+                                                ctx ->
+                                                        player(
+                                                                ctx,
+                                                                p -> ships.trade().open(p, guide))))
                         .then(Commands.literal("탐사").executes(ctx -> player(ctx, guide::survey)))
                         .then(Commands.literal("귀항").executes(ctx -> player(ctx, guide::home)))
                         .then(Commands.literal("건너뛰기").executes(ctx -> player(ctx, guide::skip)))
@@ -418,6 +425,8 @@ public final class WorldCommands {
                                 });
                     });
         }
+        sailingButton(
+                menu, player, 41, Material.CHEST, "trade", () -> ships.trade().open(player, guide));
         sailingButton(menu, player, 38, Material.SPYGLASS, "explore", () -> guide.survey(player));
         sailingButton(menu, player, 40, Material.COMPASS, "home", () -> guide.home(player));
         sailingButton(menu, player, 42, Material.BARRIER, "stop", () -> guide.cancel(player));

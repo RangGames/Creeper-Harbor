@@ -97,6 +97,20 @@ class WorldContentTest {
                                                 "region/harbor"))
                                 .isPresent());
                 WorldIndex index = WorldIndex.build(snapshot);
+                var balance = snapshot.single(wiki.creeper.harbor.common.content.type.Balance.TYPE);
+                int routes = 0;
+                for (var entry : index.regions()) {
+                    for (var site : entry.ext().treasureSites()) {
+                        if (balance.integer("world.voyage.gold." + site.id(), 0) <= 0) continue;
+                        assertEquals(
+                                entry.id(),
+                                index.at("harbor_main", site.at().x(), site.at().z())
+                                        .orElseThrow()
+                                        .id());
+                        routes++;
+                    }
+                }
+                assertEquals(6, routes);
                 assertEquals(
                         "harbor:region/harbor",
                         index.at("harbor_main", 0, 0).orElseThrow().id().toString());

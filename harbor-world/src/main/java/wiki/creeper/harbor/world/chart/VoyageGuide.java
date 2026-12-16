@@ -42,6 +42,8 @@ public final class VoyageGuide implements Listener {
         final WorldIndex.Entry region;
         final boolean survey;
         final boolean pier;
+        Component label;
+        boolean waypoint;
         final BitSet skipped = new BitSet();
         final BossBar bar =
                 BossBar.bossBar(Component.empty(), 0, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
@@ -60,6 +62,7 @@ public final class VoyageGuide implements Listener {
                 Location at) {
             this.player = player;
             this.region = region;
+            label = Component.text(region.def().name());
             this.survey = survey;
             this.pier = pier;
             this.target = target;
@@ -168,6 +171,21 @@ public final class VoyageGuide implements Listener {
         begin(new Trip(p, region, false, target.cell() < 0, target, at));
     }
 
+    public void waypoint(
+            Player p, WorldIndex.Entry region, RegionExt.Point point, Component label) {
+        Trip trip =
+                new Trip(
+                        p,
+                        region,
+                        false,
+                        true,
+                        new Course(point.x(), point.z(), -1),
+                        WorldKit.loc(p));
+        trip.label = label;
+        trip.waypoint = true;
+        begin(trip);
+    }
+
     public void survey(Player p) {
         var region = regions.currentEntry(p.getUniqueId()).orElse(null);
         if (region == null) {
@@ -192,7 +210,7 @@ public final class VoyageGuide implements Listener {
         kit.send(
                 p,
                 trip.survey ? "world.sail.survey" : "world.sail.begin",
-                Placeholder.parsed("name", trip.region.def().name()));
+                Placeholder.component("name", trip.label));
         update(trip);
     }
 
@@ -234,9 +252,11 @@ public final class VoyageGuide implements Listener {
         var bits = charts.bits(p.getUniqueId(), t.region);
         if (t.survey && bits.has(t.target.cell()) && !advance(t, bits, at)) return;
         double distance = t.target.distance(at.getX(), at.getZ());
-        if (!t.survey && inRegion(p, t.region) && (!t.pier || distance <= 24)) {
+        if (!t.survey
+                && inRegion(p, t.region)
+                && (!t.pier || distance <= (t.waypoint ? ships.trade().radius() : 24))) {
             clear(p);
-            kit.send(p, "world.sail.arrived", Placeholder.parsed("name", t.region.def().name()));
+            kit.send(p, "world.sail.arrived", Placeholder.component("name", t.label));
             return;
         }
         var vehicle = p.getVehicle();
@@ -245,7 +265,7 @@ public final class VoyageGuide implements Listener {
         var line =
                 msg.get(
                         "world.sail.heading",
-                        Placeholder.parsed("name", t.region.def().name()),
+                        Placeholder.component("name", t.label),
                         Placeholder.unparsed("arrow", t.target.arrow(at.getX(), at.getZ(), yaw)),
                         Placeholder.unparsed("distance", String.valueOf(Math.round(distance))));
         double progress = 1 - distance / t.initial;
