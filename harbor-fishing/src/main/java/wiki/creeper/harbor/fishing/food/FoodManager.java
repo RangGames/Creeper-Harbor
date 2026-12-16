@@ -81,9 +81,18 @@ public final class FoodManager implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        apply(player, buff.get(), stat(player.getUniqueId(), "food_buff_duration"), false);
+        int stars =
+                event.getItem()
+                        .getPersistentDataContainer()
+                        .getOrDefault(
+                                java.util.Objects.requireNonNull(
+                                        org.bukkit.NamespacedKey.fromString("harbor:meal_stars")),
+                                org.bukkit.persistence.PersistentDataType.INTEGER,
+                                3);
+        FoodBuffs.Buff meal = FoodRule.quality(buff.get(), stars);
+        apply(player, meal, stat(player.getUniqueId(), "food_buff_duration"), false);
         if (buff.get().shareable() && stat(player.getUniqueId(), "feast_share") > 0) {
-            share(player, buff.get());
+            share(player, meal);
         }
     }
 

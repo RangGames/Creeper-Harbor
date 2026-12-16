@@ -28,6 +28,22 @@ public final class FoodRule {
         return "food:" + item.id().name();
     }
 
+    static FoodBuffs.Buff quality(FoodBuffs.Buff buff, int stars) {
+        int percent =
+                switch (stars) {
+                    case 1 -> 70;
+                    case 2 -> 90;
+                    case 4 -> 115;
+                    case 5 -> 130;
+                    default -> 100;
+                };
+        return new FoodBuffs.Buff(
+                buff.item(),
+                buff.duration().multipliedBy(percent).dividedBy(100),
+                buff.effects(),
+                buff.shareable());
+    }
+
     public static Duration duration(FoodBuffs.Buff buff, double durationBonus) {
         double mult = Math.max(0, 1 + durationBonus);
         return Duration.ofMillis(Math.round(buff.duration().toMillis() * mult));

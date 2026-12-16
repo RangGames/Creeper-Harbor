@@ -20,3 +20,103 @@ buffs:
     duration_s: 1800
     effects:
       - {modifier: size_luck, value: 0.1}
+  - item: item/food/salt_mackerel
+    duration_s: 480
+    effects:
+      - {modifier: reel_speed, value: 0.03}
+  - item: item/food/bay_slices
+    duration_s: 480
+    effects:
+      - {modifier: size_luck, value: 0.03}
+  - item: item/food/fried_shrimp
+    duration_s: 480
+    effects:
+      - {modifier: bait_save_chance, value: 0.04}
+  - item: item/food/anchovy_broth
+    duration_s: 600
+    effects:
+      - {modifier: bite_wait, value: -0.03}
+  - item: item/food/dock_skewer
+    duration_s: 600
+    effects:
+      - {modifier: cast_distance, value: 0.05}
+  - item: item/food/crab_pot
+    duration_s: 600
+    effects:
+      - {modifier: trap_extra_chance, value: 0.06}
+  - item: item/food/smelt_fry
+    duration_s: 720
+    effects:
+      - {modifier: reel_speed, value: 0.04}
+  - item: item/food/river_soup
+    duration_s: 720
+    effects:
+      - {modifier: tension_safe_zone, value: 0.04}
+  - item: item/food/trout_roast
+    duration_s: 720
+    effects:
+      - {modifier: bait_save_chance, value: 0.06}
+  - item: item/food/snapper_slices
+    duration_s: 840
+    effects:
+      - {modifier: rare_weight, value: 0.03}
+  - item: item/food/sweet_crisp
+    duration_s: 720
+    effects:
+      - {modifier: cast_distance, value: 0.06}
+  - item: item/food/island_sashimi
+    duration_s: 720
+    effects:
+      - {modifier: uncaught_weight, value: 0.06}
+  - item: item/food/reef_octopus
+    duration_s: 900
+    effects:
+      - {modifier: reel_speed, value: 0.06}
+  - item: item/food/eel_tea
+    duration_s: 900
+    effects:
+      - {modifier: size_luck, value: 0.06}
+  - item: item/food/salmon_pot
+    duration_s: 1080
+    effects:
+      - {modifier: cold_debuff_time, value: -0.45}
+  - item: item/food/ink_fritter
+    duration_s: 840
+    effects:
+      - {modifier: rare_weight, value: 0.04}
+  - item: item/food/cod_fillet
+    duration_s: 900
+    effects:
+      - {modifier: tension_safe_zone, value: 0.05}
+  - item: item/food/smoked_herring
+    duration_s: 1080
+    effects:
+      - {modifier: bait_save_chance, value: 0.08}
+  - item: item/food/smoked_salmon
+    duration_s: 1080
+    effects:
+      - {modifier: size_luck, value: 0.07}
+  - item: item/food/sable_grill
+    duration_s: 960
+    effects:
+      - {modifier: tension_safe_zone, value: 0.06}
+  - item: item/food/abyss_pot
+    duration_s: 1080
+    effects:
+      - {modifier: uncaught_weight, value: 0.08}
+  - item: item/food/cinder_crisp
+    duration_s: 1080
+    effects:
+      - {modifier: cast_distance, value: 0.08}
+  - item: item/food/basalt_steak
+    duration_s: 1080
+    effects:
+      - {modifier: reel_speed, value: 0.07}
+  - item: item/food/star_slice
+    duration_s: 1080
+    effects:
+      - {modifier: rare_weight, value: 0.05}
+  - item: item/food/void_stock
+    duration_s: 1080
+    effects:
+      - {modifier: bite_wait, value: -0.07}

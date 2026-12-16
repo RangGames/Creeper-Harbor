@@ -25,6 +25,7 @@ import wiki.creeper.harbor.economy.service.DialogActions;
 import wiki.creeper.harbor.economy.service.EconomyCommands;
 import wiki.creeper.harbor.economy.service.FishEarningsLedger;
 import wiki.creeper.harbor.economy.service.FraudMonitor;
+import wiki.creeper.harbor.economy.service.Kitchen;
 import wiki.creeper.harbor.economy.service.MailManager;
 import wiki.creeper.harbor.economy.service.MarketEngine;
 import wiki.creeper.harbor.economy.service.RepairManager;
@@ -45,6 +46,7 @@ import wiki.creeper.harbor.npc.api.DialogService;
 public final class HarborEconomyPlugin extends HarborModule {
 
     private @Nullable StationManager stations;
+    private @Nullable Kitchen kitchen;
 
     @Override
     public String moduleId() {
@@ -96,6 +98,8 @@ public final class HarborEconomyPlugin extends HarborModule {
             mail.viewOnly();
         } else {
             ctx.listen(stations);
+            this.kitchen = craft.kitchen();
+            ctx.listen(craft.kitchen());
             // Rebuilt again after content reloads (ContentReloadedEvent), but built once on the
             // first tick
             var _ = ctx.tasks().later(1, stations::respawn);
@@ -150,6 +154,8 @@ public final class HarborEconomyPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        Kitchen active = kitchen;
+        if (active != null) active.stop();
         StationManager s = stations;
         if (s != null) {
             s.despawn();

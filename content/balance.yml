@@ -1016,3 +1016,37 @@ fortune:
     size_luck: 0.01
     range: 24                    # 이 거리 안에 있으면 "같이"
   achievement_count: 10          # 대길·액땜 업적 횟수 (플래그 fortune/great_10 · fortune/cleared_10)
+
+kitchen:
+  daily_gold: 120
+  recipes:
+    grilled_fish: {method: grill, level: 1, effect: "허기 회복"}
+    spicy_stew: {method: boil, level: 1, effect: "입질 대기 -5% · 10분"}
+    sashimi_platter: {method: cut, level: 1, effect: "희귀 가중치 +3% · 10분"}
+    fjord_soup: {method: boil, level: 1, effect: "혹한 지속 -50% · 10분"}
+    lucky_tea: {method: brew, level: 1, effect: "크기 행운 +10% · 30분"}
+    salt_mackerel: {method: grill, level: 1, effect: "감기 속도 +3% · 8분"}
+    bay_slices: {method: cut, level: 1, effect: "크기 행운 +3% · 8분"}
+    fried_shrimp: {method: fry, level: 1, effect: "미끼 절약 +4% · 8분"}
+    anchovy_broth: {method: brew, level: 1, effect: "입질 대기 -3% · 10분"}
+    dock_skewer: {method: grill, level: 2, effect: "캐스팅 거리 +5% · 10분"}
+    crab_pot: {method: boil, level: 3, effect: "통발 추가 수확 +6% · 10분"}
+    smelt_fry: {method: fry, level: 4, effect: "감기 속도 +4% · 12분"}
+    river_soup: {method: boil, level: 5, effect: "장력 안전 구간 +4% · 12분"}
+    trout_roast: {method: grill, level: 6, effect: "미끼 절약 +6% · 12분"}
+    snapper_slices: {method: cut, level: 7, effect: "희귀 가중치 +3% · 14분"}
+    sweet_crisp: {method: fry, level: 8, effect: "캐스팅 거리 +6% · 12분"}
+    island_sashimi: {method: cut, level: 9, effect: "미발견 어종 가중치 +6% · 12분"}
+    reef_octopus: {method: grill, level: 10, effect: "감기 속도 +6% · 15분"}
+    eel_tea: {method: brew, level: 12, effect: "크기 행운 +6% · 15분"}
+    salmon_pot: {method: boil, level: 14, effect: "혹한 지속 -45% · 18분"}
+    ink_fritter: {method: fry, level: 16, effect: "희귀 가중치 +4% · 14분"}
+    cod_fillet: {method: cut, level: 18, effect: "장력 안전 구간 +5% · 15분"}
+    smoked_herring: {method: smoke, level: 20, effect: "미끼 절약 +8% · 18분"}
+    smoked_salmon: {method: smoke, level: 21, effect: "크기 행운 +7% · 18분"}
+    sable_grill: {method: grill, level: 22, effect: "장력 안전 구간 +6% · 16분"}
+    abyss_pot: {method: boil, level: 24, effect: "미발견 어종 가중치 +8% · 18분"}
+    cinder_crisp: {method: fry, level: 26, effect: "캐스팅 거리 +8% · 18분"}
+    basalt_steak: {method: grill, level: 28, effect: "감기 속도 +7% · 18분"}
+    star_slice: {method: cut, level: 30, effect: "희귀 가중치 +5% · 18분"}
+    void_stock: {method: brew, level: 32, effect: "입질 대기 -7% · 18분"}

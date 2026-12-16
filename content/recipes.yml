@@ -312,3 +312,190 @@
     - {match: {fish_any: [fish/firefly_sweetfish]}, count: 1}   # 반딧불 은어 1
     - {vanilla: minecraft:sugar, count: 1}
     - {vanilla: minecraft:potion, count: 1}        # 물병
+
+- id: recipe/salt_mackerel
+  result: item/food/salt_mackerel
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/harbor_mackerel]}, count: 1}
+
+- id: recipe/bay_slices
+  result: item/food/bay_slices
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/calm_bay_gizzard_shad]}, count: 1}
+
+- id: recipe/fried_shrimp
+  result: item/food/fried_shrimp
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/red_shrimp]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/anchovy_broth
+  result: item/food/anchovy_broth
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/silver_anchovy]}, count: 1}
+
+- id: recipe/dock_skewer
+  result: item/food/dock_skewer
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/little_squid]}, count: 1}
+
+- id: recipe/crab_pot
+  result: item/food/crab_pot
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/blue_crab]}, count: 1}
+    - {vanilla: minecraft:brown_mushroom, count: 1}
+
+- id: recipe/smelt_fry
+  result: item/food/smelt_fry
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/ice_smelt]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/river_soup
+  result: item/food/river_soup
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/moss_catfish, fish/swamp_loach]}, count: 1}
+    - {vanilla: minecraft:brown_mushroom, count: 1}
+
+- id: recipe/trout_roast
+  result: item/food/trout_roast
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/upstream_masu, fish/mushback_trout]}, count: 1}
+    - {vanilla: minecraft:brown_mushroom, count: 1}
+
+- id: recipe/snapper_slices
+  result: item/food/snapper_slices
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/celebration_red_snapper]}, count: 1}
+
+- id: recipe/sweet_crisp
+  result: item/food/sweet_crisp
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/riffle_minnow, fish/upstream_chub]}, count: 1}
+    - {vanilla: minecraft:sugar, count: 1}
+
+- id: recipe/island_sashimi
+  result: item/food/island_sashimi
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/tropical_trevally]}, count: 1}
+
+- id: recipe/reef_octopus
+  result: item/food/reef_octopus
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/purple_coral_octopus]}, count: 1}
+
+- id: recipe/eel_tea
+  result: item/food/eel_tea
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/swamp_eel]}, count: 1}
+    - {vanilla: minecraft:brown_mushroom, count: 1}
+
+- id: recipe/salmon_pot
+  result: item/food/salmon_pot
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/dawn_salmon, fish/king_salmon]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/ink_fritter
+  result: item/food/ink_fritter
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/ink_cuttlefish, fish/deep_squid]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/cod_fillet
+  result: item/food/cod_fillet
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/fjord_cod, fish/ice_crystal_cod]}, count: 1}
+
+- id: recipe/smoked_herring
+  result: item/food/smoked_herring
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/northern_herring]}, count: 1}
+
+- id: recipe/smoked_salmon
+  result: item/food/smoked_salmon
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/dawn_salmon, fish/king_salmon]}, count: 1}
+
+- id: recipe/sable_grill
+  result: item/food/sable_grill
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/ash_sablefish]}, count: 1}
+
+- id: recipe/abyss_pot
+  result: item/food/abyss_pot
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/soft_snailfish]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/cinder_crisp
+  result: item/food/cinder_crisp
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/ember_minnow]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/basalt_steak
+  result: item/food/basalt_steak
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/basalt_carp]}, count: 1}
+
+- id: recipe/star_slice
+  result: item/food/star_slice
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/stardust_anchovy]}, count: 1}
+
+- id: recipe/void_stock
+  result: item/food/void_stock
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/end_rod_halfbeak]}, count: 1}
+    - {vanilla: minecraft:sugar, count: 1}

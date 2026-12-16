@@ -22,7 +22,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
-import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.db.SqlConsumer;
@@ -72,6 +71,7 @@ public final class CraftManager implements CraftService {
     private final Tasks tasks;
     private final Logger log;
     private final MailManager mail;
+    final Kitchen kitchen;
     private final TradeGuard guard;
     private final StationManager stations;
 
@@ -88,16 +88,19 @@ public final class CraftManager implements CraftService {
         this.mail = mail;
         this.guard = guard;
         this.stations = stations;
+        this.kitchen = new Kitchen(api, tasks, stations, this, guard, mail);
     }
 
-    private EconomyBalance balance() {
+    EconomyBalance balance() {
         return new EconomyBalance(
                 api.content()
                         .snapshot()
                         .single(wiki.creeper.harbor.common.content.type.Balance.TYPE));
     }
 
-    // ------------------------------------------------------------------ Screens
+    public Kitchen kitchen() {
+        return kitchen;
+    }
 
     @Override
     public boolean openStation(Player player, HarborId stationId) {
@@ -135,6 +138,10 @@ public final class CraftManager implements CraftService {
     }
 
     void open(Player player, RecipeDef.Station station, Component title) {
+        if (station == RecipeDef.Station.COOKING) {
+            kitchen.open(player);
+            return;
+        }
         List<RecipeDef> recipes =
                 api.content().snapshot().all(RecipeDef.TYPE).values().stream()
                         .filter(r -> r.station() == station)
@@ -163,7 +170,7 @@ public final class CraftManager implements CraftService {
         return stack;
     }
 
-    private Optional<ItemDef> resultDef(RecipeDef recipe) {
+    Optional<ItemDef> resultDef(RecipeDef recipe) {
         return api.content().snapshot().get(ItemDef.TYPE, recipe.result().id());
     }
 
@@ -229,57 +236,8 @@ public final class CraftManager implements CraftService {
         return stack;
     }
 
-    /**
-     * Material name. Vanilla materials are translation keys, so they show in the client language
-     * (Korean).
-     */
-    private Component ingredientName(RecipeDef.Ingredient ingredient) {
-        ContentSnapshot snapshot = api.content().snapshot();
-        return switch (ingredient) {
-            case RecipeDef.Item(var id, var _) ->
-                    Component.text(
-                            snapshot.get(ItemDef.TYPE, id.id())
-                                    .map(ItemDef::name)
-                                    .orElse(id.toString()));
-            case RecipeDef.Vanilla(var key, var _) -> {
-                Material material = Material.matchMaterial(key);
-                yield material == null
-                        ? Component.text(key)
-                        : Component.translatable(material.translationKey());
-            }
-            case RecipeDef.FishMatch match -> {
-                List<String> parts = new ArrayList<>();
-                if (!match.fishAny().isEmpty()) {
-                    parts.add(
-                            String.join(
-                                    "·",
-                                    match.fishAny().stream()
-                                            .map(
-                                                    f ->
-                                                            snapshot.get(FishDef.TYPE, f.id())
-                                                                    .map(FishDef::name)
-                                                                    .orElse(f.toString()))
-                                            .toList()));
-                }
-                var region = match.region();
-                if (region != null) {
-                    parts.add(
-                            api.messages().has("economy.craft.region." + region.id().name())
-                                    ? plain("economy.craft.region." + region.id().name())
-                                    : region.id().name());
-                }
-                var grade = match.gradeMin();
-                if (grade != null) {
-                    parts.add(plain("economy.craft.grade." + grade.key()));
-                }
-                yield Component.text(String.join(" ", parts) + " " + plain("economy.craft.fish"));
-            }
-        };
-    }
-
-    private String plain(String key) {
-        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                .serialize(api.messages().get(key));
+    Component ingredientName(RecipeDef.Ingredient ingredient) {
+        return new IngredientNames(api).describe(ingredient);
     }
 
     private net.kyori.adventure.text.minimessage.tag.resolver.TagResolver unlockTags(
@@ -296,11 +254,11 @@ public final class CraftManager implements CraftService {
 
     // ------------------------------------------------------------------ Rules
 
-    private Optional<FishDef> fish(FishId id) {
+    Optional<FishDef> fish(FishId id) {
         return api.content().snapshot().get(FishDef.TYPE, id.id());
     }
 
-    private List<CraftMath.Need> needs(UUID uuid, RecipeDef recipe) {
+    List<CraftMath.Need> needs(UUID uuid, RecipeDef recipe) {
         return CraftMath.needs(
                 recipe, api.modifiers().value(uuid, MATERIAL_SAVE), balance().craftMaxSave());
     }
@@ -344,7 +302,7 @@ public final class CraftManager implements CraftService {
         return null;
     }
 
-    private List<CraftMath.Slot> slots(Player player) {
+    List<CraftMath.Slot> slots(Player player) {
         PlayerInventory inv = player.getInventory();
         List<CraftMath.Slot> slots = new ArrayList<>();
         for (int i = 0; i < 36; i++) {
@@ -444,6 +402,16 @@ public final class CraftManager implements CraftService {
             api.messages().send(player, "economy.craft.missing");
             return done(TradeResult.Status.MISSING);
         }
+        return settle(player, recipe, result, plan.get(), null);
+    }
+
+    CompletableFuture<TradeResult> settle(
+            Player player,
+            RecipeDef recipe,
+            ItemDef result,
+            Map<Integer, Integer> allocation,
+            @Nullable CookOrder order) {
+        UUID uuid = player.getUniqueId();
         Optional<TradeGuard.Ticket> ticket = guard.begin(uuid);
         if (ticket.isEmpty()) {
             api.messages().send(player, "economy.busy");
@@ -453,7 +421,7 @@ public final class CraftManager implements CraftService {
         PlayerInventory inv = player.getInventory();
         List<ItemStack> custody = new ArrayList<>();
         List<UUID> uids = new ArrayList<>();
-        for (Map.Entry<Integer, Integer> take : plan.get().entrySet()) {
+        for (Map.Entry<Integer, Integer> take : allocation.entrySet()) {
             ItemStack stack = inv.getItem(take.getKey());
             if (stack == null || stack.isEmpty()) {
                 continue;
@@ -478,7 +446,7 @@ public final class CraftManager implements CraftService {
                 stack.setAmount(left);
             }
         }
-        int amount = resultAmount(uuid, recipe);
+        int amount = resultAmount(uuid, recipe) * (order == null ? 1 : order.batch());
         AtomicReference<String> reason = new AtomicReference<>("failed");
         WeeklyLimitService limits =
                 recipe.weeklyLimit() > 0
@@ -498,6 +466,7 @@ public final class CraftManager implements CraftService {
                         reason.set("weekly");
                         throw new LedgerException(LedgerError.REJECTED, "주간 제작 한도");
                     }
+                    if (order != null) order.recordMeal(c, uuid);
                     for (UUID uid : uids) {
                         if (!FishLedger.transition(
                                 c, uid, FishLedger.State.ACTIVE, FishLedger.State.DESTROYED)) {
@@ -546,7 +515,9 @@ public final class CraftManager implements CraftService {
                             while (left > 0) {
                                 ItemStack one = api.items().create(result, 1);
                                 int n = Math.min(left, one.getMaxStackSize());
-                                results.add(api.items().create(result, n));
+                                ItemStack output = api.items().create(result, n);
+                                if (order != null) order.finish(output);
+                                results.add(output);
                                 left -= n;
                             }
                             mail.giveOrMail(uuid, results, "craft_overflow", ref);

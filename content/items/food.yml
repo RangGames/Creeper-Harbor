@@ -69,3 +69,328 @@
     consumable: {seconds: 2.0, animation: drink, sound: "minecraft:item.honey_bottle.drink"}
     food: {nutrition: 6, saturation: 1.2, can_always_eat: true}
     use_remainder: minecraft:glass_bottle
+
+- id: item/food/salt_mackerel
+  name: 고등어 소금구이
+  lore: "껍질 쪽을 바싹 구워 젓가락으로 긁어 먹는 맛이 좋다."
+  type: food
+  grade: common
+  base_item: minecraft:cooked_cod
+  model: harbor:food/salt_mackerel
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/bay_slices
+  name: 잔잔만 전어회
+  lore: "뼈째 썰어 꼬독꼬독 씹는 잔잔만식 전어회."
+  type: food
+  grade: common
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/bay_slices
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/fried_shrimp
+  name: 새우 감자튀김
+  lore: "감자를 얇게 채 썰어 새우에 돌돌 감았다."
+  type: food
+  grade: common
+  base_item: minecraft:cooked_cod
+  model: harbor:food/fried_shrimp
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/anchovy_broth
+  name: 멸치 맑은장국
+  lore: "국물을 오래 우리면 쓴맛이 나니 딱 한소끔만."
+  type: food
+  grade: common
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/anchovy_broth
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: drink}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/dock_skewer
+  name: 꼬마오징어 꼬치
+  lore: "부두에선 다리부터 먹는 쪽과 몸통부터 먹는 쪽이 늘 갈린다."
+  type: food
+  grade: common
+  base_item: minecraft:cooked_cod
+  model: harbor:food/dock_skewer
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/crab_pot
+  name: 항구 꽃게찜
+  lore: "뚜껑을 열자마자 꽃게 냄새에 옆집 문도 열렸다."
+  type: food
+  grade: common
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/crab_pot
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/smelt_fry
+  name: 바삭한 빙어튀김
+  lore: "뜨거울 때 꼬리부터 한입에 쏙."
+  type: food
+  grade: common
+  base_item: minecraft:cooked_cod
+  model: harbor:food/smelt_fry
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/river_soup
+  name: 늪마을 어죽
+  lore: "작은 뚝배기에 메기 살을 풀어 걸쭉하게 끓였다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/river_soup
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/trout_roast
+  name: 버섯 송어구이
+  lore: "구운 송어 옆에 시장에서 산 버섯을 곁들였다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:cooked_cod
+  model: harbor:food/trout_roast
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/snapper_slices
+  name: 축하연 도미회
+  lore: "붉은 껍질을 살짝 남기는 게 항구장님 취향이다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/snapper_slices
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/sweet_crisp
+  name: 여울 강정
+  lore: "잔가시까지 바삭하게 튀겨 달콤한 옷을 입혔다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:cooked_cod
+  model: harbor:food/sweet_crisp
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/island_sashimi
+  name: 군도식 전갱이회
+  lore: "갓 잡은 전갱이를 두툼하게 썰어 낸 섬마을 한 접시."
+  type: food
+  grade: uncommon
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/island_sashimi
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/reef_octopus
+  name: 문어 다리구이
+  lore: "한 다리씩 나누면 여덟 명이 먹을 수 있다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:cooked_cod
+  model: harbor:food/reef_octopus
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/eel_tea
+  name: 장어 진국
+  lore: "뼈를 푹 우려낸 뒤 기름을 걷었다. 의외로 담백하다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/eel_tea
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: drink}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/salmon_pot
+  name: 연어 감자수프
+  lore: "부서진 감자 사이로 분홍빛 연어 살이 큼직하게 씹힌다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/salmon_pot
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/ink_fritter
+  name: 먹물 한입튀김
+  lore: "검게 물든 튀김옷 안에 하얀 오징어 살이 들었다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_cod
+  model: harbor:food/ink_fritter
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/cod_fillet
+  name: 협만 대구포
+  lore: "저민 대구 살을 찬 바람에 살짝 말렸다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/cod_fillet
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/smoked_herring
+  name: 자작나무 훈제청어
+  lore: "겨울이 오기 전 협만 부엌마다 줄줄이 매달아 둔다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/smoked_herring
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/smoked_salmon
+  name: 협만 훈제연어
+  lore: "얇게 썬 한 점에도 장작 향이 오래 남는다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/smoked_salmon
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/sable_grill
+  name: 은대구 구이
+  lore: "살에 기름이 많아 팬에 다른 기름을 두를 필요가 없다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_cod
+  model: harbor:food/sable_grill
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/abyss_pot
+  name: 해구 꼼칫국
+  lore: "해구에서 밤을 새운 연구원들이 줄 서는 아침 메뉴."
+  type: food
+  grade: rare
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/abyss_pot
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/cinder_crisp
+  name: 잿불 피라미튀김
+  lore: "불씨처럼 작아 종이봉투째 들고 먹는다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_cod
+  model: harbor:food/cinder_crisp
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/basalt_steak
+  name: 현무암 잉어 스테이크
+  lore: "두꺼운 껍질을 벗기고 속살만 도톰하게 잘라 구웠다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_cod
+  model: harbor:food/basalt_steak
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/star_slice
+  name: 별가루 멸치회
+  lore: "별가루가 날아가지 않게 칼끝으로 조심조심 옮겨 담았다."
+  type: food
+  grade: rare
+  base_item: minecraft:cooked_salmon
+  model: harbor:food/star_slice
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/void_stock
+  name: 엔드 맑은차
+  lore: "가느다란 뼈를 건져 내고 나면 찻잔 밑이 은근히 빛난다."
+  type: food
+  grade: rare
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/void_stock
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: drink}
+    food: {nutrition: 5, saturation: 5.2, can_always_eat: true}

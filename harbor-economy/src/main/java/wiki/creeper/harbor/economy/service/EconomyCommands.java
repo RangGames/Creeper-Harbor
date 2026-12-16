@@ -107,6 +107,10 @@ public final class EconomyCommands {
 
     public void registerPlayerCommands(Commands commands) {
         commands.register(
+                player("요리", "harbor.economy.craft", craft.kitchen::open),
+                "항구 요리책",
+                List.of("요리책"));
+        commands.register(
                 Commands.literal("판매")
                         .requires(src -> player(src, "harbor.economy.sell"))
                         .executes(ctx -> run(ctx, sellMenu::open))
