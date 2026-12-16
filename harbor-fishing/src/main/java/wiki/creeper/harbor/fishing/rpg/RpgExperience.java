@@ -78,7 +78,8 @@ final class RpgExperience {
             long granted =
                     reward.whole() == 0
                             ? 0
-                            : jobs.grantExp(id, ExpGrant.of(ExpSource.RPG, (double) reward.whole()));
+                            : jobs.grantExp(
+                                    id, ExpGrant.of(ExpSource.RPG, (double) reward.whole()));
             if (reward.whole() > 0 && granted <= 0) continue;
             hp.set(
                     FishingManager.COMPONENT,
