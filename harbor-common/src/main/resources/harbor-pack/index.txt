@@ -60,6 +60,7 @@ assets/harbor/items/emote/taunt.json
 assets/harbor/items/emote/think.json
 assets/harbor/items/emote/wave.json
 assets/harbor/items/tool/bugnet.json
+assets/harbor/items/tool/rake.json
 assets/harbor/items/ui/arrow_left.json
 assets/harbor/items/ui/arrow_right.json
 assets/harbor/items/ui/band.json
@@ -116,6 +117,7 @@ assets/harbor/models/item/emote/taunt.json
 assets/harbor/models/item/emote/think.json
 assets/harbor/models/item/emote/wave.json
 assets/harbor/models/item/tool/bugnet.json
+assets/harbor/models/item/tool/rake.json
 assets/harbor/models/item/ui/arrow_left.json
 assets/harbor/models/item/ui/arrow_right.json
 assets/harbor/models/item/ui/chip_black.json
@@ -290,6 +292,7 @@ assets/harbor/textures/item/emote/taunt.png
 assets/harbor/textures/item/emote/think.png
 assets/harbor/textures/item/emote/wave.png
 assets/harbor/textures/item/tool/bugnet.png
+assets/harbor/textures/item/tool/rake.png
 assets/harbor/textures/item/ui/arrow_left.png
 assets/harbor/textures/item/ui/arrow_right.png
 assets/harbor/textures/item/ui/chip_black.png
