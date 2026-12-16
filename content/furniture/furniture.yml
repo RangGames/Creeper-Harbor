@@ -58,7 +58,8 @@
 - {id: furniture/rope_fence, name: 밧줄 난간, model: "harbor:decor/rope_fence", width: 1.9, height: 2.0, span: 2, solid: true, rotation: 4}
 
 # 손으로 만든 예시 가구 (models-src/decor/eximport.py가 모델을 옮겨 넣고 아래 크기·높이·회전을 계산한다)
-- {id: furniture/bed, name: 침대, model: "harbor:decor/bed", width: 2.85, height: 1.44, seat: 0.9, lie: back, solid: true, scale: 1.25, offset_y: 0.624, yaw: 180}
+- {id: furniture/bed, name: 니켈 연두 침대 (1인용), model: "harbor:decor/bed", width: 1, rotation: 4, seats: 1, height: 1.44, seat: 0.9, lie: back, solid: true, scale: 1.25, offset_y: 0.624, yaw: 180, menu_order: 1}
+- {id: furniture/bed_double, name: 니켈 연두 침대 (2인용), model: "harbor:decor/bed_double", width: 2, span: 2, rotation: 4, seats: 2, seat_spacing: 1, height: 1.44, seat: 0.9, lie: back, solid: true, scale: 1.25, offset_y: 0.624, yaw: 180, menu_order: 2}
 - {id: furniture/bench, name: 공원 벤치, model: "harbor:decor/bench", width: 2.79, height: 1.41, seat: 0.5, seats: 3, seat_spacing: 0.85, solid: true, scale: 1.131, offset_y: 0.565, yaw: 90}
 - {id: furniture/book, name: 책, model: "harbor:decor/book", width: 0.94, height: 0.53, scale: 0.938, offset_y: 0.469, yaw: 180}
 - {id: furniture/buysellshop, name: 매매 상점 간판, model: "harbor:decor/buysellshop", width: 3.06, height: 0.94, solid: true, rotation: 4, scale: 2, offset_y: 1, yaw: 180}
@@ -77,8 +78,8 @@
 - {id: furniture/headshop_banner, name: 머리 상점 현수막, model: "harbor:decor/headshop_banner", width: 3, height: 2.62, rotation: 4, scale: 2, offset_y: 1, yaw: 180}
 - {id: furniture/japanese_flag, name: 세로 깃발, model: "harbor:decor/japanese_flag", width: 0.85, height: 2.88, solid: true, offset_y: 1.375, yaw: 180}
 - {id: furniture/japanese_lantern, name: 등롱, model: "harbor:decor/japanese_lantern", width: 0.75, height: 1.25, solid: true, light: 12, offset_y: 0.499, yaw: 180}
-- {id: furniture/ledge_1, name: 벽 선반, model: "harbor:decor/ledge_1", width: 0.97, height: 0.35, rotation: 4, scale: 0.938, offset_y: 0.469, yaw: 180}
-- {id: furniture/ledge_2, name: 꽃 선반, model: "harbor:decor/ledge_2", width: 0.97, height: 0.42, rotation: 4, scale: 0.938, offset_y: 0.469, yaw: 180}
+- {id: furniture/ledge_1, name: 니켈 벽 선반, model: "harbor:decor/ledge_1", width: 0.97, height: 0.35, rotation: 4, wall_offset: 0.267, scale: 0.938, offset_y: 0.469, yaw: 180, menu_order: 5}
+- {id: furniture/ledge_2, name: 니켈 꽃 선반, model: "harbor:decor/ledge_2", width: 0.97, height: 0.42, rotation: 4, wall_offset: 0.26, scale: 0.938, offset_y: 0.469, yaw: 180, menu_order: 6}
 - {id: furniture/logo_main, name: 서버 로고, model: "harbor:decor/logo_main", width: 2.8, height: 2.8, rotation: 4, scale: 1.865, offset_y: 0.933, yaw: 90}
 - {id: furniture/piano, name: 피아노, model: "harbor:decor/piano", width: 2.34, height: 1.87, solid: true, scale: 2.5, offset_y: 1.248, yaw: 180}
 - {id: furniture/piano_chair, name: 피아노 의자, model: "harbor:decor/piano_chair", width: 1.05, height: 0.64, seat: 0.55, solid: true, scale: 1.25, offset_y: 0.623, yaw: 180}
@@ -94,8 +95,8 @@
 - {id: furniture/stone_small, name: 작은 돌, model: "harbor:decor/stone_small", width: 0.89, height: 0.2, yaw: 180}
 - {id: furniture/streetlamp, name: 가로등, model: "harbor:decor/streetlamp", width: 0.76, height: 4, solid: true, light: 15, scale: 2.036, offset_y: 1.208, yaw: 180}
 - {id: furniture/sword_sheath, name: 검 거치대, model: "harbor:decor/sword_sheath", width: 2.52, height: 1.4, solid: true, scale: 0.938, offset_y: 0.469, yaw: 180}
-- {id: furniture/table, name: 탁자, model: "harbor:decor/table", width: 0.85, height: 0.95, solid: true, scale: 0.938, offset_y: 0.468, yaw: 180}
-- {id: furniture/table_chair, name: 탁자 의자, model: "harbor:decor/table_chair", width: 0.93, height: 0.72, seat: 0.5, solid: true, scale: 1.25, offset_y: 0.623, yaw: 180}
+- {id: furniture/table, name: 니켈 연두 탁자, model: "harbor:decor/table", width: 0.85, height: 0.95, solid: true, scale: 0.938, offset_y: 0.468, yaw: 180, menu_order: 3}
+- {id: furniture/table_chair, name: 니켈 연두 탁자 의자, model: "harbor:decor/table_chair", width: 0.93, height: 0.72, seat: 0.5, solid: true, scale: 1.25, offset_y: 0.623, yaw: 180, menu_order: 4}
 - {id: furniture/trampoline, name: 트램펄린, model: "harbor:decor/trampoline", width: 4, scale: 1.688, offset_y: 0.843, yaw: 180}
 - {id: furniture/trashcan, name: 쓰레기통, model: "harbor:decor/trashcan", height: 1.59, solid: true, yaw: 180}
 - {id: furniture/vending_machine, name: 자판기, model: "harbor:decor/vending_machine", width: 2, height: 3, solid: true, offset_y: 1.5, yaw: 180}
@@ -113,9 +114,9 @@
 
 # 크리퍼 팬 세트 (외부 에셋을 옮김, 모델은 서버 팩에만 있다. 염색용 회색 텍스처라 아이템 모델 tints로 초록을 입힌다)
 # 깃발은 레오 퀘스트 보상 전용 (lobby quests/reo.yml). 인형은 얼굴이 모델 뒤(-z)에 있어 yaw 180으로 돌린다. 크기는 제안값
-- {id: furniture/creeper_flag, name: 크리퍼 깃발, model: "harbor:decor/creeper_flag", width: 0.6, height: 2.0}
-- {id: furniture/creeper_plushie, name: 크리퍼 인형, model: "harbor:decor/creeper_plushie", width: 0.7, height: 0.95, yaw: 180}
-- {id: furniture/large_creeper_plushie, name: 큰 크리퍼 인형, model: "harbor:decor/large_creeper_plushie", width: 1.0, height: 1.9, solid: true, yaw: 180}
+- {id: furniture/creeper_flag, name: 크리퍼 깃발, model: "harbor:decor/creeper_flag", width: 0.6, height: 2.0, menu_order: 7}
+- {id: furniture/creeper_plushie, name: 크리퍼 인형, model: "harbor:decor/creeper_plushie", width: 0.7, height: 0.95, yaw: 180, menu_order: 8}
+- {id: furniture/large_creeper_plushie, name: 큰 크리퍼 인형, model: "harbor:decor/large_creeper_plushie", width: 1.0, height: 1.9, solid: true, yaw: 180, menu_order: 9}
 
 # 오늘의 운세 소라 (로비, Harbor-Social fortune). 모델은 models-src/decor/bbimport.py --flat (면 그림자 끔)
 - {id: furniture/fortune_shell, name: 운세 소라, model: "harbor:decor/fortune_shell", width: 3, height: 3.375, solid: true, rotation: 4, scale: 1.6875, offset_y: 0.8438, glow: true, particle: end_rod, footprint: 3, spin: 12, bob: 0.25}

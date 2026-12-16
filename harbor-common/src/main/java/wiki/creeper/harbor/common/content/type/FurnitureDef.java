@@ -55,6 +55,8 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  *     stands; 0 for still
  * @param bobSeconds seconds of one float up and back down (proposed, 1~60, default 4); each placed
  *     piece starts at its own point of the float, so pieces side by side never move together
+ * @param wallOffset shift toward the supporting wall in blocks (proposed), zero for free placement
+ * @param menuOrder catalogue priority (proposed), lower values first, ties by id
  */
 public record FurnitureDef(
         HarborId id,
@@ -80,7 +82,9 @@ public record FurnitureDef(
         int footprint,
         double spin,
         double bob,
-        double bobSeconds) {
+        double bobSeconds,
+        double wallOffset,
+        int menuOrder) {
 
     /** Which end of a bed the head lies at, as seen from the front of the piece (proposed). */
     public enum Lie {
@@ -148,7 +152,9 @@ public record FurnitureDef(
                         "footprint",
                         "spin",
                         "bob",
-                        "bob_seconds"));
+                        "bob_seconds",
+                        "wall_offset",
+                        "menu_order"));
         HarborId id =
                 node.require("id")
                         .flatMap(n -> n.asId(PREFIX))
@@ -203,6 +209,10 @@ public record FurnitureDef(
         if (span > 1 && rotation != 4) {
             node.error("span은 rotation: 4와 함께만 쓸 수 있습니다 (블록 칸에 맞춰 놓기 때문)");
         }
+        double wallOffset = range(node, "wall_offset", 0, 0, 0.5);
+        if (wallOffset > 0 && rotation != 4) {
+            node.error("wall_offset은 rotation: 4와 함께 써야 합니다");
+        }
         return new FurnitureDef(
                 id,
                 node.string("name"),
@@ -227,7 +237,9 @@ public record FurnitureDef(
                 footprint,
                 range(node, "spin", 0.0, -600.0, 600.0),
                 range(node, "bob", 0.0, 0.0, 2.0),
-                range(node, "bob_seconds", 4.0, 1.0, 60.0));
+                range(node, "bob_seconds", 4.0, 1.0, 60.0),
+                wallOffset,
+                node.integer("menu_order", 10000, 0, 10000));
     }
 
     private static double range(

@@ -258,6 +258,9 @@ public final class FurnitureManager implements Listener {
         Block target =
                 clicked.isReplaceable() ? clicked : clicked.getRelative(event.getBlockFace());
         float yaw = feet(player).getYaw() + 180f;
+        if (def.get().wallOffset() > 0 && !clicked.isReplaceable()) {
+            yaw = wallYaw(event.getBlockFace(), yaw);
+        }
         PlaceResult result =
                 place(player, hand, def.get(), clicked, target, yaw, player.getUniqueId());
         switch (result) {
@@ -371,7 +374,7 @@ public final class FurnitureManager implements Listener {
                             if (def.glow()) {
                                 e.setBrightness(GLOW);
                             }
-                            if (scale != 1f || modelYaw != 0f) {
+                            if (scale != 1f || modelYaw != 0f || def.wallOffset() > 0) {
                                 // Model yaw (proposed): turns the model within the piece, for
                                 // models drawn facing sideways
                                 e.setTransformation(modelTransform(def));
@@ -480,6 +483,16 @@ public final class FurnitureManager implements Listener {
             out.add(center.clone().add(rx * d, 0, rz * d).getBlock());
         }
         return out;
+    }
+
+    static float wallYaw(BlockFace face, float fallback) {
+        return switch (face) {
+            case SOUTH -> 0f;
+            case WEST -> 90f;
+            case NORTH -> 180f;
+            case EAST -> 270f;
+            default -> fallback;
+        };
     }
 
     /** Snaps the player's facing to the rotation step (rotation 4 = 90 degrees). */
@@ -837,7 +850,7 @@ public final class FurnitureManager implements Listener {
     private static Transformation modelTransform(FurnitureDef def) {
         float scale = (float) def.scale();
         return new Transformation(
-                new Vector3f(),
+                new Vector3f(0f, 0f, (float) -def.wallOffset()),
                 new AxisAngle4f((float) Math.toRadians(def.yaw()), 0f, 1f, 0f),
                 new Vector3f(scale, scale, scale),
                 new AxisAngle4f());

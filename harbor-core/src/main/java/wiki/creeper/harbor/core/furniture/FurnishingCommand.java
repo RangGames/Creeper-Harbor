@@ -177,6 +177,18 @@ public final class FurnishingCommand {
             return 0;
         }
         List<T> all = kind.all().get();
+        if (kind.literal().equals(FURNITURE)) {
+            // Stable sort keeps the existing id order within a priority.
+            all =
+                    all.stream()
+                            .sorted(
+                                    java.util.Comparator.comparingInt(
+                                            entry ->
+                                                    entry instanceof FurnitureDef def
+                                                            ? def.menuOrder()
+                                                            : 10000))
+                            .toList();
+        }
         PagedMenu<T> menu =
                 new PagedMenu<>(
                         messages.get(
