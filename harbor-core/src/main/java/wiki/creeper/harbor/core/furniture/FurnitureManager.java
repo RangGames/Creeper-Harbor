@@ -257,6 +257,9 @@ public final class FurnitureManager implements Listener {
         }
         Block target =
                 clicked.isReplaceable() ? clicked : clicked.getRelative(event.getBlockFace());
+        if (def.get().lie() != null && def.get().solid()) {
+            target = BedLayout.settle(target);
+        }
         float yaw = feet(player).getYaw() + 180f;
         if (def.get().wallOffset() > 0 && !clicked.isReplaceable()) {
             yaw = wallYaw(event.getBlockFace(), yaw);
@@ -303,6 +306,10 @@ public final class FurnitureManager implements Listener {
         // and the ones to the placer's right
         Location center = spanCenter(base, def);
         List<Block> columns = columns(center, def);
+        boolean bed = def.lie() != null && def.solid();
+        if (bed && !columns.stream().allMatch(BedLayout::supported)) {
+            return PlaceResult.NO_SPACE;
+        }
         List<Block> cells = new ArrayList<>();
         for (Block column : columns) {
             for (int i = 0; i < Math.max(1, def.solidCells()); i++) {
@@ -340,17 +347,19 @@ public final class FurnitureManager implements Listener {
         ItemStack stored = hand != null ? hand.clone() : item(def);
         stored.setAmount(1);
         if (actor != null) {
-            BlockPlaceEvent check =
-                    new BlockPlaceEvent(
-                            target,
-                            target.getState(),
-                            against,
-                            stored.clone(),
-                            actor,
-                            true,
-                            EquipmentSlot.HAND);
-            if (!check.callEvent() || !check.canBuild()) {
-                return PlaceResult.NO_PERMISSION;
+            for (Block checked : bed ? columns : List.of(target)) {
+                BlockPlaceEvent check =
+                        new BlockPlaceEvent(
+                                checked,
+                                checked.getState(),
+                                against,
+                                stored.clone(),
+                                actor,
+                                true,
+                                EquipmentSlot.HAND);
+                if (!check.callEvent() || !check.canBuild()) {
+                    return PlaceResult.NO_PERMISSION;
+                }
             }
         }
         if (!new FurniturePlaceEvent(actor, base, def.id(), yaw).callEvent()) {
@@ -459,6 +468,9 @@ public final class FurnitureManager implements Listener {
 
     /** The blocks a piece centred at {@code center} stands in, from the placed block rightward. */
     static List<Block> columns(Location center, FurnitureDef def) {
+        if (def.lie() != null && def.solid()) {
+            return BedLayout.columns(center, def.span(), false);
+        }
         if (def.footprint() > 1) {
             // A square footprint (proposed) centred on the placed block, whatever the facing
             int r = def.footprint() / 2;
@@ -603,6 +615,10 @@ public final class FurnitureManager implements Listener {
         seats.clear(box.getUniqueId());
         int solid = def.map(FurnitureDef::solidCells).orElse(0);
         List<Block> columns = def.map(d -> columns(base, d)).orElse(List.of(block));
+        if (def.isPresent() && BedLayout.legacy(box, def.get())) {
+            solid = 2;
+            columns = BedLayout.columns(base, def.get().span(), true);
+        }
         for (Block column : columns) {
             for (int i = 0; i < Math.max(solid, 1); i++) {
                 Block cell = column.getRelative(BlockFace.UP, i);
@@ -671,10 +687,14 @@ public final class FurnitureManager implements Listener {
             }
             Location base = placedAt(box);
             int up = block.getY() - base.getBlockY();
-            if (up < 0 || up >= def.get().solidCells()) {
+            boolean legacy = BedLayout.legacy(box, def.get());
+            if (up < 0 || up >= (legacy ? 2 : def.get().solidCells())) {
                 continue;
             }
-            for (Block column : columns(base, def.get())) {
+            for (Block column :
+                    legacy
+                            ? BedLayout.columns(base, def.get().span(), true)
+                            : columns(base, def.get())) {
                 if (column.getX() == block.getX() && column.getZ() == block.getZ()) {
                     return Optional.of(box);
                 }
@@ -850,7 +870,8 @@ public final class FurnitureManager implements Listener {
     private static Transformation modelTransform(FurnitureDef def) {
         float scale = (float) def.scale();
         return new Transformation(
-                new Vector3f(0f, 0f, (float) -def.wallOffset()),
+                // The display faces away from the placer. Local +Z points into the wall.
+                new Vector3f(0f, 0f, (float) def.wallOffset()),
                 new AxisAngle4f((float) Math.toRadians(def.yaw()), 0f, 1f, 0f),
                 new Vector3f(scale, scale, scale),
                 new AxisAngle4f());
