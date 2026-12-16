@@ -19,9 +19,11 @@ public record FishingData(
         Map<FishId, Integer> pity,
         @Nullable ActiveFood food,
         @Nullable DailyCatch daily,
-        int missedBig) {
+        int missedBig,
+        boolean crabDefeated,
+        int rpgRemainder) {
 
-    public static final FishingData EMPTY = new FishingData(Map.of(), null, null, 0);
+    public static final FishingData EMPTY = new FishingData(Map.of(), null, null, 0, false, 0);
 
     public FishingData {
         pity = Map.copyOf(pity);
@@ -34,18 +36,22 @@ public record FishingData(
     public FishingData withPity(FishId fish, int casts) {
         Map<FishId, Integer> next = new HashMap<>(pity);
         next.put(fish, casts);
-        return new FishingData(next, food, daily, missedBig);
+        return new FishingData(next, food, daily, missedBig, crabDefeated, rpgRemainder);
     }
 
     public FishingData withFood(@Nullable ActiveFood next) {
-        return new FishingData(pity, next, daily, missedBig);
+        return new FishingData(pity, next, daily, missedBig, crabDefeated, rpgRemainder);
     }
 
     public FishingData withDaily(DailyCatch next) {
-        return new FishingData(pity, food, next, missedBig);
+        return new FishingData(pity, food, next, missedBig, crabDefeated, rpgRemainder);
     }
 
     public FishingData withMissedBig(int count) {
-        return new FishingData(pity, food, daily, Math.max(0, count));
+        return new FishingData(pity, food, daily, Math.max(0, count), crabDefeated, rpgRemainder);
+    }
+
+    public FishingData withCrabReward(int remainder) {
+        return new FishingData(pity, food, daily, missedBig, true, remainder);
     }
 }

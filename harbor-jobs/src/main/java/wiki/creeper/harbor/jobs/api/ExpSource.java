@@ -5,5 +5,6 @@ public enum ExpSource {
     FISHING,
     QUEST,
     BOSS,
-    ADMIN
+    ADMIN,
+    RPG
 }

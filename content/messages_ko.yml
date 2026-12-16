@@ -345,6 +345,8 @@ rpg:
   interval: "<#94CADB>공격 간격 <white><seconds>초"
   attack: "<#E8948A>공격력 <white><amount>"
   crab_returning: "<#D4DAE0>복귀 중"
+  first_exp: "<#FFDA62>빨간 꽃게 첫 처치 <dark_gray>· <#A6ED91>+<amount> EXP"
+  exp: "<#A6ED91>+<amount> EXP"
   crab_level: "<#FFDA62>1"
   crab: "<white>빨간 꽃게"
   added: "<green>현재 위치를 중심으로 반경 15블록의 꽃게 생성 구역을 추가했습니다."

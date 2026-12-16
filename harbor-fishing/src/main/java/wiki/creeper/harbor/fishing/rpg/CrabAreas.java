@@ -35,12 +35,14 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
+import wiki.creeper.harbor.jobs.api.JobsService;
 
 /** World PDC stores centers only. Hitboxes, labels and rigs exist while players are nearby. */
 public final class CrabAreas implements Listener {
     public static final int MOVE_TICKS = CrabMotion.PERIOD;
     private static final RigId MODEL = RigId.parse("rig/fish/red_crab");
     private final RpgHits hits;
+    private final JobsService jobs;
     private static final int RADIUS = 15;
     private final NamespacedKey key;
     private final HarborApi api;
@@ -58,7 +60,8 @@ public final class CrabAreas implements Listener {
         }
     }
 
-    public CrabAreas(Plugin plugin, HarborApi api) {
+    public CrabAreas(Plugin plugin, HarborApi api, JobsService jobs) {
+        this.jobs = jobs;
         key = new NamespacedKey(plugin, "crab_centers");
         this.api = api;
         hits = new RpgHits(plugin);
@@ -175,7 +178,10 @@ public final class CrabAreas implements Listener {
                     crab.remove();
             } else if (crab.hit.isValid() && crab.rig.isValid() && crab.label.isValid()) {
                 crab.motion.update(settings);
-                if (crab.motion.state() == CrabGuard.State.RETURNING) crab.hp = crab.max;
+                if (crab.motion.state() == CrabGuard.State.RETURNING) {
+                    crab.hp = crab.max;
+                    crab.experience.reset();
+                }
                 if (crab.label.isValid())
                     crab.label.health(pixels(crab.hp, crab.max), crab.motion.state());
             }
@@ -271,6 +277,7 @@ public final class CrabAreas implements Listener {
         if (damage <= 0) return;
         damage = Math.min(damage, crab.hp);
         crab.hp -= damage;
+        crab.experience.record(p.getUniqueId(), damage);
         hits.show(p, crab.hit.getLocation().add(0, .35, 0), damage, crab.hp == 0);
         if (crab.hp <= 0) {
             crab.area.next = seconds + setting("spawn_seconds", 10);
@@ -278,6 +285,7 @@ public final class CrabAreas implements Listener {
             crab.label.remove();
             crab.rig.setSpeed(1);
             if (!crab.rig.play("death", 2)) crab.remove();
+            crab.experience.finish(api, jobs, balance, crab.area.center, crab.max);
         } else {
             crab.label.health(pixels(crab.hp, crab.max), crab.motion.state());
         }
@@ -315,6 +323,7 @@ public final class CrabAreas implements Listener {
         final Interaction hit;
         final CrabLabel label;
         final CrabMotion motion;
+        final RpgExperience experience = new RpgExperience();
         final int max = setting("crab_health", 10);
         int hp = max;
 
