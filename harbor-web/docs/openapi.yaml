@@ -506,8 +506,8 @@ paths:
               example:
                 ok: true
                 data:
-                  - {fish: "harbor:fish/harbor_mackerel", name: "항구 고등어", coefficient: 0.874, next: 0.902}
-                  - {fish: "harbor:fish/silver_anchovy", name: "은빛 멸치", coefficient: 1.0}
+                  - {fish: "harbor:fish/harbor_mackerel", name: "항구 고등어", coefficient: 0.874, next: 0.902, base_price: 5, sellable: true, prices_by_quality: [4, 5, 6, 10, 21], coefficient_24h_ago: 0.82}
+                  - {fish: "harbor:fish/silver_anchovy", name: "은빛 멸치", coefficient: 1.0, base_price: 5, sellable: true, prices_by_quality: [5, 6, 7, 12, 25]}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/Internal"}
@@ -1139,10 +1139,22 @@ components:
           $ref: "#/components/schemas/HarborId"
     MarketEntry:
       type: object
-      required: [fish, name, coefficient]
+      required: [fish, name, coefficient, base_price, sellable, prices_by_quality]
       properties:
         fish: {$ref: "#/components/schemas/HarborId"}
         name: {type: string}
+        base_price: {type: integer, description: 어종 기본 가격(G)}
+        sellable: {type: boolean, description: 판매 가능 여부}
+        prices_by_quality:
+          type: array
+          description: ★1~★5 순 한 마리 판매가(G). 개인 보너스와 대량 판매 보정 제외. 판매 불가 시 빈 배열.
+          items: {type: integer, format: int64, minimum: 0}
+          oneOf:
+            - {maxItems: 0}
+            - {minItems: 5, maxItems: 5}
+        coefficient_24h_ago:
+          type: number
+          description: 현재 시세의 24시간 전 계수. 기록이 없으면 생략.
         coefficient:
           type: number
           description: 현재 시세 계수 M (1.0 = 기준가, 소수 셋째 자리)

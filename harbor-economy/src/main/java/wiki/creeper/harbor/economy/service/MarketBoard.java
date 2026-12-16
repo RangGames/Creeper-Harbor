@@ -2,7 +2,6 @@ package wiki.creeper.harbor.economy.service;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -20,6 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.StatKey;
@@ -33,7 +33,7 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  * as /시세 &lt;species&gt;). Sort: by number · biggest rise · biggest drop. Main thread only.
  *
  * <p>Layout: the top row holds the note about the basic board (below rank 2); the middle 4 rows
- * hold 28 species in 7 columns with a margin on both sides; the bottom row has previous · sort
+ * hold 16 species in 4 columns with a margin on both sides; the bottom row has previous · sort
  * (rank 2) · next. The page is in the title.
  */
 final class MarketBoard {
@@ -89,7 +89,7 @@ final class MarketBoard {
             return;
         }
         if (info < 2) {
-            show(player, Map.of(), false, Order.NUMBER, 0);
+            show(player, false, Order.NUMBER, 0);
             return;
         }
         openTrend(player);
@@ -103,23 +103,15 @@ final class MarketBoard {
         if (api.modifiers().value(player.getUniqueId(), MARKET_INFO) >= 2) {
             openTrend(player);
         } else {
-            show(player, Map.of(), false, Order.NUMBER, 0);
+            show(player, false, Order.NUMBER, 0);
         }
     }
 
     private void openTrend(Player player) {
-        var _ =
-                market.coefficientsAt(MarketEngine.currentHour().minus(Duration.ofHours(24)))
-                        .thenAccept(
-                                before -> {
-                                    if (player.isOnline()) {
-                                        show(player, before, true, Order.NUMBER, 0);
-                                    }
-                                });
+        show(player, true, Order.NUMBER, 0);
     }
 
-    private void show(
-            Player player, Map<String, Double> before, boolean trend, Order order, int page) {
+    private void show(Player player, boolean trend, Order order, int page) {
         Balance balance = api.content().snapshot().single(Balance.TYPE);
         double flat = balance.number("economy.market.board.flat", 0.01);
         int movers = balance.integer("economy.market.board.top_movers", 5);
@@ -132,7 +124,8 @@ final class MarketBoard {
                 changes.put(
                         id,
                         MarketTrend.change(
-                                market.coefficient(f.id()), before.getOrDefault(id, Double.NaN)));
+                                market.coefficient(f.id()),
+                                market.previousCoefficient(f.id()).orElse(Double.NaN)));
             }
         }
         Set<String> top = trend ? MarketTrend.topMovers(changes, movers, flat) : Set.of();
@@ -164,11 +157,14 @@ final class MarketBoard {
         menu.band(5);
         String baseItem = balance.string("items.fish_base_item").orElse("minecraft:cod");
         Material base = Optional.ofNullable(Material.matchMaterial(baseItem)).orElse(Material.COD);
+        double multiplier = market.sellMultiplier(player.getUniqueId());
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < fish.size(); i++) {
             FishDef f = fish.get(start + i);
             menu.button(
-                    MenuGrid.showcase(i), icon(base, f, changes, top, trend, forecast, flat), null);
+                    MenuGrid.showcase(i),
+                    icon(base, f, changes, top, trend, forecast, flat, multiplier),
+                    null);
         }
         if (shown > 0) {
             menu.button(
@@ -177,7 +173,7 @@ final class MarketBoard {
                             Material.ARROW,
                             api.messages().get("economy.market.board.previous"),
                             List.of()),
-                    e -> show(player, before, trend, order, shown - 1));
+                    e -> show(player, trend, order, shown - 1));
         }
         if (trend) {
             menu.button(
@@ -194,7 +190,7 @@ final class MarketBoard {
                                                                     "economy.market.board.order_name."
                                                                             + order.key()))),
                             List.of(api.messages().get("economy.market.board.order_hint"))),
-                    e -> show(player, before, trend, order.next(), 0));
+                    e -> show(player, trend, order.next(), 0));
         } else {
             menu.band(0);
             menu.button(
@@ -212,7 +208,7 @@ final class MarketBoard {
                             Material.ARROW,
                             api.messages().get("economy.market.board.next"),
                             List.of()),
-                    e -> show(player, before, trend, order, shown + 1));
+                    e -> show(player, trend, order, shown + 1));
         }
         menu.open(player);
     }
@@ -224,16 +220,11 @@ final class MarketBoard {
             Set<String> top,
             boolean trend,
             boolean forecast,
-            double flat) {
+            double flat,
+            double multiplier) {
         String id = f.id().toString();
-        double coef = market.coefficient(f.id());
-        List<Component> lore = new ArrayList<>();
-        lore.add(
-                api.messages()
-                        .get(
-                                "economy.market.board.coef",
-                                Placeholder.unparsed("coef", format(coef))));
-        if (trend) {
+        List<Component> lore = priceLines(f, multiplier);
+        if (trend && market.previousCoefficient(f.id()).isPresent()) {
             double change = changes.getOrDefault(id, 0.0);
             MarketTrend.Direction dir = MarketTrend.direction(change, flat);
             lore.add(
@@ -241,7 +232,7 @@ final class MarketBoard {
                             .get(
                                     "economy.market.board.trend_"
                                             + dir.name().toLowerCase(Locale.ROOT),
-                                    Placeholder.unparsed("change", format(Math.abs(change)))));
+                                    Placeholder.unparsed("change", percent(Math.abs(change)))));
             if (top.contains(id)) {
                 lore.add(api.messages().get("economy.market.board.mover"));
             }
@@ -253,7 +244,7 @@ final class MarketBoard {
                         api.messages()
                                 .get(
                                         "economy.market.board.forecast",
-                                        Placeholder.unparsed("coef", format(next.getAsDouble()))));
+                                        Placeholder.unparsed("coef", percent(next.getAsDouble()))));
             }
         }
         ItemStack stack =
@@ -273,8 +264,40 @@ final class MarketBoard {
         return stack;
     }
 
-    private static String format(double v) {
-        return String.format(Locale.ROOT, "%.2f", v);
+    List<Component> priceLines(FishDef f, double multiplier) {
+        List<Component> lines = new ArrayList<>();
+        List<Long> prices = market.prices(f, multiplier);
+        if (prices.isEmpty()) {
+            lines.add(api.messages().get("economy.market.board.unsellable"));
+            return lines;
+        }
+        double coef = market.coefficient(f.id());
+        lines.add(
+                api.messages()
+                        .get(
+                                "economy.market.board.base",
+                                Placeholder.unparsed("price", Integer.toString(f.basePrice()))));
+        lines.add(
+                api.messages()
+                        .get(
+                                "economy.market.board.coef",
+                                Placeholder.unparsed(
+                                        "coef",
+                                        (coef > 1 ? "▲ " : coef < 1 ? "▼ " : "") + percent(coef))));
+        lines.add(api.messages().get("economy.market.board.unit"));
+        for (int i = 0; i < prices.size(); i++) {
+            lines.add(
+                    api.messages()
+                            .get(
+                                    "economy.market.board.quality",
+                                    Placeholder.unparsed("stars", Quality.of(i + 1).display()),
+                                    Placeholder.unparsed("price", Long.toString(prices.get(i)))));
+        }
+        return lines;
+    }
+
+    static String percent(double v) {
+        return String.format(Locale.ROOT, "%.1f", v * 100);
     }
 
     private static ItemStack named(Material material, Component name, List<Component> lore) {

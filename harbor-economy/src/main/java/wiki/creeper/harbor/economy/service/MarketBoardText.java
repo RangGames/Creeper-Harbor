@@ -41,9 +41,13 @@ final class MarketBoardText {
             FishDef f = fish.get(i);
             double coef = market.coefficient(f.id());
             long price =
-                    (long)
-                            Math.floor(
-                                    f.basePrice() * coef * eb.regionFactor(f.region().id().name()));
+                    MarketMath.unitPrice(
+                                    f,
+                                    wiki.creeper.harbor.common.model.Quality.of(1),
+                                    coef,
+                                    1.0,
+                                    eb)
+                            .orElseThrow();
             String dir = coef > 1.0 + flat ? "up" : coef < 1.0 - flat ? "down" : "flat";
             text =
                     text.appendNewline()

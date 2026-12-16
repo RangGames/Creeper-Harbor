@@ -63,6 +63,28 @@ class MarketMathTest {
                 1e-9);
     }
 
+    @Test
+    void pricesUseSaleRoundingAndPersonalBonus() {
+        FishDef f = fish("a", Grade.COMMON, 100);
+        assertEquals(List.of(6L, 7L, 9L, 15L, 30L), MarketMath.prices(f, 1.2, 1, BALANCE));
+        assertEquals(List.of(7L, 9L, 11L, 18L, 37L), MarketMath.prices(f, 1.2, 1.25, BALANCE));
+    }
+
+    @Test
+    void pricesApplyRegionAndLegendCap() {
+        var b =
+                new EconomyBalance(
+                        Balance.of(
+                                Map.of(
+                                        "economy.region_factor.harbor",
+                                        "0.65",
+                                        "economy.legend_cap",
+                                        "7")));
+        assertEquals(
+                List.of(3L, 3L, 4L, 7L, 7L),
+                MarketMath.prices(fish("a", Grade.LEGENDARY, 100), 1, 1, b));
+    }
+
     private static FishDef fish(String id, Grade grade, int weight) {
         return new FishDef(
                 FishId.parse("fish/" + id),

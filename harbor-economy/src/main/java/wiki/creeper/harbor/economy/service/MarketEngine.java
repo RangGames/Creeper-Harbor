@@ -57,7 +57,13 @@ public final class MarketEngine implements PriceService {
     public record MarketTick(Instant hour) {}
 
     /** Latest market rate for one species. */
-    record Stat(Instant hour, double coef, long sales, double s0, OptionalDouble next) {}
+    record Stat(
+            Instant hour,
+            double coef,
+            long sales,
+            double s0,
+            OptionalDouble next,
+            OptionalDouble previous) {}
 
     static final Channel<MarketTick> CHANNEL = new Channel<>(Channels.MARKET, MarketTick.class);
     private static final StatKey SELL_PRICE = StatKey.of("sell_price");
@@ -151,6 +157,12 @@ public final class MarketEngine implements PriceService {
         return stat == null ? OptionalDouble.empty() : stat.next();
     }
 
+    @Override
+    public OptionalDouble previousCoefficient(FishId fish) {
+        Stat stat = stats.get(fish);
+        return stat == null ? OptionalDouble.empty() : stat.previous();
+    }
+
     double bulkCoefficient(FishId fish, int count, double slip, EconomyBalance balance) {
         Stat stat = stats.get(fish);
         if (stat == null) {
@@ -174,31 +186,36 @@ public final class MarketEngine implements PriceService {
 
     @Override
     public OptionalLong quote(UUID player, HarborItem.Fish fish) {
-        return price(fish, api.modifiers().value(player, SELL_PRICE), coefficient(fish.species()));
+        return price(fish, sellMultiplier(player), coefficient(fish.species()));
     }
 
     /** Computes with a set market factor (bulk-sale slippage, bulk-buyer trade M = 1.0). */
     OptionalLong quoteWith(UUID player, HarborItem.Fish fish, double coef) {
-        return price(fish, api.modifiers().value(player, SELL_PRICE), coef);
+        return price(fish, sellMultiplier(player), coef);
     }
 
     private OptionalLong price(HarborItem.Fish item, double sellMult, double coef) {
         Optional<FishDef> def = api.content().snapshot().get(FishDef.TYPE, item.species().id());
-        if (def.isEmpty() || !def.get().sellable() || def.get().releaseOnly()) {
-            return OptionalLong.empty();
-        }
-        EconomyBalance b = balance();
-        double price =
-                def.get().basePrice()
-                        * b.qualityMult(item.quality())
-                        * coef
-                        * sellMult
-                        * b.regionFactor(def.get().region().id().name());
-        long result = (long) Math.floor(price);
-        if (def.get().grade() == Grade.LEGENDARY) {
-            result = Math.min(result, b.legendCap());
-        }
-        return OptionalLong.of(Math.max(0, result));
+        return def.isEmpty()
+                ? OptionalLong.empty()
+                : MarketMath.unitPrice(def.get(), item.quality(), coef, sellMult, balance());
+    }
+
+    List<Long> prices(FishDef fish, double multiplier) {
+        return MarketMath.prices(fish, coefficient(fish.id()), multiplier, balance());
+    }
+
+    double sellMultiplier(UUID player) {
+        return api.modifiers().value(player, SELL_PRICE);
+    }
+
+    @Override
+    public List<Long> standardPrices(FishId fish) {
+        return api.content()
+                .snapshot()
+                .get(FishDef.TYPE, fish.id())
+                .map(f -> prices(f, 1.0))
+                .orElseGet(List::of);
     }
 
     // ------------------------------------------------------------------ Sales volume
@@ -443,14 +460,17 @@ public final class MarketEngine implements PriceService {
                                     Map<FishId, Stat> next = new HashMap<>();
                                     try (PreparedStatement ps =
                                             c.prepareStatement(
-                                                    "SELECT m.fish_id, m.coef, m.s, m.s0, m.next_coef, m.hour FROM market_coef m"
+                                                    "SELECT m.fish_id, m.coef, m.s, m.s0, m.next_coef, m.hour, p.coef FROM market_coef m"
                                                             + " JOIN (SELECT fish_id, MAX(hour) AS hour FROM market_coef GROUP BY fish_id) l"
-                                                            + " ON l.fish_id = m.fish_id AND l.hour = m.hour")) {
+                                                            + " ON l.fish_id = m.fish_id AND l.hour = m.hour"
+                                                            + " LEFT JOIN market_coef p ON p.fish_id = m.fish_id AND p.hour = DATE_SUB(m.hour, INTERVAL 24 HOUR)")) {
                                         try (ResultSet rs = ps.executeQuery()) {
                                             while (rs.next()) {
                                                 try {
                                                     double nextCoef = rs.getDouble(5);
                                                     boolean hasNext = !rs.wasNull();
+                                                    double previous = rs.getDouble(7);
+                                                    boolean hasPrevious = !rs.wasNull();
                                                     next.put(
                                                             FishId.parse(rs.getString(1)),
                                                             new Stat(
@@ -461,6 +481,11 @@ public final class MarketEngine implements PriceService {
                                                                     hasNext
                                                                             ? OptionalDouble.of(
                                                                                     nextCoef)
+                                                                            : OptionalDouble
+                                                                                    .empty(),
+                                                                    hasPrevious
+                                                                            ? OptionalDouble.of(
+                                                                                    previous)
                                                                             : OptionalDouble
                                                                                     .empty()));
                                                 } catch (IllegalArgumentException e) {
@@ -511,31 +536,6 @@ public final class MarketEngine implements PriceService {
                                 }
                             }
                             return values.reversed();
-                        })
-                .thenApplyAsync(v -> v, tasks.main());
-    }
-
-    /**
-     * All species factors at a given hour (market board 24-hour comparison, proposed). Empty map if
-     * none. The future completes on the main thread.
-     */
-    CompletableFuture<java.util.Map<String, Double>> coefficientsAt(Instant hour) {
-        java.sql.Timestamp at = java.sql.Timestamp.from(hour.truncatedTo(ChronoUnit.HOURS));
-        return api.database()
-                .async(
-                        c -> {
-                            java.util.Map<String, Double> values = new java.util.HashMap<>();
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            "SELECT fish_id, coef FROM market_coef WHERE hour = ?")) {
-                                ps.setTimestamp(1, at);
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    while (rs.next()) {
-                                        values.put(rs.getString(1), rs.getDouble(2));
-                                    }
-                                }
-                            }
-                            return java.util.Map.copyOf(values);
                         })
                 .thenApplyAsync(v -> v, tasks.main());
     }

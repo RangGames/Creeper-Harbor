@@ -2,16 +2,48 @@ package wiki.creeper.harbor.economy.service;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.SplittableRandom;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.economy.content.EconomyBalance;
 
 /** Market formulas (no server API; unit tested). */
 public final class MarketMath {
 
     private MarketMath() {}
+
+    /** Shared by sale settlement, the in-game board and public reference prices. */
+    public static OptionalLong unitPrice(
+            FishDef fish, Quality quality, double coef, double multiplier, EconomyBalance b) {
+        if (!fish.sellable() || fish.releaseOnly()) {
+            return OptionalLong.empty();
+        }
+        double price =
+                fish.basePrice()
+                        * b.qualityMult(quality)
+                        * coef
+                        * multiplier
+                        * b.regionFactor(fish.region().id().name());
+        long result = (long) Math.floor(price);
+        if (fish.grade() == Grade.LEGENDARY) {
+            result = Math.min(result, b.legendCap());
+        }
+        return OptionalLong.of(Math.max(0, result));
+    }
+
+    public static List<Long> prices(
+            FishDef fish, double coef, double multiplier, EconomyBalance b) {
+        List<Long> prices = new ArrayList<>(Quality.MAX);
+        for (int stars = Quality.MIN; stars <= Quality.MAX; stars++) {
+            unitPrice(fish, Quality.of(stars), coef, multiplier, b).ifPresent(prices::add);
+        }
+        return List.copyOf(prices);
+    }
 
     /**
      * Reserve room for hourly demand even when sales are zero. Zero swing restores legacy pricing.

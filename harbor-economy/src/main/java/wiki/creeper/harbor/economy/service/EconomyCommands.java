@@ -314,8 +314,15 @@ public final class EconomyCommands {
                 .send(
                         sender,
                         "economy.market.coef",
-                        Placeholder.unparsed("fish", def.get().name()),
-                        Placeholder.unparsed("coef", format(market.coefficient(fish))));
+                        Placeholder.unparsed("fish", def.get().name()));
+        double multiplier =
+                sender instanceof Player player ? market.sellMultiplier(player.getUniqueId()) : 1.0;
+        for (var line : board.priceLines(def.get(), multiplier)) {
+            sender.sendMessage(line);
+        }
+        if (!def.get().sellable() || def.get().releaseOnly()) {
+            return Command.SINGLE_SUCCESS;
+        }
         boolean forecast =
                 !(sender instanceof Player p)
                         || api.modifiers().value(p.getUniqueId(), FORECAST) >= 1;
@@ -327,7 +334,8 @@ public final class EconomyCommands {
                                             .send(
                                                     sender,
                                                     "economy.market.forecast",
-                                                    Placeholder.unparsed("coef", format(next))));
+                                                    Placeholder.unparsed(
+                                                            "coef", MarketBoard.percent(next))));
         }
         if (info >= 2) {
             var _ =

@@ -53,7 +53,7 @@ public final class ModuleRoutes {
     // ------------------------------------------------------------------ Economy
 
     public static void economy(Router router, Calls calls) {
-        router.get("market", "어종 시세 (계수 1.0 = 기준가, next = 다음 시간 예측)", r -> market(calls));
+        router.get("market", "어종 시세와 품질별 한 마리 판매가 (개인 보너스 제외)", r -> market(calls));
         router.get(
                 "auctions",
                 "경매 진행 중 목록, 최신순 (?category=all|fish|gear|bait|material|food|other&limit=50&cursor=<next>)",
@@ -79,6 +79,12 @@ public final class ModuleRoutes {
                         m.put("fish", f.id().id().toString());
                         m.put("name", f.name());
                         m.put("coefficient", round(prices.coefficient(f.id())));
+                        List<Long> standard = prices.standardPrices(f.id());
+                        m.put("base_price", f.basePrice());
+                        m.put("sellable", !standard.isEmpty());
+                        m.put("prices_by_quality", standard);
+                        prices.previousCoefficient(f.id())
+                                .ifPresent(value -> m.put("coefficient_24h_ago", round(value)));
                         var next = prices.nextCoefficient(f.id());
                         if (next.isPresent()) {
                             m.put("next", round(next.getAsDouble()));

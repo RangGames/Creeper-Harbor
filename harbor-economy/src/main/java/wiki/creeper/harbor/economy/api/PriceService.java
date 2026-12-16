@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.economy.api;
 
+import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.UUID;
@@ -20,6 +21,15 @@ public interface PriceService {
 
     /** Reference price without personal bonuses (auction reference price). */
     OptionalLong basePrice(HarborItem.Fish fish);
+
+    /**
+     * Current single-fish gold amounts for stars 1 through 5, without personal bonuses. Empty for
+     * unsellable fish.
+     */
+    List<Long> standardPrices(FishId fish);
+
+    /** Factor exactly 24 hours before the current quote, if recorded. */
+    OptionalDouble previousCoefficient(FishId fish);
 
     /** Current market factor (default 1.0). */
     double coefficient(FishId fish);

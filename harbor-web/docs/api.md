@@ -343,11 +343,12 @@ curl -s -H "Authorization: Bearer $TOKEN" $HARBOR/v1/content/fish
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" $HARBOR/v1/market
-# {"ok":true,"data":[{"fish":"harbor:fish/harbor_mackerel","name":"항구 고등어","coefficient":0.874,"next":0.902}, …]}
+# {"ok":true,"data":[{"fish":"harbor:fish/harbor_mackerel","name":"항구 고등어","coefficient":0.874,"base_price":5,"sellable":true,"prices_by_quality":[4,5,6,10,21],"coefficient_24h_ago":0.82,"next":0.902}, …]}
 ```
 
 - 모든 어종을 `no` 순으로. `coefficient`는 현재 시세 계수(1.0 = 기준가), `next`는 다음 시간 예측(아직 없으면 키 없음). 소수 셋째 자리.
-- 실제 판매가는 기준가 × 품질 배율 × 계수 × 개인 보정 × 지역 계수라 이 값만으로 정확한 가격을 낼 수 없다. 시세 갱신은 이벤트 `economy.market_updated`로 알 수 있다.
+- `base_price`는 어종 기본 가격(G). `sellable`이 참이면 `prices_by_quality`는 ★1~★5 순서의 한 마리 판매가(G)다. 판매 불가 어종은 빈 배열이다. 품질, 시세, 지역 보정, 소수점 버림과 전설 상한을 서버에서 반영한다. 개인 보너스와 대량 판매 보정은 제외한다. 표시할 때 계수로 다시 계산하지 않는다.
+- `coefficient_24h_ago`는 현재 시세 시점의 24시간 전 계수다. 기록이 없으면 키를 생략한다. 시세를 퍼센트로 표시할 때 두 계수 차이에 100을 곱하면 %p 단위 변동폭이다. 시세 갱신은 이벤트 `economy.market_updated`로 알 수 있다.
 
 ### GET /v1/auctions
 
