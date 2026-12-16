@@ -44,7 +44,8 @@ final class CrabLabel {
                     t.setDefaultBackground(false);
                     t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                     t.setShadowed(false);
-                    t.setBrightness(new Display.Brightness(15, 15));
+                    // Match player tags: use local light and write depth on both layers.
+                    t.setSeeThrough(false);
                     var transform = t.getTransformation();
                     transform.getTranslation().set(offset(foreground));
                     t.setTransformation(transform);
