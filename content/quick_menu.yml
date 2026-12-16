@@ -28,7 +28,7 @@ buttons:
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", roles: [main, lobby], skin: beige, icon: quill}
   - {label: "해도", tooltip: "<gray>지역 해도와 이동", command: "해도", roles: [main], skin: beige, icon: map}
   - {label: "보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", skin: beige, icon: chest}
-  - {label: "채집과 물때", tooltip: "<aqua>잠수 · 갯벌 채집<newline><gray>다음 물때와 갈퀴 사용법", command: "채집", roles: [main], skin: green, icon: nautilus}
+  - {label: "채집과 물때", tooltip: "<aqua>풀숲 · 나뭇잎 · 물속 · 갯벌<newline><gray>다음 물때와 손 갈퀴 사용법", command: "채집", roles: [main], skin: green, icon: nautilus}
   - {label: "여관 요리책", tooltip: "<gold>재료와 조리법 · 오늘의 주문<newline><gray>여관 앞 화로에서 레시피 배우기", command: "요리", roles: [main], skin: beige, icon: book}
   - {label: "근처 작업대", tooltip: "<gray>길드 작업대 · 여관 화로 · 조선소", command: "제작", roles: [main], skin: beige, icon: chest}
   - {label: "어획과 수집", tooltip: "<aqua>도감 · 최대어 · 수족관<newline><gray>퀘스트 · 연대기 · 스킬", command: "항구수첩 어획과수집", roles: [main, lobby], skin: blue, icon: fish}

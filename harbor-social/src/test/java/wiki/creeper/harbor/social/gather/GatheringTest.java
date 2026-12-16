@@ -9,6 +9,16 @@ import org.junit.jupiter.api.Test;
 
 class GatheringTest {
     @Test
+    void everySiteRequiresTheRakeEvenAtLowTide() {
+        for (var kind : GatherRules.Kind.values()) {
+            assertFalse(GatherRules.allowed(kind, false, true));
+            assertFalse(GatherRules.allowed(kind, false, false));
+            assertTrue(GatherRules.allowed(kind, true, true));
+            assertEquals(kind != GatherRules.Kind.FLAT, GatherRules.allowed(kind, true, false));
+        }
+    }
+
+    @Test
     void timerHasThirtySevenFrames() {
         int duration = GatherRules.duration(60);
         assertEquals(0, GatherRules.timerFrame(0, duration));

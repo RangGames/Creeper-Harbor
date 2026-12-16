@@ -1,8 +1,14 @@
 - id: item/tool/rake
-  name: 갯벌 갈퀴
-  lore: "썰물에 공기방울을 우클릭하세요. 분실하면 /채집 갈퀴로 다시 받습니다."
+  name: 손 갈퀴
+  lore:
+    - "풀숲과 나뭇잎 사이, 물속과 갯벌에서"
+    - "재료를 모을 때 쓰는 작은 갈퀴."
+    - ""
+    - "<#A6D9CE>주 손에 들고 반짝임이나 물방울을"
+    - "<#A6D9CE>우클릭한 뒤 게이지가 찰 때까지 기다리세요."
+    - "<#A8A8A8>재발급  /채집 갈퀴"
   type: tool
-  grade: common
+  grade: uncommon
   base_item: minecraft:stick
   model: harbor:tool/rake
   tradeable: false

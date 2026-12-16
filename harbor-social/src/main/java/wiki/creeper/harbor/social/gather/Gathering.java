@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ModuleContext;
@@ -38,10 +39,11 @@ import wiki.creeper.harbor.world.api.event.RegionFirstVisitEvent;
 public final class Gathering implements Listener {
     private static final String CLOCK = "gather/tide";
     private static final String TOOL = "gather/rake";
-    private static final String RAKE = "item/tool/rake";
+    private static final String RAKE = GatheringDrops.RAKE.id().path();
     private static final String HINT = "gather/hint";
     private static final String SOUP = "gather/clam_soup";
     private final Plugin plugin;
+    private final GatherEffects effects = new GatherEffects();
     private final Map<UUID, Harvest> pending = new HashMap<>();
     private final Social social;
     private final HarborApi api;
@@ -85,6 +87,7 @@ public final class Gathering implements Listener {
     }
 
     private void tick() {
+        effects.tick();
         long now = System.currentTimeMillis();
         Tide next = tide.advance(now, ThreadLocalRandom.current());
         boolean changed = next.open() != tide.open();
@@ -129,6 +132,7 @@ public final class Gathering implements Listener {
     private void clear(Player p) {
         var id = p.getUniqueId();
         cancel(id);
+        effects.clear(id);
         Shore s = shores.remove(id);
         if (s != null) s.clear(p);
         recent.remove(id);
@@ -137,6 +141,7 @@ public final class Gathering implements Listener {
 
     public void stop() {
         Bukkit.getOnlinePlayers().forEach(this::clear);
+        effects.close();
     }
 
     @EventHandler
@@ -189,7 +194,7 @@ public final class Gathering implements Listener {
         return stack != null
                 && !stack.isEmpty()
                 && api.items().read(stack).orElse(null) instanceof HarborItem.Plain plain
-                && plain.id().id().path().equals(RAKE);
+                && plain.id().equals(GatheringDrops.RAKE);
     }
 
     private void rake(Player p) {
@@ -265,22 +270,23 @@ public final class Gathering implements Listener {
         Kind kind = shore.at(p, b, region.equals("harbor"), setting("sea_y", 28));
         if (kind == null) return;
         long now = System.currentTimeMillis();
-        boolean flat = kind == Kind.FLAT;
-        if (flat && (!tide.open() || now >= tide.end())) return;
+        boolean low = tide.open() && now < tide.end();
+        if (kind == Kind.FLAT && !low) return;
         var hp = api.players().get(p);
         Activity a = hp.get(Activity.DATA);
         String key = Shore.key(b, kind);
         if (!a.ready(key, now)) return;
         e.setCancelled(true);
         if (pending.containsKey(id)) return;
-        if (flat && !tool(e.getItem())) {
+        if (!GatherRules.allowed(kind, tool(p.getInventory().getItemInMainHand()), low)) {
             social.send(p, "gather.need");
             return;
         }
-        pending.put(
-                id,
+        Harvest active =
                 Harvest.begin(
-                        plugin, p, b, kind, GatherRules.duration(setting("duration_ticks", 60))));
+                        plugin, p, b, kind, GatherRules.duration(setting("duration_ticks", 60)));
+        pending.put(id, active);
+        GatherEffects.stroke(p, active, 0);
     }
 
     private void cancel(UUID id) {
@@ -298,10 +304,10 @@ public final class Gathering implements Listener {
                 || p.getGameMode() == GameMode.SPECTATOR
                 || api.players().frozen(id)
                 || !active.nearby(p)
-                || (flat
-                        && (!tide.open()
-                                || now >= tide.end()
-                                || !tool(p.getInventory().getItemInMainHand())))) {
+                || !GatherRules.allowed(
+                        kind,
+                        tool(p.getInventory().getItemInMainHand()),
+                        tide.open() && now < tide.end())) {
             cancel(id);
             return;
         }
@@ -311,7 +317,7 @@ public final class Gathering implements Listener {
             cancel(id);
             return;
         }
-        if (!active.complete()) return;
+        if (!active.complete(p)) return;
         cancel(id);
         var hp = api.players().get(p);
         Activity a = hp.get(Activity.DATA);
@@ -321,7 +327,8 @@ public final class Gathering implements Listener {
                 kind.roll(
                         ThreadLocalRandom.current().nextInt(100),
                         Math.clamp(setting("rare_percent", 15), 1, 95));
-        if (!p.getInventory().addItem(item(reward)).isEmpty()) {
+        ItemStack prize = item(reward);
+        if (!p.getInventory().addItem(prize.clone()).isEmpty()) {
             social.send(p, "gather.full");
             return;
         }
@@ -340,6 +347,7 @@ public final class Gathering implements Listener {
         api.players().saveSoon(id);
         if (quests) GatherSignals.picked(api, p, reward);
         cooperate(p, kind, now);
+        effects.success(plugin, p, active, prize, reward.equals(kind.rare));
     }
 
     private void cooperate(Player p, Kind kind, long now) {

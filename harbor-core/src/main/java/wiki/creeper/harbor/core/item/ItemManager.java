@@ -39,6 +39,7 @@ import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ItemService;
@@ -272,7 +273,20 @@ public final class ItemManager implements ItemService {
             }
             if (item.get() instanceof HarborItem.Plain plain) {
                 var def = snapshot.get(ItemDef.TYPE, plain.id().id());
-                if (def.isPresent() && def.get().stats().containsKey("rpg_attack")) {
+                if (def.isPresent() && plain.id().equals(GatheringDrops.RAKE)) {
+                    ItemDef rake = def.get();
+                    ItemStack copy = stack.clone();
+                    decorate(
+                            copy,
+                            rake.name(),
+                            rake.grade(),
+                            rake.model(),
+                            itemLines(rake, lore(rake.lore())));
+                    if (!copy.isSimilar(stack)) {
+                        stack = copy;
+                        fixed = true;
+                    }
+                } else if (def.isPresent() && def.get().stats().containsKey("rpg_attack")) {
                     var lines = itemLines(def.get(), lore(def.get().lore()));
                     ItemLore old = stack.getData(DataComponentTypes.LORE);
                     if (old == null || !old.lines().equals(lines)) {
@@ -389,12 +403,12 @@ public final class ItemManager implements ItemService {
      */
     private List<Component> itemLines(ItemDef def, List<Component> lore) {
         var weapon = RpgWeapon.from(def, content.get().single(Balance.TYPE));
-        if (weapon.isPresent()) {
-            var stats = weapon.get();
+        boolean rake = def.id().equals(GatheringDrops.RAKE);
+        if (rake || weapon.isPresent()) {
             var lines = new ArrayList<Component>();
             lines.add(
                     line(
-                            "rpg.weapon",
+                            rake ? "gather.equipment" : "rpg.weapon",
                             Placeholder.component(
                                     "grade",
                                     line(
@@ -403,6 +417,12 @@ public final class ItemManager implements ItemService {
                                                     "grade",
                                                     messages.get(
                                                             "item.grade." + def.grade().key()))))));
+            if (weapon.isEmpty()) {
+                if (!lore.isEmpty()) lines.add(Component.empty());
+                lines.addAll(lore);
+                return lines;
+            }
+            var stats = weapon.get();
             lines.add(Component.empty());
             lines.add(
                     line(

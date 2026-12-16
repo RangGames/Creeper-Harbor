@@ -11,6 +11,10 @@ final class GatherRules {
         return Math.clamp((elapsed * 36 + duration - 1) / duration, 0, 36);
     }
 
+    static boolean allowed(Kind kind, boolean hasRake, boolean lowTide) {
+        return hasRake && (kind != Kind.FLAT || lowTide);
+    }
+
     enum Kind {
         GRASS("potato", "brown_mushroom", "herb"),
         LEAF("berry", "berry", "herb"),

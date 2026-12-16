@@ -2,9 +2,12 @@ package wiki.creeper.harbor.core.api;
 
 import java.util.Set;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.id.ItemId;
 
 /** Shared drop identifiers for gathering, content checks and the quest editor (proposed). */
 public final class GatheringDrops {
+    public static final ItemId RAKE = ItemId.parse("item/tool/rake");
+
     private GatheringDrops() {}
 
     public static final Set<String> VANILLA =

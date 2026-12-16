@@ -59,10 +59,13 @@ record Harvest(Block site, Kind kind, Location start, int began, int duration, T
                 && site.getWorld().isChunkLoaded(site.getX() >> 4, site.getZ() >> 4);
     }
 
-    boolean complete() {
+    boolean complete(Player player) {
         int elapsed = Bukkit.getCurrentTick() - began;
         if (elapsed >= duration) return true;
         timer.text(label(elapsed, duration));
+        // The gathering task runs every two ticks, on either phase of the server clock.
+        if (elapsed >= 12 && elapsed % 12 < 2)
+            GatherEffects.stroke(player, this, (float) elapsed / duration);
         return false;
     }
 }
