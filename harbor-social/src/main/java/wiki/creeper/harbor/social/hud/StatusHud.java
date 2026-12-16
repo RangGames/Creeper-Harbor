@@ -5,9 +5,6 @@ import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
 import io.papermc.paper.adventure.PaperAdventure;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -51,40 +48,21 @@ public final class StatusHud implements Listener {
 
     private static final String HANDLER = "harbor_status_hud";
 
-    /** Alpha levels per tick while fading (15 levels: about 0.4 s). */
-    private static final int FADE_STEP = 2;
-
-    /** Pending notices kept while the rows are full. */
-    private static final int PENDING_MAX = 8;
-
     /** Ticks between title checks and between dock mate reloads. */
     private static final int TITLE_EVERY = 20;
 
     private static final long MATES_EVERY = 20L * 60 * 5;
 
-    private static final class Row {
-        final Component text;
-        final float width;
-        int alpha;
-        int dy;
-        boolean leaving;
-        long until;
-
-        Row(Component text, float width) {
-            this.text = text;
-            this.width = width;
-        }
-    }
-
     private static final class Hud {
         final ServerBossEvent bar;
         volatile boolean added;
-        final List<Row> rows = new ArrayList<>();
-        final ArrayDeque<Row> pending = new ArrayDeque<>();
+        final NoticeRows notices = new NoticeRows();
+        final int titlePhase;
         @Nullable Component title;
         @Nullable Component sent;
 
         Hud(UUID id) {
+            titlePhase = Math.floorMod(id.hashCode(), TITLE_EVERY);
             bar =
                     new ServerBossEvent(
                             id,
@@ -160,10 +138,7 @@ public final class StatusHud implements Listener {
             if (tag != null) {
                 text = social.api().messages().get(tag).append(text);
             }
-            if (hud.pending.size() >= PENDING_MAX) {
-                hud.pending.pollFirst();
-            }
-            hud.pending.add(new Row(text, GlyphText.width(text)));
+            hud.notices.add(text, GlyphText.width(text));
         }
     }
 
@@ -221,57 +196,20 @@ public final class StatusHud implements Listener {
     private void step() {
         tick++;
         long life = 20L * Math.max(1, social.balance().noticeSeconds());
-        boolean titles = tick % TITLE_EVERY == 0;
+        long phase = tick % TITLE_EVERY;
         for (Player player : Bukkit.getOnlinePlayers()) {
             Hud hud = huds.get(player.getUniqueId());
             if (hud == null) {
                 continue;
             }
-            if (titles) {
+            boolean refresh = phase == hud.titlePhase;
+            if (refresh) {
                 hud.title = title(player);
             }
-            animate(hud, life);
-            send(player, hud);
-        }
-    }
-
-    private void animate(Hud hud, long life) {
-        List<Row> rows = hud.rows;
-        boolean anyLeaving = false;
-        for (Row row : rows) {
-            if (!row.leaving && tick >= row.until) {
-                row.leaving = true;
+            // Advance even on refresh ticks. Recheck the face and name with the title.
+            if (hud.notices.advance(tick, life) || refresh) {
+                send(player, hud);
             }
-            anyLeaving |= row.leaving;
-        }
-        // Full and someone waiting: the top notice makes room
-        if (!hud.pending.isEmpty() && rows.size() >= StatusLine.ROWS && !anyLeaving) {
-            rows.getFirst().leaving = true;
-        }
-        for (Row row : rows) {
-            if (row.leaving) {
-                row.alpha = Math.max(0, row.alpha - FADE_STEP);
-            } else if (row.alpha < StatusLine.OPAQUE) {
-                row.alpha = Math.min(StatusLine.OPAQUE, row.alpha + FADE_STEP);
-            }
-            row.dy = row.dy * 6 / 10; // eases into place: 25, 15, 9, 5, 3, 1, 0
-        }
-        for (int i = 0; i < rows.size(); ) {
-            Row row = rows.get(i);
-            if (row.leaving && row.alpha == 0) {
-                rows.remove(i);
-                // the rows below take its place, sliding up from where they were
-                for (int j = i; j < rows.size(); j++) {
-                    rows.get(j).dy = Math.min(25, rows.get(j).dy + StatusLine.ROW_PITCH);
-                }
-            } else {
-                i++;
-            }
-        }
-        while (!hud.pending.isEmpty() && rows.size() < StatusLine.ROWS) {
-            Row row = hud.pending.pollFirst();
-            row.until = tick + life;
-            rows.add(row);
         }
     }
 
@@ -284,10 +222,7 @@ public final class StatusHud implements Listener {
         Component name = Component.text(player.getName(), NamedTextColor.WHITE);
         StatusLine line =
                 new StatusLine().panel(title, GlyphText.width(title), name, GlyphText.width(name));
-        for (int i = 0; i < hud.rows.size(); i++) {
-            Row row = hud.rows.get(i);
-            line.row(i, row.alpha, row.dy, row.text, row.width);
-        }
+        hud.notices.draw(line);
         Component built =
                 line.face(
                                 Component.object(ObjectContents.playerHead(player))
