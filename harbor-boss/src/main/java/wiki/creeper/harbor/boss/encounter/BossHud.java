@@ -85,13 +85,13 @@ final class BossHud {
                 switch (state) {
                     case HOOK -> FxHud.PHASE_HOOK;
                     case COUNTER -> FxHud.PHASE_FIGHT;
-                    case FINAL_TUG -> FxHud.PHASE_TUG;
+                    case FINAL_TUG -> e.catfish.enabled() ? FxHud.PHASE_FIGHT : FxHud.PHASE_TUG;
                     default -> 0;
                 };
         int bossState =
                 FxHud.bossState(SEGMENTS, phase, e.patterns.enraged(), e.combat.weakExposed());
         int tug = 0;
-        if (fight.phase() instanceof Fight.FinalTug ft) {
+        if (!e.catfish.enabled() && fight.phase() instanceof Fight.FinalTug ft) {
             tug =
                     FxHud.tug(
                             ft.successes(),

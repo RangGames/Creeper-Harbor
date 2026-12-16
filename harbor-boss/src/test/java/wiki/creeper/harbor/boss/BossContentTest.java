@@ -80,7 +80,7 @@ class BossContentTest {
                 assertEquals(2, stages.size());
                 assertEquals(0.7, stages.get(0).hpBelow(), 1e-9);
                 assertEquals(List.of("mud_barrage"), stages.get(0).remove());
-                assertEquals(0.4, stages.get(1).hpBelow(), 1e-9);
+                assertEquals(0.35, stages.get(1).hpBelow(), 1e-9);
                 assertEquals(List.of("swamp_surge"), stages.get(1).patterns());
                 assertEquals(70, stages.get(1).patternGapTicks());
                 assertTrue(stages.get(1).enraged());

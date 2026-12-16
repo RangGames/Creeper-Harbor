@@ -20,6 +20,7 @@ final class ReworkHooks {
         if (e.hard) {
             e.fight.rescale(e.fight.maxHp() * e.bb.tuning().hardHpMult());
         }
+        if (e.catfish.enabled()) return;
         e.broadcast(
                 "boss.affix.announce",
                 Placeholder.component("affix", e.msg("boss.affix." + e.affix.key())),
@@ -30,6 +31,7 @@ final class ReworkHooks {
         e.ship.tick(now);
         e.camera.tick(now);
         e.downs.tick(now);
+        if (e.catfish.enabled()) return;
         e.roles.tick(now);
         e.mechanic.tick(now);
     }
@@ -51,6 +53,7 @@ final class ReworkHooks {
 
     /** The HUD's right bar: rope progress in the tug, the posture gauge in the counter phase. */
     static double hudHeat(Encounter e, long now) {
+        if (e.catfish.enabled()) return e.catfish.progress();
         return switch (e.fight.state()) {
             case FINAL_TUG -> tugHeat(e, now);
             case COUNTER -> e.combat.posture.value();
@@ -60,6 +63,7 @@ final class ReworkHooks {
 
     /** Tension of the final tug (shader heat). */
     static double tugHeat(Encounter e, long now) {
+        if (e.catfish.enabled()) return 0;
         return e.bb.tuning().tugMinigame() ? e.tug.heat(now) : e.qte.heat(now);
     }
 }

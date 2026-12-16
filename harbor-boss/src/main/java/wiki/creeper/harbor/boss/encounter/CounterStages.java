@@ -52,6 +52,7 @@ final class CounterStages {
         BossDef.Stage s = entered.getLast();
         String message = s.message();
         String group = message == null ? "boss.phase.enrage" : "boss.stage." + message;
+        if (e.catfish.enabled()) group = s.enraged() ? "raft.rage" : "raft.boil";
         e.hud.titleAll(group + ".title", group + ".subtitle");
         e.broadcast(group + ".chat", Placeholder.component("boss", e.bossName()));
         e.bossRig.roar();

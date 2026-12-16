@@ -173,6 +173,7 @@ final class DeckStations {
             }
             case REPAIR -> repair(p, m, index);
             case SNAG -> e.assist.click(p, m, index);
+            case RAFT -> e.catfish.click(p, index);
             case GUN -> e.roles.gunClick(p, m, index);
         }
     }

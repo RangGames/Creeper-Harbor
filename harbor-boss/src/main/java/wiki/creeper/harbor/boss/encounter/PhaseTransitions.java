@@ -35,6 +35,10 @@ final class PhaseTransitions {
                 }
             }
             case COUNTER -> {
+                if (e.catfish.enabled()) {
+                    e.catfish.begin();
+                    return;
+                }
                 if ("tug_failed".equals(t.cause())) {
                     e.hud.titleAll("boss.phase.recover.title", "boss.phase.recover.subtitle");
                     e.qte.end();
@@ -64,6 +68,11 @@ final class PhaseTransitions {
                 }
             }
             case FINAL_TUG -> {
+                if (e.catfish.enabled()) {
+                    e.downs.clear();
+                    e.catfish.net();
+                    return;
+                }
                 if ("tug_retry".equals(t.cause())) {
                     e.broadcast("boss.qte.retry");
                 } else {
@@ -98,14 +107,18 @@ final class PhaseTransitions {
         e.bossRig.spawn();
         // A moving arena turns into the moving deck before anything is placed on it (proposed)
         e.ship.spawn();
-        e.stations.spawnInteractions();
-        e.roles.spawn();
+        if (e.catfish.enabled()) e.catfish.spawn();
+        else {
+            e.stations.spawnInteractions();
+            e.roles.spawn();
+        }
         e.camera.shot(BossCamera.Shot.INTRO);
         // Boss theme for the whole fight (looped, stops when the fight ends). Core HarborSounds
         // skips keys missing from the pack (no fallback sound)
         music.start();
         e.bossRig.roar();
-        e.hud.titleAll("boss.phase.intro.title", "boss.phase.intro.subtitle");
+        if (e.catfish.enabled()) e.hud.titleAll("raft.title", "raft.intro");
+        else e.hud.titleAll("boss.phase.intro.title", "boss.phase.intro.subtitle");
         e.mgr.chunkHold(e, true);
     }
 }

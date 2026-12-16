@@ -1,258 +1,330 @@
 package wiki.creeper.harbor.boss.encounter;
 
-import java.time.Duration;
 import java.util.ArrayList;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import java.util.Locale;
+import java.util.UUID;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.boss.api.EncounterState;
-import wiki.creeper.harbor.boss.logic.CatfishHunt.Beat;
-import wiki.creeper.harbor.boss.logic.CatfishHunt.Pose;
-import wiki.creeper.harbor.boss.logic.CatfishHunt;
 import wiki.creeper.harbor.boss.logic.Fight;
-import wiki.creeper.harbor.boss.logic.Qte;
-import wiki.creeper.harbor.boss.logic.TugOfWar;
+import wiki.creeper.harbor.boss.logic.RaftHunt;
+import wiki.creeper.harbor.boss.logic.RaftHunt.Move;
+import wiki.creeper.harbor.boss.logic.RaftHunt.Step;
 
-/** The raft hunt. All state belongs to this encounter, including the timing of the current cast. */
+/** Free-role raft hunt. The shared fight still owns time, hull, HP, presence and rewards. */
 final class SwampCatfish {
     private final Encounter e;
-    private long swimTicks;
-    private long start;
-    private long end;
-    private long lastStun = -1;
-    private long leap = -100;
-    private long tugLeap = -100;
-    private boolean dive;
-    private boolean missed;
-    private int side = 1;
-    private boolean angry;
-    private boolean charging;
-    private boolean taught;
-    private boolean perfectShot;
+    private final RaftStations stations;
+    private final RaftEffects effects;
+    private @Nullable RaftHunt hunt;
+    private long repairedAt = -1000;
+    private double targetX;
+    private double targetZ;
+    private long mudUntil;
+    private double mudX;
+    private double mudZ;
+    private final java.util.Map<UUID, Location> lastPosition = new java.util.HashMap<>();
+    private final java.util.Map<UUID, Long> clicks = new java.util.HashMap<>();
+    private final java.util.Set<UUID> setters = new java.util.HashSet<>();
 
     SwampCatfish(Encounter e) {
         this.e = e;
+        stations = new RaftStations(e);
+        effects = new RaftEffects(e);
     }
 
     boolean enabled() {
         return e.def.id().id().path().equals("boss/swamp_catfish");
     }
 
-    void prepare(Telegraph t) {
-        start = t.start;
-        end = t.end;
-        angry = e.patterns.stages.enraged();
-        dive = t.pattern.id().equals("swamp_dive");
-        charging = t.chargeSide != null;
-        side = charging ? (t.chargeSide == Qte.Key.LEFT ? -1 : 1) : -side;
-        missed = false;
-        perfectShot = false;
-        sound(Sound.ENTITY_FISHING_BOBBER_SPLASH, .65f);
+    void spawn() {
+        stations.spawn();
     }
 
-    void clear() {
-        end = 0;
+    void show(Player p) {
+        stations.show(p);
     }
 
-    private boolean holding(Member m) {
-        var line = m.session;
-        return line != null && line.isActive() && !line.paused();
+    void remove() {
+        stations.remove();
     }
 
-    private Beat beat(long now) {
-        return CatfishHunt.beat(end - now, angry);
+    private RaftHunt state() {
+        if (hunt == null)
+            hunt =
+                    new RaftHunt(
+                            e.random,
+                            e.bb.balance().integer("boss.raft.haul_ticks", 160),
+                            e.bb.balance().integer("boss.raft.warning_ticks", 60));
+        return hunt;
     }
 
-    /** One timed head shot per cast; the regular pattern interrupt still counts this hit. */
-    boolean headShot(long now) {
-        if (!enabled()
-                || dive
-                || perfectShot
-                || beat(now) != Beat.PERFECT
-                || e.fight.state() != EncounterState.COUNTER) return false;
-        perfectShot = true;
-        sound(Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.6f);
-        return true;
+    void begin() {
+        state().begin(e.mgr.now());
+        e.broadcast("raft.guide");
+        effects.animate("emerge");
     }
 
-    void yank(Member m, long now) {
-        if (!enabled()
-                || dive
-                || missed
+    void net() {
+        state().net(e.mgr.now());
+        mudUntil = 0;
+        e.hud.titleAll("raft.net_title", "raft.net_hint");
+        e.broadcast("raft.net_hint");
+        effects.splash();
+        stations.update(state(), e.mgr.now(), false);
+    }
+
+    double progress() {
+        RaftHunt h = hunt;
+        if (h == null) return 0;
+        return switch (h.step()) {
+            case TRAPPED -> h.hauled() ? 1 : 1 - h.progress(e.mgr.now());
+            case NET, CLOSING -> (h.set(1) ? .5 : 0) + (h.set(2) ? .5 : 0);
+            default -> h.ready() ? 1 : h.set(1) || h.set(2) ? .5 : 0;
+        };
+    }
+
+    private boolean repairReady(long now) {
+        return now - repairedAt >= e.bb.balance().integer("boss.raft.repair_ticks", 500);
+    }
+
+    void click(Player p, int index) {
+        UUID id = p.getUniqueId();
+        Member m = e.members.get(id);
+        long now = e.mgr.now();
+        if (m == null
                 || !m.present()
                 || m.fallen(now)
-                || !holding(m)
-                || e.fight.state() != EncounterState.COUNTER
-                || e.stagger.groggy()) return;
-        Beat b = beat(now);
-        if (b == Beat.CLOSED) return;
-        if (b == Beat.WAIT) {
-            missed = true;
-            sound(Sound.BLOCK_NOTE_BLOCK_BASS, .75f);
-            cue(m, "너무 빨라요 · 다음엔 초록 신호에!", NamedTextColor.RED, 24);
+                || e.camera.watching(id)
+                || !stations.near(p, index)
+                || now - clicks.getOrDefault(id, -100L) < 5) return;
+        if (e.fight.state() != EncounterState.COUNTER
+                && e.fight.state() != EncounterState.FINAL_TUG) return;
+        clicks.put(id, now);
+        if (index == 3) {
+            if (e.fight.state() != EncounterState.COUNTER || !repairReady(now)) return;
+            int n = e.fight.repair(e.bb.balance().integer("boss.raft.repair_amount", 16));
+            if (n > 0) {
+                repairedAt = now;
+                m.repair += n;
+                m.activity(now);
+                e.broadcast("raft.repaired", Placeholder.unparsed("amount", String.valueOf(n)));
+            } else e.send(id, "raft.full");
             return;
         }
-        boolean perfect = b == Beat.PERFECT;
-        e.stagger.mechanicGroggy(now, perfect ? 70 : 45, "boss.mechanic.dragged_out", m);
-        var out = new ArrayList<Fight.Transition>();
-        double dealt = e.fight.damage(e.fight.maxHp() * (perfect ? .065 : .035), out);
-        m.damage += dealt;
-        e.fx.hud.hit(m.uuid, dealt);
-        e.anchors.mirror();
-        splash(true);
-        sound(Sound.ENTITY_FISHING_BOBBER_RETRIEVE, perfect ? 1.6f : 1f);
-        for (Player p : e.onlinePlayers()) {
-            show(
-                    p,
-                    (perfect ? "완벽한 챔질!" : "끌어냈다!") + "  −" + Math.round(dealt),
-                    NamedTextColor.GOLD,
-                    18);
+        RaftHunt h = state();
+        var use = h.use(id, index, now);
+        switch (use) {
+            case WAIT -> {
+                return;
+            }
+            case NEED_BAIT, CARRYING -> {
+                e.send(id, use == RaftHunt.Use.NEED_BAIT ? "raft.need" : "raft.carry");
+                return;
+            }
+            case TAKEN -> e.send(id, "raft.carry");
+            case SET, READY -> {
+                setters.add(id);
+                e.broadcast(use == RaftHunt.Use.SET ? "raft.more" : "raft.ready");
+            }
+            case HAUL -> {
+                setters.add(id);
+                e.counters++;
+                var out = new ArrayList<Fight.Transition>();
+                int turns =
+                        Math.clamp(e.bb.balance().integer("boss.raft.hauls", 7), 4, 10)
+                                + (e.hard ? 1 : 0);
+                double amount = Math.ceil(e.fight.maxHp() / turns);
+                double damage = e.fight.damage(amount, out);
+                for (UUID who : setters) {
+                    Member member = e.members.get(who);
+                    if (member != null) {
+                        member.damage += damage / setters.size();
+                        member.activity(now);
+                    }
+                }
+                e.fx.hud.hit(id, damage);
+                e.fx.feedback.bigImpact(e.bossRig.location(), .7);
+                effects.splash();
+                e.ship.jolt(.3);
+                e.broadcast(
+                        "raft.success",
+                        Placeholder.unparsed("amount", String.valueOf(Math.round(damage))));
+                e.handle(out);
+            }
+            case FASTEN -> {
+                m.evasion++;
+                e.broadcast("raft.one");
+            }
+            case CLOSED -> {
+                m.evasion++;
+                e.camera.shot(BossCamera.Shot.FINISH);
+                effects.animate("emerge");
+                e.bossRig.roar();
+                e.broadcast("raft.closing");
+            }
         }
-        e.handle(out);
+        m.activity(now);
+        p.playSound(BossItems.loc(p), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.35f);
+        stations.update(h, now, repairReady(now));
     }
 
     void tick(long now) {
-        if (e.fight.state() == EncounterState.HOOK) {
-            if (!taught) {
-                taught = true;
-                for (Member m : e.members.values()) {
-                    cue(
-                            m,
-                            m.session != null ? "Shift를 끊어 눌러 초록 칸 유지" : "작살로 메기의 머리를 맞히세요",
-                            NamedTextColor.AQUA,
-                            65);
-                }
-            }
-        } else if (e.fight.state() != EncounterState.COUNTER) return;
-        if (e.stagger.groggy()) {
-            if (lastStun != e.stagger.groggyUntil()) {
-                lastStun = e.stagger.groggyUntil();
-                leap = now;
-            }
-            long age = now - leap;
-            if (age == 18 && lastStun - now > 10) {
-                for (Member m : e.members.values()) {
-                    cue(
-                            m,
-                            holding(m) ? "초록 칸 유지 · 줄 피해 3배" : "지금 머리에 작살!",
-                            NamedTextColor.GOLD,
-                            (int) (lastStun - now));
-                }
-            }
-            if (age == 30) splash(true);
-            move(
-                    now,
-                    new Pose(
-                            side * 3.5,
-                            1.4 + 2.2 * Math.sin(Math.PI * Math.clamp((age - 10) / 20.0, 0, 1)),
-                            10.5));
+        if (e.fight.state() != EncounterState.COUNTER
+                && e.fight.state() != EncounterState.FINAL_TUG) return;
+        RaftHunt h = state();
+        if (h.step() == Step.CLOSING && h.left(now) <= 0) {
+            e.handle(e.fight.end(EncounterState.CLEARED, "captured"));
             return;
         }
-        if (now == end && !dive) splash(true);
-        if (now < end) {
-            long left = end - now;
-            if (now == start || left == CatfishHunt.window(angry) || left == 6) signal(now);
-            double u = (double) (now - start) / (end - start);
-            move(now, dive ? new Pose(0, 0, 12) : CatfishHunt.rush(u, side));
-            return;
+        // Keep the bait setter involved throughout the actual lure and recovery.
+        if (h.step() == Step.LURE || h.step() == Step.TRAPPED) {
+            for (UUID id : setters)
+                e.member(id).filter(Member::present).ifPresent(m -> m.activity(now));
         }
-        move(now, CatfishHunt.swim(swimTicks++, e.patterns.stages.enraged()));
-    }
-
-    private void signal(long now) {
-        Beat b = beat(now);
-        if (!dive && !missed && b != Beat.WAIT)
-            sound(Sound.BLOCK_NOTE_BLOCK_PLING, b == Beat.PERFECT ? 1.8f : 1.2f);
-        for (Member m : e.members.values()) {
-            if (charging && m.uuid.equals(e.stations.helm())) continue;
-            if (!holding(m)) {
-                if (now == start)
-                    cue(
-                            m,
-                            dive ? "잠수!  뗏목 중앙으로" : "바닥을 피해 머리를 노리세요",
-                            NamedTextColor.YELLOW,
-                            (int) (end - now));
-                if (!dive && b == Beat.STRIKE)
-                    cue(m, "머리에 작살!  마지막 순간은 치명타", NamedTextColor.GREEN, (int) (end - now));
-            } else if (dive) {
-                if (now == start)
-                    cue(m, "잠수!  Shift로 초록 칸 유지", NamedTextColor.AQUA, (int) (end - now));
-            } else if (!missed) {
-                switch (b) {
-                    case WAIT ->
-                            cue(m, "다가온다…  초록 신호를 기다리세요", NamedTextColor.YELLOW, (int) (end - now));
-                    case STRIKE ->
-                            cue(m, "지금!  [Space] 챔질", NamedTextColor.GREEN, (int) (end - now));
-                    case PERFECT -> cue(m, "★  [Space] 챔질!", NamedTextColor.GOLD, 6);
-                    default -> {}
+        Step old = h.step();
+        if (h.tick(now, e.fight.hpRatio(), e.latencySlow)) {
+            if (old == Step.TRAPPED) {
+                setters.clear();
+                if (!h.hauled()) e.broadcast("raft.missed");
+                e.patterns.checkStages(now);
+            }
+            switch (h.step()) {
+                case WARN -> {
+                    var players =
+                            e.onlinePlayers().stream()
+                                    .filter(
+                                            p ->
+                                                    e.inArena(BossItems.loc(p))
+                                                            && !e.camera.watching(p.getUniqueId()))
+                                    .toList();
+                    if (!players.isEmpty()) {
+                        Location at =
+                                e.ship.level(
+                                                BossItems.loc(
+                                                        players.get(
+                                                                e.random.nextInt(players.size()))))
+                                        .subtract(e.ship.level(e.deckSpawn()));
+                        targetX = at.getX();
+                        targetZ = at.getZ();
+                    }
+                    effects.warn(h);
                 }
+                case ATTACK ->
+                        effects.animate(
+                                switch (h.move()) {
+                                    case MUD -> "mud_spit";
+                                    case SWEEP -> "tail_sweep";
+                                    default -> "emerge";
+                                });
+                case LURE -> {
+                    effects.warn(h);
+                    effects.animate("dive");
+                }
+                case TRAPPED -> {
+                    effects.splash();
+                    effects.animate("emerge");
+                    e.broadcast("raft.trapped");
+                }
+                default -> {}
+            }
+        }
+        if (h.hitNow(now)) {
+            resolve(h, now);
+            if (e.finished()) return;
+        }
+        effects.move(h, now);
+        if (now % 5 == 0) {
+            stations.update(h, now, repairReady(now));
+            boolean danger =
+                    h.step() == Step.WARN || h.step() == Step.LURE || h.step() == Step.ATTACK;
+            if (danger) effects.mark(h, targetX, targetZ);
+            if (mudUntil > now) effects.mud(mudX, mudZ);
+            for (Player p : e.onlinePlayers()) {
+                var m = e.members.get(p.getUniqueId());
+                if (m == null
+                        || !m.present()
+                        || !e.inArena(BossItems.loc(p))
+                        || m.fallen(now)
+                        || e.camera.watching(m.uuid)) continue;
+                Location here = e.ship.level(BossItems.loc(p));
+                Location prior = lastPosition.put(m.uuid, here);
+                if (prior != null
+                        && Math.hypot(here.getX() - prior.getX(), here.getZ() - prior.getZ()) > .45)
+                    m.activity(now);
+                if (mudUntil > now) {
+                    Location offset =
+                            e.ship.level(BossItems.loc(p)).subtract(e.ship.level(e.deckSpawn()));
+                    if (Math.hypot(offset.getX() - mudX, offset.getZ() - mudZ) < 2.6)
+                        p.addPotionEffect(
+                                new PotionEffect(PotionEffectType.SLOWNESS, 12, 0, false, false));
+                }
+                String key =
+                        switch (h.step()) {
+                            case NET -> "net_hint";
+                            case CLOSING -> "closing";
+                            case LURE -> "evade";
+                            case TRAPPED -> h.hauled() ? "done" : "pull";
+                            case WARN, ATTACK -> h.move().name().toLowerCase(Locale.ROOT);
+                            case SWIM ->
+                                    h.ready()
+                                            ? "ready"
+                                            : h.carrying(m.uuid)
+                                                    ? "carry"
+                                                    : h.set(1) || h.set(2) ? "more" : "fetch";
+                        };
+                e.mgr.api()
+                        .ui()
+                        .actionBar(
+                                p,
+                                e.msg(
+                                        "raft." + key,
+                                        Placeholder.unparsed(
+                                                "seconds",
+                                                String.valueOf((h.left(now) + 19) / 20))));
             }
         }
     }
 
-    void tug(long now, TugOfWar t, boolean jumping) {
-        if (!enabled()) return;
-        if (jumping) {
-            tugLeap = now;
-            splash(true);
+    private void resolve(RaftHunt h, long now) {
+        boolean lure = h.step() == Step.LURE;
+        boolean mud = !lure && h.move() == Move.MUD;
+        if (mud) {
+            mudX = targetX;
+            mudZ = targetZ;
+            mudUntil = now + 120;
         }
-        Pose target = CatfishHunt.tug(t.marker(), t.side(), t.mood() == TugOfWar.Mood.PULL, now);
-        double arc = Math.sin(Math.PI * Math.clamp((now - tugLeap) / 20.0, 0, 1));
-        move(now, new Pose(target.x(), target.height() + arc * 2.7, target.depth()));
-        if (now - tugLeap == 20) splash(true);
-    }
-
-    private void move(long now, Pose target) {
-        var r = e.bossRig.instance();
-        if (now % 2 != 0 || r == null || !r.isValid() || e.fx.feedback.holding()) return;
-        Location pos = r.location();
-        Location home = e.bossLocation();
-        Location goal = home.clone().add(target.x(), target.height(), 12 - target.depth());
-        var delta = goal.toVector().subtract(pos.toVector());
-        double distance = delta.length();
-        delta.multiply(Math.min(.38, 1.1 / Math.max(.01, distance)));
-        Location next = pos.clone().add(delta);
-        var face = e.deckSpawn().toVector().subtract(next.toVector());
-        face.setX(face.getX() + delta.getX() * 14);
-        float yaw = (float) Math.toDegrees(Math.atan2(-face.getX(), face.getZ()));
-        r.moveTo(next, 2);
-        float turn = (float) Math.IEEEremainder(yaw - r.yaw(), 360);
-        r.setHeading(r.yaw() + Math.clamp(turn, -12f, 12f), (float) (-delta.getY() * 22));
-        if (now % 4 == 0) splash(false);
-    }
-
-    private void splash(boolean big) {
-        Location at = e.bossRig.location();
-        at.setY(e.bossLocation().getY() + .6);
+        if (lure || h.move() == Move.RAM) {
+            e.ship.tilt(h.side() * 8, 46);
+            e.ship.jolt(.43);
+        }
+        e.fx.shake(.45);
+        effects.splash();
+        boolean hit = false;
         for (Player p : e.onlinePlayers()) {
-            p.spawnParticle(
-                    Particle.SPLASH, at, big ? 50 : 5, big ? 1.4 : .5, .12, .5, big ? .32 : .04);
+            Member m = e.members.get(p.getUniqueId());
+            if (m == null
+                    || !m.present()
+                    || m.fallen(now)
+                    || e.camera.watching(m.uuid)
+                    || !p.getWorld().equals(e.world)) continue;
+            Location at = e.ship.level(BossItems.loc(p)).subtract(e.ship.level(e.deckSpawn()));
+            if (h.unsafe(at.getX(), at.getZ(), targetX, targetZ)) {
+                hit = true;
+                e.fx.playerHit(m.uuid, mud);
+                if (!mud) e.downs.knockDown(m, p);
+            } else {
+                // Only active crew receive dodge credit; idle passengers never accrue it.
+                if (now - m.lastActivity <= e.bb.activeWindowTicks()) m.evasion++;
+            }
         }
-        if (big) sound(Sound.ENTITY_GENERIC_SPLASH, .8f);
-    }
-
-    private void sound(Sound sound, float pitch) {
-        Location at = e.bossRig.location();
-        for (Player p : e.onlinePlayers()) p.playSound(at, sound, 1.3f, pitch);
-    }
-
-    private void cue(Member m, String text, NamedTextColor color, int ticks) {
-        Player p = org.bukkit.Bukkit.getPlayer(m.uuid);
-        if (p != null && m.present()) show(p, text, color, ticks);
-    }
-
-    private void show(Player p, String text, NamedTextColor color, int ticks) {
-        e.mgr.api()
-                .ui()
-                .title(
-                        p,
-                        Component.empty(),
-                        EncounterHud.subtitle(Component.text(text, color)),
-                        Duration.ZERO,
-                        Duration.ofMillis(ticks * 50L),
-                        Duration.ofMillis(100));
+        var out = new ArrayList<Fight.Transition>();
+        if (hit) e.fight.hullDamage(e.hard ? 11 : 7, out);
+        e.handle(out);
     }
 }

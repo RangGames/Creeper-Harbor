@@ -33,6 +33,14 @@ final class EncounterRoster {
     // ------------------------------------------------------------------ Roles
 
     void askRole(Player p) {
+        if (e.catfish.enabled()) {
+            UUID id = p.getUniqueId();
+            if (id.equals(e.leader)
+                    && !e.def.story()
+                    && e.mgr.api().flags().hasPlayer(id, "boss_clear/swamp_catfish")) askHard(id);
+            else e.member(id).ifPresent(member -> member.chose = true);
+            return;
+        }
         List<Dialogs.Choice> choices = new ArrayList<>();
         for (BossRole r : BossRole.values()) {
             choices.add(
@@ -85,12 +93,15 @@ final class EncounterRoster {
                                 return;
                             }
                             e.hard = idx == 1;
+                            if (e.catfish.enabled())
+                                e.member(uuid).ifPresent(member -> member.chose = true);
                             e.broadcast(e.hard ? "boss.hard.on" : "boss.hard.off");
                         });
     }
 
     /** Role selection during preparation (Dialog or /boss role). */
     boolean chooseRole(UUID player, BossRole role) {
+        if (e.catfish.enabled()) return false;
         Member m = e.members.get(player);
         if (m == null || e.fight.state() != EncounterState.PREPARING || e.launching) {
             return false;
@@ -168,6 +179,7 @@ final class EncounterRoster {
             r.addViewer(p);
         }
         e.stations.show(p);
+        if (e.catfish.enabled()) e.catfish.show(p);
         e.patterns.show(p);
     }
 
@@ -354,6 +366,7 @@ final class EncounterRoster {
                     preset != null
                             ? preset
                             : BossRole.recommended(e.mgr.api().players().get(p).jobLine());
+            if (e.catfish.enabled()) role = BossRole.HARPOONER;
             Member m = new Member(p.getUniqueId(), p.getName(), role, true);
             // A remembered or party role is only the default: the Dialog still asks. Counting it
             // as chosen launched at once when everyone had one, skipping the Dialog

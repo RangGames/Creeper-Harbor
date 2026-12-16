@@ -60,8 +60,8 @@
           pause: 3
           message: swamp_boil
           fx: {primary: "#7FD94A", warning: "#FF8A3D", grade: 0.45}
-        # 40%: 늪이 범람한다. 늪 해일이 섞이고 진흙 뿌리기는 빠진다. 분노 상태, 안개가 짙고 화면이 어두워진다
-        - hp_below: 0.4
+        # 35%: 늪이 범람한다. 늪 해일이 섞이고 진흙 뿌리기는 빠진다. 분노 상태, 안개가 짙고 화면이 어두워진다
+        - hp_below: 0.35
           patterns: [swamp_surge]
           remove: [mud_spit]
           pattern_gap: 3.5
@@ -127,7 +127,7 @@
       fx: {telegraph: slash, impact: slash, color: "#B8FF5A", impact_seconds: 0.5}
       # 반격 (추가 제안): 선장이 피하면 헛친 꼬리째 진흙 둑에 처박혀 4초 그로기
       counter: {by: captain_dodge, groggy: 4, message: mud_bank}
-    - id: swamp_surge             # 40% 단계 전용 (counter stages)
+    - id: swamp_surge             # 35% 단계 전용 (counter stages)
       name: "<dark_green>늪 해일"
       animation: dive
       telegraph: {shape: line, size: 5, length: 24, at: boss, ticks: 40}

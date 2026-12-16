@@ -23,14 +23,15 @@ final class FightSetup {
                         ? def.timeLimitSeconds()
                         : bb.timeLimitSeconds(def.type());
         BossDef.PhaseDef hook = def.phase(BossDef.PhaseKind.HOOK).orElseThrow();
+        boolean hunt = def.id().id().path().equals("boss/swamp_catfish");
         Fight.Rules rules =
                 new Fight.Rules(
                         Integer.MAX_VALUE,
                         bb.introTicks(),
-                        hook.hookTicks() > 0 ? hook.hookTicks() : bb.hookTicks(),
+                        hunt ? -1 : hook.hookTicks() > 0 ? hook.hookTicks() : bb.hookTicks(),
                         bb.hookLineBreakCap(),
                         bb.hookDecayPerSecond() / 20.0,
-                        def.finalTugBelow(),
+                        hunt ? 0 : def.finalTugBelow(),
                         bb.qteWin(),
                         bb.qteLose(),
                         bb.qteRecover(),

@@ -58,7 +58,8 @@ public final class Encounter {
         WHEEL,
         REPAIR,
         SNAG,
-        GUN
+        GUN,
+        RAFT
     }
 
     public final UUID id;
@@ -216,7 +217,7 @@ public final class Encounter {
                 roster.askRole(p);
             }
         }
-        if (prepare) {
+        if (prepare && !catfish.enabled()) {
             broadcast(
                     "boss.prepare.start",
                     Placeholder.component("boss", bossName()),
@@ -236,7 +237,7 @@ public final class Encounter {
      */
     private void launch() {
         launching = true;
-        roster.fillAnchors();
+        if (!catfish.enabled()) roster.fillAnchors();
         ReworkHooks.launch(this);
         if (summonItem != null) {
             Player summoner = Bukkit.getPlayer(leader);
@@ -350,6 +351,11 @@ public final class Encounter {
         if (finished) {
             return;
         }
+        if (catfish.enabled()) {
+            catfish.tick(now);
+            if (!finished && now % 5 == 0) hud.update(now);
+            return;
+        }
         assist.tick(now);
         switch (fight.phase()) {
             case Fight.Hook _ -> {
@@ -363,8 +369,7 @@ public final class Encounter {
                 combat.tickWeak(now, safe);
                 if (safe > 0) {
                     List<Fight.Transition> out = new ArrayList<>();
-                    double bonus = catfish.enabled() && stagger.groggy() ? 3 : 1;
-                    fight.damage(anchors.reelPerTick() * safe * bonus, out);
+                    fight.damage(anchors.reelPerTick() * safe, out);
                     anchors.mirror();
                     handle(out);
                 }
@@ -439,9 +444,7 @@ public final class Encounter {
         if (pressed.isEmpty()) {
             return;
         }
-        if (pressed.contains(Qte.Key.JUMP)) {
-            catfish.yank(m, now);
-        }
+        if (catfish.enabled()) return;
         if (m.uuid.equals(stations.helm())) {
             patterns.steer(p, m, pressed);
             assist.steer(p, m, pressed);
@@ -506,6 +509,7 @@ public final class Encounter {
     /** Removes the rig, Interactions, telegraphs, snags, boss bars, tension and chunk tickets. */
     void cleanup() {
         finished = true;
+        catfish.remove();
         ReworkHooks.cleanup(this);
         patterns.clear();
         assist.clear();

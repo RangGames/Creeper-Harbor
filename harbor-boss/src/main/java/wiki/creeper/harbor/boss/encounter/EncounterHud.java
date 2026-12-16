@@ -67,7 +67,7 @@ final class EncounterHud {
         String key =
                 switch (fight.state()) {
                     case HOOK -> "boss.bar.hook";
-                    case FINAL_TUG -> "boss.bar.tug";
+                    case FINAL_TUG -> e.catfish.enabled() ? "raft.net_bar" : "boss.bar.tug";
                     default ->
                             e.def.goal() == BossDef.Goal.CALM ? "boss.bar.calm" : "boss.bar.fight";
                 };
@@ -102,6 +102,7 @@ final class EncounterHud {
         if (now % 20 == 0) {
             waypoints();
         }
+        if (e.catfish.enabled()) return;
         // Role hints share the action bar with pattern warnings, so none while a telegraph is up
         if (fight.state() == EncounterState.COUNTER
                 && now % 20 == 0

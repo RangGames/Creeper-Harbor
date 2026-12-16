@@ -83,7 +83,6 @@ final class TugMinigame {
             return;
         }
         Set<TugOfWar.Event> events = t.tick(now, inputs(now));
-        e.catfish.tug(now, t, events.contains(TugOfWar.Event.LEAP));
         rope(t);
         for (TugOfWar.Event ev : events) {
             react(t, ev, now);

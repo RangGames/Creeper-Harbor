@@ -66,7 +66,7 @@ public final class Fight {
     /**
      * Rules (built once at encounter start from the definition and balance).
      *
-     * @param hookTicks safe-zone ticks needed to take the hook gauge from 0 to 100%
+     * @param hookTicks safe-zone ticks to 100%, negative for a direct hunt
      * @param lineBreakCap when a line snaps, the gauge is reset to at most this value
      * @param hookDecayPerTick decay per tick while there is no anchor
      * @param finalTugBelow HP ratio for entering the final tug-of-war
@@ -194,7 +194,8 @@ public final class Fight {
             }
             case Intro i -> {
                 if (now >= i.until()) {
-                    move(out, new Hook(), "intro_done");
+                    if (rules.hookTicks() < 0) move(out, new Counter(), "hunt");
+                    else move(out, new Hook(), "intro_done");
                 }
             }
             case Hook _ -> tickHook(in, out);

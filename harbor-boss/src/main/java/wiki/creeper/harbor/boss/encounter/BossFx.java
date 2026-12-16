@@ -170,7 +170,8 @@ final class BossFx {
         if (e.combat.weakExposed()) {
             flags |= FxBus.F_WEAK;
         }
-        if (state == wiki.creeper.harbor.boss.api.EncounterState.FINAL_TUG) {
+        if (!e.catfish.enabled()
+                && state == wiki.creeper.harbor.boss.api.EncounterState.FINAL_TUG) {
             flags |= FxBus.F_TUG;
         }
         if (e.patterns.enraged()) {

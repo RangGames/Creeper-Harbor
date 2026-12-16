@@ -487,6 +487,12 @@ quest:
 
 # Harbor-Boss (docs 20 10.4, '7. 밸런스 기획' 9장). 유형 표는 문서 값, 나머지는 제안값
 boss:
+  raft:
+    hauls: 7
+    warning_ticks: 60
+    haul_ticks: 160
+    repair_ticks: 500
+    repair_amount: 16
   scripted_cooldown_seconds: 30   # 퀘스트·대화 소환(boss:start) 뒤 같은 파티장 재시작 대기 (summon이 없을 때, 제안값)
   support:                        # 보스전 보조 도구 ('3. 아이템 목록' 7장, 모두 제안값)
     bandage_heal: 6               # 응급 붕대 회복량 (체력 6 = 하트 3칸)

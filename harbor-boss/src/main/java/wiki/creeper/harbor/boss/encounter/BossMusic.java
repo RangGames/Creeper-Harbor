@@ -48,6 +48,12 @@ final class BossMusic {
     }
 
     private void tick() {
+        if (e.catfish.enabled()
+                && e.patterns.enraged()
+                && !"harbor:boss.green_thunder_fish".equals(key)) {
+            key = "harbor:boss.green_thunder_fish";
+            restartAt.replaceAll((id, time) -> 0L);
+        }
         String music = key;
         if (music == null || e.fight.state().ended()) {
             stop();
