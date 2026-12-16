@@ -171,8 +171,12 @@ public final class CrabAreas implements Listener {
             if (crab.hp <= 0) {
                 if (!crab.rig.isValid() || crab.rig.frame() >= crab.rig.frameCount() - 1)
                     crab.remove();
-            } else if (crab.hit.isValid() && crab.rig.isValid() && crab.label.isValid())
+            } else if (crab.hit.isValid() && crab.rig.isValid() && crab.label.isValid()) {
                 crab.motion.update(settings);
+                if (crab.motion.state() == CrabGuard.State.RETURNING) crab.hp = crab.max;
+                if (crab.label.isValid())
+                    crab.label.health(pixels(crab.hp, crab.max), crab.motion.state());
+            }
         }
     }
 
@@ -253,7 +257,14 @@ public final class CrabAreas implements Listener {
         Integer last = swings.get(p.getUniqueId());
         if (last != null && now - last < setting("hit_ticks", 10)) return;
         swings.put(p.getUniqueId(), now);
-        crab.hp -= rods.attack(rod);
+        int damage =
+                crab.motion.incoming(
+                        p,
+                        CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE)),
+                        crab.hp,
+                        rods.attack(rod));
+        if (damage <= 0) return;
+        crab.hp -= damage;
         Location pos = crab.hit.getLocation().add(0, .35, 0);
         p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, pos, 3, .2, .1, .2, 0);
         if (crab.hp <= 0) {
@@ -263,9 +274,7 @@ public final class CrabAreas implements Listener {
             crab.rig.setSpeed(1);
             if (!crab.rig.play("death", 2)) crab.remove();
         } else {
-            crab.label.health(pixels(crab.hp, crab.max));
-            crab.motion.provoke(
-                    p, CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE)));
+            crab.label.health(pixels(crab.hp, crab.max), crab.motion.state());
         }
     }
 
@@ -330,6 +339,7 @@ public final class CrabAreas implements Listener {
                             at,
                             api.messages().get("rpg.crab_level"),
                             api.messages().get("rpg.crab"),
+                            api.messages().get("rpg.crab_returning"),
                             pixels(hp, max));
             motion =
                     new CrabMotion(

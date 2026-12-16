@@ -9,6 +9,10 @@ rpg:
   crab_chase_speed: 2.6
   crab_damage: 2
   crab_attack_ticks: 30
+  crab_protect_ticks: 60     # 접근 불가 피해 차단 (제안값)
+  crab_reset_ticks: 100      # 전투 초기화 및 복귀 (제안값)
+  crab_pressure_hits: 3      # 일방적인 연속 타격 판정 (제안값)
+  crab_burst_speed: 5.8      # 추적 가속 시 초당 블록 수 (제안값)
   crab_chase_seconds: 10
   area_limit: 3
   spawn_seconds: 10

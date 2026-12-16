@@ -17,10 +17,24 @@ final class CrabLabel {
     private final TextDisplay panel;
     private final TextDisplay lettering;
 
-    CrabLabel(World world, Location feet, Component level, Component name, int pixels) {
+    private final Component normal;
+    private final Component returning;
+    private CrabGuard.State state = CrabGuard.State.NORMAL;
+    private int fill;
+
+    CrabLabel(
+            World world,
+            Location feet,
+            Component level,
+            Component name,
+            Component message,
+            int pixels) {
+        fill = pixels;
+        normal = foreground(level, name);
+        returning = normal.appendNewline().append(message);
         Location at = anchor(feet);
         panel = spawn(world, at, background(pixels), false);
-        lettering = spawn(world, at, foreground(level, name), true);
+        lettering = spawn(world, at, normal, true);
     }
 
     private static Location anchor(Location feet) {
@@ -77,8 +91,20 @@ final class CrabLabel {
                 .append(space(ADVANCE));
     }
 
-    void health(int pixels) {
-        panel.text(background(pixels));
+    static Component background(int pixels, CrabGuard.State state) {
+        if (state == CrabGuard.State.NORMAL) return background(pixels);
+        Component bar = Component.text("\ue100\n" + Character.toString(0xe040 + pixels)).font(FONT);
+        return state == CrabGuard.State.RETURNING
+                ? bar.appendNewline().append(space(ADVANCE))
+                : bar;
+    }
+
+    void health(int pixels, CrabGuard.State next) {
+        if (fill == pixels && state == next) return;
+        if (state != next) lettering.text(next == CrabGuard.State.RETURNING ? returning : normal);
+        state = next;
+        fill = pixels;
+        panel.text(background(pixels, next));
     }
 
     void moveTo(Location feet) {

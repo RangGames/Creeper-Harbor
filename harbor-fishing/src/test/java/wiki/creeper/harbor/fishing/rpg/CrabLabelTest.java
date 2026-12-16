@@ -38,6 +38,12 @@ class CrabLabelTest {
         assertFalse(words.contains("\ue100"));
         assertEquals(2, words.split("\n", -1).length);
         for (int pixels = 0; pixels <= 43; pixels++) {
+            String gray = "\ue100\n" + Character.toString(0xe040 + pixels);
+            assertEquals(
+                    gray, plain.serialize(CrabLabel.background(pixels, CrabGuard.State.GUARDED)));
+            assertTrue(
+                    plain.serialize(CrabLabel.background(pixels, CrabGuard.State.RETURNING))
+                            .startsWith(gray + "\n"));
             assertEquals(
                     "\ue100\n" + Character.toString(0xe000 + pixels),
                     plain.serialize(CrabLabel.background(pixels)));

@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.fishing.rpg;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -19,6 +21,7 @@ import wiki.creeper.harbor.core.api.RigInstance;
 
 /** Ground movement, animation and combat share a single position and clock. */
 final class CrabMotion {
+    static final double REACH_SQUARED = 1.45 * 1.45;
     static final int PERIOD = 2;
 
     enum Behavior {
@@ -32,7 +35,13 @@ final class CrabMotion {
     }
 
     record Settings(
-            Behavior behavior, double walk, double chase, double damage, int delay, int memory) {
+            Behavior behavior,
+            double walk,
+            double chase,
+            double damage,
+            int delay,
+            int memory,
+            CrabGuard.Rules rules) {
         static Settings read(Balance b) {
             Behavior behavior =
                     switch (b.string("rpg.crab_behavior").orElse("retaliatory")) {
@@ -46,7 +55,8 @@ final class CrabMotion {
                     Math.clamp(b.number("rpg.crab_chase_speed", 2.6), .3, 4),
                     Math.max(0, b.number("rpg.crab_damage", 2)),
                     Math.max(10, b.integer("rpg.crab_attack_ticks", 30)),
-                    20 * Math.clamp(b.integer("rpg.crab_chase_seconds", 10), 1, 120));
+                    20 * Math.clamp(b.integer("rpg.crab_chase_seconds", 10), 1, 120),
+                    CrabGuard.Rules.read(b));
         }
     }
 
@@ -76,6 +86,7 @@ final class CrabMotion {
         clawOffset = clawOffset(model);
         this.rig = rig;
         this.hit = hit;
+        home = hit.getLocation();
         this.label = label;
         facing = rig.yaw();
         rest();
@@ -113,11 +124,61 @@ final class CrabMotion {
         return distanceSquared <= CHASE_RADIUS * CHASE_RADIUS;
     }
 
-    void provoke(Player player, Settings settings) {
-        if (!settings.behavior().targets(true)) return;
+    private final class Threat {
+        final CrabGuard guard = new CrabGuard();
+        private @Nullable Location waypoint;
+        private boolean route;
+        private int refresh;
+
+        void check(Location at, Location goal, boolean melee, boolean force) {
+            refresh -= PERIOD;
+            if (melee) {
+                waypoint = null;
+                refresh = 0;
+                route = true;
+            } else if (force
+                    || refresh <= 0
+                    || (waypoint != null && at.distanceSquared(waypoint) < .25)) {
+                Location next = CrabRoute.next(hit.getWorld(), center, at, goal, false);
+                route = next != null;
+                waypoint = Objects.equals(next, goal) ? null : next;
+                refresh = 10;
+            }
+        }
+    }
+
+    private final Map<UUID, Threat> threats = new LinkedHashMap<>();
+    private final Location home;
+    private int returning;
+    private CrabGuard.State state = CrabGuard.State.NORMAL;
+
+    CrabGuard.State state() {
+        return state;
+    }
+
+    int incoming(Player p, Settings settings, int hp, int damage) {
+        if (returning > 0) return 0;
+        if (!settings.behavior().targets(true)) return damage;
+        if (!eligible(p)) return 0;
+        Location at = hit.getLocation();
+        boolean melee = inReach(p, at, hit);
+        var threat = threats.computeIfAbsent(p.getUniqueId(), ignored -> new Threat());
+        threat.check(at, Objects.requireNonNull(p.getLocation()), melee, true);
+        if (!p.getUniqueId().equals(attacker) && attacker != null && !threat.route) return 0;
+        if (state == CrabGuard.State.GUARDED && !threat.route) return 0;
+        int accepted = threat.guard.damage(hp, damage, threat.route, melee, settings.rules());
+        if (!threat.guard.guarded(settings.rules())) focus(p, settings);
+        return accepted;
+    }
+
+    private void focus(Player player, Settings settings) {
         if (attacker == null) cooldown = Math.max(cooldown, 8);
-        detourTicks = 0;
-        attacker = player.getUniqueId();
+        if (!player.getUniqueId().equals(attacker)) {
+            detourTicks = 0;
+            pinching = null;
+            attacker = player.getUniqueId();
+            state = CrabGuard.State.NORMAL;
+        }
         anger = settings.memory();
     }
 
@@ -130,15 +191,48 @@ final class CrabMotion {
     }
 
     private @Nullable Player target(Settings settings, Location at) {
-        UUID id = attacker;
-        if (id != null) {
-            Player p = Bukkit.getPlayer(id);
-            if (settings.behavior().targets(true) && p != null && eligible(p)) {
-                anger = memoryLeft(anger, settings.memory(), p.hasLineOfSight(hit));
-                if (anger > 0) return p;
+        if (attacker != null) {
+            Player current = null;
+            Player other = null;
+            var it = threats.entrySet().iterator();
+            while (it.hasNext()) {
+                var entry = it.next();
+                var t = entry.getValue();
+                Player player = Bukkit.getPlayer(entry.getKey());
+                boolean primary = entry.getKey().equals(attacker);
+                if (!settings.behavior().targets(true)
+                        || player == null
+                        || !eligible(player)
+                        || (!primary && t.guard.age() >= settings.memory())) {
+                    it.remove();
+                    continue;
+                }
+                boolean melee = inReach(player, at, hit);
+                t.check(at, Objects.requireNonNull(player.getLocation()), melee, false);
+                t.guard.advance(t.route, melee, settings.rules());
+                if (primary) {
+                    anger = memoryLeft(anger, settings.memory(), player.hasLineOfSight(hit));
+                    if (anger > 0 && !t.guard.expired(settings.rules())) {
+                        current = player;
+                        state =
+                                t.guard.guarded(settings.rules())
+                                        ? CrabGuard.State.GUARDED
+                                        : CrabGuard.State.NORMAL;
+                    }
+                } else if (t.route && !t.guard.blocked()) other = player;
             }
+            if (other != null && (current == null || threat(current).guard.blocked())) {
+                focus(other, settings);
+                return other;
+            }
+            if (current != null) return current;
+            threats.clear();
             attacker = null;
+            pinching = null;
+            state = CrabGuard.State.RETURNING;
+            returning = 1;
             rest();
+            return null;
         }
         if (!settings.behavior().targets(false)) return null;
         Player closest = null;
@@ -150,14 +244,49 @@ final class CrabMotion {
                 nearest = d;
             }
         }
-        if (closest != null) provoke(closest, settings);
+        if (closest != null) {
+            threats.put(closest.getUniqueId(), new Threat());
+            focus(closest, settings);
+        }
         return closest;
     }
+
+    private Threat threat(Player p) {
+        return Objects.requireNonNull(threats.get(p.getUniqueId()));
+    }
+
+    private void returnHome(Location at, Settings settings) {
+        returning += PERIOD;
+        if (at.distanceSquared(home) <= .64) {
+            if (returning >= 20) {
+                returning = 0;
+                state = CrabGuard.State.NORMAL;
+                rest();
+            } else animate(false);
+            return;
+        }
+        if (returning > 200) {
+            // Let the area replace a stranded crab if its spawn terrain changed.
+            rig.remove();
+            return;
+        }
+        if (returning % 10 == 3 || (returnStep != null && at.distanceSquared(returnStep) < .25)) {
+            returnStep = CrabRoute.next(hit.getWorld(), center, at, home, true);
+        }
+        pursue(at, targetAngle(at, returnStep == null ? home : returnStep), settings.chase());
+    }
+
+    private @Nullable Location returnStep;
 
     void update(Settings settings) {
         cooldown = Math.max(0, cooldown - PERIOD);
         Location at = hit.getLocation();
+        if (returning > 0) {
+            returnHome(at, settings);
+            return;
+        }
         Player p = target(settings, at);
+        if (returning > 0) return;
         if ("pinch".equals(rig.animation())) {
             // The original claw closes at 0.35 s in the 0.75 s clip.
             UUID victim = pinching;
@@ -167,8 +296,10 @@ final class CrabMotion {
                 face(desired, 45);
                 if (pinchClosed(rig.frame(), rig.frameCount())) {
                     pinching = null;
-                    if (inReach(p, at, hit) && Math.abs(delta(facing, desired)) <= 25)
-                        p.damage(settings.damage(), hit);
+                    boolean connected =
+                            inReach(p, at, hit) && Math.abs(delta(facing, desired)) <= 25;
+                    threat(p).guard.strike(connected);
+                    if (connected) p.damage(settings.damage(), hit);
                 }
             }
             return;
@@ -186,7 +317,10 @@ final class CrabMotion {
                     if (rig.playOnce("pinch", "idle")) {
                         pinching = p.getUniqueId();
                         face(aim(angle, clawOffset), 45);
-                    } else p.damage(settings.damage(), hit);
+                    } else {
+                        threat(p).guard.strike(true);
+                        p.damage(settings.damage(), hit);
+                    }
                 } else {
                     animate(false);
                     // The authored idle pose has +90 degrees of body yaw.
@@ -194,7 +328,13 @@ final class CrabMotion {
                 }
                 return;
             }
-            pursue(at, angle, settings.chase());
+            var t = threat(p);
+            Location next = t.waypoint;
+            double chase =
+                    t.guard.boost(settings.rules())
+                            ? Math.max(settings.chase(), settings.rules().burst())
+                            : settings.chase();
+            pursue(at, next == null ? angle : targetAngle(at, next), chase);
             return;
         }
         if (at.distanceSquared(center) > HOME_RADIUS * HOME_RADIUS) {
@@ -258,7 +398,7 @@ final class CrabMotion {
     }
 
     private static boolean inReach(Player player, Location at, Interaction hitbox) {
-        return at.distanceSquared(Objects.requireNonNull(player.getLocation())) <= 1.45 * 1.45
+        return at.distanceSquared(Objects.requireNonNull(player.getLocation())) <= REACH_SQUARED
                 && player.hasLineOfSight(hitbox);
     }
 
@@ -321,7 +461,7 @@ final class CrabMotion {
     }
 
     /** Require support under the body and clearance at each edge without loading chunks. */
-    private static boolean ground(World w, Location to) {
+    static boolean ground(World w, Location to) {
         int x = to.getBlockX(), z = to.getBlockZ(), y = to.getBlockY();
         if (!w.isChunkLoaded(x >> 4, z >> 4)
                 || y <= w.getMinHeight() + 1
