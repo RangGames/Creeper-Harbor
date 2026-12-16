@@ -180,6 +180,7 @@ public final class Encounter {
     Location bossLocation() {
         Location boss = deck(def.arena().deck().boss());
         Location target = deckSpawn();
+        if (catfish.enabled()) boss = target.clone().add(3, .55, -12);
         Vector dir = target.toVector().subtract(boss.toVector());
         if (dir.lengthSquared() > 1e-6) {
             boss.setDirection(dir);

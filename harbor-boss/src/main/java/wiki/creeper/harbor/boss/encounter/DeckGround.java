@@ -37,6 +37,10 @@ final class DeckGround {
         Location s = spawn;
         if (s == null) {
             Location point = e.deck(e.def.arena().deck().spawn());
+            if (e.catfish.enabled()) {
+                point.add(.5, 0, .5);
+                point.setYaw(180);
+            }
             // Nothing built there: lay a temporary deck first (balance.yml boss.deck)
             e.mgr.decks().claim(e, point);
             Location found = standable(point);
@@ -69,6 +73,7 @@ final class DeckGround {
     boolean fallen(Player player) {
         double deckY = spawn().getY();
         Location at = BossItems.loc(player);
+        if (e.catfish.enabled() && at.getY() < deckY - 1) return true;
         if (e.ship.active()) {
             // Moving deck: in the water anywhere off the deck, or well below it
             return !e.ship.standing(player) && (player.isInWater() || at.getY() < deckY - 2.5);

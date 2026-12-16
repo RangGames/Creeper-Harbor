@@ -44,10 +44,12 @@ final class BossRig {
         RigOptions options =
                 def.isWorld() ? RigOptions.publicRig() : RigOptions.privateTo(e.onlinePlayers());
         options = options.withScale(def.rigScale()).withHitboxes(e.combat::onRigHit);
+        if (e.catfish.enabled()) options = options.withBrightness(15, 15);
         try {
             RigInstance r = e.mgr.api().rigs().spawn(def.rig(), at, options);
             r.onRemove(reason -> rigRemoved());
             rig = r;
+            if (e.catfish.enabled()) r.setPartGlow(RigInstance.ALL_PARTS, true);
             RigDef rigDef = e.mgr.api().rigs().definition(def.rig()).orElse(null);
             hitboxBones.clear();
             if (rigDef != null) {
@@ -212,6 +214,7 @@ final class BossRig {
         var def = e.def;
         RigOptions options =
                 def.isWorld() ? RigOptions.publicRig() : RigOptions.privateTo(e.onlinePlayers());
+        if (e.catfish.enabled()) options = options.withBrightness(15, 15);
         try {
             RigInstance r =
                     e.mgr.api()
@@ -223,6 +226,7 @@ final class BossRig {
                                             .withHitboxes(e.combat::onRigHit));
             r.onRemove(reason -> rigRemoved());
             rig = r;
+            if (e.catfish.enabled()) r.setPartGlow(RigInstance.ALL_PARTS, true);
         } catch (IllegalArgumentException ex) {
             e.mgr.log().warn("보스 리그 재생성 실패 {}", def.rig());
         }

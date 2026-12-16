@@ -4630,7 +4630,7 @@ raft:
   boil:
     title: "<#afff86>늪이 끓어오른다"
     subtitle: "<white>측면 충돌과 도약에 대비하세요."
-    chat: "<aqua>2단계</aqua> · 기울어지는 뗏목에서 붉은 구역을 피하세요. 뒤쪽 작업대에서 뗏목을 수리할 수 있어요."
+    chat: "<aqua>2단계</aqua> · 충돌 전에 붉은 구역을 피하세요. 뒤쪽 작업대에서 뗏목을 수리할 수 있어요."
   rage:
     title: "<red>늪지의 분노"
     subtitle: "<white>양쪽 덫 모두에 미끼가 필요합니다."

@@ -17,6 +17,23 @@ class RaftHuntTest {
     private static final UUID B = new UUID(0, 2);
 
     @Test
+    void openingFacesTheCrewAndStaysAboveTheWaterAtAnyServerUptime() {
+        for (long start : new long[] {0, 314159, 999999}) {
+            var hunt = new RaftHunt(new Random(1), 160, 60);
+            hunt.begin(start);
+            assertEquals(3, hunt.target(start).x(), .1);
+            assertTrue(hunt.target(start).z() < -11);
+            for (int i = 0; i < 80; i++) {
+                var pose = hunt.target(start + i);
+                assertTrue(pose.y() >= -.21);
+                assertEquals(12, Math.hypot(pose.x(), pose.z()), .001);
+            }
+            hunt.net(start + 80);
+            assertTrue(hunt.target(start + 81).y() > 0);
+        }
+    }
+
+    @Test
     void soloAndDuoCanFinishWithoutHooksOrTimedKeyPresses() {
         for (boolean slow : new boolean[] {false, true})
             for (UUID partner : new UUID[] {A, B}) {

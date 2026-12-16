@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.boss.logic.RaftHunt;
 import wiki.creeper.harbor.boss.logic.RaftHunt.Step;
 
-/** All position cues use the same moving deck and danger predicate as hit resolution. */
+/** All position cues use the same deck and danger predicate as hit resolution. */
 final class RaftEffects {
     private static final Particle.DustOptions DANGER =
             new Particle.DustOptions(Color.fromRGB(255, 85, 41), 1.4f);
@@ -48,16 +48,8 @@ final class RaftEffects {
         var r = e.bossRig.instance();
         if (now % 2 != 0 || r == null || !r.isValid()) return;
         var pose = h.target(now);
-        Location goal = e.center.clone().add(.5 + pose.x(), -1 + pose.y(), .5 + pose.z());
+        Location goal = e.deckSpawn().add(pose.x(), pose.y(), pose.z());
         Location pos = r.location();
-        // Dive below the hull on a cross-deck reposition, except during the visible leap.
-        double range = Math.hypot(pos.getX() - e.center.getX(), pos.getZ() - e.center.getZ());
-        if (range < 8
-                && h.step() != Step.ATTACK
-                && h.step() != Step.TRAPPED
-                && h.step() != Step.LURE
-                && h.step() != Step.NET
-                && h.step() != Step.CLOSING) goal.setY(e.center.getY() - 4);
         var delta = goal.toVector().subtract(pos.toVector());
         boolean leap = h.step() == Step.ATTACK;
         delta.multiply(
@@ -91,7 +83,7 @@ final class RaftEffects {
 
     private void net(Player p, RaftHunt h, long now) {
         double u = h.step() == Step.CLOSING ? h.progress(now) : 0;
-        Location center = e.center.clone().add(.5, 0, -8.5);
+        Location center = e.deckSpawn().add(3, -1, -11);
         for (int i = -4; i <= 4; i++) {
             double x = i * (1 - .75 * u);
             for (int j = -4; j <= 4; j++) {

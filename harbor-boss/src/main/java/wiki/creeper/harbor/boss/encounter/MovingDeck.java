@@ -81,7 +81,7 @@ final class MovingDeck {
 
     /** INTRO: turns the placed structure into the moving deck (moving arenas only). */
     void spawn() {
-        if ((!e.def.arena().moving() && !e.catfish.enabled()) || motion != null) {
+        if (e.catfish.enabled() || !e.def.arena().moving() || motion != null) {
             return;
         }
         Location spawn = e.deckSpawn();
@@ -165,13 +165,7 @@ final class MovingDeck {
                 b.setBlockData(cell.getValue(), false);
             }
         }
-        var rules = t.deckRules();
-        // No rolling position corrections during free movement in the raft hunt.
-        motion =
-                new DeckMotion(
-                        e.catfish.enabled()
-                                ? new DeckMotion.Rules(0, 0, rules.periodTicks(), rules.tiltRate())
-                                : rules);
+        motion = new DeckMotion(t.deckRules());
         apply(e.mgr.now(), true);
         e.mgr.log()
                 .info(
@@ -305,7 +299,6 @@ final class MovingDeck {
         }
         DeckMotion.Pose old = pose;
         DeckMotion.Pose next = m.at(now);
-        if (!first && e.catfish.enabled() && old.equals(next)) return;
         pose = next;
         float[] q = next.quaternion();
         Quaternionf rot = new Quaternionf(q[0], q[1], q[2], q[3]);
@@ -337,7 +330,7 @@ final class MovingDeck {
             at.setYaw(r.entity().getLocation().getYaw());
             r.entity().teleport(at);
         }
-        if (!first && !e.catfish.enabled()) {
+        if (!first) {
             carryPlayers(old, next, p);
         }
     }

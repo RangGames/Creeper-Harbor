@@ -45,6 +45,7 @@ public final class RaftHunt {
     private Step step = Step.SWIM;
     private Move move = Move.MUD;
     private long start;
+    private long swimStart;
     private int duration = 80;
     private int armed;
     private int side = 1;
@@ -69,6 +70,7 @@ public final class RaftHunt {
     }
 
     public void begin(long now) {
+        swimStart = now;
         enter(Step.SWIM, now, 80);
     }
 
@@ -222,15 +224,15 @@ public final class RaftHunt {
 
     public record Pose(double x, double y, double z) {}
 
-    /** Relative to the water surface. A second breach reverses the same safe corridor. */
+    /** Relative to deck height. A second breach reverses the same safe corridor. */
     public Pose target(long now) {
         double u = progress(now);
-        double a = (now % 1000000) * (.022 + stage * .006);
+        double a = .25 + (now - swimStart) * (.022 + stage * .006);
         double x = 12 * Math.sin(a);
         double z = -12 * Math.cos(a);
         double bob = .45 * Math.sin(4 * a);
         return switch (step) {
-            case SWIM -> new Pose(x, bob, z);
+            case SWIM -> new Pose(x, .25 + bob, z);
             case WARN ->
                     switch (move) {
                         case MUD -> new Pose(x, 1, z);
@@ -239,12 +241,12 @@ public final class RaftHunt {
                                         side * 10 * Math.cos(Math.PI * u),
                                         -3 * Math.sin(Math.PI * u),
                                         -9);
-                        case SWEEP, RAM -> new Pose(side * (12 - 2 * u), bob, -1);
+                        case SWEEP, RAM -> new Pose(side * (12 - 2 * u), .25 + bob, -1);
                         case BREACH, DOUBLE -> new Pose(-side * 11, -2 * u, -1.5);
                     };
             case ATTACK ->
                     switch (move) {
-                        case MUD -> new Pose(x, bob, z);
+                        case MUD -> new Pose(x, .25 + bob, z);
                         case FEINT -> new Pose(-side * 8, 4 * Math.sin(Math.PI * u), -8);
                         case SWEEP, RAM ->
                                 new Pose(
@@ -259,11 +261,11 @@ public final class RaftHunt {
             case LURE ->
                     new Pose(
                             side * (13 - 6.5 * u * u * u),
-                            1 - 3 * Math.sin(Math.PI * u),
+                            1 - 1.5 * Math.sin(Math.PI * u),
                             -2 - 5 * (1 - u));
             case TRAPPED -> new Pose(side * 6.5, 1.1 + .35 * Math.sin(10 * Math.PI * u), -2);
-            case NET -> new Pose(0, .8 + bob, -9);
-            case CLOSING -> new Pose(0, 1 + 3 * Math.sin(Math.PI * u), -9);
+            case NET -> new Pose(3, .8 + bob, -11);
+            case CLOSING -> new Pose(3, 1 + 3 * Math.sin(Math.PI * u), -11);
         };
     }
 }
