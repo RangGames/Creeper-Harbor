@@ -529,6 +529,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         event -> {
                             command.register(event.registrar());
                             help.register(event.registrar());
+                            HarborGuide.register(event.registrar(), this, infra.role());
                             gold.register(event.registrar());
                             fxSettings.register(event.registrar());
                             teleport.register(event.registrar());
