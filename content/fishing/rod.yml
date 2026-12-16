@@ -9,6 +9,10 @@
 #   values: 단계별 값 (I, II, III 순), prices: 단계별 가격
 
 enchants:
+  - id: rod_power              # 공격력 강화 (제안값)
+    stat: rod_power
+    values: [1, 2, 3]
+    prices: [1500, 4000, 8000]
   - id: tide_reading            # 조류 읽기: 입질 대기 감소
     stat: bite_wait
     values: [-0.05, -0.10, -0.15]   # 제안값

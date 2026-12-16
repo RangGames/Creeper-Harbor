@@ -64,8 +64,10 @@ public final class RodLoreRefresher implements Listener {
         }
         ItemLore before = stack.getData(DataComponentTypes.LORE);
         if (RodParts.isRod(stack)) {
-            // A plain vanilla rod without parts or enchants has no tooltip to keep current
-            if (rods.rodDef(stack).isEmpty()
+            // Preserve custom lore on third-party rods.
+            if (before != null
+                    && !before.lines().isEmpty()
+                    && rods.rodDef(stack).isEmpty()
                     && rods.parts(stack).isEmpty()
                     && rods.enchants(stack).isEmpty()) {
                 return;

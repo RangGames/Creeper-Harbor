@@ -19,6 +19,7 @@ import wiki.creeper.harbor.fishing.rod.RodEnchanter;
 import wiki.creeper.harbor.fishing.rod.RodLoreRefresher;
 import wiki.creeper.harbor.fishing.rod.RodMenu;
 import wiki.creeper.harbor.fishing.rod.RodNpcHooks;
+import wiki.creeper.harbor.fishing.rpg.CrabAreas;
 import wiki.creeper.harbor.fishing.session.FishingCommands;
 import wiki.creeper.harbor.fishing.session.FishingManager;
 import wiki.creeper.harbor.jobs.api.JobsService;
@@ -31,6 +32,7 @@ import wiki.creeper.harbor.jobs.api.JobsService;
 public final class HarborFishingPlugin extends HarborModule {
 
     private @Nullable FishingManager fishing;
+    private @Nullable CrabAreas areas;
 
     @Override
     public String moduleId() {
@@ -79,6 +81,11 @@ public final class HarborFishingPlugin extends HarborModule {
         // aquarium) can run in the lobby; no listeners, timers, traps or player commands
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
         if (!lobby) {
+            CrabAreas crabs = new CrabAreas(this, api, fishing.rods());
+            areas = crabs;
+            ctx.listen(crabs);
+            ctx.adminCommand(crabs.command());
+            var _ = ctx.tasks().timer(20, 20, crabs::tick);
             ctx.listen(fishing);
             ctx.listen(fishing.guards());
             ctx.listen(fishing.trapManager());
@@ -113,6 +120,7 @@ public final class HarborFishingPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        if (areas != null) areas.close();
         FishingManager f = fishing;
         if (f != null) {
             f.shutdown();

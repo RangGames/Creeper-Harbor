@@ -340,6 +340,17 @@ jobs:
     median: "<yellow>캐치업 중앙값: <median>"
     info: "<yellow><player></yellow> <gray>계열 <line> · <tier>차 · Lv.<level> · EXP <exp><newline>스킬 <skills><newline>캡스톤 <capstone>"
 
+rpg:
+  attack: "<#E8948A>공격력 <white><amount>"
+  crab: "<#F8D05C>Lv. 1 <white>빨간 꽃게"
+  added: "<green>현재 위치를 중심으로 반경 15블록의 꽃게 생성 구역을 추가했습니다."
+  duplicate: "<yellow>바로 근처에 이미 생성 구역이 있습니다."
+  missing: "<red>15블록 안에 생성 구역 중심이 없습니다."
+  removed: "<green>가장 가까운 꽃게 생성 구역을 삭제했습니다."
+  unavailable: "<red>빨간 꽃게 모델을 불러올 수 없습니다."
+  count: "<gold>이 월드의 꽃게 생성 구역 <white><amount>개"
+  position: "<gray>• <coords> <dark_gray>· <distance>블록"
+
 fishing:
   no_region: "<gray>여기서는 낚시를 할 수 없습니다."
   no_fish: "<gray>지금 이곳에는 물고기가 없는 것 같습니다."
@@ -547,6 +558,7 @@ fishing:
     enchant:
       option_label: "낚싯대 인챈트"
       name:
+        rod_power: "공격력 강화"
         tide_reading: "조류 읽기"
         firm_knot: "단단한 매듭"
       level:
@@ -556,6 +568,7 @@ fishing:
         l4: "IV"
         l5: "V"
       desc:
+        rod_power: "<gray>공격력 <green><value>"
         tide_reading: "<gray>입질 대기 <green><percent>%"
         firm_knot: "<gray>줄 강도 <green><value>"
       title: "낚싯대 인챈트"
