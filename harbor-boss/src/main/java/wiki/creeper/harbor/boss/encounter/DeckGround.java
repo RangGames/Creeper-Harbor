@@ -62,7 +62,7 @@ final class DeckGround {
             spawn = s;
         }
         // A moving deck carries the spot with it (proposed)
-        return e.ship.active() ? e.ship.carried(s) : s.clone();
+        return e.ship.active() && !e.catfish.enabled() ? e.ship.carried(s) : s.clone();
     }
 
     /**
@@ -74,7 +74,7 @@ final class DeckGround {
         double deckY = spawn().getY();
         Location at = BossItems.loc(player);
         if (e.catfish.enabled() && at.getY() < deckY - 1) return true;
-        if (e.ship.active()) {
+        if (e.ship.active() && !e.catfish.enabled()) {
             // Moving deck: in the water anywhere off the deck, or well below it
             return !e.ship.standing(player) && (player.isInWater() || at.getY() < deckY - 2.5);
         }
@@ -114,7 +114,7 @@ final class DeckGround {
     /** Recheck the deck after floor changes. Center the player inside a clear cell. */
     Location landing() {
         Location point = spawn();
-        if (e.ship.active() || !platform) {
+        if ((e.ship.active() && !e.catfish.enabled()) || !platform) {
             return point;
         }
         int y = point.getBlockY();

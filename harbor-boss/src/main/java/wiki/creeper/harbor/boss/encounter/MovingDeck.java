@@ -81,7 +81,7 @@ final class MovingDeck {
 
     /** INTRO: turns the placed structure into the moving deck (moving arenas only). */
     void spawn() {
-        if (e.catfish.enabled() || !e.def.arena().moving() || motion != null) {
+        if ((!e.catfish.enabled() && !e.def.arena().moving()) || motion != null) {
             return;
         }
         Location spawn = e.deckSpawn();
@@ -146,26 +146,41 @@ final class MovingDeck {
                 pieces.add(new Piece(d, lx, ly, lz));
             }
         }
-        // Floor colliders: one scaled shulker per 2×2 tile of the footprint
-        Set<Long> tiles = new HashSet<>();
-        for (long c : footprint) {
-            int cx = (int) (c >> 32);
-            int cz = (int) c;
-            tiles.add(column(Math.floorDiv(cx, 2) * 2, Math.floorDiv(cz, 2) * 2));
-        }
-        for (long tile : tiles) {
-            double lx = (int) (tile >> 32) + 1 - 0.5;
-            double lz = (int) tile + 1 - 0.5;
-            spawnFloor(p, lx, surface, lz, update);
+        boolean raft = e.catfish.enabled();
+        if (!raft) {
+            // Floor colliders: one scaled shulker per 2×2 tile of the footprint
+            Set<Long> tiles = new HashSet<>();
+            for (long c : footprint) {
+                int cx = (int) (c >> 32);
+                int cz = (int) c;
+                tiles.add(column(Math.floorDiv(cx, 2) * 2, Math.floorDiv(cz, 2) * 2));
+            }
+            for (long tile : tiles) {
+                double lx = (int) (tile >> 32) + 1 - 0.5;
+                double lz = (int) tile + 1 - 0.5;
+                spawnFloor(p, lx, surface, lz, update);
+            }
         }
         // The water comes back under the display blocks
         for (var cell : cells) {
             Block b = cell.getKey();
             if (byKey.containsKey(key(b.getX(), b.getY(), b.getZ()))) {
-                b.setBlockData(cell.getValue(), false);
+                // Static collision stays continuous even if the client misses a display update.
+                if (raft
+                        && (b.getY() == floorY
+                                || (b.getY() == floorY + 1
+                                        && !b.isPassable()
+                                        && b.getBoundingBox().getHeight() > .5))) {
+                    b.setType(Material.BARRIER, false);
+                } else b.setBlockData(cell.getValue(), false);
             }
         }
-        motion = new DeckMotion(t.deckRules());
+        var rules = t.deckRules();
+        motion =
+                new DeckMotion(
+                        raft
+                                ? new DeckMotion.Rules(0, 0, rules.periodTicks(), rules.tiltRate())
+                                : rules);
         apply(e.mgr.now(), true);
         e.mgr.log()
                 .info(
@@ -173,7 +188,7 @@ final class MovingDeck {
                         e.def.id(),
                         built.size(),
                         pieces.size(),
-                        floors.size());
+                        raft ? footprint.size() : floors.size());
     }
 
     private void spawnFloor(Location p, double lx, double ly, double lz, int update) {
@@ -286,7 +301,7 @@ final class MovingDeck {
         if (now % e.bb.tuning().deckUpdateTicks() == 0) {
             apply(now, false);
         }
-        if (now % 2 == 0) {
+        if (!e.catfish.enabled() && now % 2 == 0) {
             slideAndKeep(m);
         }
     }
@@ -298,7 +313,8 @@ final class MovingDeck {
             return;
         }
         DeckMotion.Pose old = pose;
-        DeckMotion.Pose next = m.at(now);
+        DeckMotion.Pose next = e.catfish.enabled() ? m.raftPose(now) : m.at(now);
+        if (!first && e.catfish.enabled() && old.equals(next)) return;
         pose = next;
         float[] q = next.quaternion();
         Quaternionf rot = new Quaternionf(q[0], q[1], q[2], q[3]);
@@ -330,7 +346,7 @@ final class MovingDeck {
             at.setYaw(r.entity().getLocation().getYaw());
             r.entity().teleport(at);
         }
-        if (!first) {
+        if (!first && !e.catfish.enabled()) {
             carryPlayers(old, next, p);
         }
     }
@@ -520,7 +536,7 @@ final class MovingDeck {
         Location p = pivot;
         if (p != null && motion != null) {
             for (Player pl : e.onlinePlayers()) {
-                if (!standing(pl)) {
+                if (e.catfish.enabled() || !standing(pl)) {
                     continue;
                 }
                 Location at = BossItems.loc(pl);
@@ -533,7 +549,9 @@ final class MovingDeck {
                 BossItems.teleport(pl, to);
             }
             for (var b : built) {
-                if (b.getKey().getType() == Material.WATER || b.getKey().getType().isAir()) {
+                if ((e.catfish.enabled() && b.getKey().getType() == Material.BARRIER)
+                        || b.getKey().getType() == Material.WATER
+                        || b.getKey().getType().isAir()) {
                     b.getKey().setBlockData(b.getValue(), false);
                 }
             }

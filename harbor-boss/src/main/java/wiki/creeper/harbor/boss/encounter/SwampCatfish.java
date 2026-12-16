@@ -151,6 +151,7 @@ final class SwampCatfish {
                 e.fx.hud.hit(id, damage);
                 e.fx.feedback.bigImpact(e.bossRig.location(), .7);
                 effects.splash();
+                e.ship.jolt(.09);
                 e.fx.shake(.3);
                 e.broadcast(
                         "raft.success",
@@ -299,7 +300,10 @@ final class SwampCatfish {
             mudZ = targetZ;
             mudUntil = now + 120;
         }
-        // Keep solid blocks under the crew even during a broadside.
+        if (lure || h.move() == Move.RAM) {
+            e.ship.tilt(h.side() * 3.5, 46);
+            e.ship.jolt(.1);
+        }
         e.fx.shake(lure || h.move() == Move.RAM ? .65 : .45);
         effects.splash();
         boolean hit = false;

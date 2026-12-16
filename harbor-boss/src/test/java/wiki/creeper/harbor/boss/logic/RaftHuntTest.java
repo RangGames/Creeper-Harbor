@@ -17,6 +17,23 @@ class RaftHuntTest {
     private static final UUID B = new UUID(0, 2);
 
     @Test
+    void raftRollsBothWaysWithoutLosingAlignmentWithTheSolidFloor() {
+        for (int side : new int[] {-1, 1}) {
+            var motion = new DeckMotion(new DeckMotion.Rules(0, 0, 120, .6));
+            motion.tilt(side * 8, 46, 0);
+            motion.jolt(.43);
+            for (int tick = 0; tick < 100; tick++) {
+                motion.tick(tick);
+                var pose = motion.raftPose(tick);
+                for (double x = -5.5; x <= 5.5; x += .5)
+                    assertTrue(Math.abs(pose.toWorld(x, 0, 0)[1]) < .45);
+                if (tick == 25) assertEquals(side * 3.5, pose.roll());
+            }
+            assertEquals(DeckMotion.Pose.REST, motion.raftPose(100));
+        }
+    }
+
+    @Test
     void openingFacesTheCrewAndStaysAboveTheWaterAtAnyServerUptime() {
         for (long start : new long[] {0, 314159, 999999}) {
             var hunt = new RaftHunt(new Random(1), 160, 60);

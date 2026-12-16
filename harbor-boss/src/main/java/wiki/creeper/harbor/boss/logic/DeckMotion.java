@@ -151,6 +151,12 @@ public final class DeckMotion {
         return new Pose(heave, roll + sway, 0, yaw);
     }
 
+    /** Limit visual displacement over the fixed raft floor to less than half a block. */
+    public Pose raftPose(long now) {
+        Pose raw = at(now);
+        return new Pose(Math.clamp(raw.heave(), -.1, .1), Math.clamp(raw.roll(), -3.5, 3.5), 0, 0);
+    }
+
     /** Current tilt without the idle sway (slides players toward the low side). */
     public double tiltRoll() {
         return roll;
