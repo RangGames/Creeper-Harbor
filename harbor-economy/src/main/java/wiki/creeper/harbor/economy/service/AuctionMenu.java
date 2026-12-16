@@ -148,7 +148,7 @@ final class AuctionMenu {
             menu.button(
                     MenuGrid.showcase(i),
                     icon(row, view.mine()),
-                    e -> clicked(player, row, view.mine()));
+                    viewOnly.getAsBoolean() ? null : e -> clicked(player, row, view.mine()));
         }
         if (rows.isEmpty()) {
             menu.button(
@@ -258,6 +258,10 @@ final class AuctionMenu {
     }
 
     // ------------------------------------------------------------------ Trade history
+
+    void history(Player player) {
+        history(player, true, new View("all", null, false, 0, AuctionSort.LATEST));
+    }
 
     private void history(Player player, boolean sold, View back) {
         var _ =
@@ -402,7 +406,11 @@ final class AuctionMenu {
         lore.add(
                 api.messages()
                         .get(
-                                mine ? "economy.auction.lore.cancel" : "economy.auction.lore.buy",
+                                viewOnly.getAsBoolean()
+                                        ? "economy.auction.browse_hint"
+                                        : mine
+                                                ? "economy.auction.lore.cancel"
+                                                : "economy.auction.lore.buy",
                                 tags));
         icon.setData(DataComponentTypes.LORE, ItemLore.lore(plain(lore)));
         return icon;
@@ -459,7 +467,7 @@ final class AuctionMenu {
     private void clicked(Player player, Row row, boolean mine) {
         if (viewOnly.getAsBoolean()) {
             // Lobby: listings are only shown; trades are made on the main server
-            api.messages().send(player, "economy.main_only");
+
             return;
         }
         player.closeInventory();

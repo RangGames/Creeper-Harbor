@@ -19,6 +19,18 @@ class QuickMenuTest {
     }
 
     @Test
+    void shippedLobbyMenuKeepsHarborActionsOutOfTheQueue() throws Exception {
+        var menu = QuickMenu.load(Path.of("../content/quick_menu.yml"), null).orElseThrow();
+        var lobby = menu.forRole("lobby").buttons();
+        var commands = lobby.stream().map(QuickMenu.Button::command).toList();
+        assertEquals(commands.size(), commands.stream().distinct().count());
+        assertTrue(commands.containsAll(List.of("출항", "우편함", "경매", "퀘스트")));
+        assertTrue(java.util.Collections.disjoint(commands, List.of("로비", "판매", "수리", "선박", "제작")));
+        assertTrue(
+                menu.forRole("main").buttons().stream().noneMatch(b -> b.command().equals("마작")));
+    }
+
+    @Test
     void buttonsForOtherRolesAreLeftOut() throws Exception {
         QuickMenu menu =
                 load(

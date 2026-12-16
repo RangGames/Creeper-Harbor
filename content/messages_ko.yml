@@ -977,6 +977,9 @@ economy:
     input_cancel: "취소"
     input_bad: "<red>1 ~ <max> 사이 숫자를 적으세요."
   mail:
+    preview: "<gray>우편에 마우스를 올려 내용을 확인하세요."
+    preview_item: "<aqua>보관 중 <gray>· 항구 우편함에서 받을 수 있어요."
+    refresh: "<aqua>새 우편 확인"
     claim_all_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>모두 받기"
     claim_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>받기"
     info_hint: "<gray>우편을 누르면 그 우편만 받습니다"
@@ -1108,6 +1111,7 @@ economy:
       ledger: "<red>재료로 쓸 수 없는 고유 어종이 있어 재료를 돌려드렸습니다."
       season: "<red>시즌 서비스가 없어 주간 제한 레시피를 만들 수 없습니다."
   auction:
+    browse_hint: "<aqua>매물 조회 <gray>· 구매와 취소는 항구 경매장에서 할 수 있어요."
     history_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>판 것·산 것 보기"
     clear_search_name: "<red>검색 지우기"
     tab_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>보기"
@@ -2207,6 +2211,7 @@ quest:
       value: "<dark_gray><value>"
   # /퀘스트 퀘스트북 (상자 GUI). 목록 Dialog는 /퀘스트 목록
   book:
+    preview: "<aqua>항구 퀘스트 <gray>· 클릭해서 목표와 보상 보기"
     title: "퀘스트 · <tab> · <page>/<pages>쪽"
     tab:
       active: "진행 중"

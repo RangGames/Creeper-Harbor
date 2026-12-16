@@ -290,6 +290,13 @@ public final class QuestBook {
     private void click(Player player, QuestDef def, Tab tab, int page, @Nullable ClickType click) {
         HarborPlayer hp = api.players().get(player);
         QuestState state = engine().avail(hp, def).state();
+        if (!engine().runsHere(def)) {
+            if (tab != Tab.COMPLETED) {
+                player.closeInventory();
+                dialogs.detail(player, def);
+            }
+            return;
+        }
         boolean right = click != null && click.isRightClick();
         boolean shift = click != null && click.isShiftClick();
         switch (tab) {

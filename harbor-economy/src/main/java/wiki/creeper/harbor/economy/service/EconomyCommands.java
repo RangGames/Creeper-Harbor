@@ -85,6 +85,17 @@ public final class EconomyCommands {
                 Commands.literal("경매")
                         .requires(src -> player(src, "harbor.economy.auction"))
                         .executes(ctx -> run(ctx, p -> auction.open(p, "all", null, false, 0)))
+                        .then(
+                                Commands.literal("내목록")
+                                        .executes(
+                                                ctx ->
+                                                        run(
+                                                                ctx,
+                                                                p ->
+                                                                        auction.open(
+                                                                                p, "all", null,
+                                                                                true, 0))))
+                        .then(Commands.literal("기록").executes(ctx -> run(ctx, auction::history)))
                         .build(),
                 "경매장",
                 List.of());

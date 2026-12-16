@@ -65,7 +65,12 @@ final class MailMenu {
                                         "economy.mail.info",
                                         Placeholder.unparsed(
                                                 "count", String.valueOf(mails.size()))),
-                        List.of(api.messages().get("economy.mail.info_hint"))),
+                        List.of(
+                                api.messages()
+                                        .get(
+                                                mail.isViewOnly()
+                                                        ? "economy.mail.preview"
+                                                        : "economy.mail.info_hint"))),
                 null);
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < mails.size(); i++) {
@@ -74,9 +79,11 @@ final class MailMenu {
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, mails.size() - start, 1, 4, COLUMNS),
                     icon(m),
-                    e -> {
-                        var _ = mail.claim(player, m, true, true);
-                    });
+                    mail.isViewOnly()
+                            ? null
+                            : e -> {
+                                var _ = mail.claim(player, m, true, true);
+                            });
         }
         if (shown > 0) {
             menu.button(
@@ -85,22 +92,32 @@ final class MailMenu {
                     e -> show(player, mails, shown - 1));
         }
         long claimable = mails.stream().filter(m -> !m.held()).count();
-        menu.button(
-                49,
-                named(
-                        Material.CHEST_MINECART,
-                        api.messages()
-                                .get(
-                                        "economy.mail.claim_all",
-                                        Placeholder.unparsed("count", String.valueOf(claimable))),
-                        List.of(
-                                api.messages().get("economy.mail.claim_all_hint"),
-                                Component.empty(),
-                                api.messages().get("economy.mail.claim_all_click"))),
-                e -> {
-                    player.closeInventory();
-                    mail.claimAll(player);
-                });
+        if (mail.isViewOnly()) {
+            menu.button(
+                    49,
+                    named(
+                            Material.CLOCK,
+                            api.messages().get("economy.mail.refresh"),
+                            List.of(api.messages().get("economy.mail.preview"))),
+                    e -> mail.open(player));
+        } else
+            menu.button(
+                    49,
+                    named(
+                            Material.CHEST_MINECART,
+                            api.messages()
+                                    .get(
+                                            "economy.mail.claim_all",
+                                            Placeholder.unparsed(
+                                                    "count", String.valueOf(claimable))),
+                            List.of(
+                                    api.messages().get("economy.mail.claim_all_hint"),
+                                    Component.empty(),
+                                    api.messages().get("economy.mail.claim_all_click"))),
+                    e -> {
+                        player.closeInventory();
+                        mail.claimAll(player);
+                    });
         if (shown < pages - 1) {
             menu.button(
                     53,
@@ -152,7 +169,12 @@ final class MailMenu {
                                                     "time", AuctionHouse.formatTime(api, until))));
         } else {
             lore.add(Component.empty());
-            lore.add(api.messages().get("economy.mail.claim_hint"));
+            lore.add(
+                    api.messages()
+                            .get(
+                                    this.mail.isViewOnly()
+                                            ? "economy.mail.preview_item"
+                                            : "economy.mail.claim_hint"));
         }
         icon.setData(
                 DataComponentTypes.LORE,

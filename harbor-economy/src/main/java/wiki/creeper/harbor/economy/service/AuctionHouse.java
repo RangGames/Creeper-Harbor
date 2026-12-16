@@ -294,6 +294,10 @@ public final class AuctionHouse implements AuctionService {
         menu.open(player, category, search, mine, page);
     }
 
+    void history(Player player) {
+        menu.history(player);
+    }
+
     // ------------------------------------------------------------------ Buying
 
     void buy(Player player, Row shown) {

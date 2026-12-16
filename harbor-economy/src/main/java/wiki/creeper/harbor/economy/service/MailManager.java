@@ -108,6 +108,10 @@ public final class MailManager implements MailService {
     }
 
     /** Tells the player the action needs the main server. True if this server is view-only. */
+    boolean isViewOnly() {
+        return viewOnly;
+    }
+
     private boolean refuse(Player player) {
         if (viewOnly) {
             api.messages().send(player, "economy.main_only");

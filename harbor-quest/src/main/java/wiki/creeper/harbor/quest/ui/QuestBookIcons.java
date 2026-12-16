@@ -192,6 +192,8 @@ final class QuestBookIcons {
     private List<Component> hints(
             Player player, QuestDef def, QuestBook.Tab tab, QuestState state, boolean tracked) {
         List<Component> lines = new ArrayList<>();
+        if (!engine().runsHere(def) && tab != QuestBook.Tab.COMPLETED)
+            return List.of(msg().get("quest.book.preview"));
         switch (tab) {
             case ACTIVE -> {
                 if (state == QuestState.READY) {

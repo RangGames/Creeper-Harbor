@@ -158,23 +158,26 @@ public final class QuestDialogs {
         List<Component> body = describe(player, def, entry.map(QuestEntry::progress));
         List<Dialogs.Choice> choices = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
-        choices.add(new Dialogs.Choice(msg().get("quest.dialog.track"), Component.empty()));
-        actions.add(() -> engine().track(player, def.id()));
-        if (entry.isPresent()
-                && entry.get().state() == QuestState.READY
-                && def.turnInNpc().isEmpty()) {
-            choices.add(new Dialogs.Choice(msg().get("quest.dialog.turn_in"), Component.empty()));
-            actions.add(
-                    () -> {
-                        var _ = engine().turnIn(player, def.id());
-                    });
-        }
-        if (def.abandonable() && !def.main()) {
-            choices.add(
-                    new Dialogs.Choice(
-                            msg().get("quest.dialog.abandon"),
-                            msg().get("quest.dialog.abandon_hint")));
-            actions.add(() -> confirmAbandon(player, def));
+        if (engine().runsHere(def)) {
+            choices.add(new Dialogs.Choice(msg().get("quest.dialog.track"), Component.empty()));
+            actions.add(() -> engine().track(player, def.id()));
+            if (entry.isPresent()
+                    && entry.get().state() == QuestState.READY
+                    && def.turnInNpc().isEmpty()) {
+                choices.add(
+                        new Dialogs.Choice(msg().get("quest.dialog.turn_in"), Component.empty()));
+                actions.add(
+                        () -> {
+                            var _ = engine().turnIn(player, def.id());
+                        });
+            }
+            if (def.abandonable() && !def.main()) {
+                choices.add(
+                        new Dialogs.Choice(
+                                msg().get("quest.dialog.abandon"),
+                                msg().get("quest.dialog.abandon_hint")));
+                actions.add(() -> confirmAbandon(player, def));
+            }
         }
         choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
         actions.add(() -> journal(player));

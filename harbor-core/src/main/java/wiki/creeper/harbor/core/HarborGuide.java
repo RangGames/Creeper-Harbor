@@ -103,6 +103,14 @@ final class HarborGuide {
                                             "바다에 편지를 띄우거나 읽어 봐요",
                                             "병편지"))));
 
+    private static final List<Link> LOBBY_MARKET =
+            List.of(
+                    new Link(Material.SPYGLASS, "시세표", "어종별 가격을 비교해요", "시세"),
+                    new Link(Material.GOLD_INGOT, "경매 둘러보기", "가격과 남은 시간, 판매자를 확인해요", "경매"),
+                    new Link(Material.COD, "내 출품 목록", "내가 올린 매물을 모아 봐요", "경매 내목록"),
+                    new Link(Material.CHEST, "우편 미리보기", "항구 우편함에서 받을 아이템과 골드를 확인해요", "우편함"),
+                    new Link(Material.WRITABLE_BOOK, "경매 기록", "팔거나 산 물건과 낙찰가를 확인해요", "경매 기록"),
+                    new Link(Material.PAPER, "거래 내역", "골드와 물비늘이 오간 기록을 살펴봐요", "거래내역"));
     private final Plugin plugin;
     private final ServerRole role;
 
@@ -145,27 +153,53 @@ final class HarborGuide {
                                             active ? "보고 있는 탭" : "클릭해서 이동", NamedTextColor.GRAY))),
                     active ? null : event -> later(player, menu, () -> open(player, page)));
         }
-        for (int i = 0; i < selected.links.size(); i++) {
-            Link link = selected.links.get(i);
-            boolean local =
-                    role == ServerRole.MAIN
-                            || !(link.command().equals("판매") || link.command().equals("수리"));
+        boolean lobby = role == ServerRole.LOBBY;
+        var links = lobby && selected.panel == HarborPanel.MARKET ? LOBBY_MARKET : selected.links;
+        for (int i = 0; i < links.size(); i++) {
+            Link link = links.get(i);
+            if (lobby)
+                link =
+                        switch (link.command()) {
+                            case "시세" ->
+                                    wiki.creeper.harbor.core.api.Harbor.api()
+                                                            .modifiers()
+                                                            .value(
+                                                                    player.getUniqueId(),
+                                                                    wiki.creeper.harbor.core.api
+                                                                            .StatKey.of(
+                                                                            "market_info"))
+                                                    < 1
+                                            ? new Link(
+                                                    Material.KNOWLEDGE_BOOK,
+                                                    "시세 정보 스킬",
+                                                    "경제 계열 ‘시세 정보’ 1랭크부터 시세표가 열려요",
+                                                    "스킬")
+                                            : link;
+                            case "수족관" ->
+                                    new Link(
+                                            link.icon(),
+                                            "수족관 둘러보기",
+                                            "기부된 어종과 전시 현황을 확인해요",
+                                            link.command());
+                            case "퀘스트" ->
+                                    new Link(
+                                            link.icon(),
+                                            "퀘스트",
+                                            "로비 퀘스트와 항구에서 이어갈 목표를 확인해요",
+                                            link.command());
+                            default -> link;
+                        };
             int slot = 11 + (i % 3) * 2 + (i / 3) * 18;
+            String command = link.command();
             menu.button(
                     slot,
                     MenuIcons.of(
-                            local ? link.icon() : Material.GRAY_DYE,
-                            Component.text(
-                                    link.label(), local ? selected.color : NamedTextColor.GRAY),
+                            link.icon(),
+                            Component.text(link.label(), selected.color),
                             List.of(
                                     Component.text(link.hint(), NamedTextColor.GRAY),
-                                    Component.text(
-                                            local ? "열기  ·  /" + link.command() : "출항 후 항구에서 이용",
-                                            local ? selected.color : NamedTextColor.YELLOW))),
-                    local
-                            ? event ->
-                                    later(player, menu, () -> player.performCommand(link.command()))
-                            : null);
+                                    Component.text("열기  ·  /" + command, selected.color))),
+                    event -> later(player, menu, () -> player.performCommand(command)));
         }
         menu.button(
                 40,

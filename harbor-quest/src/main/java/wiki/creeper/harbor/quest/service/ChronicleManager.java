@@ -296,7 +296,12 @@ public final class ChronicleManager implements ChronicleService {
                                                 "total", String.valueOf(def.totalPieces()))),
                         3,
                         chapters,
-                        c -> new PagedMenu.Entry(icon(player, c, owned), e -> replay(player, c)),
+                        c ->
+                                new PagedMenu.Entry(
+                                        icon(player, c, owned),
+                                        e -> {
+                                            if (!engine.isViewOnly()) replay(player, c);
+                                        }),
                         named(Material.ARROW, engine.api.messages().get("quest.menu.previous")),
                         named(Material.ARROW, engine.api.messages().get("quest.menu.next")));
         menu.show(player, 0);
