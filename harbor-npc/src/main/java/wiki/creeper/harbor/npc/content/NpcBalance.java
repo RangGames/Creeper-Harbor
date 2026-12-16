@@ -162,7 +162,7 @@ public record NpcBalance(Balance balance) {
     public DialogStyle defaultStyle() {
         return balance.string("npc.dialog.default_style")
                 .flatMap(DialogStyle::parse)
-                .orElse(DialogStyle.DIALOG);
+                .orElse(DialogStyle.HOLOGRAM);
     }
 
     /** Non-DIALOG sessions: distance and speech bubble check interval (10 ticks). */

@@ -35,8 +35,8 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  * registered), grade, sort (number · grade · recent registration), the recent registrations
  * shortcut and, once the view differs from the default, a reset. The page is in the title.
  * Registered species show the species model icon + my record; unregistered show a silhouette +
- * hint. Clicking opens a Dialog detail (description, hint or my record, server #1 per league).
- * Region page backgrounds (custom font) will be added once the resource pack is ready.
+ * hint. Clicking opens an illustrated detail page (description, hint or my record, server #1 per
+ * league). Region page backgrounds (custom font) will be added once the resource pack is ready.
  */
 final class CollectionMenu {
 
@@ -109,7 +109,10 @@ final class CollectionMenu {
                                     menu.button(
                                             slot,
                                             icon(owner, f),
-                                            e -> detail(viewer, owner, f, s)));
+                                            e ->
+                                                    menu.afterClick(
+                                                            viewer,
+                                                            () -> open(viewer, owner, f, s))));
         }
         if (shown.isEmpty()) {
             menu.button(
@@ -395,16 +398,24 @@ final class CollectionMenu {
         return values.isEmpty() ? "-" : String.join(", ", values);
     }
 
-    private void detail(Player viewer, UUID owner, FishDef fish, CollectionView.State from) {
+    private void open(Player viewer, UUID owner, FishDef fish, CollectionView.State from) {
         List<Component> body = new ArrayList<>();
         Optional<CollectionEntry> entry = collection.entry(owner, fish.id(), CollectionScope.TOTAL);
         if (entry.isPresent()) {
             fish.lore().forEach(line -> body.add(MiniMessage.miniMessage().deserialize(line)));
+            body.add(Component.empty());
             body.add(best(entry.get()));
+            body.add(
+                    msg().get(
+                                    "collection.menu.first_caught",
+                                    Placeholder.unparsed("date", date(entry.get()))));
+        }
+        var records = new ArrayList<Component>();
+        if (entry.isPresent()) {
             for (String league : List.of("tier1", "tier2", "all")) {
                 List<RecordEntry> top = collection.serverTop(fish.id(), league, 1);
                 if (!top.isEmpty()) {
-                    body.add(
+                    records.add(
                             msg().get(
                                             "collection.menu.leader",
                                             Placeholder.unparsed("league", league),
@@ -417,7 +428,6 @@ final class CollectionMenu {
         } else {
             body.addAll(hints(owner, fish));
         }
-        viewer.closeInventory();
         Component title =
                 entry.isPresent()
                         ? msg().get(
@@ -426,14 +436,26 @@ final class CollectionMenu {
                         : msg().get(
                                         "collection.menu.unknown",
                                         Placeholder.unparsed("no", String.valueOf(fish.no())));
-        // The button leads back to the page the species was picked on
-        api.dialogs()
-                .notice(
-                        viewer,
-                        title,
-                        body,
-                        msg().get("collection.menu.back"),
-                        () -> open(viewer, owner, from));
+        Menu detail = new Menu(title, 3);
+        detail.button(13, MenuItems.fish(api, fish, entry.isPresent(), title, body, false), null);
+        detail.button(
+                11,
+                MenuItems.icon(
+                        Material.SPYGLASS, msg().get("browse.habitat"), hints(owner, fish), false),
+                null);
+        detail.button(
+                15,
+                MenuItems.icon(
+                        entry.isPresent() ? Material.GOLD_INGOT : Material.GRAY_DYE,
+                        msg().get("browse.records"),
+                        records.isEmpty() ? List.of(msg().get("browse.unrecorded")) : records,
+                        false),
+                null);
+        detail.button(
+                22,
+                MenuItems.icon(Material.ARROW, msg().get("collection.menu.back")),
+                e -> detail.afterClick(viewer, () -> open(viewer, owner, from)));
+        detail.open(viewer);
     }
 
     static String pct(double percent) {

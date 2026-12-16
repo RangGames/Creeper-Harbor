@@ -2,7 +2,6 @@ package wiki.creeper.harbor.season.ui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -19,8 +18,7 @@ import wiki.creeper.harbor.season.hof.HofMath;
 
 /**
  * Hall of fame screen (/명예의전당, docs 20 11.4 display). Chest GUI (season and category tabs);
- * clicking an entry opens a Dialog with details (record, date, name at the time). The page is in
- * the title.
+ * hovering an entry shows details (record, date, name at the time). The page is in the title.
  *
  * <pre>
  * Top row:    category tabs (up to 7, centred; the open one glints with "▶")
@@ -133,8 +131,13 @@ public final class HallOfFameMenu {
                             Placeholder.unparsed(
                                     "date", Formats.date(e.recordedAt(), api.infra().zone()))));
             lore.add(msg.get(e.finalized() ? "season.hof.final" : "season.hof.provisional"));
-            lore.add(Component.empty());
-            lore.add(msg.get("season.hof.detail_hint"));
+            for (var d : e.detail().entrySet()) {
+                lore.add(
+                        msg.get(
+                                "season.hof.detail.extra",
+                                Placeholder.unparsed("key", d.getKey()),
+                                Placeholder.unparsed("value", d.getValue())));
+            }
             String subject = hof.subjectName(e.subject());
             Component name =
                     msg.get(
@@ -146,7 +149,7 @@ public final class HallOfFameMenu {
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, entries.size() - p * PER_PAGE, 1, 4, COLUMNS),
                     Icons.head(e.player(), name, lore),
-                    ev -> detail(viewer, cat, e, subject));
+                    null);
         }
         if (entries.isEmpty()) {
             menu.button(
@@ -197,42 +200,5 @@ public final class HallOfFameMenu {
                     ev -> open(viewer, newer, categories.indexOf(cat)));
         }
         menu.open(viewer);
-    }
-
-    private void detail(Player viewer, HallOfFameCategory cat, HallOfFameEntry e, String subject) {
-        MessageService msg = api.messages();
-        List<Component> body = new ArrayList<>();
-        body.add(
-                msg.get(
-                        "season.hof.detail.record",
-                        Placeholder.unparsed("value", HofMath.format(e.value(), cat.unit()))));
-        body.add(
-                msg.get(
-                        "season.hof.detail.player",
-                        Placeholder.unparsed("player", e.nameAtTime())));
-        body.add(
-                msg.get(
-                        "season.hof.detail.date",
-                        Placeholder.unparsed(
-                                "date", Formats.date(e.recordedAt(), api.infra().zone()))));
-        if (!subject.isEmpty()) {
-            body.add(
-                    msg.get("season.hof.detail.subject", Placeholder.unparsed("subject", subject)));
-        }
-        for (Map.Entry<String, String> d : e.detail().entrySet()) {
-            body.add(
-                    msg.get(
-                            "season.hof.detail.extra",
-                            Placeholder.unparsed("key", d.getKey()),
-                            Placeholder.unparsed("value", d.getValue())));
-        }
-        api.dialogs()
-                .notice(
-                        viewer,
-                        msg.get(
-                                "season.hof.detail.title",
-                                Placeholder.parsed("category", cat.name()),
-                                Placeholder.unparsed("rank", String.valueOf(e.rank()))),
-                        body);
     }
 }

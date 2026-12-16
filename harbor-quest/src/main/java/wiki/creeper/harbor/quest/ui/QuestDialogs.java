@@ -14,6 +14,7 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.npc.api.SpeechChoice;
@@ -75,22 +76,22 @@ public final class QuestDialogs {
                 msg().get(
                                 active.isEmpty() ? "quest.journal.empty" : "quest.journal.header",
                                 Placeholder.unparsed("count", String.valueOf(active.size()))));
-        api.dialogs()
-                .choose(
-                        player,
-                        msg().get("quest.journal.title"),
-                        body,
-                        choices,
-                        1,
-                        index -> {
-                            if (index < tabs) {
-                                detail(player, active.get(index));
-                            } else if (index == tabs) {
-                                list(player, QuestState.AVAILABLE);
-                            } else {
-                                list(player, QuestState.COMPLETED);
-                            }
-                        });
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.JOURNAL,
+                player,
+                msg().get("quest.journal.title"),
+                body,
+                choices,
+                index -> {
+                    if (index < tabs) {
+                        detail(player, active.get(index));
+                    } else if (index == tabs) {
+                        list(player, QuestState.AVAILABLE);
+                    } else {
+                        list(player, QuestState.COMPLETED);
+                    }
+                });
     }
 
     /** Available and completed lists (excluding board requests, up to 20). */
@@ -121,31 +122,31 @@ public final class QuestDialogs {
             choices.add(new Dialogs.Choice(Component.text(d.name()), where));
         }
         choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
-        api.dialogs()
-                .choose(
-                        player,
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.JOURNAL,
+                player,
+                msg().get(
+                                state == QuestState.AVAILABLE
+                                        ? "quest.journal.tab_available"
+                                        : "quest.journal.tab_completed"),
+                List.of(
                         msg().get(
-                                        state == QuestState.AVAILABLE
-                                                ? "quest.journal.tab_available"
-                                                : "quest.journal.tab_completed"),
-                        List.of(
-                                msg().get(
-                                                shown.isEmpty()
-                                                        ? "quest.journal.none"
-                                                        : "quest.journal.list_hint")),
-                        choices,
-                        1,
-                        index -> {
-                            if (index < shown.size()) {
-                                info(
-                                        player,
-                                        shown.get(index),
-                                        state == QuestState.COMPLETED,
-                                        () -> list(player, state));
-                            } else {
-                                journal(player);
-                            }
-                        });
+                                        shown.isEmpty()
+                                                ? "quest.journal.none"
+                                                : "quest.journal.list_hint")),
+                choices,
+                index -> {
+                    if (index < shown.size()) {
+                        info(
+                                player,
+                                shown.get(index),
+                                state == QuestState.COMPLETED,
+                                () -> list(player, state));
+                    } else {
+                        journal(player);
+                    }
+                });
     }
 
     /** Details of a quest in progress: objective progress, rewards, track and abandon. */
@@ -175,14 +176,14 @@ public final class QuestDialogs {
         }
         choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
         actions.add(() -> journal(player));
-        api.dialogs()
-                .choose(
-                        player,
-                        Component.text(def.name()),
-                        body,
-                        choices,
-                        1,
-                        i -> actions.get(i).run());
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.JOURNAL,
+                player,
+                Component.text(def.name()),
+                body,
+                choices,
+                i -> actions.get(i).run());
     }
 
     void confirmAbandon(Player player, QuestDef def) {
@@ -208,16 +209,14 @@ public final class QuestDialogs {
      * filled (progress records are cleared on completion).
      */
     private void info(Player player, QuestDef def, boolean completed, Runnable back) {
-        api.dialogs()
-                .choose(
-                        player,
-                        Component.text(def.name()),
-                        describe(player, def, Optional.empty(), completed),
-                        List.of(
-                                new Dialogs.Choice(
-                                        msg().get("quest.dialog.back"), Component.empty())),
-                        1,
-                        i -> back.run());
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.JOURNAL,
+                player,
+                Component.text(def.name()),
+                describe(player, def, Optional.empty(), completed),
+                List.of(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty())),
+                i -> back.run());
     }
 
     // ------------------------------------------------------------------ NPC (quest:list)
@@ -331,14 +330,14 @@ public final class QuestDialogs {
                             });
             return true;
         }
-        api.dialogs()
-                .choose(
-                        player,
-                        q.npcName(player, npc),
-                        List.of(msg().get("quest.npc.body")),
-                        choices,
-                        1,
-                        i -> actions.get(i).run());
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.JOURNAL,
+                player,
+                q.npcName(player, npc),
+                List.of(msg().get("quest.npc.body")),
+                choices,
+                i -> actions.get(i).run());
         return true;
     }
 

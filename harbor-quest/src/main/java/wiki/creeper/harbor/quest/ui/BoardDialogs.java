@@ -9,6 +9,7 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
@@ -63,14 +64,14 @@ final class BoardDialogs {
                                                                 q.remainingPicks(
                                                                         hp, QuestType.WEEKLY)))),
                                 Component.empty()));
-        api.dialogs()
-                .choose(
-                        player,
-                        msg().get("quest.board.title"),
-                        List.of(msg().get("quest.board.body")),
-                        choices,
-                        2,
-                        i -> board(player, i == 0 ? QuestType.DAILY : QuestType.WEEKLY));
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.BOARD,
+                player,
+                msg().get("quest.board.title"),
+                List.of(msg().get("quest.board.body")),
+                choices,
+                i -> board(player, i == 0 ? QuestType.DAILY : QuestType.WEEKLY));
     }
 
     /** Board candidates (drawn on the first open after a reset). */
@@ -133,30 +134,29 @@ final class BoardDialogs {
             msg().send(player, "quest.board.empty");
             return;
         }
-        api.dialogs()
-                .choose(
-                        player,
-                        msg().get("quest.board.title_" + board.kind().key()),
-                        List.of(
-                                msg().get(
-                                                "quest.board.pick",
-                                                Placeholder.unparsed(
-                                                        "left",
-                                                        String.valueOf(
-                                                                q.remainingPicks(
-                                                                        hp, board.kind()))))),
-                        choices,
-                        1,
-                        i -> {
-                            QuestDef def = offers.get(i);
-                            QuestState state = engine().avail(hp, def).state();
-                            if (state.open()) {
-                                dialogs.detail(player, def);
-                            } else if (state == QuestState.AVAILABLE) {
-                                dialogs.offer(player, def);
-                            } else {
-                                engine().explainLocked(player, def, engine().avail(hp, def));
-                            }
-                        });
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.BOARD,
+                player,
+                msg().get("quest.board.title_" + board.kind().key()),
+                List.of(
+                        msg().get(
+                                        "quest.board.pick",
+                                        Placeholder.unparsed(
+                                                "left",
+                                                String.valueOf(
+                                                        q.remainingPicks(hp, board.kind()))))),
+                choices,
+                i -> {
+                    QuestDef def = offers.get(i);
+                    QuestState state = engine().avail(hp, def).state();
+                    if (state.open()) {
+                        dialogs.detail(player, def);
+                    } else if (state == QuestState.AVAILABLE) {
+                        dialogs.offer(player, def);
+                    } else {
+                        engine().explainLocked(player, def, engine().avail(hp, def));
+                    }
+                });
     }
 }

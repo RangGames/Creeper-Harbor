@@ -27,6 +27,7 @@ import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.fishing.content.RodSettings;
 
 /**
@@ -106,7 +107,8 @@ public final class RodEnchanter {
                                                         "level", rods.levelName(level)))));
         if (offers.isEmpty()) {
             body.add(msg.get("fishing.rod.enchant.maxed"));
-            api.dialogs().notice(player, msg.get("fishing.rod.enchant.title"), body);
+            player.sendMessage(
+                    Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), body));
             return null;
         }
         body.add(msg.get("fishing.rod.enchant.body"));
@@ -124,18 +126,18 @@ public final class RodEnchanter {
         choices.add(new Dialogs.Choice(msg.get("fishing.rod.menu.close"), Component.empty()));
         int heldSlot = inv.getHeldItemSlot();
         ItemStack snapshot = rod.clone();
-        api.dialogs()
-                .choose(
-                        player,
-                        msg.get("fishing.rod.enchant.title"),
-                        body,
-                        choices,
-                        1,
-                        index -> {
-                            if (index >= 0 && index < offers.size() && player.isOnline()) {
-                                confirm(player, heldSlot, snapshot, offers.get(index));
-                            }
-                        });
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.ROD,
+                player,
+                msg.get("fishing.rod.enchant.title"),
+                body,
+                choices,
+                index -> {
+                    if (index >= 0 && index < offers.size() && player.isOnline()) {
+                        confirm(player, heldSlot, snapshot, offers.get(index));
+                    }
+                });
         return null;
     }
 

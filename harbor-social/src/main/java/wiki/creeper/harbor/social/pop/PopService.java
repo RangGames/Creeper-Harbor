@@ -9,6 +9,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.core.api.Dialogs;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.SocialBus;
 
@@ -91,21 +92,17 @@ public final class PopService {
                             social.api().messages().get("social.praise.kinds." + kind),
                             social.api().messages().get("social.praise.tips." + kind)));
         }
-        social.api()
-                .dialogs()
-                .choose(
-                        player,
-                        social.api().messages().get("social.praise.title"),
-                        List.of(
-                                social.api()
-                                        .messages()
-                                        .get("social.praise.body", Social.name(target.name()))),
-                        choices,
-                        1,
-                        200,
-                        index ->
-                                givePraise(
-                                        player, target, PopStore.PRAISE_KINDS.get(index), after));
+        ChoiceMenu.show(
+                social.api(),
+                ChoiceMenu.Theme.PRAISE,
+                player,
+                social.api().messages().get("social.praise.title"),
+                List.of(
+                        social.api()
+                                .messages()
+                                .get("social.praise.body", Social.name(target.name()))),
+                choices,
+                index -> givePraise(player, target, PopStore.PRAISE_KINDS.get(index), after));
     }
 
     private void givePraise(Player player, PlayerRef target, String kind, Runnable after) {

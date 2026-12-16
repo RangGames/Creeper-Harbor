@@ -13,6 +13,7 @@ import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.social.Icons;
 import wiki.creeper.harbor.social.Presence;
@@ -193,59 +194,56 @@ public final class FriendMenu {
     private void choices(Player player, FriendStore.Friend f) {
         MessageService msg = social.api().messages();
         PlayerRef ref = new PlayerRef(f.uuid(), f.name());
-        social.api()
-                .dialogs()
-                .choose(
-                        player,
-                        msg.get("social.friend.choice_title", Social.name(f.name())),
-                        List.of(),
-                        List.of(
-                                new Dialogs.Choice(
-                                        msg.get("social.friend.choice_talk"), Component.empty()),
-                                new Dialogs.Choice(
-                                        msg.get("social.friend.choice_profile"), Component.empty()),
-                                new Dialogs.Choice(
-                                        msg.get("social.friend.choice_best"),
-                                        msg.get("social.friend.choice_best_tip")),
-                                new Dialogs.Choice(
-                                        msg.get("social.friend.choice_remove"), Component.empty())),
-                        2,
-                        index -> {
-                            switch (index) {
-                                case 0 -> links.talk(player, ref);
-                                case 1 -> links.profile(player, ref);
-                                case 2 ->
-                                        social.then(
-                                                player,
-                                                profiles.setBestFriend(
-                                                        player.getUniqueId(), f.uuid()),
-                                                ok ->
-                                                        social.send(
-                                                                player,
-                                                                ok
-                                                                        ? "social.friend.best_set"
-                                                                        : "social.friend.not_friend",
-                                                                Social.name(f.name())));
-                                case 3 ->
-                                        social.api()
-                                                .dialogs()
-                                                .confirm(
+        ChoiceMenu.show(
+                social.api(),
+                ChoiceMenu.Theme.FRIEND,
+                player,
+                msg.get("social.friend.choice_title", Social.name(f.name())),
+                List.of(),
+                List.of(
+                        new Dialogs.Choice(msg.get("social.friend.choice_talk"), Component.empty()),
+                        new Dialogs.Choice(
+                                msg.get("social.friend.choice_profile"), Component.empty()),
+                        new Dialogs.Choice(
+                                msg.get("social.friend.choice_best"),
+                                msg.get("social.friend.choice_best_tip")),
+                        new Dialogs.Choice(
+                                msg.get("social.friend.choice_remove"), Component.empty())),
+                index -> {
+                    switch (index) {
+                        case 0 -> links.talk(player, ref);
+                        case 1 -> links.profile(player, ref);
+                        case 2 ->
+                                social.then(
+                                        player,
+                                        profiles.setBestFriend(player.getUniqueId(), f.uuid()),
+                                        ok ->
+                                                social.send(
                                                         player,
-                                                        msg.get("social.friend.remove_title"),
-                                                        List.of(
-                                                                msg.get(
-                                                                        "social.friend.remove_body",
-                                                                        Social.name(f.name()))),
-                                                        msg.get("social.yes"),
-                                                        msg.get("social.no"),
-                                                        yes -> {
-                                                            if (yes) {
-                                                                friends.remove(player, ref);
-                                                            }
-                                                        });
-                                default -> {}
-                            }
-                        });
+                                                        ok
+                                                                ? "social.friend.best_set"
+                                                                : "social.friend.not_friend",
+                                                        Social.name(f.name())));
+                        case 3 ->
+                                social.api()
+                                        .dialogs()
+                                        .confirm(
+                                                player,
+                                                msg.get("social.friend.remove_title"),
+                                                List.of(
+                                                        msg.get(
+                                                                "social.friend.remove_body",
+                                                                Social.name(f.name()))),
+                                                msg.get("social.yes"),
+                                                msg.get("social.no"),
+                                                yes -> {
+                                                    if (yes) {
+                                                        friends.remove(player, ref);
+                                                    }
+                                                });
+                        default -> {}
+                    }
+                });
     }
 
     private void requests(Player player, List<PlayerRef> requests) {

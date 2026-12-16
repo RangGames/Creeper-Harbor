@@ -24,9 +24,9 @@ import wiki.creeper.harbor.npc.logic.SpeechText;
 
 /**
  * HOLOGRAM: speech bubble above the NPC's head (TextDisplay, visible only to that player). Reveals
- * characters one by one with a typewriter effect and sends choices as a chat button row. Bubbles
- * are not saved (persistent false) and carry the harbor:npc_speech tag so NpcManager removes
- * leftovers after a crash. Falls back to CHAT if the NPC is not standing on this server.
+ * characters one by one with a typewriter effect and shows a re-click hint for the reply menu.
+ * Bubbles are not saved (persistent false) and carry the harbor:npc_speech tag so NpcManager
+ * removes leftovers after a crash. Falls back to CHAT if the NPC is not standing on this server.
  */
 final class HologramPresenter implements DialogPresenter {
 
@@ -58,22 +58,15 @@ final class HologramPresenter implements DialogPresenter {
     private final HarborApi api;
     private final Tasks tasks;
     private final NpcManager npcs;
-    private final ChatButtons buttons;
     private final ChatPresenter fallback;
     private final Map<UUID, Bubble> bubbles = new HashMap<>();
 
     HologramPresenter(
-            Plugin plugin,
-            HarborApi api,
-            Tasks tasks,
-            NpcManager npcs,
-            ChatButtons buttons,
-            ChatPresenter fallback) {
+            Plugin plugin, HarborApi api, Tasks tasks, NpcManager npcs, ChatPresenter fallback) {
         this.plugin = plugin;
         this.api = api;
         this.tasks = tasks;
         this.npcs = npcs;
-        this.buttons = buttons;
         this.fallback = fallback;
     }
 
@@ -84,17 +77,16 @@ final class HologramPresenter implements DialogPresenter {
     @Override
     public void show(Player player, Frame frame) {
         Component text = frame.text();
-        Component hint =
-                api.messages()
-                        .get(
-                                frame.nextOnly()
-                                        ? "npc.dialog.style.hologram_next"
-                                        : "npc.dialog.style.hologram_choices");
+        String key =
+                frame.nextOnly()
+                        ? "npc.dialog.style.hologram_next"
+                        : frame.closeOnly()
+                                ? "npc.dialog.style.hologram_end"
+                                : "npc.dialog.style.hologram_choices";
+        Component hint = api.messages().get(key);
         if (!bubble(player, frame.npc(), frame.speaker(), text, hint)) {
             fallback.show(player, frame);
-            return;
         }
-        buttons.send(player, frame);
     }
 
     /**

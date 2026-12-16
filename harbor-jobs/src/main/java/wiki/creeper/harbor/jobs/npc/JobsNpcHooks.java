@@ -13,6 +13,7 @@ import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.jobs.service.JobsManager;
 import wiki.creeper.harbor.npc.api.ActionResult;
 import wiki.creeper.harbor.npc.api.CutsceneService;
@@ -77,65 +78,59 @@ public final class JobsNpcHooks {
             String name = jobs.lineDef(line).map(d -> d.name(tier)).orElse(line.key());
             choices.add(new Dialogs.Choice(Component.text(name), Component.empty()));
         }
-        api.dialogs()
-                .choose(
-                        player,
-                        api.messages().get("jobs.npc.change_line_title"),
-                        List.of(
-                                api.messages()
-                                        .get(
-                                                "jobs.npc.change_line_body",
-                                                Placeholder.unparsed("cost", String.valueOf(cost)),
-                                                Placeholder.unparsed(
-                                                        "refund",
-                                                        String.valueOf(
-                                                                Math.round(
-                                                                        jobs.balance().refundRatio()
-                                                                                * 100))))),
-                        choices,
-                        2,
-                        index -> {
-                            JobLine next = lines.get(index);
-                            String name =
-                                    jobs.lineDef(next).map(d -> d.name(tier)).orElse(next.key());
-                            api.dialogs()
-                                    .confirm(
-                                            player,
-                                            api.messages().get("jobs.npc.change_line_title"),
-                                            List.of(
-                                                    api.messages()
-                                                            .get(
-                                                                    "jobs.npc.change_line_confirm",
-                                                                    Placeholder.unparsed(
-                                                                            "job", name),
-                                                                    Placeholder.unparsed(
-                                                                            "cost",
-                                                                            String.valueOf(cost)))),
-                                            api.messages().get("jobs.advance.yes"),
-                                            api.messages().get("jobs.advance.no"),
-                                            ok -> {
-                                                if (!ok) {
-                                                    return;
-                                                }
-                                                var _ =
-                                                        jobs.changeLine(
-                                                                        player.getUniqueId(),
-                                                                        next,
-                                                                        true)
-                                                                .thenAccept(
-                                                                        done ->
-                                                                                api.messages()
-                                                                                        .send(
-                                                                                                player,
-                                                                                                done
-                                                                                                        ? "jobs.npc.change_line_done"
-                                                                                                        : "jobs.npc.failed",
-                                                                                                Placeholder
-                                                                                                        .unparsed(
-                                                                                                                "job",
-                                                                                                                name)));
-                                            });
-                        });
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.JOB,
+                player,
+                api.messages().get("jobs.npc.change_line_title"),
+                List.of(
+                        api.messages()
+                                .get(
+                                        "jobs.npc.change_line_body",
+                                        Placeholder.unparsed("cost", String.valueOf(cost)),
+                                        Placeholder.unparsed(
+                                                "refund",
+                                                String.valueOf(
+                                                        Math.round(
+                                                                jobs.balance().refundRatio()
+                                                                        * 100))))),
+                choices,
+                index -> {
+                    JobLine next = lines.get(index);
+                    String name = jobs.lineDef(next).map(d -> d.name(tier)).orElse(next.key());
+                    api.dialogs()
+                            .confirm(
+                                    player,
+                                    api.messages().get("jobs.npc.change_line_title"),
+                                    List.of(
+                                            api.messages()
+                                                    .get(
+                                                            "jobs.npc.change_line_confirm",
+                                                            Placeholder.unparsed("job", name),
+                                                            Placeholder.unparsed(
+                                                                    "cost", String.valueOf(cost)))),
+                                    api.messages().get("jobs.advance.yes"),
+                                    api.messages().get("jobs.advance.no"),
+                                    ok -> {
+                                        if (!ok) {
+                                            return;
+                                        }
+                                        var _ =
+                                                jobs.changeLine(player.getUniqueId(), next, true)
+                                                        .thenAccept(
+                                                                done ->
+                                                                        api.messages()
+                                                                                .send(
+                                                                                        player,
+                                                                                        done
+                                                                                                ? "jobs.npc.change_line_done"
+                                                                                                : "jobs.npc.failed",
+                                                                                        Placeholder
+                                                                                                .unparsed(
+                                                                                                        "job",
+                                                                                                        name)));
+                                    });
+                });
         return ActionResult.HANDOFF;
     }
 

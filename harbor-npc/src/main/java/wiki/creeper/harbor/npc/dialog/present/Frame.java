@@ -23,6 +23,7 @@ public record Frame(
         @Nullable Component text,
         List<Dialogs.Choice> choices,
         boolean nextOnly,
+        boolean closeOnly,
         double staySeconds,
         IntConsumer onClick) {
 

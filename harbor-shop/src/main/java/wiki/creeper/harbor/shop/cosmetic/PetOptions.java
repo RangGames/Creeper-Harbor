@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.shop.ShopRuntime;
 
 /**
@@ -141,20 +142,18 @@ public final class PetOptions {
                 name == null
                         ? msg().get("shop.pet.menu_no_name")
                         : msg().get("shop.pet.menu_name", Placeholder.unparsed("name", name));
-        rt.api()
-                .dialogs()
-                .choose(
-                        owner,
-                        msg().get("shop.pet.menu_title"),
-                        List.of(body),
-                        choices,
-                        1,
-                        200,
-                        index -> {
-                            if (index >= 0 && index < actions.size() && owner.isOnline()) {
-                                actions.get(index).accept(owner);
-                            }
-                        });
+        ChoiceMenu.show(
+                rt.api(),
+                ChoiceMenu.Theme.PET,
+                owner,
+                msg().get("shop.pet.menu_title"),
+                List.of(body),
+                choices,
+                index -> {
+                    if (index >= 0 && index < actions.size() && owner.isOnline()) {
+                        actions.get(index).accept(owner);
+                    }
+                });
     }
 
     private void add(

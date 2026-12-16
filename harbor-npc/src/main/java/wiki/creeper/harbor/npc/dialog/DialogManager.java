@@ -186,8 +186,22 @@ public final class DialogManager implements DialogService, Listener {
         if (s.busy) {
             return true; // Actions in progress: wait instead of opening a new one
         }
-        if (s.buttons.size() == 1 && s.buttons.getFirst() instanceof Next) {
+        Frame frame = s.frame;
+        if (s.buttons.size() == 1
+                && (s.buttons.getFirst() instanceof Next
+                        || (s.style == DialogStyle.HOLOGRAM
+                                && s.buttons.getFirst() instanceof CloseButton))) {
             onClick(player, s.nonce, s.buttons.getFirst());
+        } else if (s.style == DialogStyle.HOLOGRAM && frame != null) {
+            var line = frame.text();
+            wiki.creeper.harbor.core.gui.ChoiceMenu.show(
+                    api,
+                    wiki.creeper.harbor.core.gui.ChoiceMenu.Theme.NPC,
+                    player,
+                    frame.speaker(),
+                    line == null ? List.of() : List.of(line),
+                    frame.choices(),
+                    frame.onClick());
         } else {
             render(player, s);
         }
@@ -425,22 +439,24 @@ public final class DialogManager implements DialogService, Listener {
         s.style = style;
         s.buttons = List.copyOf(buttons);
         boolean nextOnly = buttons.size() == 1 && buttons.getFirst() instanceof Next;
-        presenters
-                .of(style)
-                .show(
-                        player,
-                        new Frame(
-                                s.npc,
-                                title,
-                                body,
-                                choices,
-                                nextOnly,
-                                autoSeconds,
-                                index -> {
-                                    if (index >= 0 && index < buttons.size()) {
-                                        onClick(player, nonce, buttons.get(index));
-                                    }
-                                }));
+        Frame frame =
+                new Frame(
+                        s.npc,
+                        title,
+                        body,
+                        choices,
+                        nextOnly,
+                        buttons.size() == 1 && buttons.getFirst() instanceof CloseButton,
+                        autoSeconds,
+                        index -> {
+                            if (index >= 0 && index < buttons.size()) {
+                                onClick(player, nonce, buttons.get(index));
+                            }
+                        });
+        s.frame = frame;
+        if (s.preview && style == DialogStyle.HOLOGRAM)
+            presenters.of(DialogStyle.CHAT).show(player, frame);
+        else presenters.of(style).show(player, frame);
         long autoTicks = SpeechText.autoTicks(autoSeconds);
         if (!style.modal() && nextOnly && autoTicks > 0) {
             s.auto = tasks.later(autoTicks, () -> onClick(player, nonce, new Next()));
@@ -461,7 +477,11 @@ public final class DialogManager implements DialogService, Listener {
 
     private void onClick(Player player, long nonce, Button button) {
         ActiveSession s = sessions.get(player.getUniqueId());
-        if (s == null || s.nonce != nonce || s.busy || !player.isOnline()) {
+        if (s == null
+                || s.nonce != nonce
+                || s.busy
+                || !player.isOnline()
+                || api.players().frozen(player.getUniqueId())) {
             return; // Stale screen, duplicate click, or in progress
         }
         NpcBalance balance = balance();

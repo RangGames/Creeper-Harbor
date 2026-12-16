@@ -36,6 +36,7 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.RideService;
 import wiki.creeper.harbor.world.content.RegionExt;
@@ -212,15 +213,16 @@ public final class RideManager implements RideService, Listener {
         for (WorldIndex.Entry e : options) {
             choices.add(new Dialogs.Choice(Component.text(e.def().name()), Component.empty()));
         }
-        kit.api()
-                .dialogs()
-                .choose(
-                        player,
-                        kit.api().messages().get("world.airship.title"),
-                        List.of(kit.api().messages().get("world.airship.choose")),
-                        choices,
-                        2,
-                        i -> enqueue(player, from.get(), options.get(i)));
+        ChoiceMenu.show(
+                kit.api(),
+                ChoiceMenu.Theme.AIRSHIP,
+                player,
+                kit.api().messages().get("world.airship.title"),
+                List.of(kit.api().messages().get("world.airship.choose")),
+                choices,
+                i -> {
+                    var _ = board(player, options.get(i).id());
+                });
     }
 
     @Override

@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.mahjong.engine.BotLevel;
 
 /** The start menu of /마작 and the records screen. */
@@ -42,26 +43,25 @@ final class MahjongMenu {
                         rankedChoice(p),
                         choice("records"),
                         choice("top"));
-        api.dialogs()
-                .choose(
-                        p,
-                        msg.get("mahjong.title"),
-                        List.of(msg.get("mahjong.menu.body")),
-                        choices,
-                        3,
-                        120,
-                        i -> {
-                            switch (i) {
-                                case 0 -> tables.solo(p, BotLevel.EASY);
-                                case 1 -> tables.solo(p, BotLevel.NORMAL);
-                                case 2 -> tables.solo(p, BotLevel.HARD);
-                                case 3 -> tables.create(p, BotLevel.NORMAL);
-                                case 4 -> askCode(p);
-                                case 5 -> tables.ranked().toggle(p);
-                                case 6 -> showRecords(p);
-                                default -> showTop(p);
-                            }
-                        });
+        ChoiceMenu.show(
+                api,
+                ChoiceMenu.Theme.MAHJONG,
+                p,
+                msg.get("mahjong.title"),
+                List.of(msg.get("mahjong.menu.body")),
+                choices,
+                i -> {
+                    switch (i) {
+                        case 0 -> tables.solo(p, BotLevel.EASY);
+                        case 1 -> tables.solo(p, BotLevel.NORMAL);
+                        case 2 -> tables.solo(p, BotLevel.HARD);
+                        case 3 -> tables.create(p, BotLevel.NORMAL);
+                        case 4 -> askCode(p);
+                        case 5 -> tables.ranked().toggle(p);
+                        case 6 -> showRecords(p);
+                        default -> showTop(p);
+                    }
+                });
     }
 
     private Dialogs.Choice choice(String key) {
@@ -98,8 +98,12 @@ final class MahjongMenu {
                                     if (body.isEmpty()) {
                                         body.add(msg.get("mahjong.rank.none"));
                                     }
-                                    api.dialogs()
-                                            .notice(p, msg.get("mahjong.rank.top_title"), body);
+                                    ChoiceMenu.records(
+                                            api,
+                                            ChoiceMenu.Theme.SCORES,
+                                            p,
+                                            msg.get("mahjong.rank.top_title"),
+                                            body);
                                 },
                                 main);
     }
@@ -167,7 +171,12 @@ final class MahjongMenu {
                                     if (body.isEmpty()) {
                                         body.add(msg.get("mahjong.records.none"));
                                     }
-                                    api.dialogs().notice(p, msg.get("mahjong.records.title"), body);
+                                    ChoiceMenu.records(
+                                            api,
+                                            ChoiceMenu.Theme.SCORES,
+                                            p,
+                                            msg.get("mahjong.records.title"),
+                                            body);
                                 },
                                 main);
     }

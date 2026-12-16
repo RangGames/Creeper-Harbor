@@ -47,8 +47,8 @@ final class EncounterResults {
     }
 
     /**
-     * Result screen Dialog (ranking, contribution). Loot is announced separately in chat when it is
-     * delivered.
+     * Hoverable result receipt (ranking, contribution). Loot is announced separately in chat when
+     * it is delivered.
      */
     void showResult(Encounter e, EncounterState result, List<Contribution> contributions) {
         List<Component> body = new ArrayList<>();
@@ -115,7 +115,25 @@ final class EncounterResults {
             if (e.def.isWorld() && !e.members.containsKey(p.getUniqueId())) {
                 continue;
             }
-            api.dialogs().notice(p, title, body);
+            p.sendMessage(
+                    body.getFirst()
+                            .appendSpace()
+                            .append(
+                                    api.messages()
+                                            .get("browse.report")
+                                            .hoverEvent(
+                                                    net.kyori.adventure.text.event.HoverEvent
+                                                            .showText(
+                                                                    title.appendNewline()
+                                                                            .append(
+                                                                                    Component.join(
+                                                                                            net
+                                                                                                    .kyori
+                                                                                                    .adventure
+                                                                                                    .text
+                                                                                                    .JoinConfiguration
+                                                                                                    .newlines(),
+                                                                                            body))))));
         }
     }
 }

@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
 import wiki.creeper.harbor.npc.api.AffinityLevel;
@@ -140,7 +141,20 @@ public final class NpcCommands {
                                                 "delta", (e.delta() >= 0 ? "+" : "") + e.delta())));
             }
         }
-        api.dialogs().notice(player, api.messages().get("npc.reputation.view.title"), body);
+        player.sendMessage(
+                body.get(0)
+                        .appendSpace()
+                        .append(
+                                api.messages()
+                                        .get("browse.report")
+                                        .hoverEvent(
+                                                net.kyori.adventure.text.event.HoverEvent.showText(
+                                                        Component.join(
+                                                                net.kyori.adventure.text
+                                                                        .JoinConfiguration
+                                                                        .newlines(),
+                                                                body)))));
+        player.sendMessage(body.get(1));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -180,7 +194,12 @@ public final class NpcCommands {
         if (body.isEmpty()) {
             body.add(api.messages().get("npc.affinity.view.empty"));
         }
-        api.dialogs().notice(player, api.messages().get("npc.affinity.view.title"), body);
+        ChoiceMenu.records(
+                api,
+                ChoiceMenu.Theme.AFFINITY,
+                player,
+                api.messages().get("npc.affinity.view.title"),
+                body);
         return Command.SINGLE_SUCCESS;
     }
 

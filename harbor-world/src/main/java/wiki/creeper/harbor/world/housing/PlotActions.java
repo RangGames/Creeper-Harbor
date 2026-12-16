@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.account.AccountLinkReader;
+import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.api.VisitPolicy;
@@ -53,24 +54,21 @@ final class PlotActions {
                             msg.get("world.housing.policy." + p.key()),
                             msg.get("world.housing.policy_tip." + p.key())));
         }
-        kit.api()
-                .dialogs()
-                .choose(
-                        player,
-                        msg.get("world.housing.settings_title"),
-                        List.of(
-                                msg.get(
-                                        "world.housing.settings_body",
-                                        Placeholder.unparsed(
-                                                "policy",
-                                                plain(
-                                                        "world.housing.policy."
-                                                                + plot.get()
-                                                                        .visitPolicy()
-                                                                        .key())))),
-                        choices,
-                        3,
-                        index -> setPolicy(player, policies.get(index)));
+        ChoiceMenu.show(
+                kit.api(),
+                ChoiceMenu.Theme.HOUSE,
+                player,
+                msg.get("world.housing.settings_title"),
+                List.of(
+                        msg.get(
+                                "world.housing.settings_body",
+                                Placeholder.unparsed(
+                                        "policy",
+                                        plain(
+                                                "world.housing.policy."
+                                                        + plot.get().visitPolicy().key())))),
+                choices,
+                index -> setPolicy(player, policies.get(index)));
     }
 
     private String plain(String key) {
