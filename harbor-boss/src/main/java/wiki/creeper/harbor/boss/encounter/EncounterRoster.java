@@ -7,7 +7,6 @@ import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -148,9 +147,7 @@ final class EncounterRoster {
     void enter(Player p, Member m, boolean teleport) {
         m.rememberIp(p);
         if (teleport && !e.def.isWorld()) {
-            Location spawn = e.deckSpawn();
-            spawn.add(e.random.nextDouble(-1, 1), 0, e.random.nextDouble(-1, 1));
-            BossItems.teleport(p, spawn);
+            BossItems.teleport(p, e.ground.landing());
         }
         if (!e.def.isWorld()) {
             e.mgr.api()
@@ -308,9 +305,7 @@ final class EncounterRoster {
         }
         if (!e.def.isWorld()) {
             // Party arenas (proposed): back on the deck at once, lying down until picked up
-            Location spawn = e.deckSpawn();
-            spawn.add(e.random.nextDouble(-1, 1), 0, e.random.nextDouble(-1, 1));
-            BossItems.teleport(p, spawn);
+            BossItems.teleport(p, e.ground.landing());
             p.setFallDistance(0);
             e.downs.knockDown(m, p);
             Qte.Track track = m.track;

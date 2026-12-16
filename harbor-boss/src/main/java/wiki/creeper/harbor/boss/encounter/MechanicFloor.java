@@ -87,6 +87,8 @@ final class MechanicFloor {
     void mudAt(Telegraph t) {
         int harden = e.bb.tuning().mudLayersToHarden();
         int hardened = 0;
+        Location spawn = e.deckSpawn();
+        List<Player> players = e.onlinePlayers();
         for (Block b : floorCells(t, 12)) {
             int layers = mud.getOrDefault(b, 0) + 1;
             mud.put(b, layers);
@@ -95,7 +97,21 @@ final class MechanicFloor {
             }
             if (layers >= harden) {
                 Block above = b.getRelative(0, 1, 0);
-                if (above.isPassable() && !above.isLiquid()) {
+                // Keep the recovery area open and never place a wall through a player.
+                if (Math.abs(b.getX() - spawn.getBlockX()) <= 1
+                        && Math.abs(b.getZ() - spawn.getBlockZ()) <= 1) {
+                    continue;
+                }
+                if (above.isPassable()
+                        && !above.isLiquid()
+                        && players.stream()
+                                .noneMatch(
+                                        p ->
+                                                p.getWorld().equals(e.world)
+                                                        && p.getBoundingBox()
+                                                                .overlaps(
+                                                                        org.bukkit.util.BoundingBox
+                                                                                .of(above)))) {
                     set(above, Material.PACKED_MUD.createBlockData());
                     hardened++;
                 }

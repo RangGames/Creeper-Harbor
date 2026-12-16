@@ -69,12 +69,7 @@ final class EncounterStarter {
         BossDef.Summon summon = def.summon();
         List<Player> party = partyPlayers(leader);
         return startField(
-                def,
-                leader,
-                party,
-                summon == null ? null : summon.item(),
-                false,
-                BossItems.loc(leader));
+                def, leader, party, summon == null ? null : summon.item(), FieldStart.SUMMON);
     }
 
     /**
@@ -95,8 +90,7 @@ final class EncounterStarter {
         if (until != null && until > mgr.now()) {
             return StartResult.COOLDOWN;
         }
-        StartResult r =
-                startField(def, leader, partyPlayers(leader), null, true, BossItems.loc(leader));
+        StartResult r = startField(def, leader, partyPlayers(leader), null, FieldStart.SCRIPTED);
         if (r == StartResult.STARTED) {
             BossDef.Summon summon = def.summon();
             long seconds =
@@ -108,13 +102,20 @@ final class EncounterStarter {
         return r;
     }
 
+    enum FieldStart {
+        SUMMON,
+        SCRIPTED,
+        ADMIN
+    }
+
     StartResult startField(
             BossDef def,
             Player leader,
             List<Player> party,
             @Nullable ItemId bait,
-            boolean forced,
-            Location near) {
+            FieldStart source) {
+        boolean forced = source != FieldStart.SUMMON;
+        Location near = BossItems.loc(leader);
         BossBalance bb = mgr.balance();
         if (!forced && (party.size() < def.party().min() || party.size() > def.party().max())) {
             return StartResult.PARTY_SIZE;
@@ -179,7 +180,8 @@ final class EncounterStarter {
                         party,
                         bait,
                         forced,
-                        true);
+                        source == FieldStart.ADMIN
+                                && def.arena().mode() == BossDef.ArenaMode.FIELD);
         if (r == StartResult.STARTED && def.summon() != null && !forced) {
             summonCooldown.put(
                     leader.getUniqueId(), mgr.now() + def.summon().cooldownSeconds() * 20L);
@@ -206,7 +208,7 @@ final class EncounterStarter {
                         party,
                         null,
                         true,
-                        true);
+                        false);
         if (r == StartResult.STARTED && !party.isEmpty()) {
             Encounter e = mgr.encounterOfPlayer(party.getFirst().getUniqueId()).orElse(null);
             if (e != null) {
@@ -254,7 +256,7 @@ final class EncounterStarter {
             List<Player> party,
             @Nullable ItemId bait,
             boolean forced,
-            boolean prepare) {
+            boolean returnAfterFight) {
         Map<UUID, BossRole> preset = new HashMap<>();
         for (Player p : party) {
             Optional<BossRole> role = parties.roleOf(p.getUniqueId());
@@ -281,8 +283,11 @@ final class EncounterStarter {
         mgr.register(e);
         for (Player p : party) {
             mgr.bind(p.getUniqueId(), e);
+            if (returnAfterFight) {
+                mgr.rememberStart(p);
+            }
         }
-        e.begin(prepare);
+        e.begin(true);
         return StartResult.STARTED;
     }
 

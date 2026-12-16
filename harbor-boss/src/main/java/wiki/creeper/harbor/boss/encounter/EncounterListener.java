@@ -248,12 +248,16 @@ public final class EncounterListener implements Listener {
                             .later(
                                     5,
                                     () -> {
-                                        if (p.isOnline()) {
+                                        if (p.isOnline()
+                                                && !e.finished()
+                                                && of(p.getUniqueId()) == e) {
                                             e.rejoin(p);
                                         }
                                     });
         } else {
-            returnFromInstance(p);
+            if (!mgr.returnAfterAdminFight(p)) {
+                returnFromInstance(p);
+            }
             // A boss shader hold left over from a fight this player dropped out of (crash, kick)
             mgr.api().fx().release(p, BossFx.HOLD);
         }

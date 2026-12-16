@@ -71,6 +71,7 @@ public final class EncounterManager implements BossService {
     private final CosmeticLoot cosmeticLoot = new CosmeticLoot();
 
     private final Map<UUID, Encounter> byId = new LinkedHashMap<>();
+    private final Map<UUID, Location> adminReturns = new HashMap<>();
     private final Map<UUID, Encounter> byPlayer = new HashMap<>();
     private final Map<UUID, Click> clicks = new HashMap<>();
     private final HarpoonTracker harpoons = new HarpoonTracker(this);
@@ -274,8 +275,8 @@ public final class EncounterManager implements BossService {
             return StartResult.WRONG_SERVER;
         }
         List<Player> party = starter.partyPlayers(leader);
-        Location from = BossItems.loc(leader);
-        return starter.startField(def.get(), leader, party, null, true, from);
+        return starter.startField(
+                def.get(), leader, party, null, EncounterStarter.FieldStart.ADMIN);
     }
 
     @Override
@@ -378,7 +379,32 @@ public final class EncounterManager implements BossService {
     }
 
     void unbind(UUID player, Encounter e) {
-        byPlayer.remove(player, e);
+        if (byPlayer.remove(player, e)) {
+            Player online = Bukkit.getPlayer(player);
+            if (online != null && online.isOnline()) {
+                returnAfterAdminFight(online);
+            }
+        }
+    }
+
+    void rememberStart(Player player) {
+        adminReturns.put(player.getUniqueId(), BossItems.loc(player));
+    }
+
+    // Offline members keep their destination until their next join on this server.
+    boolean returnAfterAdminFight(Player player) {
+        Location destination = adminReturns.remove(player.getUniqueId());
+        if (destination == null) {
+            return false;
+        }
+        BossItems.teleport(player, destination);
+        return true;
+    }
+
+    private void releaseMembers(Encounter e) {
+        for (UUID player : e.members.keySet()) {
+            unbind(player, e);
+        }
     }
 
     void bindClick(Interaction entity, Encounter e, Encounter.ClickKind kind, int index) {
@@ -421,7 +447,7 @@ public final class EncounterManager implements BossService {
         e.cleanup();
         byId.remove(e.id);
         costs.forget(e.id);
-        byPlayer.values().removeIf(x -> x == e);
+        releaseMembers(e);
     }
 
     /**
@@ -438,7 +464,7 @@ public final class EncounterManager implements BossService {
         e.cleanup();
         byId.remove(e.id);
         costs.forget(e.id);
-        byPlayer.values().removeIf(x -> x == e);
+        releaseMembers(e);
         long durationMs = e.fight.elapsed() * 50L;
         Instant endedAt = Instant.now();
         boolean releaseOnly = false;
@@ -551,6 +577,7 @@ public final class EncounterManager implements BossService {
             }
             e.fight.end(EncounterState.ABORTED, "shutdown");
             e.cleanup();
+            releaseMembers(e);
             recorder.abortOnShutdown(e);
         }
         byId.clear();

@@ -106,6 +106,40 @@ final class DeckGround {
         return null;
     }
 
+    /** Recheck the deck after floor changes. Center the player inside a clear cell. */
+    Location landing() {
+        Location point = spawn();
+        if (e.ship.active() || !platform) {
+            return point;
+        }
+        int y = point.getBlockY();
+        for (int radius = 0; radius <= 2; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    int x = point.getBlockX() + dx;
+                    int z = point.getBlockZ() + dz;
+                    if (fits(e.world, x, y, z)) {
+                        return new Location(
+                                e.world, x + 0.5, y, z + 0.5, point.getYaw(), point.getPitch());
+                    }
+                }
+            }
+        }
+        // If the entire patch is raised, stay on top rather than searching below the deck.
+        int x = point.getBlockX();
+        int z = point.getBlockZ();
+        for (int dy = 1; dy <= UP; dy++) {
+            if (fits(e.world, x, y + dy, z)) {
+                return new Location(
+                        e.world, x + 0.5, y + dy, z + 0.5, point.getYaw(), point.getPitch());
+            }
+        }
+        return point;
+    }
+
     private static boolean fits(World world, int x, int y, int z) {
         if (y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) {
             return false;
