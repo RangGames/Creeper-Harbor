@@ -106,6 +106,20 @@ public final class CraftMath {
      */
     public static Optional<Map<Integer, Integer>> allocate(
             List<Need> needs, List<Slot> slots, Function<FishId, Optional<FishDef>> fishLookup) {
+        return assign(needs, slots, fishLookup, true);
+    }
+
+    static boolean fits(
+            List<Need> needs, List<Slot> picked, Function<FishId, Optional<FishDef>> fishLookup) {
+        var used = assign(needs, picked, fishLookup, false).orElseThrow();
+        return picked.stream().allMatch(s -> used.getOrDefault(s.index(), 0) == s.amount());
+    }
+
+    private static Optional<Map<Integer, Integer>> assign(
+            List<Need> needs,
+            List<Slot> slots,
+            Function<FishId, Optional<FishDef>> fishLookup,
+            boolean requireAll) {
         Map<Integer, Integer> left = new LinkedHashMap<>();
         for (Slot slot : slots) {
             left.put(slot.index(), slot.amount());
@@ -128,7 +142,7 @@ public final class CraftMath {
                 taken.merge(slot.index(), use, Integer::sum);
                 remaining -= use;
             }
-            if (remaining > 0) {
+            if (requireAll && remaining > 0) {
                 return Optional.empty();
             }
         }

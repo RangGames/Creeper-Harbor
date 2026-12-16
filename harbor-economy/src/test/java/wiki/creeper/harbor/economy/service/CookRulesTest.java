@@ -2,11 +2,33 @@ package wiki.creeper.harbor.economy.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.economy.content.RecipeDef;
 
 class CookRulesTest {
+    @Test
+    void partialSelectionRejectsExcessEvenWithOtherIngredientsMissing() {
+        var needs =
+                List.of(
+                        new CraftMath.Need(new RecipeDef.Vanilla("minecraft:potato", 2), 2),
+                        new CraftMath.Need(new RecipeDef.Vanilla("minecraft:sugar", 1), 1));
+        var one = new CraftMath.Slot(0, null, "minecraft:potato", 1);
+        var two = new CraftMath.Slot(1, null, "minecraft:potato", 2);
+        var sugar = new CraftMath.Slot(2, null, "minecraft:sugar", 1);
+        assertTrue(CraftMath.fits(needs, List.of(one), i -> Optional.empty()));
+        assertTrue(CraftMath.fits(needs, List.of(sugar, one), i -> Optional.empty()));
+        assertFalse(CraftMath.fits(needs, List.of(one, two), i -> Optional.empty()));
+        assertTrue(CraftMath.allocate(needs, List.of(one, sugar), i -> Optional.empty()).isEmpty());
+        assertEquals(
+                Map.of(1, 2, 2, 1),
+                CraftMath.allocate(needs, List.of(sugar, two), i -> Optional.empty())
+                        .orElseThrow());
+    }
+
     @Test
     void allMethodsCanScorePerfectly() {
         for (var method : CookRules.Method.values()) {

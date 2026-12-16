@@ -16,6 +16,10 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
     record History(int count, int best) {}
 
     record Book(Map<String, History> history, int count) {
+        boolean knows(String recipe) {
+            return history.containsKey(recipe);
+        }
+
         int level() {
             return CookRules.level(count);
         }
@@ -58,15 +62,26 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
         return new Book(Map.copyOf(history), count);
     }
 
+    // A zero-count row registers a recipe. Existing meals already have a row.
+    static void learn(Connection c, UUID id, String recipe) throws SQLException {
+        try (var st =
+                c.prepareStatement(
+                        "INSERT INTO kitchen_recipe(uuid,recipe,cooked,best_stars) VALUES(?,?,0,0) ON DUPLICATE KEY UPDATE cooked=cooked")) {
+            st.setString(1, id.toString());
+            st.setString(2, recipe);
+            st.executeUpdate();
+        }
+    }
+
     void recordMeal(Connection c, UUID id) throws SQLException {
         try (var st =
                 c.prepareStatement(
-                        "INSERT INTO kitchen_recipe(uuid,recipe,cooked,best_stars) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE cooked=cooked+VALUES(cooked),best_stars=GREATEST(best_stars,VALUES(best_stars))")) {
-            st.setString(1, id.toString());
-            st.setString(2, recipe);
-            st.setInt(3, batch);
-            st.setInt(4, stars);
-            st.executeUpdate();
+                        "UPDATE kitchen_recipe SET cooked=cooked+?, best_stars=GREATEST(best_stars,?) WHERE uuid=? AND recipe=?")) {
+            st.setInt(1, batch);
+            st.setInt(2, stars);
+            st.setString(3, id.toString());
+            st.setString(4, recipe);
+            if (st.executeUpdate() != 1) throw new SQLException("Recipe not learned");
         }
     }
 

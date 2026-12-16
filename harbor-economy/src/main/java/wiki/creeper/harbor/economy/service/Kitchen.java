@@ -88,6 +88,55 @@ public final class Kitchen implements Listener {
                                 tasks.main());
     }
 
+    void learn(Player p, RecipeDef recipe, int page) {
+        UUID id = p.getUniqueId();
+        if (stove(p).isEmpty()) {
+            note(p, "여관 앞 화로 근처에서 레시피를 배울 수 있어요. (X 3, Y 52, Z 3)");
+            return;
+        }
+        if (active.containsKey(id)
+                || craft.lockReason(p, recipe) != null
+                || !api.content()
+                        .snapshot()
+                        .get(RecipeDef.TYPE, recipe.id())
+                        .filter(recipe::equals)
+                        .isPresent()
+                || !loading.add(id)) return;
+        var inventory = p.getOpenInventory().getTopInventory();
+        int required = dish(recipe).required();
+        String key = recipe.id().toString();
+        var ignored =
+                api.database()
+                        .async(
+                                c -> {
+                                    var book = CookOrder.read(c, id);
+                                    if (book.level() < required || book.knows(key)) return book;
+                                    CookOrder.learn(c, id, key);
+                                    return CookOrder.read(c, id);
+                                })
+                        .whenCompleteAsync(
+                                (book, error) -> {
+                                    loading.remove(id);
+                                    if (!p.isOnline()) return;
+                                    if (error != null) {
+                                        note(p, "레시피를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+                                        return;
+                                    }
+                                    if (!book.knows(key)) {
+                                        note(p, "요리 숙련 Lv." + required + "부터 배울 수 있습니다.");
+                                        return;
+                                    }
+                                    note(
+                                            p,
+                                            craft.resultDef(recipe).map(ItemDef::name).orElse("요리")
+                                                    + " 레시피를 요리책에 적었어요.");
+                                    if (p.getOpenInventory().getTopInventory().equals(inventory)
+                                            && !active.containsKey(id))
+                                        new KitchenMenu(this, p, book).show(recipe, page);
+                                },
+                                tasks.main());
+    }
+
     record Selection(
             RecipeDef recipe,
             ItemDef result,

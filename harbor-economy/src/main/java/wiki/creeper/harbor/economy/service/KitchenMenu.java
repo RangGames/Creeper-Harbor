@@ -116,8 +116,14 @@ final class KitchenMenu {
                             .append(Component.text(" × " + n.count())));
         }
         if (r.gold() > 0) lore.add(line(r.gold() + " G", NamedTextColor.GOLD));
-        if (!unlocked(r)) lore.add(line("아직 배우지 않은 요리", NamedTextColor.RED));
-        else if (prep) lore.add(line(dish.method().hint, NamedTextColor.GREEN));
+        if (!eligible(r)) lore.add(line("숙련도와 해금 조건을 확인하세요.", NamedTextColor.RED));
+        else if (!book.knows(r.id().toString()))
+            lore.add(line("미등록  ·  클릭해서 레시피 보기", NamedTextColor.YELLOW));
+        else if (!prep) lore.add(line("배운 레시피", NamedTextColor.GREEN));
+        if (!unlocked(r)) {
+            item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+            return item;
+        } else if (prep) lore.add(line(dish.method().hint, NamedTextColor.GREEN));
         else if (CraftMath.allocate(needs(r), slots, craft::fish).isPresent())
             lore.add(line("재료 준비 완료  ·  클릭해서 고르기", NamedTextColor.GREEN));
         else lore.add(line("재료 부족  ·  클릭해서 살펴보기", NamedTextColor.GRAY));
@@ -126,6 +132,10 @@ final class KitchenMenu {
     }
 
     private boolean unlocked(RecipeDef r) {
+        return book.knows(r.id().toString()) && eligible(r);
+    }
+
+    private boolean eligible(RecipeDef r) {
         return book.level() >= kitchen.dish(r).required() && craft.lockReason(p, r) == null;
     }
 
@@ -149,9 +159,9 @@ final class KitchenMenu {
                         Material.WRITABLE_BOOK,
                         book.rank() + "  Lv." + book.level(),
                         book.level() == 50 ? "최고 숙련도" : "다음 단계까지 " + book.untilNext() + "접시",
-                        "완성 " + book.count() + "접시  ·  만든 요리 " + book.history().size() + "종",
+                        "완성 " + book.count() + "접시  ·  배운 레시피 " + book.history().size() + "종",
                         "Lv.10부터 3회 만든 요리는 빠른 조리 가능",
-                        "여관 앞 화로에서 조리할 수 있어요"),
+                        "여관 앞 화로에서 레시피를 배워 보세요."),
                 null);
         InnOrder.today(kitchen, recipes)
                 .ifPresent(
@@ -208,7 +218,33 @@ final class KitchenMenu {
         menu.open(p);
     }
 
+    void show(RecipeDef recipe, int number) {
+        page = number;
+        prepare(recipe);
+    }
+
     private void prepare(RecipeDef r) {
+        if (!unlocked(r)) {
+            var lesson = new Menu(title("여관의 레시피", 0xe002), 6).detached();
+            lesson.button(4, icon(r, false), null);
+            lesson.button(
+                    45, button(Material.BOOK, "요리책"), e -> lesson.afterClick(p, () -> book(page)));
+            boolean available = eligible(r);
+            lesson.button(
+                    49,
+                    button(
+                            available ? Material.WRITABLE_BOOK : Material.BARRIER,
+                            available ? "레시피 배우기" : "아직 배울 수 없어요",
+                            "필요 숙련 Lv." + kitchen.dish(r).required(),
+                            "여관 앞 화로에서 무료로 한 번만 배우면 돼요.",
+                            "화로 위치  ·  X 3  Y 52  Z 3"),
+                    e -> {
+                        if (available && e.isLeftClick())
+                            lesson.afterClick(p, () -> kitchen.learn(p, r, page));
+                    });
+            lesson.open(p);
+            return;
+        }
         var menu = new Menu(title("재료 고르기   ·   " + batch + "인분", 0xe002), 6).detached();
         var needs = needs(r);
         menu.button(4, icon(r, true), null);
@@ -235,51 +271,43 @@ final class KitchenMenu {
                     slot++,
                     stack,
                     event -> {
+                        if (event.getClick() != org.bukkit.event.inventory.ClickType.LEFT
+                                && event.getClick() != org.bukkit.event.inventory.ClickType.RIGHT)
+                            return;
                         boolean subtract = event.isRightClick();
                         menu.afterClick(
                                 p,
                                 () -> {
-                                    int amount =
-                                            subtract
-                                                    ? taken - 1
-                                                    : Math.min(taken + 1, candidate.amount());
-                                    if (amount < 1) selected.remove(index);
-                                    else if (subtract || count < total) selected.put(index, amount);
+                                    if (subtract) {
+                                        if (taken == 0) return;
+                                        if (taken == 1) selected.remove(index);
+                                        else selected.put(index, taken - 1);
+                                    } else {
+                                        if (taken >= candidate.amount()) return;
+                                        selected.put(index, taken + 1);
+                                        if (!CraftMath.fits(needs, picked(), craft::fish)) {
+                                            if (taken == 0) selected.remove(index);
+                                            else selected.put(index, taken);
+                                            Kitchen.note(p, "이 재료는 필요한 만큼 다 넣었어요.");
+                                            return;
+                                        }
+                                    }
                                     prepare(r);
                                 });
                     });
         }
         menu.button(45, button(Material.BOOK, "요리책"), e -> menu.afterClick(p, () -> book(page)));
-        menu.button(
-                47,
-                button(Material.HOPPER, "재료 자동 선택", "조건에 맞는 낮은 품질부터 고릅니다.", "선택만 하고 바로 조리하지 않습니다."),
-                e ->
-                        menu.afterClick(
-                                p,
-                                () -> {
-                                    var ordered =
-                                            slots.stream()
-                                                    .sorted(
-                                                            Comparator.comparingInt(
-                                                                    s ->
-                                                                            s.item()
-                                                                                            instanceof
-                                                                                            HarborItem
-                                                                                                            .Fish
-                                                                                                    fish
-                                                                                    ? fish.quality()
-                                                                                            .stars()
-                                                                                    : 0))
-                                                    .toList();
-                                    var plan = CraftMath.allocate(needs, ordered, craft::fish);
-                                    if (plan.isEmpty()) {
-                                        Kitchen.note(p, "재료가 부족합니다. 접시 위에 마우스를 올려 확인해 주세요.");
-                                        return;
-                                    }
-                                    selected.clear();
-                                    selected.putAll(plan.get());
-                                    prepare(r);
-                                }));
+        var list = button(Material.PAPER, "넣은 재료  ·  " + count + " / " + total);
+        var lines = new ArrayList<Component>();
+        for (var entry : selected.entrySet()) {
+            lines.add(
+                    Objects.requireNonNull(seen.get(entry.getKey()))
+                            .displayName()
+                            .append(Component.text(" × " + entry.getValue(), NamedTextColor.GOLD)));
+        }
+        lines.add(line("좌클릭 하나 넣기  ·  우클릭 하나 빼기", NamedTextColor.GRAY));
+        list.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
+        menu.button(47, list, null);
         boolean ready = unlocked(r) && count == total && allocation(r).isPresent();
         boolean quick =
                 book.level() >= 10
@@ -317,25 +345,27 @@ final class KitchenMenu {
                                 : batch > 1
                                         ? "오른쪽 시계로 빠른 조리를 선택하세요."
                                         : kitchen.dish(r).method().hint,
-                        "재료를 직접 누르거나 깔때기로 골라 주세요.",
+                        "재료를 하나씩 넣어 주세요.",
                         "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다."),
                 e -> menu.afterClick(p, () -> cook(r, false)));
         menu.open(p);
     }
 
+    private List<CraftMath.Slot> picked() {
+        return slots.stream()
+                .filter(s -> selected.containsKey(s.index()))
+                .map(
+                        s ->
+                                new CraftMath.Slot(
+                                        s.index(),
+                                        s.item(),
+                                        s.vanillaKey(),
+                                        selected.getOrDefault(s.index(), 0)))
+                .toList();
+    }
+
     private Optional<Map<Integer, Integer>> allocation(RecipeDef r) {
-        var picked =
-                slots.stream()
-                        .filter(s -> selected.containsKey(s.index()))
-                        .map(
-                                s ->
-                                        new CraftMath.Slot(
-                                                s.index(),
-                                                s.item(),
-                                                s.vanillaKey(),
-                                                selected.getOrDefault(s.index(), 0)))
-                        .toList();
-        return CraftMath.allocate(needs(r), picked, craft::fish).filter(selected::equals);
+        return CraftMath.allocate(needs(r), picked(), craft::fish).filter(selected::equals);
     }
 
     private void cook(RecipeDef r, boolean quick) {

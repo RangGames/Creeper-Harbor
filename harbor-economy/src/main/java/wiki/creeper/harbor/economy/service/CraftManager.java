@@ -375,6 +375,10 @@ public final class CraftManager implements CraftService {
         if (recipe.isEmpty() || def.isEmpty()) {
             return done(TradeResult.Status.UNKNOWN);
         }
+        if (recipe.get().station() == RecipeDef.Station.COOKING) {
+            Kitchen.note(player, "요리는 /요리 에서 레시피를 배우고 재료를 하나씩 넣어 주세요.");
+            return done(TradeResult.Status.LOCKED);
+        }
         String locked = lockReason(player, recipe.get());
         if (locked != null) {
             api.messages().send(player, locked, unlockTags(recipe.get()));
@@ -411,6 +415,10 @@ public final class CraftManager implements CraftService {
             ItemDef result,
             Map<Integer, Integer> allocation,
             @Nullable CookOrder order) {
+        if (recipe.station() == RecipeDef.Station.COOKING
+                && (order == null || !order.recipe().equals(recipe.id().toString()))) {
+            return done(TradeResult.Status.LOCKED);
+        }
         UUID uuid = player.getUniqueId();
         Optional<TradeGuard.Ticket> ticket = guard.begin(uuid);
         if (ticket.isEmpty()) {
