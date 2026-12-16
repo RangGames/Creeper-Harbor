@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
@@ -40,6 +41,8 @@ public final class Gathering implements Listener {
     private static final String RAKE = "item/tool/rake";
     private static final String HINT = "gather/hint";
     private static final String SOUP = "gather/clam_soup";
+    private final Plugin plugin;
+    private final Map<UUID, Harvest> pending = new HashMap<>();
     private final Social social;
     private final HarborApi api;
     private final FriendService friends;
@@ -54,6 +57,7 @@ public final class Gathering implements Listener {
     private int step;
 
     public Gathering(ModuleContext ctx, Social social, FriendService friends) {
+        plugin = ctx.plugin();
         this.social = social;
         this.friends = friends;
         quests = Bukkit.getPluginManager().isPluginEnabled("Harbor-Quest");
@@ -95,6 +99,8 @@ public final class Gathering implements Listener {
         int radius = Math.clamp(setting("radius", 5), 3, 8);
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID id = p.getUniqueId();
+            Harvest harvest = pending.get(id);
+            if (harvest != null) advance(p, harvest, level, now);
             if (!changed && Math.floorMod(p.getEntityId(), 5) != step) continue;
             String region = region(p);
             if (region.isEmpty() || p.getGameMode() == GameMode.SPECTATOR) {
@@ -122,6 +128,7 @@ public final class Gathering implements Listener {
 
     private void clear(Player p) {
         var id = p.getUniqueId();
+        cancel(id);
         Shore s = shores.remove(id);
         if (s != null) s.clear(p);
         recent.remove(id);
@@ -265,10 +272,51 @@ public final class Gathering implements Listener {
         String key = Shore.key(b, kind);
         if (!a.ready(key, now)) return;
         e.setCancelled(true);
+        if (pending.containsKey(id)) return;
         if (flat && !tool(e.getItem())) {
             social.send(p, "gather.need");
             return;
         }
+        pending.put(
+                id,
+                Harvest.begin(
+                        plugin, p, b, kind, GatherRules.duration(setting("duration_ticks", 60))));
+    }
+
+    private void cancel(UUID id) {
+        Harvest active = pending.remove(id);
+        if (active != null) active.timer().remove();
+    }
+
+    private void advance(Player p, Harvest active, int level, long now) {
+        UUID id = p.getUniqueId();
+        Kind kind = active.kind();
+        boolean flat = kind == Kind.FLAT;
+        Shore shore = shores.get(id);
+        if (shore == null
+                || p.isDead()
+                || p.getGameMode() == GameMode.SPECTATOR
+                || api.players().frozen(id)
+                || !active.nearby(p)
+                || (flat
+                        && (!tide.open()
+                                || now >= tide.end()
+                                || !tool(p.getInventory().getItemInMainHand())))) {
+            cancel(id);
+            return;
+        }
+        String region = region(p);
+        if (region.isEmpty()
+                || shore.at(p, active.site(), region.equals("harbor"), level) != kind) {
+            cancel(id);
+            return;
+        }
+        if (!active.complete()) return;
+        cancel(id);
+        var hp = api.players().get(p);
+        Activity a = hp.get(Activity.DATA);
+        String key = Shore.key(active.site(), kind);
+        if (!a.ready(key, now)) return;
         String reward =
                 kind.roll(
                         ThreadLocalRandom.current().nextInt(100),

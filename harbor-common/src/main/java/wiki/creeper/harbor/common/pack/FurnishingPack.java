@@ -47,6 +47,9 @@ public final class FurnishingPack {
         }
     }
 
+    // A powered head instrument variant outside the 400 buildable furnishing states.
+    public static final String TIDAL_MUD = "instrument=custom_head,note=24,powered=true";
+
     private FurnishingPack() {}
 
     /**
@@ -54,9 +57,6 @@ public final class FurnishingPack {
      */
     public static Result generate(
             Collection<CustomBlockDef> blocks, @Nullable Predicate<String> exists) {
-        if (blocks.isEmpty()) {
-            return new Result(Map.of(), List.of());
-        }
         Map<String, byte[]> files = new TreeMap<>();
         List<String> warnings = new ArrayList<>();
         Map<Integer, Variant> stateModels = new HashMap<>();
@@ -123,6 +123,25 @@ public final class FurnishingPack {
                     sb.append(", \"y\": ").append(v.y());
                 }
                 sb.append('}');
+            }
+        }
+        // Keep head instruments vanilla except for the full-height tidal flat overlay.
+        for (String head :
+                List.of("zombie", "skeleton", "creeper", "dragon", "wither_skeleton", "piglin")) {
+            sb.append(",\n    \"instrument=")
+                    .append(head)
+                    .append("\": {\"model\": \"")
+                    .append(VANILLA)
+                    .append("\"}");
+        }
+        for (int note = 0; note < CustomBlockDef.NOTES; note++) {
+            for (boolean powered : new boolean[] {false, true}) {
+                String key = "instrument=custom_head,note=" + note + ",powered=" + powered;
+                sb.append(",\n    \"")
+                        .append(key)
+                        .append("\": {\"model\": \"")
+                        .append(key.equals(TIDAL_MUD) ? "minecraft:block/mud" : VANILLA)
+                        .append("\"}");
             }
         }
         return sb.append("\n  }\n}\n").toString();

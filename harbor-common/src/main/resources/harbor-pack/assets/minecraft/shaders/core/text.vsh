@@ -186,6 +186,8 @@ void main() {
 #endif
     harborGui = hbGui ? 1.0 : 0.0;
     if (!hbGui) {
+    // Only the private harvest timer reuses the air sprites with a lime fill.
+    if (ivec3(Color.rgb * 255.0 + 0.5) == ivec3(254, 253, 248)) harborHud = 2.0;
     // Name tag backgrounds (black at alpha 63/255, the 25% text background) reach 3 font pixels
     // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0 with the UVs
     // u0v0, u0v1, u1v1, u1v0 (BakedSheetGlyph.buildEffect), so the x1 side has v1. Its corner is

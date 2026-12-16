@@ -397,7 +397,12 @@ public final class ItemManager implements ItemService {
                             "rpg.weapon",
                             Placeholder.component(
                                     "grade",
-                                    messages.get("collection.grade." + def.grade().key()))));
+                                    line(
+                                            "item.fish.grade",
+                                            Placeholder.component(
+                                                    "grade",
+                                                    messages.get(
+                                                            "item.grade." + def.grade().key()))))));
             lines.add(Component.empty());
             lines.add(
                     line(

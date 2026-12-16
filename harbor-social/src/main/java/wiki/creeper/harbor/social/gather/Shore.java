@@ -4,17 +4,23 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.pack.FurnishingPack;
 import wiki.creeper.harbor.social.gather.GatherRules.Kind;
 
 /** One player's nearby sites and client-only mud. Never loads chunks to restore an overlay. */
 final class Shore {
+    // Real mud is shorter than sand. Keep client prediction on a full cube.
+    private static final BlockData OVERLAY =
+            Bukkit.createBlockData("minecraft:note_block[" + FurnishingPack.TIDAL_MUD + "]");
     private final Set<Block> mud = new HashSet<>();
     private final Map<Block, Kind> spots = new HashMap<>();
     private @Nullable Location center;
@@ -133,7 +139,7 @@ final class Shore {
                             next.add(b);
                             if (!low) continue;
                             if (resend || !mud.contains(b))
-                                p.sendBlockChange(b.getLocation(), Material.MUD.createBlockData());
+                                p.sendBlockChange(b.getLocation(), OVERLAY);
                         }
                         int spacing =
                                 switch (kind) {

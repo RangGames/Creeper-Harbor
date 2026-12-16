@@ -53,7 +53,7 @@ class FurnishingPackTest {
                 JsonParser.parseString(text(result.files(), FurnishingPack.BLOCKSTATE))
                         .getAsJsonObject()
                         .getAsJsonObject("variants");
-        assertEquals(800, variants.size());
+        assertEquals(800 + 6 + 50, variants.size());
         String custom = "harbor:generated/block/marble";
         assertEquals(
                 custom,
@@ -92,8 +92,26 @@ class FurnishingPackTest {
     }
 
     @Test
-    void noBlocksNoFiles() {
-        assertTrue(FurnishingPack.generate(List.of(), null).files().isEmpty());
+    void tidalOverlayWithoutCustomBlocks() {
+        var files = FurnishingPack.generate(List.of(), null).files();
+        var variants =
+                JsonParser.parseString(text(files, FurnishingPack.BLOCKSTATE))
+                        .getAsJsonObject()
+                        .getAsJsonObject("variants");
+        assertEquals(
+                "minecraft:block/mud",
+                variants.getAsJsonObject(FurnishingPack.TIDAL_MUD).get("model").getAsString());
+        assertEquals(
+                1,
+                variants.entrySet().stream()
+                        .filter(
+                                e ->
+                                        !e.getValue()
+                                                .getAsJsonObject()
+                                                .get("model")
+                                                .getAsString()
+                                                .equals(FurnishingPack.VANILLA))
+                        .count());
     }
 
     @Test

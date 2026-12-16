@@ -165,6 +165,10 @@ void main() {
     vec4 texColor = vec4(1.0, 1.0, 1.0, hbCov);
     #else
     vec4 texColor = texture(Sampler0, texCoord0);
+    // Keep the white rim, transparent centre and charcoal track intact.
+    if (harborHud > 1.5 && texColor.b - texColor.r > 0.25) {
+        texColor.rgb = vec3(0.66, 0.91, 0.32);
+    }
     #endif
 
     vec4 color = texColor * vertexColor * ColorModulator;

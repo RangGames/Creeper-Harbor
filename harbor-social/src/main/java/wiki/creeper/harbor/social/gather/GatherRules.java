@@ -3,6 +3,18 @@ package wiki.creeper.harbor.social.gather;
 final class GatherRules {
     private GatherRules() {}
 
+    static int duration(int ticks) {
+        return Math.clamp(ticks, 2, 1200);
+    }
+
+    static int timerFrame(int elapsed, int duration) {
+        return Math.clamp((elapsed * 36 + duration - 1) / duration, 0, 36);
+    }
+
+    static int tenths(int elapsed, int duration) {
+        return Math.max(0, (duration - elapsed + 1) / 2);
+    }
+
     enum Kind {
         GRASS("potato", "brown_mushroom", "herb"),
         LEAF("berry", "berry", "herb"),

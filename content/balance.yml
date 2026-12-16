@@ -1088,6 +1088,7 @@ kitchen:
     void_stock: {method: brew, level: 32, effect: "입질 대기 -7% · 18분"}
 
 gathering:
+  duration_ticks: 60  # Proposed value: three seconds per harvest.
   sea_y: 28
   radius: 5
   rare_percent: 15
