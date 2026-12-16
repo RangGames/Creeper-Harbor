@@ -16,6 +16,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -145,6 +146,9 @@ public final class FurnitureManager implements Listener {
 
     /** Motion updates between two puffs of a piece's particle (proposed: soft, not a stream). */
     private static final int PARTICLE_EVERY = 2;
+
+    /** Fresh green tint for furniture using tinted_leaves (proposed value). */
+    private static final Color LEAF_GREEN = Color.fromRGB(0x61BC40);
 
     /** Loaded models of furniture that moves or sparkles (proposed); dropped once unloaded. */
     private final Set<ItemDisplay> lively = new HashSet<>();
@@ -1003,15 +1007,20 @@ public final class FurnitureManager implements Listener {
                             0,
                             0,
                             0,
-                            0.005);
+                            0.005,
+                            particle == Particle.TINTED_LEAVES ? LEAF_GREEN : null);
         }
     }
 
-    /** A particle without extra data by key (end_rod, minecraft:glow), or null. */
+    /** Only accept particles whose required data is supplied by sparkle. */
     private static @Nullable Particle particle(String key) {
         NamespacedKey nk = NamespacedKey.fromString(key);
         Particle particle = nk == null ? null : Registry.PARTICLE_TYPE.get(nk);
-        return particle != null && particle.getDataType() == Void.class ? particle : null;
+        return particle != null
+                        && (particle == Particle.TINTED_LEAVES
+                                || particle.getDataType() == Void.class)
+                ? particle
+                : null;
     }
 
     // ------------------------------------------------------------------ Helpers
