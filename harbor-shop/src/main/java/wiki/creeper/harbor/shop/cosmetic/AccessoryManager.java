@@ -21,7 +21,6 @@ import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
@@ -39,8 +38,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -52,13 +49,11 @@ import wiki.creeper.harbor.shop.content.ShopSettings;
  * Back decorations and balloons (cosmetic backpack / balloon, proposed; the HMCCosmetics slots of
  * the same names rebuilt on plain display entities). A backpack is an item display kept behind the
  * player's body every tick; a balloon is an item display that eases toward a point over the
- * player's right shoulder and bobs, tied to the player's hand by a thin stretched block display.
- * Displays are not passengers (passengers would block teleports) and not persistent. Hidden while
- * the pet hide conditions hold, in spectator mode or while invisible. Main thread only.
+ * player's right shoulder and bobs, tied to the player's hand by a vanilla leash. Displays are not
+ * passengers (passengers would block teleports) and not persistent. Hidden while the pet hide
+ * conditions hold, in spectator mode or while invisible. Main thread only.
  */
 public final class AccessoryManager implements Listener {
-
-    private static final double STRING_WIDTH = 0.025;
 
     private static final class Worn {
         @Nullable HarborId backpackId;
@@ -78,7 +73,7 @@ public final class AccessoryManager implements Listener {
         @Nullable HarborId balloonId;
         @Nullable Color balloonDye;
         @Nullable ItemDisplay balloon;
-        @Nullable BlockDisplay string;
+        @Nullable BalloonLead lead;
         @Nullable Vector balloonPos;
 
         /** Body yaw as a client draws it for this player (see {@link #trackBody}). */
@@ -89,8 +84,7 @@ public final class AccessoryManager implements Listener {
 
         boolean tracked;
 
-        /** Balloon and string entity IDs hidden from the wearer (self-only hide, proposed). */
-        final Set<UUID> hiddenFromWearer = new HashSet<>();
+        boolean balloonHidden;
     }
 
     /** How far the head may turn away from the body before the body follows (vanilla). */
@@ -133,6 +127,8 @@ public final class AccessoryManager implements Listener {
     @EventHandler
     public void onUntrack(PlayerUntrackEntityEvent event) {
         if (event.getEntity() instanceof Player wearer) {
+            Worn w = worn.get(wearer.getUniqueId());
+            if (w != null && w.lead != null) w.lead.hide(event.getPlayer());
             RiderDisplay.untracked(event.getPlayer(), wearer.getUniqueId());
         }
     }
@@ -164,7 +160,6 @@ public final class AccessoryManager implements Listener {
                     w,
                     hidden || invisible ? null : equipped(player, CosmeticDef.Category.BALLOON),
                     cfg);
-            hideBalloonFromWearer(player, w, cosmetics.hiddenFromSelf(player.getUniqueId()));
         }
     }
 
@@ -172,28 +167,6 @@ public final class AccessoryManager implements Listener {
         HarborId id = rt.profile(player.getUniqueId()).equipped().get(slot);
         return id == null ? null : rt.cosmetic(id).filter(d -> d.model() != null).orElse(null);
     }
-
-    /**
-     * The balloon is a real entity everyone sees; with a self-only hide the wearer's client is told
-     * to hide it (and the string).
-     */
-    private void hideBalloonFromWearer(Player player, Worn w, boolean hide) {
-        Set<UUID> current = new HashSet<>();
-        for (Entity e : new Entity[] {w.balloon, w.string}) {
-            if (e == null) {
-                continue;
-            }
-            current.add(e.getUniqueId());
-            if (hide && w.hiddenFromWearer.add(e.getUniqueId())) {
-                player.hideEntity(plugin, e);
-            } else if (!hide && w.hiddenFromWearer.remove(e.getUniqueId())) {
-                player.showEntity(plugin, e);
-            }
-        }
-        w.hiddenFromWearer.retainAll(current);
-    }
-
-    // ------------------------------------------------------------------ backpack
 
     private void updateBackpack(
             Player player, Worn w, @Nullable CosmeticDef def, ShopSettings.Accessory cfg) {
@@ -361,9 +334,10 @@ public final class AccessoryManager implements Listener {
                                 || display.getLocation().distanceSquared(where(player)) > 256);
         if (!Objects.equals(id, w.balloonId) || !Objects.equals(dye, w.balloonDye) || moved) {
             remove(display);
-            remove(w.string);
+            if (w.lead != null) w.lead.clear();
             w.balloon = null;
-            w.string = null;
+            w.lead = null;
+            w.balloonHidden = false;
             w.balloonPos = null;
             w.balloonId = id;
             w.balloonDye = dye;
@@ -399,54 +373,20 @@ public final class AccessoryManager implements Listener {
             spawned.setInterpolationDuration(cfg.followTicks());
             spawned.setTransformation(pose);
             w.balloon = spawned;
+            display = spawned;
+            w.lead = new BalloonLead(display, def);
         } else {
             display.teleport(at);
             display.setInterpolationDelay(0);
             display.setTransformation(pose);
         }
-        // String: from the right hand to the knot under the balloon
-        Vector hand =
-                feet.clone()
-                        .add(right.clone().multiply(0.35))
-                        .add(new Vector(0, player.isSneaking() ? 0.6 : 0.85, 0));
-        Vector knot = shown.clone().add(new Vector(0, -0.3, 0));
-        Vector dir = knot.clone().subtract(hand);
-        float length = (float) dir.length();
-        Quaternionf turn =
-                new Quaternionf()
-                        .rotationTo(
-                                new Vector3f(0, 1, 0),
-                                new Vector3f(
-                                                (float) dir.getX(),
-                                                (float) dir.getY(),
-                                                (float) dir.getZ())
-                                        .normalize());
-        Transformation shape =
-                new Transformation(
-                        new Vector3f(),
-                        turn,
-                        new Vector3f((float) STRING_WIDTH, length, (float) STRING_WIDTH),
-                        new Quaternionf());
-        Location from = hand.toLocation(player.getWorld());
-        BlockDisplay string = w.string;
-        if (string == null || !string.isValid()) {
-            w.string =
-                    player.getWorld()
-                            .spawn(
-                                    from,
-                                    BlockDisplay.class,
-                                    d -> {
-                                        d.setPersistent(false);
-                                        d.setBlock(Material.WHITE_WOOL.createBlockData());
-                                        d.setTeleportDuration(1);
-                                        d.setInterpolationDuration(1);
-                                        d.setTransformation(shape);
-                                    });
-        } else {
-            string.teleport(from);
-            string.setInterpolationDelay(0);
-            string.setTransformation(shape);
+        boolean hide = cosmetics.hiddenFromSelf(player.getUniqueId());
+        if (hide != w.balloonHidden) {
+            if (hide) player.hideEntity(plugin, display);
+            else player.showEntity(plugin, display);
+            w.balloonHidden = hide;
         }
+        if (w.lead != null) w.lead.update(player, display, at, pose);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -522,6 +462,6 @@ public final class AccessoryManager implements Listener {
     private static void clear(Worn w) {
         dropBackpack(w);
         remove(w.balloon);
-        remove(w.string);
+        if (w.lead != null) w.lead.clear();
     }
 }

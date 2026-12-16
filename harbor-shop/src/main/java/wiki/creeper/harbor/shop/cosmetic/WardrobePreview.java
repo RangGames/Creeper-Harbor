@@ -72,6 +72,7 @@ public final class WardrobePreview implements Listener {
         final List<Entity> props = new ArrayList<>();
         @Nullable ItemDisplay backpack;
         @Nullable ItemDisplay balloon;
+        @Nullable BalloonLead lead;
         @Nullable BukkitTask task;
         float yaw;
         int ticks;
@@ -180,7 +181,9 @@ public final class WardrobePreview implements Listener {
         }
         CosmeticDef balloon = look.get(CosmeticDef.Category.BALLOON);
         if (balloon != null && balloon.model() != null) {
-            s.balloon = prop(viewer, s, balloon, colors.get(balloon.category()), at);
+            ItemDisplay display = prop(viewer, s, balloon, colors.get(balloon.category()), at);
+            s.balloon = display;
+            s.lead = new BalloonLead(display, balloon);
         }
         showing.put(viewer.getUniqueId(), s);
         placeProps(s, rt.settings().accessory());
@@ -270,6 +273,7 @@ public final class WardrobePreview implements Listener {
             at.setYaw(s.yaw);
             at.setPitch(0);
             balloon.teleport(at);
+            if (s.lead != null) s.lead.update(s.body, balloon, at, balloon.getTransformation());
         }
     }
 
@@ -282,6 +286,7 @@ public final class WardrobePreview implements Listener {
         if (task != null) {
             task.cancel();
         }
+        if (s.lead != null) s.lead.clear();
         for (Entity e : s.props) {
             if (e.isValid()) {
                 e.remove();
