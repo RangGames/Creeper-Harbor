@@ -70,7 +70,10 @@ public final class PagedMenu<T> extends Menu {
         int start = page * perPage;
         for (int i = 0; i < perPage && start + i < items.size(); i++) {
             Entry entry = render.apply(items.get(start + i));
-            button(i, entry.icon(), entry.onClick());
+            button(
+                    MenuGrid.slot(i, items.size() - start, 0, size() / 9 - 1, 9),
+                    entry.icon(),
+                    entry.onClick());
         }
         int navRow = size() - 9;
         if (page > 0) {

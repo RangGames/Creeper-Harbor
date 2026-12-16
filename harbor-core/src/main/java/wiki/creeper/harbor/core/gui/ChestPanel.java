@@ -50,6 +50,11 @@ public final class ChestPanel implements Listener {
                 Component.text("\uE000" + (char) (0xE000 + rows) + "\uE007", NamedTextColor.WHITE)
                         .font(FONT)
                         .shadowColor(ShadowColor.none());
-        event.titleOverride(Component.empty().append(panel).append(title));
+        event.titleOverride(
+                Component.empty()
+                        .append(panel)
+                        .append(
+                                MenuArt.decorate(
+                                        event.getInventory().getHolder(false), rows, title)));
     }
 }

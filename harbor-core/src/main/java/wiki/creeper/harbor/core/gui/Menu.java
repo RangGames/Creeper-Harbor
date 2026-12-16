@@ -70,6 +70,19 @@ public class Menu implements InventoryHolder {
         return inventory;
     }
 
+    String artworkKey() {
+        return screen.substring(screen.lastIndexOf('.') + 1);
+    }
+
+    /** Open another inventory after the click transaction, only if this menu is still visible. */
+    public void afterClick(Player player, Runnable action) {
+        var _ =
+                Bukkit.getScheduler()
+                        .runTask(
+                                org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Menu.class),
+                                ifOpen(player, action));
+    }
+
     public int size() {
         return inventory.getSize();
     }

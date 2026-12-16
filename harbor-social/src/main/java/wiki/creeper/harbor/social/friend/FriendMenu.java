@@ -106,7 +106,11 @@ public final class FriendMenu {
         for (int i = 0; i < PER_PAGE && shown * PER_PAGE + i < sorted.size(); i++) {
             FriendStore.Friend f = sorted.get(shown * PER_PAGE + i);
             Presence.Where where = loaded.where().get(f.uuid());
-            menu.button(i, icon(msg, f, where), e -> choices(player, f));
+            menu.button(
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, sorted.size() - shown * PER_PAGE, 0, 4, 9),
+                    icon(msg, f, where),
+                    e -> choices(player, f));
         }
         menu.button(
                 45,
@@ -254,7 +258,7 @@ public final class FriendMenu {
         for (int i = 0; i < 45 && i < requests.size(); i++) {
             PlayerRef r = requests.get(i);
             menu.button(
-                    i,
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(i, requests.size(), 0, 5, 9),
                     Icons.head(
                             r.uuid(),
                             msg.get("social.friend.request_name", Social.name(r.name())),
@@ -335,7 +339,7 @@ public final class FriendMenu {
                     for (int i = 0; i < 45 && i < list.size(); i++) {
                         PlayerRef r = list.get(i);
                         menu.button(
-                                i,
+                                wiki.creeper.harbor.core.gui.MenuGrid.slot(i, list.size(), 0, 5, 9),
                                 Icons.head(
                                         r.uuid(),
                                         msg.get(

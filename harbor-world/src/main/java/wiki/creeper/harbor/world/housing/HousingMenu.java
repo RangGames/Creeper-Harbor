@@ -42,11 +42,6 @@ final class HousingMenu {
     /** Sort tabs of the browser, spread over the top row. */
     private static final int[] SORT_SLOTS = {1, 3, 5, 7};
 
-    /** Slot of the i-th list entry on a page: rows 1-4, columns 1-7. */
-    private static int listSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final WorldKit kit;
     private final HousingManager housing;
     private final PlotStore store;
@@ -491,7 +486,8 @@ final class HousingMenu {
                             r.owner());
             UUID owner = r.owner();
             menu.button(
-                    listSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, rows.size() - pg * PER_PAGE, 1, 4, COLUMNS),
                     stack,
                     e -> {
                         player.closeInventory();
@@ -573,7 +569,8 @@ final class HousingMenu {
                                     lore(kind + "_remove")),
                             uuid);
             menu.button(
-                    listSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, names.size() - pg * PER_PAGE, 1, 4, COLUMNS),
                     stack,
                     e -> {
                         if (bans) {
@@ -677,7 +674,8 @@ final class HousingMenu {
                                     lines),
                             v.getUniqueId());
             menu.button(
-                    listSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, list.size() - pg * PER_PAGE, 1, 4, COLUMNS),
                     stack,
                     e -> {
                         if (e.getClick() == ClickType.SHIFT_LEFT

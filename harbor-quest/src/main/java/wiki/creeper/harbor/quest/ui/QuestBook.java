@@ -53,11 +53,6 @@ public final class QuestBook {
     private static final int PER_PAGE = 4 * COLUMNS;
     private static final int NAV = 45;
 
-    /** Slot of the i-th quest on a page: rows 1-4, columns 1-7. */
-    private static int questSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final HarborApi api;
     private final QuestServices q;
     private final QuestDialogs dialogs;
@@ -112,7 +107,8 @@ public final class QuestBook {
         for (int i = 0; i < PER_PAGE && start + i < quests.size(); i++) {
             QuestDef def = quests.get(start + i);
             menu.button(
-                    questSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, quests.size() - start, 1, 4, COLUMNS),
                     icons.icon(player, hp, def, tab),
                     e -> click(player, def, tab, shownPage, e.getClick()));
         }

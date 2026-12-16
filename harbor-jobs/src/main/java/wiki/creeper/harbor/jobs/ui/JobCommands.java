@@ -20,8 +20,10 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -31,6 +33,8 @@ import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.jobs.api.ExpGrant;
 import wiki.creeper.harbor.jobs.api.ExpSource;
 import wiki.creeper.harbor.jobs.api.JobState;
@@ -129,7 +133,50 @@ public final class JobCommands {
                                                 "jobs.info.catchup",
                                                 Placeholder.unparsed(
                                                         "median", String.valueOf(m)))));
-        api.dialogs().notice(player, msg.get("jobs.info.title"), body);
+        Menu sheet = new Menu(msg.get("jobs.info.title").append(Component.text("  ·  " + job)), 6);
+        sheet.onBack(() -> info(player));
+        sheet.button(4, MenuIcons.of(Material.WRITABLE_BOOK, body.get(0), List.of()), null);
+        sheet.button(
+                20,
+                MenuIcons.of(
+                        Material.EXPERIENCE_BOTTLE,
+                        Component.text("성장 기록", NamedTextColor.GOLD),
+                        List.of(body.get(1))),
+                null);
+        sheet.button(
+                24,
+                MenuIcons.of(
+                        Material.NETHER_STAR,
+                        Component.text("어획 품질", NamedTextColor.AQUA),
+                        List.of(body.get(2))),
+                null);
+        boolean max = hp.jobTier() == JobTier.THIRD;
+        sheet.button(
+                38,
+                MenuIcons.of(
+                        Material.COMPASS,
+                        Component.text(max ? "최종 전직 완료" : "다음 전직", NamedTextColor.YELLOW),
+                        max ? List.of() : List.of(body.get(3))),
+                null);
+        int medianIndex = max ? 3 : 4;
+        sheet.button(
+                42,
+                MenuIcons.of(
+                        Material.SPYGLASS,
+                        Component.text("항구의 성장 현황", NamedTextColor.GREEN),
+                        List.of(
+                                body.size() > medianIndex
+                                        ? body.get(medianIndex)
+                                        : Component.text("집계된 레벨이 없습니다"))),
+                null);
+        sheet.button(
+                49,
+                MenuIcons.of(
+                        Material.ENCHANTED_BOOK,
+                        Component.text("스킬 트리", NamedTextColor.AQUA),
+                        List.of(Component.text("계열별 기술과 투자 비용을 확인해요"))),
+                e -> sheet.afterClick(player, () -> menu.open(player, 0)));
+        sheet.open(player);
     }
 
     private static String plain(Component component) {

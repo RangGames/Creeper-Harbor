@@ -4,6 +4,7 @@ assets/harbor/font/emote.json
 assets/harbor/font/harbor_panels.json
 assets/harbor/font/hud.json
 assets/harbor/font/job.json
+assets/harbor/font/menu_art.json
 assets/harbor/font/quick_menu.json
 assets/harbor/font/social.json
 assets/harbor/font/status.json
@@ -178,6 +179,12 @@ assets/harbor/textures/font/job_next.png
 assets/harbor/textures/font/job_next_pressed.png
 assets/harbor/textures/font/job_prev.png
 assets/harbor/textures/font/job_prev_pressed.png
+assets/harbor/textures/font/menu_art_1.png
+assets/harbor/textures/font/menu_art_2.png
+assets/harbor/textures/font/menu_art_3.png
+assets/harbor/textures/font/menu_art_4.png
+assets/harbor/textures/font/menu_art_5.png
+assets/harbor/textures/font/menu_art_6.png
 assets/harbor/textures/font/quest_arrow.png
 assets/harbor/textures/font/quick_beige.png
 assets/harbor/textures/font/quick_blue.png

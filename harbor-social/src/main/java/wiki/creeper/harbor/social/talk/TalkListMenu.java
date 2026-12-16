@@ -242,7 +242,8 @@ public final class TalkListMenu {
                         true);
             }
             menu.button(
-                    i,
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, rooms.size() - shown * PER_PAGE, 0, 4, 9),
                     icon,
                     e -> {
                         org.bukkit.event.inventory.ClickType click = e.getClick();
@@ -574,7 +575,8 @@ public final class TalkListMenu {
                                     ? "social.talk.open_click_full"
                                     : "social.talk.open_click"));
             menu.button(
-                    i,
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, rooms.size() - shown * per, 0, 5, 9),
                     Icons.of(
                             Material.NAUTILUS_SHELL,
                             msg.get("social.talk.open_name", Social.name(room.name())),

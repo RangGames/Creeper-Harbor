@@ -36,11 +36,6 @@ public final class RankingMenu {
     /** League tabs in the top row by number of leagues (1-3), centred. */
     private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}};
 
-    /** Slot of the i-th rank on a page: rows 1-4, columns 1-7. */
-    private static int entrySlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final HarborApi api;
     private final RankingService rankings;
 
@@ -81,7 +76,11 @@ public final class RankingMenu {
         menu.band(0).band(5);
         for (int i = 0; i < PER_PAGE && p * PER_PAGE + i < entries.size(); i++) {
             RankEntry e = entries.get(p * PER_PAGE + i);
-            menu.button(entrySlot(i), entryIcon(def, e), null);
+            menu.button(
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, entries.size() - p * PER_PAGE, 1, 4, COLUMNS),
+                    entryIcon(def, e),
+                    null);
         }
 
         // Top row: board switches at the ends, league tabs in the middle

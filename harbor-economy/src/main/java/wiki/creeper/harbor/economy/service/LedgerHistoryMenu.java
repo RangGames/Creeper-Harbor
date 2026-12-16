@@ -38,11 +38,6 @@ final class LedgerHistoryMenu {
 
     private static final int MULBINEUL_TAB = 5;
 
-    /** Slot of the i-th line on a page: rows 1-4, columns 1-7. */
-    private static int lineSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final HarborApi api;
     private final Logger log;
 
@@ -97,7 +92,11 @@ final class LedgerHistoryMenu {
                 currency == Currency.MULBINEUL ? null : e -> open(player, Currency.MULBINEUL));
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < rows.size(); i++) {
-            menu.button(lineSlot(i), icon(rows.get(start + i), cur), null);
+            menu.button(
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, rows.size() - start, 1, 4, COLUMNS),
+                    icon(rows.get(start + i), cur),
+                    null);
         }
         if (rows.isEmpty()) {
             menu.button(

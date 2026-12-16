@@ -26,6 +26,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
 
 /**
  * Harbor aquarium progress screen (/수족관, proposed), in three parts:
@@ -52,11 +53,6 @@ final class AquariumMenu {
     private static final int STAGE_SLOT = 2;
 
     private static final int STAGE_SLOTS = 5;
-
-    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
-    private static int speciesSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
 
     private final HarborApi api;
     private final AquariumManager aquarium;
@@ -93,6 +89,10 @@ final class AquariumMenu {
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu = new Menu(msg().get("collection.aquarium.menu.title"), 6);
         header(menu, status, stages);
+        menu.button(
+                7,
+                MenuItems.icon(Material.BOOK, Component.text("물고기 도감")),
+                e -> menu.afterClick(viewer, () -> viewer.performCommand("도감")));
         controls(menu, viewer, filter);
         CollectionData mine = collection.data(viewer.getUniqueId());
         int start = shown * PER_PAGE;
@@ -103,7 +103,7 @@ final class AquariumMenu {
                 continue;
             }
             menu.button(
-                    speciesSlot(i),
+                    MenuGrid.slot(i, rows.size() - start, 1, 4, COLUMNS),
                     species(viewer.getUniqueId(), def, row, mine, rules),
                     row.inInventory() && !aquarium.viewOnly()
                             ? e -> donate(viewer, row.inventorySlot(), filter, shown)
@@ -188,7 +188,7 @@ final class AquariumMenu {
                                 "collection.aquarium.menu.points",
                                 Placeholder.unparsed("points", String.valueOf(status.points()))));
         menu.button(
-                0,
+                1,
                 MenuItems.icon(
                         Material.HEART_OF_THE_SEA,
                         msg().get(

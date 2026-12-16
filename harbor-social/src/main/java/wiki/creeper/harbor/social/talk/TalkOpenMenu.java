@@ -416,7 +416,8 @@ final class TalkOpenMenu {
                             lore.add(msg.get("social.talk.member_click"));
                         }
                         menu.button(
-                                i,
+                                wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                                        i, all.size() - shown * per, 0, 5, 9),
                                 Icons.head(
                                         m.uuid(),
                                         msg.get("social.talk.pick_name", Social.name(m.name())),

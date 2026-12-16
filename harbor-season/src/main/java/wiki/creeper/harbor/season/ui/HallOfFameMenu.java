@@ -34,11 +34,6 @@ public final class HallOfFameMenu {
     private static final int PER_PAGE = 4 * COLUMNS;
     private static final int MAX_TABS = 7;
 
-    /** Slot of the i-th record on a page: rows 1-4, columns 1-7. */
-    private static int entrySlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final HarborApi api;
     private final HallOfFameManager hof;
     private final Tasks tasks;
@@ -148,7 +143,8 @@ public final class HallOfFameMenu {
                             Placeholder.unparsed("subject", subject),
                             Placeholder.unparsed("player", e.nameAtTime()));
             menu.button(
-                    entrySlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, entries.size() - p * PER_PAGE, 1, 4, COLUMNS),
                     Icons.head(e.player(), name, lore),
                     ev -> detail(viewer, cat, e, subject));
         }

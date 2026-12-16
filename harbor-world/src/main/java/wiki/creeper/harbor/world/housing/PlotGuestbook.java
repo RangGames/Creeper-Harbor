@@ -42,11 +42,6 @@ final class PlotGuestbook {
         this.presence = presence;
     }
 
-    /** Slot of the i-th note on a page: rows 1-4, columns 1-7. */
-    private static int noteSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private int max() {
         return kit.balance().b().integer("world.housing.guestbook_max", 80);
     }
@@ -225,7 +220,8 @@ final class PlotGuestbook {
                     ResolvableProfile.resolvableProfile().uuid(e.author()).build());
             long entryId = e.id();
             menu.button(
-                    noteSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, list.size() - pg * PER_PAGE, 1, 4, COLUMNS),
                     stack,
                     owner
                             ? click -> {

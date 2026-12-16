@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
 
 /**
  * Collection screen (/도감, docs 20 4.4 + proposed). The top row has all/region tabs (completion per
@@ -41,11 +42,6 @@ final class CollectionMenu {
 
     private static final int COLUMNS = 7;
     private static final int PER_PAGE = 4 * COLUMNS;
-
-    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
-    private static int speciesSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
 
     private static final int NAV = 45;
     private static final int MAX_REGION_TABS = 7;
@@ -104,7 +100,7 @@ final class CollectionMenu {
         int start = page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < shown.size(); i++) {
             CollectionView.Item item = shown.get(start + i);
-            int slot = speciesSlot(i);
+            int slot = MenuGrid.slot(i, shown.size() - start, 1, 4, COLUMNS);
             api.content()
                     .snapshot()
                     .get(FishDef.TYPE, item.id().id())

@@ -55,7 +55,7 @@ final class ShipyardMenu {
             }
         }
         // Centred in the middle row
-        int slot = 10 + (MAX_SHIPS - shown.size()) / 2;
+        int index = 0;
         for (ShipDef def : shown) {
             Optional<ShipRepository.Row> row = owned(player, def);
             List<Component> lore = new ArrayList<>();
@@ -106,7 +106,8 @@ final class ShipyardMenu {
             }
             ItemStack icon = Icons.of(base(def), Component.text(def.name()), lore, null);
             menu.button(
-                    slot++,
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            index++, shown.size(), 1, 1, MAX_SHIPS),
                     icon,
                     e -> {
                         if (row.isPresent()) {

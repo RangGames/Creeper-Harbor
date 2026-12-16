@@ -31,11 +31,6 @@ final class ChestMenu {
     private static final int COLUMNS = 7;
     private static final int PER_PAGE = 4 * COLUMNS;
 
-    /** Slot of the i-th content on a page: rows 1-4, columns 1-7. */
-    private static int entrySlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final ShopRuntime rt;
     private final ChestManager chests;
     private final MenuSupport ui;
@@ -117,7 +112,8 @@ final class ChestMenu {
                     def.map(d -> ui.cosmeticIcon(d, info, hints))
                             .orElse(named(Material.PAPER, Component.text(e.cosmetic().path())));
             menu.button(
-                    entrySlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, entries.size() - start, 1, 4, COLUMNS),
                     icon,
                     exchange == null
                             ? null

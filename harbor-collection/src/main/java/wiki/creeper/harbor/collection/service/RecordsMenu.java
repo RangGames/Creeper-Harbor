@@ -46,11 +46,6 @@ final class RecordsMenu {
     /** League tabs, in the middle of the top row. */
     private static final int LEAGUE_SLOT = 3;
 
-    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
-    private static int speciesSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final HarborApi api;
     private final CollectionManager collection;
 
@@ -108,7 +103,8 @@ final class RecordsMenu {
                                             ? "collection.records.pick_hint"
                                             : "collection.records.pick_locked"));
             menu.button(
-                    speciesSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, fish.size() - start, 1, 4, COLUMNS),
                     MenuItems.fish(
                             api,
                             f,

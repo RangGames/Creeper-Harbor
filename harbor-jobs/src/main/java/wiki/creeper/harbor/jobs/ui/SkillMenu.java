@@ -4,8 +4,11 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
@@ -16,7 +19,9 @@ import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
-import wiki.creeper.harbor.core.gui.PagedMenu;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.jobs.api.InvestResult;
 import wiki.creeper.harbor.jobs.content.SkillNode;
 import wiki.creeper.harbor.jobs.data.JobsData;
@@ -57,19 +62,95 @@ public final class SkillMenu {
                                         .thenComparing(n -> n.id().toString()))
                         .toList();
         MessageService msg = api.messages();
-        PagedMenu<SkillNode> menu =
-                new PagedMenu<>(
+        var groups =
+                visible.stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        SkillNode::tree, LinkedHashMap::new, Collectors.toList()));
+        List<Branch> branches = new ArrayList<>();
+        groups.forEach(
+                (tree, nodes) -> {
+                    var levels = nodes.stream().collect(Collectors.groupingBy(SkillNode::tier));
+                    int width = levels.values().stream().mapToInt(List::size).max().orElse(0);
+                    for (int offset = 0; offset < width; offset += 7) {
+                        branches.add(new Branch(branchName(nodes.getFirst()), levels, offset));
+                    }
+                });
+        if (branches.isEmpty()) {
+            player.sendMessage(Component.text("배울 수 있는 기술이 없습니다."));
+            return;
+        }
+        int current = Math.clamp(page, 0, branches.size() - 1);
+        Branch branch = branches.get(current);
+        Menu menu =
+                new Menu(
                         msg.get(
                                 "jobs.skill.title",
                                 Placeholder.unparsed(
                                         "mulbineul",
                                         String.valueOf(hp.balance(Currency.MULBINEUL)))),
-                        6,
-                        visible,
-                        node -> new PagedMenu.Entry(icon(hp, node), e -> confirm(player, node)),
-                        named(Material.ARROW, msg.get("jobs.skill.previous")),
-                        named(Material.ARROW, msg.get("jobs.skill.next")));
-        menu.show(player, page);
+                        6);
+        int start = current / 7 * 7;
+        for (int i = start; i < Math.min(branches.size(), start + 7); i++) {
+            int target = i;
+            Branch b = branches.get(i);
+            boolean selected = i == current;
+            menu.button(
+                    MenuGrid.slot(i - start, branches.size() - start, 0, 1, 7),
+                    MenuIcons.of(
+                            selected ? Material.NETHER_STAR : Material.AMETHYST_SHARD,
+                            Component.text(
+                                    b.title(),
+                                    selected ? NamedTextColor.GOLD : NamedTextColor.AQUA),
+                            List.of(Component.text(selected ? "보고 있는 계열" : "클릭해서 계열 변경"))),
+                    selected ? null : e -> menu.afterClick(player, () -> open(player, target)));
+        }
+        for (int tier = 1; tier <= 3; tier++) {
+            List<SkillNode> nodes = branch.levels().getOrDefault(tier, List.of());
+            for (int i = 0; i < 7 && branch.offset() + i < nodes.size(); i++) {
+                SkillNode node = nodes.get(branch.offset() + i);
+                menu.button(
+                        MenuGrid.slot(i, nodes.size() - branch.offset(), tier, 1, 7),
+                        icon(hp, node),
+                        e -> menu.afterClick(player, () -> confirm(player, node, current)));
+            }
+        }
+        if (current > 0)
+            menu.button(
+                    46,
+                    named(Material.ARROW, msg.get("jobs.skill.previous")),
+                    e -> menu.afterClick(player, () -> open(player, current - 1)));
+        if (current + 1 < branches.size())
+            menu.button(
+                    52,
+                    named(Material.ARROW, msg.get("jobs.skill.next")),
+                    e -> menu.afterClick(player, () -> open(player, current + 1)));
+        menu.button(
+                49,
+                MenuIcons.of(
+                        Material.WRITABLE_BOOK,
+                        Component.text(
+                                branch.title() + "  " + (current + 1) + "/" + branches.size(),
+                                NamedTextColor.GOLD),
+                        List.of(
+                                Component.text("위에서 아래로 1단 · 2단 · 3단"),
+                                Component.text("클릭하면 직업 정보를 열어요"))),
+                e -> menu.afterClick(player, () -> player.performCommand("직업")));
+        menu.open(player);
+    }
+
+    private record Branch(
+            String title, java.util.Map<Integer, List<SkillNode>> levels, int offset) {}
+
+    private String branchName(SkillNode node) {
+        return switch (node.kind()) {
+            case COMMON -> "공통 기술";
+            case CAPSTONE -> "궁극기";
+            case LINE_SECOND, LINE_THIRD -> {
+                int tier = node.kind() == SkillNode.Kind.LINE_SECOND ? 2 : 3;
+                yield jobs.lineDef(node.line()).map(def -> def.name(tier)).orElse(node.tree());
+            }
+        };
     }
 
     private ItemStack icon(HarborPlayer hp, SkillNode node) {
@@ -127,7 +208,12 @@ public final class SkillMenu {
         return stack;
     }
 
-    private void confirm(Player player, SkillNode node) {
+    private void confirm(Player player, SkillNode node, int page) {
+        InvestResult check = jobs.checkInvest(api.players().get(player), node.id());
+        if (check != InvestResult.OK) {
+            api.messages().send(player, check.messageKey());
+            return;
+        }
         MessageService msg = api.messages();
         player.closeInventory();
         api.dialogs()
@@ -142,7 +228,7 @@ public final class SkillMenu {
                         msg.get("jobs.skill.no"),
                         ok -> {
                             if (!ok) {
-                                open(player, 0);
+                                open(player, page);
                                 return;
                             }
                             var _ =
@@ -151,7 +237,7 @@ public final class SkillMenu {
                                                     result -> {
                                                         msg.send(player, result.messageKey());
                                                         if (player.isOnline()) {
-                                                            open(player, 0);
+                                                            open(player, page);
                                                         }
                                                     });
                         });

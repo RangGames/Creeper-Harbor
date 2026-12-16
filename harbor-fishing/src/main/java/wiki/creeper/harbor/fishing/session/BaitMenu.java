@@ -19,6 +19,7 @@ import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 
 /**
@@ -39,11 +40,6 @@ final class BaitMenu {
     private static final int COLUMNS = 7;
 
     private static final int MAX_LIST_ROWS = 4;
-
-    /** Slot of the i-th bait type: from row 1, columns 1-7. */
-    private static int baitSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
 
     private final HarborApi api;
     private final BaitStacks baits;
@@ -129,7 +125,7 @@ final class BaitMenu {
             }
             ItemDef def = e.def();
             menu.button(
-                    baitSlot(i),
+                    MenuGrid.slot(i, entries.size(), 1, listRows, COLUMNS),
                     icon,
                     click -> {
                         player.closeInventory();

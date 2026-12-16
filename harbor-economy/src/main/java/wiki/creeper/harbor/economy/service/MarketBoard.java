@@ -61,11 +61,6 @@ final class MarketBoard {
     private static final int COLUMNS = 7;
     private static final int PER_PAGE = 4 * COLUMNS;
 
-    /** Slot of the i-th species on a page: rows 1-4, columns 1-7. */
-    private static int fishSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final HarborApi api;
     private final MarketEngine market;
     private final StationManager stations;
@@ -171,7 +166,11 @@ final class MarketBoard {
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < fish.size(); i++) {
             FishDef f = fish.get(start + i);
-            menu.button(fishSlot(i), icon(base, f, changes, top, trend, forecast, flat), null);
+            menu.button(
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, fish.size() - start, 1, 4, COLUMNS),
+                    icon(base, f, changes, top, trend, forecast, flat),
+                    null);
         }
         if (shown > 0) {
             menu.button(

@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.economy.service.AuctionHouse.Row;
 
 /**
@@ -53,18 +54,13 @@ final class AuctionMenu {
     private static final int NAV = 45;
     private static final int SORT = NAV + 2;
     private static final int SEARCH = NAV + 4;
-    private static final int CLEAR_SEARCH = NAV + 5;
+    private static final int CLEAR_SEARCH = 8;
     private static final int HISTORY = NAV + 6;
 
     /** First category tab; my auctions follows the categories. */
     private static final int TABS = 1;
 
     private static final int MAX_CATEGORY_TABS = 6;
-
-    /** Slot of the i-th listing on a page: rows 1-4, columns 1-7. */
-    private static int listSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
 
     private final HarborApi api;
     private final Logger log;
@@ -150,7 +146,9 @@ final class AuctionMenu {
         for (int i = 0; i < rows.size() && i < PAGE; i++) {
             Row row = rows.get(i);
             menu.button(
-                    listSlot(i), icon(row, view.mine()), e -> clicked(player, row, view.mine()));
+                    MenuGrid.slot(i, rows.size(), 1, 4, COLUMNS),
+                    icon(row, view.mine()),
+                    e -> clicked(player, row, view.mine()));
         }
         if (rows.isEmpty()) {
             menu.button(
@@ -348,7 +346,7 @@ final class AuctionMenu {
             }
             lore.add(api.messages().get("economy.auction.history_time", tags));
             menu.button(
-                    listSlot(i),
+                    MenuGrid.slot(i, rows.size() - start, 1, 4, COLUMNS),
                     named(
                             row.sold() ? Material.GOLD_INGOT : Material.CHEST,
                             api.messages().get("economy.auction.history_name", tags),

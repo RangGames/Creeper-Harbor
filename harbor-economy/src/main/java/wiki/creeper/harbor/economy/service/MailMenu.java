@@ -25,11 +25,6 @@ final class MailMenu {
     private static final int COLUMNS = 7;
     private static final int PER_PAGE = 4 * COLUMNS;
 
-    /** Slot of the i-th mail on a page: rows 1-4, columns 1-7. */
-    private static int mailSlot(int index) {
-        return 9 * (1 + index / COLUMNS) + 1 + index % COLUMNS;
-    }
-
     private final MailManager mail;
 
     MailMenu(MailManager mail) {
@@ -76,7 +71,8 @@ final class MailMenu {
         for (int i = 0; i < PER_PAGE && start + i < mails.size(); i++) {
             MailManager.Mail m = mails.get(start + i);
             menu.button(
-                    mailSlot(i),
+                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
+                            i, mails.size() - start, 1, 4, COLUMNS),
                     icon(m),
                     e -> {
                         var _ = mail.claim(player, m, true, true);
