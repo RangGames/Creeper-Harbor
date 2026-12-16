@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -158,7 +159,12 @@ final class EncounterRoster {
     void enter(Player p, Member m, boolean teleport) {
         m.rememberIp(p);
         if (teleport && !e.def.isWorld()) {
-            BossItems.teleport(p, e.ground.landing());
+            Location landing = e.ground.landing();
+            if (e.catfish.enabled()) {
+                // The deck has just loaded this chunk. Complete entry before the camera starts.
+                if (p.isInsideVehicle()) p.leaveVehicle();
+                var _ = p.teleport(landing);
+            } else BossItems.teleport(p, landing);
         }
         if (!e.def.isWorld()) {
             e.mgr.api()
@@ -179,7 +185,10 @@ final class EncounterRoster {
             r.addViewer(p);
         }
         e.stations.show(p);
-        if (e.catfish.enabled()) e.catfish.show(p);
+        if (e.catfish.enabled()) {
+            e.ship.showRaft(p);
+            e.catfish.show(p);
+        }
         e.patterns.show(p);
     }
 

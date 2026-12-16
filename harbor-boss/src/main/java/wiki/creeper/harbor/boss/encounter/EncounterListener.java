@@ -196,6 +196,10 @@ public final class EncounterListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         Encounter e = of(event.getPlayer().getUniqueId());
+        if (!RaftSea.allowed(e, event.getTo())) {
+            event.setCancelled(true);
+            return;
+        }
         if (e == null || e.def.isWorld() || !e.fight.state().fighting()) {
             return;
         }
@@ -209,6 +213,13 @@ public final class EncounterListener implements Listener {
             event.setCancelled(true);
             api.messages().send(event.getPlayer(), "boss.leave.blocked");
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(org.bukkit.event.player.PlayerMoveEvent event) {
+        if (!event.hasChangedBlock() || !RaftSea.inside(event.getTo())) return;
+        if (!RaftSea.allowed(of(event.getPlayer().getUniqueId()), event.getTo()))
+            event.setCancelled(true);
     }
 
     @EventHandler
@@ -270,7 +281,7 @@ public final class EncounterListener implements Listener {
                                         }
                                     });
         } else {
-            if (!mgr.returnAfterAdminFight(p)) {
+            if (!mgr.returnAfterFieldFight(p)) {
                 returnFromInstance(p);
             }
             // A boss shader hold left over from a fight this player dropped out of (crash, kick)

@@ -136,6 +136,7 @@ final class MovingDeck {
                                 BlockDisplay.class,
                                 x -> {
                                     x.setPersistent(false);
+                                    if (e.catfish.enabled()) x.setVisibleByDefault(false);
                                     x.setBlock(data);
                                     x.setDisplayWidth(64);
                                     x.setDisplayHeight(64);
@@ -182,6 +183,7 @@ final class MovingDeck {
                                 ? new DeckMotion.Rules(0, 0, rules.periodTicks(), rules.tiltRate())
                                 : rules);
         apply(e.mgr.now(), true);
+        if (raft) for (Player player : e.onlinePlayers()) showRaft(player);
         e.mgr.log()
                 .info(
                         "보스 {}: 움직이는 갑판 블록 {}개 (보이는 것 {}), 바닥 {}칸",
@@ -189,6 +191,10 @@ final class MovingDeck {
                         built.size(),
                         pieces.size(),
                         raft ? footprint.size() : floors.size());
+    }
+
+    void showRaft(Player player) {
+        for (Piece piece : pieces) player.showEntity(e.mgr.plugin(), piece.display());
     }
 
     private void spawnFloor(Location p, double lx, double ly, double lz, int update) {
@@ -443,7 +449,7 @@ final class MovingDeck {
     /** Whether the player stands on the moving deck (they are not in the water). */
     boolean standing(Player pl) {
         Location p = pivot;
-        if (p == null) {
+        if (p == null || !pl.getWorld().equals(e.world)) {
             return false;
         }
         Location at = BossItems.loc(pl);

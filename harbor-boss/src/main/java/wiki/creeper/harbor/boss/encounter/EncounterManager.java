@@ -124,6 +124,13 @@ public final class EncounterManager implements BossService {
     }
 
     public void start() {
+        if (api.infra().role() == wiki.creeper.harbor.common.config.ServerRole.MAIN) {
+            var sea = wiki.creeper.harbor.boss.instance.InstanceWorld.ensure(RaftSea.NAME, log);
+            if (sea != null) {
+                sea.setTime(1000);
+                log.info("그놈 전용 해역 {} 준비 완료", sea.getName());
+            }
+        }
         var _ = tasks.timer(1, 1, this::tick);
         recorder.recover();
     }
@@ -382,7 +389,7 @@ public final class EncounterManager implements BossService {
         if (byPlayer.remove(player, e)) {
             Player online = Bukkit.getPlayer(player);
             if (online != null && online.isOnline()) {
-                returnAfterAdminFight(online);
+                returnAfterFieldFight(online);
             }
         }
     }
@@ -392,7 +399,8 @@ public final class EncounterManager implements BossService {
     }
 
     // Offline members keep their destination until their next join on this server.
-    boolean returnAfterAdminFight(Player player) {
+    boolean returnAfterFieldFight(Player player) {
+        if (RaftSea.restore(player)) return true;
         Location destination = adminReturns.remove(player.getUniqueId());
         if (destination == null) {
             return false;

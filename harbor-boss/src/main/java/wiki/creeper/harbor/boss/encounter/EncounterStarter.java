@@ -139,12 +139,15 @@ final class EncounterStarter {
         if (world.isEmpty() || !world.get().equals(near.getWorld())) {
             return forced ? StartResult.WRONG_SERVER : StartResult.OUT_OF_RANGE;
         }
-        // Nearest free slot
+        // Check the public summon radius even if another crew already uses that entrance.
+        boolean raft = def.id().id().path().equals("boss/swamp_catfish");
+        World destination = world.get();
+        // Nearest public entrance for rafts, nearest free field slot otherwise.
         int best = -1;
         double bestDist = Double.MAX_VALUE;
         List<BossDef.Slot> slots = def.arena().slots();
         for (int i = 0; i < slots.size(); i++) {
-            if (slotBusy(def.id(), i)) {
+            if (!raft && slotBusy(def.id(), i)) {
                 continue;
             }
             Vec3 c = slots.get(i).center();
@@ -169,11 +172,22 @@ final class EncounterStarter {
                 }
             }
         }
+        if (raft) {
+            World sea = Bukkit.getWorld(RaftSea.NAME);
+            if (sea == null) return StartResult.WRONG_SERVER;
+            int cell =
+                    wiki.creeper.harbor.boss.logic.RaftCells.firstFree(
+                            bb.maxFieldEncounters(), i -> slotBusy(def.id(), i));
+            if (cell < 0) return StartResult.NO_SLOT;
+            best = cell;
+            destination = sea;
+            center = RaftSea.center(sea, cell);
+        }
         StartResult r =
                 create(
                         def,
                         bb,
-                        world.get(),
+                        destination,
                         center,
                         best,
                         leader.getUniqueId(),
@@ -280,14 +294,24 @@ final class EncounterStarter {
         if (event.isCancelled()) {
             return StartResult.CANCELLED;
         }
+        // Start listeners may themselves start a fight before this event returns.
+        if (e.catfish.enabled()) {
+            if (slotBusy(def.id(), slot)) return StartResult.NO_SLOT;
+            for (Player p : party) if (mgr.inEncounter(p.getUniqueId())) return StartResult.BUSY;
+        }
         mgr.register(e);
         for (Player p : party) {
             mgr.bind(p.getUniqueId(), e);
-            if (returnAfterFight) {
+            if (e.catfish.enabled()) RaftSea.remember(p);
+            else if (returnAfterFight) {
                 mgr.rememberStart(p);
             }
         }
         e.begin(true);
+        if (e.catfish.enabled() && party.stream().anyMatch(p -> !e.inArena(BossItems.loc(p)))) {
+            mgr.finishEarly(e, "boss.start.cancelled");
+            return StartResult.CANCELLED;
+        }
         return StartResult.STARTED;
     }
 

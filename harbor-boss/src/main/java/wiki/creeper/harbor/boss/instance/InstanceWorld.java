@@ -21,10 +21,10 @@ import org.slf4j.Logger;
  * same water and the arena structure of the boss is all there is to stand on. The surface (top
  * water block) is at {@link #SURFACE}, the y of the arena slots in bosses/raid.yml.
  */
-final class InstanceWorld {
+public final class InstanceWorld {
 
     /** Top water block. */
-    static final int SURFACE = 62;
+    public static final int SURFACE = 62;
 
     /** Top block of the sea floor. */
     private static final int FLOOR = 30;
@@ -32,7 +32,7 @@ final class InstanceWorld {
     private InstanceWorld() {}
 
     /** Loads or creates the world (main thread). */
-    static @Nullable World ensure(String name, Logger log) {
+    public static @Nullable World ensure(String name, Logger log) {
         World existing = Bukkit.getWorld(name);
         if (existing != null) {
             return existing;
