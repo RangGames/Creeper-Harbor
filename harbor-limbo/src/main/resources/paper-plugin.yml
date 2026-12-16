@@ -1,0 +1,5 @@
+name: Harbor-Limbo
+version: '${version}'
+main: wiki.creeper.harbor.limbo.HarborLimboPlugin
+api-version: '${apiVersion}'
+description: '임시 대기 서버의 입장 채팅 숨김'

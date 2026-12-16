@@ -2,6 +2,7 @@
 //   ./gradlew dist [-Ppack=<resource pack zip>]   (./gradlew shadowJar and ./gradlew build also run dist at the end)
 // Output:
 //   build/dist/purpur/plugins/    Harbor-Core (with Common and default content) + 11 game modules + Harbor-Skript (Skript integration, optional) + Harbor-Web (webhooks/REST, optional)
+//   build/dist/limbo/plugins/     Harbor-Limbo (standalone waiting server)
 //   build/dist/velocity/plugins/  Harbor-Proxy (with Common, Lettuce, etc.)
 // harbor-common is not added separately since it is inside the Core and Proxy jars. harbor-tools is a CI CLI and is excluded.
 // Game modules have no libraries to bundle (Core provides the runtime), so they have no shadowJar and the plain jar is the plugin.
@@ -34,9 +35,11 @@ val shadedPurpurPlugins = configurations.create("shadedPurpurPlugins") { pluginJ
 val shadedVelocityPlugins = configurations.create("shadedVelocityPlugins") { pluginJarAttributes(shadowed = true) }
 
 // Game modules: plain jar
+val limboPlugins = configurations.create("limboPlugins") { pluginJarAttributes(shadowed = false) }
 val modulePlugins = configurations.create("modulePlugins") { pluginJarAttributes(shadowed = false) }
 
 dependencies {
+    limboPlugins(project(":harbor-limbo"))
     shadedPurpurPlugins(project(":harbor-core"))
     shadedVelocityPlugins(project(":harbor-proxy"))
     gameModules.forEach { modulePlugins(project(":harbor-$it")) }
@@ -47,10 +50,14 @@ val versionSuffix = Regex("-\\d[\\w.]*(-SNAPSHOT)?\\.jar$")
 
 val dist = tasks.register<Sync>("dist") {
     group = "distribution"
-    description = "서버에 넣을 플러그인 jar를 build/dist/{purpur,velocity}/plugins에 모은다"
+    description = "서버에 넣을 플러그인 jar를 build/dist/{purpur,velocity,limbo}/plugins에 모은다"
     into(layout.buildDirectory.dir("dist"))
     into("purpur/plugins") {
         from(shadedPurpurPlugins, modulePlugins)
+        rename { it.replace(versionSuffix, ".jar") }
+    }
+    into("limbo/plugins") {
+        from(limboPlugins)
         rename { it.replace(versionSuffix, ".jar") }
     }
     into("velocity/plugins") {

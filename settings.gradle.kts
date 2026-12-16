@@ -36,6 +36,7 @@ include(
     "harbor-common",
     "harbor-core",
     "harbor-proxy",
+    "harbor-limbo",
     "harbor-jobs",
     "harbor-fishing",
     "harbor-collection",
