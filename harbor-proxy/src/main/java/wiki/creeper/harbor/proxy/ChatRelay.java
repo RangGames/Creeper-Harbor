@@ -77,7 +77,9 @@ final class ChatRelay {
             return;
         }
         if (!allow(chat.sender(), chat.message())) {
-            sender.ifPresent(p -> p.sendMessage(text.get("chat.blocked")));
+            if (!chat.suppressSpamWarning()) {
+                sender.ifPresent(p -> p.sendMessage(text.get("chat.blocked")));
+            }
             return;
         }
         String clean = filter(chat.message());

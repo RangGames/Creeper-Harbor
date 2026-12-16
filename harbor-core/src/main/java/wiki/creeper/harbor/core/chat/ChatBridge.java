@@ -117,7 +117,8 @@ public final class ChatBridge implements Listener {
                         recipients,
                         format(
                                 player,
-                                channel.equals("party") ? "chat.party_format" : "chat.format")));
+                                channel.equals("party") ? "chat.party_format" : "chat.format"),
+                        player.hasPermission("harbor.admin")));
     }
 
     /** Adventure JSON of the format key rendered for this player (null if the key is missing). */

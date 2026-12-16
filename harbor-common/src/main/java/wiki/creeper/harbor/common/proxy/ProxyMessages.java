@@ -154,7 +154,8 @@ public final class ProxyMessages {
             String channel,
             String message,
             List<UUID> recipients,
-            @Nullable String formatted) {}
+            @Nullable String formatted,
+            boolean suppressSpamWarning) {}
 
     /**
      * Signature of the resource pack bundle the lobby applied to this player (Redis key prefix +
