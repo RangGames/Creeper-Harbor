@@ -18,6 +18,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import wiki.creeper.harbor.boss.api.EncounterState;
 import wiki.creeper.harbor.boss.content.BossDef;
+import wiki.creeper.harbor.boss.logic.CatfishHunt;
 import wiki.creeper.harbor.boss.logic.Fight;
 import wiki.creeper.harbor.boss.logic.FxBus;
 import wiki.creeper.harbor.boss.logic.Geometry;
@@ -91,6 +92,7 @@ final class PatternTelegraphs {
             e.fx.cancelled(t);
             t.remove();
         }
+        e.catfish.clear();
         telegraphs.clear();
         pending.clear();
     }
@@ -117,6 +119,9 @@ final class PatternTelegraphs {
     void run(long now, BossDef.PhaseKind kind) {
         BossDef.PhaseDef phase = e.def.phase(kind).orElse(null);
         boolean counter = kind == BossDef.PhaseKind.COUNTER;
+        if (e.catfish.enabled() && (!counter || telegraphing())) {
+            return;
+        }
         if (phase == null || (counter && e.stagger.holding(now))) {
             return;
         }
@@ -145,7 +150,7 @@ final class PatternTelegraphs {
                 .ifPresent(
                         p -> {
                             start(p, now, true);
-                            if (counter) {
+                            if (counter && !e.catfish.enabled()) {
                                 combo(p, candidates, now);
                             }
                         });
@@ -259,6 +264,9 @@ final class PatternTelegraphs {
         if (e.latencySlow) {
             ticks += bb.latencyExtraTicks();
         }
+        if (e.catfish.enabled()) {
+            ticks = CatfishHunt.windup(ticks, stages.enraged());
+        }
         Geometry.Area area = Geometry.Area.of(pattern.telegraph(), ox, oz, dirX, dirZ);
         Qte.Key side = null;
         if (pattern.charge()) {
@@ -295,6 +303,9 @@ final class PatternTelegraphs {
             return;
         }
         e.stagger.patternStarted(pattern);
+        if (e.catfish.enabled()) {
+            e.catfish.prepare(t);
+        }
         for (int i = 1; i < pattern.repeat(); i++) {
             pending.add(new Pending(pattern, now + (long) i * pattern.repeatIntervalTicks()));
         }
@@ -309,6 +320,9 @@ final class PatternTelegraphs {
         for (Member m : present) {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p == null) {
+                continue;
+            }
+            if (e.catfish.enabled() && (side == null || !m.uuid.equals(helm))) {
                 continue;
             }
             if (side != null
@@ -384,7 +398,11 @@ final class PatternTelegraphs {
             }
         }
         // Groggy: it stops swimming and faces the deck like during a telegraph
-        e.bossRig.tickMove(now, !telegraphs.isEmpty() || e.stagger.groggy());
+        if (e.catfish.enabled()) {
+            e.catfish.tick(now);
+        } else {
+            e.bossRig.tickMove(now, !telegraphs.isEmpty() || e.stagger.groggy());
+        }
     }
 
     /**
@@ -538,6 +556,7 @@ final class PatternTelegraphs {
         for (Telegraph t : telegraphs) {
             t.remove();
         }
+        e.catfish.clear();
         telegraphs.clear();
         pending.clear();
         e.stagger.clear();

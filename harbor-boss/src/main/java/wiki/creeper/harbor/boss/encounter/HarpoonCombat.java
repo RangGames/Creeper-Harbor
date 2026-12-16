@@ -269,8 +269,9 @@ final class HarpoonCombat {
             exposeWeak(mgr.now(), t.postureOpenTicks());
         }
         double partMult;
+        boolean perfect = part != null && part.weakpoint() && e.catfish.headShot(mgr.now());
         boolean weak = false;
-        if ((part != null && part.weakpoint() && weakExposed) || (reach && !hook)) {
+        if (perfect || (part != null && part.weakpoint() && weakExposed) || (reach && !hook)) {
             partMult = bb.weakMult() * (1 + BossItems.stat(harpoon, BossItems.STAT_WEAK_BONUS, 0));
             weak = true;
         } else if (part != null && part.armor()) {
@@ -305,6 +306,9 @@ final class HarpoonCombat {
                 dealt);
         // A weakpoint hit during a wind-up may interrupt it (counter → groggy, proposed)
         e.stagger.harpoonHit(p, m, part, mgr.now());
+        if (perfect && !e.stagger.groggy()) {
+            e.stagger.mechanicGroggy(mgr.now(), 60, "boss.mechanic.dragged_out", m);
+        }
         if (!weak) {
             addPosture(t.postureHit(part != null && part.armor()), mgr.now());
         }

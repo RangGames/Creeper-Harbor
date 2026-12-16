@@ -88,6 +88,7 @@ public final class Encounter {
 
     // Collaborators (the constructor only stores references)
     final EncounterHud hud = new EncounterHud(this);
+    final SwampCatfish catfish = new SwampCatfish(this);
     final BossRig bossRig = new BossRig(this);
     final DeckStations stations = new DeckStations(this);
     final AnchorLines anchors = new AnchorLines(this);
@@ -362,7 +363,8 @@ public final class Encounter {
                 combat.tickWeak(now, safe);
                 if (safe > 0) {
                     List<Fight.Transition> out = new ArrayList<>();
-                    fight.damage(anchors.reelPerTick() * safe, out);
+                    double bonus = catfish.enabled() && stagger.groggy() ? 3 : 1;
+                    fight.damage(anchors.reelPerTick() * safe * bonus, out);
                     anchors.mirror();
                     handle(out);
                 }
@@ -436,6 +438,9 @@ public final class Encounter {
         m.input = state;
         if (pressed.isEmpty()) {
             return;
+        }
+        if (pressed.contains(Qte.Key.JUMP)) {
+            catfish.yank(m, now);
         }
         if (m.uuid.equals(stations.helm())) {
             patterns.steer(p, m, pressed);
