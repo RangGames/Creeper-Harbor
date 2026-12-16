@@ -1039,6 +1039,10 @@ fortune:
 kitchen:
   daily_gold: 120
   recipes:
+    clam_soup: {method: boil, level: 1, effect: "입질 대기 -3% · 10분"}
+    herb_octopus: {method: grill, level: 2, effect: "크기 행운 +5% · 10분"}
+    abalone_broth: {method: boil, level: 1, effect: "입질 대기 -4% · 10분"}
+    urchin_salad: {method: cut, level: 3, effect: "희귀 가중치 +3% · 10분"}
     grilled_fish: {method: grill, level: 1, effect: "허기 회복"}
     spicy_stew: {method: boil, level: 1, effect: "입질 대기 -5% · 10분"}
     sashimi_platter: {method: cut, level: 1, effect: "희귀 가중치 +3% · 10분"}
@@ -1069,3 +1073,9 @@ kitchen:
     basalt_steak: {method: grill, level: 28, effect: "감기 속도 +7% · 18분"}
     star_slice: {method: cut, level: 30, effect: "희귀 가중치 +5% · 18분"}
     void_stock: {method: brew, level: 32, effect: "입질 대기 -7% · 18분"}
+
+gathering:
+  sea_y: 28
+  radius: 5
+  rare_percent: 15
+  bonus_percent: 10

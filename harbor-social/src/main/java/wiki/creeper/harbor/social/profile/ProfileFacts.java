@@ -30,6 +30,10 @@ public final class ProfileFacts {
     /** Facts of an online player. Main thread. */
     public Map<String, String> collect(UUID player) {
         Map<String, String> out = new LinkedHashMap<>();
+        api.players()
+                .get(player)
+                .ifPresent(
+                        hp -> hp.get(wiki.creeper.harbor.social.gather.Activity.DATA).facts(out));
         try {
             if (on("Harbor-Jobs")) {
                 JobFacts.put(api, player, out);

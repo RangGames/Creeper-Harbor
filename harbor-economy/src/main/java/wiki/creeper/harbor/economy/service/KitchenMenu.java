@@ -116,6 +116,16 @@ final class KitchenMenu {
                             .append(Component.text(" × " + n.count())));
         }
         if (r.gold() > 0) lore.add(line(r.gold() + " G", NamedTextColor.GOLD));
+        if (r.unlock().flags().contains("gather/clam_soup")
+                && !kitchen.api.flags().hasPlayer(p.getUniqueId(), "gather/clam_soup")) {
+            var hidden = ItemStack.of(Material.BOOK);
+            hidden.setData(
+                    DataComponentTypes.CUSTOM_NAME, kitchen.api.messages().get("gather.secret"));
+            hidden.setData(
+                    DataComponentTypes.LORE,
+                    ItemLore.lore(List.of(kitchen.api.messages().get("gather.read"))));
+            return hidden;
+        }
         if (!eligible(r)) lore.add(line("숙련도와 해금 조건을 확인하세요.", NamedTextColor.RED));
         else if (!book.knows(r.id().toString()))
             lore.add(line("미등록  ·  클릭해서 레시피 보기", NamedTextColor.YELLOW));

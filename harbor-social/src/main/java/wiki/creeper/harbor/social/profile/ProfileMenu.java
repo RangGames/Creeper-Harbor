@@ -128,6 +128,18 @@ public final class ProfileMenu {
 
         // ---- figures
         Map<String, String> f = v.facts();
+        List<Component> activities = new ArrayList<>();
+        for (String key : List.of("fish", "cook", "gather", "explore", "collect")) {
+            String n = f.getOrDefault(key, "0");
+            int width = Math.clamp(Math.round(2 * Math.log1p((double) Long.parseLong(n))), 0, 10);
+            activities.add(
+                    msg.get(
+                            "gather.graph." + key,
+                            Social.text("bar", "▰".repeat(width) + "▱".repeat(10 - width)),
+                            Social.text("count", n)));
+        }
+        menu.button(
+                21, Icons.of(Material.COMPASS, msg.get("gather.graph.title"), activities), null);
         menu.button(
                 19,
                 Icons.of(

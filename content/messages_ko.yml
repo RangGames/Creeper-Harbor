@@ -4495,3 +4495,40 @@ social:
     match_v3: "<#8FBF6A>호흡이 척척! 같이 바다에 나가 보세요."
     match_v4: "<#F2C94C>찰떡궁합! 오늘은 무엇을 해도 함께라면 좋아요."
     match_bonus: "<#E29AC0>오늘 둘이 가까이 있으면 크기 행운이 올라요."
+
+gather:
+  warn: "<aqua>물이 빠지고 있습니다. 5분 뒤 갯벌이 개장됩니다."
+  guide: "<green>채집</green> 풀·나뭇잎과 물속의 반짝임을 우클릭하세요. 친구와 5블록 안에서 10초 이내에 함께 채집하면 희귀 재료를 한 번 더 추첨합니다.<newline><yellow>갯벌</yellow> 항구 서쪽 해변(-166, 28, 138)에서 갈퀴로 공기방울을 우클릭하세요. 분실 시 /채집 갈퀴"
+  low: "<aqua>썰물 · 갯벌이 열려 있어요. 약 <minutes>분 뒤 물이 들어옵니다."
+  high: "<gray>밀물 · 약 <minutes>분 뒤 갯벌이 열립니다."
+  tool: "<yellow>갯벌 갈퀴를 받았습니다. 썰물에 공기방울을 우클릭하세요. /채집"
+  full: "<red>가방에 자리가 부족합니다. 한 칸을 비우고 다시 시도하세요."
+  has_tool: "<gray>이미 갯벌 갈퀴를 가지고 있습니다."
+  need: "<yellow>주로 쓰는 손에 갯벌 갈퀴를 들어 주세요. 분실했다면 /채집 갈퀴"
+  visit: "<yellow>항구 서쪽 해변(-166, 28, 138)을 방문하면 첫 갈퀴를 무료로 받습니다."
+  got: "<green>채집</green> · <name> × 1"
+  pair: "<aqua>친구와 함께 채집했습니다. 우정도 +1"
+  bonus: "<gold>협동 보너스</gold> · <name> × 1"
+  mail: "<gold>가방에 자리가 없어 협동 보너스를 우편으로 보냈습니다."
+  contact: "<aqua>항구장 한솔 · 갯벌에서 온 소식"
+  read: "<yellow>/소라톡 목록에서 한솔의 조개를 눌러 힌트를 읽어 보세요."
+  hint: "<aqua>[소라톡] 한솔</aqua> 모래가 진흙빛으로 변하면 갈퀴로 공기방울을 파 봐. 조개를 하나 캐면 조개탕 비법을 알려 줄게!"
+  learn: "<aqua>[소라톡] 한솔</aqua> 잘했어! 조개 하나에 물 한 병이면 충분해. 여관 앞 화로에서 조개탕 레시피를 배워 봐."
+  secret: "<gold>한솔의 숨은 요리"
+  loot:
+    potato: 감자
+    brown_mushroom: 갈색 버섯
+    herb: 허브
+    berry: 열매
+    clam: 조개
+    octopus: 낙지
+    seaweed: 해초
+    abalone: 전복
+    urchin: 성게
+  graph:
+    title: "<aqua>활동 성향 · 누적 기록"
+    fish: "낚시 <blue><bar></blue> <count>마리"
+    cook: "요리 <gold><bar></gold> <count>접시"
+    gather: "채집 <green><bar></green> <count>회"
+    explore: "탐험 <aqua><bar></aqua> <count>회"
+    collect: "수집 <light_purple><bar></light_purple> <count>회"

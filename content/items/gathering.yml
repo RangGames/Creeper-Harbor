@@ -1,0 +1,134 @@
+- id: item/tool/rake
+  name: 갯벌 갈퀴
+  lore: "썰물에 공기방울을 우클릭하세요. 분실하면 /채집 갈퀴로 다시 받습니다."
+  type: tool
+  grade: common
+  base_item: minecraft:stick
+  model: harbor:tool/rake
+  tradeable: false
+  season_reset: true
+
+- id: item/material/herb
+  name: 허브
+  lore: "풀잎 사이에 숨은 향긋한 허브. 낙지와 볶아 보자."
+  type: material
+  grade: rare
+  base_item: minecraft:green_dye
+  model: harbor:material/herb
+  tradeable: true
+  season_reset: true
+
+- id: item/material/berry
+  name: 열매
+  lore: "나뭇잎 사이에서 따낸 새콤한 열매."
+  type: material
+  grade: common
+  base_item: minecraft:red_dye
+  model: harbor:material/berry
+  tradeable: true
+  season_reset: true
+
+- id: item/material/clam
+  name: 조개
+  lore: "갯벌에서 캔 조개. 소라톡에서 한솔의 조리법을 찾아보자."
+  type: material
+  grade: common
+  base_item: minecraft:nautilus_shell
+  model: harbor:material/clam
+  tradeable: true
+  season_reset: true
+
+- id: item/material/octopus
+  name: 낙지
+  lore: "갯벌 깊숙이 숨어 있던 낙지."
+  type: material
+  grade: rare
+  base_item: minecraft:ink_sac
+  model: harbor:material/octopus
+  tradeable: true
+  season_reset: true
+
+- id: item/material/seaweed
+  name: 해초
+  lore: "잔물결에 흔들리던 싱싱한 해초."
+  type: material
+  grade: common
+  base_item: minecraft:green_dye
+  model: harbor:material/seaweed
+  tradeable: true
+  season_reset: true
+
+- id: item/material/abalone
+  name: 전복
+  lore: "물속 바위에 꼭 붙어 있던 전복."
+  type: material
+  grade: uncommon
+  base_item: minecraft:prismarine_crystals
+  model: harbor:material/abalone
+  tradeable: true
+  season_reset: true
+
+- id: item/material/urchin
+  name: 성게
+  lore: "바닷속에서 찾은 보랏빛 성게."
+  type: material
+  grade: rare
+  base_item: minecraft:purple_dye
+  model: harbor:material/urchin
+  tradeable: true
+  season_reset: true
+
+- id: item/food/clam_soup
+  name: 조개탕
+  lore: "한솔이 알려 준 맑은 국물의 비결은 갓 캔 조개다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:mushroom_stew
+  model: harbor:food/clam_soup
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+    use_remainder: minecraft:bowl
+
+- id: item/food/herb_octopus
+  name: 허브 낙지볶음
+  lore: "낙지를 재빨리 볶고 마지막에 허브 한 줌."
+  type: food
+  grade: uncommon
+  base_item: minecraft:cooked_rabbit
+  model: harbor:food/herb_octopus
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/abalone_broth
+  name: 전복 해초국
+  lore: "전복을 얇게 썰어 해초와 함께 끓였다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:rabbit_stew
+  model: harbor:food/abalone_broth
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+    use_remainder: minecraft:bowl
+
+- id: item/food/urchin_salad
+  name: 성게 해초무침
+  lore: "성게의 고소한 맛과 열매의 산미가 잘 어울린다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:beetroot_soup
+  model: harbor:food/urchin_salad
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+    use_remainder: minecraft:bowl

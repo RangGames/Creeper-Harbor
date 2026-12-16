@@ -19,6 +19,12 @@ final class ReleaseHooks implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void collected(wiki.creeper.harbor.collection.api.event.CollectionRegisteredEvent e) {
+        wiki.creeper.harbor.social.gather.Activity.record(
+                fortunes.social().api(), e.player(), 0, 0, 0, 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onRelease(FishReleasedEvent event) {
         Player p = Bukkit.getPlayer(event.player());
         if (p != null) {

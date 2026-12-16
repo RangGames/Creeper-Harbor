@@ -1,0 +1,36 @@
+package wiki.creeper.harbor.social.gather;
+
+final class GatherRules {
+    private GatherRules() {}
+
+    enum Kind {
+        GRASS("potato", "brown_mushroom", "herb"),
+        LEAF("berry", "berry", "herb"),
+        DIVE("seaweed", "abalone", "urchin"),
+        FLAT("clam", "clam", "octopus");
+        final String primary;
+        final String secondary;
+        final String rare;
+
+        Kind(String primary, String secondary, String rare) {
+            this.primary = primary;
+            this.secondary = secondary;
+            this.rare = rare;
+        }
+
+        String roll(int roll, int rarePercent) {
+            if (roll < rarePercent) return rare;
+            return roll < rarePercent + (100 - rarePercent) / 3 ? secondary : primary;
+        }
+    }
+
+    static boolean together(long elapsed, double distanceSquared) {
+        return elapsed >= 0 && elapsed <= 10000 && distanceSquared <= 25;
+    }
+
+    static boolean site(int x, int y, int z, int spacing) {
+        int hash = x * 73428767 ^ z * 912931 ^ y * 19349663;
+        hash ^= hash >>> 16;
+        return Math.floorMod(hash, spacing) == 0;
+    }
+}

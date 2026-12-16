@@ -16,6 +16,8 @@ final class FishingHooks implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onCatch(FishCaughtEvent event) {
+        wiki.creeper.harbor.social.gather.Activity.record(
+                fortunes.social().api(), event.getPlayer().getUniqueId(), 1, 0, 0, 0);
         if (!event.released()) {
             fortunes.caught(event.getPlayer(), event.fish().id().toString());
         }

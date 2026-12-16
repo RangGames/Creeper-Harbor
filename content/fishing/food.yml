@@ -120,3 +120,19 @@ buffs:
     duration_s: 1080
     effects:
       - {modifier: bite_wait, value: -0.07}
+  - item: item/food/clam_soup
+    duration_s: 600
+    effects:
+      - {modifier: bite_wait, value: -0.03}
+  - item: item/food/herb_octopus
+    duration_s: 600
+    effects:
+      - {modifier: size_luck, value: 0.05}
+  - item: item/food/abalone_broth
+    duration_s: 600
+    effects:
+      - {modifier: bite_wait, value: -0.04}
+  - item: item/food/urchin_salad
+    duration_s: 600
+    effects:
+      - {modifier: rare_weight, value: 0.03}

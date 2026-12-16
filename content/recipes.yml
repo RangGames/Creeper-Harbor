@@ -499,3 +499,38 @@
   ingredients:
     - {match: {fish_any: [fish/end_rod_halfbeak]}, count: 1}
     - {vanilla: minecraft:sugar, count: 1}
+
+- id: recipe/clam_soup
+  result: item/food/clam_soup
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/clam, count: 1}
+    - {vanilla: minecraft:potion, count: 1}
+  unlock: {flags: [gather/clam_soup]}
+
+- id: recipe/herb_octopus
+  result: item/food/herb_octopus
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/octopus, count: 1}
+    - {item: item/material/herb, count: 1}
+
+- id: recipe/abalone_broth
+  result: item/food/abalone_broth
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/abalone, count: 1}
+    - {item: item/material/seaweed, count: 1}
+    - {vanilla: minecraft:potion, count: 1}
+
+- id: recipe/urchin_salad
+  result: item/food/urchin_salad
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/urchin, count: 1}
+    - {item: item/material/seaweed, count: 1}
+    - {item: item/material/berry, count: 1}

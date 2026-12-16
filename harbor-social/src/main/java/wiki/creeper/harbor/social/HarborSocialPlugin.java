@@ -13,6 +13,9 @@ import wiki.creeper.harbor.social.fortune.Fortunes;
 import wiki.creeper.harbor.social.friend.FriendMenu;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.friend.FriendStore;
+import wiki.creeper.harbor.social.gather.Activity;
+import wiki.creeper.harbor.social.gather.CookingActivity;
+import wiki.creeper.harbor.social.gather.Gathering;
 import wiki.creeper.harbor.social.hud.StatusHud;
 import wiki.creeper.harbor.social.piano.Pianos;
 import wiki.creeper.harbor.social.pop.PopService;
@@ -44,6 +47,7 @@ public final class HarborSocialPlugin extends HarborModule {
     /** Profile facts save period (ticks). */
     private static final long FACTS_PERIOD = 20L * 60 * 5;
 
+    private @org.jspecify.annotations.Nullable Gathering gathering;
     private @org.jspecify.annotations.Nullable StatusHud hud;
     private @org.jspecify.annotations.Nullable TalkService talkService;
 
@@ -67,6 +71,16 @@ public final class HarborSocialPlugin extends HarborModule {
 
         FriendStore friendStore = new FriendStore(api.database());
         FriendService friends = new FriendService(social, friendStore);
+        ctx.playerComponent(Activity.DATA);
+        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-World")) {
+            Gathering service = new Gathering(ctx, social, friends);
+            gathering = service;
+            getLifecycleManager()
+                    .registerEventHandler(
+                            LifecycleEvents.COMMANDS, event -> service.register(event.registrar()));
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Economy"))
+            ctx.listen(new CookingActivity(api));
         PopService pop = new PopService(social, new PopStore(api.database()));
         ProfileStore profileStore = new ProfileStore(api.database());
         ProfileFacts facts = new ProfileFacts(api, profileStore);
@@ -176,6 +190,8 @@ public final class HarborSocialPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        Gathering service = gathering;
+        if (service != null) service.stop();
         StatusHud statusHud = hud;
         if (statusHud != null) {
             statusHud.stop();

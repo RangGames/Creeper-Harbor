@@ -342,6 +342,18 @@ public final class TalkListMenu {
                         msg.get("social.talk.btn_lore"),
                         List.of(msg.get("social.talk.btn_lore_tip"))),
                 e -> prefsMenu(player, prefs));
+        if (org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Harbor-World")) {
+            menu.button(
+                    39,
+                    Icons.of(
+                            Material.NAUTILUS_SHELL,
+                            msg.get("gather.contact"),
+                            List.of(msg.get("gather.read"))),
+                    e -> {
+                        player.closeInventory();
+                        wiki.creeper.harbor.social.gather.Gathering.hint(player, social);
+                    });
+        }
         menu.button(
                 38,
                 Icons.of(
