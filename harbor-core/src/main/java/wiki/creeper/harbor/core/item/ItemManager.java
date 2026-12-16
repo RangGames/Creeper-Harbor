@@ -30,6 +30,7 @@ import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -90,7 +91,7 @@ public final class ItemManager implements ItemService {
     @Override
     public ItemStack create(ItemDef def, int amount) {
         ItemStack stack = ItemStack.of(material(def.baseItem()), amount);
-        decorate(stack, def.name(), def.grade(), def.model(), baitLines(def, lore(def.lore())));
+        decorate(stack, def.name(), def.grade(), def.model(), itemLines(def, lore(def.lore())));
         ItemComponentApplier.apply(stack, def, content.get());
         stack.editPersistentDataContainer(
                 pdc -> {
@@ -269,6 +270,17 @@ public final class ItemManager implements ItemService {
                     && refreshFishText(stack, fish, snapshot)) {
                 fixed = true;
             }
+            if (item.get() instanceof HarborItem.Plain plain) {
+                var def = snapshot.get(ItemDef.TYPE, plain.id().id());
+                if (def.isPresent() && def.get().stats().containsKey("rpg_attack")) {
+                    var lines = itemLines(def.get(), lore(def.get().lore()));
+                    ItemLore old = stack.getData(DataComponentTypes.LORE);
+                    if (old == null || !old.lines().equals(lines)) {
+                        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
+                        fixed = true;
+                    }
+                }
+            }
             if (fixed) {
                 inventory.setItem(slot, stack);
                 changed++;
@@ -375,7 +387,27 @@ public final class ItemManager implements ItemService {
      * keys without a message are not shown) and the usage hint (proposed). Fishing gear gets its
      * stat block instead ({@link GearStatLines}).
      */
-    private List<Component> baitLines(ItemDef def, List<Component> lore) {
+    private List<Component> itemLines(ItemDef def, List<Component> lore) {
+        var weapon = RpgWeapon.from(def, content.get().single(Balance.TYPE));
+        if (weapon.isPresent()) {
+            var stats = weapon.get();
+            var lines = new ArrayList<Component>();
+            lines.add(
+                    line(
+                            "rpg.weapon",
+                            Placeholder.component(
+                                    "grade",
+                                    messages.get("collection.grade." + def.grade().key()))));
+            lines.add(Component.empty());
+            lines.add(
+                    line(
+                            "rpg.attack",
+                            Placeholder.unparsed("amount", Integer.toString(stats.attack()))));
+            lines.add(line("rpg.interval", Placeholder.unparsed("seconds", stats.seconds())));
+            if (!lore.isEmpty()) lines.add(Component.empty());
+            lines.addAll(lore);
+            return lines;
+        }
         if (GearStatLines.isGear(def.type())) {
             // Grade in the small font on the first line, like a caught fish
             lore.add(

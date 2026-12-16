@@ -1,9 +1,13 @@
 - id: item/tool/bugnet
   name: 뜰채
-  lore: "빨간 꽃게를 향해 휘둘러 보자."
+  lore:
+    - "촘촘한 그물에 단단한 테를 두른 뜰채."
+    - "<#A6D9CE>주 손에 들고 몬스터를 좌클릭하세요."
   type: tool
   grade: common
   base_item: minecraft:stick
   model: harbor:tool/bugnet
+  stats:
+    rpg_attack: 2
   tradeable: false
   season_reset: true

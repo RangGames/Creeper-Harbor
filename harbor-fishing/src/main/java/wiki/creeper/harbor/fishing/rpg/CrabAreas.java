@@ -17,7 +17,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
@@ -29,7 +28,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
-import wiki.creeper.harbor.common.id.ItemId;
+import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -41,7 +41,7 @@ import wiki.creeper.harbor.fishing.rod.RodParts;
 public final class CrabAreas implements Listener {
     public static final int MOVE_TICKS = CrabMotion.PERIOD;
     private static final RigId MODEL = RigId.parse("rig/fish/red_crab");
-    private static final ItemId BUGNET = ItemId.parse("item/tool/bugnet");
+    private final RpgHits hits;
     private static final int RADIUS = 15;
     private final NamespacedKey key;
     private final HarborApi api;
@@ -64,6 +64,7 @@ public final class CrabAreas implements Listener {
         key = new NamespacedKey(plugin, "crab_centers");
         this.api = api;
         this.rods = rods;
+        hits = new RpgHits(plugin);
     }
 
     private List<Area> areas(World world) {
@@ -168,6 +169,7 @@ public final class CrabAreas implements Listener {
     }
 
     public void move() {
+        hits.tick();
         if (targets.isEmpty()) return;
         var settings = CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE));
         for (Crab crab : List.copyOf(targets.values())) {
@@ -253,25 +255,30 @@ public final class CrabAreas implements Listener {
         event.setCancelled(true);
         Player p = event.getPlayer();
         var held = p.getInventory().getItemInMainHand();
-        boolean rod = RodParts.isRod(held);
-        if (!rod
-                && !(api.items().read(held).orElse(null) instanceof HarborItem.Plain item
-                        && BUGNET.equals(item.id()))) return;
+        var snapshot = api.content().snapshot();
+        var balance = snapshot.single(Balance.TYPE);
+        RpgWeapon weapon;
+        if (RodParts.isRod(held)) {
+            weapon = new RpgWeapon(rods.attack(held), RpgWeapon.interval(balance));
+        } else if (api.items().read(held).orElse(null) instanceof HarborItem.Plain item) {
+            var stats =
+                    snapshot.get(ItemDef.TYPE, item.id().id())
+                            .flatMap(def -> RpgWeapon.from(def, balance));
+            if (stats.isEmpty()) return;
+            weapon = stats.get();
+        } else return;
         if (p.getGameMode() == GameMode.SPECTATOR || !p.hasLineOfSight(crab.hit)) return;
         int now = Bukkit.getCurrentTick();
         Integer last = swings.get(p.getUniqueId());
-        if (last != null && now - last < setting("hit_ticks", 10)) return;
+        if (last != null && now - last < weapon.hitTicks()) return;
         swings.put(p.getUniqueId(), now);
         int damage =
                 crab.motion.incoming(
-                        p,
-                        CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE)),
-                        crab.hp,
-                        rod ? rods.attack(held) : setting("rod_attack", 2));
+                        p, CrabMotion.Settings.read(balance), crab.hp, weapon.attack());
         if (damage <= 0) return;
+        damage = Math.min(damage, crab.hp);
         crab.hp -= damage;
-        Location pos = crab.hit.getLocation().add(0, .35, 0);
-        p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, pos, 3, .2, .1, .2, 0);
+        hits.show(p, crab.hit.getLocation().add(0, .35, 0), damage, crab.hp == 0);
         if (crab.hp <= 0) {
             crab.area.next = seconds + setting("spawn_seconds", 10);
             crab.hit.remove();
@@ -302,6 +309,7 @@ public final class CrabAreas implements Listener {
         List.copyOf(targets.values()).forEach(Crab::remove);
         worlds.clear();
         swings.clear();
+        hits.close();
     }
 
     static int pixels(int hp, int max) {
