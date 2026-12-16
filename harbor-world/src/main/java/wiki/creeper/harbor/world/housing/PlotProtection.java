@@ -4,11 +4,13 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
@@ -19,6 +21,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
@@ -37,6 +40,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
 import org.bukkit.event.vehicle.VehicleDestroyEvent;
+import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.util.BoundingBox;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
@@ -200,6 +204,50 @@ public final class PlotProtection implements Listener {
             return PlotProfile.MUSIC;
         }
         return 0;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFertilize(BlockFertilizeEvent event) {
+        if (!allowGrowth(
+                event.getBlock().getLocation(), event.getPlayer(), event.getBlocks(), false)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onStructureGrow(StructureGrowEvent event) {
+        if (!allowGrowth(event.getLocation(), event.getPlayer(), event.getBlocks(), true)) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean allowGrowth(
+            Location origin, @Nullable Player player, List<BlockState> changes, boolean structure) {
+        if (!housing(origin.getWorld())) {
+            return true;
+        }
+        Optional<PlotState> state = store.stateAt(origin);
+        if (state.isEmpty()) {
+            return false;
+        }
+        PlotInfo plot = state.get().info;
+        // Dispensers and natural growth have no player, but still need a plot.
+        if (player != null && !PlotAccess.can(player, plot, PlotPermission.BUILD)) {
+            return false;
+        }
+        return constrainGrowth(
+                changes,
+                structure,
+                block -> plot.contains(block.getWorld().getName(), block.getX(), block.getZ()));
+    }
+
+    // Trees must stay intact. For scattered vegetation only discard out-of-plot changes.
+    static <T> boolean constrainGrowth(List<T> changes, boolean structure, Predicate<T> inside) {
+        if (structure) {
+            return changes.stream().allMatch(inside);
+        }
+        changes.removeIf(inside.negate());
+        return !changes.isEmpty();
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
