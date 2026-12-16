@@ -331,7 +331,13 @@ public final class CrabAreas implements Listener {
                             api.messages().get("rpg.crab_level"),
                             api.messages().get("rpg.crab"),
                             pixels(hp, max));
-            motion = new CrabMotion(area.center, rig, hit, label);
+            motion =
+                    new CrabMotion(
+                            area.center,
+                            rig,
+                            hit,
+                            label,
+                            api.rigs().definition(MODEL).orElseThrow());
             rig.onRemove(
                     reason -> {
                         targets.remove(hit.getUniqueId());

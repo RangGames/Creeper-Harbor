@@ -11,6 +11,10 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.rig.Quat;
+import wiki.creeper.harbor.common.rig.RigDef;
+import wiki.creeper.harbor.common.rig.RigSampler;
+import wiki.creeper.harbor.common.rig.Vec3;
 import wiki.creeper.harbor.core.api.RigInstance;
 
 /** Ground movement, animation and combat share a single position and clock. */
@@ -46,7 +50,12 @@ final class CrabMotion {
         }
     }
 
+    private static final int HOME_RADIUS = 15;
+    private static final int CHASE_RADIUS = 32;
     private final Location center;
+    private final double clawOffset;
+    private int detourTicks;
+    private double detourAngle;
     private final RigInstance rig;
     private final Interaction hit;
     private final CrabLabel label;
@@ -62,8 +71,9 @@ final class CrabMotion {
     private int side;
     private float facing;
 
-    CrabMotion(Location center, RigInstance rig, Interaction hit, CrabLabel label) {
+    CrabMotion(Location center, RigInstance rig, Interaction hit, CrabLabel label, RigDef model) {
         this.center = center;
+        clawOffset = clawOffset(model);
         this.rig = rig;
         this.hit = hit;
         this.label = label;
@@ -71,9 +81,42 @@ final class CrabMotion {
         rest();
     }
 
+    // Measure the contact point in the authored pinch pose. The left claw extends
+    // three model pixels along local -Z, one pixel below its hinge.
+    static double clawOffset(RigDef model) {
+        var pinch = model.animations().get("pinch");
+        if (pinch == null) return 0;
+        var pose = RigSampler.pose(model, pinch, 7);
+        for (int i = 0; i < model.bones().size(); i++) {
+            if (!model.bones().get(i).name().equals("left_claw")) continue;
+            Vec3 tip = pose[i].apply(new Vec3(0, -1.0 / 16, -3.0 / 16));
+            float yaw = RigSampler.entityHeading(model, 0, 0)[0];
+            Vec3 contact = Quat.entity(yaw, 0).rotate(tip);
+            return bearing(contact.x(), contact.z());
+        }
+        return 0;
+    }
+
+    static double bearing(double dx, double dz) {
+        return Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    static double aim(double goal, double offset) {
+        return Math.IEEEremainder(goal - offset, 360);
+    }
+
+    static int memoryLeft(int remaining, int memory, boolean visible) {
+        return visible ? memory : Math.max(0, remaining - PERIOD);
+    }
+
+    static boolean withinLeash(double distanceSquared) {
+        return distanceSquared <= CHASE_RADIUS * CHASE_RADIUS;
+    }
+
     void provoke(Player player, Settings settings) {
         if (!settings.behavior().targets(true)) return;
         if (attacker == null) cooldown = Math.max(cooldown, 8);
+        detourTicks = 0;
         attacker = player.getUniqueId();
         anger = settings.memory();
     }
@@ -83,15 +126,17 @@ final class CrabMotion {
                 && !p.isDead()
                 && p.getWorld().equals(hit.getWorld())
                 && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
-                && Objects.requireNonNull(p.getLocation()).distanceSquared(center) <= 225;
+                && withinLeash(Objects.requireNonNull(p.getLocation()).distanceSquared(center));
     }
 
     private @Nullable Player target(Settings settings, Location at) {
         UUID id = attacker;
         if (id != null) {
             Player p = Bukkit.getPlayer(id);
-            if (settings.behavior().targets(true) && anger > 0 && p != null && eligible(p))
-                return p;
+            if (settings.behavior().targets(true) && p != null && eligible(p)) {
+                anger = memoryLeft(anger, settings.memory(), p.hasLineOfSight(hit));
+                if (anger > 0) return p;
+            }
             attacker = null;
             rest();
         }
@@ -111,16 +156,19 @@ final class CrabMotion {
 
     void update(Settings settings) {
         cooldown = Math.max(0, cooldown - PERIOD);
-        anger = Math.max(0, anger - PERIOD);
         Location at = hit.getLocation();
         Player p = target(settings, at);
         if ("pinch".equals(rig.animation())) {
             // The original claw closes at 0.35 s in the 0.75 s clip.
             UUID victim = pinching;
-            if (victim != null && pinchClosed(rig.frame(), rig.frameCount())) {
-                pinching = null;
-                if (p != null && victim.equals(p.getUniqueId()) && inReach(p, at, hit)) {
-                    p.damage(settings.damage(), hit);
+            if (victim != null && p != null && victim.equals(p.getUniqueId())) {
+                double angle = targetAngle(at, Objects.requireNonNull(p.getLocation()));
+                double desired = aim(angle, clawOffset);
+                face(desired, 45);
+                if (pinchClosed(rig.frame(), rig.frameCount())) {
+                    pinching = null;
+                    if (inReach(p, at, hit) && Math.abs(delta(facing, desired)) <= 25)
+                        p.damage(settings.damage(), hit);
                 }
             }
             return;
@@ -129,26 +177,32 @@ final class CrabMotion {
         if (p == null && "dance".equals(rig.animation())) return;
         if (p != null) {
             Location goal = Objects.requireNonNull(p.getLocation());
-            double angle =
-                    Math.toDegrees(Math.atan2(at.getX() - goal.getX(), goal.getZ() - at.getZ()));
+            double angle = targetAngle(at, goal);
             if (inReach(p, at, hit)) {
-                face(angle);
-                animate(false);
+                detourTicks = 0;
                 speed = 0;
-                if (cooldown == 0 && Math.abs(delta(facing, angle)) < 35) {
+                if (cooldown == 0) {
                     cooldown = settings.delay();
-                    if (rig.playOnce("pinch", "idle")) pinching = p.getUniqueId();
-                    else p.damage(settings.damage(), hit);
+                    if (rig.playOnce("pinch", "idle")) {
+                        pinching = p.getUniqueId();
+                        face(aim(angle, clawOffset), 45);
+                    } else p.damage(settings.damage(), hit);
+                } else {
+                    animate(false);
+                    // The authored idle pose has +90 degrees of body yaw.
+                    face(angle + 90, 30);
                 }
                 return;
             }
-            if (!step(at, angle, settings.chase())) {
-                if (!step(at, angle + side * 60, settings.chase())
-                        && !step(at, angle - side * 60, settings.chase())) animate(false);
-            }
+            pursue(at, angle, settings.chase());
+            return;
+        }
+        if (at.distanceSquared(center) > HOME_RADIUS * HOME_RADIUS) {
+            pursue(at, targetAngle(at, center), settings.walk());
             return;
         }
         if (pause > 0) {
+            animate(false);
             pause -= PERIOD;
             return;
         }
@@ -168,13 +222,39 @@ final class CrabMotion {
         walking -= PERIOD;
         heading += random.nextDouble(-4, 4);
         boolean walkingFinished = walking <= 0;
-        if (walkingFinished || !step(at, heading, settings.walk() * Math.min(1, walking / 6.0))) {
+        if (walkingFinished
+                || !step(at, heading, settings.walk() * Math.min(1, walking / 6.0), HOME_RADIUS)) {
             rest();
             if (walkingFinished && --restsUntilDance <= 0) {
                 restsUntilDance = random.nextInt(3, 7);
                 var _ = rig.playOnce("dance", "idle");
             }
         }
+    }
+
+    private static double targetAngle(Location from, Location goal) {
+        return bearing(goal.getX() - from.getX(), goal.getZ() - from.getZ());
+    }
+
+    private void pursue(Location at, double angle, double desired) {
+        // Keep a short lateral detour instead of turning back into the same wall every tick.
+        if (detourTicks > 0 && step(at, detourAngle, desired, CHASE_RADIUS)) {
+            if (speed > 0) detourTicks -= PERIOD;
+            return;
+        }
+        detourTicks = 0;
+        if (step(at, angle, desired, CHASE_RADIUS)) return;
+        for (int turn = 45; turn <= 135; turn += 45) {
+            for (int direction = 1; direction >= -1; direction -= 2) {
+                detourAngle = angle + side * direction * turn;
+                if (step(at, detourAngle, desired, CHASE_RADIUS)) {
+                    detourTicks = 8;
+                    return;
+                }
+            }
+        }
+        speed = 0;
+        animate(false);
     }
 
     private static boolean inReach(Player player, Location at, Interaction hitbox) {
@@ -190,12 +270,16 @@ final class CrabMotion {
         return Math.IEEEremainder(to - from, 360);
     }
 
-    private void face(double goal) {
-        facing = (float) Math.IEEEremainder(facing + Math.clamp(delta(facing, goal), -14, 14), 360);
+    private void face(double goal, double turn) {
+        facing =
+                (float)
+                        Math.IEEEremainder(
+                                facing + Math.clamp(delta(facing, goal), -turn, turn), 360);
         rig.setHeading(facing, 0);
     }
 
     private void rest() {
+        detourTicks = 0;
         pause = ThreadLocalRandom.current().nextInt(20, 66);
         side = ThreadLocalRandom.current().nextBoolean() ? 1 : -1;
         walking = 0;
@@ -210,7 +294,7 @@ final class CrabMotion {
         }
     }
 
-    private boolean step(Location at, double angle, double desired) {
+    private boolean step(Location at, double angle, double desired, int radius) {
         double next = speed + Math.clamp(desired - speed, -.65, .65);
         double distance = next * PERIOD / 20;
         double radians = Math.toRadians(angle);
@@ -219,10 +303,10 @@ final class CrabMotion {
         World world = hit.getWorld();
         if (!ground(world, to)
                 || !world.getWorldBorder().isInside(to)
-                || center.distanceSquared(to) > 225) return false;
+                || center.distanceSquared(to) > radius * radius) return false;
         // The original walk already rotates body_root by 90 degrees for a sideways gait.
         // Align its travel axis directly with the chosen path, including detours.
-        face(angle);
+        face(angle, 24);
         if (Math.abs(delta(facing, angle)) > 14) {
             speed = 0;
             animate(false);
@@ -244,26 +328,37 @@ final class CrabMotion {
                 || y + 2 >= w.getMaxHeight()) return false;
         int minX = (int) Math.floor(to.getX() - .36), maxX = (int) Math.floor(to.getX() + .36);
         int minZ = (int) Math.floor(to.getZ() - .36), maxZ = (int) Math.floor(to.getZ() + .36);
-        int floor = y - 1;
+        double floor = to.getY() - 1;
         for (int i = minX; i <= maxX; i++) {
             for (int j = minZ; j <= maxZ; j++) {
                 if (!w.isChunkLoaded(i >> 4, j >> 4)) return false;
-                if (w.getBlockAt(i, y, j).getType().isOccluding()) floor = y + 1;
-                else if (w.getBlockAt(i, y - 1, j).getType().isOccluding())
-                    floor = Math.max(y, floor);
-                else if (i == x && j == z && !w.getBlockAt(i, y - 2, j).getType().isOccluding())
-                    return false;
+                double top = surface(w, i, y, j);
+                if (i == x && j == z && top < to.getY() - 1.001) return false;
+                floor = Math.max(floor, top);
             }
         }
+        if (floor > to.getY() + 1.001) return false;
         for (int i = minX; i <= maxX; i++) {
             for (int j = minZ; j <= maxZ; j++) {
-                var feet = w.getBlockAt(i, floor, j);
-                var head = w.getBlockAt(i, floor + 1, j);
-                if (!feet.isPassable() || feet.isLiquid() || !head.isPassable() || head.isLiquid())
-                    return false;
+                for (int k = (int) Math.floor(floor); k <= Math.floor(floor + .65); k++) {
+                    var block = w.getBlockAt(i, k, j);
+                    if (block.isLiquid()
+                            || (!block.isPassable()
+                                    && block.getBoundingBox().getMaxY() > floor + .001))
+                        return false;
+                }
             }
         }
         to.setY(floor);
         return true;
+    }
+
+    // Slabs, stairs and paths can support the crab without occluding a whole block.
+    private static double surface(World world, int x, int y, int z) {
+        for (int k = y; k >= y - 2; k--) {
+            var block = world.getBlockAt(x, k, z);
+            if (!block.isPassable()) return block.getBoundingBox().getMaxY();
+        }
+        return Double.NEGATIVE_INFINITY;
     }
 }
