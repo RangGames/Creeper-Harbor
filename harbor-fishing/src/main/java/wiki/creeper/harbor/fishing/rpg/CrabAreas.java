@@ -35,7 +35,6 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
-import wiki.creeper.harbor.fishing.rod.RodParts;
 
 /** World PDC stores centers only. Hitboxes, labels and rigs exist while players are nearby. */
 public final class CrabAreas implements Listener {
@@ -45,7 +44,6 @@ public final class CrabAreas implements Listener {
     private static final int RADIUS = 15;
     private final NamespacedKey key;
     private final HarborApi api;
-    private final RodParts rods;
     private final Map<World, List<Area>> worlds = new HashMap<>();
     private final Map<UUID, Crab> targets = new HashMap<>();
     private final Map<UUID, Integer> swings = new HashMap<>();
@@ -60,10 +58,9 @@ public final class CrabAreas implements Listener {
         }
     }
 
-    public CrabAreas(Plugin plugin, HarborApi api, RodParts rods) {
+    public CrabAreas(Plugin plugin, HarborApi api) {
         key = new NamespacedKey(plugin, "crab_centers");
         this.api = api;
-        this.rods = rods;
         hits = new RpgHits(plugin);
     }
 
@@ -257,16 +254,12 @@ public final class CrabAreas implements Listener {
         var held = p.getInventory().getItemInMainHand();
         var snapshot = api.content().snapshot();
         var balance = snapshot.single(Balance.TYPE);
-        RpgWeapon weapon;
-        if (RodParts.isRod(held)) {
-            weapon = new RpgWeapon(rods.attack(held), RpgWeapon.interval(balance));
-        } else if (api.items().read(held).orElse(null) instanceof HarborItem.Plain item) {
-            var stats =
-                    snapshot.get(ItemDef.TYPE, item.id().id())
-                            .flatMap(def -> RpgWeapon.from(def, balance));
-            if (stats.isEmpty()) return;
-            weapon = stats.get();
-        } else return;
+        if (!(api.items().read(held).orElse(null) instanceof HarborItem.Plain item)) return;
+        var stats =
+                snapshot.get(ItemDef.TYPE, item.id().id())
+                        .flatMap(def -> RpgWeapon.from(def, balance));
+        if (stats.isEmpty()) return;
+        RpgWeapon weapon = stats.get();
         if (p.getGameMode() == GameMode.SPECTATOR || !p.hasLineOfSight(crab.hit)) return;
         int now = Bukkit.getCurrentTick();
         Integer last = swings.get(p.getUniqueId());

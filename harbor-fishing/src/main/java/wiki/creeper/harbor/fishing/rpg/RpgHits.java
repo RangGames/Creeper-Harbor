@@ -28,10 +28,12 @@ final class RpgHits {
 
     void show(Player player, Location at, int damage, boolean last) {
         float pitch = 0.95f + ThreadLocalRandom.current().nextFloat() * .15f;
-        player.playSound(at, Sound.ENTITY_PLAYER_ATTACK_STRONG, .65f, last ? .72f : pitch);
-        player.playSound(at, Sound.BLOCK_WOOD_HIT, .45f, pitch * 1.25f);
-        player.spawnParticle(Particle.CRIT, at, last ? 14 : 7, .17, .1, .17, .18);
-        player.spawnParticle(Particle.ELECTRIC_SPARK, at, 4, .09, .06, .09, .12);
+        player.playSound(at, Sound.ENTITY_PLAYER_ATTACK_CRIT, .75f, last ? .78f : pitch);
+        player.playSound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, .42f, pitch * 1.1f);
+        player.spawnParticle(Particle.SWEEP_ATTACK, at, 1, 0, 0, 0, 0);
+        player.spawnParticle(Particle.CRIT, at, last ? 36 : 22, .23, .16, .23, .38);
+        player.spawnParticle(Particle.ENCHANTED_HIT, at, last ? 20 : 10, .19, .14, .19, .28);
+        player.spawnParticle(Particle.ELECTRIC_SPARK, at, last ? 10 : 5, .09, .06, .09, .18);
         if (last) {
             player.spawnParticle(Particle.SPLASH, at, 22, .28, .13, .28, .22);
             player.playSound(at, Sound.ENTITY_GENERIC_SPLASH, .55f, 1.3f);

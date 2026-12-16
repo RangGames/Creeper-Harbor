@@ -81,7 +81,7 @@ public final class HarborFishingPlugin extends HarborModule {
         // aquarium) can run in the lobby; no listeners, timers, traps or player commands
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
         if (!lobby) {
-            CrabAreas crabs = new CrabAreas(this, api, fishing.rods());
+            CrabAreas crabs = new CrabAreas(this, api);
             areas = crabs;
             ctx.listen(crabs);
             ctx.adminCommand(crabs.command());

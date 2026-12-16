@@ -20,7 +20,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
-import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
@@ -59,13 +58,6 @@ public final class RodParts {
 
     public RodSettings settings() {
         return api.content().snapshot().single(RodSettings.TYPE);
-    }
-
-    public int attack(ItemStack rod) {
-        int base = api.content().snapshot().single(Balance.TYPE).integer("rpg.rod_attack", 2);
-        double bonus =
-                settings().enchant("rod_power").map(e -> e.value(level(rod, e.id()))).orElse(0.0);
-        return Math.max(1, (int) Math.round(base + bonus));
     }
 
     // ------------------------------------------------------------------ Read
@@ -177,11 +169,6 @@ public final class RodParts {
     public void refreshLore(ItemStack rod) {
         MessageService msg = api.messages();
         List<Component> lore = new ArrayList<>(baseLore(rod, stats(rod)));
-        lore.add(
-                line(
-                        msg.get(
-                                "rpg.attack",
-                                Placeholder.unparsed("amount", Integer.toString(attack(rod))))));
         Map<RodSettings.Enchant, Integer> enchants = enchants(rod);
         Map<ItemDef.Type, ItemDef> parts = parts(rod);
         if (!enchants.isEmpty() || !parts.isEmpty()) {
