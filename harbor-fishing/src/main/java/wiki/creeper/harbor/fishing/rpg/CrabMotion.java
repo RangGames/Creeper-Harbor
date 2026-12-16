@@ -9,7 +9,6 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.TextDisplay;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.RigInstance;
@@ -50,7 +49,7 @@ final class CrabMotion {
     private final Location center;
     private final RigInstance rig;
     private final Interaction hit;
-    private final TextDisplay label;
+    private final CrabLabel label;
     private @Nullable UUID attacker;
     private @Nullable UUID pinching;
     private int restsUntilDance = ThreadLocalRandom.current().nextInt(2, 6);
@@ -63,7 +62,7 @@ final class CrabMotion {
     private int side;
     private float facing;
 
-    CrabMotion(Location center, RigInstance rig, Interaction hit, TextDisplay label) {
+    CrabMotion(Location center, RigInstance rig, Interaction hit, CrabLabel label) {
         this.center = center;
         this.rig = rig;
         this.hit = hit;
@@ -236,7 +235,7 @@ final class CrabMotion {
         if (!hit.teleport(to)) return false;
         speed = next;
         rig.moveTo(to, PERIOD);
-        var _ = label.teleport(to.clone().add(0, .75, 0));
+        label.moveTo(to);
         animate(true, chasing);
         return true;
     }

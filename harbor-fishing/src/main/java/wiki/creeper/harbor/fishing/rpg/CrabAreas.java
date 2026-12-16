@@ -12,20 +12,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import net.kyori.adventure.key.Key;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.World;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -35,7 +30,6 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.RigId;
-import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
@@ -45,7 +39,6 @@ import wiki.creeper.harbor.fishing.rod.RodParts;
 public final class CrabAreas implements Listener {
     public static final int MOVE_TICKS = CrabMotion.PERIOD;
     private static final RigId MODEL = RigId.parse("rig/fish/red_crab");
-    private static final Key FONT = Key.key("harbor", "crab_hp");
     private static final int RADIUS = 15;
     private final NamespacedKey key;
     private final HarborApi api;
@@ -270,7 +263,7 @@ public final class CrabAreas implements Listener {
             crab.rig.setSpeed(1);
             if (!crab.rig.play("death", 2)) crab.remove();
         } else {
-            crab.label.text(crab.caption());
+            crab.label.health(pixels(crab.hp, crab.max));
             crab.motion.provoke(
                     p, CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE)));
         }
@@ -301,30 +294,11 @@ public final class CrabAreas implements Listener {
         return Math.clamp(Math.round(43.0 * hp / max), hp > 0 ? 1 : 0, 43);
     }
 
-    private static Component space(float advance) {
-        return Component.text(GlyphText.space(advance)).font(GlyphText.SPACE_FONT);
-    }
-
-    // Both bitmap rows are 46 pixels wide with a one-pixel advance after the image.
-    static Component plate(Component level, Component name) {
-        float levelWidth = GlyphText.width(level);
-        float nameWidth = GlyphText.width(name);
-        float levelStart = Math.round(9 - levelWidth) / 2f;
-        float nameStart = 11 + Math.round(35 - nameWidth) / 2f;
-        return Component.empty()
-                .append(Component.text("\ue100").font(FONT))
-                .append(space(levelStart - 47))
-                .append(level)
-                .append(space(nameStart - levelStart - levelWidth))
-                .append(name)
-                .append(space(47 - nameStart - nameWidth));
-    }
-
     private final class Crab {
         final Area area;
         final RigInstance rig;
         final Interaction hit;
-        final TextDisplay label;
+        final CrabLabel label;
         final CrabMotion motion;
         final int max = setting("crab_health", 10);
         int hp = max;
@@ -351,19 +325,12 @@ public final class CrabAreas implements Listener {
                                 h.setResponsive(true);
                             });
             label =
-                    world.spawn(
-                            at.clone().add(0, .75, 0),
-                            TextDisplay.class,
-                            t -> {
-                                t.setPersistent(false);
-                                t.setTeleportDuration(CrabMotion.PERIOD);
-                                t.setBillboard(Display.Billboard.CENTER);
-                                t.setDefaultBackground(false);
-                                t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-                                t.setShadowed(false);
-                                t.setBrightness(new Display.Brightness(15, 15));
-                                t.text(caption());
-                            });
+                    new CrabLabel(
+                            world,
+                            at,
+                            api.messages().get("rpg.crab_level"),
+                            api.messages().get("rpg.crab"),
+                            pixels(hp, max));
             motion = new CrabMotion(area.center, rig, hit, label);
             rig.onRemove(
                     reason -> {
@@ -371,14 +338,6 @@ public final class CrabAreas implements Listener {
                         hit.remove();
                         label.remove();
                     });
-        }
-
-        Component caption() {
-            return plate(api.messages().get("rpg.crab_level"), api.messages().get("rpg.crab"))
-                    .appendNewline()
-                    .append(
-                            Component.text(Character.toString(0xe000 + pixels(hp, max)))
-                                    .font(FONT));
         }
 
         void remove() {
