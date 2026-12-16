@@ -390,11 +390,23 @@ public final class HousingManager implements HousingService, Listener {
         ProfileRepository.Sort s =
                 switch (sort) {
                     case "방문" -> ProfileRepository.Sort.VISITS;
+                    case "성장" -> ProfileRepository.Sort.LEVEL;
+                    case "협업" -> ProfileRepository.Sort.TEAM;
+                    case "최근" -> ProfileRepository.Sort.RECENT;
+                    case "추천" -> ProfileRepository.Sort.LIKED;
                     case "주간" -> ProfileRepository.Sort.WEEK;
                     case "새" -> ProfileRepository.Sort.NEW;
                     default -> ProfileRepository.Sort.LIKES;
                 };
         menu.browse(player, s, 0);
+    }
+
+    public void progress(Player player) {
+        menu.progress(player);
+    }
+
+    public void activity(Player player) {
+        menu.activity(player);
     }
 
     public void setName(Player player, String text) {

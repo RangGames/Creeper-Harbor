@@ -27,14 +27,20 @@ final class ProfileRepository {
             String greeting,
             int likes,
             int visits,
-            int size) {}
+            int size,
+            int weekly,
+            DockProgress progress) {}
 
     /** Browser order. */
     enum Sort {
         WEEK("COALESCE(w.likes, 0) DESC, p.likes DESC"),
         LIKES("p.likes DESC, COALESCE(f.visits, 0) DESC"),
         VISITS("COALESCE(f.visits, 0) DESC, p.likes DESC"),
-        NEW("p.created_at DESC");
+        NEW("p.created_at DESC"),
+        LEVEL("p.likes DESC, COALESCE(f.visits, 0) DESC"),
+        TEAM("m.added_at DESC"),
+        RECENT("history.last_day DESC"),
+        LIKED("history.last_day DESC");
 
         final String order;
 
@@ -198,14 +204,16 @@ final class ProfileRepository {
             String name,
             int likes,
             int visits,
-            VisitPolicy policy) {}
+            VisitPolicy policy,
+            String greeting,
+            int tanks) {}
 
     static List<PlateRow> plates(Connection c) throws SQLException {
         List<PlateRow> out = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT p.plot_id, p.grid_x, p.grid_z, p.size, COALESCE(pl.name, ''), "
-                                + "COALESCE(f.name, ''), p.likes, COALESCE(f.visits, 0), p.visit_policy "
+                                + "COALESCE(f.name, ''), p.likes, COALESCE(f.visits, 0), p.visit_policy, COALESCE(f.greeting, ''), (SELECT COUNT(*) FROM housing_anchor a WHERE a.plot_id = p.plot_id) "
                                 + "FROM housing_plot p LEFT JOIN players pl ON pl.uuid = p.owner "
                                 + "LEFT JOIN housing_profile f ON f.plot_id = p.plot_id")) {
             try (ResultSet rs = ps.executeQuery()) {
@@ -226,7 +234,9 @@ final class ProfileRepository {
                                     rs.getString(6),
                                     rs.getInt(7),
                                     rs.getInt(8),
-                                    policy));
+                                    policy,
+                                    rs.getString(10),
+                                    rs.getInt(11)));
                 }
             }
         }
@@ -297,41 +307,148 @@ final class ProfileRepository {
         }
     }
 
-    /** Public plots for the browser, best first. */
-    static List<BrowseRow> browse(Connection c, Sort sort, int limit, LocalDate weekStart)
+    /** Personal lists only include plots the viewer may still enter. */
+    static List<BrowseRow> browse(
+            Connection c,
+            Sort sort,
+            int limit,
+            LocalDate weekStart,
+            UUID viewer,
+            wiki.creeper.harbor.world.content.WorldBalance balance)
             throws SQLException {
+        String history =
+                switch (sort) {
+                    case RECENT -> "housing_visit";
+                    case LIKED -> "housing_like";
+                    default -> "";
+                };
+        String join =
+                history.isEmpty()
+                        ? ""
+                        : " JOIN (SELECT plot_id, MAX(day) last_day FROM "
+                                + history
+                                + " WHERE uuid = ? GROUP BY plot_id) history ON history.plot_id = p.plot_id ";
+        String filter =
+                switch (sort) {
+                    case TEAM -> "m.uuid IS NOT NULL AND p.visit_policy IN ('PUBLIC','MEMBERS')";
+                    case RECENT, LIKED ->
+                            "(p.visit_policy = 'PUBLIC' OR (p.visit_policy = 'MEMBERS' AND m.uuid IS NOT NULL))";
+                    default -> "p.visit_policy = 'PUBLIC'";
+                };
         List<BrowseRow> out = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT p.plot_id, p.owner, COALESCE(pl.name, ''), COALESCE(f.name, ''), "
-                                + "COALESCE(f.greeting, ''), p.likes, COALESCE(f.visits, 0), p.size "
-                                + "FROM housing_plot p "
-                                + "LEFT JOIN players pl ON pl.uuid = p.owner "
+                                + "COALESCE(f.greeting, ''), p.likes, COALESCE(f.visits, 0), p.size, COALESCE(w.likes, 0), "
+                                + "(SELECT COUNT(*) FROM housing_anchor a WHERE a.plot_id = p.plot_id) "
+                                + "FROM housing_plot p LEFT JOIN players pl ON pl.uuid = p.owner "
                                 + "LEFT JOIN housing_profile f ON f.plot_id = p.plot_id "
                                 + "LEFT JOIN (SELECT plot_id, COUNT(*) likes FROM housing_like "
                                 + "WHERE day >= ? GROUP BY plot_id) w ON w.plot_id = p.plot_id "
-                                + "WHERE p.visit_policy = ? ORDER BY "
+                                + "LEFT JOIN housing_member m ON m.plot_id = p.plot_id AND m.uuid = ? "
+                                + "LEFT JOIN housing_ban b ON b.plot_id = p.plot_id AND b.uuid = ? "
+                                + join
+                                + "WHERE b.uuid IS NULL AND "
+                                + filter
+                                + " ORDER BY "
                                 + sort.order
-                                + " LIMIT ?")) {
+                                + ", p.plot_id"
+                                + (sort == Sort.LEVEL ? "" : " LIMIT ?"))) {
             ps.setObject(1, weekStart);
-            ps.setString(2, VisitPolicy.PUBLIC.name());
-            ps.setInt(3, limit);
+            ps.setObject(2, viewer);
+            ps.setObject(3, viewer);
+            int index = 4;
+            if (!history.isEmpty()) {
+                ps.setObject(index++, viewer);
+            }
+            if (sort != Sort.LEVEL) {
+                ps.setInt(index, limit);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    String name = rs.getString(4);
+                    String greeting = rs.getString(5);
+                    int likes = rs.getInt(6);
+                    int visits = rs.getInt(7);
+                    int size = rs.getInt(8);
                     out.add(
                             new BrowseRow(
                                     rs.getLong(1),
                                     rs.getObject(2, UUID.class),
                                     rs.getString(3),
-                                    rs.getString(4),
-                                    rs.getString(5),
-                                    rs.getInt(6),
-                                    rs.getInt(7),
-                                    rs.getInt(8)));
+                                    name,
+                                    greeting,
+                                    likes,
+                                    visits,
+                                    size,
+                                    rs.getInt(9),
+                                    progress(
+                                            balance,
+                                            name,
+                                            greeting,
+                                            rs.getInt(10),
+                                            size,
+                                            visits,
+                                            likes)));
                 }
             }
         }
-        return out;
+        if (sort == Sort.LEVEL) {
+            out.sort(
+                    java.util.Comparator.comparingInt((BrowseRow row) -> row.progress().level())
+                            .reversed());
+        }
+        return List.copyOf(out.subList(0, Math.min(limit, out.size())));
+    }
+
+    static DockProgress progress(
+            wiki.creeper.harbor.world.content.WorldBalance balance,
+            String name,
+            String greeting,
+            int tanks,
+            int size,
+            int visits,
+            int likes) {
+        return DockProgress.of(
+                name,
+                greeting,
+                tanks,
+                size,
+                visits,
+                likes,
+                balance.housingLargeSize(),
+                balance.b().integer("world.housing.goal_visits", 10),
+                balance.b().integer("world.housing.goal_likes", 5));
+    }
+
+    record Daily(LocalDate day, int visits, int likes, int notes) {}
+
+    /** Seven game days including today. Only aggregate counts are returned to the owner. */
+    static List<Daily> activity(Connection c, UUID owner, LocalDate today) throws SQLException {
+        List<Daily> days = new ArrayList<>();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "SELECT day, SUM(visits), SUM(activity.likes), SUM(notes) FROM ("
+                                + "SELECT plot_id, day, 1 visits, 0 likes, 0 notes FROM housing_visit WHERE day >= ? "
+                                + "UNION ALL SELECT plot_id, day, 0, 1, 0 FROM housing_like WHERE day >= ? "
+                                + "UNION ALL SELECT plot_id, day, 0, 0, 1 FROM housing_guestbook WHERE day >= ? "
+                                + ") activity JOIN housing_plot p ON p.plot_id = activity.plot_id WHERE p.owner = ? GROUP BY day ORDER BY day DESC")) {
+            for (int i = 1; i <= 3; i++) {
+                ps.setObject(i, today.minusDays(6));
+            }
+            ps.setObject(4, owner);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    days.add(
+                            new Daily(
+                                    rs.getDate(1).toLocalDate(),
+                                    rs.getInt(2),
+                                    rs.getInt(3),
+                                    rs.getInt(4)));
+                }
+            }
+        }
+        return days;
     }
 
     /** Names of the given players (for builder and ban lists). */

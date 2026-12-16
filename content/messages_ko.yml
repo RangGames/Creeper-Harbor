@@ -3265,7 +3265,7 @@ world:
     unbanned: "<green><name>님의 출입 금지를 풀었습니다."
     border_shown: "<aqua>부두 경계를 <seconds>초 동안 보여 줍니다 <gray>(하늘색 = 지을 수 있는 곳)"
     random_none: "<gray>아직 둘러볼 다른 공개 부두가 없습니다."
-    plate_open: "<aqua><name></aqua>\n<gray><owner></gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <aqua>방문 <visits></aqua> <dark_gray>·</dark_gray> <green><policy>"
+    plate_open: "<gold>Lv.<level></gold> <badge>\n<aqua><name></aqua>\n<gray><owner></gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <aqua>방문 <visits></aqua> <dark_gray>·</dark_gray> <green><policy>"
     plate_closed: "<gray><name></gray>\n<dark_gray><owner></dark_gray>\n<light_purple>♥ <likes></light_purple> <dark_gray>·</dark_gray> <red>🔒 <policy>"
     flag_on: "<green>방문객 허용: <flag> 켬"
     flag_off: "<gray>방문객 허용: <flag> 끔"
@@ -3311,7 +3311,79 @@ world:
         previous: "<#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>이전"
         next: "<#4AA3F5>▸ <#FFD257>좌클릭 <#C9D3E3>다음"
       sort_selected: "<gold>▶ <name>"
-      hub_title: "⚓ 개인 부두"
+      hub_title: "⚓ 내 부두 · 관리"
+      level: "<gold>Lv.<level></gold> <badge> <aqua><bar>"
+      badge:
+        l1: "<gray>작은 선착장"
+        l2: "<green>어부의 쉼터"
+        l3: "<aqua>산호 부두"
+        l4: "<#64B5FF>푸른 정박지"
+        l5: "<#C6A0FF>별빛 나루"
+        l6: "<gold>황금 항구"
+        l7: "<gradient:#FFDA70:#FF97C4>✦ 바다의 명소</gradient>"
+      weekly: "<gray>최근 7일 <light_purple>♥ <count>"
+      appearance:
+        name: "<aqua>부두 꾸미기"
+        lore: "<gray>이름 · 인사말 · 입구 · 시간 · 날씨 · 경계"
+      access:
+        name: "<green>팀과 방문객 관리"
+        lore: "<gray>건축자 <white><builders>명</white> · 방문 중 <white><visitors>명</white> · 출입 설정"
+      progress:
+        name: "<gold>성장 목표 · Lv.<level>"
+        lore: "<aqua><bar> <gray>목표를 선택해 바로 시작하세요"
+      activity:
+        name: "<aqua>주간 통계"
+        lore: "<gray>최근 7일간 방문 · 좋아요 · 방명록"
+      ranking:
+        name: "<gold>부두 순위"
+        lore: "<gray>레벨이 높은 공개 부두부터 둘러보기"
+      team:
+        name: "<green>공동 건축"
+        lore: "<gray>내가 건축자로 참여하는 부두"
+      recent:
+        name: "<aqua>최근 방문"
+        lore: "<gray>방문객으로 다녀온 부두를 날짜순으로 보기"
+      liked:
+        name: "<light_purple>좋아요를 누른 부두"
+        lore: "<gray>마음에 들었던 부두에 다시 방문하기"
+      empty_team:
+        name: "<gray>참여 중인 부두가 없습니다"
+        lore: "<gray>주인이 나를 건축자로 추가하면 여기에 표시됩니다"
+      empty_recent:
+        name: "<gray>다시 방문할 부두가 없습니다"
+        lore: "<gray>공개 부두에 방문해 보세요"
+      empty_liked:
+        name: "<gray>아직 추천한 부두가 없습니다"
+        lore: "<gray>다른 부두에서 /부두를 열고 좋아요를 눌러 보세요"
+      goals:
+        title: "⚓ 부두 성장 · Lv.<level> / 7"
+        done: "<green>✓ 달성 <gray>· <value>/<target>"
+        todo: "<yellow>진행 중 <gray>· <value>/<target>"
+        name:
+          name: "<aqua>간판 달기"
+          lore: "<gray>클릭해서 부두 이름 짓기"
+        greeting:
+          name: "<aqua>첫인사"
+          lore: "<gray>클릭해서 방문객에게 보일 인사말 쓰기"
+        tank:
+          name: "<aqua>나만의 수족관"
+          lore: "<gray>수조를 하나 설치하세요 · 클릭하면 장식 상점"
+        size:
+          name: "<gold>넓은 선착장"
+          lore: "<gray>최대 크기까지 확장하세요 · 클릭하면 비용 확인"
+        visits:
+          name: "<green>손님맞이"
+          lore: "<gray>누적 방문 횟수 · 클릭하면 방문 설정"
+        likes:
+          name: "<light_purple>소문난 명소"
+          lore: "<gray>누적 좋아요 · 클릭하면 주간 통계"
+      report:
+        title: "⚓ 내 부두 · 주간 통계"
+        total: "<gold>오늘까지 7일 합계"
+        day: "<aqua><day>"
+        visits: "<gray>방문 <white><count>회"
+        likes: "<light_purple>♥ 좋아요 <white><count>개"
+        notes: "<gray>방명록 <white><count>개"
       info:
         name: "<aqua><name>"
         owner: "<gray>주인 <white><owner>"
@@ -3401,7 +3473,11 @@ world:
         lore: "<gray>다른 방문객이 남긴 글"
       browse_title: "부두 둘러보기 · <sort> · <page>/<pages>쪽"
       sort:
-        week: "<gold>이번 주 인기"
+        week: "<gold>최근 7일 인기"
+        level: "<gold>성장 순위"
+        team: "<green>공동 건축"
+        recent: "<aqua>최근 방문"
+        liked: "<light_purple>내가 누른 좋아요"
         likes: "<light_purple>인기순"
         visits: "<aqua>방문순"
         new: "<green>새 부두"

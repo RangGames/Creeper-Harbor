@@ -112,7 +112,26 @@ public final class WorldCommands {
         commands.register(
                 Commands.literal("부두")
                         .requires(src -> src.getSender().hasPermission("harbor.world.housing"))
-                        .executes(ctx -> player(ctx, housing::home))
+                        .executes(ctx -> player(ctx, housing::openMenu))
+                        .then(Commands.literal("이동").executes(ctx -> player(ctx, housing::home)))
+                        .then(
+                                Commands.literal("성장")
+                                        .executes(ctx -> player(ctx, housing::progress)))
+                        .then(
+                                Commands.literal("통계")
+                                        .executes(ctx -> player(ctx, housing::activity)))
+                        .then(
+                                Commands.literal("순위")
+                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "성장"))))
+                        .then(
+                                Commands.literal("협업")
+                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "협업"))))
+                        .then(
+                                Commands.literal("최근")
+                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "최근"))))
+                        .then(
+                                Commands.literal("추천목록")
+                                        .executes(ctx -> player(ctx, p -> housing.browse(p, "추천"))))
                         .then(
                                 Commands.literal("메뉴")
                                         .executes(ctx -> player(ctx, housing::openMenu)))

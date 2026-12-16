@@ -156,10 +156,22 @@ final class PlotPlates implements Listener {
                                                 "world.housing.default_name",
                                                 Placeholder.unparsed("owner", r.ownerName())))
                         : r.name();
+        int level =
+                ProfileRepository.progress(
+                                kit.balance(),
+                                r.name(),
+                                r.greeting(),
+                                r.tanks(),
+                                r.size(),
+                                r.visits(),
+                                r.likes())
+                        .level();
         return msg.get(
                 r.policy() == VisitPolicy.PUBLIC
                         ? "world.housing.plate_open"
                         : "world.housing.plate_closed",
+                Placeholder.unparsed("level", "" + level),
+                Placeholder.component("badge", msg.get("world.housing.menu.badge.l" + level)),
                 Placeholder.unparsed("name", name),
                 Placeholder.unparsed("owner", r.ownerName()),
                 Placeholder.unparsed("likes", String.valueOf(r.likes())),

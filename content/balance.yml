@@ -789,6 +789,8 @@ world:
     floor_y: 64
     entity_limit: 30
     redstone_limit: 20
+    goal_visits: 10           # 성장 목표 누적 방문 횟수 (제안값)
+    goal_likes: 5             # 성장 목표 누적 좋아요 (제안값)
     anchor_limit: 12          # 플롯당 수조 자리 (Collection 전시 칸 수와 별개)
     name_max: 24              # 부두 이름 글자 수 (제안값)
     greeting_max: 60          # 입장 인사말 글자 수 (제안값)
