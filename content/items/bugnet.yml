@@ -1,0 +1,9 @@
+- id: item/tool/bugnet
+  name: 뜰채
+  lore: "빨간 꽃게를 향해 휘둘러 보자."
+  type: tool
+  grade: common
+  base_item: minecraft:stick
+  model: harbor:tool/bugnet
+  tradeable: false
+  season_reset: true

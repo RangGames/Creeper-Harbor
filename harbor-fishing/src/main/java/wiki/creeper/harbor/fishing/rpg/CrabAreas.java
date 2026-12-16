@@ -29,8 +29,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
 import wiki.creeper.harbor.fishing.rod.RodParts;
@@ -39,6 +41,7 @@ import wiki.creeper.harbor.fishing.rod.RodParts;
 public final class CrabAreas implements Listener {
     public static final int MOVE_TICKS = CrabMotion.PERIOD;
     private static final RigId MODEL = RigId.parse("rig/fish/red_crab");
+    private static final ItemId BUGNET = ItemId.parse("item/tool/bugnet");
     private static final int RADIUS = 15;
     private final NamespacedKey key;
     private final HarborApi api;
@@ -249,10 +252,12 @@ public final class CrabAreas implements Listener {
         if (crab == null || crab.hp <= 0) return;
         event.setCancelled(true);
         Player p = event.getPlayer();
-        var rod = p.getInventory().getItemInMainHand();
-        if (!RodParts.isRod(rod)
-                || p.getGameMode() == GameMode.SPECTATOR
-                || !p.hasLineOfSight(crab.hit)) return;
+        var held = p.getInventory().getItemInMainHand();
+        boolean rod = RodParts.isRod(held);
+        if (!rod
+                && !(api.items().read(held).orElse(null) instanceof HarborItem.Plain item
+                        && BUGNET.equals(item.id()))) return;
+        if (p.getGameMode() == GameMode.SPECTATOR || !p.hasLineOfSight(crab.hit)) return;
         int now = Bukkit.getCurrentTick();
         Integer last = swings.get(p.getUniqueId());
         if (last != null && now - last < setting("hit_ticks", 10)) return;
@@ -262,7 +267,7 @@ public final class CrabAreas implements Listener {
                         p,
                         CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE)),
                         crab.hp,
-                        rods.attack(rod));
+                        rod ? rods.attack(held) : setting("rod_attack", 2));
         if (damage <= 0) return;
         crab.hp -= damage;
         Location pos = crab.hit.getLocation().add(0, .35, 0);
