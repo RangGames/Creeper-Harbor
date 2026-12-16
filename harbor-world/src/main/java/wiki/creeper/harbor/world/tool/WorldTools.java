@@ -223,7 +223,9 @@ public final class WorldTools implements Listener {
         Location bestLoc = null;
         double bestDist = Double.MAX_VALUE;
         for (WorldIndex.Entry e : kit.index().regions()) {
-            if (visited.contains(e.id()) || !e.def().world().equals(here)) {
+            if (visited.contains(e.id())
+                    || !e.def().world().equals(here)
+                    || !regions.unlockStatus(player, e.id()).allowed()) {
                 continue;
             }
             ServerRouter.Destination d = RegionManager.spawnOf(e);

@@ -26,7 +26,7 @@ buttons:
   - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", roles: [main, instance], skin: beige, icon: fish}
   - {label: "의뢰", tooltip: "<gray>낚시 · 채집 · 요리 · 판매 의뢰", command: "의뢰", roles: [main], skin: beige, icon: paper}
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", roles: [main, lobby], skin: beige, icon: quill}
-  - {label: "해도", tooltip: "<gray>지역 해도와 이동", command: "해도", roles: [main], skin: beige, icon: map}
+  - {label: "해도", tooltip: "<gray>해도 · 우클릭으로 항로 설정, 미탐사 해역 찾기", command: "해도", roles: [main], skin: beige, icon: map}
   - {label: "보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", skin: beige, icon: chest}
   - {label: "채집과 물때", tooltip: "<aqua>풀숲 · 나뭇잎 · 물속 · 갯벌<newline><gray>다음 물때와 손 갈퀴 사용법", command: "채집", roles: [main], skin: green, icon: nautilus}
   - {label: "여관 요리책", tooltip: "<gold>재료와 조리법 · 오늘의 주문<newline><gray>여관 앞 화로에서 레시피 배우기", command: "요리", roles: [main], skin: beige, icon: book}

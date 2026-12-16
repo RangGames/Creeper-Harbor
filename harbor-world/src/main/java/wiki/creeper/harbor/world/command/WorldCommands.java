@@ -24,6 +24,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.chart.ChartManager;
+import wiki.creeper.harbor.world.chart.VoyageGuide;
 import wiki.creeper.harbor.world.content.RegionExt;
 import wiki.creeper.harbor.world.housing.DecorManager;
 import wiki.creeper.harbor.world.housing.HousingManager;
@@ -44,6 +45,12 @@ public final class WorldCommands {
     private final WorldKit kit;
     private final RegionManager regions;
     private final ChartManager charts;
+    private final VoyageGuide guide;
+
+    public VoyageGuide guide() {
+        return guide;
+    }
+
     private final ShipManager ships;
     private final HousingManager housing;
     private final DecorManager decor;
@@ -66,6 +73,7 @@ public final class WorldCommands {
         this.regions = regions;
         this.charts = charts;
         this.ships = ships;
+        this.guide = new VoyageGuide(kit, regions, charts, ships, events);
         this.housing = housing;
         this.decor = decor;
         this.rides = rides;
@@ -78,6 +86,27 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ player commands
 
     public void registerPlayerCommands(Commands commands) {
+        commands.register(
+                Commands.literal("항해")
+                        .requires(src -> src.getSender().hasPermission("harbor.world.chart"))
+                        .executes(ctx -> player(ctx, p -> chartDialog(p, null)))
+                        .then(Commands.literal("탐사").executes(ctx -> player(ctx, guide::survey)))
+                        .then(Commands.literal("귀항").executes(ctx -> player(ctx, guide::home)))
+                        .then(Commands.literal("건너뛰기").executes(ctx -> player(ctx, guide::skip)))
+                        .then(Commands.literal("취소").executes(ctx -> player(ctx, guide::cancel)))
+                        .then(
+                                regionArg()
+                                        .executes(
+                                                ctx ->
+                                                        player(
+                                                                ctx,
+                                                                p ->
+                                                                        guide.start(
+                                                                                p,
+                                                                                region(ctx)
+                                                                                        .orElse(
+                                                                                                null)))))
+                        .build());
         commands.register(
                 Commands.literal("해도")
                         .requires(src -> src.getSender().hasPermission("harbor.world.chart"))
@@ -370,27 +399,28 @@ public final class WorldCommands {
                                                     Locale.ROOT, "%.1f", stats.ratio() * 100)),
                                     Placeholder.unparsed(
                                             "steps", String.valueOf(stats.claimedSteps())));
-            var hint =
-                    visited
-                            ? Component.text("클릭하면 이 지역의 지도를 받아요", NamedTextColor.GOLD)
-                            : Component.text("먼저 이 지역을 방문하세요", NamedTextColor.GRAY);
             int slot = 10 + i + (i % 2) * 18;
             Material icon =
                     id.equals(only) ? Material.COMPASS : visited ? Material.MAP : Material.GRAY_DYE;
             menu.button(
                     slot,
-                    MenuIcons.of(icon, name, List.of(hint)),
-                    visited
-                            ? event ->
-                                    afterClick(
-                                            player,
-                                            menu,
-                                            () -> {
-                                                player.closeInventory();
-                                                player.performCommand("해도 지도 " + id.id().name());
-                                            })
-                            : null);
+                    MenuIcons.of(icon, name, guide.lore(player, region, visited)),
+                    event -> {
+                        boolean sail = event.isRightClick();
+                        if (!sail && (!visited || !event.isLeftClick())) return;
+                        afterClick(
+                                player,
+                                menu,
+                                () -> {
+                                    player.closeInventory();
+                                    if (sail) guide.start(player, id);
+                                    else player.performCommand("해도 지도 " + id.id().name());
+                                });
+                    });
         }
+        sailingButton(menu, player, 38, Material.SPYGLASS, "explore", () -> guide.survey(player));
+        sailingButton(menu, player, 40, Material.COMPASS, "home", () -> guide.home(player));
+        sailingButton(menu, player, 42, Material.BARRIER, "stop", () -> guide.cancel(player));
         int current = page;
         if (page > 0)
             menu.button(
@@ -403,6 +433,25 @@ public final class WorldCommands {
                     MenuIcons.of(Material.ARROW, Component.text("다음 해역"), List.of()),
                     event -> afterClick(player, menu, () -> openChart(player, null, current + 1)));
         menu.open(player);
+    }
+
+    private void sailingButton(
+            Menu menu, Player player, int slot, Material icon, String key, Runnable run) {
+        var msg = kit.api().messages();
+        menu.button(
+                slot,
+                MenuIcons.of(
+                        icon,
+                        msg.get("world.sail." + key),
+                        List.of(msg.get("world.sail." + key + "_hint"))),
+                event ->
+                        afterClick(
+                                player,
+                                menu,
+                                () -> {
+                                    player.closeInventory();
+                                    run.run();
+                                }));
     }
 
     private void afterClick(Player player, Menu menu, Runnable action) {

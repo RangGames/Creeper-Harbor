@@ -79,17 +79,21 @@ final class ShipNavigator {
     void restoreAll() {
         while (!melted.isEmpty()) {
             Melt m = melted.poll();
-            m.at().getBlock().setType(m.type());
+            Block block = m.at().getBlock();
+            if (block.getType() == Material.WATER) block.setType(m.type());
         }
     }
 
     // ------------------------------------------------------------------ speed and storms
 
     double speed(Player driver, Afloat a) {
+        return speed(driver, a, storm(WorldKit.loc(a.boat)));
+    }
+
+    private double speed(Player driver, Afloat a, Optional<SeaEventDef.Storm> s) {
         Optional<ShipDef> def = fleet.def(a.row.type());
         double base = def.map(d -> ShipMath.baseSpeed(d, a.row.upgrades())).orElse(1.0);
         double storm = 1;
-        Optional<SeaEventDef.Storm> s = storm(WorldKit.loc(a.boat));
         if (s.isPresent() && kit.stat(driver, "feature_storm_sailing", 0) < 1) {
             storm = s.get().speedMult();
         }
@@ -127,12 +131,13 @@ final class ShipNavigator {
                 rig.moveTo(at, 1);
                 rig.setHeading(at.getYaw(), 0);
             }
-            boolean inStorm = storm(WorldKit.loc(a.boat)).isPresent();
+            var weather = storm(WorldKit.loc(a.boat));
+            boolean inStorm = weather.isPresent();
             Player driver = helm(a);
             boolean forward = driver != null && driver.getCurrentInput().isForward();
             double mult =
                     driver != null
-                            ? speed(driver, a)
+                            ? speed(driver, a, weather)
                             : fleet.def(a.row.type())
                                     .map(d -> ShipMath.baseSpeed(d, a.row.upgrades()))
                                     .orElse(1.0);
@@ -163,7 +168,8 @@ final class ShipNavigator {
         while (!melted.isEmpty() && melted.peek().restoreAt() <= now) {
             Melt m = melted.poll();
             Block block = m.at().getBlock();
-            if (block.getType() == Material.WATER && !hasBoatAt(m.at())) {
+            if (block.getType() != Material.WATER) continue;
+            if (!hasBoatAt(m.at())) {
                 block.setType(m.type());
             } else {
                 melted.add(new Melt(m.at(), m.type(), now + 5_000));

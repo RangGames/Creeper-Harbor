@@ -112,6 +112,11 @@ public final class ChartManager implements ChartService, Listener {
                         });
     }
 
+    @org.jspecify.annotations.Nullable
+    ChartTerrain terrain(RegionId id) {
+        return images.terrain(id);
+    }
+
     int version(UUID player) {
         return versions.getOrDefault(player, 0);
     }

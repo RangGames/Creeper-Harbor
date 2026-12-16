@@ -35,6 +35,7 @@ import wiki.creeper.harbor.world.bridge.NpcBridge;
 import wiki.creeper.harbor.world.bridge.Payments;
 import wiki.creeper.harbor.world.bridge.SeasonBridge;
 import wiki.creeper.harbor.world.chart.ChartManager;
+import wiki.creeper.harbor.world.chart.VoyageGuide;
 import wiki.creeper.harbor.world.command.WorldCommands;
 import wiki.creeper.harbor.world.content.DecorDef;
 import wiki.creeper.harbor.world.content.SeaEventDef;
@@ -69,6 +70,7 @@ import wiki.creeper.harbor.world.treasure.TreasureManager;
 public final class HarborWorldPlugin extends HarborModule {
 
     private @Nullable DecorManager decorManager;
+    private @Nullable VoyageGuide guide;
     private @Nullable ShipManager ships;
     private @Nullable RideManager rides;
     private @Nullable AmbienceManager ambience;
@@ -208,6 +210,8 @@ public final class HarborWorldPlugin extends HarborModule {
         WorldCommands commands =
                 new WorldCommands(
                         kit, regions, charts, ship, housing, decor, ride, sea, scheduler, spots);
+        guide = commands.guide();
+        ctx.listen(commands.guide());
         ctx.adminCommand(commands.adminCommand());
         getLifecycleManager()
                 .registerEventHandler(
@@ -321,6 +325,7 @@ public final class HarborWorldPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        if (guide != null) guide.shutdown();
         ShipManager s = ships;
         if (s != null) {
             s.shutdown();

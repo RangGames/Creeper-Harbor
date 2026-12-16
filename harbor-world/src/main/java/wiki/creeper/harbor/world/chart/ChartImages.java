@@ -46,6 +46,11 @@ final class ChartImages {
         return region.toString().replace(':', '_').replace('/', '_');
     }
 
+    @org.jspecify.annotations.Nullable
+    ChartTerrain terrain(RegionId id) {
+        return terrains.get(id);
+    }
+
     int version() {
         return version;
     }
