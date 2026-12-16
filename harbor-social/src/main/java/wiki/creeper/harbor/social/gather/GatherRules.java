@@ -11,10 +11,6 @@ final class GatherRules {
         return Math.clamp((elapsed * 36 + duration - 1) / duration, 0, 36);
     }
 
-    static int tenths(int elapsed, int duration) {
-        return Math.max(0, (duration - elapsed + 1) / 2);
-    }
-
     enum Kind {
         GRASS("potato", "brown_mushroom", "herb"),
         LEAF("berry", "berry", "herb"),

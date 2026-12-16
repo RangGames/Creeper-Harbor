@@ -165,9 +165,11 @@ void main() {
     vec4 texColor = vec4(1.0, 1.0, 1.0, hbCov);
     #else
     vec4 texColor = texture(Sampler0, texCoord0);
-    // Keep the white rim, transparent centre and charcoal track intact.
-    if (harborHud > 1.5 && texColor.b - texColor.r > 0.25) {
-        texColor.rgb = vec3(0.66, 0.91, 0.32);
+    // The shared 14x14 air glyph is solid at its centre. Punch out only the
+    // harvest icon's middle 2x2 texels, independent of atlas placement and scale.
+    if (harborHud > 1.5) {
+        if (all(lessThan(abs(harborCorner - vec2(0.5)), vec2(1.0 / 14.0)))) discard;
+        if (texColor.b - texColor.r > 0.25) texColor.rgb = vec3(0.66, 0.91, 0.32);
     }
     #endif
 

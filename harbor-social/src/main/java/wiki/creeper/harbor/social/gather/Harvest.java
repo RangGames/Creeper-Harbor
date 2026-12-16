@@ -20,7 +20,7 @@ record Harvest(Block site, Kind kind, Location start, int began, int duration, T
     private static final TextColor TIMER = TextColor.color(0xFEFDF8);
 
     static Harvest begin(Plugin plugin, Player p, Block site, Kind kind, int duration) {
-        Location anchor = site.getLocation().add(.5, 1.18, .5);
+        Location anchor = site.getLocation().add(.5, 1.14, .5);
         TextDisplay display =
                 site.getWorld()
                         .spawn(
@@ -48,16 +48,8 @@ record Harvest(Block site, Kind kind, Location start, int began, int duration, T
     }
 
     private static Component label(int elapsed, int duration) {
-        int tenths = GatherRules.tenths(elapsed, duration);
         char glyph = (char) (0xe140 + GatherRules.timerFrame(elapsed, duration));
-        return Component.text()
-                .append(Component.text(String.valueOf(glyph), TIMER).font(HUD))
-                .appendNewline()
-                .appendNewline()
-                .append(
-                        Component.text(
-                                tenths / 10 + "." + tenths % 10 + "초", TextColor.color(0xC4F68B)))
-                .build();
+        return Component.text(String.valueOf(glyph), TIMER).font(HUD);
     }
 
     boolean nearby(Player p) {

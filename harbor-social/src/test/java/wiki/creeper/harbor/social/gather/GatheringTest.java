@@ -9,14 +9,11 @@ import org.junit.jupiter.api.Test;
 
 class GatheringTest {
     @Test
-    void timerHasThirtySevenFramesAndRoundsRemainingTimeUp() {
+    void timerHasThirtySevenFrames() {
         int duration = GatherRules.duration(60);
         assertEquals(0, GatherRules.timerFrame(0, duration));
         assertEquals(18, GatherRules.timerFrame(30, duration));
         assertEquals(36, GatherRules.timerFrame(60, duration));
-        assertEquals(30, GatherRules.tenths(0, duration));
-        assertEquals(1, GatherRules.tenths(59, duration));
-        assertEquals(0, GatherRules.tenths(60, duration));
         assertTrue(GatherRules.duration(0) > 0);
     }
 
