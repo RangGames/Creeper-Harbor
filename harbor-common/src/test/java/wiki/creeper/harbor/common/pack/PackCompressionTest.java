@@ -189,6 +189,29 @@ class PackCompressionTest {
     }
 
     @Test
+    void musicCapPreservesChannelsAndNeverUpsamples() {
+        var settings = new PackOptimizer.Audio(true, "ffmpeg", 2.0, 0.1, 24000, 1.0);
+        byte[] header = new byte[64];
+        header[26] = 1;
+        java.nio.ByteBuffer buffer =
+                java.nio.ByteBuffer.wrap(header).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        buffer.putInt(40, 44100);
+        int rate = OggTranscoder.musicRate(header, settings.musicSampleRate());
+        assertEquals(24000, rate);
+        buffer.putInt(40, 16000);
+        assertEquals(16000, OggTranscoder.musicRate(header, settings.musicSampleRate()));
+        assertEquals(0, OggTranscoder.musicRate(header, 0));
+        Path in = Path.of("in.ogg");
+        Path out = Path.of("out.ogg");
+        List<String> music = OggTranscoder.command(settings, in, out, rate);
+        assertEquals("24000", music.get(music.indexOf("-ar") + 1));
+        assertEquals("1.0", music.get(music.indexOf("-q:a") + 1));
+        assertTrue(!music.contains("-ac"));
+        List<String> effects = OggTranscoder.command(settings, in, out);
+        assertTrue(!effects.contains("-ar") && effects.contains("2.0"));
+    }
+
+    @Test
     void ffmpegCommandKeepsChannelsAndRate() {
         List<String> cmd =
                 OggTranscoder.command(

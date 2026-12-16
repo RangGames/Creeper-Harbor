@@ -38,7 +38,6 @@ import wiki.creeper.harbor.npc.api.DialogService;
 import wiki.creeper.harbor.npc.api.DialogSession;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.api.Speech;
-import wiki.creeper.harbor.npc.api.SpeechChoice;
 import wiki.creeper.harbor.npc.api.event.DialogEndEvent;
 import wiki.creeper.harbor.npc.content.DialogDef;
 import wiki.creeper.harbor.npc.content.DialogRef;
@@ -186,25 +185,8 @@ public final class DialogManager implements DialogService, Listener {
         if (s.busy) {
             return true; // Actions in progress: wait instead of opening a new one
         }
-        Frame frame = s.frame;
-        if (s.buttons.size() == 1
-                && (s.buttons.getFirst() instanceof Next
-                        || (s.style == DialogStyle.HOLOGRAM
-                                && s.buttons.getFirst() instanceof CloseButton))) {
-            onClick(player, s.nonce, s.buttons.getFirst());
-        } else if (s.style == DialogStyle.HOLOGRAM && frame != null) {
-            var line = frame.text();
-            wiki.creeper.harbor.core.gui.ChoiceMenu.show(
-                    api,
-                    wiki.creeper.harbor.core.gui.ChoiceMenu.Theme.NPC,
-                    player,
-                    frame.speaker(),
-                    line == null ? List.of() : List.of(line),
-                    frame.choices(),
-                    frame.onClick());
-        } else {
+        if (!SpeechPage.advance(api, player, s, button -> onClick(player, s.nonce, button)))
             render(player, s);
-        }
         return true;
     }
 
@@ -394,28 +376,9 @@ public final class DialogManager implements DialogService, Listener {
             end(s, DialogEndReason.CLOSED);
             return;
         }
-        int pages = speech.pages().size();
-        s.page = DialogEval.clampPage(pages, s.page);
-        Component speaker = speech.speaker();
-        Component title = speaker != null ? speaker : npcs.displayName(player, s.npc);
-        Component body = pages == 0 ? null : speech.pages().get(s.page);
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        List<Button> buttons = new ArrayList<>();
-        if (!DialogEval.optionsOnPage(pages, s.page)) {
-            choices.add(choice("npc.dialog.next", null));
-            buttons.add(new Next());
-        } else if (speech.choices().isEmpty()) {
-            choices.add(choice("npc.dialog.close", null));
-            buttons.add(new CloseButton());
-        } else {
-            for (int i = 0; i < speech.choices().size(); i++) {
-                SpeechChoice c = speech.choices().get(i);
-                choices.add(new Dialogs.Choice(c.label(), c.tooltip()));
-                buttons.add(new Choose(i));
-            }
-        }
+        var page = SpeechPage.of(api, player, npcs, s, speech);
         DialogStyle style = speech.style() != null ? speech.style() : styleOf(s.npc);
-        show(player, s, style, title, body, choices, buttons, 0);
+        show(player, s, style, page.title(), page.body(), page.choices(), page.buttons(), 0);
     }
 
     private void show(

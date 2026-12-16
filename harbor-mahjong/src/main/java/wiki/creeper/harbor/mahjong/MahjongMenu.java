@@ -173,7 +173,7 @@ final class MahjongMenu {
                                     }
                                     ChoiceMenu.records(
                                             api,
-                                            ChoiceMenu.Theme.SCORES,
+                                            ChoiceMenu.Theme.HISTORY,
                                             p,
                                             msg.get("mahjong.records.title"),
                                             body);

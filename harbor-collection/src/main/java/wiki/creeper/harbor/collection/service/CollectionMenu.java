@@ -436,15 +436,15 @@ final class CollectionMenu {
                         : msg().get(
                                         "collection.menu.unknown",
                                         Placeholder.unparsed("no", String.valueOf(fish.no())));
-        Menu detail = new Menu(title, 3);
-        detail.button(13, MenuItems.fish(api, fish, entry.isPresent(), title, body, false), null);
+        Menu detail = wiki.creeper.harbor.core.gui.ChoiceMenu.fishDetail(title);
+        detail.button(22, MenuItems.fish(api, fish, entry.isPresent(), title, body, false), null);
         detail.button(
-                11,
+                29,
                 MenuItems.icon(
                         Material.SPYGLASS, msg().get("browse.habitat"), hints(owner, fish), false),
                 null);
         detail.button(
-                15,
+                33,
                 MenuItems.icon(
                         entry.isPresent() ? Material.GOLD_INGOT : Material.GRAY_DYE,
                         msg().get("browse.records"),
@@ -452,7 +452,7 @@ final class CollectionMenu {
                         false),
                 null);
         detail.button(
-                22,
+                49,
                 MenuItems.icon(Material.ARROW, msg().get("collection.menu.back")),
                 e -> detail.afterClick(viewer, () -> open(viewer, owner, from)));
         detail.open(viewer);

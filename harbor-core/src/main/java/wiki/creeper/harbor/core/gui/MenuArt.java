@@ -40,6 +40,7 @@ final class MenuArt {
     static Component decorate(
             @Nullable InventoryHolder holder, int rows, Component title, Component vanilla) {
         if (holder == null) return Component.empty().append(vanilla).append(title);
+        if (holder instanceof ChoiceMenu menu) return menu.decorate(title);
         String name = holder.getClass().getName();
         if (!name.startsWith("wiki.creeper.harbor."))
             return Component.empty().append(vanilla).append(title);

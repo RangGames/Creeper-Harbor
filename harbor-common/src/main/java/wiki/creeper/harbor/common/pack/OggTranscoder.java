@@ -24,9 +24,8 @@ import org.jspecify.annotations.Nullable;
  * external ffmpeg (with libvorbis) because there is no Java Vorbis encoder.
  *
  * <ul>
- *   <li>Each sound is re-encoded at Vorbis quality {@link PackOptimizer.Audio#quality} with its
- *       channel count and sample rate unchanged (stereo music stays stereo; positional sounds stay
- *       mono)
+ *   <li>Preserve channels and sample rate unless a music-specific rate cap is configured. Stereo
+ *       music stays stereo and positional sounds stay mono.
  *   <li>The result is used only when it saves at least {@link PackOptimizer.Audio#minSaving}:
  *       sounds already at or below that quality's bitrate are left alone, so nothing is re-encoded
  *       twice for little gain
@@ -65,10 +64,15 @@ final class OggTranscoder {
 
     /** Smaller sound, or the input (disabled, no ffmpeg, not Vorbis, too little saving). */
     byte[] apply(byte[] ogg) throws IOException {
+        return apply(ogg, false);
+    }
+
+    byte[] apply(byte[] ogg, boolean music) throws IOException {
         if (!options.enabled() || missing || vorbisChannels(ogg) == 0) {
             return ogg;
         }
-        String key = sha1(ogg);
+        int rate = music ? musicRate(ogg, options.musicSampleRate()) : 0;
+        String key = sha1(ogg) + (rate > 0 ? "-m" + rate + "q" + options.musicQuality() : "");
         usedKeys.add(key);
         Path dir = cacheDir;
         Path cached = dir == null ? null : dir.resolve(key + ".ogg");
@@ -76,7 +80,7 @@ final class OggTranscoder {
         if (cached != null && Files.isRegularFile(cached)) {
             out = Files.readAllBytes(cached);
         } else {
-            byte[] encoded = encode(ogg, key);
+            byte[] encoded = encode(ogg, key, rate);
             if (encoded == null) {
                 return ogg;
             }
@@ -128,7 +132,7 @@ final class OggTranscoder {
         }
     }
 
-    private byte @Nullable [] encode(byte[] ogg, String key) throws IOException {
+    private byte @Nullable [] encode(byte[] ogg, String key, int rate) throws IOException {
         Files.createDirectories(workDir);
         Path in = workDir.resolve(key + "-in.ogg");
         Path out = workDir.resolve(key + "-out.ogg");
@@ -137,7 +141,7 @@ final class OggTranscoder {
             Process process;
             try {
                 process =
-                        new ProcessBuilder(command(options, in, out))
+                        new ProcessBuilder(command(options, in, out, rate))
                                 .redirectErrorStream(true)
                                 .redirectOutput(workDir.resolve(key + ".log").toFile())
                                 .start();
@@ -171,28 +175,53 @@ final class OggTranscoder {
 
     /** ffmpeg arguments: Vorbis at the quality, same channels and rate, no metadata, bit exact. */
     static List<String> command(PackOptimizer.Audio options, Path in, Path out) {
-        return List.of(
-                options.ffmpeg(),
-                "-hide_banner",
-                "-nostdin",
-                "-loglevel",
-                "error",
-                "-y",
-                "-i",
-                in.toString(),
-                "-map",
-                "0:a:0",
-                "-map_metadata",
-                "-1",
-                "-c:a",
-                "libvorbis",
-                "-q:a",
-                String.format(Locale.ROOT, "%.1f", options.quality()),
-                "-fflags",
-                "+bitexact",
-                "-flags:a",
-                "+bitexact",
-                out.toString());
+        return command(options, in, out, 0);
+    }
+
+    static int musicRate(byte[] ogg, int limit) {
+        if (limit <= 0 || ogg.length < 27) {
+            return 0;
+        }
+        int at = 27 + (ogg[26] & 0xff) + 12;
+        if (at + 4 > ogg.length) {
+            return 0;
+        }
+        int source = ByteBuffer.wrap(ogg).order(ByteOrder.LITTLE_ENDIAN).getInt(at);
+        return source > 0 ? Math.min(source, limit) : 0;
+    }
+
+    static List<String> command(PackOptimizer.Audio options, Path in, Path out, int rate) {
+        List<String> args =
+                new ArrayList<>(
+                        List.of(
+                                options.ffmpeg(),
+                                "-hide_banner",
+                                "-nostdin",
+                                "-loglevel",
+                                "error",
+                                "-y",
+                                "-i",
+                                in.toString(),
+                                "-map",
+                                "0:a:0",
+                                "-map_metadata",
+                                "-1",
+                                "-c:a",
+                                "libvorbis",
+                                "-q:a",
+                                String.format(
+                                        Locale.ROOT,
+                                        "%.1f",
+                                        rate > 0 ? options.musicQuality() : options.quality()),
+                                "-fflags",
+                                "+bitexact",
+                                "-flags:a",
+                                "+bitexact",
+                                out.toString()));
+        if (rate > 0) {
+            args.addAll(args.size() - 1, List.of("-ar", Integer.toString(rate)));
+        }
+        return args;
     }
 
     /** Channels from the Vorbis identification header (0 when the data is not Ogg Vorbis). */

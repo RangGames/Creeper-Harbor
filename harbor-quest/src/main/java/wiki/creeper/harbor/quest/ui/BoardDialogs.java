@@ -136,7 +136,11 @@ final class BoardDialogs {
         }
         ChoiceMenu.show(
                 api,
-                ChoiceMenu.Theme.BOARD,
+                switch (board.kind()) {
+                    case WEEKLY -> ChoiceMenu.Theme.WEEKLY;
+                    case COLLECT -> ChoiceMenu.Theme.COLLECT;
+                    default -> ChoiceMenu.Theme.DAILY;
+                },
                 player,
                 msg().get("quest.board.title_" + board.kind().key()),
                 List.of(

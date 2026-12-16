@@ -66,12 +66,26 @@ public final class PackOptimizer {
      * @param enabled re-encode sounds
      * @param ffmpeg ffmpeg executable (a name on PATH or a path)
      * @param quality Vorbis quality -1 … 10 (2 ≈ 96 kbps stereo / 64 kbps mono)
+     * @param musicSampleRate optional music sample rate cap in Hz (zero disables the override)
+     * @param musicQuality Vorbis quality when the music cap is enabled
      * @param minSaving smallest size saving (0 … 0.9) for the re-encoded sound to be used
      */
-    public record Audio(boolean enabled, String ffmpeg, double quality, double minSaving) {
+    public record Audio(
+            boolean enabled,
+            String ffmpeg,
+            double quality,
+            double minSaving,
+            int musicSampleRate,
+            double musicQuality) {
         public static final Audio NONE = new Audio(false, "ffmpeg", 2.0, 0.1);
 
+        public Audio(boolean enabled, String ffmpeg, double quality, double minSaving) {
+            this(enabled, ffmpeg, quality, minSaving, 0, quality);
+        }
+
         public Audio {
+            musicSampleRate = musicSampleRate <= 0 ? 0 : Math.clamp(musicSampleRate, 22050, 48000);
+            musicQuality = Math.clamp(musicQuality, -1.0, 10.0);
             quality = Math.clamp(quality, -1.0, 10.0);
             minSaving = Math.clamp(minSaving, 0.0, 0.9);
         }
@@ -132,7 +146,7 @@ public final class PackOptimizer {
                     case "json", "mcmeta", "jem", "jpm" -> minifyJson(path, data);
                     case "png" -> optimizePng(data);
                     case "fsh", "vsh", "glsl" -> ShaderMinifier.minify(data);
-                    case "ogg" -> ogg.apply(data);
+                    case "ogg" -> ogg.apply(data, path.startsWith("assets/harbor/sounds/music/"));
                     default -> data;
                 };
         if (out.length != data.length || !java.util.Arrays.equals(out, data)) {

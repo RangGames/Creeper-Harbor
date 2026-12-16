@@ -57,6 +57,8 @@ resource_packs: []
 #   audio:                                # 소리(.ogg) 재압축 (손실, ffmpeg 필요. 아낀 만큼이 min_saving 이상일 때만 바꾼다)
 #     enabled: false
 #     ffmpeg: ffmpeg                      # ffmpeg 실행 파일 (PATH의 이름 또는 경로)
+#     music_sample_rate: 0               # Optional music rate cap in Hz, 0 disables it
+#     music_quality: 1.0                 # Used with the music rate cap
 #     quality: 2                          # Vorbis 품질 -1~10 (2 ≈ 스테레오 96kbps · 모노 64kbps)
 #     min_saving: 0.1                     # 10% 이상 줄 때만 바꾼다
 #   zip: pedantic                         # pedantic 표준 zip / balanced 같은 내용 파일 공유 / disregard 압축 해제 방지 (게임은 읽지만 일반 압축 프로그램은 잘 못 풂. 호스팅·백신이 의심할 수 있음)

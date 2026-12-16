@@ -1,0 +1,308 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": -22,
+        "\ue001": -183,
+        "\ue010": -1,
+        "\ue020": -18,
+        "\ue011": 17,
+        "\ue021": -36,
+        "\ue012": 35,
+        "\ue022": -54,
+        "\ue013": 53,
+        "\ue023": -72,
+        "\ue014": 71,
+        "\ue024": -90,
+        "\ue015": 89,
+        "\ue025": -108,
+        "\ue016": 107,
+        "\ue026": -126,
+        "\ue017": 125,
+        "\ue027": -144,
+        "\ue018": 143,
+        "\ue028": -162
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/fish.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue100"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/history.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/available.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue102"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/completed.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue103"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/detail.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue104"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/preview.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue105"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/archive.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue106"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/requests.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue107"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/offer.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue108"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/daily.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue109"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/weekly.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue10a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/collect.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue10b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/affinity.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue10c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/scores.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue10d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/journal.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue10e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/board.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue10f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/npc.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue110"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/airship.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue111"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/house.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue112"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/friend.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue113"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/praise.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue114"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/rod.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue115"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/job.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue116"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/pet.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue117"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/mahjong.png",
+      "height": 235,
+      "ascent": 21,
+      "chars": [
+        "\ue118"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/sockets.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        "\ue200\ue201\ue202"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/sockets.png",
+      "height": 18,
+      "ascent": -22,
+      "chars": [
+        "\ue203\ue204\ue205"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/sockets.png",
+      "height": 18,
+      "ascent": -40,
+      "chars": [
+        "\ue206\ue207\ue208"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/sockets.png",
+      "height": 18,
+      "ascent": -58,
+      "chars": [
+        "\ue209\ue20a\ue20b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/sockets.png",
+      "height": 18,
+      "ascent": -76,
+      "chars": [
+        "\ue20c\ue20d\ue20e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/story/sockets.png",
+      "height": 18,
+      "ascent": -94,
+      "chars": [
+        "\ue20f\ue210\ue211"
+      ]
+    }
+  ]
+}

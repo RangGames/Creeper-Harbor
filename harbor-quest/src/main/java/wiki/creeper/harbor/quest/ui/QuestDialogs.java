@@ -124,7 +124,9 @@ public final class QuestDialogs {
         choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
         ChoiceMenu.show(
                 api,
-                ChoiceMenu.Theme.JOURNAL,
+                state == QuestState.AVAILABLE
+                        ? ChoiceMenu.Theme.AVAILABLE
+                        : ChoiceMenu.Theme.COMPLETED,
                 player,
                 msg().get(
                                 state == QuestState.AVAILABLE
@@ -178,7 +180,7 @@ public final class QuestDialogs {
         actions.add(() -> journal(player));
         ChoiceMenu.show(
                 api,
-                ChoiceMenu.Theme.JOURNAL,
+                ChoiceMenu.Theme.DETAIL,
                 player,
                 Component.text(def.name()),
                 body,
@@ -211,7 +213,7 @@ public final class QuestDialogs {
     private void info(Player player, QuestDef def, boolean completed, Runnable back) {
         ChoiceMenu.show(
                 api,
-                ChoiceMenu.Theme.JOURNAL,
+                completed ? ChoiceMenu.Theme.ARCHIVE : ChoiceMenu.Theme.PREVIEW,
                 player,
                 Component.text(def.name()),
                 describe(player, def, Optional.empty(), completed),
@@ -332,7 +334,7 @@ public final class QuestDialogs {
         }
         ChoiceMenu.show(
                 api,
-                ChoiceMenu.Theme.JOURNAL,
+                ChoiceMenu.Theme.REQUESTS,
                 player,
                 q.npcName(player, npc),
                 List.of(msg().get("quest.npc.body")),

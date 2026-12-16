@@ -276,7 +276,9 @@ public record InfraConfig(
                                 a.bool("enabled", false),
                                 a.string("ffmpeg", "ffmpeg"),
                                 a.number("quality", 2.0),
-                                a.number("min_saving", 0.1));
+                                a.number("min_saving", 0.1),
+                                a.integer("music_sample_rate", 0, 0, 48000),
+                                a.number("music_quality", a.number("quality", 2.0)));
             }
             packBuild =
                     new PackBuild(
