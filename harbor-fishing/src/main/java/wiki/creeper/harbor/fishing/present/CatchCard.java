@@ -8,7 +8,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -16,16 +21,10 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Quality;
-import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.QualityStars;
 
-/**
- * Catch result card ("4. Fishing presentation & boss fights" 1.3: catch result · record card ·
- * collection cut). A Dialog instead of chat with the size, ★ and first-catch line, and "view
- * collection / show off" buttons. A legendary or higher first catch adds the species description
- * (collection cut). Main thread only.
- */
+/** Non-modal follow-up to the measurement and shader card. Main thread only. */
 final class CatchCard {
 
     /** Show-off cooldown per player (proposed value). */
@@ -36,7 +35,10 @@ final class CatchCard {
     private final HarborApi api;
     private final Map<UUID, Instant> lastBrag = new HashMap<>();
 
-    CatchCard(HarborApi api) {
+    private final Executor main;
+
+    CatchCard(HarborApi api, Executor main) {
+        this.main = main;
         this.api = api;
     }
 
@@ -61,40 +63,61 @@ final class CatchCard {
                 }
             }
         }
-        // Collection registers /도감 (Brigadier); without it the button is left out
-        boolean codex = Bukkit.getCommandMap().getCommand(CODEX_COMMAND) != null;
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        if (codex) {
-            choices.add(choice("card_codex"));
+
+        Component name =
+                api.messages()
+                        .get(
+                                "item.name." + fish.grade().key(),
+                                Placeholder.unparsed("name", fish.name()));
+        Component line =
+                Component.empty().append(name).append(Component.space()).append(body.getFirst());
+        if (body.size() > 1) {
+            line =
+                    line.hoverEvent(
+                                    Component.join(
+                                            JoinConfiguration.newlines(),
+                                            body.subList(1, body.size())))
+                            .append(Component.text(" ★", NamedTextColor.GOLD));
         }
-        choices.add(choice("card_brag"));
-        choices.add(choice("card_close"));
-        api.dialogs()
-                .choose(
-                        player,
-                        api.messages()
-                                .get(
-                                        "item.name." + fish.grade().key(),
-                                        Placeholder.unparsed("name", fish.name())),
-                        body,
-                        choices,
-                        choices.size(),
-                        index -> {
-                            int i = codex ? index : index + 1;
-                            switch (i) {
-                                case 0 -> player.performCommand(CODEX_COMMAND);
-                                case 1 -> brag(player, fish, size, quality);
-                                default -> {
-                                    // Close
-                                }
-                            }
-                        });
+        if (Bukkit.getCommandMap().getCommand(CODEX_COMMAND) != null) {
+            line =
+                    line.append(
+                            action("card_codex", NamedTextColor.AQUA)
+                                    .clickEvent(ClickEvent.runCommand("/" + CODEX_COMMAND)));
+        }
+        UUID owner = player.getUniqueId();
+        player.sendMessage(
+                line.append(
+                        action("card_brag", NamedTextColor.GOLD)
+                                .clickEvent(
+                                        ClickEvent.callback(
+                                                audience -> {
+                                                    if (audience instanceof Player sender
+                                                            && owner.equals(sender.getUniqueId())) {
+                                                        main.execute(
+                                                                () -> {
+                                                                    if (sender.isOnline()
+                                                                            && !api.players()
+                                                                                    .frozen(
+                                                                                            owner)) {
+                                                                        brag(
+                                                                                sender, fish, size,
+                                                                                quality);
+                                                                    }
+                                                                });
+                                                    }
+                                                },
+                                                ClickCallback.Options.builder()
+                                                        .uses(1)
+                                                        .lifetime(Duration.ofMinutes(2))
+                                                        .build()))));
     }
 
-    private Dialogs.Choice choice(String key) {
-        return new Dialogs.Choice(
-                api.messages().get("fishing.present." + key),
-                api.messages().get("fishing.present." + key + "_tip"));
+    private Component action(String key, NamedTextColor color) {
+        return Component.text("  [", color)
+                .append(api.messages().get("fishing.present." + key))
+                .append(Component.text("]"))
+                .hoverEvent(api.messages().get("fishing.present." + key + "_tip"));
     }
 
     /** Show off: one line to everyone on this server (cooldown per player). */

@@ -8,19 +8,21 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.gui.HarborPanel;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.world.WorldKit;
-import wiki.creeper.harbor.world.api.ChartService;
 import wiki.creeper.harbor.world.chart.ChartManager;
 import wiki.creeper.harbor.world.content.RegionExt;
 import wiki.creeper.harbor.world.housing.DecorManager;
@@ -304,33 +306,98 @@ public final class WorldCommands {
     }
 
     public void chartDialog(Player player, @Nullable RegionId only) {
-        List<Component> body = new ArrayList<>();
-        for (Map.Entry<RegionId, ChartService.ChartProgress> e :
-                charts.progress(player.getUniqueId()).entrySet()) {
-            if (only != null && !only.equals(e.getKey())) {
-                continue;
+        openChart(player, only, 0);
+    }
+
+    private void openChart(Player player, @Nullable RegionId only, int page) {
+        var progress = charts.progress(player.getUniqueId());
+        var route =
+                kit.index().regions().stream().filter(e -> progress.containsKey(e.id())).toList();
+        int start = page * 7;
+        int pages = Math.max(1, (route.size() + 6) / 7);
+        if (only != null) {
+            for (int i = 0; i < route.size(); i++) {
+                if (route.get(i).id().equals(only)) {
+                    page = i / 7;
+                    start = page * 7;
+                    break;
+                }
             }
-            Optional<WorldIndex.Entry> region = kit.index().get(e.getKey());
-            if (region.isEmpty()) {
-                continue;
-            }
-            boolean visited = regions.hasVisited(player.getUniqueId(), e.getKey());
-            body.add(
+        }
+        Component caption =
+                kit.api()
+                        .messages()
+                        .get("world.chart.title")
+                        .append(
+                                Component.text(
+                                        "  ·  탐험 기록  " + (page + 1) + "/" + pages,
+                                        NamedTextColor.GOLD));
+        Menu menu = new Menu(HarborPanel.CHART.title(caption), 5);
+        for (int i = 0; i < 7 && start + i < route.size(); i++) {
+            var region = route.get(start + i);
+            var id = region.id();
+            var stats = progress.get(id);
+            if (stats == null) continue;
+            boolean visited = regions.hasVisited(player.getUniqueId(), id);
+            var name =
                     kit.api()
                             .messages()
                             .get(
                                     visited ? "world.chart.line" : "world.chart.line_unvisited",
-                                    Placeholder.parsed("name", region.get().def().name()),
+                                    Placeholder.parsed("name", region.def().name()),
                                     Placeholder.unparsed(
                                             "percent",
                                             String.format(
-                                                    Locale.ROOT,
-                                                    "%.1f",
-                                                    e.getValue().ratio() * 100)),
+                                                    Locale.ROOT, "%.1f", stats.ratio() * 100)),
                                     Placeholder.unparsed(
-                                            "steps", String.valueOf(e.getValue().claimedSteps()))));
+                                            "steps", String.valueOf(stats.claimedSteps())));
+            var hint =
+                    visited
+                            ? Component.text("클릭하면 이 지역의 지도를 받아요", NamedTextColor.GOLD)
+                            : Component.text("먼저 이 지역을 방문하세요", NamedTextColor.GRAY);
+            int slot = 10 + i + (i % 2) * 18;
+            Material icon =
+                    id.equals(only) ? Material.COMPASS : visited ? Material.MAP : Material.GRAY_DYE;
+            menu.button(
+                    slot,
+                    MenuIcons.of(icon, name, List.of(hint)),
+                    visited
+                            ? event ->
+                                    afterClick(
+                                            player,
+                                            menu,
+                                            () -> {
+                                                player.closeInventory();
+                                                player.performCommand("해도 지도 " + id.id().name());
+                                            })
+                            : null);
         }
-        kit.api().dialogs().notice(player, kit.api().messages().get("world.chart.title"), body);
+        int current = page;
+        if (page > 0)
+            menu.button(
+                    37,
+                    MenuIcons.of(Material.ARROW, Component.text("이전 해역"), List.of()),
+                    event -> afterClick(player, menu, () -> openChart(player, null, current - 1)));
+        if (page + 1 < pages)
+            menu.button(
+                    43,
+                    MenuIcons.of(Material.ARROW, Component.text("다음 해역"), List.of()),
+                    event -> afterClick(player, menu, () -> openChart(player, null, current + 1)));
+        menu.open(player);
+    }
+
+    private void afterClick(Player player, Menu menu, Runnable action) {
+        var _ =
+                kit.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    if (player.isOnline()
+                                            && menu.equals(
+                                                    player.getOpenInventory()
+                                                            .getTopInventory()
+                                                            .getHolder(false))) action.run();
+                                });
     }
 
     private void chartMap(Player player, CommandContext<CommandSourceStack> ctx) {

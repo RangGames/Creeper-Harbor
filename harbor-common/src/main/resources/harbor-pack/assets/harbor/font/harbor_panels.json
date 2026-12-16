@@ -1,0 +1,56 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": -8,
+        "\ue007": -169
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/harbor_catch.png",
+      "height": 108,
+      "ascent": 13,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/harbor_market.png",
+      "height": 108,
+      "ascent": 13,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/harbor_social.png",
+      "height": 108,
+      "ascent": 13,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/harbor_log.png",
+      "height": 90,
+      "ascent": 13,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/harbor_chart.png",
+      "height": 108,
+      "ascent": 13,
+      "chars": [
+        "\ue005"
+      ]
+    }
+  ]
+}

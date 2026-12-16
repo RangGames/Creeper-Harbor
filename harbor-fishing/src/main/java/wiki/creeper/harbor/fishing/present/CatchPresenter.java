@@ -74,7 +74,7 @@ public final class CatchPresenter {
         this.tasks = tasks;
         this.bobber = new BobberEffects(plugin, tasks);
         this.measure = new MeasurePresenter(plugin, api, tasks);
-        this.card = new CatchCard(api);
+        this.card = new CatchCard(api, tasks.main());
         this.screen = new ScreenEffects(tasks);
         this.scene = new FxScene(api);
         this.moments = new FxMoments(api, tasks);

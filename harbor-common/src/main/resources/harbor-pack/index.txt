@@ -1,6 +1,7 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
 assets/harbor/font/chest.json
 assets/harbor/font/emote.json
+assets/harbor/font/harbor_panels.json
 assets/harbor/font/hud.json
 assets/harbor/font/job.json
 assets/harbor/font/quick_menu.json
@@ -163,6 +164,11 @@ assets/harbor/textures/font/emote_large.png
 assets/harbor/textures/font/emote_nap.png
 assets/harbor/textures/font/emote_panel.png
 assets/harbor/textures/font/emote_small.png
+assets/harbor/textures/font/harbor_catch.png
+assets/harbor/textures/font/harbor_chart.png
+assets/harbor/textures/font/harbor_log.png
+assets/harbor/textures/font/harbor_market.png
+assets/harbor/textures/font/harbor_social.png
 assets/harbor/textures/font/hud_air.png
 assets/harbor/textures/font/hud_big.png
 assets/harbor/textures/font/hud_small.png

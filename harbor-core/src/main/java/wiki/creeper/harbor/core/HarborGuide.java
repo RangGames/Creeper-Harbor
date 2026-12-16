@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.core.gui.HarborPanel;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 
@@ -18,12 +19,18 @@ final class HarborGuide {
     private record Link(Material icon, String label, String hint, String command) {}
 
     private record Page(
-            int slot, String title, Material icon, NamedTextColor color, List<Link> links) {}
+            int slot,
+            HarborPanel panel,
+            String title,
+            Material icon,
+            NamedTextColor color,
+            List<Link> links) {}
 
     private static final List<Page> PAGES =
             List.of(
                     new Page(
                             2,
+                            HarborPanel.CATCH,
                             "어획과 수집",
                             Material.FISHING_ROD,
                             NamedTextColor.AQUA,
@@ -53,6 +60,7 @@ final class HarborGuide {
                                             "스킬"))),
                     new Page(
                             4,
+                            HarborPanel.MARKET,
                             "항구 시장",
                             Material.EMERALD,
                             NamedTextColor.GOLD,
@@ -66,6 +74,7 @@ final class HarborGuide {
                                     new Link(Material.ANVIL, "장비 수리", "다음 출항을 위해 장비를 손봐요", "수리"))),
                     new Page(
                             6,
+                            HarborPanel.SOCIAL,
                             "친구와 교류",
                             Material.NAUTILUS_SHELL,
                             NamedTextColor.GREEN,
@@ -120,7 +129,8 @@ final class HarborGuide {
 
     private int open(@Nullable Entity executor, Page selected) {
         if (!(executor instanceof Player player)) return 0;
-        Menu menu = new Menu(Component.text("항구 수첩  ·  " + selected.title), 5).band(0).band(4);
+        Menu menu =
+                new Menu(selected.panel.title(Component.text("항구 수첩  ·  " + selected.title)), 5);
         for (Page page : PAGES) {
             boolean active = page.equals(selected);
             menu.button(

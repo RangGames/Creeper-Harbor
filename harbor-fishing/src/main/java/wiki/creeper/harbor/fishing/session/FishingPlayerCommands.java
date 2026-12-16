@@ -3,11 +3,11 @@ package wiki.creeper.harbor.fishing.session;
 import com.mojang.brigadier.Command;
 import io.papermc.paper.command.brigadier.Commands;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -17,6 +17,7 @@ import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.gui.HarborPanel;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -128,68 +129,125 @@ final class FishingPlayerCommands {
         DailyCatch stored = api.players().get(player).get(FishingManager.COMPONENT).daily();
         DailyCatch today =
                 stored == null ? DailyCatch.empty(balance.today()) : stored.asOf(balance.today());
-        List<Component> body = new ArrayList<>();
-        body.add(
+        Component count =
                 msg.get(
                         "fishing.summary.count",
-                        Placeholder.unparsed("count", String.valueOf(today.catches()))));
+                        Placeholder.unparsed("count", String.valueOf(today.catches())));
+        Component empty = msg.get("fishing.summary.none");
         Grade best = today.best();
-        if (best != null) {
-            body.add(
-                    msg.get(
-                            "fishing.summary.best",
-                            Placeholder.component(
-                                    "grade", msg.get("collection.grade." + best.key()))));
-        }
+        Component grade =
+                best == null
+                        ? empty
+                        : msg.get(
+                                "fishing.summary.best",
+                                Placeholder.component(
+                                        "grade", msg.get("collection.grade." + best.key())));
         FishId big = today.bigFish();
-        if (big != null) {
-            String name =
-                    api.content()
-                            .snapshot()
-                            .get(FishDef.TYPE, big.id())
-                            .map(FishDef::name)
-                            .orElse(big.toString());
-            body.add(
-                    msg.get(
-                            "fishing.summary.biggest",
-                            Placeholder.unparsed("name", name),
-                            Placeholder.unparsed(
-                                    "size", String.format(Locale.ROOT, "%.1f", today.bigCm()))));
-        }
-        if (today.catches() == 0) {
-            body.add(msg.get("fishing.summary.none"));
-        }
-        // Fish sale earnings from Economy (ledger, async); left out without Economy or on error
+        Component record =
+                big == null
+                        ? empty
+                        : msg.get(
+                                "fishing.summary.biggest",
+                                Placeholder.unparsed(
+                                        "name",
+                                        api.content()
+                                                .snapshot()
+                                                .get(FishDef.TYPE, big.id())
+                                                .map(FishDef::name)
+                                                .orElse(big.toString())),
+                                Placeholder.unparsed(
+                                        "size", String.format(Locale.ROOT, "%.1f", today.bigCm())));
+        Menu menu =
+                new Menu(
+                        HarborPanel.LOG.title(
+                                msg.get("fishing.summary.title")
+                                        .append(
+                                                Component.text(
+                                                        "  ·  " + today.catches() + "마리",
+                                                        NamedTextColor.WHITE))),
+                        4);
+        menu.button(
+                10,
+                MenuIcons.of(
+                        Material.COD,
+                        count,
+                        List.of(Component.text(today.day().toString(), NamedTextColor.GRAY))),
+                null);
+        menu.button(
+                12,
+                MenuIcons.of(
+                        Material.NETHER_STAR,
+                        Component.text("최고 등급", NamedTextColor.GOLD),
+                        List.of(grade)),
+                null);
+        menu.button(
+                14,
+                MenuIcons.of(
+                        Material.TROPICAL_FISH,
+                        Component.text("오늘의 최대어", NamedTextColor.AQUA),
+                        List.of(record)),
+                null);
+        menu.button(
+                30,
+                MenuIcons.of(Material.FISHING_ROD, msg.get("fishing.settings.title"), List.of()),
+                event ->
+                        tasks.later(
+                                1,
+                                () -> {
+                                    if (viewing(player, menu)) settings(player);
+                                }));
+        menu.button(
+                32,
+                MenuIcons.of(Material.BARRIER, Component.text("닫기", NamedTextColor.RED), List.of()),
+                event ->
+                        tasks.later(
+                                1,
+                                () -> {
+                                    if (viewing(player, menu)) player.closeInventory();
+                                }));
         Optional<FishEarnings> earnings = api.service(FishEarnings.class);
-        if (earnings.isEmpty()) {
-            api.dialogs().notice(player, msg.get("fishing.summary.title"), body);
-            return;
-        }
+        Component unavailable = Component.text("판매 수익을 확인할 수 없어요", NamedTextColor.GRAY);
+        menu.button(
+                16,
+                MenuIcons.of(
+                        Material.GOLD_INGOT,
+                        earnings.isPresent() ? Component.text("판매 수익 조회 중…") : unavailable,
+                        List.of()),
+                null);
+        menu.open(player);
+        if (earnings.isEmpty()) return;
         Instant since = today.day().atStartOfDay(balance.dailyZone()).toInstant();
         var _ =
                 earnings.get()
                         .fishSales(player.getUniqueId(), since)
                         .handleAsync(
                                 (gold, error) -> {
-                                    if (!player.isOnline()) {
-                                        return null;
+                                    if (viewing(player, menu)) {
+                                        Component amount =
+                                                error == null && gold != null
+                                                        ? msg.get(
+                                                                "fishing.summary.earnings",
+                                                                Placeholder.unparsed(
+                                                                        "gold",
+                                                                        String.format(
+                                                                                Locale.ROOT,
+                                                                                "%,d",
+                                                                                gold)))
+                                                        : unavailable;
+                                        menu.button(
+                                                16,
+                                                MenuIcons.of(
+                                                        Material.GOLD_INGOT, amount, List.of()),
+                                                null);
                                     }
-                                    if (error == null && gold != null) {
-                                        body.add(
-                                                msg.get(
-                                                        "fishing.summary.earnings",
-                                                        Placeholder.unparsed(
-                                                                "gold",
-                                                                String.format(
-                                                                        Locale.ROOT,
-                                                                        "%,d",
-                                                                        gold))));
-                                    }
-                                    api.dialogs()
-                                            .notice(player, msg.get("fishing.summary.title"), body);
                                     return null;
                                 },
                                 tasks.main());
+    }
+
+    private static boolean viewing(Player player, Menu menu) {
+        return player.isOnline()
+                && menu.equals(player.getOpenInventory().getTopInventory().getHolder(false));
     }
 
     /**

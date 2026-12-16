@@ -31,9 +31,8 @@ import wiki.creeper.harbor.world.api.UnlockStatus;
 import wiki.creeper.harbor.world.api.event.RegionBlockedEvent;
 
 /**
- * Enforces entry conditions: pushes players back out of locked regions, shows the requirement
- * Dialog and blocks teleport/portal bypasses (split out of {@link RegionManager}). Main thread
- * only.
+ * Enforces entry conditions: pushes players back out of locked regions, shows the requirement in
+ * chat and blocks teleport/portal bypasses (split out of {@link RegionManager}). Main thread only.
  */
 public final class RegionBarrier implements Listener {
 
@@ -110,7 +109,7 @@ public final class RegionBarrier implements Listener {
         return vehicle == null ? dest : null;
     }
 
-    /** Dialog with the unlock requirements and current progress (e.g. "Lv 18 / 20"). */
+    /** Non-modal hint with the unlock requirements and current progress (e.g. "Lv 18 / 20"). */
     void showRequirements(Player player, WorldIndex.Entry region, UnlockStatus status) {
         List<Component> body = new ArrayList<>();
         body.add(
@@ -130,7 +129,8 @@ public final class RegionBarrier implements Listener {
                                     Placeholder.unparsed("have", String.valueOf(r.have())),
                                     Placeholder.unparsed("need", String.valueOf(r.need()))));
         }
-        kit.api().dialogs().notice(player, kit.api().messages().get("world.unlock.title"), body);
+        player.sendMessage(
+                Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), body));
     }
 
     // ------------------------------------------------------------------ bypass blocking
