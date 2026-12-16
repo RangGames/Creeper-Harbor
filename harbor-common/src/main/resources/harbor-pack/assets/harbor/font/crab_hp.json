@@ -2,8 +2,17 @@
   "providers": [
     {
       "type": "bitmap",
+      "file": "harbor:font/crab_plate.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue100"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "harbor:font/crab_hp.png",
-      "height": 6,
+      "height": 7,
       "ascent": 6,
       "chars": [
         "\ue000",
@@ -35,7 +44,21 @@
         "\ue01a",
         "\ue01b",
         "\ue01c",
-        "\ue01d"
+        "\ue01d",
+        "\ue01e",
+        "\ue01f",
+        "\ue020",
+        "\ue021",
+        "\ue022",
+        "\ue023",
+        "\ue024",
+        "\ue025",
+        "\ue026",
+        "\ue027",
+        "\ue028",
+        "\ue029",
+        "\ue02a",
+        "\ue02b"
       ]
     }
   ]

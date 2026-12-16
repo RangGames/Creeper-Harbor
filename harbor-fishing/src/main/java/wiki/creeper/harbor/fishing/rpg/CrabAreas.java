@@ -35,6 +35,7 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.RigId;
+import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
@@ -174,7 +175,10 @@ public final class CrabAreas implements Listener {
         if (targets.isEmpty()) return;
         var settings = CrabMotion.Settings.read(api.content().snapshot().single(Balance.TYPE));
         for (Crab crab : List.copyOf(targets.values())) {
-            if (crab.hit.isValid() && crab.rig.isValid() && crab.label.isValid())
+            if (crab.hp <= 0) {
+                if (!crab.rig.isValid() || crab.rig.frame() >= crab.rig.frameCount() - 1)
+                    crab.remove();
+            } else if (crab.hit.isValid() && crab.rig.isValid() && crab.label.isValid())
                 crab.motion.update(settings);
         }
     }
@@ -182,7 +186,9 @@ public final class CrabAreas implements Listener {
     public void tick() {
         seconds++;
         for (Crab crab : List.copyOf(targets.values())) {
-            if (!crab.hit.isValid() || !crab.label.isValid() || !crab.rig.isValid()) crab.remove();
+            if (!crab.rig.isValid()
+                    || (crab.hp > 0 && (!crab.hit.isValid() || !crab.label.isValid())))
+                crab.remove();
         }
         for (World world : Bukkit.getWorlds()) {
             for (Area area : areas(world)) {
@@ -243,7 +249,7 @@ public final class CrabAreas implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent event) {
         Crab crab = targets.get(event.getAttacked().getUniqueId());
-        if (crab == null) return;
+        if (crab == null || crab.hp <= 0) return;
         event.setCancelled(true);
         Player p = event.getPlayer();
         var rod = p.getInventory().getItemInMainHand();
@@ -259,7 +265,10 @@ public final class CrabAreas implements Listener {
         p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, pos, 3, .2, .1, .2, 0);
         if (crab.hp <= 0) {
             crab.area.next = seconds + setting("spawn_seconds", 10);
-            crab.remove();
+            crab.hit.remove();
+            crab.label.remove();
+            crab.rig.setSpeed(1);
+            if (!crab.rig.play("death", 2)) crab.remove();
         } else {
             crab.label.text(crab.caption());
             crab.motion.provoke(
@@ -289,7 +298,26 @@ public final class CrabAreas implements Listener {
     }
 
     static int pixels(int hp, int max) {
-        return Math.clamp(Math.round(29.0 * hp / max), hp > 0 ? 1 : 0, 29);
+        return Math.clamp(Math.round(43.0 * hp / max), hp > 0 ? 1 : 0, 43);
+    }
+
+    private static Component space(float advance) {
+        return Component.text(GlyphText.space(advance)).font(GlyphText.SPACE_FONT);
+    }
+
+    // Both bitmap rows are 46 pixels wide with a one-pixel advance after the image.
+    static Component plate(Component level, Component name) {
+        float levelWidth = GlyphText.width(level);
+        float nameWidth = GlyphText.width(name);
+        float levelStart = Math.round(9 - levelWidth) / 2f;
+        float nameStart = 11 + Math.round(35 - nameWidth) / 2f;
+        return Component.empty()
+                .append(Component.text("\ue100").font(FONT))
+                .append(space(levelStart - 47))
+                .append(level)
+                .append(space(nameStart - levelStart - levelWidth))
+                .append(name)
+                .append(space(47 - nameStart - nameWidth));
     }
 
     private final class Crab {
@@ -346,8 +374,7 @@ public final class CrabAreas implements Listener {
         }
 
         Component caption() {
-            return Component.empty()
-                    .append(api.messages().get("rpg.crab"))
+            return plate(api.messages().get("rpg.crab_level"), api.messages().get("rpg.crab"))
                     .appendNewline()
                     .append(
                             Component.text(Character.toString(0xe000 + pixels(hp, max)))

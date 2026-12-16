@@ -52,6 +52,8 @@ final class CrabMotion {
     private final Interaction hit;
     private final TextDisplay label;
     private @Nullable UUID attacker;
+    private @Nullable UUID pinching;
+    private int restsUntilDance = ThreadLocalRandom.current().nextInt(2, 6);
     private int anger;
     private int cooldown;
     private int pause;
@@ -113,17 +115,31 @@ final class CrabMotion {
         anger = Math.max(0, anger - PERIOD);
         Location at = hit.getLocation();
         Player p = target(settings, at);
+        if ("pinch".equals(rig.animation())) {
+            // The original claw closes at 0.35 s in the 0.75 s clip.
+            UUID victim = pinching;
+            if (victim != null && pinchClosed(rig.frame(), rig.frameCount())) {
+                pinching = null;
+                if (p != null && victim.equals(p.getUniqueId()) && inReach(p, at, hit)) {
+                    p.damage(settings.damage(), hit);
+                }
+            }
+            return;
+        }
+        pinching = null;
+        if (p == null && "dance".equals(rig.animation())) return;
         if (p != null) {
             Location goal = Objects.requireNonNull(p.getLocation());
             double angle =
                     Math.toDegrees(Math.atan2(at.getX() - goal.getX(), goal.getZ() - at.getZ()));
-            face(angle);
-            if (at.distanceSquared(goal) <= 1.45 * 1.45 && p.hasLineOfSight(hit)) {
+            if (inReach(p, at, hit)) {
+                face(angle);
                 animate(false, false);
                 speed = 0;
                 if (cooldown == 0 && Math.abs(delta(facing, angle)) < 35) {
                     cooldown = settings.delay();
-                    p.damage(settings.damage(), hit);
+                    if (rig.playOnce("pinch", "idle")) pinching = p.getUniqueId();
+                    else p.damage(settings.damage(), hit);
                 }
                 return;
             }
@@ -141,7 +157,7 @@ final class CrabMotion {
         var random = ThreadLocalRandom.current();
         if (walking <= 0) {
             walking = random.nextInt(28, 76);
-            heading = facing + side * random.nextDouble(65, 115);
+            heading = facing + side * random.nextDouble(25, 100);
             if (at.distanceSquared(center) > 121) {
                 heading =
                         Math.toDegrees(
@@ -153,9 +169,24 @@ final class CrabMotion {
         }
         walking -= PERIOD;
         heading += random.nextDouble(-4, 4);
-        face(heading - side * 90);
-        if (walking <= 0 || !step(at, heading, settings.walk() * Math.min(1, walking / 6.0), false))
+        boolean walkingFinished = walking <= 0;
+        if (walkingFinished
+                || !step(at, heading, settings.walk() * Math.min(1, walking / 6.0), false)) {
             rest();
+            if (walkingFinished && --restsUntilDance <= 0) {
+                restsUntilDance = random.nextInt(3, 7);
+                var _ = rig.playOnce("dance", "idle");
+            }
+        }
+    }
+
+    private static boolean inReach(Player player, Location at, Interaction hitbox) {
+        return at.distanceSquared(Objects.requireNonNull(player.getLocation())) <= 1.45 * 1.45
+                && player.hasLineOfSight(hitbox);
+    }
+
+    static boolean pinchClosed(int frame, int frames) {
+        return frame * 15 >= 7 * (frames - 1);
     }
 
     static double delta(double from, double to) {
@@ -176,8 +207,10 @@ final class CrabMotion {
     }
 
     private void animate(boolean moving, boolean chasing) {
-        String animation = moving ? "swim" : "idle";
-        if (!animation.equals(rig.animation())) rig.play(animation, 3);
+        String animation = moving ? "walk" : "idle";
+        if (!animation.equals(rig.animation()) && !rig.play(animation, 3) && moving) {
+            var _ = rig.play("swim", 3);
+        }
         double rate = moving && chasing ? 1.4 : 1;
         if (rig.speed() != rate) rig.setSpeed(rate);
     }
@@ -192,6 +225,14 @@ final class CrabMotion {
         if (!ground(world, to)
                 || !world.getWorldBorder().isInside(to)
                 || center.distanceSquared(to) > 225) return false;
+        // The original walk already rotates body_root by 90 degrees for a sideways gait.
+        // Align its travel axis directly with the chosen path, including detours.
+        face(angle);
+        if (Math.abs(delta(facing, angle)) > 14) {
+            speed = 0;
+            animate(false, false);
+            return true;
+        }
         if (!hit.teleport(to)) return false;
         speed = next;
         rig.moveTo(to, PERIOD);

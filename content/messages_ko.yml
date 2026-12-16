@@ -342,7 +342,8 @@ jobs:
 
 rpg:
   attack: "<#E8948A>공격력 <white><amount>"
-  crab: "<#F8D05C>Lv. 1 <white>빨간 꽃게"
+  crab_level: "<#FFDA62>1"
+  crab: "<white>빨간 꽃게"
   added: "<green>현재 위치를 중심으로 반경 15블록의 꽃게 생성 구역을 추가했습니다."
   duplicate: "<yellow>바로 근처에 이미 생성 구역이 있습니다."
   missing: "<red>15블록 안에 생성 구역 중심이 없습니다."

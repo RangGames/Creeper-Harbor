@@ -17,8 +17,8 @@ class CrabAreasTest {
 
     @Test
     void livingCrabAlwaysShowsRed() {
-        assertEquals(29, CrabAreas.pixels(10, 10));
-        assertEquals(15, CrabAreas.pixels(5, 10));
+        assertEquals(43, CrabAreas.pixels(10, 10));
+        assertEquals(22, CrabAreas.pixels(5, 10));
         assertEquals(1, CrabAreas.pixels(1, 100));
         assertEquals(0, CrabAreas.pixels(0, 100));
     }

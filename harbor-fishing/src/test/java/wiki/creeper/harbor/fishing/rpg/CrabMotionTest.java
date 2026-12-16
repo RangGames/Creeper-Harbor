@@ -30,6 +30,14 @@ class CrabMotionTest {
     }
 
     @Test
+    void waitsForClawClosureAtDifferentSamplingRates() {
+        assertFalse(CrabMotion.pinchClosed(6, 16));
+        assertTrue(CrabMotion.pinchClosed(7, 16));
+        assertFalse(CrabMotion.pinchClosed(3, 9));
+        assertTrue(CrabMotion.pinchClosed(4, 9));
+    }
+
+    @Test
     void facesTargetAcrossYawBoundary() {
         assertEquals(2.0, CrabMotion.delta(179, -179));
         assertEquals(-2.0, CrabMotion.delta(-179, 179));

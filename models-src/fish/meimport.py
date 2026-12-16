@@ -449,6 +449,10 @@ def main():
         anims["swim"] = sample(walk, name_by_group) + ("loop",)
         anims["idle"] = sample(idle, name_by_group) + ("loop",)
         anims["flop"] = sample(walk, name_by_group, 2.0) + ("loop",)
+    if "--crab-rpg" in flags:
+        # Preserve the original walk name alongside the standard fish aliases.
+        for action, mode in (("walk", "loop"), ("pinch", "once"), ("dance", "once"), ("death", "hold")):
+            anims[action] = sample(by_name[action], name_by_group) + (mode,)
     if "--side-flop" in flags and "flop" in anims:
         # rolled +90 about the root pivot: its lowest point becomes pivot.y - half width
         root = bones[0]

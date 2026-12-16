@@ -181,6 +181,7 @@ assets/harbor/textures/font/chest_4.png
 assets/harbor/textures/font/chest_5.png
 assets/harbor/textures/font/chest_6.png
 assets/harbor/textures/font/crab_hp.png
+assets/harbor/textures/font/crab_plate.png
 assets/harbor/textures/font/emote_large.png
 assets/harbor/textures/font/emote_nap.png
 assets/harbor/textures/font/emote_panel.png
