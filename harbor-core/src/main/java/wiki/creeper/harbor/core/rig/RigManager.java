@@ -163,7 +163,9 @@ public final class RigManager implements RigService, Listener {
                                 () -> {
                                     Map<RigId, BakedRig> result = new HashMap<>();
                                     for (RigDef def : defs) {
-                                        result.put(def.id(), RigBaker.bake(def, next.bake()));
+                                        result.put(
+                                                def.id(),
+                                                RigBaker.bake(def, next.bakeFor(def.id())));
                                     }
                                     return Map.copyOf(result);
                                 })
@@ -192,7 +194,8 @@ public final class RigManager implements RigService, Listener {
             return Optional.of(ready);
         }
         return Optional.of(
-                bakedOnDemand.computeIfAbsent(id, k -> RigBaker.bake(def.get(), settings.bake())));
+                bakedOnDemand.computeIfAbsent(
+                        id, k -> RigBaker.bake(def.get(), settings.bakeFor(id))));
     }
 
     @EventHandler

@@ -1,6 +1,9 @@
 package wiki.creeper.harbor.core.rig;
 
+import java.util.Set;
+import java.util.stream.Collectors;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.id.RigId;
 import wiki.creeper.harbor.common.rig.RigBaker;
 import wiki.creeper.harbor.common.rig.Xform;
 
@@ -19,12 +22,19 @@ import wiki.creeper.harbor.common.rig.Xform;
  */
 record RigSettings(
         RigBaker.Settings bake,
+        Set<String> fullRate,
         int moveTicks,
         int blendTicks,
         double lodDistance,
         long tickBudgetNanos,
         int hitboxInterval,
         int partBudget) {
+
+    /** Retain each source tick for selected rigs without raising the global sampling rate. */
+    RigBaker.Settings bakeFor(RigId id) {
+        if (!fullRate.contains(id.toString())) return bake;
+        return new RigBaker.Settings(20, new Xform.Tolerance(0, 0, 0), bake.maxGap());
+    }
 
     static RigSettings from(Balance b) {
         int fps = b.integer("rig.fps", 10);
@@ -40,6 +50,9 @@ record RigSettings(
         int maxGap = Math.max(1, b.integer("rig.compress.max_gap", 8));
         return new RigSettings(
                 new RigBaker.Settings(fps, tolerance, maxGap),
+                b.keys("rig.full_rate").stream()
+                        .filter(id -> b.bool("rig.full_rate." + id, false))
+                        .collect(Collectors.toUnmodifiableSet()),
                 Math.max(0, b.integer("rig.move_ticks", 2)),
                 Math.max(0, b.integer("rig.blend_ticks", 4)),
                 Math.max(1, b.number("rig.lod_distance", 48)),

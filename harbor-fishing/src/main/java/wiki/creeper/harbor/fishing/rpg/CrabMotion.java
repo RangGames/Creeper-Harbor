@@ -133,7 +133,7 @@ final class CrabMotion {
                     Math.toDegrees(Math.atan2(at.getX() - goal.getX(), goal.getZ() - at.getZ()));
             if (inReach(p, at, hit)) {
                 face(angle);
-                animate(false, false);
+                animate(false);
                 speed = 0;
                 if (cooldown == 0 && Math.abs(delta(facing, angle)) < 35) {
                     cooldown = settings.delay();
@@ -142,10 +142,9 @@ final class CrabMotion {
                 }
                 return;
             }
-            if (!step(at, angle, settings.chase(), true)) {
-                if (!step(at, angle + side * 60, settings.chase(), true)
-                        && !step(at, angle - side * 60, settings.chase(), true))
-                    animate(false, false);
+            if (!step(at, angle, settings.chase())) {
+                if (!step(at, angle + side * 60, settings.chase())
+                        && !step(at, angle - side * 60, settings.chase())) animate(false);
             }
             return;
         }
@@ -169,8 +168,7 @@ final class CrabMotion {
         walking -= PERIOD;
         heading += random.nextDouble(-4, 4);
         boolean walkingFinished = walking <= 0;
-        if (walkingFinished
-                || !step(at, heading, settings.walk() * Math.min(1, walking / 6.0), false)) {
+        if (walkingFinished || !step(at, heading, settings.walk() * Math.min(1, walking / 6.0))) {
             rest();
             if (walkingFinished && --restsUntilDance <= 0) {
                 restsUntilDance = random.nextInt(3, 7);
@@ -202,19 +200,17 @@ final class CrabMotion {
         side = ThreadLocalRandom.current().nextBoolean() ? 1 : -1;
         walking = 0;
         speed = 0;
-        animate(false, false);
+        animate(false);
     }
 
-    private void animate(boolean moving, boolean chasing) {
+    private void animate(boolean moving) {
         String animation = moving ? "walk" : "idle";
         if (!animation.equals(rig.animation()) && !rig.play(animation, 3) && moving) {
             var _ = rig.play("swim", 3);
         }
-        double rate = moving && chasing ? 1.4 : 1;
-        if (rig.speed() != rate) rig.setSpeed(rate);
     }
 
-    private boolean step(Location at, double angle, double desired, boolean chasing) {
+    private boolean step(Location at, double angle, double desired) {
         double next = speed + Math.clamp(desired - speed, -.65, .65);
         double distance = next * PERIOD / 20;
         double radians = Math.toRadians(angle);
@@ -229,14 +225,14 @@ final class CrabMotion {
         face(angle);
         if (Math.abs(delta(facing, angle)) > 14) {
             speed = 0;
-            animate(false, false);
+            animate(false);
             return true;
         }
         if (!hit.teleport(to)) return false;
         speed = next;
         rig.moveTo(to, PERIOD);
         label.moveTo(to);
-        animate(true, chasing);
+        animate(true);
         return true;
     }
 

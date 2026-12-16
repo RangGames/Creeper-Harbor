@@ -9,9 +9,9 @@ group, in blocks), its rest rotation the group rotation. Groups without any elem
 (IK controls, hitbox) are dropped. Animations are sampled every tick into the rig's sampled form:
 swim <- walk (else idle), idle <- idle (else walk), flop <- walk played twice as fast.
 
-Blockbench conventions copied here (its animation preview): a keyframe rotation adds (-x, -y, z)
-degrees to the group's Euler angles (ZYX order, the same as the rig's), a keyframe position adds
-(-x, y, z) pixels, scale multiplies. Interpolation: linear, step, catmullrom; molang values with
+Blockbench 5 stores animation axes in preview coordinates (ZYX order). Only older files
+need X/Y rotation and X translation negated, as in Blockbench's project migration.
+Position tracks are in pixels and scale multiplies. Interpolation: linear, step, catmullrom; molang values with
 query.anim_time and math.* are evaluated.
 
 A bone whose boxes reach past the -16..32 item model box is drawn shrunk and scaled back up with the
@@ -174,7 +174,7 @@ def num(v, t):
         raise SystemExit("can't read molang value %r" % v)
 
 
-def channel_value(keys, t):
+def channel_value(keys, t, loop=False):
     """Blockbench keyframe interpolation at time t (seconds)."""
     if not keys:
         return None
@@ -193,19 +193,23 @@ def channel_value(keys, t):
     if a.get("interpolation") == "step":
         return va
     if a.get("interpolation") == "catmullrom" or b.get("interpolation") == "catmullrom":
-        v0 = pt(keys[i - 1], i - 1, 1) if i > 0 else va
-        v3 = pt(keys[i + 2], i + 2, 0) if i + 2 < len(keys) else vb
+        # Loop endpoints use the penultimate and second controls in Blockbench.
+        wrap = loop and len(keys) >= 3
+        v0 = pt(keys[i - 1], i - 1, 1) if i > 0 else (pt(keys[-2], -2, 1) if wrap else va)
+        v3 = pt(keys[i + 2], i + 2, 0) if i + 2 < len(keys) else (pt(keys[1], 1, 0) if wrap else vb)
         f2, f3 = f * f, f * f * f
         return [0.5 * (2 * va_ + (-v0_ + vb_) * f + (2 * v0_ - 5 * va_ + 4 * vb_ - v3_) * f2
                        + (-v0_ + 3 * va_ - 3 * vb_ + v3_) * f3) for v0_, va_, vb_, v3_ in zip(v0, va, vb, v3)]
     return [va_ + (vb_ - va_) * f for va_, vb_ in zip(va, vb)]
 
 
-def r3(v):
-    return [round(x, 3) + 0.0 for x in v]
+def legacy_axes(model):
+    meta = model.get("meta", {})
+    version = meta.get("format_version", meta.get("format", "4"))
+    return int(str(version).split(".")[0]) < 5
 
 
-def sample(anim, bone_names, speed=1.0):
+def sample(anim, bone_names, speed=1.0, *, legacy):
     """{bone: {channel: {step, v}}} and length in ticks."""
     length = max(1, round(anim["length"] * TICKS / speed))
     out = {}
@@ -220,12 +224,13 @@ def sample(anim, bone_names, speed=1.0):
                 continue
             vals = []
             for tick in range(length + 1):
-                v = channel_value(keys, min(anim["length"], tick * speed / TICKS))
-                if ch == "rotation":
+                v = channel_value(keys, min(anim["length"], tick * speed / TICKS),
+                                  loop=anim.get("loop") == "loop")
+                if legacy and ch == "rotation":
                     v = [-v[0], -v[1], v[2]]
                 elif ch == "position":
-                    v = [-v[0] / 16, v[1] / 16, v[2] / 16]
-                vals.extend(r3(v))
+                    v = [(-v[0] if legacy else v[0]) / 16, v[1] / 16, v[2] / 16]
+                vals.extend(v)
             if ch == "scale" and all(abs(x - 1) < 1e-3 for x in vals):
                 continue
             if ch != "scale" and all(abs(x) < 1e-3 for x in vals):
@@ -436,6 +441,7 @@ def main():
     json.dump({"model": {"type": "minecraft:model", "model": "harbor:item/fish/%s" % fid}},
               open(os.path.join(pack, "items", "fish", fid + ".json"), "w"), indent=2)
     # animations
+    legacy = legacy_axes(m)
     by_name = {a["name"]: a for a in m.get("animations", [])}
     walk = by_name.get("walk") or by_name.get("swim") or by_name.get("idle")
     idle = by_name.get("idle") or walk
@@ -446,13 +452,13 @@ def main():
         anims["idle"] = (wave(chain, 40, [1.5, 4, 7]), 40, "loop")
         anims["flop"] = (wave(chain, 10, [0, 15, 25]), 10, "loop")
     elif walk:
-        anims["swim"] = sample(walk, name_by_group) + ("loop",)
-        anims["idle"] = sample(idle, name_by_group) + ("loop",)
-        anims["flop"] = sample(walk, name_by_group, 2.0) + ("loop",)
+        anims["swim"] = sample(walk, name_by_group, legacy=legacy) + ("loop",)
+        anims["idle"] = sample(idle, name_by_group, legacy=legacy) + ("loop",)
+        anims["flop"] = sample(walk, name_by_group, 2.0, legacy=legacy) + ("loop",)
     if "--crab-rpg" in flags:
         # Preserve the original walk name alongside the standard fish aliases.
         for action, mode in (("walk", "loop"), ("pinch", "once"), ("dance", "once"), ("death", "hold")):
-            anims[action] = sample(by_name[action], name_by_group) + (mode,)
+            anims[action] = sample(by_name[action], name_by_group, legacy=legacy) + (mode,)
     if "--side-flop" in flags and "flop" in anims:
         # rolled +90 about the root pivot: its lowest point becomes pivot.y - half width
         root = bones[0]

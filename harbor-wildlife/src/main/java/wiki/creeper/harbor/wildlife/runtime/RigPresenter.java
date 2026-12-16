@@ -383,10 +383,11 @@ final class RigPresenter {
         rootIds.add(rig.root().getUniqueId());
         // resync: the prototype restarted from frame 0, but we compute the current frame from the
         // fish's phase and continue from there
+        Balance balance = kit.api.content().snapshot().single(Balance.TYPE);
         int fps =
-                Math.max(
-                        1,
-                        kit.api.content().snapshot().single(Balance.TYPE).integer("rig.fps", 10));
+                balance.bool("rig.full_rate." + rig.rig(), false)
+                        ? 20
+                        : Math.max(1, balance.integer("rig.fps", 10));
         int ticksPerFrame = Math.max(1, 20 / fps);
         int frames = rig.frameCount();
         if (frames > 0) {
