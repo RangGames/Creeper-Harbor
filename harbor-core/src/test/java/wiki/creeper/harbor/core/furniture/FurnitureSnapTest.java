@@ -39,6 +39,33 @@ class FurnitureSnapTest {
     }
 
     @Test
+    void signsAlignExactlyWithoutChangingSolidFurniture() {
+        for (int yaw : new int[] {0, 90, 180, 270}) {
+            Location base = new Location(null, -57.5, 111, 11.5, yaw, 0);
+            Location center = FurnitureManager.spanCenter(base, 0.5, false);
+            assertEquals(yaw == 0 ? -57.0 : yaw == 180 ? -58.0 : -57.5, center.getX());
+            assertEquals(yaw == 90 ? 12.0 : yaw == 270 ? 11.0 : 11.5, center.getZ());
+            assertEquals(
+                    0.49,
+                    base.toVector()
+                            .distance(FurnitureManager.spanCenter(base, 0.5, true).toVector()),
+                    1e-9);
+        }
+    }
+
+    @Test
+    void leavesEmitAtOneThirdRate() {
+        int ordinary = 0;
+        int leaves = 0;
+        for (int tick = 0; tick < 60; tick++) {
+            if (FurnitureManager.particleDue(tick, false)) ordinary++;
+            if (FurnitureManager.particleDue(tick, true)) leaves++;
+        }
+        assertEquals(30, ordinary);
+        assertEquals(10, leaves);
+    }
+
+    @Test
     void snapsToRotationSteps() {
         assertEquals(0f, FurnitureManager.snap(10f, 4));
         assertEquals(90f, FurnitureManager.snap(80f, 4));

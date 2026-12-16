@@ -453,21 +453,25 @@ public final class FurnitureManager implements Listener {
 
     /**
      * Centre of a piece facing {@code base}'s yaw that spans {@link FurnitureDef#span()} blocks
-     * from {@code base}'s block to the placer's right. For two blocks the centre stops just short
-     * of the block edge, so the hitbox still stands in the placed block (pick-up, barriers and the
-     * occupied check find it there).
+     * from {@code base}'s block to the placer's right. For even solid spans the centre stops just
+     * short of the block edge, so the hitbox still stands in the placed block (pick-up, barriers
+     * and the occupied check find it there). Non-solid signs align exactly on the grid.
      */
     static Location spanCenter(Location base, FurnitureDef def) {
-        double shift = def.spanShift();
+        return spanCenter(base, def.spanShift(), def.solid());
+    }
+
+    static Location spanCenter(Location base, double shift, boolean solid) {
         if (shift == 0) {
             return base.clone();
         }
-        if (shift % 1.0 != 0) {
+        if (solid && shift % 1.0 != 0) {
             shift -= 0.01;
         }
         double yaw = Math.toRadians(base.getYaw());
         // Facing (-sin, cos) toward the placer; the placer's right is (cos, sin)
-        return base.clone().add(Math.cos(yaw) * shift, 0, Math.sin(yaw) * shift);
+        return base.clone()
+                .add(Math.round(Math.cos(yaw)) * shift, 0, Math.round(Math.sin(yaw)) * shift);
     }
 
     /** The blocks a piece centred at {@code center} stands in, from the placed block rightward. */
@@ -490,7 +494,7 @@ public final class FurnitureManager implements Listener {
         double rx = Math.round(Math.cos(yaw));
         double rz = Math.round(Math.sin(yaw));
         double first = -def.spanShift();
-        if (def.spanShift() % 1.0 != 0) {
+        if (def.solid() && def.spanShift() % 1.0 != 0) {
             first += 0.01; // undo the nudge of spanCenter
         }
         List<Block> out = new ArrayList<>();
@@ -930,7 +934,8 @@ public final class FurnitureManager implements Listener {
      * {@link #PARTICLE_EVERY} updates a particle or two rise on a ring just outside the hitbox.
      */
     private void animate() {
-        boolean puff = livelyTicks++ % PARTICLE_EVERY == 0;
+        int tick = livelyTicks++;
+        boolean puff = tick % PARTICLE_EVERY == 0;
         double now = Bukkit.getCurrentTick() + MOTION_PERIOD;
         lively.removeIf(
                 display -> {
@@ -951,7 +956,8 @@ public final class FurnitureManager implements Listener {
                     }
                     if (puff && def.particle() != null) {
                         Particle particle = particle(def.particle());
-                        if (particle != null) {
+                        if (particle != null
+                                && particleDue(tick, particle == Particle.TINTED_LEAVES)) {
                             sparkle(display, def, particle);
                         }
                     }
@@ -986,6 +992,11 @@ public final class FurnitureManager implements Listener {
                 new AxisAngle4f(angle, 0f, 1f, 0f),
                 new Vector3f(scale, scale, scale),
                 new AxisAngle4f());
+    }
+
+    /** Long-lived leaves use one in three of the normal emission periods. */
+    static boolean particleDue(int tick, boolean leaves) {
+        return tick % (leaves ? 3 * PARTICLE_EVERY : PARTICLE_EVERY) == 0;
     }
 
     /** A particle or two on a ring just outside the hitbox, from the floor to the top. */
