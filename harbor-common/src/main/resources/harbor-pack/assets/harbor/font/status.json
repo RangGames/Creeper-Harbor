@@ -152,6 +152,24 @@
         "\ue354",
         "\ue355"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_quests_tail.png",
+      "height": 12,
+      "ascent": 7,
+      "chars": [
+        "\ue356",
+        "\ue357",
+        "\ue358",
+        "\ue359",
+        "\ue35a",
+        "\ue35b",
+        "\ue35c",
+        "\ue35d",
+        "\ue35e",
+        "\ue35f"
+      ]
     }
   ]
 }

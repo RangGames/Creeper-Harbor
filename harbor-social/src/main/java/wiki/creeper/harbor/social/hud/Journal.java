@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.social.hud;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -46,25 +47,18 @@ final class Journal {
         int size = Math.min(cards.size(), 3);
         if (size == 0) return;
         int base = 120 * Math.clamp(rows - 2, 0, 2);
-        // Strip height 12 keeps every vertex within one 19px boss bar line.
-        int strips =
-                switch (size) {
-                    case 1 -> 2;
-                    case 2 -> 5;
-                    default -> 10;
-                };
+        List<List<Component>> labels = new ArrayList<>();
+        for (int i = 0; i < size; i++) labels.add(goalLines(cards.get(i), i == 2 ? 4 : 2));
+        int height = heightPixels(size, labels.getLast().size());
+        // Full strips retain the original separators. The final tile has transparent
+        // padding below its rounded edge, in two-pixel steps from 5 through 23.
+        int strips = height / 24;
         for (int i = 0; i < strips; i++)
             line.sprite(15, base + 12 * i, 0, (char) (0xe348 + i), 104);
-        if (size < 3) line.sprite(15, base + 12 * strips, 0, size == 1 ? '' : '', 104);
+        line.sprite(15, base + 12 * strips, 0, (char) (0xe356 + (height % 24 - 5) / 2), 104);
         for (int i = 0; i < size; i++) {
             Card card = cards.get(i);
-            int top =
-                    base
-                            + switch (i) {
-                                case 0 -> 5;
-                                case 1 -> 40;
-                                default -> 70;
-                            };
+            int top = base + titleY(i);
             line.sprite(15, top, 7, card.main() ? '' : '', card.main() ? 11 : 4);
             float x = card.main() ? 20 : 12;
             line.label(
@@ -73,36 +67,57 @@ final class Journal {
                     x,
                     fit(card.name(), 96 - x, false)
                             .color(card.main() ? TextColor.color(0xffb62d) : NamedTextColor.WHITE));
-            int limit = i == 2 ? 4 : 2;
-            List<Goal> goals = card.goals();
-            if (goals.size() > limit)
-                goals =
-                        goals.stream()
-                                .sorted(Comparator.comparing(Goal::done))
-                                .limit(limit)
-                                .toList();
-            int y = top + (i == 1 ? 10 : 11);
-            int remaining = limit;
-            for (Goal goal : goals) {
-                Component count =
-                        small(" " + goal.value() + "/" + goal.total())
-                                .color(TextColor.color(0xafff00));
-                String text = goal.text().strip();
-                float available = 89 - GlyphText.width(count);
-                if (remaining > goals.size() && GlyphText.width(small(text)) > available) {
-                    int cut = prefix(text, Math.min(85, GlyphText.width(small(text)) - 10));
-                    if (cut > 0 && cut < text.length()) {
-                        line.label(15, y, 6.5f, style(small(text.substring(0, cut)), goal.done()));
-                        text = text.substring(cut).stripLeading();
-                        y += 7;
-                        remaining--;
-                    }
-                }
-                line.label(
-                        15, y, 6.5f, style(fit(text, available, true), goal.done()).append(count));
+            int y = base + firstGoalY(i);
+            for (Component label : labels.get(i)) {
+                line.label(15, y, 6.5f, label);
                 y += 7;
             }
         }
+    }
+
+    private static int titleY(int slot) {
+        return switch (slot) {
+            case 0 -> 5;
+            case 1 -> 40;
+            default -> 70;
+        };
+    }
+
+    private static int firstGoalY(int slot) {
+        return titleY(slot) + (slot == 1 ? 10 : 11);
+    }
+
+    /** Artwork is twice GUI scale. Leave the same 11 pixels as above the first marker. */
+    static int heightPixels(int cards, int lines) {
+        int slot = cards - 1;
+        int end = lines == 0 ? titleY(slot) + 7 : firstGoalY(slot) + 7 * lines;
+        return 2 * end + 11;
+    }
+
+    static List<Component> goalLines(Card card, int limit) {
+        List<Component> labels = new ArrayList<>();
+        List<Goal> goals = card.goals();
+        if (goals.size() > limit)
+            goals = goals.stream().sorted(Comparator.comparing(Goal::done)).limit(limit).toList();
+
+        int remaining = limit;
+        for (Goal goal : goals) {
+            Component count =
+                    small(" " + goal.value() + "/" + goal.total()).color(TextColor.color(0xafff00));
+            String text = goal.text().strip();
+            float available = 89 - GlyphText.width(count);
+            if (remaining > goals.size() && GlyphText.width(small(text)) > available) {
+                int cut = prefix(text, Math.min(85, GlyphText.width(small(text)) - 10));
+                if (cut > 0 && cut < text.length()) {
+                    labels.add(style(small(text.substring(0, cut)), goal.done()));
+                    text = text.substring(cut).stripLeading();
+
+                    remaining--;
+                }
+            }
+            labels.add(style(fit(text, available, true), goal.done()).append(count));
+        }
+        return labels;
     }
 
     private static Component style(Component text, boolean done) {

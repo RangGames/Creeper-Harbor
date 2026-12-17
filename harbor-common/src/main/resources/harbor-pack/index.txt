@@ -250,6 +250,7 @@ assets/harbor/textures/font/status_panel_top.png
 assets/harbor/textures/font/status_quest_mark.png
 assets/harbor/textures/font/status_quests.png
 assets/harbor/textures/font/status_quests_end.png
+assets/harbor/textures/font/status_quests_tail.png
 assets/harbor/textures/font/status_row_bottom_left.png
 assets/harbor/textures/font/status_row_bottom_right.png
 assets/harbor/textures/font/status_row_top_left.png
