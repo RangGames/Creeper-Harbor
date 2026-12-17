@@ -47,6 +47,7 @@ final class QuestNotifier {
     }
 
     void accepted(Player player, QuestDef def) {
+        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
         send(player, def, Kind.ACCEPTED, Kind.ACCEPTED.chatKey, List.of());
         player.playSound(player, Sound.UI_TOAST_IN, 1f, 1.2f);
     }
@@ -56,6 +57,7 @@ final class QuestNotifier {
      * turn-in NPC.
      */
     void ready(Player player, QuestDef def, String npc) {
+        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
         send(
                 player,
                 def,
@@ -66,6 +68,7 @@ final class QuestNotifier {
     }
 
     void completed(Player player, QuestDef def, QuestRewardSummary summary) {
+        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
         send(
                 player,
                 def,
@@ -87,6 +90,7 @@ final class QuestNotifier {
     }
 
     void tracking(Player player, QuestDef def) {
+        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
         send(player, def, Kind.TRACKING, Kind.TRACKING.chatKey, List.of());
     }
 

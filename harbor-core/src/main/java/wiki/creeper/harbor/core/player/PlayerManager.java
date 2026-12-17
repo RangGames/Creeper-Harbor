@@ -195,6 +195,12 @@ public final class PlayerManager implements PlayerService, Listener {
 
     // ------------------------------------------------------------------ PlayerService
 
+    /** Excludes time spent in the current join, even if listener execution was delayed. */
+    public boolean hasPreviousPlaytime(UUID player) {
+        PlayerState state = online.get(player);
+        return state == null || state.hasPreviousPlaytime();
+    }
+
     @Override
     public Optional<HarborPlayer> get(UUID player) {
         return Optional.ofNullable(online.get(player));

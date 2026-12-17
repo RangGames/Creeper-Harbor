@@ -132,7 +132,7 @@ public final class TrackerBar {
     private Optional<TrackerLine.View> view(Player player, HarborPlayer hp, boolean always) {
         QuestData data = hp.get(QuestEngine.COMPONENT);
         QuestId tracked = data.tracked();
-        if (tracked == null) {
+        if (tracked == null || engine.tracker().guides.covers(hp.uuid(), tracked)) {
             return Optional.empty();
         }
         QuestEntry e = data.entries().get(tracked);

@@ -1,0 +1,70 @@
+package wiki.creeper.harbor.quest.service;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.bossbar.BossBar;
+import org.bukkit.Location;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.id.QuestId;
+
+/** Per-connection presentation state. Quest progress and tracking are independent of this map. */
+final class VoyageGuides {
+    private final Map<UUID, Guide> sessions = new HashMap<>();
+
+    static final class Guide {
+        boolean waiting;
+        @Nullable BossBar bar;
+        @Nullable TutorialStep last;
+        private final java.util.EnumSet<TutorialStep> prompted =
+                java.util.EnumSet.noneOf(TutorialStep.class);
+        boolean manual;
+        boolean attempted;
+        @Nullable Location marker;
+        boolean caught;
+        boolean sold;
+
+        void dialogPrompt(TutorialStep step) {
+            prompted.add(step);
+        }
+
+        boolean shouldPrompt(TutorialStep step) {
+            return switch (step) {
+                case WAIT, BITE, REEL, DONE -> false;
+                default -> prompted.add(step);
+            };
+        }
+    }
+
+    boolean covers(UUID id, QuestId quest) {
+        return sessions.containsKey(id)
+                && (FirstVoyage.DRIFT.equals(quest) || ReoIntro.includes(quest));
+    }
+
+    boolean autoTrack(UUID id, QuestId quest, @Nullable QuestId current) {
+        return current == null || !covers(id, quest) || covers(id, current);
+    }
+
+    Guide start(UUID id, boolean waiting) {
+        Guide guide = sessions.computeIfAbsent(id, ignored -> new Guide());
+        guide.waiting = waiting;
+        return guide;
+    }
+
+    @Nullable Guide get(UUID id) {
+        return sessions.get(id);
+    }
+
+    List<UUID> players() {
+        return List.copyOf(sessions.keySet());
+    }
+
+    @Nullable Guide remove(UUID id) {
+        return sessions.remove(id);
+    }
+
+    void clear() {
+        sessions.clear();
+    }
+}

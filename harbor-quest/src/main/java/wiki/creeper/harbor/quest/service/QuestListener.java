@@ -73,6 +73,7 @@ public final class QuestListener implements Listener {
         }
         HarborPlayer hp = found.get();
         engine.migrate(hp);
+        ReoIntro.onMainArrival(engine, player);
         services.expireBoards(player, Set.of(QuestType.DAILY, QuestType.WEEKLY, QuestType.COLLECT));
         services.recover(player);
         QuestData data = hp.get(QuestEngine.COMPONENT);

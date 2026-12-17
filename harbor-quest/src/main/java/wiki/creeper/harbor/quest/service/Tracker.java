@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.quest.api.QuestState;
@@ -44,8 +45,13 @@ public final class Tracker {
 
     private record Pos(String world, int x, int y, int z) {}
 
+    private record ProgressBar(QuestId quest, Component text) {}
+
     private final QuestEngine engine;
-    private final Map<UUID, Component> pendingBar = new HashMap<>();
+    final TrackerBar trackerBar;
+    final QuestLocator locator;
+    final VoyageGuides guides = new VoyageGuides();
+    private final Map<UUID, ProgressBar> pendingBar = new HashMap<>();
     private final Map<UUID, Pos> lastPos = new HashMap<>();
     private final Map<UUID, HarborId> lastRegion = new HashMap<>();
 
@@ -59,6 +65,21 @@ public final class Tracker {
 
     Tracker(QuestEngine engine) {
         this.engine = engine;
+        this.trackerBar = new TrackerBar(engine);
+        this.locator = new QuestLocator(engine, this);
+    }
+
+    /** Drop the previous frame immediately when resuming between periodic refreshes. */
+    void hideGuidedTracking(Player player) {
+        UUID id = player.getUniqueId();
+        ProgressBar pending = pendingBar.get(id);
+        if (pending != null && guides.covers(id, pending.quest())) pendingBar.remove(id);
+        QuestId tracked = engine.data(id).tracked();
+        if (tracked != null && guides.covers(id, tracked)) {
+            trackerBar.forget(id);
+            locator.hide(player);
+            lastWaypoint.remove(id);
+        }
     }
 
     void forget(UUID uuid) {
@@ -71,8 +92,9 @@ public final class Tracker {
 
     /** When an objective progresses (action bar batched per second). */
     void progressed(Player player, QuestDef def, Objective o, int value) {
-        pendingBar.put(
-                player.getUniqueId(),
+        UUID id = player.getUniqueId();
+        if (guides.covers(id, def.id())) return;
+        Component text =
                 engine.api
                         .messages()
                         .get(
@@ -81,19 +103,24 @@ public final class Tracker {
                                 Placeholder.unparsed(
                                         "objective", engine.objectiveText(player, def, o)),
                                 Placeholder.unparsed("value", String.valueOf(value)),
-                                Placeholder.unparsed("count", String.valueOf(o.count()))));
+                                Placeholder.unparsed("count", String.valueOf(o.count())));
+        pendingBar.put(id, new ProgressBar(def.id(), text));
     }
 
     /** Every 20 ticks: the batched progress action bar. */
     void flushBars() {
-        for (Map.Entry<UUID, Component> e : Map.copyOf(pendingBar).entrySet()) {
+        for (Map.Entry<UUID, ProgressBar> e : Map.copyOf(pendingBar).entrySet()) {
+            if (guides.covers(e.getKey(), e.getValue().quest())) {
+                pendingBar.remove(e.getKey());
+                continue;
+            }
             Player player = Bukkit.getPlayer(e.getKey());
             if (player != null && engine.deps.cutscenes().isPlaying(player)) {
                 continue; // sent after it ends so it does not cover cutscene lines (action bar)
             }
             pendingBar.remove(e.getKey());
             if (player != null) {
-                engine.api.ui().actionBar(player, e.getValue());
+                engine.api.ui().actionBar(player, e.getValue().text());
             }
         }
     }
@@ -155,9 +182,13 @@ public final class Tracker {
     Optional<TrackedTarget> target(Player player, HarborPlayer hp) {
         QuestData data = hp.get(QuestEngine.COMPONENT);
         var tracked = data.tracked();
-        if (tracked == null) {
+        if (tracked == null || guides.covers(hp.uuid(), tracked)) {
             return Optional.empty();
         }
+        return target(player, data, tracked);
+    }
+
+    Optional<TrackedTarget> target(Player player, QuestData data, QuestId tracked) {
         QuestEntry e = data.entries().get(tracked);
         Optional<QuestDef> def = engine.def(tracked);
         if (e == null || def.isEmpty() || !e.state().open()) {

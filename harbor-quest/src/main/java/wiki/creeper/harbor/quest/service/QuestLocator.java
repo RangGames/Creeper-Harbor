@@ -96,7 +96,7 @@ final class QuestLocator {
                 to.getWorld(), from.getX() + dx * k, from.getY() + dy * k, from.getZ() + dz * k);
     }
 
-    private void hide(Player player) {
+    void hide(Player player) {
         if (shown.remove(player.getUniqueId())) {
             engine.api.waypoints().clear(player, OWNER);
         }

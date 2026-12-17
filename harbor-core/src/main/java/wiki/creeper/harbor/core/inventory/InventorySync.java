@@ -50,9 +50,9 @@ import wiki.creeper.harbor.core.task.Tasks;
  *   <li>Save: captured on the main thread via the save hook. On quit, transfer and shutdown, open
  *       windows are closed (cursor and crafting items go to the inventory) before capture, then
  *       written to the DB before handing over the lock (write-behind queue flushNow)
- *   <li>First rollout: for players with no DB row, the existing inventory on the main server
- *       (player file) is the source. Lobby and instances do not sync until a row exists (so an
- *       empty lobby inventory doesn't overwrite the source)
+ *   <li>Bootstrap: a new player starts on the lobby and carries all rewards on first departure.
+ *       Accounts with previous playtime or a local lobby file still migrate from Main when no
+ *       shared row exists. Instances never seed a snapshot.
  *   <li>History: recorded to player_inventory_history on quit, transfer, shutdown, death and
  *       restore, keeping only the latest balance.yml inventory.history_keep records
  * </ul>
@@ -82,7 +82,7 @@ public final class InventorySync implements Listener {
     private final ServerRole role;
     private final PlayerComponent<Synced> component;
 
-    /** Players being synced on this server (applied, or the main server's source). */
+    /** Players with an applied snapshot or an authoritative local inventory. */
     private final Set<UUID> synced = new HashSet<>();
 
     public InventorySync(
@@ -173,7 +173,13 @@ public final class InventorySync implements Listener {
             return;
         }
         InventoryData data = hp.get(component).data();
-        if (data != null) {
+        InventoryOrigin origin =
+                InventoryOrigin.select(
+                        role,
+                        data != null,
+                        player.hasPlayedBefore(),
+                        players.hasPreviousPlaytime(uuid));
+        if (origin == InventoryOrigin.SHARED && data != null) {
             try {
                 InventorySnapshots.apply(player, data);
                 synced.add(uuid);
@@ -183,9 +189,8 @@ public final class InventorySync implements Listener {
                 log.error("인벤토리 적용 실패, 이 접속에서는 동기화하지 않습니다: {}", player.getName(), e);
                 messages.send(player, "inventory.apply_failed");
             }
-        } else if (role == ServerRole.MAIN) {
-            // First time: the main server's existing inventory is the source (a row is created on
-            // the next save)
+        } else if (origin == InventoryOrigin.LOCAL) {
+            // Capture after join rewards, through the regular save or handoff hook.
             synced.add(uuid);
         }
     }

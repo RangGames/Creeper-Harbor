@@ -39,8 +39,8 @@ public final class QuestServices {
         this.payer = new RewardPayer(engine);
         this.board = new BoardManager(engine);
         this.tracker = new Tracker(engine);
-        this.trackerBar = new TrackerBar(engine);
-        this.locator = new QuestLocator(engine, tracker);
+        this.trackerBar = tracker.trackerBar;
+        this.locator = tracker.locator;
         this.chronicle = new ChronicleManager(engine);
         this.progress = new ServerProgressManager(engine);
         engine.attach(payer, board, tracker, chronicle);

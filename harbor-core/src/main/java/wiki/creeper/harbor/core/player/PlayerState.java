@@ -76,6 +76,10 @@ final class PlayerState implements HarborPlayer {
         this.components.putAll(loadedComponents);
     }
 
+    boolean hasPreviousPlaytime() {
+        return storedPlaytimeSeconds > 0;
+    }
+
     void markJoined() {
         sessionStart = Instant.now();
     }

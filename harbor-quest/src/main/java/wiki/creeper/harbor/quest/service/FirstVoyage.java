@@ -1,9 +1,7 @@
 package wiki.creeper.harbor.quest.service;
 
 import io.papermc.paper.command.brigadier.Commands;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -30,6 +28,7 @@ import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.SessionState;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 import wiki.creeper.harbor.quest.api.QuestState;
+import wiki.creeper.harbor.quest.service.VoyageGuides.Guide;
 
 /** A player's first voyage, from the departure queue to a paid sale. Main thread. */
 public final class FirstVoyage implements Listener {
@@ -39,22 +38,11 @@ public final class FirstVoyage implements Listener {
     private static final String SOLD = "tutorial/first_sale";
     private static final String OWNER = "first_voyage";
     private final QuestEngine engine;
-    private final Map<UUID, Guide> guides = new HashMap<>();
-
-    private static final class Guide {
-        @Nullable BossBar bar;
-        @Nullable TutorialStep last;
-        final java.util.EnumSet<TutorialStep> prompted =
-                java.util.EnumSet.noneOf(TutorialStep.class);
-        boolean manual;
-        boolean attempted;
-        @Nullable String marker;
-        boolean caught;
-        boolean sold;
-    }
+    private final VoyageGuides guides;
 
     public FirstVoyage(QuestEngine engine) {
         this.engine = engine;
+        this.guides = engine.tracker().guides;
         var _ = engine.tasks.timer(5, 5, this::tick);
     }
 
@@ -93,19 +81,24 @@ public final class FirstVoyage implements Listener {
                 return;
             save(id, MODE, "on");
         } else if (!mode.get().equals("on")) return;
+        // Lobby quests start on the next tick, before the arrival delay expires.
+        Guide pending = guides.start(id, true);
         var _ =
                 engine.tasks.later(
                         Math.max(1, engine.balance().integer("quest.tutorial.arrival_ticks", 100)),
                         () -> {
-                            if (p.isOnline()
-                                    && !guides.containsKey(id)
-                                    && !engine.api
+                            if (!p.isOnline() || guides.get(id) != pending || !pending.waiting)
+                                return;
+                            if (flag(id, SOLD)
+                                    || engine.api
                                             .flags()
                                             .playerValue(id, MODE)
                                             .orElse("on")
                                             .equals("off")) {
-                                start(p, false);
+                                remove(p);
+                                return;
                             }
+                            start(p, false);
                         });
     }
 
@@ -117,12 +110,12 @@ public final class FirstVoyage implements Listener {
     private void start(Player p, boolean manual) {
         UUID id = p.getUniqueId();
         if (flag(id, SOLD)) return;
-        Guide g = guides.computeIfAbsent(id, k -> new Guide());
+        Guide g = guides.start(id, false);
+        if (manual) engine.tracker().hideGuidedTracking(p);
         g.caught |= flag(id, FISH);
         g.attempted = false;
         g.manual = manual;
         g.last = null;
-        g.prompted.clear();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -130,6 +123,7 @@ public final class FirstVoyage implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         Guide g = guides.get(id);
         if (g == null
+                || g.waiting
                 || g.caught
                 || event.source() != CatchSource.ROD
                 || event.released()
@@ -140,7 +134,7 @@ public final class FirstVoyage implements Listener {
 
     void sale(UUID id) {
         Guide g = guides.get(id);
-        if (g == null || !g.caught || g.sold) return;
+        if (g == null || g.waiting || !g.caught || g.sold) return;
         g.sold = true;
         save(id, SOLD, "1");
     }
@@ -161,10 +155,11 @@ public final class FirstVoyage implements Listener {
     }
 
     private void tick() {
-        for (UUID id : List.copyOf(guides.keySet())) {
+        for (UUID id : guides.players()) {
             Player p = Bukkit.getPlayer(id);
             Guide g = guides.get(id);
-            if (p == null || g == null || engine.api.players().get(id).isEmpty()) continue;
+            if (p == null || g == null || g.waiting || engine.api.players().get(id).isEmpty())
+                continue;
             if (p.isDead()
                     || engine.api.players().frozen(id)
                     || engine.deps.cutscenes().isPlaying(p)
@@ -188,10 +183,7 @@ public final class FirstVoyage implements Listener {
                 continue;
             }
             if (next != g.last || g.bar == null) {
-                if (g.prompted.add(next)
-                        && next != TutorialStep.WAIT
-                        && next != TutorialStep.BITE
-                        && next != TutorialStep.REEL) {
+                if (g.shouldPrompt(next)) {
                     p.sendMessage(text("tip." + next.key()));
                 }
                 g.last = next;
@@ -223,29 +215,37 @@ public final class FirstVoyage implements Listener {
                 && !engine.deps.fishing().isFishing(p.getUniqueId());
     }
 
-    private void marker(Player p, Guide g, @Nullable TutorialStep step) {
-        boolean reo = step == TutorialStep.MEET || step == TutorialStep.TOOLS;
-        boolean pier =
-                step == TutorialStep.CAST
-                        && engine.tracker().worldId(p.getWorld()).equals("harbor_main");
-        String target = reo ? "reo" : pier ? "pier" : null;
-        if (java.util.Objects.equals(target, g.marker)) return;
-        if (target == null) {
-            g.marker = null;
-            engine.api.waypoints().clear(p, OWNER);
-            return;
-        }
+    private void marker(Player p, Guide g, TutorialStep step) {
         var b = engine.balance();
         Location at =
-                reo
-                        ? engine.deps.npcs().location(ReoIntro.REO).orElse(null)
-                        : new Location(
-                                p.getWorld(),
-                                b.number("quest.tutorial.pier_x", -6.5),
-                                b.number("quest.tutorial.pier_y", 42),
-                                b.number("quest.tutorial.pier_z", -96.5));
-        if (at == null) return;
-        g.marker = target;
+                switch (step) {
+                    case MEET, TOOLS -> engine.deps.npcs().location(ReoIntro.REO).orElse(null);
+                    case BAWI, HANSOL ->
+                            engine.tracker()
+                                    .target(p, engine.data(p.getUniqueId()), DRIFT)
+                                    .map(Tracker.TrackedTarget::at)
+                                    .orElse(null);
+                    case CAST ->
+                            engine.tracker().worldId(p.getWorld()).equals("harbor_main")
+                                    ? new Location(
+                                            p.getWorld(),
+                                            b.number("quest.tutorial.pier_x", -6.5),
+                                            b.number("quest.tutorial.pier_y", 42),
+                                            b.number("quest.tutorial.pier_z", -96.5))
+                                    : null;
+                    default -> null;
+                };
+        if (at == null || !p.getWorld().equals(at.getWorld())) {
+            clearMarker(p, g);
+            return;
+        }
+        Location marker =
+                QuestLocator.clamp(
+                        java.util.Objects.requireNonNull(p.getLocation()),
+                        at,
+                        b.number("quest.tracker.locator_clamp_m", 96));
+        if (marker.equals(g.marker)) return;
+        g.marker = marker;
         engine.api
                 .waypoints()
                 .set(
@@ -253,18 +253,23 @@ public final class FirstVoyage implements Listener {
                         OWNER,
                         List.of(
                                 new WaypointService.Target(
-                                        target,
-                                        at,
+                                        "goal",
+                                        marker,
                                         "#57D5EB",
                                         null,
                                         b.number("waypoint.quest_range", 4096))));
+    }
+
+    private void clearMarker(Player p, Guide g) {
+        if (g.marker != null) engine.api.waypoints().clear(p, OWNER);
+        g.marker = null;
     }
 
     private void hide(Player p, Guide g) {
         BossBar bar = g.bar;
         if (bar != null) engine.api.ui().hideBossBar(p, bar);
         g.bar = null;
-        marker(p, g, null);
+        clearMarker(p, g);
     }
 
     private void remove(Player p) {
@@ -322,7 +327,6 @@ public final class FirstVoyage implements Listener {
         start(p, true);
         if (engine.isViewOnly()) return;
         if (engine.state(id, DRIFT).open()) {
-            if (!engine.tracked(id).filter(DRIFT::equals).isPresent()) engine.track(p, DRIFT);
             engine.def(DRIFT).ifPresent(def -> engine.startCutsceneObjective(p, def));
         }
     }
@@ -334,7 +338,7 @@ public final class FirstVoyage implements Listener {
     private void book(Player p) {
         UUID id = p.getUniqueId();
         Guide g = guides.get(id);
-        TutorialStep now = step(p, g);
+        TutorialStep now = step(p, g != null && g.waiting ? null : g);
         Menu menu = new Menu(text("title"), 4);
         Material[] icons = {
             Material.OAK_BOAT,
@@ -369,10 +373,7 @@ public final class FirstVoyage implements Listener {
                                         p.closeInventory();
                                         resume(p);
                                         if (now == TutorialStep.WEAR) p.performCommand("보관함");
-                                        else if (now == TutorialStep.MEET
-                                                || now == TutorialStep.TOOLS)
-                                            p.sendMessage(text("tip." + now.key()));
-                                        else if (engine.isViewOnly())
+                                        else if (now == TutorialStep.DEPART)
                                             engine.api.proxy().requestDepart(id);
                                         else if (now == TutorialStep.SELL) p.performCommand("판매");
                                         else if (now == TutorialStep.CAST) p.performCommand("미끼");

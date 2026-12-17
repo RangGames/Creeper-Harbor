@@ -1,7 +1,10 @@
 package wiki.creeper.harbor.quest.service;
 
 import java.util.UUID;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
@@ -18,6 +21,8 @@ final class ReoIntro {
     private static final QuestId WEAR = QuestId.parse("quest/region/reo_wear");
     private static final QuestId TOOLS = QuestId.parse("quest/region/reo_tools");
     private static final ItemId ROD = ItemId.parse("item/rod/apprentice_bamboo");
+    private static final ItemId NET = ItemId.parse("item/tool/bugnet");
+    private static final String DIRECT_NET = "tutorial/direct_bugnet";
     private static final String START = "tutorial/reo_started";
     private static final String DONE = "tutorial/reo_supplied";
     private final QuestEngine engine;
@@ -30,7 +35,38 @@ final class ReoIntro {
         return id.equals(MEET) || id.equals(WEAR) || id.equals(TOOLS);
     }
 
-    static boolean skipRod(QuestEngine engine, UUID id, QuestId quest, ItemId item) {
+    static boolean needsDirectNet(boolean playedHere, boolean supplied, boolean alreadyGranted) {
+        return !playedHere && !supplied && !alreadyGranted;
+    }
+
+    /** Replaces the unconditional CMI first-join grant. A mailed kit also counts as supplied. */
+    static void onMainArrival(QuestEngine engine, Player player) {
+        if (engine.api.infra().role() != ServerRole.MAIN
+                || !engine.tracker().worldId(player.getWorld()).equals("harbor_main")) return;
+        UUID id = player.getUniqueId();
+        var flags = engine.api.flags();
+        if (!needsDirectNet(
+                player.hasPlayedBefore(),
+                flags.hasPlayer(id, DONE),
+                flags.hasPlayer(id, DIRECT_NET))) return;
+        engine.snapshot()
+                .get(ItemDef.TYPE, NET.id())
+                .ifPresent(
+                        def -> {
+                            engine.payer()
+                                    .delivery()
+                                    .deliverItem(
+                                            player,
+                                            engine.api.items().create(def, 1),
+                                            "tutorial:direct_bugnet");
+                            var _ = flags.setPlayer(id, FlagService.Scope.PERM, DIRECT_NET);
+                            engine.api.players().saveSoon(id);
+                        });
+    }
+
+    static boolean skipStarter(QuestEngine engine, UUID id, QuestId quest, ItemId item) {
+        if (item.equals(NET) && quest.equals(TOOLS))
+            return engine.api.flags().hasPlayer(id, DIRECT_NET);
         if (!item.equals(ROD)) return false;
         if (quest.equals(FirstVoyage.DRIFT)) return engine.api.flags().hasPlayer(id, DONE);
         return quest.equals(TOOLS) && engine.isCompleted(id, FirstVoyage.DRIFT);
@@ -98,6 +134,7 @@ final class ReoIntro {
                 && !engine.payer().completing(id, quest)) {
             var _ = engine.turnIn(p, quest);
         } else if (state == QuestState.ACTIVE
+                && engine.tracker().guides.autoTrack(id, quest, engine.data(id).tracked())
                 && engine.tracked(id).filter(quest::equals).isEmpty()) {
             engine.track(p, quest);
         }
@@ -126,6 +163,10 @@ final class ReoIntro {
             queue(p);
             return true;
         }
+        TutorialStep next = stage == TutorialStep.MEET ? TutorialStep.WEAR : TutorialStep.DEPART;
+        VoyageGuides.Guide guide = engine.tracker().guides.get(hp.uuid());
+        // Reward flags can advance the HUD before turnIn finishes. Let Reo introduce the next step.
+        if (guide != null) guide.dialogPrompt(next);
         var _ =
                 engine.turnIn(p, quest)
                         .thenAcceptAsync(
@@ -133,30 +174,42 @@ final class ReoIntro {
                                     if (!ok
                                             || !p.isOnline()
                                             || engine.api.players().frozen(hp.uuid())) return;
+                                    var title = engine.deps.npcs().displayName(p, REO);
+                                    var messages = engine.api.messages();
+                                    var body =
+                                            definition.get().description().stream()
+                                                    .map(
+                                                            line ->
+                                                                    messages.get(
+                                                                            "quest.dialog.description",
+                                                                            Placeholder.unparsed(
+                                                                                    "text", line)))
+                                                    .toList();
+                                    if (!engine.tracker().guides.covers(hp.uuid(), quest)) {
+                                        engine.api.dialogs().notice(p, title, body);
+                                        return;
+                                    }
                                     engine.api
                                             .dialogs()
                                             .notice(
                                                     p,
-                                                    engine.deps.npcs().displayName(p, REO),
-                                                    definition.get().description().stream()
-                                                            .map(
-                                                                    line ->
-                                                                            engine.api
-                                                                                    .messages()
-                                                                                    .get(
-                                                                                            "quest.dialog.description",
-                                                                                            net
-                                                                                                    .kyori
-                                                                                                    .adventure
-                                                                                                    .text
-                                                                                                    .minimessage
-                                                                                                    .tag
-                                                                                                    .resolver
-                                                                                                    .Placeholder
-                                                                                                    .unparsed(
-                                                                                                            "text",
-                                                                                                            line)))
-                                                            .toList());
+                                                    title,
+                                                    body,
+                                                    messages.get("voyage.action." + next.key()),
+                                                    () -> {
+                                                        if (!p.isOnline()
+                                                                || engine.api
+                                                                        .players()
+                                                                        .frozen(hp.uuid())
+                                                                || step(engine, hp.uuid()) != next)
+                                                            return;
+                                                        if (next == TutorialStep.WEAR)
+                                                            p.performCommand("보관함");
+                                                        else
+                                                            engine.api
+                                                                    .proxy()
+                                                                    .requestDepart(hp.uuid());
+                                                    });
                                 },
                                 engine.tasks.main());
         return true;
