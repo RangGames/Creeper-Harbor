@@ -27,7 +27,7 @@
     - {id: open_sea, bounds: [[-512, 470], [512, 470], [512, 512], [-512, 512]]}
   docks:
     - {id: harbor_airship, kind: airship, x: 24.5, y: 63, z: 60.5, yaw: 180}
-    - {id: harbor_pier, kind: pier, x: -21.5, y: 42, z: -93.5, yaw: 180}
+    - {id: harbor_pier, kind: pier, x: -44, y: 29, z: -38, yaw: 180}
   stations:
     - {id: shipyard, type: shipyard, x: -0.5, y: 52, z: 10.5}
     - {id: housing_pier, type: housing, x: -80.5, y: 42, z: 40.5}

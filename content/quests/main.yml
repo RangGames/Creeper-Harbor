@@ -37,8 +37,8 @@
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: mackerel, type: catch, target: fish/harbor_mackerel, count: 3, waypoint: "harbor_main,-6.5,42,-96.5", text: 항구 고등어 3마리 낚기}
-    - {key: any_fish, type: catch, target: any, count: 5, text: 이어서 어종에 관계없이 5마리 낚기}
+    - {key: mackerel, type: catch, target: fish/harbor_mackerel, count: 3, waypoint: "harbor_main,-51,36,-126", text: 항구 고등어 3마리 낚기}
+    - {key: any_fish, type: catch, target: any, count: 5, waypoint: "harbor_main,-51,36,-126", text: 이어서 어종에 관계없이 5마리 낚기}
   rewards: {gold: 400, exp: 80}
 
 - id: quest/main/ch1_harbor_rebuild
