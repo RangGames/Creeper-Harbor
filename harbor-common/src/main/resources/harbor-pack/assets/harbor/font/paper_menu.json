@@ -1,0 +1,137 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": -1,
+        "\ue001": -162,
+        "\ue010": 0,
+        "\ue020": -17,
+        "\ue011": 18,
+        "\ue021": -35,
+        "\ue012": 36,
+        "\ue022": -53,
+        "\ue013": 54,
+        "\ue023": -71,
+        "\ue014": 72,
+        "\ue024": -89,
+        "\ue015": 90,
+        "\ue025": -107,
+        "\ue016": 108,
+        "\ue026": -125,
+        "\ue017": 126,
+        "\ue027": -143,
+        "\ue018": 144,
+        "\ue028": -161
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_menu_1.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_menu_2.png",
+      "height": 36,
+      "ascent": -4,
+      "chars": [
+        "\ue102"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_menu_3.png",
+      "height": 54,
+      "ascent": -4,
+      "chars": [
+        "\ue103"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_menu_4.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue104"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_menu_5.png",
+      "height": 90,
+      "ascent": -4,
+      "chars": [
+        "\ue105"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_menu_6.png",
+      "height": 108,
+      "ascent": -4,
+      "chars": [
+        "\ue106"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_buttons.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        "\ue200\ue201\ue202"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_buttons.png",
+      "height": 16,
+      "ascent": -23,
+      "chars": [
+        "\ue203\ue204\ue205"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_buttons.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue206\ue207\ue208"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_buttons.png",
+      "height": 16,
+      "ascent": -59,
+      "chars": [
+        "\ue209\ue20a\ue20b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_buttons.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        "\ue20c\ue20d\ue20e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/paper_buttons.png",
+      "height": 16,
+      "ascent": -95,
+      "chars": [
+        "\ue20f\ue210\ue211"
+      ]
+    }
+  ]
+}

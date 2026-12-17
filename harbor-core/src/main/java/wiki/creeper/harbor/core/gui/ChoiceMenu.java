@@ -12,51 +12,47 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 
-/** Illustrated, single-selection lists. The selected index always belongs to the original list. */
+/** Paper single-selection lists. The selected index always belongs to the original list. */
 public final class ChoiceMenu extends Menu {
     private static final int PAGE = ChoicePage.CAPACITY;
-    private final Theme theme;
 
     public enum Theme {
-        FISH(0, Material.COD, Material.COD),
-        HISTORY(1, Material.WRITABLE_BOOK, Material.BOOK),
-        AVAILABLE(2, Material.COMPASS, Material.MAP),
-        COMPLETED(3, Material.NETHER_STAR, Material.WRITTEN_BOOK),
-        DETAIL(4, Material.WRITABLE_BOOK, Material.COMPASS, Material.CHEST, Material.BARRIER),
-        PREVIEW(5, Material.SPYGLASS, Material.ARROW),
-        ARCHIVE(6, Material.CLOCK, Material.ARROW),
-        REQUESTS(7, Material.OAK_SIGN, Material.PAPER),
-        OFFER(8, Material.FEATHER, Material.LIME_DYE, Material.RED_DYE),
-        DAILY(9, Material.SUNFLOWER, Material.PAPER),
-        WEEKLY(10, Material.CLOCK, Material.WRITABLE_BOOK),
-        COLLECT(11, Material.TROPICAL_FISH_BUCKET, Material.NAUTILUS_SHELL),
-        AFFINITY(12, Material.POPPY, Material.PINK_TULIP),
-        SCORES(13, Material.GOLD_INGOT, Material.PAPER),
-        JOURNAL(14, Material.WRITABLE_BOOK, Material.PAPER),
-        BOARD(15, Material.CLOCK, Material.CLOCK, Material.WRITABLE_BOOK),
-        NPC(16, Material.BOOK, Material.FEATHER),
-        AIRSHIP(17, Material.COMPASS, Material.MAP),
-        HOUSE(18, Material.OAK_SIGN, Material.OAK_DOOR, Material.PLAYER_HEAD, Material.IRON_DOOR),
+        FISH(Material.COD, Material.COD),
+        HISTORY(Material.WRITABLE_BOOK, Material.BOOK),
+        AVAILABLE(Material.COMPASS, Material.MAP),
+        COMPLETED(Material.NETHER_STAR, Material.WRITTEN_BOOK),
+        DETAIL(Material.WRITABLE_BOOK, Material.COMPASS, Material.CHEST, Material.BARRIER),
+        PREVIEW(Material.SPYGLASS, Material.ARROW),
+        ARCHIVE(Material.CLOCK, Material.ARROW),
+        REQUESTS(Material.OAK_SIGN, Material.PAPER),
+        OFFER(Material.FEATHER, Material.LIME_DYE, Material.RED_DYE),
+        DAILY(Material.SUNFLOWER, Material.PAPER),
+        WEEKLY(Material.CLOCK, Material.WRITABLE_BOOK),
+        COLLECT(Material.TROPICAL_FISH_BUCKET, Material.NAUTILUS_SHELL),
+        AFFINITY(Material.POPPY, Material.PINK_TULIP),
+        SCORES(Material.GOLD_INGOT, Material.PAPER),
+        JOURNAL(Material.WRITABLE_BOOK, Material.PAPER),
+        BOARD(Material.CLOCK, Material.CLOCK, Material.WRITABLE_BOOK),
+        NPC(Material.BOOK, Material.FEATHER),
+        AIRSHIP(Material.COMPASS, Material.MAP),
+        HOUSE(Material.OAK_SIGN, Material.OAK_DOOR, Material.PLAYER_HEAD, Material.IRON_DOOR),
         FRIEND(
-                19,
                 Material.PLAYER_HEAD,
                 Material.WRITABLE_BOOK,
                 Material.PLAYER_HEAD,
                 Material.NETHER_STAR,
                 Material.BARRIER),
         PRAISE(
-                20,
                 Material.POPPY,
                 Material.PINK_TULIP,
                 Material.FISHING_ROD,
                 Material.CAKE,
                 Material.LEATHER_CHESTPLATE,
                 Material.PUFFERFISH),
-        ROD(21, Material.FISHING_ROD, Material.ENCHANTED_BOOK),
-        JOB(22, Material.EXPERIENCE_BOTTLE, Material.NETHER_STAR),
-        PET(23, Material.LEAD, Material.NAME_TAG, Material.BONE, Material.HEART_OF_THE_SEA),
+        ROD(Material.FISHING_ROD, Material.ENCHANTED_BOOK),
+        JOB(Material.EXPERIENCE_BOTTLE, Material.NETHER_STAR),
+        PET(Material.LEAD, Material.NAME_TAG, Material.BONE, Material.HEART_OF_THE_SEA),
         MAHJONG(
-                24,
                 Material.BAMBOO,
                 Material.LIME_DYE,
                 Material.YELLOW_DYE,
@@ -67,12 +63,10 @@ public final class ChoiceMenu extends Menu {
                 Material.BOOK,
                 Material.NETHER_STAR);
 
-        private final int glyph;
         private final Material header;
         private final com.google.common.collect.ImmutableList<Material> entries;
 
-        Theme(int glyph, Material header, Material... entries) {
-            this.glyph = glyph;
+        Theme(Material header, Material... entries) {
             this.header = header;
             this.entries = com.google.common.collect.ImmutableList.copyOf(entries);
         }
@@ -94,40 +88,13 @@ public final class ChoiceMenu extends Menu {
         }
     }
 
-    private ChoiceMenu(Component title, int rows, Theme theme) {
+    private ChoiceMenu(Component title, int rows) {
         super(title, rows);
-        this.theme = theme;
         oneShot();
     }
 
     public static Menu fishDetail(Component title) {
-        return new ChoiceMenu(title, 6, Theme.FISH);
-    }
-
-    Component decorate(Component title) {
-        var inventory = getInventory();
-        StringBuilder layer =
-                new StringBuilder()
-                        .append('\ue000')
-                        .append((char) (0xe100 + theme.glyph))
-                        .append('\ue001');
-        for (int slot = 0; slot < inventory.getSize(); slot++) {
-            if (inventory.getItem(slot) == null) continue;
-            int column = slot % 9;
-            int row = slot / 9;
-            int style = slot == 13 || (theme == Theme.FISH && slot == 22) ? 0 : row == 5 ? 2 : 1;
-            layer.append((char) (0xe010 + column))
-                    .append((char) (0xe200 + row * 3 + style))
-                    .append((char) (0xe020 + column));
-        }
-        return Component.empty()
-                .append(
-                        Component.text(
-                                        layer.toString(),
-                                        net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                                .font(net.kyori.adventure.key.Key.key("harbor", "story_panels"))
-                                .shadowColor(net.kyori.adventure.text.format.ShadowColor.none()))
-                .append(title.colorIfAbsent(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+        return new ChoiceMenu(title, 6);
     }
 
     public static void show(
@@ -168,7 +135,7 @@ public final class ChoiceMenu extends Menu {
             int count = layout.count();
             int rows = layout.rows();
             var action = select;
-            var menu = new ChoiceMenu(title, rows, theme);
+            var menu = new ChoiceMenu(title, rows);
             var msg = api.messages();
             menu.button(13, MenuIcons.of(theme.header, title, body), null);
             for (int j = 0; j < count; j++) {

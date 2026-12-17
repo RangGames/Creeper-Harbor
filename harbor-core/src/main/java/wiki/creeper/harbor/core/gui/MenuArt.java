@@ -10,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +39,42 @@ final class MenuArt {
         return SCREENS.containsKey(key);
     }
 
+    /** Keep the chest frame and player inventory. Only occupied menu slots get a button. */
+    static Component paper(Inventory inventory, Component title, Component vanilla) {
+        int size = inventory.getSize();
+        StringBuilder layer =
+                new StringBuilder()
+                        .append('\ue000')
+                        .append((char) (0xe100 + size / 9))
+                        .append('\ue001');
+        for (int slot = 0; slot < size; slot++) {
+            var item = inventory.getItem(slot);
+            if (item == null || item.isEmpty()) continue;
+            int column = slot % 9;
+            int row = slot / 9;
+            int style =
+                    Boolean.TRUE.equals(
+                                    item.getData(
+                                            io.papermc.paper.datacomponent.DataComponentTypes
+                                                    .ENCHANTMENT_GLINT_OVERRIDE))
+                            ? 2
+                            : size >= 27 && slot >= size - 9 ? 1 : 0;
+            layer.append((char) (0xe010 + column))
+                    .append((char) (0xe200 + row * 3 + style))
+                    .append((char) (0xe020 + column));
+        }
+        Component inset =
+                Component.text(layer.toString(), NamedTextColor.WHITE)
+                        .font(Key.key("harbor", "paper_menu"))
+                        .shadowColor(ShadowColor.none());
+        return Component.empty()
+                .append(vanilla)
+                .append(inset)
+                .append(
+                        title.colorIfAbsent(TextColor.color(0x4a3828))
+                                .shadowColor(ShadowColor.none()));
+    }
+
     static Component decorate(
             @Nullable InventoryHolder holder,
             int rows,
@@ -45,7 +82,7 @@ final class MenuArt {
             Component vanilla,
             boolean animated) {
         if (holder == null) return Component.empty().append(vanilla).append(title);
-        if (holder instanceof ChoiceMenu menu) return menu.decorate(title);
+        if (holder instanceof ChoiceMenu menu) return paper(menu.getInventory(), title, vanilla);
         String name = holder.getClass().getName();
         if (!name.startsWith("wiki.creeper.harbor."))
             return Component.empty().append(vanilla).append(title);
@@ -55,6 +92,13 @@ final class MenuArt {
                         : name.substring(name.lastIndexOf('.') + 1);
         Integer index = SCREENS.get(key);
         if (index == null) return Component.empty().append(vanilla).append(title);
+        // Maps and the calendar carry additional glyphs anchored to their illustrated frames.
+        if (!key.equals("HarborGuide#open")
+                && !key.equals("FishingPlayerCommands#summary")
+                && !key.equals("WorldCommands#openChart")
+                && !key.equals("EventCalendarMenu$View#month")) {
+            return paper(holder.getInventory(), title, vanilla);
+        }
         char glyph = (char) (0xE100 + (rows - 1) * 128 + index);
         // Only the upper illustration receives the shimmer marker used by text.vsh.
         Component art =
