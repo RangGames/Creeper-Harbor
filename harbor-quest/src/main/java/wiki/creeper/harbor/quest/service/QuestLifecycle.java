@@ -111,7 +111,7 @@ final class QuestLifecycle {
         if (def.type().board()) {
             data = engine.board().markChosen(data, def);
         }
-        if (data.tracked() == null || def.main()) {
+        if (data.tracked() == null || def.main() || ReoIntro.includes(def.id())) {
             data = data.withTracked(def.id());
         }
         engine.put(hp, data);

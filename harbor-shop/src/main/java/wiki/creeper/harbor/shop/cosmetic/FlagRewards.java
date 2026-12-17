@@ -42,6 +42,9 @@ public final class FlagRewards implements Listener {
         if (event.value() == null) {
             return;
         }
+        if (event.flag().equals("tutorial/reo_met") && Bukkit.getPlayer(event.player()) != null) {
+            rememberOutfit(event.player());
+        }
         HarborId reward = rt.settings().flagRewards().get(event.flag());
         if (reward != null && !cosmetics.owns(event.player(), reward)) {
             grant(event.player(), event.flag(), reward);
@@ -61,6 +64,7 @@ public final class FlagRewards implements Listener {
                                     if (Bukkit.getPlayer(uuid) == null) {
                                         return;
                                     }
+                                    rememberOutfit(uuid);
                                     for (Map.Entry<String, HarborId> e :
                                             rt.settings().flagRewards().entrySet()) {
                                         if (rt.api().flags().hasPlayer(uuid, e.getKey())
@@ -68,6 +72,33 @@ public final class FlagRewards implements Listener {
                                             grant(uuid, e.getKey(), e.getValue());
                                         }
                                     }
+                                });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onEquip(wiki.creeper.harbor.shop.api.event.CosmeticEquipEvent event) {
+        if (event.current() != null) rememberOutfit(event.getPlayer().getUniqueId());
+    }
+
+    // Only committed wardrobe slots count. A preview, a purchase or an unequip is not an equip.
+    private void rememberOutfit(UUID uuid) {
+        var flags = rt.api().flags();
+        if (!flags.hasPlayer(uuid, "tutorial/reo_met")
+                || flags.hasPlayer(uuid, "tutorial/reo_equipped")
+                || rt.profile(uuid).equipped().isEmpty()) return;
+        var _ =
+                flags.setPlayer(
+                                uuid,
+                                wiki.creeper.harbor.core.api.FlagService.Scope.PERM,
+                                "tutorial/reo_equipped")
+                        .exceptionally(
+                                error -> {
+                                    rt.log()
+                                            .warn(
+                                                    "Could not save the wardrobe milestone for {}",
+                                                    uuid,
+                                                    error);
+                                    return null;
                                 });
     }
 

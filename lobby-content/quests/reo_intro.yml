@@ -1,0 +1,60 @@
+# 레오가 배치된 로비 전용. 시즌이 넘어가도 영구 플래그를 기준으로 중간 단계부터 이어진다.
+- id: quest/region/reo_meet
+  name: 종이배를 든 안내원
+  type: region
+  lobby: true
+  abandonable: false
+  requires: {flags: [tutorial/reo_started, "!tutorial/reo_met", "!tutorial/reo_supplied"]}
+  end_npc: npc/reo
+  description:
+    - "앗, 발밑에 종이배 조심! …휴. 오늘 아침에 접은 마지막 한 척이거든요."
+    - "전 레오예요. 항구엔 처음이죠? 바닷바람에 머리가 엉키기 전에 이 모자부터 써 봐요."
+    - "가방이랑 깃발도 넣어 뒀어요. /보관함에서 마음에 드는 걸 하나 장착하고 다시 와요."
+  objectives:
+    - {key: greet, type: talk, target: npc/reo, waypoint: npc/reo, text: "NPC 레오와 대화하세요."}
+  rewards:
+    gold: 0
+    mulbineul: 0
+    reputation: 0
+    flags: [tutorial/reo_met, reward/creeper_cap, reward/creeper_backpack, reward/creeper_flag]
+
+- id: quest/region/reo_wear
+  name: 출항 옷차림
+  type: region
+  lobby: true
+  abandonable: false
+  requires: {flags: [tutorial/reo_met, "!tutorial/reo_dressed", "!tutorial/reo_supplied"]}
+  description:
+    - "G 키로 보관함을 열거나 /보관함을 입력하세요. 모자, 가방, 손장식 중 하나를 장착하면 됩니다."
+  objectives:
+    - {key: wear, type: flag, target: tutorial/reo_equipped, text: "/보관함에서 치장 하나를 장착하세요."}
+  rewards:
+    gold: 0
+    mulbineul: 0
+    reputation: 0
+    flags: [tutorial/reo_dressed]
+
+- id: quest/region/reo_tools
+  name: 부두로 가는 길
+  type: region
+  lobby: true
+  abandonable: false
+  requires: {flags: [tutorial/reo_dressed, "!tutorial/reo_supplied"]}
+  end_npc: npc/reo
+  description:
+    - "잘 어울려요! 자, 낚싯대는 긴 쪽부터 배에 실어요. 갈퀴랑 뜰채는 제가 옆에 묶어 둘게요."
+    - "손 갈퀴는 풀숲의 반짝임이나 갯벌의 물방울에 우클릭해요. 게이지가 찰 때까지 기다리면 돼요. 몬스터를 만나면 뜰채를 들고 좌클릭하세요."
+    - "/출항으로 항구에 도착하면 어부 길드의 석주를 찾고, 광장의 한솔에게 미끼를 받아요."
+    - "첫 낚시는 북쪽 부두에서 해 봐요. 물에 우클릭해 찌를 던지고 입질이 오면 한 번 더! 첫 물고기는 /판매로 팔아 봐요."
+    - "길을 잃으면 /튜토리얼을 열어요. 가방이 꽉 찼다면 /우편함도 확인하고요."
+  objectives:
+    - {key: tools, type: talk, target: npc/reo, waypoint: npc/reo, text: "레오에게 돌아가 항구에서 쓸 도구를 받으세요."}
+  rewards:
+    gold: 0
+    mulbineul: 0
+    reputation: 0
+    flags: [tutorial/reo_supplied]
+    items:
+      - {item: item/rod/apprentice_bamboo, amount: 1}
+      - {item: item/tool/rake, amount: 1}
+      - {item: item/tool/bugnet, amount: 1}

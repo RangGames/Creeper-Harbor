@@ -7,6 +7,9 @@ import wiki.creeper.harbor.fishing.api.SessionState;
  * transient.
  */
 enum TutorialStep {
+    MEET(1),
+    WEAR(1),
+    TOOLS(1),
     DEPART(1),
     INTRO(2),
     BAWI(3),
@@ -26,6 +29,12 @@ enum TutorialStep {
 
     String key() {
         return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static TutorialStep lobby(boolean started, boolean met, boolean dressed, boolean supplied) {
+        if (!started || supplied) return DEPART;
+        if (!met) return MEET;
+        return dressed ? TOOLS : WEAR;
     }
 
     static TutorialStep resolve(

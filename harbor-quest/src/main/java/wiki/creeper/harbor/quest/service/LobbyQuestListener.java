@@ -24,14 +24,35 @@ import wiki.creeper.harbor.quest.data.QuestEntry;
 public final class LobbyQuestListener implements Listener {
 
     private final QuestEngine engine;
+    private final ReoIntro intro;
+    private final QuestServices services;
 
     public LobbyQuestListener(QuestServices services) {
         this.engine = services.engine();
+        this.services = services;
+        this.intro = new ReoIntro(engine);
+        var _ = engine.tasks.timer(20, 20, engine.tracker()::flushBars);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        refresh(event.getPlayer());
+        Player p = event.getPlayer();
+        if (engine.api.players().get(p.getUniqueId()).isEmpty()) return;
+        engine.payer().recover(p);
+        refresh(p);
+        intro.queue(p);
+    }
+
+    @EventHandler
+    public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        services.forget(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void completed(wiki.creeper.harbor.quest.api.event.QuestCompletedEvent event) {
+        if (!ReoIntro.includes(event.quest())) return;
+        Player player = Bukkit.getPlayer(event.player());
+        if (player != null) intro.queue(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -50,6 +71,7 @@ public final class LobbyQuestListener implements Listener {
             return;
         }
         HarborPlayer hp = found.get();
+        if (intro.interact(event, hp)) return;
         engine.npcTurnIn(player, hp, event.npc())
                 .ifPresent(
                         def -> {

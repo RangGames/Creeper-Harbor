@@ -424,6 +424,7 @@ public final class RewardPayer {
         for (QuestEntry e : hp.get(QuestEngine.COMPONENT).entries().values()) {
             if (e.state() == QuestState.COMPLETED && !e.progress().paid(Progress.PAID_DONE)) {
                 engine.def(e.quest())
+                        .filter(engine::runsHere)
                         .ifPresent(
                                 d -> {
                                     engine.log.info("미지급 보상 복구: {} {}", player.getName(), d.id());

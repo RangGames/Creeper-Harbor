@@ -272,6 +272,8 @@ final class RewardGrants {
             }
         }
         for (Rewards.ItemReward item : rewards.items()) {
+            // Both routes have a starter rod. Keep the prologue fallback for direct arrivals.
+            if (ReoIntro.skipRod(engine, uuid, def.id(), item.item())) continue;
             Optional<ItemDef> idef = engine.snapshot().get(ItemDef.TYPE, item.item().id());
             if (idef.isEmpty()) {
                 engine.log.warn("보상 아이템 정의가 없습니다: {}", item.item());
