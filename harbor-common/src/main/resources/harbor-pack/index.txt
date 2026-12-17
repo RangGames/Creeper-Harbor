@@ -170,6 +170,7 @@ assets/harbor/shaders/include/fx_shared.glsl
 assets/harbor/shaders/include/fx_story.glsl
 assets/harbor/shaders/include/fx_volume.glsl
 assets/harbor/shaders/include/fx_wake.glsl
+assets/harbor/shaders/post/fx_blur.fsh
 assets/harbor/shaders/post/fx_bright.fsh
 assets/harbor/shaders/post/fx_cache.fsh
 assets/harbor/shaders/post/fx_layers.fsh

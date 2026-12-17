@@ -122,7 +122,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "minecraft:post/box_blur",
+      "fragment_shader": "harbor:post/fx_blur",
       "inputs": [
         {
           "sampler_name": "In",
@@ -151,7 +151,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "minecraft:post/box_blur",
+      "fragment_shader": "harbor:post/fx_blur",
       "inputs": [
         {
           "sampler_name": "In",
@@ -180,7 +180,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "minecraft:post/box_blur",
+      "fragment_shader": "harbor:post/fx_blur",
       "inputs": [
         {
           "sampler_name": "In",
@@ -209,7 +209,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "minecraft:post/box_blur",
+      "fragment_shader": "harbor:post/fx_blur",
       "inputs": [
         {
           "sampler_name": "In",

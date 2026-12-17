@@ -27,7 +27,7 @@ void main() {
     // whole pass runs for that row (not just a copy of it), so the strip gets the same layers
     // (light shafts, grading) as its neighbours instead of showing the bare sky as a bright band.
     vec2 uv = texCoord;
-    bool strip = gl_FragCoord.y > float(size.y) - 4.0 && gl_FragCoord.x < float(BUS_WIDTH * 2);
+    bool strip = gl_FragCoord.y > float(size.y) - 4.0 && gl_FragCoord.x < float(BUS_WIDTH * busStride(size));
     if (strip) {
         uv.y = (float(size.y) - 4.5) / float(size.y);
     }

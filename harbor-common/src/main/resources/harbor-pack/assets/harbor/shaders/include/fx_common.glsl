@@ -6,29 +6,37 @@
 // formula, but an AMD Radeon returned 1 outside the falling range, so every mote cell on the
 // view ray added its full light and the swamp spores washed the whole screen out to white.
 // Every fx shader includes this file before its first use, so the macro covers them all.
+// The lite chain supplies a single black pixel.
+vec3 hbBloom(sampler2D source, vec2 uv) {
+    vec2 size = vec2(textureSize(source, 0));
+    vec2 p = clamp(uv * size * 0.5, vec2(0.5), ceil(size * 0.5) - 0.5);
+    return textureLod(source, p / size, 0.0).rgb;
+}
+
 float hbSmoothstep(float a, float b, float x) {
+    if (a == b) return step(a, x);
     float t = clamp((x - a) / (b - a), 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }
 
 vec2 hbSmoothstep(float a, float b, vec2 x) {
+    if (a == b) return step(a, x);
     vec2 t = clamp((x - a) / (b - a), 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }
 
 vec3 hbSmoothstep(float a, float b, vec3 x) {
+    if (a == b) return step(a, x);
     vec3 t = clamp((x - a) / (b - a), 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }
 
 vec2 hbSmoothstep(vec2 a, vec2 b, vec2 x) {
-    vec2 t = clamp((x - a) / (b - a), 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
+    return vec2(hbSmoothstep(a.x, b.x, x.x), hbSmoothstep(a.y, b.y, x.y));
 }
 
 vec3 hbSmoothstep(vec3 a, vec3 b, vec3 x) {
-    vec3 t = clamp((x - a) / (b - a), 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
+    return vec3(hbSmoothstep(a.x, b.x, x.x), hbSmoothstep(a.y, b.y, x.y), hbSmoothstep(a.z, b.z, x.z));
 }
 
 #define smoothstep(a, b, x) hbSmoothstep(a, b, x)

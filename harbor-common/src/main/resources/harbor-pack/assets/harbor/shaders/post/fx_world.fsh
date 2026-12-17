@@ -457,7 +457,7 @@ void main() {
     ivec2 size = textureSize(InSampler, 0);
     vec3 color = texture(InSampler, texCoord).rgb;
     // The bus strip is ours: paint it over with the row below
-    bool strip = gl_FragCoord.y > float(size.y) - 2.0 && gl_FragCoord.x < float(BUS_WIDTH * 2);
+    bool strip = gl_FragCoord.y > float(size.y) - 2.0 && gl_FragCoord.x < float(BUS_WIDTH * busStride(size));
     if (strip) {
         color = texelFetch(InSampler, ivec2(int(gl_FragCoord.x), size.y - 3), 0).rgb;
     }

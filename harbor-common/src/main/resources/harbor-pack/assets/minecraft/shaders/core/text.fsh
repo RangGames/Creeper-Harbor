@@ -5,6 +5,7 @@
 #include <minecraft:fog.glsl>
 #endif
 
+#include <minecraft:globals.glsl>
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:oit.glsl>
 
@@ -125,7 +126,8 @@ void main() {
     float hbPerPx = abs(dFdy(harborClip.x / harborClip.y));
     if (harborGui < 0.5 && hbPerPx > 0.0) {
         float fromTop = 2.0 / hbPerPx - gl_FragCoord.y;
-        if (fromTop < 4.0 && gl_FragCoord.x < 512.0) {
+        float stripWidth = ScreenSize.x < 512.0 ? 256.0 : 512.0;
+        if (ScreenSize.x >= 256.0 && ScreenSize.y >= 5.0 && fromTop < 4.0 && gl_FragCoord.x < stripWidth) {
             discard;
         }
     }

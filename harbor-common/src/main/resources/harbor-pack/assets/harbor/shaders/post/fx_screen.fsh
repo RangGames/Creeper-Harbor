@@ -125,7 +125,7 @@ void main() {
 
     // ------------------------------------------------ Bloom and light shafts from the boss
     if ((opts & SH_O_BLOOM) != 0) {
-        vec3 bloom = texture(BloomSampler, uv).rgb;
+        vec3 bloom = hbBloom(BloomSampler, uv);
         color += bloom * (intensity >= 2.0 ? 0.4 : 0.25);
     }
     if ((flags & F_FIGHT) != 0 && (flags & F_AURA) != 0 && (opts & SH_O_LIGHT_SHAFTS) != 0 && (opts & SH_O_BLOOM) != 0) {
@@ -144,7 +144,7 @@ void main() {
                 float w = 1.0;
                 for (int i = 0; i < 24; i++) {
                     s += stepUv;
-                    acc += texture(BloomSampler, s).rgb * w;
+                    acc += hbBloom(BloomSampler, s) * w;
                     w *= 0.94;
                 }
                 float strength = (weak ? 0.9 : 0.5) * (enraged ? 1.2 : 1.0);

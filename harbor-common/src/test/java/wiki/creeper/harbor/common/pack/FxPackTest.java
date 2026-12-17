@@ -41,6 +41,17 @@ class FxPackTest {
     }
 
     @Test
+    void bloomNeverUsesTheTintedMenuBlur() {
+        Map<String, byte[]> files = FxPack.files();
+        String full = text(files, "assets/harbor/post_effect/fx.json");
+        assertTrue(!full.contains("minecraft:post/box_blur"));
+        assertEquals(4, full.lines().filter(line -> line.contains("harbor:post/fx_blur")).count());
+        assertTrue(
+                !text(files, "assets/harbor/post_effect/fx_lite.json")
+                        .contains("harbor:post/fx_blur"));
+    }
+
+    @Test
     void everyFileIsThere() {
         Map<String, byte[]> files = FxPack.files();
         for (String path : FxPack.FILES) {

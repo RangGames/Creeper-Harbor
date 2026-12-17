@@ -191,7 +191,7 @@ void main() {
     }
     if (!hbGui) {
     // Only the private harvest timer reuses the air sprites with a lime fill.
-    if (ivec3(Color.rgb * 255.0 + 0.5) == ivec3(254, 253, 248)) harborHud = 2.0;
+    if (ivec4(Color * 255.0 + 0.5) == ivec4(254, 253, 248, 253)) harborHud = 2.0;
     // Name tag backgrounds (black at alpha 63/255, the 25% text background) reach 3 font pixels
     // further on each side. The background is one quad written x0y1, x1y1, x1y0, x0y0 with the UVs
     // u0v0, u0v1, u1v1, u1v0 (BakedSheetGlyph.buildEffect), so the x1 side has v1. Its corner is
@@ -298,7 +298,8 @@ void main() {
         // Quads are 4 consecutive vertices: the index alone says which corner this is
         int k = gl_VertexIndex & 3;
         vec2 corner = vec2(k == 2 || k == 3 ? 1.0 : 0.0, k == 1 || k == 2 ? 1.0 : 0.0);
-        vec2 px = vec2(float(slot) * 2.0, float(row) * 2.0) + corner * 2.0;
+        float strideX = ScreenSize.x < 512.0 ? 1.0 : 2.0;
+        vec2 px = (vec2(slot, row) + corner) * vec2(strideX, 2.0);
         // Reversed-Z (1 = near plane): nothing in the world can cover the square. When another
         // set of bus glyphs is in reach (a nearby player's displays reaching this client), the
         // squares of the same slot overlap and whichever was drawn last won, flipping every frame
@@ -306,6 +307,7 @@ void main() {
         // nearest glyphs, the viewer's own at their eyes, always win the depth test.
         float hbDepth = 0.9999 - 0.00009 * clamp(length(Position) / HB_REACH, 0.0, 1.0);
         gl_Position = vec4(px.x / ScreenSize.x * 2.0 - 1.0, 1.0 - px.y / ScreenSize.y * 2.0, hbDepth, 1.0);
+        if (ScreenSize.x < 256.0 || ScreenSize.y < 5.0) gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
         sphericalVertexDistance = 0.0;
         cylindricalVertexDistance = 0.0;
         vertexColor = vec4(row == 0 && slot >= HB_EXPORT && slot < HB_EXPORT_END ? hbExport(slot - HB_EXPORT) : Color.rgb, 1.0);
@@ -324,6 +326,7 @@ void main() {
     // The level number's outline is four black copies one GUI pixel off each side: with the
     // smooth font that is a heavy ring that smudged the digits. Faint, it reads as a soft halo.
     if (hbLevelOutline) vertexColor.a *= 0.4;
+    if (harborHud > 1.5) vertexColor.a = 1.0;
     vertexColor.a *= hbHudAlpha;
     if (hbWhite) vertexColor.rgb = vec3(1.0);
 

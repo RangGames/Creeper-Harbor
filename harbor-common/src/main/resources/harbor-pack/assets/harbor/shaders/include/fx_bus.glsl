@@ -6,6 +6,12 @@
 // rgb = slot << 16 | value (exports: 24 bits).
 
 const int BUS_WIDTH = 256;
+
+// Keep all slots in narrow windows. Match the text vertex shader.
+int busStride(ivec2 size) {
+    if (size.x < BUS_WIDTH || size.y < 5) return 0;
+    return size.x < BUS_WIDTH * 2 ? 1 : 2;
+}
 const int MAGIC_VALUE = 45301;
 const int NEVER = 65535;
 const float UNIT = 32.0;

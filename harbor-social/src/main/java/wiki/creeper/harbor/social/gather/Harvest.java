@@ -33,6 +33,8 @@ record Harvest(Block site, Kind kind, Location start, int began, int duration, T
                                     t.setBrightness(new Display.Brightness(15, 15));
                                     t.setDefaultBackground(false);
                                     t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                                    // Reserved RGBA marker for the harvest glyph in text.vsh.
+                                    t.setTextOpacity((byte) 253);
                                     t.setShadowed(false);
                                     t.setSeeThrough(false);
                                     t.text(label(0, duration));

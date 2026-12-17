@@ -26,7 +26,7 @@ const float DAY = 24000.0;
 
 vec3 stripAt(int slot, int row) {
     ivec2 size = textureSize(InSampler, 0);
-    return texelFetch(InSampler, ivec2(slot * 2, size.y - 1 - row * 2), 0).rgb;
+    return texelFetch(InSampler, ivec2(slot * busStride(size), size.y - 1 - row * 2), 0).rgb;
 }
 
 vec3 prevAt(int x, int y) {
@@ -82,6 +82,10 @@ Page page(int row, int magicSlot, int magicValue, int seqSlot, int staleSlot, in
 }
 
 void main() {
+    if (busStride(textureSize(InSampler, 0)) == 0) {
+        fragColor = vec4(0.0);
+        return;
+    }
     int slot = int(gl_FragCoord.x);
     int row = int(gl_FragCoord.y);
     float now = GameTime * DAY;
