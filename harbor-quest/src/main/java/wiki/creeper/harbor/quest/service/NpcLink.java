@@ -114,7 +114,8 @@ public final class NpcLink {
         if (dialogs.npcList(ctx.player(), ctx.npc())) {
             return ActionResult.HANDOFF;
         }
-        return ActionResult.failMessage("quest.npc.none");
+        engine.api.messages().send(ctx.player(), "quest.npc.none");
+        return ActionResult.CLOSE;
     }
 
     private ActionResult accept(DialogContext ctx, DialogArgs args) {
