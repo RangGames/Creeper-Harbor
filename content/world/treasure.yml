@@ -14,6 +14,15 @@ region_mult:
   region/void_sea: 1.5
 
 tiers:
+  - id: floating             # 수면 표류통 전용 (추가 제안)
+    weight: 0
+    gold: [25, 65]
+    picks: 1
+    hint_chance: 0
+    items:
+      - {item: item/bait/earthworm, weight: 65, count: [2, 5]}
+      - {item: item/bait/shiny_lure, weight: 25, count: [1, 2]}
+      - {item: item/boat/repair_kit, weight: 10, count: [1, 1]}
   - id: common
     weight: 70
     gold: [450, 800]

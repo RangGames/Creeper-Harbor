@@ -29,6 +29,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -49,6 +51,7 @@ import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.fishing.api.TreasureDropHook;
 import wiki.creeper.harbor.world.WorldKit;
+import wiki.creeper.harbor.world.api.RegionService;
 import wiki.creeper.harbor.world.api.TreasureService;
 import wiki.creeper.harbor.world.api.event.TreasureClaimedEvent;
 import wiki.creeper.harbor.world.content.RegionExt;
@@ -79,13 +82,50 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
     private final Set<UUID> digging = new HashSet<>();
     private final TreasureFx fx;
 
-    public TreasureManager(WorldKit kit) {
+    private final FloatingBarrels barrels;
+
+    public TreasureManager(WorldKit kit, RegionService regions) {
+        barrels = new FloatingBarrels(kit, regions);
         this.kit = kit;
         this.fx = new TreasureFx(kit);
     }
 
     public void start() {
         var _ = kit.tasks().timer(20, 20, this::hints);
+        var _ = kit.tasks().timer(20, FloatingBarrels.STEP, barrels::tick);
+    }
+
+    public void shutdown() {
+        barrels.clear();
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBarrelAt(PlayerInteractAtEntityEvent event) {
+        onBarrel(event);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBarrel(PlayerInteractEntityEvent event) {
+        var barrel = barrels.find(event.getRightClicked());
+        if (barrel == null) return;
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        if (event.getHand() != EquipmentSlot.HAND
+                || digging.contains(id)
+                || kit.api().players().frozen(id)
+                || !barrels.reserve(player, barrel)) return;
+        digging.add(id);
+        claim(
+                player,
+                new MapData(
+                        barrel.uid(),
+                        barrel.region(),
+                        "floating_barrel",
+                        "floating",
+                        barrel.at().getX(),
+                        barrel.at().getZ()),
+                barrel.at());
     }
 
     private TreasureTable table() {
@@ -355,6 +395,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
         Optional<TreasureTable.Tier> tier = table.tier(data.tier(), data.region());
         if (tier.isEmpty()) {
             digging.remove(uuid);
+            barrels.finish(data.uid(), false);
             kit.send(player, "world.treasure.failed");
             return;
         }
@@ -427,6 +468,11 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
             TreasureTable.Roll roll,
             Result<List<Long>, LedgerError> result) {
         digging.remove(player.getUniqueId());
+        boolean duplicate =
+                result instanceof Result.Err<List<Long>, LedgerError>(LedgerError error)
+                        && error == LedgerError.DUPLICATE;
+        boolean floating = data.site().equals("floating_barrel");
+        if (floating) barrels.finish(data.uid(), result.isOk() || duplicate);
         if (!player.isOnline() || kit.api().players().frozen(player.getUniqueId())) {
             // The claim record is committed, but the player left or is moving servers in the
             // meantime: item
@@ -438,14 +484,11 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
             }
             return;
         }
-        boolean duplicate =
-                result instanceof Result.Err<List<Long>, LedgerError>(LedgerError error)
-                        && error == LedgerError.DUPLICATE;
         if (!result.isOk() && !duplicate) {
             kit.send(player, "world.treasure.failed");
             return;
         }
-        removeMap(player, data.uid());
+        if (!floating) removeMap(player, data.uid());
         if (duplicate) {
             kit.send(player, "world.treasure.already");
             return;
@@ -458,10 +501,14 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
         // rewards,
         // soon too (with gold it is also saved by the currency event)
         kit.api().players().saveSoon(player.getUniqueId());
-        showChest(player, site);
+        if (floating) {
+            player.playSound(site, Sound.BLOCK_BARREL_OPEN, 1f, 1f);
+            player.spawnParticle(Particle.SPLASH, site, 24, 0.4, 0.2, 0.4, 0.12);
+            fx.claim(player, site);
+        } else showChest(player, site);
         kit.send(
                 player,
-                "world.treasure.claimed",
+                floating ? "world.treasure.barrel" : "world.treasure.claimed",
                 Placeholder.unparsed("reward", String.valueOf(roll.gold())));
         Bukkit.getPluginManager()
                 .callEvent(

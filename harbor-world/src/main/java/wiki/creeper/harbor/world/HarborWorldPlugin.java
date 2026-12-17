@@ -69,6 +69,7 @@ import wiki.creeper.harbor.world.treasure.TreasureManager;
  */
 public final class HarborWorldPlugin extends HarborModule {
 
+    private @Nullable TreasureManager treasures;
     private @Nullable DecorManager decorManager;
     private @Nullable VoyageGuide guide;
     private @Nullable ShipManager ships;
@@ -107,7 +108,8 @@ public final class HarborWorldPlugin extends HarborModule {
         EnvironmentManager env = new EnvironmentManager(kit, regions);
         AmbienceManager amb = new AmbienceManager(kit, regions);
         this.ambience = amb;
-        TreasureManager treasure = new TreasureManager(kit);
+        TreasureManager treasure = new TreasureManager(kit, regions);
+        this.treasures = treasure;
         SeaEventManager sea = new SeaEventManager(kit, regions);
         TournamentManager tournament = new TournamentManager(kit);
         GhostShipController ghosts = new GhostShipController(kit, regions, treasure);
@@ -352,6 +354,7 @@ public final class HarborWorldPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        if (treasures != null) treasures.shutdown();
         if (guide != null) guide.shutdown();
         ShipManager s = ships;
         if (s != null) {

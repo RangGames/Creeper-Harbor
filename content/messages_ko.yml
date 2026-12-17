@@ -3453,6 +3453,7 @@ world:
     not_here: "<red>여기가 아닌 것 같습니다. 표시된 자리 3블록 안에서 써 보세요."
     dig_cancel: "<red>움직여서 파기를 멈췄습니다."
     claimed: "<gold>보물상자를 열었습니다! +<reward>G"
+    barrel: "<gold>떠다니는 보물통을 열었습니다! +<reward>G"
     already: "<red>이미 누군가 파 간 자리입니다."
     failed: "<red>보물을 꺼내지 못했습니다."
   event:
