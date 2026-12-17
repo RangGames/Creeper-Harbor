@@ -56,9 +56,9 @@ class SessionLocksIT {
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-1"));
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-1"));
         assertEquals(ClaimResult.BUSY, locks.claim(player, "main-2"));
-        assertTrue(locks.remainingSeconds(player) > 0);
+        assertEquals(0L, locks.handoffSecondsLeft(player));
         assertTrue(locks.release(player, "main-1"));
-        assertEquals(0L, locks.remainingSeconds(player));
+        assertEquals(0L, locks.handoffSecondsLeft(player));
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-2"));
     }
 
@@ -68,6 +68,8 @@ class SessionLocksIT {
         locks.claim(player, "main-1");
         assertFalse(locks.beginHandoff(player, "main-2", "inst-1", "req-1"));
         assertTrue(locks.beginHandoff(player, "main-1", "inst-1", "req-1"));
+        long remaining = locks.handoffSecondsLeft(player);
+        assertTrue(remaining > 0 && remaining <= SessionLocks.TTL.toSeconds());
         assertEquals(Optional.of(new LockState.Handoff("inst-1", "req-1")), locks.inspect(player));
 
         // The source server's quit handling must not delete a handed-off lock as an owned release

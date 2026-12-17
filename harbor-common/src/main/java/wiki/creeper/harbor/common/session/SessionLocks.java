@@ -220,10 +220,21 @@ public final class SessionLocks {
         }
     }
 
-    /** Snapshot only: an active owner can renew the lease before it expires. */
-    public long remainingSeconds(UUID player) {
+    // Only handoff locks have a fixed deadline. Read type and expiry atomically because a
+    // destination can claim the lock at any time and start renewing it as an owner.
+    private static final String HANDOFF_REMAINING =
+            """
+            local v = redis.call('get', KEYS[1])
+            if v and string.sub(v, 1, 8) == 'handoff:' then
+              return redis.call('pttl', KEYS[1])
+            end
+            return 0
+            """;
+
+    /** Upper bound for the current transfer, or zero when there is no fixed expiry to show. */
+    public long handoffSecondsLeft(UUID player) {
         try {
-            Long millis = redis.sync().pttl(key(player));
+            @Nullable Long millis = eval(HANDOFF_REMAINING, new String[] {key(player)});
             return millis == null || millis <= 0 ? 0 : Math.ceilDiv(millis, 1000L);
         } catch (RedisException e) {
             return 0;

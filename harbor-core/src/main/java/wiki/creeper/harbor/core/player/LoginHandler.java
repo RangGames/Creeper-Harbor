@@ -45,10 +45,11 @@ record LoginHandler(
     }
 
     private Component busy(UUID uuid) {
-        long seconds = locks.remainingSeconds(uuid);
-        if (seconds > 0 && messages.has("session.busy_timed")) {
+        long seconds = locks.handoffSecondsLeft(uuid);
+        if (seconds > 0 && messages.has("session.handoff_timed")) {
             return messages.get(
-                    "session.busy_timed", Placeholder.unparsed("seconds", Long.toString(seconds)));
+                    "session.handoff_timed",
+                    Placeholder.unparsed("seconds", Long.toString(seconds)));
         }
         return messages.get("session.busy");
     }
