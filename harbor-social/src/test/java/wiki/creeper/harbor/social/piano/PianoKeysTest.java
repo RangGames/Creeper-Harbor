@@ -70,4 +70,19 @@ class PianoKeysTest {
         assertEquals("A0", PianoKeys.name(21));
         assertEquals("C8", PianoKeys.name(108));
     }
+
+    @Test
+    void keyboardUsesNaturalKeysAndAChromaticModifier() {
+        int[] notes = {60, 62, 64, 65, 67, 69, 71, 72};
+        for (int octave = 3; octave <= 5; octave++) {
+            for (int i = 0; i < 8; i++) {
+                int n = notes[i] + 12 * (octave - 4);
+                assertEquals(n, PianoKeys.keyboard(i, octave, false));
+                assertEquals(n + 1, PianoKeys.keyboard(i, octave, true));
+                assertTrue(PianoKeys.slot(notes[i], false) >= 0);
+            }
+        }
+        assertEquals(-1, PianoKeys.keyboard(8, 4, false));
+        assertEquals(-1, PianoKeys.keyboard(-1, 4, false));
+    }
 }

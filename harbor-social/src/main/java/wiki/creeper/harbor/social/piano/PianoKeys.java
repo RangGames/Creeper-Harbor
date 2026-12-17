@@ -34,6 +34,11 @@ final class PianoKeys {
 
     private PianoKeys() {}
 
+    static int keyboard(int slot, int octave, boolean sharp) {
+        if (slot < 0 || slot >= 8) return -1;
+        return (octave + 1) * 12 + (slot == 7 ? 12 : NATURALS[slot]) + (sharp ? 1 : 0);
+    }
+
     private static final String[] NAMES = {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
     };

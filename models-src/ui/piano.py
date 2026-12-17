@@ -21,6 +21,51 @@ def label(c,x,y,word,color):
         x+=4
 
 
+# Seven-pixel capitals have an open counter and a separate octave subscript.
+NOTES = {
+    'C': [15,16,16,16,16,16,15],
+    'D': [30,17,17,17,17,17,30],
+    'E': [31,16,16,30,16,16,31],
+    'F': [31,16,16,30,16,16,16],
+    'G': [15,16,16,23,17,17,15],
+    'A': [14,17,17,31,17,17,17],
+    'B': [30,17,17,30,17,17,30],
+}
+
+
+def capital(c,x,y,letter,color):
+    for dy,bits in enumerate(NOTES[letter]):
+        for dx in range(5):
+            if bits & (16>>dx):
+                c.rect(x+dx,y+dy,1,1,color)
+
+
+def keyboard():
+    # Four rows: naturals, raised, and their lit variants.
+    c=Canvas(8*22,4*26)
+    for row in range(4):
+        pressed=row>=2
+        raised=row%2
+        notes='C# D# F F# G# A# C C#' if raised else 'C D E F G A B C'
+        for i,note in enumerate(notes.split()):
+            x,y=i*22,row*26
+            edge='98ffed' if pressed else 'dcac69'
+            fill='75f6dc' if pressed else ('1b2e4a' if raised else 'fff1d6')
+            ink='0c2031' if pressed or not raised else 'fff5dc'
+            c.box(x,y,22,26,INK,3)
+            c.box(x+1,y+1,20,24,edge,2)
+            c.box(x+2,y+2,18,21,fill,2)
+            c.box(x+4,y+3,14,8,INK,2)
+            label(c,x+10,y+4,str(i+1),AQUA if pressed else PAPER)
+            left=x+(6 if len(note)==2 else 9)
+            capital(c,left,y+13,note[0],ink)
+            if len(note)==2:
+                label(c,x+13,y+12,'#',ink)
+            if pressed:
+                c.rect(x+5,y+23,12,2,'ffffff')
+    return c.img
+
+
 def key(c,x,y,n):
     note='C C# D D# E F F# G G# A A# B'.split()[n%12]
     sharp=len(note)==2
@@ -33,10 +78,13 @@ def key(c,x,y,n):
         c.box(x+1,y+1,14,12,'a1eee2',1)
     c.rect(x+2,y+13,12,1,'354365' if sharp else 'dfc39c')
     c.rect(x+3,y,10,1,'9eaad5' if sharp else 'ffffff')
-    word=note+str(n//12-1)
-    label(c,x+8-len(word)*2,y+5,word,PAPER if sharp else '1a2540')
+    ink='ffffff' if sharp else '081c31'
+    capital(c,x+(1 if sharp else 3),y+3,note[0],ink)
+    if sharp:
+        label(c,x+7,y+2,'#',AQUA)
+    label(c,x+(11 if sharp else 10),y+6,str(n//12-1),ink)
     if n==60:
-        c.diamond(x+8,y+11,1,'bd4b2d')
+        c.rect(x+4,y+11,8,2,'c13c27')
 
 
 def panel(grand):
@@ -96,6 +144,9 @@ def build(pack):
         path='font/concert_'+kind+'.png'
         png(root/('textures/'+path),art)
         providers.append(dict(type='bitmap',file='harbor:'+path,height=len(art),ascent=13,chars=[chr(0xe001+i)]))
+    png(root/'textures/font/live_keys.png',keyboard())
+    providers.append(dict(type='bitmap',file='harbor:font/live_keys.png',height=26,ascent=21,
+                          chars=[''.join(chr(0xe100+r*8+i) for i in range(8)) for r in range(4)]))
     glow=Canvas(16,16)
     glow.box(0,0,16,16,'ffea87',2)
     glow.box(1,1,14,14,'50ffd8',2)
