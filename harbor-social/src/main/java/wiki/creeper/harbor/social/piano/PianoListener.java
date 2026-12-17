@@ -6,9 +6,12 @@ import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -24,9 +27,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.event.FurnitureInteractEvent;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.social.Icons;
 import wiki.creeper.harbor.social.Social;
 
@@ -55,7 +60,10 @@ final class PianoListener implements Listener {
 
     private final Map<UUID, Long> last = new HashMap<>();
 
-    PianoListener(Social social) {
+    private final Tasks tasks;
+
+    PianoListener(Social social, Tasks tasks) {
+        this.tasks = tasks;
         this.social = social;
     }
 
@@ -87,7 +95,7 @@ final class PianoListener implements Listener {
             return;
         }
         Location origin = event.location().add(0, SOUND_HEIGHT, 0);
-        choose(player, piano, origin);
+        choose(player, piano, origin, 0);
     }
 
     /** Tells the player and returns true if someone else is playing this piano. */
@@ -108,35 +116,92 @@ final class PianoListener implements Listener {
         return true;
     }
 
-    private void choose(Player player, UUID piano, Location origin) {
-        Menu menu = new Menu(msg().get("social.piano.choose_title"), 1);
+    private void choose(Player player, UUID piano, Location origin, int bpm) {
+        Menu menu = new Menu(msg().get("social.piano.choose_title"), 3);
+        for (var kind : PianoScreen.Kind.values()) {
+            boolean grand = kind == PianoScreen.Kind.GRAND;
+            String key = grand ? "grand" : "basic";
+            menu.button(
+                    grand ? 15 : 11,
+                    Icons.of(
+                            grand ? Material.MUSIC_DISC_PIGSTEP : Material.MUSIC_DISC_STRAD,
+                            msg().get("social.piano." + key + "_name"),
+                            List.of(
+                                    msg().get("social.piano." + key + "_lore"),
+                                    Component.text("좌클릭  ·  공개 연주", NamedTextColor.GOLD),
+                                    Component.text("우클릭  ·  혼자 연습", NamedTextColor.AQUA))),
+                    e -> {
+                        boolean practice = e.isRightClick();
+                        menu.afterClick(
+                                player, () -> open(player, kind, piano, origin, practice, bpm));
+                    });
+        }
         menu.button(
-                2,
+                13,
                 Icons.of(
-                        Material.MUSIC_DISC_STRAD,
-                        msg().get("social.piano.basic_name"),
-                        List.of(msg().get("social.piano.basic_lore"))),
-                e -> open(player, PianoScreen.Kind.BASIC, piano, origin));
+                        Material.WRITABLE_BOOK,
+                        Component.text("연주 안내", NamedTextColor.GOLD),
+                        List.of(
+                                Component.text("좌클릭  ·  단음", NamedTextColor.WHITE),
+                                Component.text("Shift + 좌클릭  ·  여리게", NamedTextColor.GRAY),
+                                Component.text("우클릭  ·  장화음", NamedTextColor.WHITE),
+                                Component.text("Shift + 우클릭  ·  단화음", NamedTextColor.GRAY),
+                                Component.text("청록 건반은 도, 붉은 점은 중앙 도(C4)", NamedTextColor.AQUA),
+                                Component.text("88건반의 P− / F+ 로 음량 조절", NamedTextColor.YELLOW))),
+                null);
         menu.button(
-                6,
+                22,
                 Icons.of(
-                        Material.MUSIC_DISC_PIGSTEP,
-                        msg().get("social.piano.grand_name"),
-                        List.of(msg().get("social.piano.grand_lore"))),
-                e -> open(player, PianoScreen.Kind.GRAND, piano, origin));
+                        Material.CLOCK,
+                        Component.text(
+                                "메트로놈  ·  " + (bpm == 0 ? "꺼짐" : bpm + " BPM"),
+                                NamedTextColor.AQUA),
+                        List.of(
+                                Component.text(
+                                        "클릭  ·  꺼짐 / 60 / 80 / 100 / 120", NamedTextColor.WHITE),
+                                Component.text("첫 박을 강조한 4박자, 연주자에게만 들립니다.", NamedTextColor.GRAY))),
+                e ->
+                        menu.afterClick(
+                                player,
+                                () ->
+                                        choose(
+                                                player,
+                                                piano,
+                                                origin,
+                                                bpm == 0 ? 60 : bpm >= 120 ? 0 : bpm + 20)));
         menu.detached().open(player);
     }
 
-    private void open(Player player, PianoScreen.Kind kind, UUID piano, Location origin) {
+    private void open(
+            Player player,
+            PianoScreen.Kind kind,
+            UUID piano,
+            Location origin,
+            boolean practice,
+            int bpm) {
         if (busy(piano, player)) {
             player.closeInventory();
             return;
         }
         players.put(piano, player.getUniqueId());
-        PianoScreen screen = new PianoScreen(kind, piano, origin, bal().volumeStart());
-        PianoPackets.hide(player);
+        PianoScreen screen =
+                new PianoScreen(
+                        kind,
+                        piano,
+                        origin,
+                        bal().volumeStart(),
+                        practice,
+                        ItemModels.available(social.api().content().snapshot(), PianoScreen.LIGHT),
+                        social.api().fx().enabled(player));
+        PianoPackets.hide(player, screen);
         player.openInventory(screen.getInventory());
-        if (screenOf(player) != screen) {
+        if (screenOf(player) == screen) {
+            if (bpm > 0) screen.startBeat(tasks, player, bpm);
+            player.sendActionBar(
+                    Component.text(
+                            practice ? "혼자 연습  ·  나에게만 들립니다" : "공개 연주  ·  주변에 들립니다",
+                            NamedTextColor.AQUA));
+        } else {
             // Another plugin kept the screen from opening
             players.remove(piano, player.getUniqueId());
             PianoPackets.show(player);
@@ -161,12 +226,40 @@ final class PianoListener implements Listener {
             return;
         }
         int note = screen.note(slot);
-        if (note >= 0) {
-            play(
-                    screen.origin(),
-                    note,
-                    screen.kind() == PianoScreen.Kind.GRAND ? (float) screen.volume() : 1f);
+        if (note < 0) return;
+        boolean grand = screen.kind() == PianoScreen.Kind.GRAND;
+        boolean chord = event.isRightClick();
+        boolean shifted = event.isShiftClick();
+        int[] notes = chord ? PianoKeys.triad(note, shifted, grand ? 108 : 83) : new int[] {note};
+        float gain = chord ? 0.58f : shifted ? 0.45f : 1f;
+        float volume = gain * (grand ? (float) screen.volume() : 1f);
+        Location origin = screen.origin();
+        play(player, screen.practice, origin, notes, volume);
+        for (int voice : notes) {
+            if (screen.concert) flash(player, screen, PianoKeys.slot(voice, grand));
         }
+        String mode = screen.practice ? "연습" : "연주";
+        String label = chord ? (shifted ? "단화음" : "장화음") : (shifted ? "여리게" : "단음");
+        var names = new java.util.StringJoiner("  ·  ");
+        for (int voice : notes) names.add(PianoKeys.name(voice));
+        player.sendActionBar(
+                Component.text(mode + "  |  " + label + "    ", NamedTextColor.GOLD)
+                        .append(Component.text(names.toString(), NamedTextColor.AQUA)));
+    }
+
+    private void flash(Player player, PianoScreen screen, int slot) {
+        if (slot < 0) return;
+        int strike = screen.light(slot);
+        PianoPackets.refresh(player, slot);
+        var _ =
+                tasks.later(
+                        5,
+                        () -> {
+                            if (player.isOnline()
+                                    && screenOf(player) == screen
+                                    && screen.clear(slot, strike))
+                                PianoPackets.refresh(player, slot);
+                        });
     }
 
     private void loudness(Player player, PianoScreen screen, boolean louder) {
@@ -190,24 +283,39 @@ final class PianoListener implements Listener {
                                 Social.text("max", Math.round(b.volumeMax() / b.volumeStep()))));
     }
 
-    /** Sounds a note at the piano for everyone in range; the client fades it with distance. */
-    private void play(Location origin, int note, float volume) {
-        World world = origin.getWorld();
-        if (world == null) {
+    /** Resolve listeners once per strike, including for a three-note chord. */
+    private void play(Player player, boolean practice, Location origin, int[] notes, float volume) {
+        var sounds = new java.util.ArrayList<Sound>(notes.length);
+        for (int note : notes)
+            sounds.add(
+                    Sound.sound(
+                            Key.key("harbor", "piano.fs" + PianoKeys.sample(note)),
+                            Sound.Source.RECORD,
+                            volume,
+                            PianoKeys.pitch(note)));
+        if (practice) {
+            sounds.forEach(player::playSound);
             return;
         }
+        World world = origin.getWorld();
+        if (world == null) return;
         double range = bal().range();
-        Sound sound =
-                Sound.sound(
-                        Key.key("harbor", "piano.fs" + PianoKeys.sample(note)),
-                        Sound.Source.RECORD,
-                        volume,
-                        PianoKeys.pitch(note));
-        for (Player p : world.getPlayers()) {
-            Location at = p.getLocation();
-            if (at != null && at.distanceSquared(origin) <= range * range) {
-                p.playSound(sound, origin.getX(), origin.getY(), origin.getZ());
-            }
+        for (Player listener : world.getPlayers()) {
+            Location at = listener.getLocation();
+            if (at == null || at.distanceSquared(origin) > range * range) continue;
+            for (var sound : sounds)
+                listener.playSound(sound, origin.getX(), origin.getY(), origin.getZ());
+            if (social.api().fx().enabled(listener))
+                listener.spawnParticle(
+                        Particle.NOTE,
+                        origin.getX(),
+                        origin.getY() + 0.45,
+                        origin.getZ(),
+                        0,
+                        (notes[0] % 12) / 12.0,
+                        0,
+                        0,
+                        1);
         }
     }
 
@@ -227,6 +335,7 @@ final class PianoListener implements Listener {
     }
 
     private void release(PianoScreen screen, Player player) {
+        screen.stopBeat();
         players.remove(screen.piano(), player.getUniqueId());
         if (player.isOnline()) {
             PianoPackets.show(player);

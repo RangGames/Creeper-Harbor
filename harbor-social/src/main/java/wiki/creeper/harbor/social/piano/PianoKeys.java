@@ -34,6 +34,30 @@ final class PianoKeys {
 
     private PianoKeys() {}
 
+    private static final String[] NAMES = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
+
+    static String name(int note) {
+        return NAMES[note % 12] + (note / 12 - 1);
+    }
+
+    /** Invert the upper voices near the right edge without moving the pressed note. */
+    static int[] triad(int root, boolean minor, int highest) {
+        int third = root + (minor ? 3 : 4);
+        int fifth = root + 7;
+        return new int[] {
+            root, third > highest ? third - 12 : third, fifth > highest ? fifth - 12 : fifth
+        };
+    }
+
+    static int slot(int note, boolean grand) {
+        if (grand)
+            return note >= GRAND_LOW && note < GRAND_LOW + GRAND_KEYS ? note - GRAND_LOW : -1;
+        for (int i = 0; i < 54; i++) if (basic(i) == note) return i;
+        return -1;
+    }
+
     /** Note of a raw slot of the basic piano, or -1. */
     static int basic(int slot) {
         if (slot < 0 || slot >= 54) {

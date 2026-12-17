@@ -9,6 +9,6 @@ public final class Pianos {
     private Pianos() {}
 
     public static void enable(ModuleContext ctx, Social social) {
-        ctx.listen(new PianoListener(social));
+        ctx.listen(new PianoListener(social, ctx.tasks()));
     }
 }

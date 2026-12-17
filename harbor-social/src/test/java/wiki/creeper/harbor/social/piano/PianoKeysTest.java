@@ -48,4 +48,26 @@ class PianoKeysTest {
         assertEquals(1f, PianoKeys.pitch(66), 1e-6);
         assertEquals(4, PianoKeys.sample(66));
     }
+
+    @Test
+    void chordsAlwaysLightPlayableKeys() {
+        for (boolean grand : new boolean[] {false, true}) {
+            int high = grand ? 108 : 83;
+            for (int n = grand ? 21 : 48; n <= high; n++) {
+                for (boolean minor : new boolean[] {false, true}) {
+                    int[] chord = PianoKeys.triad(n, minor, high);
+                    assertEquals(n, chord[0]);
+                    assertEquals(minor ? 3 : 4, Math.floorMod(chord[1] - n, 12));
+                    assertEquals(7, Math.floorMod(chord[2] - n, 12));
+                    for (int note : chord) {
+                        int slot = PianoKeys.slot(note, grand);
+                        assertEquals(note, grand ? PianoKeys.grand(slot) : PianoKeys.basic(slot));
+                    }
+                }
+            }
+        }
+        assertEquals("C4", PianoKeys.name(60));
+        assertEquals("A0", PianoKeys.name(21));
+        assertEquals("C8", PianoKeys.name(108));
+    }
 }
