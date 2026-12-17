@@ -90,6 +90,9 @@ public final class HarborQuestPlugin extends HarborModule {
         } else {
             new NpcLink(s, dialogs).register(this);
             ctx.listen(new QuestListener(s));
+            if (getServer().getPluginManager().isPluginEnabled("Harbor-Boss")) {
+                ctx.listen(new wiki.creeper.harbor.quest.service.BossHudBridge(engine, guide));
+            }
             if (getServer().getPluginManager().isPluginEnabled("Harbor-Economy")) {
                 ctx.listen(new wiki.creeper.harbor.quest.service.EconomyObjectives(engine, guide));
             }

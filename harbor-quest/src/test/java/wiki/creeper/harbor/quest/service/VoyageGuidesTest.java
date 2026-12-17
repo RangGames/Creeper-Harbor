@@ -11,6 +11,28 @@ import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.id.QuestId;
 
 class VoyageGuidesTest {
+    @Test
+    void encounterSuppressionFollowsLiveMembershipWithoutResettingProgress() {
+        var state = new VoyageGuides();
+        UUID fighter = UUID.randomUUID();
+        UUID bystander = UUID.randomUUID();
+        var current = state.start(fighter, false);
+        assertTrue(current.shouldPrompt(TutorialStep.BAWI));
+        assertFalse(state.fighting(fighter));
+        var members = new java.util.HashSet<UUID>();
+        state.encounterCheck(members::contains);
+        members.add(fighter);
+        assertTrue(state.fighting(fighter));
+        assertFalse(state.fighting(bystander));
+        members.clear();
+        assertFalse(state.fighting(fighter));
+        assertSame(current, state.get(fighter));
+        assertFalse(current.shouldPrompt(TutorialStep.BAWI));
+        members.add(fighter);
+        state.remove(fighter);
+        assertTrue(state.fighting(fighter));
+    }
+
     private static final QuestId DRIFT = QuestId.parse("quest/main/ch0_drift");
     private static final QuestId MEET = QuestId.parse("quest/region/reo_meet");
     private static final QuestId WEAR = QuestId.parse("quest/region/reo_wear");

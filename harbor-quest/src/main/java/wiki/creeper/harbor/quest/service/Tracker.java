@@ -110,7 +110,7 @@ public final class Tracker {
     /** Every 20 ticks: the batched progress action bar. */
     void flushBars() {
         for (Map.Entry<UUID, ProgressBar> e : Map.copyOf(pendingBar).entrySet()) {
-            if (guides.covers(e.getKey(), e.getValue().quest())) {
+            if (guides.fighting(e.getKey()) || guides.covers(e.getKey(), e.getValue().quest())) {
                 pendingBar.remove(e.getKey());
                 continue;
             }
@@ -146,6 +146,7 @@ public final class Tracker {
             UUID uuid = hp.uuid();
             Player player = Bukkit.getPlayer(uuid);
             if (player == null
+                    || guides.fighting(uuid)
                     || engine.deps.fishing().isFishing(uuid)
                     || engine.deps.cutscenes().isPlaying(player)) {
                 lastWaypoint.remove(uuid);
@@ -182,7 +183,7 @@ public final class Tracker {
     Optional<TrackedTarget> target(Player player, HarborPlayer hp) {
         QuestData data = hp.get(QuestEngine.COMPONENT);
         var tracked = data.tracked();
-        if (tracked == null || guides.covers(hp.uuid(), tracked)) {
+        if (tracked == null || guides.fighting(hp.uuid()) || guides.covers(hp.uuid(), tracked)) {
             return Optional.empty();
         }
         return target(player, data, tracked);

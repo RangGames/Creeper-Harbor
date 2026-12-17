@@ -160,7 +160,8 @@ public final class FirstVoyage implements Listener {
             Guide g = guides.get(id);
             if (p == null || g == null || g.waiting || engine.api.players().get(id).isEmpty())
                 continue;
-            if (p.isDead()
+            if (guides.fighting(id)
+                    || p.isDead()
                     || engine.api.players().frozen(id)
                     || engine.deps.cutscenes().isPlaying(p)
                     || p.getGameMode() == GameMode.SPECTATOR
@@ -263,6 +264,11 @@ public final class FirstVoyage implements Listener {
     private void clearMarker(Player p, Guide g) {
         if (g.marker != null) engine.api.waypoints().clear(p, OWNER);
         g.marker = null;
+    }
+
+    void suspend(Player p) {
+        Guide guide = guides.get(p.getUniqueId());
+        if (guide != null) hide(p, guide);
     }
 
     private void hide(Player p, Guide g) {

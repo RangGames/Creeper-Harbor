@@ -12,7 +12,9 @@ dependencies {
     compileOnly(project(":harbor-collection"))
     compileOnly(project(":harbor-jobs"))
     compileOnly(project(":harbor-season"))
-    // Optional: World api (registers the highest unlocked region using World's check). Boss is connected by event name through OptionalBridges
+    // Optional: query live encounter membership only when Boss is enabled.
+    compileOnly(project(":harbor-boss"))
+    // Optional: World api (registers the highest unlocked region using World's check).
     compileOnly(project(":harbor-world"))
 }
 

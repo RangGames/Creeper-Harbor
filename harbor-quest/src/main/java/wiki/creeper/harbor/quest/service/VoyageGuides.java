@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Location;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,16 @@ import wiki.creeper.harbor.common.id.QuestId;
 /** Per-connection presentation state. Quest progress and tracking are independent of this map. */
 final class VoyageGuides {
     private final Map<UUID, Guide> sessions = new HashMap<>();
+
+    private Predicate<UUID> encounter = id -> false;
+
+    void encounterCheck(Predicate<UUID> check) {
+        encounter = check;
+    }
+
+    boolean fighting(UUID id) {
+        return encounter.test(id);
+    }
 
     static final class Guide {
         boolean waiting;
