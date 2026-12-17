@@ -285,9 +285,11 @@ void main() {
             }
         }
         // Tutorial chat: the 2 px glyph starts at -3 and advances back to zero.
-        // Stretch just its right edge across the default 320 px chat and its padding.
+        // The first vertex can have any index modulo four. The atlas inset identifies
+        // the right edge even when chat batches start partway through a buffer.
         if (c.rgb == ivec3(82, 206, 253) && p.x >= -4.0 && p.x <= 5.0) {
-            move.x = -1.0 + 326.0 * harborCorner.x;
+            float rightEdge = step(0.5, fract(UV0.x * 256.0));
+            move.x = -1.0 + 326.0 * rightEdge;
         }
         hbPosition.xy += move;
     }
