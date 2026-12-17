@@ -49,6 +49,8 @@ final class HousingWorld {
         World world =
                 new WorldCreator(name)
                         .environment(World.Environment.NORMAL)
+                        // Purpur 26.4 skips Bukkit noise callbacks with a noise-based delegate.
+                        .type(org.bukkit.WorldType.FLAT)
                         .generateStructures(false)
                         .generator(new Generator(layout))
                         .biomeProvider(new SingleBiome())
