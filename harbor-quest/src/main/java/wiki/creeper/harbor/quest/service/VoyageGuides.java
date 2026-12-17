@@ -28,7 +28,7 @@ final class VoyageGuides {
     static final class Guide {
         boolean waiting;
         @Nullable BossBar bar;
-        @Nullable TutorialStep last;
+        TutorialStep.@Nullable Display last;
         private final java.util.EnumSet<TutorialStep> prompted =
                 java.util.EnumSet.noneOf(TutorialStep.class);
         boolean manual;

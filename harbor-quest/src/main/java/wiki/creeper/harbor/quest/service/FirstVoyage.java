@@ -140,16 +140,13 @@ public final class FirstVoyage implements Listener {
         save(id, SOLD, "1");
     }
 
-    private TutorialStep step(Player p, @Nullable Guide g) {
+    private TutorialStep.Display step(Player p, @Nullable Guide g) {
         UUID id = p.getUniqueId();
         var entry = engine.data(id).entries().get(DRIFT);
         boolean lobby = engine.isViewOnly();
-        if (lobby && !flag(id, SOLD)) return ReoIntro.step(engine, id);
         return TutorialStep.resolve(
-                lobby,
-                entry != null && entry.progress().count("wake") > 0,
-                entry != null && entry.progress().count("meet_bawi") > 0,
-                entry != null && entry.state() == QuestState.COMPLETED,
+                lobby ? ReoIntro.step(engine, id) : null,
+                entry,
                 g == null ? flag(id, FISH) : g.caught,
                 g == null ? flag(id, SOLD) : g.sold,
                 lobby ? SessionState.IDLE : engine.deps.fishing().session(id));
@@ -170,7 +167,8 @@ public final class FirstVoyage implements Listener {
                 hide(p, g);
                 continue;
             }
-            TutorialStep next = step(p, g);
+            var display = step(p, g);
+            TutorialStep next = display.action();
             if (next == TutorialStep.INTRO
                     && !g.attempted
                     && ready(p, g.manual)
@@ -184,19 +182,21 @@ public final class FirstVoyage implements Listener {
                 remove(p);
                 continue;
             }
-            if (next != g.last || g.bar == null) {
+            if (!display.equals(g.last) || g.bar == null) {
                 if (g.shouldPrompt(next)) {
                     p.sendMessage(text("tip." + next.key()));
                 }
-                g.last = next;
+                g.last = display;
                 Component title =
                         engine.api
                                 .messages()
                                 .get(
                                         "voyage.progress",
-                                        Placeholder.unparsed("step", Integer.toString(next.number)),
-                                        Placeholder.component("goal", text("goal." + next.key())));
-                float progress = next.number / 6f;
+                                        Placeholder.unparsed(
+                                                "step",
+                                                Integer.toString(display.milestone().number)),
+                                        Placeholder.component("goal", goal(display)));
+                float progress = display.milestone().number / 6f;
                 BossBar bar = g.bar;
                 if (bar == null)
                     g.bar = engine.api.ui().showBossBar(p, title, progress, BossBar.Color.BLUE);
@@ -366,10 +366,19 @@ public final class FirstVoyage implements Listener {
         return engine.api.messages().get("voyage." + key);
     }
 
+    private Component goal(TutorialStep.Display display) {
+        // The lobby offers departure, but shows the same destination as the main server.
+        TutorialStep goal =
+                display.action() == TutorialStep.DEPART ? display.milestone() : display.action();
+        return text("goal." + goal.key());
+    }
+
     private void book(Player p) {
         UUID id = p.getUniqueId();
         Guide g = guides.get(id);
-        TutorialStep now = step(p, g != null && g.waiting ? null : g);
+        var display = step(p, g != null && g.waiting ? null : g);
+        TutorialStep now = display.action();
+        int stepNumber = display.milestone().number;
         Menu menu = new Menu(text("title"), 4);
         Material[] icons = {
             Material.OAK_BOAT,
@@ -382,7 +391,7 @@ public final class FirstVoyage implements Listener {
         int[] slots = {10, 11, 12, 14, 15, 16};
         for (int i = 0; i < slots.length; i++) {
             int n = i + 1;
-            String state = now.number == n ? "current" : now.number > n ? "passed" : "later";
+            String state = stepNumber == n ? "current" : stepNumber > n ? "passed" : "later";
             var icon =
                     MenuIcons.of(
                             icons[i],
@@ -396,7 +405,7 @@ public final class FirstVoyage implements Listener {
                     MenuIcons.of(
                             Material.HEART_OF_THE_SEA,
                             text("action." + now.key()),
-                            List.of(text("goal." + now.key()))),
+                            List.of(goal(display))),
                     e ->
                             menu.afterClick(
                                     p,

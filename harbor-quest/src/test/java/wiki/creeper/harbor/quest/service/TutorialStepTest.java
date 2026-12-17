@@ -2,8 +2,13 @@ package wiki.creeper.harbor.quest.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.fishing.api.SessionState;
+import wiki.creeper.harbor.quest.api.QuestState;
+import wiki.creeper.harbor.quest.data.QuestEntry;
+import wiki.creeper.harbor.quest.logic.Progress;
 
 class TutorialStepTest {
     @Test
@@ -16,37 +21,76 @@ class TutorialStepTest {
         assertEquals(TutorialStep.DEPART, TutorialStep.lobby(true, false, false, true));
     }
 
+    private static QuestEntry drift(QuestState state, Map<String, Integer> counts) {
+        var progress =
+                Progress.start(1, "", Progress.Snapshot.NONE, 0).withCounts(counts, counts.size());
+        return new QuestEntry(QuestId.parse("quest/main/ch0_drift"), 1, state, progress);
+    }
+
     @Test
-    void resumeFromStoryProgress() {
-        assertEquals(
-                TutorialStep.DEPART,
-                TutorialStep.resolve(true, true, false, false, false, false, SessionState.IDLE));
+    void preparationOnlyAppliesBeforeTheStoryStarts() {
+        for (var step :
+                java.util.List.of(
+                        TutorialStep.MEET,
+                        TutorialStep.WEAR,
+                        TutorialStep.TOOLS,
+                        TutorialStep.DEPART)) {
+            assertEquals(
+                    new TutorialStep.Display(step, step),
+                    TutorialStep.resolve(step, null, false, false, SessionState.IDLE));
+        }
         assertEquals(
                 TutorialStep.INTRO,
-                TutorialStep.resolve(false, false, false, false, false, false, SessionState.IDLE));
-        assertEquals(
-                TutorialStep.BAWI,
-                TutorialStep.resolve(false, true, false, false, false, false, SessionState.IDLE));
-        assertEquals(
-                TutorialStep.HANSOL,
-                TutorialStep.resolve(false, true, true, false, false, false, SessionState.IDLE));
+                TutorialStep.resolve(null, null, false, false, SessionState.IDLE).milestone());
     }
 
     @Test
-    void guideTheActualFishingSession() {
-        assertEquals(TutorialStep.CAST, afterStory(SessionState.IDLE, false));
-        assertEquals(TutorialStep.WAIT, afterStory(SessionState.WAITING, false));
-        assertEquals(TutorialStep.BITE, afterStory(SessionState.BITE, false));
-        assertEquals(TutorialStep.REEL, afterStory(SessionState.MINIGAME, false));
-        assertEquals(TutorialStep.CAST, afterStory(SessionState.RESULT, false));
-        assertEquals(TutorialStep.SELL, afterStory(SessionState.IDLE, true));
-        assertEquals(TutorialStep.REEL, afterStory(SessionState.MINIGAME, true));
-        assertEquals(
-                TutorialStep.DONE,
-                TutorialStep.resolve(true, true, true, true, true, true, SessionState.IDLE));
+    void returningToLobbyKeepsTheStoryMilestoneButOffersDeparture() {
+        checkBoth(drift(QuestState.ACTIVE, Map.of()), false, TutorialStep.INTRO);
+        checkBoth(drift(QuestState.ACTIVE, Map.of("wake", 1)), false, TutorialStep.BAWI);
+        checkBoth(
+                drift(QuestState.READY, Map.of("wake", 1, "meet_bawi", 1)),
+                false,
+                TutorialStep.HANSOL);
+        checkBoth(drift(QuestState.COMPLETED, Map.of()), false, TutorialStep.CAST);
+        checkBoth(drift(QuestState.COMPLETED, Map.of()), true, TutorialStep.SELL);
     }
 
-    private static TutorialStep afterStory(SessionState state, boolean caught) {
-        return TutorialStep.resolve(false, true, true, true, caught, false, state);
+    private static void checkBoth(QuestEntry entry, boolean caught, TutorialStep expected) {
+        var play = TutorialStep.resolve(null, entry, caught, false, SessionState.IDLE);
+        assertEquals(new TutorialStep.Display(expected, expected), play);
+        for (var lobby : java.util.List.of(TutorialStep.DEPART, TutorialStep.MEET)) {
+            var back = TutorialStep.resolve(lobby, entry, caught, false, SessionState.IDLE);
+            assertEquals(play.milestone(), back.milestone());
+            assertEquals(TutorialStep.DEPART, back.action());
+        }
+    }
+
+    @Test
+    void completedVoyageStaysDoneOnEitherServer() {
+        var done = new TutorialStep.Display(TutorialStep.DONE, TutorialStep.DONE);
+        assertEquals(
+                done, TutorialStep.resolve(TutorialStep.MEET, null, true, true, SessionState.IDLE));
+        assertEquals(done, TutorialStep.resolve(null, null, true, true, SessionState.IDLE));
+    }
+
+    @Test
+    void fishingHintsDoNotRollBackTheSaleMilestone() {
+        var entry = drift(QuestState.COMPLETED, Map.of());
+        assertEquals(
+                TutorialStep.WAIT,
+                TutorialStep.resolve(null, entry, false, false, SessionState.WAITING).action());
+        assertEquals(
+                TutorialStep.BITE,
+                TutorialStep.resolve(null, entry, false, false, SessionState.BITE).action());
+        assertEquals(
+                TutorialStep.REEL,
+                TutorialStep.resolve(null, entry, false, false, SessionState.MINIGAME).action());
+        assertEquals(
+                TutorialStep.CAST,
+                TutorialStep.resolve(null, entry, false, false, SessionState.RESULT).action());
+        assertEquals(
+                new TutorialStep.Display(TutorialStep.SELL, TutorialStep.REEL),
+                TutorialStep.resolve(null, entry, true, false, SessionState.MINIGAME));
     }
 }
