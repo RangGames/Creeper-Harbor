@@ -19,6 +19,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.content.type.HelpBook;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.ContentService;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -105,9 +106,7 @@ public final class HelpCommand implements Listener {
                         Placeholder.component(
                                 "text", MiniMessage.miniMessage().deserialize(entry.text())))
                 .clickEvent(
-                        entry.run()
-                                ? ClickEvent.runCommand(click)
-                                : ClickEvent.suggestCommand(click))
+                        entry.run() ? CommandClicks.run(click) : ClickEvent.suggestCommand(click))
                 .hoverEvent(
                         HoverEvent.showText(
                                 messages.get(

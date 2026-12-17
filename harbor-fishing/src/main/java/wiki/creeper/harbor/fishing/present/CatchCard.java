@@ -21,6 +21,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.QualityStars;
 
@@ -83,7 +84,7 @@ final class CatchCard {
             line =
                     line.append(
                             action("card_codex", NamedTextColor.AQUA)
-                                    .clickEvent(ClickEvent.runCommand("/" + CODEX_COMMAND)));
+                                    .clickEvent(CommandClicks.run("/" + CODEX_COMMAND)));
         }
         UUID owner = player.getUniqueId();
         player.sendMessage(

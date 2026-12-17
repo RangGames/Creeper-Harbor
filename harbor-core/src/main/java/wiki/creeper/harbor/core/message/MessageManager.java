@@ -2,17 +2,39 @@ package wiki.creeper.harbor.core.message;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Messages;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.MessageService;
 
 /** messages_ko.yml + MiniMessage. Thread-safe since it only reads the snapshot. */
 public final class MessageManager implements MessageService {
+
+    // Resolve only trusted template tags. Inserted components and player text stay untouched.
+    static TagResolver commandTags(Function<String, ClickEvent<?>> button) {
+        // MiniMessage resolves tags during both preprocessing and rendering.
+        var clicks = new java.util.HashMap<String, ClickEvent<?>>();
+        return TagResolver.resolver(
+                "click",
+                (args, ctx) -> {
+                    var type = args.peek();
+                    if (type == null || !type.value().equalsIgnoreCase("run_command")) {
+                        return StandardTags.clickEvent().resolve("click", args, ctx);
+                    }
+                    args.pop();
+                    String command = args.popOr("Missing button command").value();
+                    return Tag.styling(clicks.computeIfAbsent(command, button));
+                });
+    }
 
     private final Supplier<Messages> messages;
     private final Supplier<TagResolver> globalTags;
@@ -40,7 +62,10 @@ public final class MessageManager implements MessageService {
                                                 raw,
                                                 TagResolver.resolver(
                                                         TagResolver.resolver(resolvers),
-                                                        globalTags.get())))
+                                                        globalTags.get(),
+                                                        raw.contains("<click:run_command:")
+                                                                ? commandTags(CommandClicks::run)
+                                                                : TagResolver.empty())))
                 .orElseGet(
                         () -> {
                             if (warnedMissing.add(key)) {

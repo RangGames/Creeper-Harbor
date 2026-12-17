@@ -6,11 +6,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.SeaEventService;
@@ -205,7 +205,7 @@ public final class CatchGallery {
                                 mine
                                         ? line
                                         : line.clickEvent(
-                                                ClickEvent.runCommand("/부두 방문 " + stop.owner())));
+                                                CommandClicks.run("/부두 방문 " + stop.owner())));
                     }
                     kit.send(p, "fish_show.help");
                 });

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -17,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import wiki.creeper.harbor.boss.api.event.BossEncounterStartEvent;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.PartyService;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -302,8 +302,7 @@ public final class Departures implements Listener {
                                                                     "[동행 초대 수락]",
                                                                     NamedTextColor.GREEN)
                                                             .clickEvent(
-                                                                    ClickEvent.runCommand(
-                                                                            "/파티 수락")));
+                                                                    CommandClicks.run("/파티 수락")));
                                     } else {
                                         requests.put(id, post);
                                         message(guest, "신청했어요. 대표가 초대하면 /파티 수락으로 합류해요.");
@@ -314,7 +313,7 @@ public final class Departures implements Listener {
                                                                         + post.goal()
                                                                         + " 동행을 신청했어요. [확인]",
                                                                 NamedTextColor.AQUA)
-                                                        .clickEvent(ClickEvent.runCommand("/동행")));
+                                                        .clickEvent(CommandClicks.run("/동행")));
                                     }
                                     return null;
                                 },

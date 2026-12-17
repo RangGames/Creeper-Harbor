@@ -14,7 +14,6 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -26,6 +25,7 @@ import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.BalanceRank;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.CurrencyService;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerService;
@@ -222,7 +222,7 @@ public final class GoldCommand {
                                                                         "page",
                                                                         String.valueOf(page + 1)))
                                                         .clickEvent(
-                                                                ClickEvent.runCommand(
+                                                                CommandClicks.run(
                                                                         "/골드 순위 " + (page + 1))));
                                     }
                                 });

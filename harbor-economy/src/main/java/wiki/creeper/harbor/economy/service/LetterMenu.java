@@ -10,6 +10,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuGrid;
@@ -142,14 +143,14 @@ final class LetterMenu {
                             page.append(
                                             text("read")
                                                     .clickEvent(
-                                                            ClickEvent.runCommand(
+                                                            CommandClicks.run(
                                                                     "/우편함 읽기 " + letter.id())))
                                     .append(Component.space());
                 page =
                         page.append(
                                 text("back")
                                         .clickEvent(
-                                                ClickEvent.runCommand(
+                                                CommandClicks.run(
                                                         archive ? "/우편함 보관함" : "/우편함 편지")));
             }
             pages.add(page);
