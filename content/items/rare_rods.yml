@@ -1,0 +1,90 @@
+- id: item/rod/relic_harbor
+  name: 새벽닻 낚싯대
+  lore: "크리퍼 항구 & 잔잔한 만에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_harbor
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true
+
+- id: item/rod/relic_swamp
+  name: 반딧불 갓 낚싯대
+  lore: "이끼 강 & 버섯 늪지에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_swamp
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true
+
+- id: item/rod/relic_coral_isles
+  name: 진주꽃 낚싯대
+  lore: "산호 군도에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_coral_isles
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true
+
+- id: item/rod/relic_lava_lake
+  name: 불사조의 깃 낚싯대
+  lore: "용암 호수에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_lava_lake
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true
+
+- id: item/rod/relic_frost_fjord
+  name: 빙하의 별 낚싯대
+  lore: "서리 협만에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_frost_fjord
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true
+
+- id: item/rod/relic_ash_trench
+  name: 심해의 등불 낚싯대
+  lore: "잿빛 해구에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_ash_trench
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true
+
+- id: item/rod/relic_void_sea
+  name: 월식 낚싯대
+  lore: "공허의 바다에서만 낚을 수 있는 희귀 낚싯대."
+  type: rod
+  grade: rare
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/relic_void_sea
+  stats:
+    line_strength: 1
+    bite_wait: -0.10
+  tradeable: true
+  season_reset: true

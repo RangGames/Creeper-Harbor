@@ -87,6 +87,11 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
 
     private final HarborApi api;
     private final Tasks tasks;
+
+    java.util.concurrent.Executor mainExecutor() {
+        return tasks.main();
+    }
+
     private final Logger log;
     private final TradeGuard guard;
 

@@ -99,6 +99,7 @@ public final class HarborFishingPlugin extends HarborModule {
             fishing.start();
             fishing.trapManager().registerSeasonHook(this);
         }
+        var _ = ctx.tasks().timer(30, 30, new RelicRodEffects(api)::tick);
         FishingManager f = fishing;
         ctx.listen(new RodLoreRefresher(api, f.rods(), ctx.tasks()));
         RodMenu rodMenu = new RodMenu(api, f.rods(), f::busy);

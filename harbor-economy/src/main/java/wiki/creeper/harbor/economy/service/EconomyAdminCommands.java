@@ -135,6 +135,22 @@ final class EconomyAdminCommands {
         LiteralArgumentBuilder<CommandSourceStack> mailCmd =
                 Commands.literal("mail")
                         .then(
+                                Commands.literal("grant")
+                                        .then(
+                                                Commands.argument("name", StringArgumentType.word())
+                                                        .then(
+                                                                Commands.argument(
+                                                                                "item",
+                                                                                ArgumentTypes.key())
+                                                                        .then(
+                                                                                Commands.argument(
+                                                                                                "grant",
+                                                                                                StringArgumentType
+                                                                                                        .word())
+                                                                                        .executes(
+                                                                                                extra
+                                                                                                        ::grant)))))
+                        .then(
                                 Commands.literal("gold")
                                         .then(
                                                 Commands.argument("target", ArgumentTypes.player())

@@ -37,6 +37,50 @@ final class EconomyAdminExtras {
         return Command.SINGLE_SUCCESS;
     }
 
+    /** Mail one item per account, grant key and item ID, including offline recipients. */
+    int grant(CommandContext<CommandSourceStack> ctx) {
+        String name = ctx.getArgument("name", String.class);
+        String grant = ctx.getArgument("grant", String.class);
+        var id = HarborId.tryParse(ctx.getArgument("item", Key.class).asString());
+        if (id.isEmpty()) {
+            done(ctx, false);
+            return 0;
+        }
+        String ref =
+                "grant:"
+                        + java.util.UUID.nameUUIDFromBytes(
+                                (grant + ":" + id.get())
+                                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var _ =
+                api.players()
+                        .find(name)
+                        .thenComposeAsync(
+                                target -> {
+                                    var def =
+                                            api.content()
+                                                    .snapshot()
+                                                    .get(
+                                                            wiki.creeper.harbor.common.content.type
+                                                                    .ItemDef.TYPE,
+                                                            id.get());
+                                    if (target.isEmpty() || def.isEmpty()) {
+                                        return java.util.concurrent.CompletableFuture
+                                                .completedFuture(false);
+                                    }
+                                    return mail.sendItem(
+                                                    target.get().uuid(),
+                                                    api.items().create(def.get(), 1),
+                                                    "admin",
+                                                    ref)
+                                            .thenApply(ignored -> true);
+                                },
+                                mail.mainExecutor())
+                        .whenCompleteAsync(
+                                (ok, error) -> done(ctx, error == null && Boolean.TRUE.equals(ok)),
+                                mail.mainExecutor());
+        return Command.SINGLE_SUCCESS;
+    }
+
     static FishId fishArg(CommandContext<CommandSourceStack> ctx) {
         return new FishId(EconomyCommands.harborId(ctx.getArgument("fish", Key.class)));
     }

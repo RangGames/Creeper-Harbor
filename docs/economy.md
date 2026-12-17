@@ -56,6 +56,7 @@
 | 명령 | 설명 |
 |---|---|
 | `market recompute` · `market set <어종> <계수> [시간]` · `market unpin <어종>` | 시세 다시 계산 · 계수 고정(기본 1시간, 최대 720시간. Redis `harbor:economy:market_pin`에 만료 시각과 함께 두고 매시 계산이 그때까지 고정값을 쓴다) · 고정 풀기 |
+| `mail grant <계정명> <아이템 ID> <지급키>` | 오프라인 계정에도 한 개를 보낸다. 같은 계정·아이템·지급키 조합은 중복 발송하지 않는다. |
 | `mail gold <플레이어> …` · `mail send <플레이어> <아이템> [개수]` · `mail held <플레이어>` | 우편으로 골드 보내기 · 아이템 정의로 만들어 보내기(보상 재발송, 한 묶음씩 나눔) · 손에 든 아이템 보내기 |
 | `npcshop open <상점>` | 상점 화면 열기 |
 | `auction cancel <id>` · `auction list <플레이어>` · `auction expire` | 경매 취소 · 목록 · 만료 처리 |

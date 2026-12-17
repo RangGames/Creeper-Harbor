@@ -37,6 +37,7 @@ class FishingContentTest {
     private static final Set<String> OWNED =
             Set.of(
                     "fishing/",
+                    "items/rare_rods.yml",
                     "items/traps.yml",
                     "items/food.yml",
                     "items/fishing_materials.yml",
@@ -76,6 +77,25 @@ class FishingContentTest {
                         0.05,
                         junk.entries(RegionId.parse("region/coral_isles")).getFirst().chance(),
                         1e-9);
+                for (String region :
+                        List.of(
+                                "harbor",
+                                "swamp",
+                                "coral_isles",
+                                "lava_lake",
+                                "frost_fjord",
+                                "ash_trench",
+                                "void_sea")) {
+                    var rods =
+                            junk.entries(RegionId.parse("region/" + region)).stream()
+                                    .filter(entry -> entry.item().id().hasPrefix("item/rod/"))
+                                    .toList();
+                    assertEquals(
+                            List.of(
+                                    new JunkTable.Entry(
+                                            ItemId.parse("item/rod/relic_" + region), .002, 1)),
+                            rods);
+                }
                 FoodBuffs food = snapshot.single(FoodBuffs.TYPE);
                 assertTrue(food.of(ItemId.parse("item/food/sashimi_platter")).isPresent());
                 assertFalse(food.of(ItemId.parse("item/food/grilled_fish")).isPresent());
