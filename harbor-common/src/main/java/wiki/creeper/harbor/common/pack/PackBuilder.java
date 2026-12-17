@@ -272,6 +272,7 @@ public final class PackBuilder {
                     owners.computeIfAbsent(path, k -> new ArrayList<>()).add(s);
                 }
             }
+            generated = BackpackPack.withVariants(sources.getFirst(), generated);
             generated.keySet().forEach(name -> owners.putIfAbsent(name, List.of()));
             int ignored = noteIgnored(sources, notes);
             PackOptimizer optimizer = new PackOptimizer(settings.optimize());

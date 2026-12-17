@@ -68,6 +68,8 @@ public final class AccessoryManager implements Listener {
         @Nullable RiderDisplay backpackOwn;
 
         boolean ownShown;
+        boolean ownUnderwater;
+        long restoreAt;
         @Nullable UUID wearer;
 
         @Nullable HarborId balloonId;
@@ -229,8 +231,24 @@ public final class AccessoryManager implements Listener {
         RiderDisplay own = w.backpackOwn;
         if (own == null) {
             own = RiderDisplay.item(where(player), look(def, dye), 1);
+            w.ownUnderwater = false;
+            w.restoreAt = 0;
             w.backpackOwn = own;
             w.ownShown = false;
+        }
+        // Keep the wet model briefly while bobbing at the surface (proposed: six ticks).
+        if (player.isUnderWater()) {
+            w.restoreAt = tick + 6;
+        }
+        boolean underwater = tick < w.restoreAt;
+        if (underwater != w.ownUnderwater) {
+            ItemStack stack = look(def, dye);
+            if (underwater && def.model() != null) {
+                // A pack without a dive variant retains the original dyed model.
+                ItemModels.apply(stack, def.model() + "_underwater");
+            }
+            ((ItemDisplay) own.display()).setItemStack(stack);
+            w.ownUnderwater = underwater;
         }
         if (!w.ownShown) {
             own.show(player, player);
