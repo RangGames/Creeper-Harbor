@@ -339,7 +339,7 @@
   station: cooking
   category: food
   ingredients:
-    - {match: {fish_any: [fish/red_shrimp]}, count: 1}
+    - {match: {fish_any: [fish/sand_flounder]}, count: 1}
     - {vanilla: minecraft:potato, count: 1}
 
 - id: recipe/anchovy_broth
@@ -361,7 +361,7 @@
   station: cooking
   category: food
   ingredients:
-    - {match: {fish_any: [fish/blue_crab]}, count: 1}
+    - {match: {fish_any: [fish/harbor_rockfish]}, count: 1}
     - {vanilla: minecraft:brown_mushroom, count: 1}
 
 - id: recipe/smelt_fry

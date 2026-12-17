@@ -97,8 +97,8 @@
     food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
 
 - id: item/food/fried_shrimp
-  name: 새우 감자튀김
-  lore: "감자를 얇게 채 썰어 새우에 돌돌 감았다."
+  name: 가자미 감자튀김
+  lore: "얇게 채 썬 감자로 가자미살을 감싸 바삭하게 튀겼다."
   type: food
   grade: common
   base_item: minecraft:cooked_cod
@@ -136,8 +136,8 @@
     food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
 
 - id: item/food/crab_pot
-  name: 항구 꽃게찜
-  lore: "뚜껑을 열자마자 꽃게 냄새에 옆집 문도 열렸다."
+  name: 항구 우럭찜
+  lore: "항구에서 갓 잡은 우럭에 갈색 버섯을 얹어 쪄 냈다."
   type: food
   grade: common
   base_item: minecraft:mushroom_stew
