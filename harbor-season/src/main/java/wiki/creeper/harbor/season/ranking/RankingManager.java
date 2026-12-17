@@ -70,7 +70,7 @@ public final class RankingManager implements RankingService {
         this.clock = clock;
         this.tasks = tasks;
         this.log = log;
-        BuiltinSources.all().forEach(this::registerSource);
+        BuiltinSources.all(content).forEach(this::registerSource);
     }
 
     /**

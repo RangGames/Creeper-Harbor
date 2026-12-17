@@ -89,7 +89,7 @@
   station: workshop
   category: material
   ingredients:
-    - {match: {fish_any: [fish/little_squid, fish/ink_cuttlefish, fish/bigfin_reef_squid, fish/frost_baby_squid, fish/deep_squid]}, count: 1}
+    - {match: {fish_any: [fish/little_squid, fish/ink_cuttlefish, fish/bigfin_reef_squid, fish/deep_squid]}, count: 1}
 
 - id: recipe/glow_float
   result: item/float/glow

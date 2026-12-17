@@ -86,9 +86,13 @@ class WildlifeContentTest {
         List<SpeciesProfile> harbor = index.region(RegionId.parse("region/harbor"));
         assertTrue(harbor.size() >= 16, "항구 어종 16종 + 신화");
         assertTrue(harbor.stream().filter(SpeciesProfile::naturalSpawn).count() >= 16);
-        // the harbor has crabs since the fish rework (clam template: they sit on the floor)
-        assertEquals(
-                Set.of(Medium.WATER, Medium.FLOOR), index.mediums(RegionId.parse("region/harbor")));
+        // The release list excludes the floor-dwelling crab species.
+        assertEquals(Set.of(Medium.WATER), index.mediums(RegionId.parse("region/harbor")));
+        assertEquals(145, index.byFish().size());
+        assertTrue(
+                index.byFish().values().stream()
+                        .allMatch(p -> p.fish().no() >= 1 && p.fish().no() <= 145));
+        assertFalse(index.byFish().containsKey(FishId.parse("fish/kohaku_koi")));
 
         SpeciesProfile mackerel = index.byFish().get(FishId.parse("fish/harbor_mackerel"));
         assertNotNull(mackerel);

@@ -7,13 +7,16 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.model.JobTier;
+import wiki.creeper.harbor.season.SeasonContentView;
 import wiki.creeper.harbor.season.api.League;
 import wiki.creeper.harbor.season.api.RankingSource;
 import wiki.creeper.harbor.season.content.RankingBoardDef;
@@ -38,7 +41,11 @@ public final class BuiltinSources {
     private BuiltinSources() {}
 
     public static List<RankingSource> all() {
-        return List.of(new Records(), new Level(), new CollectionSeason(), new Boss());
+        return all(null);
+    }
+
+    static List<RankingSource> all(@Nullable SeasonContentView content) {
+        return List.of(new Records(), new Level(), new CollectionSeason(content), new Boss());
     }
 
     static String recordsSql(@Nullable String schema) {
@@ -57,10 +64,15 @@ public final class BuiltinSources {
                 + " ORDER BY s.level DESC, s.exp DESC, s.uuid ASC LIMIT ?";
     }
 
-    static String collectionSql(@Nullable String schema) {
+    static String collectionSql(@Nullable String schema, int count) {
         return "SELECT c.uuid, MAX(p.name), COUNT(*) AS n, MAX(c.first_caught) AS last_at FROM "
                 + SchemaName.prefix(schema)
                 + "codex_season c LEFT JOIN players p ON p.uuid = c.uuid WHERE c.season = ?"
+                + (count == 0
+                        ? ""
+                        : " AND c.fish_id IN ("
+                                + String.join(",", Collections.nCopies(count, "?"))
+                                + ")")
                 + " GROUP BY c.uuid ORDER BY n DESC, last_at ASC LIMIT ?";
     }
 
@@ -183,6 +195,12 @@ public final class BuiltinSources {
     }
 
     static final class CollectionSeason implements RankingSource {
+        private final @Nullable SeasonContentView content;
+
+        CollectionSeason(@Nullable SeasonContentView content) {
+            this.content = content;
+        }
+
         @Override
         public String id() {
             return RankingBoards.COLLECTION_SEASON;
@@ -198,9 +216,19 @@ public final class BuiltinSources {
                 int limit)
                 throws SQLException {
             List<Row> rows = new ArrayList<>();
-            try (PreparedStatement ps = c.prepareStatement(collectionSql(schema))) {
+            List<String> fish =
+                    content == null
+                            ? List.of()
+                            : content.snapshot().all(FishDef.TYPE).values().stream()
+                                    .filter(f -> f.season() <= season)
+                                    .map(f -> f.id().toString())
+                                    .toList();
+            if (content != null && fish.isEmpty()) return List.of();
+            try (PreparedStatement ps = c.prepareStatement(collectionSql(schema, fish.size()))) {
                 ps.setInt(1, season);
-                ps.setInt(2, limit);
+                int index = 2;
+                for (String id : fish) ps.setString(index++, id);
+                ps.setInt(index, limit);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         UUID uuid = uuid(rs.getString(1));

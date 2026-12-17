@@ -145,7 +145,8 @@ final class TrapHarvest {
     }
 
     /**
-     * Trap entry → species item (marked with the trap source). Null if the species left content.
+     * Trap entry → species item (marked with the trap source). Preserve catches earned before a
+     * catalog change.
      */
     @Nullable ItemStack createCatch(Player owner, TrapCatch entry) {
         return createCatch(api.players().get(owner).ref(), entry);
@@ -155,7 +156,7 @@ final class TrapHarvest {
             wiki.creeper.harbor.common.model.PlayerRef owner, TrapCatch entry) {
         Optional<FishDef> def;
         try {
-            def = api.content().snapshot().get(FishDef.TYPE, FishId.parse(entry.fish()).id());
+            def = api.content().snapshot().savedCatch(FishId.parse(entry.fish()));
         } catch (IllegalArgumentException e) {
             return null;
         }

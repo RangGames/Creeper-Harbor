@@ -193,10 +193,10 @@
   type: collect
   pool: {board: collect, region: region/swamp, weight: 85}
   requires: {flags: [visited/swamp]}
-  description: "먹이를 줄 때마다 주홍 비단잉어가 제 앞에만 와요. 손보다 빨간 소매를 알아보는 걸까요?"
+  description: "먹이를 줄 때마다 강 잉어가 제 앞에만 와요. 손보다 빨간 소매를 알아보는 걸까요?"
   end_npc: npc/iseul
   objectives:
-    - {key: specimen, type: donate, target: fish/orange_koi, count: 1, text: "/수족관 기부로 주홍 비단잉어 한 마리 기증 후 이슬에게 보고하기"}
+    - {key: specimen, type: donate, target: fish/river_carp, count: 1, text: "/수족관 기부로 강 잉어 한 마리 기증 후 이슬에게 보고하기"}
   rewards:
     hints: {count: 1, region: region/swamp}
 
@@ -275,10 +275,10 @@
   type: collect
   pool: {board: collect, region: region/lava_lake, weight: 85}
   requires: {flags: [visited/lava_lake]}
-  description: "저녁에 수조 등을 끄고 주황 해파리가 켜지는 걸 같이 기다려 봐요."
+  description: "저녁에 수조 등을 끄고 잿불 피라미가 빛나는 걸 같이 기다려 봐요."
   end_npc: npc/iseul
   objectives:
-    - {key: specimen, type: donate, target: fish/orange_jellyfish, count: 1, text: "/수족관 기부로 주황 해파리 한 마리 기증 후 이슬에게 보고하기"}
+    - {key: specimen, type: donate, target: fish/ember_minnow, count: 1, text: "/수족관 기부로 잿불 피라미 한 마리 기증 후 이슬에게 보고하기"}
   rewards:
     hints: {count: 1, region: region/lava_lake}
 
@@ -316,10 +316,10 @@
   type: collect
   pool: {board: collect, region: region/frost_fjord, weight: 85}
   requires: {flags: [visited/frost_fjord]}
-  description: "설아 씨가 그린 달이 자꾸 움직여요. 청록 해파리를 그렸다고 이제야 편지가 왔네요."
+  description: "설아 씨가 그린 달이 자꾸 움직여요. 얼음 빙어를 그렸다고 이제야 편지가 왔네요."
   end_npc: npc/iseul
   objectives:
-    - {key: specimen, type: donate, target: fish/turquoise_jellyfish, count: 1, text: "/수족관 기부로 청록 해파리 한 마리 기증 후 이슬에게 보고하기"}
+    - {key: specimen, type: donate, target: fish/ice_smelt, count: 1, text: "/수족관 기부로 얼음 빙어 한 마리 기증 후 이슬에게 보고하기"}
   rewards:
     hints: {count: 1, region: region/frost_fjord}
 

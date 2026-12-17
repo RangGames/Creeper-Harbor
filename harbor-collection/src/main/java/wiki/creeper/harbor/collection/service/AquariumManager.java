@@ -165,8 +165,8 @@ public final class AquariumManager implements AquariumService, Listener {
                         .thenAcceptAsync(
                                 loaded -> {
                                     AquariumState s = loaded.state();
-                                    List<SpeciesRow> rows = loaded.species();
-                                    state = s;
+                                    List<SpeciesRow> rows = visibleSpecies(loaded.species());
+                                    state = new AquariumState(s.points(), rows.size(), s.stage());
                                     Set<FishId> ids = new HashSet<>();
                                     rows.forEach(r -> ids.add(r.fish()));
                                     donatedSpecies = Set.copyOf(ids);
@@ -182,6 +182,18 @@ public final class AquariumManager implements AquariumService, Listener {
                                             "수족관 상태를 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
                                     return null;
                                 });
+    }
+
+    private List<SpeciesRow> visibleSpecies(List<SpeciesRow> rows) {
+        var snapshot = api.content().snapshot();
+        int season = api.infra().season().value();
+        return rows.stream()
+                .filter(
+                        r ->
+                                snapshot.get(FishDef.TYPE, r.fish().id())
+                                        .filter(f -> donatableFish(f, season))
+                                        .isPresent())
+                .toList();
     }
 
     AquariumRules rules() {
@@ -495,7 +507,19 @@ public final class AquariumManager implements AquariumService, Listener {
         }
         try {
             AquariumState current =
-                    api.database().tx(c -> CollectionRepository.aquarium(c, season));
+                    api.database()
+                            .tx(
+                                    c -> {
+                                        AquariumState stored =
+                                                CollectionRepository.aquarium(c, season);
+                                        int visible =
+                                                visibleSpecies(
+                                                                CollectionRepository.species(
+                                                                        c, season))
+                                                        .size();
+                                        return new AquariumState(
+                                                stored.points(), visible, stored.stage());
+                                    });
             int donatable = donatable();
             double rate = donatable == 0 ? 0 : (double) current.speciesCount() / donatable;
             int target = current.stage();

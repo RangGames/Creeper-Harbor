@@ -129,7 +129,7 @@ public final class ContentLoader {
         if (errors.isEmpty()) {
             runChecks(only, snapshot, positions, singlePositions, errors);
         }
-        return errors.isEmpty() ? Result.ok(snapshot) : Result.err(errors);
+        return errors.isEmpty() ? Result.ok(snapshot.published()) : Result.err(errors);
     }
 
     // ------------------------------------------------------------------ internals
@@ -189,6 +189,7 @@ public final class ContentLoader {
             for (YamlNode item : doc.asList()) {
                 int before = errors.size();
                 Optional<HarborId> id = item.require("id").flatMap(n -> n.asId(type.idPrefix()));
+                ctx.owner(id.orElse(null));
                 T value = type.parser().parse(item, ctx);
                 if (id.isEmpty() || errors.size() > before) {
                     continue;

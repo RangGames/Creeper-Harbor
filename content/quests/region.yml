@@ -21,14 +21,14 @@
   type: region
   description:
     - "이끼가 낀 종이를 말렸더니 글씨까지 떨어졌지 뭔가. 허, 웃어도 돼."
-    - "첫 줄엔 이끼 붕어를 그렸네. 다음 줄에 비늘이 붉은 놈이 있었는데… 자네 눈엔 뭐가 보이나?"
+    - "첫 줄엔 이끼 붕어를 그렸네. 다음 줄에 표범 무늬가 있는 놈이 있었는데… 자네 눈엔 뭐가 보이나?"
   requires: {flags: [visited/swamp]}
   start_npc: npc/hermit
   end_npc: npc/hermit
   objectives_mode: sequence
   objectives:
     - {key: trace, type: catch, target: fish/moss_crucian, text: "늪지에서 이끼 붕어 낚기"}
-    - {key: find, type: catch, target: fish/kohaku_koi, text: "붉은 물감이 번진 자리에 홍백 비단잉어의 무늬 그리기 · 홍백 비단잉어 1마리 낚기"}
+    - {key: find, type: catch, target: fish/rock_mandarin_perch, text: "번진 물감 위에 바위 쏘가리의 무늬 그리기 · 바위 쏘가리 1마리 낚기"}
   rewards:
     gold: 350
     exp: 120

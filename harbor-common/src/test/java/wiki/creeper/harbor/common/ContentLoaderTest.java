@@ -157,6 +157,63 @@ class ContentLoaderTest {
         assertTrue(errors.contains("region 'harbor:region/harbor'를 찾을 수 없습니다"), errors);
     }
 
+    @Test
+    void publishByNumberAndRestoreOnPartialReload() throws IOException {
+        write("balance.yml", "fishing: {public_max_no: 145}\n");
+        write(
+                "fish/harbor.yml",
+                fish("fish/a", 146, "[20, 45]", "region/harbor")
+                        + fish("fish/z", 145, "[20, 45]", "region/harbor"));
+        var hidden = HarborId.parse("fish/a");
+        var visible = HarborId.parse("fish/z");
+        var first = loader.load(root).orThrow();
+        assertEquals(Set.of(visible), first.ids("fish"));
+        assertEquals(Set.of(visible), first.all(FishDef.TYPE).keySet());
+        assertFalse(first.has("fish", hidden));
+        assertEquals(
+                146,
+                first.savedCatch(new wiki.creeper.harbor.common.id.FishId(hidden))
+                        .orElseThrow()
+                        .no());
+        assertTrue(first.entry("fish", hidden).isEmpty());
+        assertTrue(first.get(FishDef.TYPE, hidden).isEmpty());
+        assertEquals(1, first.counts().get("fish"));
+        var next = loader.reload(root, Set.of("messages"), first).orThrow();
+        assertEquals(Set.of(visible), next.ids("fish"));
+        write("balance.yml", "fishing: {public_max_no: 146}\n");
+        assertEquals(
+                Set.of(visible, hidden),
+                loader.reload(root, Set.of("balance"), next).orThrow().ids("fish"));
+    }
+
+    @Test
+    void hideOnlyEntriesReferencingUnreleasedFish() throws IOException {
+        write("balance.yml", "fishing: {public_max_no: 145}\n");
+        write(
+                "fish/harbor.yml",
+                fish("fish/a", 146, "[20, 45]", "region/harbor")
+                        + fish("fish/z", 145, "[20, 45]", "region/harbor"));
+        write("schools.yml", "- id: school/a\n- id: school/z\n");
+        var schools =
+                new wiki.creeper.harbor.common.content.ContentType.Entries<HarborId>(
+                        "school",
+                        java.util.List.of("schools.yml"),
+                        "school/",
+                        (node, ctx) -> {
+                            HarborId id =
+                                    node.require("id").orElseThrow().asId("school/").orElseThrow();
+                            ctx.ref("fish", HarborId.parse("fish/" + id.name()), node.pos());
+                            return id;
+                        },
+                        id -> id);
+        loader.register(schools);
+        var first = loader.load(root).orThrow();
+        assertEquals(Set.of(HarborId.parse("school/z")), first.all(schools).keySet());
+        write("balance.yml", "fishing: {public_max_no: 146}\n");
+        assertEquals(
+                2, loader.reload(root, Set.of("balance"), first).orThrow().all(schools).size());
+    }
+
     private static String fish(String id, int no, String size, String region) {
         return """
                 - id: %s

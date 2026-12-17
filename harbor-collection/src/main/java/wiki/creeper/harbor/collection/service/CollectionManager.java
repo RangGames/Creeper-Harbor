@@ -151,11 +151,12 @@ public final class CollectionManager
      */
     @Override
     public boolean hasCaught(UUID player, FishId fish) {
-        return data(player).season().containsKey(fish);
+        return index.seasonal().contains(fish) && data(player).season().containsKey(fish);
     }
 
     @Override
     public Optional<CollectionEntry> entry(UUID player, FishId fish, CollectionScope scope) {
+        if (!index.all().contains(fish)) return Optional.empty();
         CollectionData data = data(player);
         return Optional.ofNullable(
                 (scope == CollectionScope.TOTAL ? data.total() : data.season()).get(fish));
@@ -170,6 +171,7 @@ public final class CollectionManager
                 .thenApplyAsync(
                         map ->
                                 map.entrySet().stream()
+                                        .filter(e -> index.all().contains(e.getKey()))
                                         .map(e -> new CollectionCell(e.getKey(), e.getValue()))
                                         .sorted(
                                                 Comparator.comparing(

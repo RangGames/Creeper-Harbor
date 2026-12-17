@@ -2,6 +2,7 @@ package wiki.creeper.harbor.common.content;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -9,6 +10,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
 
 /**
@@ -21,6 +24,7 @@ public final class ContentSnapshot {
 
     private final Map<String, Map<HarborId, Object>> entries;
     private final Map<String, Object> singles;
+    private final Map<String, Map<HarborId, Object>> sourceEntries;
 
     /**
      * References collected per type during parsing. Kept so that a partial reload can recheck
@@ -39,14 +43,69 @@ public final class ContentSnapshot {
         Map<String, Map<HarborId, Object>> copy = new HashMap<>();
         entries.forEach((k, v) -> copy.put(k, Collections.unmodifiableMap(v)));
         this.entries = Collections.unmodifiableMap(copy);
+        this.sourceEntries = this.entries;
         this.singles = Map.copyOf(singles);
         Map<String, List<ParseContext.Reference>> refs = new HashMap<>();
         references.forEach((k, v) -> refs.put(k, List.copyOf(v)));
         this.references = Collections.unmodifiableMap(refs);
     }
 
+    private ContentSnapshot(ContentSnapshot source, Map<String, Map<HarborId, Object>> visible) {
+        sourceEntries = source.sourceEntries;
+        entries = Map.copyOf(visible);
+        singles = source.singles;
+        references = source.references;
+    }
+
+    // Validate all definitions, but publish only released species and their playable content.
+    // Keep the original maps for reference validation and reversible partial reloads.
+    ContentSnapshot published() {
+        if (!(singles.get(Balance.TYPE.name()) instanceof Balance balance)) {
+            return this;
+        }
+        int limit = balance.integer("fishing.public_max_no", Integer.MAX_VALUE);
+        Set<HarborId> hidden = new HashSet<>();
+        all(FishDef.TYPE)
+                .forEach(
+                        (id, fish) -> {
+                            if (fish.no() > limit) hidden.add(id);
+                        });
+        if (hidden.isEmpty()) return this;
+        Map<String, Map<HarborId, Object>> visible = new HashMap<>(entries);
+        exclude(visible, FishDef.TYPE.name(), hidden);
+        references.forEach(
+                (type, refs) -> {
+                    Set<HarborId> dependent = new HashSet<>();
+                    for (ParseContext.Reference ref : refs) {
+                        HarborId owner = ref.owner();
+                        if (owner != null
+                                && ref.targetType().equals(FishDef.TYPE.name())
+                                && hidden.contains(ref.id())) {
+                            dependent.add(owner);
+                        }
+                    }
+                    if (!dependent.isEmpty()) exclude(visible, type, dependent);
+                });
+        return new ContentSnapshot(this, visible);
+    }
+
+    private static void exclude(
+            Map<String, Map<HarborId, Object>> visible, String type, Set<HarborId> ids) {
+        Map<HarborId, Object> kept = new TreeMap<>(visible.getOrDefault(type, Map.of()));
+        kept.keySet().removeAll(ids);
+        visible.put(type, Collections.unmodifiableMap(kept));
+    }
+
     public static ContentSnapshot empty() {
         return EMPTY;
+    }
+
+    /**
+     * Restore an already earned trap item without putting its species back in the playable catalog.
+     */
+    public Optional<FishDef> savedCatch(wiki.creeper.harbor.common.id.FishId fish) {
+        Object value = sourceEntries.getOrDefault(FishDef.TYPE.name(), Map.of()).get(fish.id());
+        return value instanceof FishDef def ? Optional.of(def) : Optional.empty();
     }
 
     /** All entries of a type (by ID). */
@@ -96,7 +155,7 @@ public final class ContentSnapshot {
     }
 
     Map<String, Map<HarborId, Object>> rawEntries() {
-        return entries;
+        return sourceEntries;
     }
 
     Map<String, Object> rawSingles() {

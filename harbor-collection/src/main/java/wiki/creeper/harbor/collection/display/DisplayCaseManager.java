@@ -243,7 +243,9 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     public CompletableFuture<List<DisplaySlot>> slots(long plotId) {
         return api.database()
                 .async(c -> DisplayRepository.load(c, plotId))
-                .thenApplyAsync(List::copyOf, tasks.main());
+                .thenApplyAsync(
+                        rows -> rows.stream().filter(r -> published(r.fish())).toList(),
+                        tasks.main());
     }
 
     // ------------------------------------------------------------------ loading and drawing
@@ -361,7 +363,9 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         }
         DisplayCaseRules rules = rules();
         PlotView view = new PlotView(plot);
-        loaded.rows().forEach(r -> view.rows.put(r.slot(), r));
+        loaded.rows().stream()
+                .filter(r -> published(r.fish()))
+                .forEach(r -> view.rows.put(r.slot(), r));
         view.slotCount = rules.slotCount(loaded.bestTier());
         view.themeSlots = rules.themeSlotCount(loaded.donorExtra());
         // D14: if a donation ended and theme slots shrank, revert only the excess slots' themes
@@ -434,12 +438,22 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         Optional<HarborPlayer> online = api.players().get(owner);
         if (online.isPresent()) {
             return CompletableFuture.completedFuture(
-                    online.get().get(CollectionManager.COMPONENT).total());
+                    visibleCollection(online.get().get(CollectionManager.COMPONENT).total()));
         }
         SeasonId season = api.infra().season();
         return api.database()
                 .async(c -> CollectionRepository.load(c, owner, season).total())
-                .thenApplyAsync(Map::copyOf, tasks.main());
+                .thenApplyAsync(this::visibleCollection, tasks.main());
+    }
+
+    private boolean published(FishId id) {
+        return api.content().snapshot().has(FishDef.TYPE.name(), id.id());
+    }
+
+    private Map<FishId, CollectionEntry> visibleCollection(Map<FishId, CollectionEntry> entries) {
+        var visible = new HashMap<>(entries);
+        visible.keySet().removeIf(id -> !published(id));
+        return Map.copyOf(visible);
     }
 
     // ------------------------------------------------------------------ editing

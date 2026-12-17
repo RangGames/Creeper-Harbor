@@ -26,6 +26,7 @@ rpg:
   hit_ticks: 10
 
 fishing:
+  public_max_no: 145        # 공개할 마지막 도감 번호. 변경 후 전체 콘텐츠를 다시 불러온다.
   grade_weight:          # 4.1 등급 가중치 (지역에 없는 등급은 빼고 다시 100%로 맞춤)
     common: 60
     uncommon: 25

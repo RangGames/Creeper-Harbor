@@ -27,6 +27,19 @@ final class AuctionListings {
 
     private record CachedPage(Instant at, List<Row> rows) {}
 
+    // Apply the filter before pagination. Sellers retain access to their own cancellations.
+    private void publicFish(StringBuilder sql, List<String> args) {
+        var fish = api.content().snapshot().ids("fish");
+        if (fish.isEmpty()) {
+            sql.append(" AND category <> 'fish'");
+            return;
+        }
+        sql.append(" AND (category <> 'fish' OR item_id IN (")
+                .append(String.join(",", java.util.Collections.nCopies(fish.size(), "?")))
+                .append("))");
+        fish.forEach(id -> args.add(id.toString()));
+    }
+
     /**
      * Price reference before listing (proposed). All values are per unit.
      *
@@ -138,6 +151,7 @@ final class AuctionListings {
         List<String> args = new ArrayList<>();
         if (seller == null) {
             sql.append(" AND expires_at > CURRENT_TIMESTAMP(3)");
+            publicFish(sql, args);
         } else {
             sql.append(" AND seller = ?");
             args.add(seller.toString());
@@ -196,6 +210,8 @@ final class AuctionListings {
                                 + COLUMNS
                                 + " FROM auction_listing WHERE state = 'ACTIVE'"
                                 + " AND expires_at > CURRENT_TIMESTAMP(3)");
+        List<String> publicIds = new ArrayList<>();
+        publicFish(sql, publicIds);
         boolean byCategory = !category.equals("all");
         if (byCategory) {
             sql.append(" AND category = ?");
@@ -210,6 +226,7 @@ final class AuctionListings {
                             List<Row> rows = new ArrayList<>();
                             try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
                                 int i = 1;
+                                for (String id : publicIds) ps.setString(i++, id);
                                 if (byCategory) {
                                     ps.setString(i++, category);
                                 }

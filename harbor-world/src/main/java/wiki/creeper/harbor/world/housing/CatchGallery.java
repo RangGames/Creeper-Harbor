@@ -116,6 +116,7 @@ public final class CatchGallery {
                 || story.codePoints().anyMatch(Character::isISOControl)
                 || held.isEmpty()
                 || !(kit.api().items().read(held).orElse(null) instanceof HarborItem.Fish fish)
+                || !kit.api().content().snapshot().has(FishDef.TYPE.name(), fish.species().id())
                 || !fish.catcher().uuid().equals(id)) {
             kit.send(p, "fish_show.invalid");
             return;
@@ -146,7 +147,16 @@ public final class CatchGallery {
         finish(
                 p,
                 kit.api().database().async(c -> GalleryRecords.tour(c, id, start, mine)),
-                stops -> {
+                entries -> {
+                    var snapshot = kit.api().content().snapshot();
+                    var stops =
+                            entries.stream()
+                                    .filter(
+                                            stop ->
+                                                    snapshot.has(
+                                                            FishDef.TYPE.name(),
+                                                            HarborId.parse(stop.entry().fish())))
+                                    .toList();
                     if (stops.isEmpty()) kit.send(p, mine ? "fish_show.none" : "fish_show.empty");
                     else if (mine) kit.send(p, "fish_show.yours");
                     else

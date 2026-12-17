@@ -60,16 +60,22 @@ final class RecordBoard {
                         .async(c -> CollectionRepository.topRecords(c, season, TOP))
                         .thenAcceptAsync(
                                 rows -> {
-                                    rows.forEach(
-                                            r ->
-                                                    put(
-                                                            r.fish().toString(),
-                                                            r.league(),
-                                                            new RecordEntry(
-                                                                    r.player(),
-                                                                    r.name(),
-                                                                    r.size(),
-                                                                    r.caughtAt())));
+                                    rows.stream()
+                                            .filter(
+                                                    r ->
+                                                            api.content()
+                                                                    .snapshot()
+                                                                    .has("fish", r.fish().id()))
+                                            .forEach(
+                                                    r ->
+                                                            put(
+                                                                    r.fish().toString(),
+                                                                    r.league(),
+                                                                    new RecordEntry(
+                                                                            r.player(),
+                                                                            r.name(),
+                                                                            r.size(),
+                                                                            r.caughtAt())));
                                     log.info("최대어 기록 캐시 {}행", rows.size());
                                 },
                                 tasks.main());
