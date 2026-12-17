@@ -22,6 +22,7 @@ import wiki.creeper.harbor.fishing.rod.RodNpcHooks;
 import wiki.creeper.harbor.fishing.rpg.CrabAreas;
 import wiki.creeper.harbor.fishing.session.FishingCommands;
 import wiki.creeper.harbor.fishing.session.FishingManager;
+import wiki.creeper.harbor.fishing.session.LobbyFishing;
 import wiki.creeper.harbor.jobs.api.JobsService;
 
 /**
@@ -76,11 +77,11 @@ public final class HarborFishingPlugin extends HarborModule {
                         "Harbor-Jobs가 켜져 있어야 합니다");
         fishing = new FishingManager(this, api, ctx.tasks(), jobs, getSLF4JLogger());
         FoodManager food = fishing.food();
-        // Lobby (proposed): there is no fishing there. The module only loads its content and
-        // player data and offers its services, so that the modules that show them (collection,
-        // aquarium) can run in the lobby; no listeners, timers, traps or player commands
+        // The lobby exposes shared data to collection and aquarium views. Without the
+        // gameplay listeners, explicitly block vanilla fishing and meal consumption.
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
         if (lobby) {
+            ctx.listen(new LobbyFishing(api));
             ctx.listen(new wiki.creeper.harbor.fishing.food.LobbyMeals(api));
         } else {
             CrabAreas crabs = new CrabAreas(this, api, jobs);
