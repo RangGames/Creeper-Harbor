@@ -98,11 +98,11 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     }
     if (e == 15) {
         int code = lane / 16;
-        float y = float(code % 120);
+        float y = float(code % 132);
         // Leave room for the pass plus three notices, including a departing row.
-        float minTop = code >= 240 ? 148.0 : (code >= 120 ? 123.0 : 98.0);
-        float scale = min(1.0, (guiH - 30.0 - minTop) / 116.0);
-        float top = max(minTop, floor(guiH * 0.5) - 58.0);
+        float minTop = code >= 264 ? 148.0 : (code >= 132 ? 123.0 : 98.0);
+        float scale = min(1.0, (guiH - 30.0 - minTop) / 132.0);
+        float top = max(minTop, floor(guiH * 0.5) - 66.0);
         dest = vec2(7.5, top) + vec2(q.x, y + q.y) * scale;
         return true;
     }

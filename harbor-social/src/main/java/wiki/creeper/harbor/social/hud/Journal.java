@@ -46,15 +46,22 @@ final class Journal {
     static void draw(StatusLine line, List<Card> cards, int rows) {
         int size = Math.min(cards.size(), 3);
         if (size == 0) return;
-        int base = 120 * Math.clamp(rows - 2, 0, 2);
+        int base = 132 * Math.clamp(rows - 2, 0, 2);
         List<List<Component>> labels = new ArrayList<>();
         for (int i = 0; i < size; i++) labels.add(goalLines(cards.get(i), i == 2 ? 4 : 2));
         int height = heightPixels(size, labels.getLast().size());
-        // Full strips retain the original separators. The final tile has transparent
+        // Repeat the separator strip at artwork rows 81 and 153. The final tile has transparent
         // padding below its rounded edge, in two-pixel steps from 5 through 23.
         int strips = height / 24;
-        for (int i = 0; i < strips; i++)
-            line.sprite(15, base + 12 * i, 0, (char) (0xe348 + i), 104);
+        for (int i = 0; i < strips; i++) {
+            int tile =
+                    switch (i) {
+                        case 0 -> 0;
+                        case 3, 6 -> 5;
+                        default -> 1;
+                    };
+            line.sprite(15, base + 12 * i, 0, (char) (0xe348 + tile), 104);
+        }
         line.sprite(15, base + 12 * strips, 0, (char) (0xe356 + (height % 24 - 5) / 2), 104);
         for (int i = 0; i < size; i++) {
             Card card = cards.get(i);
@@ -70,28 +77,26 @@ final class Journal {
             int y = base + firstGoalY(i);
             for (Component label : labels.get(i)) {
                 line.label(15, y, 6.5f, label);
-                y += 7;
+                y += GOAL_PITCH;
             }
         }
     }
 
+    private static final int GOAL_PITCH = 8;
+
     private static int titleY(int slot) {
-        return switch (slot) {
-            case 0 -> 5;
-            case 1 -> 40;
-            default -> 70;
-        };
+        return slot == 0 ? 6 : 9 + 36 * slot;
     }
 
     private static int firstGoalY(int slot) {
-        return titleY(slot) + (slot == 1 ? 10 : 11);
+        return titleY(slot) + 12;
     }
 
-    /** Artwork is twice GUI scale. Leave the same 11 pixels as above the first marker. */
+    /** Artwork is twice GUI scale. Match the 13 pixels above the first marker. */
     static int heightPixels(int cards, int lines) {
         int slot = cards - 1;
-        int end = lines == 0 ? titleY(slot) + 7 : firstGoalY(slot) + 7 * lines;
-        return 2 * end + 11;
+        int end = lines == 0 ? titleY(slot) + 7 : firstGoalY(slot) + GOAL_PITCH * lines;
+        return 2 * end + 13;
     }
 
     static List<Component> goalLines(Card card, int limit) {
@@ -103,15 +108,19 @@ final class Journal {
         int remaining = limit;
         for (Goal goal : goals) {
             Component count =
-                    small(" " + goal.value() + "/" + goal.total()).color(TextColor.color(0xafff00));
+                    Component.text(" " + goal.value() + "/" + goal.total())
+                            .color(TextColor.color(0xafff00));
             String text = goal.text().strip();
             float available = 89 - GlyphText.width(count);
-            if (remaining > goals.size() && GlyphText.width(small(text)) > available) {
-                int cut = prefix(text, Math.min(85, GlyphText.width(small(text)) - 10));
+            if (remaining > goals.size() && GlyphText.width(Component.text(text)) > available) {
+                int cut =
+                        prefix(
+                                text,
+                                Math.min(85, GlyphText.width(Component.text(text)) - 10),
+                                false);
                 if (cut > 0 && cut < text.length()) {
-                    labels.add(style(small(text.substring(0, cut)), goal.done()));
+                    labels.add(style(Component.text(text.substring(0, cut)), goal.done()));
                     text = text.substring(cut).stripLeading();
-
                     remaining--;
                 }
             }
@@ -126,25 +135,27 @@ final class Journal {
                 : text.color(NamedTextColor.WHITE);
     }
 
-    private static Component small(String s) {
-        return Component.text(s).font(GlyphText.SMALL_FONT);
+    private static Component label(String s, boolean small) {
+        Component text = Component.text(s);
+        return small ? text.font(GlyphText.SMALL_FONT) : text;
     }
 
-    private static int prefix(String s, float width) {
+    private static int prefix(String s, float width, boolean small) {
         int end = 0;
         while (end < s.length()) {
             int next = s.offsetByCodePoints(end, 1);
-            if (GlyphText.width(small(s.substring(0, next))) > width) break;
+            if (GlyphText.width(label(s.substring(0, next), small)) > width) break;
             end = next;
         }
         return end;
     }
 
-    static Component fit(String s, float width, boolean small) {
-        if (!small && GlyphText.width(Component.text(s)) <= width) return Component.text(s);
-        if (GlyphText.width(small(s)) <= width) return small(s);
-        return small(
-                s.substring(0, prefix(s, width - GlyphText.width(small("…")))).stripTrailing()
-                        + "…");
+    static Component fit(String s, float width, boolean goal) {
+        Component text = Component.text(s);
+        if (GlyphText.width(text) <= width) return text;
+        boolean small = !goal;
+        if (small && GlyphText.width(label(s, true)) <= width) return label(s, true);
+        int cut = prefix(s, width - GlyphText.width(label("…", small)), small);
+        return label(s.substring(0, cut).stripTrailing() + "…", small);
     }
 }

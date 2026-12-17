@@ -48,18 +48,30 @@ class JournalTest {
 
     @Test
     void bottomEdgeFollowsTheRenderedLineCount() {
-        // At GUI scale 2 the last visible row ends at pixel 599, panel starts at 424.
-        assertEquals(600 + 11 - 424, Journal.heightPixels(3, 1));
-        assertEquals(57, Journal.heightPixels(1, 1));
-        assertEquals(125, Journal.heightPixels(2, 1));
+        assertEquals(215, Journal.heightPixels(3, 1));
+        assertEquals(65, Journal.heightPixels(1, 1));
+        assertEquals(143, Journal.heightPixels(2, 1));
         var wrapped = new Journal.Card("Test", false, List.of(CARD.goals().getFirst()));
         assertEquals(2, Journal.goalLines(wrapped, 4).size());
-        assertEquals(201, Journal.heightPixels(3, Journal.goalLines(wrapped, 4).size()));
+        assertEquals(231, Journal.heightPixels(3, Journal.goalLines(wrapped, 4).size()));
         for (int n = 1; n <= 3; n++) {
             for (int lines = 0; lines <= (n == 3 ? 4 : 2); lines++) {
                 int height = Journal.heightPixels(n, lines);
-                assertTrue(height % 24 >= 5 && height % 2 == 1 && height <= 232);
-                if (lines > 0) assertEquals(14, Journal.heightPixels(n, lines + 1) - height);
+                assertTrue(height % 24 >= 5 && height % 2 == 1 && height <= 264);
+                if (lines > 0) assertEquals(16, Journal.heightPixels(n, lines + 1) - height);
+            }
+        }
+    }
+
+    @Test
+    void objectivesAndCountsUseTheWalletFontEvenWhenWrappedOrTruncated() {
+        var wallet = Journal.amount(10, Component.text("골드"));
+        for (int limit : List.of(2, 4)) {
+            var lines = Journal.goalLines(CARD, limit);
+            for (var line : lines) {
+                assertEquals(wallet.font(), line.font());
+                for (var count : line.children()) assertEquals(wallet.font(), count.font());
+                assertTrue(GlyphText.width(line) <= 89);
             }
         }
     }
