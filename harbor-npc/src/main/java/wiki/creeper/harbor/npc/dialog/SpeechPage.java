@@ -7,19 +7,16 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
-import wiki.creeper.harbor.core.gui.ChoiceMenu;
-import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.npc.api.SpeechChoice;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.Button;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.Choose;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.CloseButton;
 import wiki.creeper.harbor.npc.dialog.ActiveSession.Next;
-import wiki.creeper.harbor.npc.dialog.present.Frame;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 import wiki.creeper.harbor.npc.logic.DialogEval;
 
-/** The current page of an external NPC speech, and the reply selector for speech bubbles. */
+/** The current page of an external NPC speech. */
 record SpeechPage(
         Component title,
         @Nullable Component body,
@@ -51,37 +48,5 @@ record SpeechPage(
         }
 
         return new SpeechPage(title, body, choices, buttons);
-    }
-
-    static boolean advance(
-            HarborApi api,
-            Player player,
-            ActiveSession s,
-            java.util.function.Consumer<Button> onClick) {
-        Frame frame = s.frame;
-        if (s.buttons.size() == 1
-                && (s.buttons.getFirst() instanceof Next
-                        || (s.style == DialogStyle.HOLOGRAM
-                                && s.buttons.getFirst() instanceof CloseButton))) {
-            onClick.accept(s.buttons.getFirst());
-            return true;
-        }
-        if (s.style != DialogStyle.HOLOGRAM || frame == null) return false;
-        var theme = ChoiceMenu.Theme.NPC;
-        var speech = s.speech;
-        if (speech != null && speech.style() != null) {
-            if (speech.pages().size() == 1) theme = ChoiceMenu.Theme.REQUESTS;
-            else if (speech.choices().size() == 2) theme = ChoiceMenu.Theme.OFFER;
-        }
-        var line = frame.text();
-        ChoiceMenu.show(
-                api,
-                theme,
-                player,
-                frame.speaker(),
-                line == null ? List.of() : List.of(line),
-                frame.choices(),
-                frame.onClick());
-        return true;
     }
 }

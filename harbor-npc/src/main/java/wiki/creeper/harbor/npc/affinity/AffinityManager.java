@@ -397,25 +397,21 @@ public final class AffinityManager implements AffinityService {
         Bukkit.getPluginManager()
                 .callEvent(new GiftGivenEvent(player, def.id(), id, reaction, points));
         String line = def.giftLines().getOrDefault(reaction, "npc.gift.reaction." + reaction.key());
-        var reactionLine =
-                api.messages().get(line, Placeholder.unparsed("player", player.getName()));
-        api.service(wiki.creeper.harbor.npc.api.DialogService.class)
-                .ifPresentOrElse(
-                        service ->
-                                service.say(
-                                        player,
-                                        def.id(),
-                                        reactionLine,
-                                        wiki.creeper.harbor.npc.api.DialogStyle.HOLOGRAM),
-                        () -> player.sendMessage(reactionLine));
-        api.ui()
-                .actionBar(
+        api.dialogs()
+                .notice(
                         player,
-                        api.messages()
-                                .get(
-                                        "npc.gift.result",
-                                        Placeholder.unparsed(
-                                                "points", (points >= 0 ? "+" : "") + points)));
+                        npcs.displayName(player, def.id()),
+                        List.of(
+                                api.messages()
+                                        .get(
+                                                line,
+                                                Placeholder.unparsed("player", player.getName())),
+                                api.messages()
+                                        .get(
+                                                "npc.gift.result",
+                                                Placeholder.unparsed(
+                                                        "points",
+                                                        (points >= 0 ? "+" : "") + points))));
     }
 
     /** /harbor npc affinity set. */

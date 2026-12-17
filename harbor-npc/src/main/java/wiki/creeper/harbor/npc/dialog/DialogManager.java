@@ -185,8 +185,11 @@ public final class DialogManager implements DialogService, Listener {
         if (s.busy) {
             return true; // Actions in progress: wait instead of opening a new one
         }
-        if (!SpeechPage.advance(api, player, s, button -> onClick(player, s.nonce, button)))
+        if (s.buttons.size() == 1 && s.buttons.getFirst() instanceof Next) {
+            onClick(player, s.nonce, s.buttons.getFirst());
+        } else {
             render(player, s);
+        }
         return true;
     }
 
@@ -409,14 +412,12 @@ public final class DialogManager implements DialogService, Listener {
                         body,
                         choices,
                         nextOnly,
-                        buttons.size() == 1 && buttons.getFirst() instanceof CloseButton,
                         autoSeconds,
                         index -> {
                             if (index >= 0 && index < buttons.size()) {
                                 onClick(player, nonce, buttons.get(index));
                             }
                         });
-        s.frame = frame;
         if (s.preview && style == DialogStyle.HOLOGRAM)
             presenters.of(DialogStyle.CHAT).show(player, frame);
         else presenters.of(style).show(player, frame);

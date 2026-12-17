@@ -13,7 +13,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.HarborApi;
-import wiki.creeper.harbor.core.gui.ChoiceMenu;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
 import wiki.creeper.harbor.npc.api.AffinityLevel;
@@ -194,12 +193,7 @@ public final class NpcCommands {
         if (body.isEmpty()) {
             body.add(api.messages().get("npc.affinity.view.empty"));
         }
-        ChoiceMenu.records(
-                api,
-                ChoiceMenu.Theme.AFFINITY,
-                player,
-                api.messages().get("npc.affinity.view.title"),
-                body);
+        api.dialogs().notice(player, api.messages().get("npc.affinity.view.title"), body);
         return Command.SINGLE_SUCCESS;
     }
 

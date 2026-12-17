@@ -335,14 +335,14 @@ public final class QuestDialogs {
                             });
             return true;
         }
-        ChoiceMenu.show(
-                api,
-                ChoiceMenu.Theme.REQUESTS,
-                player,
-                q.npcName(player, npc),
-                List.of(msg().get("quest.npc.body")),
-                choices,
-                i -> actions.get(i).run());
+        api.dialogs()
+                .choose(
+                        player,
+                        q.npcName(player, npc),
+                        List.of(msg().get("quest.npc.body")),
+                        choices,
+                        1,
+                        i -> actions.get(i).run());
         return true;
     }
 

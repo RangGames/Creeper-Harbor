@@ -47,7 +47,7 @@ public final class Presenters {
                         () -> npcs.balance().titleStaySeconds());
         this.actionBar =
                 new ActionBarPresenter(api, buttons, () -> npcs.balance().actionBarRefreshTicks());
-        this.hologram = new HologramPresenter(plugin, api, tasks, npcs, chat);
+        this.hologram = new HologramPresenter(plugin, api, tasks, npcs, buttons, chat);
         byStyle.put(DialogStyle.DIALOG, new DialogScreenPresenter(api));
         byStyle.put(DialogStyle.CHAT, chat);
         byStyle.put(DialogStyle.TITLE, title);

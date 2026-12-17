@@ -11,7 +11,6 @@ import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.api.Speech;
 import wiki.creeper.harbor.npc.content.DialogDef;
-import wiki.creeper.harbor.npc.dialog.present.Frame;
 
 /**
  * An open dialog (not saved). Either a dialog tree (def) session or a speech session opened by
@@ -59,7 +58,6 @@ final class ActiveSession {
     /** When the screen was last shown. Clicks are not accepted after the time limit. */
     Instant shownAt = Instant.now();
 
-    @Nullable Frame frame;
     long nonce;
     boolean busy;
 
