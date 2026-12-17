@@ -72,7 +72,7 @@
   end_npc: npc/hansol
   objectives:
     - {key: lighthouse, type: visit, target: "point:harbor_main,-100,83,-41,8", waypoint: "harbor_main,-100,83,-41", text: 언덕 위 등대에 올라간다}
-    - {key: hairtail, type: catch, target: fish/lighthouse_hairtail, count: 1, text: 밤에 등대 아래에서 등대 갈치를 낚는다}
+    - {key: hairtail, type: catch, target: fish/lighthouse_hairtail, count: 1, waypoint: "harbor_main,-100,29,-90", text: 밤에 등대 아래 표식 주변 바다에 찌를 던져 등대 갈치 낚기}
   rewards:
     gold: 800
     exp: 200
@@ -106,7 +106,7 @@
   start_npc: npc/hermit
   end_npc: npc/hermit
   objectives:
-    - {key: bait, type: catch, target: "grade:uncommon+", count: 3, text: 그놈을 꾀어낼 고급 어종을 낚는다}
+    - {key: bait, type: catch, target: "grade:uncommon+", count: 3, text: 고급 이상 3마리를 낚고 항구 은둔자에게 돌아가기}
     - {key: boss, type: boss, target: boss/swamp_catfish, count: 1, waypoint: npc/hermit, text: 은둔자에게 그놈을 불러 달라고 한 뒤 포획한다}
   rewards:
     gold: 1500
@@ -158,8 +158,8 @@
   start_npc: npc/coral
   end_npc: npc/coral
   objectives:
-    - {key: snapper, type: catch, target: fish/celebration_red_snapper, count: 1, text: 새벽에 크리퍼 항구에서 축하연 참돔을 낚는다}
-    - {key: donate, type: donate, target: any, count: 1, text: 항구 수족관에 물고기를 기부한다 (이슬)}
+    - {key: snapper, type: catch, target: fish/celebration_red_snapper, count: 1, waypoint: "harbor_main,-51,36,-126", text: 항구에서 새벽에 축하연 참돔 낚기}
+    - {key: donate, type: donate, target: any, count: 1, waypoint: npc/iseul, text: 항구 수족관에서 이슬에게 물고기 기부하기}
   rewards:
     gold: 1000
     exp: 400
@@ -176,7 +176,7 @@
   start_npc: npc/coral
   end_npc: npc/iseul
   objectives:
-    - {key: wreck, type: visit, target: "point:harbor_main,520,45,2420,32", waypoint: "harbor_main,520,45,2420", text: 산호 군도 난파선을 조사한다}
+    - {key: wreck, type: visit, target: "point:harbor_main,520,45,2420,32", waypoint: "harbor_main,520,45,2420", text: 산호 군도 난파선 표식 아래의 바다 조사하기}
     - {key: codex, type: collection, target: region:region/harbor, count: 50, text: 항구 시즌 도감 50% 채우기}
     - {key: iseul, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 수족관 관장 이슬에게 항해일지를 보여준다}
   rewards:

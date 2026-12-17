@@ -63,6 +63,39 @@ class RodBaitRulesTest {
                 equipment);
     }
 
+    @Test
+    void frozenWeatherOnlyRelaxesStoryWeather() {
+        var trout =
+                new FishDef(
+                        FishId.parse("fish/trout"),
+                        1,
+                        "trout",
+                        List.of(),
+                        Grade.RARE,
+                        FJORD,
+                        List.of(),
+                        List.of("night"),
+                        List.of("rain"),
+                        List.of(),
+                        List.of(),
+                        0,
+                        null,
+                        20,
+                        40,
+                        10,
+                        100,
+                        false,
+                        "harbor:fish/trout",
+                        1,
+                        List.of(),
+                        List.of());
+        var night = ctx("night", Set.of(), Set.of());
+        assertFalse(RollEngine.eligible(trout, night));
+        assertFalse(RollEngine.targetEligible(trout, night, false));
+        assertTrue(RollEngine.targetEligible(trout, night, true));
+        assertFalse(RollEngine.targetEligible(trout, ctx("day", Set.of(), Set.of()), true));
+    }
+
     private static RollModifiers mods(Map<String, Double> stats) {
         List<RollModifiers.WeightBonus> bonus =
                 stats.entrySet().stream()

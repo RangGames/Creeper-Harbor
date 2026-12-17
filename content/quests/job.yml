@@ -10,7 +10,7 @@
   end_npc: npc/bawi
   objectives:
     - {key: uncommon, type: catch, target: "grade:uncommon+", count: 10}
-    - {key: storm_bass, type: catch, target: fish/storm_sea_bass, count: 1, quality_min: 3, text: 비 오는 항구에서 별 3개 이상 비바람 농어 한 마리 낚기}
+    - {key: storm_bass, type: catch, target: fish/storm_sea_bass, count: 1, quality_min: 3, text: 항구에서 별 3개 이상 비바람 농어 낚기 (날씨 고정 중에는 비가 없어도 가능)}
     - {key: deliver, type: deliver, target: fish/breakwater_rockfish, count: 2, text: 밤에 항구에서 방파제 볼락 두 마리를 낚아 석주에게 납품하기}
   rewards:
     mulbineul: 5

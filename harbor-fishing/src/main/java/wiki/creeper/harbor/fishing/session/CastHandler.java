@@ -30,6 +30,7 @@ import wiki.creeper.harbor.fishing.api.event.FishBiteEvent;
 import wiki.creeper.harbor.fishing.api.event.FishRollEvent;
 import wiki.creeper.harbor.fishing.api.event.FishingCastEvent;
 import wiki.creeper.harbor.fishing.api.event.FishingSessionEndEvent;
+import wiki.creeper.harbor.fishing.api.event.FishingTargetEvent;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
 import wiki.creeper.harbor.fishing.data.FishingData;
 import wiki.creeper.harbor.fishing.forge.ForgeRod;
@@ -240,14 +241,16 @@ final class CastHandler {
             fish = pending.fish();
             legends = pending.legends();
             hold = pending.mythic();
+            s.targetBite = pending.targetBite();
         } else {
             if (pending != null) {
                 mythic.releasePending(pending);
             }
+            var context = ctx.context(player, key.get(), bait);
             Optional<RollEngine.Outcome> outcome =
                     engine.get()
                             .roll(
-                                    ctx.context(player, key.get(), bait),
+                                    context,
                                     ctx.modifiers(uuid, forgeGear, region),
                                     api.players().get(player).get(COMPONENT).pity(),
                                     random);
@@ -260,6 +263,24 @@ final class CastHandler {
             fish = outcome.get().fish();
             legends = outcome.get().legendCandidates();
             mythicWindow = outcome.get().mythic();
+            var target =
+                    new FishingTargetEvent(
+                            player,
+                            fish,
+                            context.areas(),
+                            context.time(),
+                            candidate ->
+                                    RollEngine.targetEligible(
+                                            candidate,
+                                            context,
+                                            Boolean.FALSE.equals(
+                                                    player.getWorld()
+                                                            .getGameRuleValue(
+                                                                    org.bukkit.GameRules
+                                                                            .ADVANCE_WEATHER))));
+            Bukkit.getPluginManager().callEvent(target);
+            fish = target.fish();
+            s.targetBite = target.onBite();
         }
         FishRollEvent roll = new FishRollEvent(player, fish, bait);
         Bukkit.getPluginManager().callEvent(roll);
@@ -275,6 +296,7 @@ final class CastHandler {
             hold = mythic.reserveMythic(player, s, mythicWindow, key.get(), bait);
         }
         int waitTicks = s.waitTicks;
+        if (!roll.fish().id().equals(fish.id())) s.targetBite = null;
         s.fish = roll.fish();
         s.region = region;
         s.legends = legends;
@@ -312,6 +334,9 @@ final class CastHandler {
         }
         s.state = SessionState.BITE;
         s.biteAtNanos = System.nanoTime();
+        var targetBite = s.targetBite;
+        s.targetBite = null;
+        if (targetBite != null) targetBite.run();
         // Legendary pity: +1 only for casts that reached a bite (prevents stacking by reeling right
         // after casting)
         if (!s.pityCounted && !s.legends.isEmpty()) {
@@ -462,7 +487,8 @@ final class CastHandler {
                                     fish,
                                     s.legends,
                                     s.mythic,
-                                    Instant.now().plus(PENDING_TTL)));
+                                    Instant.now().plus(PENDING_TTL),
+                                    s.targetBite));
             if (previous != null) {
                 mythic.releasePending(previous);
             }

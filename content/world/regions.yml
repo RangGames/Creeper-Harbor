@@ -104,7 +104,7 @@
 - id: region/lava_lake
   order: 4
   hourly_gold: 2800
-  spawn: {x: 0.5, y: 40, z: 0.5, yaw: 0}
+  spawn: {x: -17.5, y: 94, z: 8.5, yaw: 0}
   unlock: {job_tier: 2}                         # 2차 전직 퀘스트
   areas:
     - {id: basalt_shore, bounds: [[-750, -750], [0, -750], [0, 0], [-750, 0]]}
@@ -184,7 +184,7 @@
 - id: region/void_sea
   order: 7
   hourly_gold: 4500
-  spawn: {x: 0.5, y: 70, z: 0.5, yaw: 0}
+  spawn: {x: 0.5, y: 66, z: -5.5, yaw: 0}
   unlock: {job_tier: 3}                         # 3차 전직 퀘스트
   areas:
     - {id: floating_isles, bounds: [[-300, -300], [300, -300], [300, 300], [-300, 300]]}

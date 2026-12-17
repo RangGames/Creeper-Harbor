@@ -104,7 +104,30 @@ public final class WorldCommands {
                                                                 ctx,
                                                                 p -> ships.trade().open(p, guide))))
                         .then(Commands.literal("탐사").executes(ctx -> player(ctx, guide::survey)))
-                        .then(Commands.literal("귀항").executes(ctx -> player(ctx, guide::home)))
+                        .then(
+                                Commands.literal("용암")
+                                        .executes(ctx -> player(ctx, p -> passage(p, "lava_lake"))))
+                        .then(
+                                Commands.literal("공허")
+                                        .executes(ctx -> player(ctx, p -> passage(p, "void_sea"))))
+                        .then(
+                                Commands.literal("귀항")
+                                        .executes(
+                                                ctx ->
+                                                        player(
+                                                                ctx,
+                                                                p -> {
+                                                                    var world =
+                                                                            kit.worldId(
+                                                                                    WorldKit.loc(
+                                                                                            p));
+                                                                    if (world.equals(
+                                                                                    "harbor_nether")
+                                                                            || world.equals(
+                                                                                    "harbor_end"))
+                                                                        passage(p, "harbor");
+                                                                    else guide.home(p);
+                                                                })))
                         .then(Commands.literal("건너뛰기").executes(ctx -> player(ctx, guide::skip)))
                         .then(Commands.literal("취소").executes(ctx -> player(ctx, guide::cancel)))
                         .then(
@@ -347,6 +370,34 @@ public final class WorldCommands {
             return;
         }
         ships.openYard(player);
+    }
+
+    /** Cross-dimensional trips depart from the harbor and preserve equipment and tier checks. */
+    private void passage(Player p, String destination) {
+        var source = regions.entryAt(WorldKit.loc(p));
+        boolean home = destination.equals("harbor");
+        if (source.isEmpty()
+                || p.isInsideVehicle()
+                || WorldKit.loc(p).subtract(0, 0.15, 0).getBlock().isPassable()
+                || (!home && !source.get().id().equals(RegionId.parse("harbor:region/harbor")))
+                || (home
+                        && !List.of("harbor_nether", "harbor_end")
+                                .contains(source.get().def().world()))) {
+            kit.send(p, "world.sail.passage_origin");
+            return;
+        }
+        var target = kit.index().get(RegionId.parse("harbor:region/" + destination));
+        if (target.isEmpty() || kit.bukkitWorld(target.get().def().world()) == null) {
+            kit.send(p, "world.route.unavailable");
+            return;
+        }
+        var region = target.get();
+        var status = regions.unlockStatus(p, region.id());
+        if (!status.allowed()) {
+            regions.showRequirements(p, region, status);
+            return;
+        }
+        regions.travel(p, region.id(), "passage");
     }
 
     private boolean nearStation(Player player, RegionExt.StationType type) {

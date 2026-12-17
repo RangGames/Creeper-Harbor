@@ -38,8 +38,8 @@
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: lava_lake, type: visit, target: region:region/lava_lake, text: 용암 호수에 들어간다}
-    - {key: lava_fish, type: catch, target: "grade:uncommon+", region: region/lava_lake, count: 5, text: 용암 호수에서 고급 이상 어종 5마리를 낚는다}
+    - {key: lava_lake, type: visit, target: region:region/lava_lake, text: 항구 지상에서 내열 낚싯대와 내열 장화를 챙겨 /항해 용암}
+    - {key: lava_fish, type: catch, target: "grade:uncommon+", region: region/lava_lake, count: 5, text: 용암 낚시터에서 고급 이상 5마리 낚고 /항해 귀항}
   rewards: {gold: 1400, exp: 900}
 
 - id: quest/main/ch4_powder_depot
@@ -48,13 +48,13 @@
   chapter: 4
   description:
     - 흑요석 절벽 아래에 왕국 함대의 깃발이 그을린 채 남아 있다고 한다.
-    - 창고 아래에는 흘린 화약을 먹고 자란 메기가 산다. 화약 반죽 미끼를 좋아한다고.
+    - 창고 아래에는 흘린 화약을 먹고 자란 메기가 산다. 화약 떡밥 미끼만 문다. 낚시용품점의 밀가루 떡밥 5개와 어시장의 화약 2개를 작업대에서 합치자.
   requires: {quests: [quest/main/ch4_into_the_nether]}
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: depot, type: visit, target: "point:harbor_nether,300,35,-200,16", waypoint: "harbor_nether,300,35,-200", text: 흑요석 절벽의 화약 창고 잔해를 찾는다}
-    - {key: catfish, type: catch, target: fish/gunpowder_catfish, count: 1, waypoint: "harbor_nether,300,35,-200", text: 창고 아래에서 화약고 메기를 낚는다}
+    - {key: depot, type: visit, target: "point:harbor_nether,-18,94,8,8", waypoint: "harbor_nether,-18,94,8", text: 화약 떡밥을 준비하고 /항해 용암으로 화약 창고 터에 가기}
+    - {key: catfish, type: catch, target: fish/gunpowder_catfish, count: 1, waypoint: "harbor_nether,-18,94,14", text: 화약 떡밥을 미끼로 화약고 메기를 낚고 /항해 귀항}
   rewards: {gold: 1600, exp: 1100}
 
 - id: quest/main/ch4_logbook_2
@@ -91,8 +91,8 @@
   start_npc: npc/hansol
   end_npc: npc/seori
   objectives:
-    - {key: fjord, type: visit, target: region:region/frost_fjord, text: 서리 협만에 들어간다}
-    - {key: seori, type: talk, target: npc/seori, waypoint: npc/seori, text: 목표 표식을 따라 설아에게 협만에서 본 것을 전한다}
+    - {key: fjord, type: visit, target: region:region/frost_fjord, text: 방한 외투를 챙겨 쇄빙선으로 서리 협만 첫 입장}
+    - {key: seori, type: talk, target: npc/seori, waypoint: npc/seori, text: 항구로 돌아와 설아에게 협만 소식 전하기}
   rewards: {gold: 1600, exp: 900}
 
 - id: quest/main/ch5_ice_egg
@@ -105,8 +105,8 @@
   start_npc: npc/seori
   end_npc: npc/seori
   objectives:
-    - {key: aurora, type: catch, target: fish/aurora_trout, count: 1, text: 오로라가 뜨는 맑은 밤에 오로라 송어를 낚는다}
-    - {key: cave, type: visit, target: "point:harbor_main,-200,55,-2950,10", waypoint: "harbor_main,-200,55,-2950", text: 얼음 동굴로 들어간다}
+    - {key: aurora, type: catch, target: fish/aurora_trout, count: 1, text: 서리 협만에서 맑은 밤에 오로라 송어 낚기 (날씨 고정 중에는 밤이면 가능)}
+    - {key: cave, type: visit, target: "point:harbor_main,-200,30,-2950,10", waypoint: "harbor_main,-200,30,-2950", text: 얼음 동굴 앞 빙판 표식에 접근하기}
     - {key: egg, type: cutscene, target: cutscene/ice_egg, text: 얼음 속의 알을 본다}
   rewards:
     gold: 1800
@@ -125,7 +125,7 @@
   start_npc: npc/seori
   end_npc: npc/hermit
   objectives:
-    - {key: hut, type: visit, target: "point:harbor_main,224,63,146,6", waypoint: "harbor_main,224,63,146", text: 은둔자의 오두막을 살핀다}
+    - {key: hut, type: visit, target: "point:harbor_main,-9,52,-35,6", waypoint: "harbor_main,-9,52,-35", text: 항구에 있는 은둔자의 거처 살피기}
     - {key: hermit, type: talk, target: npc/hermit, waypoint: npc/hermit, text: 녹슨 이름표를 은둔자에게 내민다}
   rewards:
     gold: 1800
@@ -167,8 +167,8 @@
   start_npc: npc/iseul
   end_npc: npc/morae
   objectives:
-    - {key: trench, type: visit, target: region:region/ash_trench, text: 잿빛 해구에 들어간다}
-    - {key: morae, type: talk, target: npc/morae, waypoint: npc/morae, text: 목표 표식을 따라 지호에게 해구 조사 결과를 전한다}
+    - {key: trench, type: visit, target: region:region/ash_trench, text: 잠수 헬멧을 챙겨 원양 탐사선으로 잿빛 해구 첫 입장}
+    - {key: morae, type: talk, target: npc/morae, waypoint: npc/morae, text: 항구로 돌아와 지호에게 조사 결과 전하기}
   rewards: {gold: 1900, exp: 1100}
 
 - id: quest/main/ch6_palace_ruins
@@ -182,12 +182,12 @@
   start_npc: npc/morae
   end_npc: npc/morae
   objectives:
-    - {key: ruins, type: visit, target: "point:harbor_main,-3150,0,450,40", waypoint: "harbor_main,-3150,0,450", text: 해구 서쪽의 해저 유적까지 잠수한다}
-    - {key: seabream, type: catch, target: fish/ruin_grey_seabream, count: 3, text: 유적 회색도미 3마리를 낚아 문양을 비교한다}
+    - {key: ruins, type: visit, target: "point:harbor_main,-3150,19,450,8", waypoint: "harbor_main,-3150,19,450", text: 해구 서쪽의 해저 유적까지 잠수한다}
+    - {key: seabream, type: catch, target: fish/ruin_grey_seabream, count: 3, waypoint: "harbor_main,-3150,29,450", text: 유적 표식 위 수면에서 유적 회색도미 3마리 낚기}
     # 해저 유적 던전 '가라앉은 왕궁' 클리어 (Boss가 클리어 때 세우는 영구 플래그 dungeon_clear/<던전 이름>).
     # 지호 대화 '가라앉은 왕궁으로 잠수한다'(dungeon:enter) 또는 유적 제단에서 /던전 입장. 전에 클리어했으면 바로 채워진다.
     # 목표 key는 진행 저장 기준이라 바꾸지 않는다
-    - {key: dungeon, type: flag, target: dungeon_clear/sunken_palace, waypoint: "harbor_main,-3150,0,450", text: 해저 유적 던전 '가라앉은 왕궁'의 왕좌까지 들어간다}
+    - {key: dungeon, type: flag, target: dungeon_clear/sunken_palace, waypoint: "harbor_main,-3150,29,450", text: 유적에서 /던전 입장 또는 항구 지호를 통해 가라앉은 왕궁 클리어}
   rewards: {gold: 2200, exp: 1400}
 
 - id: quest/main/ch6_sunken_crown
@@ -200,7 +200,7 @@
   start_npc: npc/morae
   end_npc: npc/morae
   objectives:
-    - {key: throne, type: visit, target: "point:harbor_main,-3200,-10,500,8", waypoint: "harbor_main,-3200,-10,500", text: 유적 깊은 곳 옥좌의 방에 닿는다}
+    - {key: throne, type: visit, target: "point:harbor_main,-3200,18,500,8", waypoint: "harbor_main,-3200,18,500", text: 잿빛 해구 바닷속 옥좌 표식까지 잠수하기}
     - {key: record, type: cutscene, target: cutscene/last_king, text: 왕관에 새겨진 마지막 기록을 읽는다}
   rewards: {gold: 2400, exp: 1600}
 
@@ -216,7 +216,7 @@
   end_npc: npc/morae
   objectives:
     # 스토리 진정 전투 (혼자 진행 가능, 지호 대화 '군주를 진정시키러 간다' → boss:start). 반복 도전은 레이드 '군주의 분노'(boss/trench_lord_raid)
-    - {key: calm, type: boss, target: boss/trench_lord_story, count: 1, waypoint: "harbor_main,-2700,62,0", text: 해구의 군주의 분노를 가라앉힌다}
+    - {key: calm, type: boss, target: boss/trench_lord_story, count: 1, waypoint: npc/morae, text: 항구 지호에게 요청해 해구의 군주 진정시키기}
   rewards:
     gold: 2600
     exp: 1800
@@ -258,9 +258,9 @@
   requires: {quests: [quest/main/ch7_ask_the_sea]}
   start_npc: npc/iseul
   objectives:
-    - {key: void_sea, type: visit, target: region:region/void_sea, text: 공허의 바다에 들어간다}
+    - {key: void_sea, type: visit, target: region:region/void_sea, text: 항구 지상에서 공허 낚싯대를 챙겨 /항해 공허}
     - {key: void_fish, type: catch, target: "grade:rare+", region: region/void_sea, count: 3, text: 공허의 바다에서 희귀 이상 어종 3마리를 낚는다}
-    - {key: heart, type: visit, target: "point:harbor_end,0,61,0,24", waypoint: "harbor_end,0,61,0", text: 떠도는 섬들 한가운데로 간다}
+    - {key: heart, type: visit, target: "point:harbor_end,0,61,0,24", waypoint: "harbor_end,0,61,0", text: 낚시터 중앙에 접근해 기억을 보고 /항해 귀항}
     - {key: memory, type: cutscene, target: cutscene/void_memory, text: 공허의 고래가 보여주는 기억을 본다}
   rewards: {gold: 2800, exp: 2000}   # 보고 NPC 없음: 기억을 보고 나면 바로 완료
 

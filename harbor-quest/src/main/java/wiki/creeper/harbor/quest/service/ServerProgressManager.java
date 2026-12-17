@@ -68,7 +68,18 @@ public final class ServerProgressManager implements ServerProgressService {
 
     @Override
     public CompletableFuture<ClimaxStatus> climaxStatus() {
-        ProgressRules rules = rules();
+        ProgressRules base = rules();
+        int previewMinimum = engine.balance().integer("quest.preview_min_clears", base.minClears());
+        ProgressRules rules =
+                engine.season() == 1 && engine.deps.clock().week() == 0 && previewMinimum > 0
+                        ? new ProgressRules(
+                                base.donationRate(),
+                                base.chapter(),
+                                Math.min(previewMinimum, base.minClears()),
+                                base.clearRatio(),
+                                base.checkMinutes(),
+                                base.announce())
+                        : base;
         AquariumService.Status aquarium = engine.deps.aquarium().status();
         Optional<ChronicleDef.Chapter> c = engine.chronicleDef().chapter(rules.chapter());
         int season = engine.season();

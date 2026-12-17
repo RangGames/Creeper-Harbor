@@ -298,7 +298,19 @@ class QuestLogicTest {
                         obj("b", "catch", "any", 5));
         Progress p =
                 Progress.start(old.hash(), Cycles.ONCE, Progress.Snapshot.NONE, 0)
-                        .withCounts(Map.of("a", 10, "b", 4, "gone", 3), 1);
+                        .withCounts(
+                                Map.of(
+                                        "a",
+                                        10,
+                                        "b",
+                                        4,
+                                        "gone",
+                                        3,
+                                        "@bite/b/0",
+                                        9,
+                                        "@bite/gone/0",
+                                        8),
+                                1);
         QuestDef next =
                 quest(
                         ObjectiveMode.SEQUENCE,
@@ -306,6 +318,8 @@ class QuestLogicTest {
                         obj("new", "catch", "any", 2),
                         obj("b", "catch", "any", 3));
         Progress moved = QuestMachine.migrate(next, p);
+        assertEquals(9, moved.count("@bite/b/0"));
+        assertEquals(0, moved.count("@bite/gone/0"));
         assertEquals(6, moved.count("a"));
         assertEquals(3, moved.count("b"));
         assertEquals(0, moved.count("new"));

@@ -1924,6 +1924,21 @@ npc:
 
 # Harbor-Quest (docs 20 6장)
 quest:
+  story_luck:
+    region: "<yellow><fish> · 퀘스트에 표시된 해역에 찌를 던져 주세요."
+    area: "<yellow><fish> · 표식 근처 물에 찌가 닿아야 해요."
+    night: "<yellow><fish> · 밤이 되면 다시 던져 주세요."
+    dawn: "<yellow><fish> · 새벽에만 나타나요."
+    dusk: "<yellow><fish> · 해 질 무렵을 기다려 주세요."
+    day: "<yellow><fish> · 낮에만 나타나요."
+    clear: "<yellow><fish> · 맑은 날에만 나타나요."
+    rain: "<yellow><fish> · 비 오는 날에만 나타나요."
+    thunder: "<yellow><fish> · 뇌우가 칠 때 나타나요."
+    bait: "<yellow><fish> · 화약 떡밥을 미끼로 선택해 주세요."
+    conditions: "<yellow><fish> · 도감에서 출현 조건을 확인해 주세요."
+    weather: "<green><fish> · 날씨 고정 중에는 비와 맑음 조건 면제! 이번 입질 <step>/<limit>"
+    valid: "<green><fish> · 조건 충족! 이번 입질 <step>/<limit>"
+    guaranteed: "<aqua><fish> · 이번에는 반드시 물어요! 놓쳐도 다음 기회가 있어요."
   bawi_crab: "<tutorial_band><#FFAD5C>석주  <white>뜰채를 들고 빨간 꽃게를 좌클릭해 봐.<newline><tutorial_band><white>계속 피하기만 하면 몬스터가 <yellow>무적</yellow>이 돼서 잡을 수 없어."
   bawi_gather: "<tutorial_band><#FFAD5C>석주  <white>손 갈퀴로 반짝이는 곳을 우클릭해 봐.<newline><tutorial_band><white>채집 중에 멀리 움직이면 <yellow>채집이 취소</yellow>돼. 다 찰 때까지 기다려."
   main_only: "<gray>이 기능은 출항한 뒤에 쓸 수 있습니다. <white>/출항"
@@ -3330,6 +3345,7 @@ world:
     paid: "<gold>특산품 인도 완료! 운임 <white>+<gold_value>G"
     retry: "<yellow>정산이 지연되고 있습니다. 부두에서 잠시 기다려 주세요."
   sail:
+    passage_origin: "<yellow>탈것에서 내려 항구 땅 위에서 출발하세요. 차원에서 돌아올 때는 발판 위에서 /항해 귀항을 입력하세요."
     trade: "<gold>섬과 포구 · 해상 무역"
     trade_hint: "<gray>발견 기록과 오늘의 특산품 운임을 확인합니다."
     map: "<gold>좌클릭 <gray>· 지도 받기"

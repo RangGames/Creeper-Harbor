@@ -91,10 +91,17 @@ public final class RollEngine {
     }
 
     static boolean eligible(FishDef fish, RollContext ctx) {
+        return targetEligible(fish, ctx, false);
+    }
+
+    /** Story-only weather fallback on worlds with frozen weather. */
+    public static boolean targetEligible(FishDef fish, RollContext ctx, boolean frozen) {
         if (!fish.time().isEmpty() && !fish.time().contains(ctx.time())) {
             return false;
         }
-        if (!fish.weather().isEmpty() && !weatherMatches(fish.weather(), ctx.weather())) {
+        if (!frozen
+                && !fish.weather().isEmpty()
+                && !weatherMatches(fish.weather(), ctx.weather())) {
             return false;
         }
         if (!fish.moon().isEmpty() && !fish.moon().contains(ctx.moon())) {

@@ -114,7 +114,7 @@
   name: 해란
   title: "<aqua>산호섬 족장"
   role: region
-  location: {world: harbor_main, x: 380.5, y: 64, z: -260.5, yaw: 45}
+  location: {world: harbor_main, x: -6.5, y: 52, z: -31.5, yaw: 180}
   skin: {texture: harbor:entity/npc/coral, model: slim}
   dialog: dialog/coral
 
@@ -122,7 +122,7 @@
   name: 설아
   title: "<aqua>협만 사냥꾼"
   role: region
-  location: {world: harbor_main, x: 390.5, y: 64, z: -2920.5, yaw: 135}   # 서리 협만 사냥꾼 야영지 (world/regions.yml hunter_camp, 메인 5장)
+  location: {world: harbor_main, x: -3.5, y: 52, z: -31.5, yaw: 180}
   skin: {texture: harbor:entity/npc/seori, model: slim}
   dialog: dialog/seori
   shop: shop/fjord_hunter
@@ -131,7 +131,7 @@
   name: 지호
   title: "<aqua>심해 연구원"
   role: region
-  location: {world: harbor_main, x: -2694.5, y: 64, z: 24.5, yaw: 90}    # 잿빛 해구 잠수 정류장 옆 (world/regions.yml trench_dive, 메인 6장)
+  location: {world: harbor_main, x: -0.5, y: 52, z: -31.5, yaw: 180}
   skin: harbor:entity/npc/morae
   dialog: dialog/morae
 

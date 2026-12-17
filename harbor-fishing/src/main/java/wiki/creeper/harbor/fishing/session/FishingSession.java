@@ -44,7 +44,8 @@ final class FishingSession {
             FishDef fish,
             List<FishDef> legends,
             @Nullable MythicHold mythic,
-            Instant expiresAt) {}
+            Instant expiresAt,
+            @Nullable Runnable targetBite) {}
 
     SessionState state = SessionState.IDLE;
     @Nullable FishDef fish;
@@ -52,6 +53,7 @@ final class FishingSession {
     @Nullable ItemId bait;
     List<FishDef> legends = List.of();
     boolean pityCounted;
+    @Nullable Runnable targetBite;
     long biteAtNanos;
     final Map<String, PendingRoll> pendings = new HashMap<>();
 
@@ -114,6 +116,7 @@ final class FishingSession {
         legends = List.of();
         pityCounted = false;
         minigame = null;
+        targetBite = null;
         hook = null;
         hookLoc = null;
         waitTicks = 0;

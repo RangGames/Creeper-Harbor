@@ -52,7 +52,7 @@ final class QuestAvailability {
         Map<QuestId, QuestEngine.Avail> cache =
                 availCache.computeIfAbsent(hp.uuid(), u -> new HashMap<>());
         QuestEngine.Avail cached = cache.get(def.id());
-        if (cached != null) {
+        if (cached != null && cached.lockedWeek() == 0) {
             return cached;
         }
         QuestEngine.Avail computed = compute(hp, def);
@@ -87,6 +87,15 @@ final class QuestAvailability {
             return new QuestEngine.Avail(QuestState.LOCKED, 0);
         }
         Requirements.Outcome outcome = Requirements.evaluate(def.requires(), facts(hp));
+        if (outcome.lockedWeek() > 0
+                && (def.main() || def.type() == wiki.creeper.harbor.quest.content.QuestType.JOB)
+                && engine.season() == 1
+                && engine.deps.clock().week() == 0
+                && wiki.creeper.harbor.quest.logic.StoryLuck.previewWeek(
+                                engine.balance(), engine.api.time().gameDay())
+                        >= outcome.lockedWeek()) {
+            return new QuestEngine.Avail(QuestState.AVAILABLE, 0);
+        }
         return outcome.met()
                 ? new QuestEngine.Avail(QuestState.AVAILABLE, 0)
                 : new QuestEngine.Avail(QuestState.LOCKED, outcome.lockedWeek());

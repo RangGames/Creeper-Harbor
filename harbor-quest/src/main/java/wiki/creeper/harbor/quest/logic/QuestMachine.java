@@ -157,6 +157,11 @@ public final class QuestMachine {
     public static Progress migrate(QuestDef quest, Progress progress) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (Objective o : quest.objectives()) {
+            for (var saved : progress.counts().entrySet()) {
+                if (saved.getKey().equals("@landed/" + o.key())
+                        || saved.getKey().startsWith("@bite/" + o.key() + "/"))
+                    counts.put(saved.getKey(), saved.getValue());
+            }
             int value = progress.count(o.key());
             if (value > 0) {
                 counts.put(o.key(), Math.min(value, o.count()));
