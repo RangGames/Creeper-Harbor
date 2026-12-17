@@ -52,16 +52,17 @@
 - id: region/swamp
   order: 2
   hourly_gold: 1000
-  spawn: {x: 970.5, y: 30, z: -900.5, yaw: 0}
+  spawn: {x: 970.532, y: 48, z: -899.985, yaw: 0}
   unlock: {flags: [story/ch1_done]}             # 메인 1장 ('1. 기획서 본문' 2장)
   areas:
     - {id: moss_river, bounds: [[520, -760], [1420, -760], [1420, -680], [520, -680]]}
     - {id: mushroom_bog, bounds: [[1050, -1250], [1420, -1250], [1420, -900], [1050, -900]]}
   docks:
-    - {id: swamp_airship, kind: airship, x: 970.5, y: 38, z: -900.5, yaw: 180}
+    - {id: swamp_airship, kind: airship, x: 970.532, y: 48, z: -899.985, yaw: 180}
+    - {id: swamp_pier, kind: pier, x: 960.4, y: 29, z: -933.624, yaw: 180}
   treasure_sites:
     - {id: sunken_hut, x: 1200, y: 26, z: -1100, type: ruin}
-    - {id: river_bend, x: 700, y: 28, z: -720, type: beach}
+    - {id: river_bend, x: 960.4, y: 29, z: -933.624, type: beach}
     - {id: giant_mushroom, x: 1300, y: 36, z: -1000, type: cliff}
     - {id: reed_bank, x: 880, y: 28, z: -620, type: shoal}
   spot_candidates: [
