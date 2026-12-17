@@ -3,7 +3,35 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.aquarium_keeper.greet.1]
+      pages: [cast.aquarium_keeper.hello]
       options:
         - {label: npc.dialog.option.donate, actions: [aquarium:donate]}
+        - {label: cast.aquarium_keeper.ask, conditions: [not_flag: cast/aquarium_keeper/a, not_flag: cast/aquarium_keeper/b], goto: moment}
+        - {label: cast.aquarium_keeper.follow_a, conditions: [flag: cast/aquarium_keeper/a], goto: remember_a}
+        - {label: cast.aquarium_keeper.follow_b, conditions: [flag: cast/aquarium_keeper/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.aquarium_keeper.scene, cast.aquarium_keeper.tell]
+      options:
+        - label: cast.aquarium_keeper.choose_a
+          actions: [{type: flag:set, flag: cast/aquarium_keeper/a, scope: perm}]
+          goto: answer_a
+        - label: cast.aquarium_keeper.choose_b
+          actions: [{type: flag:set, flag: cast/aquarium_keeper/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.aquarium_keeper.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.aquarium_keeper.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.aquarium_keeper.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.aquarium_keeper.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

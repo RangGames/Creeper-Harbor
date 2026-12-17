@@ -83,6 +83,7 @@ public final class EconomyCommands {
     public void registerLobbyCommands(Commands commands) {
         commands.register(
                 Commands.literal("경매")
+                        .then(auction.wanted.command(true))
                         .requires(src -> player(src, "harbor.economy.auction"))
                         .executes(ctx -> run(ctx, p -> auction.open(p, "all", null, false, 0)))
                         .then(
@@ -173,6 +174,7 @@ public final class EconomyCommands {
     private LiteralCommandNode<CommandSourceStack> auctionCommand() {
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("경매")
+                        .then(auction.wanted.command(false))
                         .requires(src -> player(src, "harbor.economy.auction"))
                         .executes(ctx -> run(ctx, p -> auction.open(p, "all", null, false, 0)))
                         .then(

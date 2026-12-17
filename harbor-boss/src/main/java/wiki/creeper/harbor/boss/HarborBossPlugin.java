@@ -126,6 +126,14 @@ public final class HarborBossPlugin extends HarborModule {
 
         BossCommands commands = new BossCommands(api, mgr, records, worldBoss, instances);
         PartyCommands partyCommands = new PartyCommands(api, parties, partyActions, partySync);
+        var departures =
+                new wiki.creeper.harbor.boss.party.Departures(
+                        api,
+                        ctx.tasks(),
+                        partyActions,
+                        id -> mgr.inEncounter(id) || dungeon.inDungeon(id));
+        if (api.infra().role() == wiki.creeper.harbor.common.config.ServerRole.MAIN)
+            ctx.listen(departures);
         ctx.adminCommand(commands.adminCommand());
         DungeonCommands dungeonCommands = new DungeonCommands(dungeon);
         ctx.adminCommand(dungeonCommands.adminCommand());
@@ -135,6 +143,11 @@ public final class HarborBossPlugin extends HarborModule {
                         event -> {
                             commands.registerPlayerCommands(event.registrar());
                             partyCommands.register(event.registrar());
+                            if (api.infra().role()
+                                    == wiki.creeper.harbor.common.config.ServerRole.MAIN)
+                                departures.register(event.registrar());
+                            new wiki.creeper.harbor.boss.encounter.FieldNotes(api, mgr)
+                                    .register(event.registrar());
                             dungeonCommands.registerPlayerCommands(event.registrar());
                         });
 

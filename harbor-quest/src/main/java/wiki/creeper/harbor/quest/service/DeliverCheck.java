@@ -17,7 +17,7 @@ import wiki.creeper.harbor.quest.logic.DeliverPlan;
  * Rechecks deliver objectives on turn-in: picks the inventory slots to hand in and reports what is
  * missing. Main thread only.
  */
-final class DeliverCheck {
+public final class DeliverCheck {
 
     private final QuestEngine engine;
 
@@ -26,8 +26,27 @@ final class DeliverCheck {
     }
 
     DeliverPlan.Result plan(Player player, QuestDef def) {
+        return DeliverPlan.plan(
+                def.objectives(), slots(player.getInventory().getStorageContents()));
+    }
+
+    public static wiki.creeper.harbor.core.api.DeliveryReserve reserve(QuestEngine engine) {
+        DeliverCheck check = new DeliverCheck(engine);
+        return (player, contents) -> {
+            var hp = engine.api.players().get(player.getUniqueId());
+            if (hp.isEmpty()) return java.util.Map.of();
+            var objectives =
+                    engine.open(hp.get()).stream()
+                            .flatMap(entry -> entry.getKey().objectives().stream())
+                            .filter(o -> !o.tracked())
+                            .toList();
+            if (objectives.isEmpty()) return java.util.Map.of();
+            return DeliverPlan.plan(objectives, check.slots(contents)).take();
+        };
+    }
+
+    private List<DeliverPlan.Slot> slots(@org.jspecify.annotations.Nullable ItemStack[] contents) {
         List<DeliverPlan.Slot> slots = new ArrayList<>();
-        ItemStack[] contents = player.getInventory().getStorageContents();
         for (int i = 0; i < contents.length; i++) {
             ItemStack stack = contents[i];
             if (stack == null || stack.isEmpty() || ItemProtection.locked(stack)) {
@@ -62,7 +81,7 @@ final class DeliverCheck {
             }
             slots.add(new DeliverPlan.Slot(i, facts, stack.getAmount(), precious));
         }
-        return DeliverPlan.plan(def.objectives(), slots);
+        return slots;
     }
 
     void explainMissing(Player player, QuestDef def, DeliverPlan.Result plan) {

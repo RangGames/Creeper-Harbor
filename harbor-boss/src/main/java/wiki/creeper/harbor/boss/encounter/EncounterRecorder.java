@@ -70,6 +70,11 @@ final class EncounterRecorder {
             Instant endedAt,
             long durationMs,
             List<Contribution> contributions) {
+        try {
+            FieldNotes.record(e, result, durationMs);
+        } catch (RuntimeException error) {
+            mgr.log().warn("보스 수첩 기록 오류", error);
+        }
         int season = SeasonServices.clock().current().value();
         int size = contributions.size();
         var _ =

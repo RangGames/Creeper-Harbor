@@ -158,3 +158,249 @@
     - {key: gather, type: gather, target: any, count: 12}
     - {key: cook, type: cook, target: any, count: 6, waypoint: "harbor_main,3.5,52,3.5"}
     - {key: dinner, type: eat, target: any, count: 1}
+
+- id: quest/daily/swamp_survey
+  name: "[늪지] 강물의 깊이"
+  type: daily
+  pool: {board: daily, region: region/swamp, weight: 70}
+  requires: {flags: [visited/swamp]}
+  description: "석주가 강 잉어 두 마리면 물살을 읽는다더군. 내기를 했네. 지면 내 모자를 줘야 해."
+  objectives:
+    - {key: record, type: catch, target: fish/river_carp, count: 2, text: "늪지에서 강 잉어 2마리 낚기"}
+
+- id: quest/daily/swamp_watch
+  name: "[늪지] 갈대 끝의 점"
+  type: daily
+  pool: {board: daily, region: region/swamp, weight: 70}
+  requires: {flags: [visited/swamp]}
+  description: "낮에 갈대 끝을 들여다보게. 수면에 찍힌 쉼표가 달아나면 그 녀석일세."
+  objectives:
+    - {key: record, type: catch, target: fish/reed_killifish, count: 2, text: "늪지에서 낮에 갈대 송사리 2마리 낚기"}
+
+- id: quest/weekly/swamp_special
+  name: "[늪지] 은둔자의 다과"
+  type: weekly
+  pool: {board: weekly, region: region/swamp, weight: 80}
+  requires: {flags: [visited/swamp]}
+  description: "이빨이 아직 튼튼하단 걸 보여 줘야겠어. 낮에 여울 피라미를 낚고 설탕도 한 줌 챙기게."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: fish/riffle_minnow, text: "늪지에서 낮에 여울 피라미 1마리 낚아 남겨두기"}
+    - {key: serving, type: cook, target: item/food/sweet_crisp, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 여울 강정 한 접시 만들기"}
+
+- id: quest/collect/swamp_exhibit
+  name: "[늪지] 특별전 · 주홍빛 연못"
+  type: collect
+  pool: {board: collect, region: region/swamp, weight: 85}
+  requires: {flags: [visited/swamp]}
+  description: "먹이를 줄 때마다 주홍 비단잉어가 제 앞에만 와요. 손보다 빨간 소매를 알아보는 걸까요?"
+  end_npc: npc/iseul
+  objectives:
+    - {key: specimen, type: donate, target: fish/orange_koi, count: 1, text: "/수족관 기부로 주홍 비단잉어 한 마리 기증 후 이슬에게 보고하기"}
+  rewards:
+    hints: {count: 1, region: region/swamp}
+
+- id: quest/daily/coral_isles_survey
+  name: "[산호] 파란 물감"
+  type: daily
+  pool: {board: daily, region: region/coral_isles, weight: 70}
+  requires: {flags: [visited/coral_isles]}
+  description: "파랑 쥐돔 등에 칠한 그 푸른색, 낮에 보면 얕은 바다하고 똑같아. 견본을 좀 떠 줄래?"
+  objectives:
+    - {key: record, type: catch, target: fish/blue_tang, count: 2, text: "산호에서 낮에 파랑 쥐돔 2마리 낚기"}
+
+- id: quest/daily/coral_isles_watch
+  name: "[산호] 나비의 항로"
+  type: daily
+  pool: {board: daily, region: region/coral_isles, weight: 70}
+  requires: {flags: [visited/coral_isles]}
+  description: "꼬마 선장이 낮에 바다에서 나비를 봤대. 나도 항해 일지에 사인하고 싶어. 같이 확인하자!"
+  objectives:
+    - {key: record, type: catch, target: fish/yellow_butterflyfish, count: 2, text: "산호에서 낮에 노랑 나비고기 2마리 낚기"}
+
+- id: quest/weekly/coral_isles_special
+  name: "[산호] 작은 선장의 상"
+  type: weekly
+  pool: {board: weekly, region: region/coral_isles, weight: 80}
+  requires: {flags: [visited/coral_isles]}
+  description: "오늘은 종이배 진수식이야. 열대 전갱이를 남겨 둬. 군도에선 첫 항해에 전갱이회를 내거든."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: fish/tropical_trevally, text: "산호에서 열대 전갱이 1마리 낚아 남겨두기"}
+    - {key: serving, type: cook, target: item/food/island_sashimi, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 군도식 전갱이회 한 접시 만들기"}
+
+- id: quest/collect/coral_isles_exhibit
+  name: "[산호] 특별전 · 모래톱의 잠"
+  type: collect
+  pool: {board: collect, region: region/coral_isles, weight: 85}
+  requires: {flags: [visited/coral_isles]}
+  description: "모래에 숨은 놀래기를 찾다 유리에 코를 박는 아이가 많아요. 낮은 수조를 하나 더 내줄래요."
+  end_npc: npc/iseul
+  objectives:
+    - {key: specimen, type: donate, target: fish/sandbar_wrasse, count: 1, text: "/수족관 기부로 모래톱 놀래기 한 마리 기증 후 이슬에게 보고하기"}
+  rewards:
+    hints: {count: 1, region: region/coral_isles}
+
+- id: quest/daily/lava_lake_survey
+  name: "[용암] 내화 장갑 시험"
+  type: daily
+  pool: {board: daily, region: region/lava_lake, weight: 70}
+  requires: {flags: [visited/lava_lake]}
+  description: "내 새 장갑이 피라미보다 먼저 달아오르더군. 시제품 이름은 아직 비밀로 해 주게."
+  objectives:
+    - {key: record, type: catch, target: fish/ember_minnow, count: 2, text: "용암에서 잿불 피라미 2마리 낚기"}
+
+- id: quest/daily/lava_lake_watch
+  name: "[용암] 붉은 갓"
+  type: daily
+  pool: {board: daily, region: region/lava_lake, weight: 70}
+  requires: {flags: [visited/lava_lake]}
+  description: "붕어가 지나간 자리마다 버섯 가루가 흩어지네. 길드 수첩에 그려 둘 만하지 않나?"
+  objectives:
+    - {key: record, type: catch, target: fish/crimson_crucian, count: 2, text: "용암에서 진홍 버섯 붕어 2마리 낚기"}
+
+- id: quest/weekly/lava_lake_special
+  name: "[용암] 대장간의 점심"
+  type: weekly
+  pool: {board: weekly, region: region/lava_lake, weight: 80}
+  requires: {flags: [visited/lava_lake]}
+  description: "대장장이가 또 밥을 걸렀어. 잿불 피라미에 감자를 곁들이면 망치를 놓을 걸세."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: fish/ember_minnow, text: "용암에서 잿불 피라미 1마리 낚아 남겨두기"}
+    - {key: serving, type: cook, target: item/food/cinder_crisp, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 잿불 피라미튀김 한 접시 만들기"}
+
+- id: quest/collect/lava_lake_exhibit
+  name: "[용암] 특별전 · 불 꺼진 뒤"
+  type: collect
+  pool: {board: collect, region: region/lava_lake, weight: 85}
+  requires: {flags: [visited/lava_lake]}
+  description: "저녁에 수조 등을 끄고 주황 해파리가 켜지는 걸 같이 기다려 봐요."
+  end_npc: npc/iseul
+  objectives:
+    - {key: specimen, type: donate, target: fish/orange_jellyfish, count: 1, text: "/수족관 기부로 주황 해파리 한 마리 기증 후 이슬에게 보고하기"}
+  rewards:
+    hints: {count: 1, region: region/lava_lake}
+
+- id: quest/daily/frost_fjord_survey
+  name: "[협만] 짧은 한낮"
+  type: daily
+  pool: {board: daily, region: region/frost_fjord, weight: 70}
+  requires: {flags: [visited/frost_fjord]}
+  description: "낮에 서리 열빙어가 떠오르면 장갑은 주머니에. 맨손으로 줄을 잡아야 떨림이 느껴져."
+  objectives:
+    - {key: record, type: catch, target: fish/frost_capelin, count: 2, text: "협만에서 낮에 서리 열빙어 2마리 낚기"}
+
+- id: quest/daily/frost_fjord_watch
+  name: "[협만] 한 뼘 차이"
+  type: daily
+  pool: {board: daily, region: region/frost_fjord, weight: 70}
+  requires: {flags: [visited/frost_fjord]}
+  description: "올해는 가자미가 얼마나 컸을까? 내 장화보다 크면 그 녀석한테 길을 양보해 줘."
+  objectives:
+    - {key: record, type: catch, target: fish/northern_flounder, count: 2, text: "협만에서 북방 가자미 2마리 낚기"}
+
+- id: quest/weekly/frost_fjord_special
+  name: "[협만] 주머니 속 저녁"
+  type: weekly
+  pool: {board: weekly, region: region/frost_fjord, weight: 80}
+  requires: {flags: [visited/frost_fjord]}
+  description: "한 손에 지도를 들고 먹을 수 있어야 해. 협만 대구를 얇게 포로 떠 줘."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: fish/fjord_cod, text: "협만에서 협만 대구 1마리 낚아 남겨두기"}
+    - {key: serving, type: cook, target: item/food/cod_fillet, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 협만 대구포 한 접시 만들기"}
+
+- id: quest/collect/frost_fjord_exhibit
+  name: "[협만] 특별전 · 얼음 밑 달빛"
+  type: collect
+  pool: {board: collect, region: region/frost_fjord, weight: 85}
+  requires: {flags: [visited/frost_fjord]}
+  description: "설아 씨가 그린 달이 자꾸 움직여요. 청록 해파리를 그렸다고 이제야 편지가 왔네요."
+  end_npc: npc/iseul
+  objectives:
+    - {key: specimen, type: donate, target: fish/turquoise_jellyfish, count: 1, text: "/수족관 기부로 청록 해파리 한 마리 기증 후 이슬에게 보고하기"}
+  rewards:
+    hints: {count: 1, region: region/frost_fjord}
+
+- id: quest/daily/ash_trench_survey
+  name: "[해구] 불빛의 간격"
+  type: daily
+  pool: {board: daily, region: region/ash_trench, weight: 70}
+  requires: {flags: [visited/ash_trench]}
+  description: "깜빡이는 속도를 적으려다가 내가 먼저 눈을 깜빡였어. 두 번만 더 관찰해 주겠나?"
+  objectives:
+    - {key: record, type: catch, target: fish/deep_lanternfish, count: 2, text: "해구에서 심해 샛비늘치 2마리 낚기"}
+
+- id: quest/daily/ash_trench_watch
+  name: "[해구] 바닥의 날개"
+  type: daily
+  pool: {board: daily, region: region/ash_trench, weight: 70}
+  requires: {flags: [visited/ash_trench]}
+  description: "마침표를 찍기 직전에 해저 지형도가 움직였네. 잿빛 홍어의 등 위에 그렸나 봐."
+  objectives:
+    - {key: record, type: catch, target: fish/ash_skate, count: 2, text: "해구에서 잿빛 홍어 2마리 낚기"}
+
+- id: quest/weekly/ash_trench_special
+  name: "[해구] 잠수 후 한 그릇"
+  type: weekly
+  pool: {board: weekly, region: region/ash_trench, weight: 80}
+  requires: {flags: [visited/ash_trench]}
+  description: "추워서 손이 떨려. 물렁 꼼치랑 감자가 있다면 따끈한 국부터 먹고 보고하지."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: fish/soft_snailfish, text: "해구에서 물렁 꼼치 1마리 낚아 남겨두기"}
+    - {key: serving, type: cook, target: item/food/abyss_pot, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 해구 꼼칫국 한 접시 만들기"}
+
+- id: quest/collect/ash_trench_exhibit
+  name: "[해구] 특별전 · 도끼 없는 목수"
+  type: collect
+  pool: {board: collect, region: region/ash_trench, weight: 85}
+  requires: {flags: [visited/ash_trench]}
+  description: "도끼고기 옆에 나무를 넣자는 제안이 왔어요. 대신 반사판을 달아 보려고요."
+  end_npc: npc/iseul
+  objectives:
+    - {key: specimen, type: donate, target: fish/silver_hatchetfish, count: 1, text: "/수족관 기부로 은빛 도끼고기 한 마리 기증 후 이슬에게 보고하기"}
+  rewards:
+    hints: {count: 1, region: region/ash_trench}
+
+- id: quest/daily/void_sea_survey
+  name: "[공허] 가장자리의 용기"
+  type: daily
+  pool: {board: daily, region: region/void_sea, weight: 70}
+  requires: {flags: [visited/void_sea]}
+  description: "엔드석 망둑이 바닥을 꼭 붙들고 있는 모습이 좋아요. 저도 높은 곳에선 그렇거든요."
+  objectives:
+    - {key: record, type: catch, target: fish/endstone_goby, count: 2, text: "공허에서 엔드석 망둑 2마리 낚기"}
+
+- id: quest/daily/void_sea_watch
+  name: "[공허] 벽돌 한 장"
+  type: daily
+  pool: {board: daily, region: region/void_sea, weight: 70}
+  requires: {flags: [visited/void_sea]}
+  description: "퍼퍼색 벽돌이 헤엄치면 손가락으로 쫓아가 보세요. 두 번째 녀석이 꼭 따라온대요."
+  objectives:
+    - {key: record, type: catch, target: fish/purpur_jellyfish, count: 2, text: "공허에서 퍼퍼 해파리고기 2마리 낚기"}
+
+- id: quest/weekly/void_sea_special
+  name: "[공허] 별이 뜨는 식탁"
+  type: weekly
+  pool: {board: weekly, region: region/void_sea, weight: 80}
+  requires: {flags: [visited/void_sea]}
+  description: "불을 끄고도 보이는 요리가 있대요. 별가루 멸치회를 내면 저도 일찍 문을 닫고 갈게요."
+  objectives_mode: sequence
+  objectives:
+    - {key: fresh, type: catch, target: fish/stardust_anchovy, text: "공허에서 별가루 멸치 1마리 낚아 남겨두기"}
+    - {key: serving, type: cook, target: item/food/star_slice, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 별가루 멸치회 한 접시 만들기"}
+
+- id: quest/collect/void_sea_exhibit
+  name: "[공허] 특별전 · 한 줌의 은하"
+  type: collect
+  pool: {board: collect, region: region/void_sea, weight: 85}
+  requires: {flags: [visited/void_sea]}
+  description: "별가루 멸치 곁에 빈 이름표를 한 장 남겨 뒀어요. 별자리 이름은 아이들이 붙여 줄 거예요."
+  end_npc: npc/iseul
+  objectives:
+    - {key: specimen, type: donate, target: fish/stardust_anchovy, count: 1, text: "/수족관 기부로 별가루 멸치 한 마리 기증 후 이슬에게 보고하기"}
+  rewards:
+    hints: {count: 1, region: region/void_sea}

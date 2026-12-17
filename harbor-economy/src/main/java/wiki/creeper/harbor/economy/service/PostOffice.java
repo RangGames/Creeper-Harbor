@@ -100,6 +100,53 @@ final class PostOffice {
                                                                                             "id"));
                                                                     return 1;
                                                                 })));
+        root.then(
+                Commands.literal("안부")
+                        .then(
+                                Commands.argument("친구", StringArgumentType.word())
+                                        .then(
+                                                Commands.argument(
+                                                                "편지",
+                                                                StringArgumentType.greedyString())
+                                                        .executes(
+                                                                c -> {
+                                                                    greet(
+                                                                            user(c),
+                                                                            StringArgumentType
+                                                                                    .getString(
+                                                                                            c,
+                                                                                            "친구"),
+                                                                            StringArgumentType
+                                                                                    .getString(
+                                                                                            c,
+                                                                                            "편지"));
+                                                                    return 1;
+                                                                }))));
+        for (boolean enabled : List.of(true, false)) {
+            root.then(
+                    Commands.literal(enabled ? "안부허용" : "안부거절")
+                            .executes(
+                                    c -> {
+                                        Player p = user(c);
+                                        UUID owner = p.getUniqueId();
+                                        finish(
+                                                p,
+                                                api.database()
+                                                        .asyncVoid(
+                                                                db ->
+                                                                        FriendPost.accept(
+                                                                                db, owner,
+                                                                                enabled)),
+                                                _ ->
+                                                        api.messages()
+                                                                .send(
+                                                                        p,
+                                                                        enabled
+                                                                                ? "harbor_trade.allow"
+                                                                                : "harbor_trade.deny"));
+                                        return 1;
+                                    }));
+        }
         root.then(sendCommand("전송"));
         if (!mail.isViewOnly()) {
             root.then(sendCommand("지급"));
@@ -156,6 +203,51 @@ final class PostOffice {
                                     return null;
                                 },
                                 tasks.main());
+    }
+
+    private void greet(Player p, String target, String input) {
+        String body = LetterText.normalize(input);
+        var balance =
+                api.content()
+                        .snapshot()
+                        .single(wiki.creeper.harbor.common.content.type.Balance.TYPE);
+        // Proposed limit across the lobby and main server.
+        int limit = balance.integer("social.mail.daily_limit", 5);
+        int length = balance.integer("social.bottle.max_length", 200);
+        if (!LetterText.valid(body)
+                || body.codePointCount(0, body.length()) > length
+                || body.indexOf('§') >= 0) {
+            api.messages()
+                    .send(
+                            p,
+                            "harbor_trade.invalid",
+                            Placeholder.unparsed("n", Integer.toString(length)));
+            return;
+        }
+        UUID sender = p.getUniqueId();
+        String name = p.getName();
+        var date = api.time().gameDay();
+        int season = api.infra().season().value();
+        finish(
+                p,
+                api.database()
+                        .async(
+                                db ->
+                                        FriendPost.deliver(
+                                                db, sender, name, target, body, season, date,
+                                                limit))
+                        .thenApply(
+                                result -> {
+                                    result.ifPresent(mail::notifyArrived);
+                                    return result.isPresent();
+                                }),
+                ok ->
+                        api.messages()
+                                .send(
+                                        p,
+                                        ok ? "economy.mail.sent" : "harbor_trade.denied",
+                                        Placeholder.unparsed("name", target),
+                                        Placeholder.unparsed("n", Integer.toString(limit))));
     }
 
     private void send(Player p, String target, String action, int days, long gold, String input) {

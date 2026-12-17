@@ -111,6 +111,7 @@ public final class AuctionHouse implements AuctionService {
     private final AuctionSettlement settlement;
     private final AuctionReturns returns;
     private final AuctionMenu menu;
+    final WantedBoard wanted;
 
     public AuctionHouse(
             HarborApi api,
@@ -130,7 +131,9 @@ public final class AuctionHouse implements AuctionService {
         this.settlement =
                 new AuctionSettlement(api, tasks, log, mail, guard, fraud, this, listings);
         this.returns = new AuctionReturns(api, tasks, log, mail, guard, this, listings);
-        this.menu = new AuctionMenu(api, log, listings, settlement, returns, () -> viewOnly);
+        this.wanted = new WantedBoard(api, tasks, log, this);
+        this.menu =
+                new AuctionMenu(api, log, listings, settlement, returns, wanted, () -> viewOnly);
     }
 
     public void start() {

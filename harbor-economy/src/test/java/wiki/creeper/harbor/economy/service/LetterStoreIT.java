@@ -57,6 +57,39 @@ class LetterStoreIT {
                     ps.setString(2, b.toString());
                     assertEquals(1, ps.executeUpdate());
                 }
+                checkFriendPost(c, a, b);
+            }
+        }
+    }
+
+    private static void checkFriendPost(Connection c, UUID a, UUID b) throws SQLException {
+        var day = java.time.LocalDate.of(2026, 12, 17);
+        try (var st = c.createStatement()) {
+            st.execute("CREATE TEMPORARY TABLE social_friend(a UUID,b UUID,PRIMARY KEY(a,b))");
+            st.execute(
+                    "CREATE TEMPORARY TABLE social_block(owner UUID,target UUID,PRIMARY KEY(owner,target))");
+            st.execute("INSERT INTO players(uuid,name) VALUES ('" + b + "','Sailor')");
+            assertTrue(FriendPost.deliver(c, a, "Captain", "Sailor", "hi", 1, day, 1).isEmpty());
+            st.execute("INSERT INTO social_friend VALUES ('" + b + "','" + a + "')");
+            FriendPost.accept(c, b, false);
+            assertTrue(FriendPost.deliver(c, a, "Captain", "Sailor", "hi", 1, day, 1).isEmpty());
+            FriendPost.accept(c, b, true);
+            st.execute("INSERT INTO social_block VALUES ('" + b + "','" + a + "')");
+            assertTrue(FriendPost.deliver(c, a, "Captain", "Sailor", "hi", 1, day, 1).isEmpty());
+            st.execute("DELETE FROM social_block");
+            assertEquals(
+                    b,
+                    FriendPost.deliver(c, a, "Captain", "Sailor", "hi", 1, day, 1).orElseThrow());
+            assertTrue(FriendPost.deliver(c, a, "Captain", "Sailor", "again", 1, day, 1).isEmpty());
+            assertEquals(
+                    b,
+                    FriendPost.deliver(c, a, "Captain", "Sailor", "tomorrow", 1, day.plusDays(1), 1)
+                            .orElseThrow());
+            try (var rs =
+                    st.executeQuery(
+                            "SELECT COUNT(*) FROM mailbox WHERE source='friend' AND state='LETTER' AND gold=0 AND item_data IS NULL")) {
+                assertTrue(rs.next());
+                assertEquals(2, rs.getInt(1));
             }
         }
     }

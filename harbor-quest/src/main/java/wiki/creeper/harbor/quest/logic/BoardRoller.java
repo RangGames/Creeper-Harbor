@@ -16,7 +16,11 @@ public final class BoardRoller {
 
     private BoardRoller() {}
 
-    public record Candidate(QuestId quest, int weight) {}
+    public record Candidate(QuestId quest, int weight, int rank) {
+        public Candidate(QuestId quest, int weight) {
+            this(quest, weight, 0);
+        }
+    }
 
     public static List<QuestId> pick(UUID player, String cycle, List<Candidate> pool, int count) {
         List<Candidate> left = new ArrayList<>(pool);
@@ -24,23 +28,40 @@ public final class BoardRoller {
         left.sort(Comparator.comparing(c -> c.quest().id()));
         SplittableRandom random = new SplittableRandom(seed(player, cycle));
         List<QuestId> result = new ArrayList<>();
+        // Reserve a recommendation from the furthest eligible region and, if possible, a
+        // nearby alternative. Existing single-region boards keep their original seeded draw.
+        int highest = left.stream().mapToInt(Candidate::rank).max().orElse(0);
+        if (count > 0 && highest > 0) {
+            draw(left.stream().filter(c -> c.rank() == highest).toList(), left, random, result);
+            if (count > 1) {
+                List<Candidate> harbor = left.stream().filter(c -> c.rank() == 0).toList();
+                if (!harbor.isEmpty()) draw(harbor, left, random, result);
+            }
+        }
         while (result.size() < count && !left.isEmpty()) {
-            long total = 0;
-            for (Candidate c : left) {
-                total += Math.max(1, c.weight());
-            }
-            long roll = random.nextLong(total);
-            int chosen = left.size() - 1;
-            for (int i = 0; i < left.size(); i++) {
-                roll -= Math.max(1, left.get(i).weight());
-                if (roll < 0) {
-                    chosen = i;
-                    break;
-                }
-            }
-            result.add(left.remove(chosen).quest());
+            draw(left, left, random, result);
         }
         return List.copyOf(result);
+    }
+
+    private static void draw(
+            List<Candidate> choices,
+            List<Candidate> left,
+            SplittableRandom random,
+            List<QuestId> result) {
+        long total = 0;
+        for (Candidate c : choices) total += Math.max(1, c.weight());
+        long roll = random.nextLong(total);
+        Candidate chosen = choices.getLast();
+        for (Candidate c : choices) {
+            roll -= Math.max(1, c.weight());
+            if (roll < 0) {
+                chosen = c;
+                break;
+            }
+        }
+        result.add(chosen.quest());
+        left.remove(chosen);
     }
 
     /** FNV-1a 64-bit (fixed regardless of JVM). */

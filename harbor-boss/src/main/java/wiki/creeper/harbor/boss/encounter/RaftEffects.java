@@ -30,6 +30,11 @@ final class RaftEffects {
     }
 
     void warn(RaftHunt h) {
+        for (Player player : e.onlinePlayers()) {
+            Member member = e.members.get(player.getUniqueId());
+            if (member != null)
+                member.observed.add(h.move().name().toLowerCase(java.util.Locale.ROOT));
+        }
         e.broadcast("raft." + h.move().name().toLowerCase(java.util.Locale.ROOT));
         for (Player p : e.onlinePlayers())
             p.playSound(e.bossRig.location(), Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 1, .9f);

@@ -6,6 +6,16 @@
 #   run      true = 클릭 즉시 실행, false = 입력창에 넣기만. 비우면 <인자>가 없을 때 true
 
 sections:
+  - title: "<aqua>오늘의 항구수첩"
+    commands:
+      - {command: "오늘", text: "오늘 할 일 · 출항 준비 · 미수령 보상"}
+      - {command: "동행", text: "같이 출항할 선원 모집 · 참가 신청"}
+      - {command: "보스수첩", text: "전투 기록 · 움직이는 갑판 회피 연습"}
+      - {command: "사용처", text: "손에 든 어종의 요리 · 선물 · 납품 · 가격"}
+      - {command: "대회기록", text: "주간 낚시 대회 개인 도전"}
+      - {command: "어획전시", text: "대표 어획과 사연 · 이번 주 부두 산책"}
+      - {command: "경매 주문", text: "재료를 찾는 주문 게시판"}
+      - {command: "우편함 안부 <친구> <내용>", text: "친구에게 안부 편지 쓰기"}
   - title: "<aqua>낚시"
     commands:
       - {command: "요리", text: "요리책 · 여관 앞 화로에서 재료 선택, 조리, 오늘의 주문 납품"}

@@ -91,6 +91,16 @@ public final class SellService {
      * @param heldOnly only the held item
      */
     public void open(Player player, boolean heldOnly) {
+        int reserved =
+                reserve(player, player.getInventory().getStorageContents()).values().stream()
+                        .mapToInt(Integer::intValue)
+                        .sum();
+        if (reserved > 0)
+            api.messages()
+                    .send(
+                            player,
+                            "harbor_trade.saved",
+                            Placeholder.unparsed("n", Integer.toString(reserved)));
         List<Line> lines = collect(player, heldOnly);
         if (lines.isEmpty()) {
             api.messages().send(player, "economy.sell.nothing");
@@ -129,16 +139,24 @@ public final class SellService {
      * Fish in inventory slots. price is per line (unit price × count); unit price comes from
      * pricer.
      */
+    Map<Integer, Integer> reserve(Player player, @Nullable ItemStack[] items) {
+        return api.service(wiki.creeper.harbor.core.api.DeliveryReserve.class)
+                .map(service -> service.required(player, items))
+                .orElse(Map.of());
+    }
+
     private List<Line> scan(
             Player player, int from, int to, ToLongFunction<HarborItem.Fish> pricer) {
         PlayerInventory inv = player.getInventory();
         List<Line> lines = new ArrayList<>();
+        Map<Integer, Integer> required = reserve(player, inv.getStorageContents());
         for (int slot = from; slot < to; slot++) {
             ItemStack stack = inv.getItem(slot);
             if (stack == null || stack.isEmpty()) {
                 continue;
             }
-            line(slot, stack, pricer).ifPresent(lines::add);
+            int remain = stack.getAmount() - required.getOrDefault(slot, 0);
+            if (remain > 0) line(slot, stack.asQuantity(remain), pricer).ifPresent(lines::add);
         }
         return lines;
     }
@@ -377,7 +395,9 @@ public final class SellService {
         List<ItemStack> custody = new ArrayList<>();
         for (Line line : lines) {
             if (fromInventory) {
-                inv.setItem(line.slot(), null);
+                ItemStack current = java.util.Objects.requireNonNull(inv.getItem(line.slot()));
+                int remaining = current.getAmount() - line.stack().getAmount();
+                inv.setItem(line.slot(), remaining > 0 ? current.asQuantity(remaining) : null);
             }
             custody.add(line.stack());
         }

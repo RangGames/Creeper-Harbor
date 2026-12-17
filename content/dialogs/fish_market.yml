@@ -4,8 +4,36 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.fish_market.greet.1]
+      pages: [cast.fish_market.hello]
       options:
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.fish_market.ask, conditions: [not_flag: cast/fish_market/a, not_flag: cast/fish_market/b], goto: moment}
+        - {label: cast.fish_market.follow_a, conditions: [flag: cast/fish_market/a], goto: remember_a}
+        - {label: cast.fish_market.follow_b, conditions: [flag: cast/fish_market/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.fish_market.scene, cast.fish_market.tell]
+      options:
+        - label: cast.fish_market.choose_a
+          actions: [{type: flag:set, flag: cast/fish_market/a, scope: perm}]
+          goto: answer_a
+        - label: cast.fish_market.choose_b
+          actions: [{type: flag:set, flag: cast/fish_market/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.fish_market.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.fish_market.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.fish_market.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.fish_market.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

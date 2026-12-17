@@ -125,15 +125,14 @@ public final class SellMenu implements Listener {
         player.openInventory(box.inventory);
     }
 
-    // ------------------------------------------------------------------ Drawing
-
     private void render(Player player, Box box) {
         List<SellService.Line> lines = sell.boxLines(player, box.inventory.getContents(), DEPOSIT);
         long total = lines.stream().mapToLong(SellService.Line::price).sum();
         int fish = SellService.count(lines);
         long guarded = lines.stream().filter(l -> l.protection().protects()).count();
         box.shownTotal = total;
-        if (guarded == 0) {
+        Map<Integer, Integer> needed = required(player, box);
+        if (guarded == 0 && needed.isEmpty()) {
             box.armed = false;
         }
         Inventory inv = box.inventory;
@@ -162,6 +161,24 @@ public final class SellMenu implements Listener {
                                 "economy.sell_menu.sell_lore",
                                 Placeholder.unparsed("count", String.valueOf(fish)),
                                 Placeholder.unparsed("total", String.valueOf(total))));
+        if (!needed.isEmpty()) {
+            int n = needed.values().stream().mapToInt(Integer::intValue).sum();
+            Component hint =
+                    api.messages()
+                            .get(
+                                    "harbor_trade.keep_hint",
+                                    Placeholder.unparsed("n", Integer.toString(n)));
+            inv.setItem(
+                    48,
+                    icon(
+                            Material.WRITABLE_BOOK,
+                            api.messages().get("harbor_trade.keep"),
+                            List.of(hint)));
+            sellLore.add(hint);
+            sellLore.add(
+                    api.messages()
+                            .get(box.armed ? "harbor_trade.override" : "harbor_trade.warning"));
+        }
         if (guarded > 0) {
             sellLore.add(
                     api.messages()
@@ -223,8 +240,6 @@ public final class SellMenu implements Listener {
         return UiIcons.style(stack, -1);
     }
 
-    // ------------------------------------------------------------------ Events
-
     private @Nullable Box boxOf(Inventory top) {
         return top.getHolder(false) instanceof Box b ? b : null;
     }
@@ -275,6 +290,7 @@ public final class SellMenu implements Listener {
 
     /** Next tick: return non-fish items and redraw the quote. */
     private void later(Player player, Box box) {
+        box.armed = false;
         var _ =
                 tasks.later(
                         1,
@@ -322,11 +338,13 @@ public final class SellMenu implements Listener {
         }
     }
 
-    // ------------------------------------------------------------------ Buttons
-
     private void button(Player player, Box box, int slot) {
         switch (slot) {
             case FILL -> fill(player, box);
+            case 48 -> {
+                keep(player, box);
+                render(player, box);
+            }
             case SELL -> sell(player, box);
             case RETURN_PROTECTED -> returnProtected(player, box);
             case CLOSE -> player.closeInventory();
@@ -337,9 +355,42 @@ public final class SellMenu implements Listener {
         HarborSounds.play(player, "harbor:ui.click");
     }
 
+    private Map<Integer, Integer> required(Player player, Box box) {
+        var bag = player.getInventory().getStorageContents();
+        var all = java.util.Arrays.copyOf(bag, bag.length + DEPOSIT);
+        System.arraycopy(box.inventory.getContents(), 0, all, bag.length, DEPOSIT);
+        Map<Integer, Integer> result = new HashMap<>();
+        sell.reserve(player, all)
+                .forEach(
+                        (slot, n) -> {
+                            if (slot >= bag.length) result.put(slot - bag.length, n);
+                        });
+        return result;
+    }
+
+    private void keep(Player player, Box box) {
+        List<ItemStack> back = new ArrayList<>();
+        required(player, box)
+                .forEach(
+                        (slot, n) -> {
+                            ItemStack stack = box.inventory.getItem(slot);
+                            if (stack != null && stack.getAmount() >= n) {
+                                back.add(stack.asQuantity(n));
+                                box.inventory.setItem(
+                                        slot,
+                                        stack.getAmount() == n
+                                                ? null
+                                                : stack.asQuantity(stack.getAmount() - n));
+                            }
+                        });
+        box.armed = false;
+        give(player, back);
+    }
+
     /** Adds inventory fish (valuable fish are left alone). */
     private void fill(Player player, Box box) {
         PlayerInventory inv = player.getInventory();
+        Map<Integer, Integer> needed = sell.reserve(player, inv.getStorageContents());
         int moved = 0;
         int skipped = 0;
         for (int slot = 0; slot < 36; slot++) {
@@ -351,12 +402,16 @@ public final class SellMenu implements Listener {
                 skipped++;
                 continue;
             }
-            Map<Integer, ItemStack> left = addToDeposit(box, stack.clone());
+            int keep = needed.getOrDefault(slot, 0);
+            if (keep >= stack.getAmount()) continue;
+            Map<Integer, ItemStack> left =
+                    addToDeposit(box, stack.asQuantity(stack.getAmount() - keep));
             if (left.isEmpty()) {
-                inv.setItem(slot, null);
+                inv.setItem(slot, keep == 0 ? null : stack.asQuantity(keep));
                 moved++;
             } else {
-                inv.setItem(slot, left.values().iterator().next());
+                inv.setItem(
+                        slot, stack.asQuantity(keep + left.values().iterator().next().getAmount()));
                 break; // the chest is full
             }
         }
@@ -367,7 +422,18 @@ public final class SellMenu implements Listener {
                             "economy.sell_menu.skipped_protected",
                             Placeholder.unparsed("count", String.valueOf(skipped)));
         }
-        if (moved == 0 && skipped == 0) {
+        if (!needed.isEmpty())
+            api.messages()
+                    .send(
+                            player,
+                            "harbor_trade.saved",
+                            Placeholder.unparsed(
+                                    "n",
+                                    Integer.toString(
+                                            needed.values().stream()
+                                                    .mapToInt(Integer::intValue)
+                                                    .sum())));
+        if (moved == 0 && skipped == 0 && needed.isEmpty()) {
             api.messages().send(player, "economy.sell.nothing");
         }
         render(player, box);
@@ -418,9 +484,15 @@ public final class SellMenu implements Listener {
             return;
         }
         boolean guarded = lines.stream().anyMatch(l -> l.protection().protects());
-        if (guarded && !box.armed) {
+        boolean delivery = !required(player, box).isEmpty();
+        if ((delivery || guarded) && !box.armed) {
             box.armed = true;
-            api.messages().send(player, "economy.sell_menu.confirm_protected");
+            api.messages()
+                    .send(
+                            player,
+                            delivery
+                                    ? "harbor_trade.warning"
+                                    : "economy.sell_menu.confirm_protected");
             render(player, box);
             return;
         }
@@ -446,6 +518,7 @@ public final class SellMenu implements Listener {
         if (box == null || box.done) {
             return CompletableFuture.completedFuture(TradeResult.of(TradeResult.Status.NOTHING));
         }
+        keep(player, box);
         List<SellService.Line> lines =
                 sell.boxLines(player, box.inventory.getContents(), DEPOSIT).stream()
                         .filter(l -> !l.protection().protects())
@@ -483,8 +556,6 @@ public final class SellMenu implements Listener {
         give(player, back);
         render(player, box);
     }
-
-    // ------------------------------------------------------------------ Returning
 
     /** Returns remaining fish (only once). On disconnect, everything goes to the mailbox. */
     private void giveBack(Player player, Box box, boolean disconnect) {

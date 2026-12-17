@@ -175,7 +175,14 @@ public final class BoardManager implements Listener {
             if (overCap || !Requirements.evaluate(def.requires(), facts).met()) {
                 continue;
             }
-            result.add(new BoardRoller.Candidate(def.id(), pool.weight()));
+            // The two-slot collection board rotates all visited exhibits alongside one port
+            // request.
+            int rank = region == null ? 0 : rules.rank(region);
+            result.add(
+                    new BoardRoller.Candidate(
+                            def.id(),
+                            pool.weight(),
+                            kind == QuestType.COLLECT ? Math.min(1, rank) : rank));
         }
         return result;
     }

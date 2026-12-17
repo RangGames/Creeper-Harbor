@@ -3,13 +3,41 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.peddler.greet.1]
+      pages: [cast.peddler.hello]
       options:
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.rumor, goto: rumor}
+        - {label: cast.peddler.ask, conditions: [not_flag: cast/peddler/a, not_flag: cast/peddler/b], goto: moment}
+        - {label: cast.peddler.follow_a, conditions: [flag: cast/peddler/a], goto: remember_a}
+        - {label: cast.peddler.follow_b, conditions: [flag: cast/peddler/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     rumor:
       pages: [npc.dialog.peddler.rumor.1]
       style: title                     # 소문은 화면 가운데 타이틀로 (노드별 방식, 추가 제안)
       options:
         - {label: npc.dialog.option.back, goto: greet}
+    moment:
+      pages: [cast.peddler.scene, cast.peddler.tell]
+      options:
+        - label: cast.peddler.choose_a
+          actions: [{type: flag:set, flag: cast/peddler/a, scope: perm}]
+          goto: answer_a
+        - label: cast.peddler.choose_b
+          actions: [{type: flag:set, flag: cast/peddler/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.peddler.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.peddler.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.peddler.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.peddler.memory_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}

@@ -4,9 +4,37 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.shipwright.greet.1]
+      pages: [cast.shipwright.hello]
       options:
         - {label: npc.dialog.option.shipyard, actions: [world:shipyard]}
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.shipwright.ask, conditions: [not_flag: cast/shipwright/a, not_flag: cast/shipwright/b], goto: moment}
+        - {label: cast.shipwright.follow_a, conditions: [flag: cast/shipwright/a], goto: remember_a}
+        - {label: cast.shipwright.follow_b, conditions: [flag: cast/shipwright/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.shipwright.scene, cast.shipwright.tell]
+      options:
+        - label: cast.shipwright.choose_a
+          actions: [{type: flag:set, flag: cast/shipwright/a, scope: perm}]
+          goto: answer_a
+        - label: cast.shipwright.choose_b
+          actions: [{type: flag:set, flag: cast/shipwright/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.shipwright.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.shipwright.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.shipwright.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.shipwright.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

@@ -62,6 +62,7 @@ public final class QuestCommands {
 
     /** Lobby (proposed): the quest book and the chronicle, nothing that changes a quest. */
     public void registerLobbyCommands(Commands commands) {
+        new DayBook(api, services).register(commands);
         commands.register(
                 Commands.literal("퀘스트")
                         .requires(
@@ -86,6 +87,18 @@ public final class QuestCommands {
     }
 
     public void registerPlayerCommands(Commands commands) {
+        if (org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Harbor-Economy"))
+            commands.register(
+                    Commands.literal("사용처")
+                            .requires(
+                                    s ->
+                                            s.getSender() instanceof Player
+                                                    && s.getSender().hasPermission(PERM))
+                            .executes(c -> run(c, p -> FishUses.open(p, api, services)))
+                            .build(),
+                    "손에 든 물고기의 사용처",
+                    List.of());
+        new DayBook(api, services).register(commands);
         commands.register(questCommand(), "퀘스트 목록·추적·포기", List.of());
         commands.register(
                 Commands.literal("의뢰")

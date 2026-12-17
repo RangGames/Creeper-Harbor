@@ -11,7 +11,7 @@
           actions: [{type: flag:set, flag: met_bawi}, {type: sound, sound: "minecraft:entity.villager.yes"}]
           goto: greet
     greet:
-      pages: [npc.dialog.bawi.greet.1]
+      pages: [cast.bawi.hello]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.job_line, conditions: [job_tier: 2], actions: [job:change_line]}
@@ -19,6 +19,9 @@
         - {label: npc.dialog.option.teaching, goto: teaching}
         - {label: npc.dialog.option.fleet, conditions: [flag: story/ch4_done], goto: fleet}   # 메인 4장 뒤: 왕국 함대 막내 선원 시절
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.bawi.ask, conditions: [not_flag: cast/bawi/a, not_flag: cast/bawi/b], goto: moment}
+        - {label: cast.bawi.follow_a, conditions: [flag: cast/bawi/a], goto: remember_a}
+        - {label: cast.bawi.follow_b, conditions: [flag: cast/bawi/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     teaching:
       pages: [npc.dialog.bawi.teaching.1, npc.dialog.bawi.teaching.2]
@@ -28,3 +31,28 @@
       pages: [npc.dialog.bawi.fleet.1, npc.dialog.bawi.fleet.2]
       options:
         - {label: npc.dialog.option.back, goto: greet}
+    moment:
+      pages: [cast.bawi.scene, cast.bawi.tell]
+      options:
+        - label: cast.bawi.choose_a
+          actions: [{type: flag:set, flag: cast/bawi/a, scope: perm}]
+          goto: answer_a
+        - label: cast.bawi.choose_b
+          actions: [{type: flag:set, flag: cast/bawi/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.bawi.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.bawi.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.bawi.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.bawi.memory_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}

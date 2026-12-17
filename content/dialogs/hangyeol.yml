@@ -3,10 +3,38 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.hangyeol.greet.1, npc.dialog.hangyeol.greet.2]
+      pages: [cast.hangyeol.hello]
       style: hologram                  # 등대 위 혼잣말: 말풍선으로 5초마다 넘김 (추가 제안)
       auto: 5
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}   # 최종장 보고
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.hangyeol.ask, conditions: [not_flag: cast/hangyeol/a, not_flag: cast/hangyeol/b], goto: moment}
+        - {label: cast.hangyeol.follow_a, conditions: [flag: cast/hangyeol/a], goto: remember_a}
+        - {label: cast.hangyeol.follow_b, conditions: [flag: cast/hangyeol/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.hangyeol.scene, cast.hangyeol.tell]
+      options:
+        - label: cast.hangyeol.choose_a
+          actions: [{type: flag:set, flag: cast/hangyeol/a, scope: perm}]
+          goto: answer_a
+        - label: cast.hangyeol.choose_b
+          actions: [{type: flag:set, flag: cast/hangyeol/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.hangyeol.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.hangyeol.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.hangyeol.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.hangyeol.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

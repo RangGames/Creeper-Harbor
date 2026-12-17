@@ -86,13 +86,13 @@
   chapter: 5
   description:
     - '"북쪽 협만에 폭뢰어를 숨겨 키운다는 사냥꾼이 있다더군." 한솔은 그 이름을 입에 올리기도 싫은 얼굴이다.'
-    - 쇄빙선을 타고 서리 협만으로 가 사냥꾼 설아를 찾자.
+    - 설아의 쪽지는 한 줄이다. "외투 입고 쇄빙선 타. 협만에 다녀오면 얘기해 주지."
   requires: {quests: [quest/main/ch4_logbook_2], level: 40, week: 2}
   start_npc: npc/hansol
   end_npc: npc/seori
   objectives:
     - {key: fjord, type: visit, target: region:region/frost_fjord, text: 서리 협만에 들어간다}
-    - {key: seori, type: talk, target: npc/seori, waypoint: npc/seori, text: 사냥꾼 야영지에서 설아를 만난다}
+    - {key: seori, type: talk, target: npc/seori, waypoint: npc/seori, text: 목표 표식을 따라 설아에게 협만에서 본 것을 전한다}
   rewards: {gold: 1600, exp: 900}
 
 - id: quest/main/ch5_ice_egg
@@ -120,7 +120,7 @@
   chapter: 5
   description:
     - '"그날 밤을 본 사람이 너희 항구에도 있었을 거다. 녀석들이 해일 앞으로 헤엄쳐 가는 걸." 설아가 늪 쪽을 가리켰다.'
-    - 늪지 은둔자의 오두막에 무언가 있을지도 모른다.
+    - 항구에 머무는 늪지 은둔자의 오두막을 찾아가자.
   requires: {quests: [quest/main/ch5_ice_egg]}
   start_npc: npc/seori
   end_npc: npc/hermit
@@ -162,13 +162,13 @@
   type: main
   chapter: 6
   description:
-    - '"잿빛 해구 바닥에서 사람이 지은 기둥을 봤다는 연구원이 있어요." 이슬이 편지 한 통을 내밀었다. 보낸 사람은 심해 연구원 지호.'
+    - '"잿빛 해구 바닥에서 사람이 지은 기둥을 봤다는 연구원이 있어요." 이슬이 편지 한 통을 내밀었다. 보낸 사람은 심해 연구원 지호. 추신이 두 번이나 밑줄 쳐져 있다. "잠수 헬멧과 원양 탐사선을 꼭 챙기세요!"'
   requires: {quests: [quest/main/ch5_brothers_coat], level: 50, week: 4}
   start_npc: npc/iseul
   end_npc: npc/morae
   objectives:
     - {key: trench, type: visit, target: region:region/ash_trench, text: 잿빛 해구에 들어간다}
-    - {key: morae, type: talk, target: npc/morae, waypoint: npc/morae, text: 잠수 정류장의 지호를 찾는다}
+    - {key: morae, type: talk, target: npc/morae, waypoint: npc/morae, text: 목표 표식을 따라 지호에게 해구 조사 결과를 전한다}
   rewards: {gold: 1900, exp: 1100}
 
 - id: quest/main/ch6_palace_ruins
@@ -270,7 +270,7 @@
   chapter: 7
   description:
     - 해일 앞으로 헤엄쳐 가던 초록 불빛의 무리. 고래가 말했다. "기억해 주는 이가 있다면, 바다는 용서한다."
-    - 그날 밤의 진실을 형제에게 전하자.
+    - 한결에게는 등대 아래서 들은 소리를, 한솔에게는 형이 그 밤에 누구를 불렀는지 전하자.
   requires: {quests: [quest/main/ch7_void_whale]}
   start_npc: npc/hermit
   end_npc: npc/hansol

@@ -23,6 +23,12 @@
         - {t: 0, pos: [-8.5, 52, -34.5, 237, 0]}
         - {t: 20, pos: [-8.5, 52, -34.5, 237, 0]}
         - {t: 122, pos: [-1.5, 52, -39.0, 237, 0]}
+        - {t: 154, pos: [-1.5, 52, -39.0, 237, 29]}
+        - {t: 202, pos: [-1.5, 52, -39.0, 237, 21]}
+        - {t: 240, pos: [-1.5, 52, -39.0, 237, 0]}
+        - {t: 327, pos: [-1.5, 52, -39.0, 237, 0]}
+        - {t: 340, pos: [-1.5, 52, -39.0, 237, 15]}
+        - {t: 352, pos: [-1.5, 52, -39.0, 237, 0]}
         - {t: 405, pos: [-1.5, 52, -39.0, 237, -5]}
         - {t: 432, pos: [-1.5, 52, -39.0, 300, -15]}
     - id: bawi
@@ -32,6 +38,12 @@
         - {t: 0, pos: [0.75, 52, -40.52, 21, 0]}
         - {t: 81, pos: [0.75, 52, -40.52, 21, 0]}
         - {t: 97, pos: [0.75, 52, -40.52, 56, 0]}
+        - {t: 132, pos: [0.75, 52, -40.52, 56, 19]}
+        - {t: 172, pos: [0.75, 52, -40.52, 56, 23]}
+        - {t: 205, pos: [0.75, 52, -40.52, 56, 0]}
+        - {t: 285, pos: [0.75, 52, -40.52, 55, 0]}
+        - {t: 297, pos: [0.75, 52, -40.52, 55, 11]}
+        - {t: 306, pos: [0.75, 52, -40.52, 55, 0]}
     - id: duksu
       npc: npc/fish_market
       name: "<#e8d070>덕수"
@@ -40,9 +52,10 @@
         - {t: 135, pos: [5.55, 52, -37.64, 90, 0]}
         - {t: 155, pos: [5.55, 52, -37.64, 80, 5]}
   lines:
-    - {t: 128, actor: bawi, text: npc.cutscene.job_advance.bawi_greet, ticks: 54}
-    - {t: 192, actor: bawi, text: npc.cutscene.job_advance.bawi_1, ticks: 70}
-    - {t: 277, actor: bawi, text: npc.cutscene.job_advance.bawi_2, ticks: 86}
+    - {t: 53, actor: duksu, text: cast.film.job_advance.duksu, ticks: 60}
+    - {t: 128, actor: bawi, text: cast.film.job_advance.bawi_greet, ticks: 54}
+    - {t: 192, actor: bawi, text: cast.film.job_advance.bawi_1, ticks: 70}
+    - {t: 277, actor: bawi, text: cast.film.job_advance.bawi_2, ticks: 86}
   titles:
     - {t: 389, title: npc.cutscene.job_advance.title, subtitle: npc.cutscene.job_advance.subtitle, stay: 81}
   sounds:

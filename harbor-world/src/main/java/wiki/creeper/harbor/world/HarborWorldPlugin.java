@@ -216,7 +216,11 @@ public final class HarborWorldPlugin extends HarborModule {
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
-                        event -> commands.registerPlayerCommands(event.registrar()));
+                        event -> {
+                            commands.registerPlayerCommands(event.registrar());
+                            new wiki.creeper.harbor.world.housing.CatchGallery(kit, sea)
+                                    .register(event.registrar());
+                        });
 
         sm.register(RegionService.class, regions, this, ServicePriority.Normal);
         sm.register(ChartService.class, charts, this, ServicePriority.Normal);

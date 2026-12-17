@@ -67,6 +67,7 @@ final class AuctionMenu {
     private final AuctionListings listings;
     private final AuctionSettlement settlement;
     private final AuctionReturns returns;
+    private final WantedBoard wanted;
     private final java.util.function.BooleanSupplier viewOnly;
 
     AuctionMenu(
@@ -75,12 +76,14 @@ final class AuctionMenu {
             AuctionListings listings,
             AuctionSettlement settlement,
             AuctionReturns returns,
+            WantedBoard wanted,
             java.util.function.BooleanSupplier viewOnly) {
         this.api = api;
         this.log = log;
         this.listings = listings;
         this.settlement = settlement;
         this.returns = returns;
+        this.wanted = wanted;
         this.viewOnly = viewOnly;
     }
 
@@ -142,6 +145,13 @@ final class AuctionMenu {
                 TABS + categories,
                 tab(Material.CHEST, api.messages().get("economy.auction.my_listings"), view.mine()),
                 e -> open(player, new View("all", null, true, 0, AuctionSort.LATEST)));
+        menu.button(
+                46,
+                named(
+                        Material.WRITABLE_BOOK,
+                        api.messages().get("harbor_trade.wanted"),
+                        List.of(api.messages().get("harbor_trade.wanted_hint"))),
+                e -> wanted.open(player, viewOnly.getAsBoolean(), 0));
         // Middle: listings
         for (int i = 0; i < rows.size() && i < PAGE; i++) {
             Row row = rows.get(i);

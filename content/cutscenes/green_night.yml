@@ -41,6 +41,9 @@
         - {t: 385, pos: [-104.5, 83, -42.5, 342, -15]}
         - {t: 394, pos: [-104.5, 83, -42.5, 180, 0]}
         - {t: 446, pos: [-104.5, 83, -46.5, 180, 0]}
+        - {t: 483, pos: [-104.5, 83, -46.5, 179, -8]}
+        - {t: 516, pos: [-104.5, 83, -46.5, 189, -14]}
+        - {t: 538, pos: [-104.5, 83, -46.5, 179, -9]}
         - {t: 614, pos: [-104.5, 83, -46.5, 180, 5]}
         - {t: 621, pos: [-104.5, 83, -46.5, 20, 0]}
         - {t: 640, pos: [-103.0, 83, -44.6, 30, 0]}
@@ -63,19 +66,19 @@
         - {t: 1146, pos: [-104.5, 83, -45.8, 180, 40]}
         - {t: 1147, pos: [-104.5, 10, -45.8, 180, 40]}
   lines:
-    - {t: 27, text: npc.cutscene.green_night.narration_1, ticks: 84}
-    - {t: 223, text: npc.cutscene.green_night.narration_2, ticks: 66}
-    - {t: 300, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_trim, ticks: 66}
-    - {t: 388, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_sea, ticks: 60}
-    - {t: 452, text: npc.cutscene.green_night.narration_3, ticks: 72}
-    - {t: 547, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_2, ticks: 60}
-    - {t: 645, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_3, ticks: 50}
-    - {t: 713, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_1, ticks: 72}
-    - {t: 810, text: npc.cutscene.green_night.narration_4, ticks: 108}
-    - {t: 960, text: npc.cutscene.green_night.narration_5, ticks: 96}
-    - {t: 1073, actor: hangyeol_low, text: npc.cutscene.green_night.hangyeol_4, ticks: 60}
-    - {t: 1161, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_5, ticks: 66}
-    - {t: 1242, actor: hangyeol, text: npc.cutscene.green_night.hangyeol_6, ticks: 66}
+    - {t: 27, text: cast.film.green_night.narration_1, ticks: 84}
+    - {t: 223, text: cast.film.green_night.narration_2, ticks: 66}
+    - {t: 300, actor: hangyeol, text: cast.film.green_night.hangyeol_trim, ticks: 66}
+    - {t: 388, actor: hangyeol, text: cast.film.green_night.hangyeol_sea, ticks: 60}
+    - {t: 452, text: cast.film.green_night.narration_3, ticks: 72}
+    - {t: 547, actor: hangyeol, text: cast.film.green_night.hangyeol_2, ticks: 60}
+    - {t: 645, actor: hangyeol, text: cast.film.green_night.hangyeol_3, ticks: 50}
+    - {t: 713, actor: hangyeol, text: cast.film.green_night.hangyeol_1, ticks: 72}
+    - {t: 810, text: cast.film.green_night.narration_4, ticks: 108}
+    - {t: 960, text: cast.film.green_night.narration_5, ticks: 96}
+    - {t: 1073, actor: hangyeol_low, text: cast.film.green_night.hangyeol_4, ticks: 60}
+    - {t: 1161, actor: hangyeol, text: cast.film.green_night.hangyeol_5, ticks: 66}
+    - {t: 1242, actor: hangyeol, text: cast.film.green_night.hangyeol_6, ticks: 66}
   titles:
     - {t: 1296, title: npc.cutscene.green_night.title, fade_in: 15, stay: 61, fade_out: 15}
   sounds:

@@ -333,6 +333,17 @@ public final class Gathering implements Listener {
             return;
         }
         hp.set(Activity.DATA, a.harvest(key, now, flat ? tide.end() : now + 300000L));
+        if (flat) {
+            int sample = Math.floorMod(key.hashCode() + Long.hashCode(tide.end()), 6);
+            String flag = "shore_sample/s" + sample;
+            if (!api.flags().hasPlayer(id, flag)) {
+                mark(p, flag);
+                p.sendMessage(
+                        net.kyori.adventure.text.Component.text(
+                                "이슬 » 새 표본을 그려 뒀어요! /오늘 → 주간 특별전",
+                                net.kyori.adventure.text.format.NamedTextColor.AQUA));
+            }
+        }
         social.send(
                 p,
                 "gather.got",

@@ -11,7 +11,35 @@
           actions: [{type: flag:set, flag: met_captain}, {type: sound, sound: "minecraft:ambient.cave", volume: 0.6}]
           goto: greet
     greet:
-      pages: [npc.dialog.captain.greet.1]
+      pages: [cast.captain.hello]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
+        - {label: cast.captain.ask, conditions: [not_flag: cast/captain/a, not_flag: cast/captain/b], goto: moment}
+        - {label: cast.captain.follow_a, conditions: [flag: cast/captain/a], goto: remember_a}
+        - {label: cast.captain.follow_b, conditions: [flag: cast/captain/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.captain.scene, cast.captain.tell]
+      options:
+        - label: cast.captain.choose_a
+          actions: [{type: flag:set, flag: cast/captain/a, scope: perm}]
+          goto: answer_a
+        - label: cast.captain.choose_b
+          actions: [{type: flag:set, flag: cast/captain/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.captain.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.captain.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.captain.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.captain.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

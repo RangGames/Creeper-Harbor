@@ -15,3 +15,123 @@
     reputation: 40
     items:
       - {item: item/bait/gunpowder_paste, amount: 10}
+
+- id: quest/region/swamp_journal
+  name: "은둔자의 낡은 기록"
+  type: region
+  description:
+    - "이끼가 낀 종이를 말렸더니 글씨까지 떨어졌지 뭔가. 허, 웃어도 돼."
+    - "첫 줄엔 이끼 붕어를 그렸네. 다음 줄에 비늘이 붉은 놈이 있었는데… 자네 눈엔 뭐가 보이나?"
+  requires: {flags: [visited/swamp]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: trace, type: catch, target: fish/moss_crucian, text: "늪지에서 이끼 붕어 낚기"}
+    - {key: find, type: catch, target: fish/kohaku_koi, text: "붉은 물감이 번진 자리에 홍백 비단잉어의 무늬 그리기 · 홍백 비단잉어 1마리 낚기"}
+  rewards:
+    gold: 350
+    exp: 120
+    reputation: 40
+    affinity: [{npc: npc/hermit, value: 10}]
+    hints: {count: 1, region: region/swamp}
+
+- id: quest/region/coral_isles_journal
+  name: "해란의 사라진 산호 지도"
+  type: region
+  description:
+    - "애들이 내 지도를 배로 접어 띄웠지 뭐야. 저기 돛대만 동동 뜬 거 보여?"
+    - "광대 산호어가 길잡이야. 그 뒤로 자리를 지키는 작은 녀석까지 그리면 새 지도가 돼."
+  requires: {flags: [visited/coral_isles]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives_mode: sequence
+  objectives:
+    - {key: trace, type: catch, target: fish/clown_coralfish, text: "산호에서 광대 산호어 낚기"}
+    - {key: find, type: catch, target: fish/coral_damselfish, text: "산호 자리돔이 지키는 산호초를 지도에 표시하기 · 산호 자리돔 1마리 낚기"}
+  rewards:
+    gold: 450
+    exp: 160
+    reputation: 40
+    affinity: [{npc: npc/coral, value: 10}]
+    hints: {count: 1, region: region/coral_isles}
+
+- id: quest/region/lava_lake_journal
+  name: "두 번 울리는 종"
+  type: region
+  description:
+    - "옛 길드에선 쇳물을 부을 때 종을 두 번 쳤다네. 그런데 폐광에서 어제도 종이 울렸다지."
+    - "잿불 피라미가 튀면 잠깐 불꽃이 치솟아. 그 아래서 누가 종을 밀어 올리는지 봐 주게."
+  requires: {flags: [visited/lava_lake]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: trace, type: catch, target: fish/ember_minnow, text: "용암에서 잿불 피라미 낚기"}
+    - {key: find, type: catch, target: fish/crimson_crucian, text: "진홍 버섯 붕어가 올라오는 순간을 기록하기 · 진홍 버섯 붕어 1마리 낚기"}
+  rewards:
+    gold: 550
+    exp: 200
+    reputation: 40
+    affinity: [{npc: npc/bawi, value: 10}]
+    hints: {count: 1, region: region/lava_lake}
+
+- id: quest/region/frost_fjord_journal
+  name: "얼음 아래의 발소리"
+  type: region
+  description:
+    - "셋에 숨을 멈춰. 하나, 둘… 들렸지? 눈 위엔 내 발자국뿐인데 밑에서 발소리가 나."
+    - "청어 떼가 방향을 틀 때마다 납작한 그림자가 따라붙어. 내가 위를 맡을게. 넌 아래를 봐."
+  requires: {flags: [visited/frost_fjord]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: trace, type: catch, target: fish/northern_herring, text: "협만에서 북방 청어 낚기"}
+    - {key: find, type: catch, target: fish/northern_flounder, text: "북방 가자미의 납작한 그림자를 따라가기 · 북방 가자미 1마리 낚기"}
+  rewards:
+    gold: 650
+    exp: 240
+    reputation: 40
+    affinity: [{npc: npc/seori, value: 10}]
+    hints: {count: 1, region: region/frost_fjord}
+
+- id: quest/region/ash_trench_journal
+  name: "침몰선의 은빛 신호"
+  type: region
+  description:
+    - "자네, 이 종이 좀 눌러 주겠나? 잠수복을 입고 있으면 종이 한 장도 못 넘긴다네."
+    - "침몰선에서 은빛 신호를 받았어. 샛비늘치가 켜는 불빛과 그 빛을 튕겨 내는 비늘을 구분해야 해."
+  requires: {flags: [visited/ash_trench]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: trace, type: catch, target: fish/deep_lanternfish, text: "해구에서 심해 샛비늘치 낚기"}
+    - {key: find, type: catch, target: fish/silver_hatchetfish, text: "은빛 도끼고기의 옆구리에서 반사광 확인하기 · 은빛 도끼고기 1마리 낚기"}
+  rewards:
+    gold: 750
+    exp: 280
+    reputation: 40
+    affinity: [{npc: npc/morae, value: 10}]
+    hints: {count: 1, region: region/ash_trench}
+
+- id: quest/region/void_sea_journal
+  name: "별의 이름표"
+  type: region
+  description:
+    - "이름표를 거꾸로 붙였더니 아이가 그쪽이 맞대요. 공허에선 어느 쪽이 위일까요?"
+    - "바위에 배를 대는 망둑과 벽을 타는 해파리고기를 보고 와 줘요. 두 방향에서 읽는 이름표를 만들게요."
+  requires: {flags: [visited/void_sea]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: trace, type: catch, target: fish/endstone_goby, text: "공허에서 엔드석 망둑 낚기"}
+    - {key: find, type: catch, target: fish/purpur_jellyfish, text: "퍼퍼 해파리고기가 벽을 따라 오르는 방향 관찰하기 · 퍼퍼 해파리고기 1마리 낚기"}
+  rewards:
+    gold: 850
+    exp: 320
+    reputation: 40
+    affinity: [{npc: npc/iseul, value: 10}]
+    hints: {count: 1, region: region/void_sea}

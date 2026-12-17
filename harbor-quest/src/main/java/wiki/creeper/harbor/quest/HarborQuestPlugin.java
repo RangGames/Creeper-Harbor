@@ -127,6 +127,11 @@ public final class HarborQuestPlugin extends HarborModule {
                         });
 
         var registry = getServer().getServicesManager();
+        registry.register(
+                wiki.creeper.harbor.core.api.DeliveryReserve.class,
+                wiki.creeper.harbor.quest.service.DeliverCheck.reserve(engine),
+                this,
+                ServicePriority.Normal);
         registry.register(QuestService.class, engine, this, ServicePriority.Normal);
         registry.register(ObjectiveSignal.class, engine, this, ServicePriority.Normal);
         registry.register(ObjectiveTypeRegistry.class, engine, this, ServicePriority.Normal);

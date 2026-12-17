@@ -29,12 +29,13 @@ buttons:
   - {label: "시장 수첩", tooltip: "<gold>내 출품 목록 · 경매 기록 · 거래 내역<newline><gray>가격을 비교하고 거래 기록을 확인해요.", command: "항구수첩 항구시장", roles: [lobby], skin: beige, icon: paper}
   - {label: "경매 둘러보기", tooltip: "<gray>매물을 검색하고 가격순으로 정렬해요.<newline><dark_gray>구매와 출품 취소는 항구 경매장에서 처리해요.", command: "경매", roles: [lobby], skin: beige, icon: spyglass}
   - {label: "우편함", tooltip: "<gray>편지를 읽고 선물을 미리 확인해요.<newline><dark_gray>아이템과 골드는 항구에서 받을 수 있어요.", command: "우편함", roles: [lobby], skin: beige, icon: chest}
-  - {label: "친구", tooltip: "<gray>친구 목록을 열고 대화를 시작해요.", command: "친구", roles: [lobby], skin: green, icon: nautilus}
+  - {label: "오늘의 수첩", tooltip: "<aqua>이야기 · 출항 준비 · 미수령 보상", command: "오늘", roles: [lobby], skin: blue, icon: book}
   - {label: "친구와 교류", tooltip: "<green>프로필 · 칭호 · 소라톡<newline><gray>친구 · 오픈 채팅 · 병편지", command: "항구수첩 친구와교류", roles: [lobby], skin: green, icon: squid}
   - {label: "화면 설정", tooltip: "<gray>셰이더 연출 강도를 조절해요.", command: "설정", roles: [lobby], skin: slate, icon: spyglass}
   # Main and instance servers.
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [main, instance], skin: green, icon: creeper}
-  - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", roles: [main, instance], skin: blue, icon: squid}
+  - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", roles: [instance], skin: blue, icon: squid}
+  - {label: "오늘의 수첩", tooltip: "<aqua>오늘 할 일 · 동행 · 보스 연습<newline><gray>출항 준비 · 물고기 사용처 · 보상", command: "오늘", roles: [main], skin: blue, icon: book}
   - {label: "선박", tooltip: "<gray>내 배 부르기", command: "선박", roles: [main], skin: beige, icon: boat}
   - {label: "도감", tooltip: "<gray>잡은 물고기 도감과 지역별 수집률", command: "도감", roles: [main], skin: beige, icon: book}
   - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", roles: [main, instance], skin: beige, icon: fish}

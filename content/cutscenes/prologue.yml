@@ -60,6 +60,11 @@
         - {t: 0, pos: [-15.0, 10, -88.5, 270, 40]}
         - {t: 509, pos: [-15.0, 10, -88.5, 270, 40]}
         - {t: 510, pos: [-15.0, 42, -88.5, 270, 40]}
+        - {t: 539, pos: [-15.0, 42, -88.5, 264, 45]}
+        - {t: 568, pos: [-15.0, 42, -88.5, 270, 31]}
+        - {t: 723, pos: [-15.0, 42, -88.5, 271, 35]}
+        - {t: 814, pos: [-15.0, 42, -88.5, 232, 8]}
+        - {t: 894, pos: [-15.0, 42, -88.5, 236, 12]}
         - {t: 945, pos: [-15.0, 42, -88.5, 265, 25]}
         - {t: 986, pos: [-15.0, 42, -88.5, 270, 10]}
         - {t: 1377, pos: [-15.0, 42, -88.5, 270, 10]}
@@ -75,6 +80,8 @@
         - {t: 807, pos: [-31.5, 41, -87.0, 270, 0]}
         - {t: 815, pos: [-30.0, 42, -87.0, 270, 0]}
         - {t: 878, pos: [-18.5, 42, -86.5, 250, 20]}
+        - {t: 901, pos: [-18.5, 42, -86.5, 308, 6]}
+        - {t: 951, pos: [-18.5, 42, -86.5, 250, 27]}
         - {t: 1377, pos: [-18.5, 42, -86.5, 250, 25]}
     - id: duksu
       npc: npc/fish_market
@@ -87,21 +94,25 @@
         - {t: 821, pos: [-31.5, 41, -90.0, 270, 0]}
         - {t: 829, pos: [-30.0, 42, -90.0, 270, 0]}
         - {t: 898, pos: [-19.0, 42, -90.5, 290, 20]}
+        - {t: 929, pos: [-19.0, 42, -90.5, 280, 8]}
+        - {t: 965, pos: [-19.0, 42, -90.5, 306, 23]}
+        - {t: 1010, pos: [-19.0, 42, -90.5, 279, 14]}
         - {t: 1377, pos: [-19.0, 42, -90.5, 290, 25]}
   lines:
-    - {t: 34, text: npc.cutscene.prologue.narration_1, ticks: 78}
-    - {t: 128, text: npc.cutscene.prologue.narration_2, ticks: 74}
-    - {t: 236, actor: hansol, text: npc.cutscene.prologue.hansol_morning, ticks: 72}
-    - {t: 344, actor: hansol, text: npc.cutscene.prologue.hansol_notice, ticks: 42}
-    - {t: 405, actor: hansol, text: npc.cutscene.prologue.hansol_call, ticks: 66}
-    - {t: 475, actor: hansol, text: npc.cutscene.prologue.hansol_run, ticks: 50}
-    - {t: 533, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_1, ticks: 66}
-    - {t: 614, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_3, ticks: 114}
-    - {t: 735, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_where, ticks: 70}
-    - {t: 816, actor: bawi, text: npc.cutscene.prologue.bawi_1, ticks: 60}
-    - {t: 891, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_order, ticks: 48}
-    - {t: 952, actor: hansol_kneel, text: npc.cutscene.prologue.hansol_2, ticks: 144}
-    - {t: 1141, text: npc.cutscene.prologue.narration_3, ticks: 84}
+    - {t: 34, text: cast.film.prologue.narration_1, ticks: 78}
+    - {t: 128, text: cast.film.prologue.narration_2, ticks: 74}
+    - {t: 236, actor: hansol, text: cast.film.prologue.hansol_morning, ticks: 72}
+    - {t: 344, actor: hansol, text: cast.film.prologue.hansol_notice, ticks: 42}
+    - {t: 405, actor: hansol, text: cast.film.prologue.hansol_call, ticks: 66}
+    - {t: 475, actor: hansol, text: cast.film.prologue.hansol_run, ticks: 50}
+    - {t: 533, actor: hansol_kneel, text: cast.film.prologue.hansol_1, ticks: 66}
+    - {t: 614, actor: hansol_kneel, text: cast.film.prologue.hansol_3, ticks: 114}
+    - {t: 735, actor: hansol_kneel, text: cast.film.prologue.hansol_where, ticks: 70}
+    - {t: 816, actor: bawi, text: cast.film.prologue.bawi_1, ticks: 60}
+    - {t: 891, actor: hansol_kneel, text: cast.film.prologue.hansol_order, ticks: 48}
+    - {t: 948, actor: duksu, text: cast.film.prologue.duksu, ticks: 49}
+    - {t: 1003, actor: hansol_kneel, text: cast.film.prologue.hansol_2, ticks: 124}
+    - {t: 1141, text: cast.film.prologue.narration_3, ticks: 84}
   titles:
     - {t: 1249, title: npc.cutscene.prologue.title, subtitle: npc.cutscene.prologue.subtitle, fade_in: 20, stay: 94, fade_out: 20}
   sounds:

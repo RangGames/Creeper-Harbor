@@ -15,11 +15,14 @@
             - {type: affinity:add, value: 5, once: hansol_first_meet}
           goto: greet
     greet:
-      pages: [npc.dialog.hansol.greet.1]
+      pages: [cast.hansol.hello]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.green_light, conditions: [rep_tier_min: 2], goto: green_light}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.hansol.ask, conditions: [not_flag: cast/hansol/a, not_flag: cast/hansol/b], goto: moment}
+        - {label: cast.hansol.follow_a, conditions: [flag: cast/hansol/a], goto: remember_a}
+        - {label: cast.hansol.follow_b, conditions: [flag: cast/hansol/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     greet_friend:
       pages: [npc.dialog.hansol.greet_friend.1]
@@ -27,6 +30,9 @@
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.brother, conditions: [flag: story/hermit_revealed], goto: brother}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.hansol.ask, conditions: [not_flag: cast/hansol/a, not_flag: cast/hansol/b], goto: moment}
+        - {label: cast.hansol.follow_a, conditions: [flag: cast/hansol/a], goto: remember_a}
+        - {label: cast.hansol.follow_b, conditions: [flag: cast/hansol/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     green_light:
       pages: [npc.dialog.hansol.green_light.1, npc.dialog.hansol.green_light.2]
@@ -41,4 +47,32 @@
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.hansol.ask, conditions: [not_flag: cast/hansol/a, not_flag: cast/hansol/b], goto: moment}
+        - {label: cast.hansol.follow_a, conditions: [flag: cast/hansol/a], goto: remember_a}
+        - {label: cast.hansol.follow_b, conditions: [flag: cast/hansol/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.hansol.scene, cast.hansol.tell]
+      options:
+        - label: cast.hansol.choose_a
+          actions: [{type: flag:set, flag: cast/hansol/a, scope: perm}]
+          goto: answer_a
+        - label: cast.hansol.choose_b
+          actions: [{type: flag:set, flag: cast/hansol/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.hansol.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.hansol.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.hansol.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.hansol.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

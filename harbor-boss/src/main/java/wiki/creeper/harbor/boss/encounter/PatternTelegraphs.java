@@ -283,6 +283,7 @@ final class PatternTelegraphs {
                 def.isWorld() ? hidden : List.of(),
                 (float) (def.isWorld() ? bb.worldRadius() / 64.0 : 1.0));
         e.fx.telegraph(t);
+        for (Member participant : present) participant.observed.add(pattern.id());
         for (Member m : present) {
             Player p = Bukkit.getPlayer(m.uuid);
             if (p != null && t.contains(BossItems.loc(p))) {

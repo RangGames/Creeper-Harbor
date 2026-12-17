@@ -4,14 +4,45 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.coral.greet.1]
+      pages: [cast.coral.hello]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.coral.ask, conditions: [not_flag: cast/coral/a, not_flag: cast/coral/b], goto: moment}
+        - {label: cast.coral.follow_a, conditions: [flag: cast/coral/a], goto: remember_a}
+        - {label: cast.coral.follow_b, conditions: [flag: cast/coral/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     secret:
       pages: [npc.dialog.coral.secret.1, npc.dialog.coral.secret.2]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.coral.ask, conditions: [not_flag: cast/coral/a, not_flag: cast/coral/b], goto: moment}
+        - {label: cast.coral.follow_a, conditions: [flag: cast/coral/a], goto: remember_a}
+        - {label: cast.coral.follow_b, conditions: [flag: cast/coral/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.coral.scene, cast.coral.tell]
+      options:
+        - label: cast.coral.choose_a
+          actions: [{type: flag:set, flag: cast/coral/a, scope: perm}]
+          goto: answer_a
+        - label: cast.coral.choose_b
+          actions: [{type: flag:set, flag: cast/coral/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.coral.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.coral.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.coral.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.coral.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

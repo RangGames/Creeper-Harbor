@@ -10,8 +10,8 @@
   end_npc: npc/bawi
   objectives:
     - {key: uncommon, type: catch, target: "grade:uncommon+", count: 10}
-    - {key: storm_bass, type: catch, target: fish/storm_sea_bass, count: 1, quality_min: 3}
-    - {key: deliver, type: deliver, target: fish/breakwater_rockfish, count: 2}
+    - {key: storm_bass, type: catch, target: fish/storm_sea_bass, count: 1, quality_min: 3, text: 비 오는 항구에서 별 3개 이상 비바람 농어 한 마리 낚기}
+    - {key: deliver, type: deliver, target: fish/breakwater_rockfish, count: 2, text: 밤에 항구에서 방파제 볼락 두 마리를 낚아 석주에게 납품하기}
   rewards:
     mulbineul: 5
     exp: 500
@@ -21,7 +21,7 @@
   name: 3차 전직 · 바다의 기억
   type: job
   description:
-    - 석주가 마지막 시험을 내준다. 6주차에 열린다.
+    - 석주가 낡은 수첩을 덮는다. "마지막 시험이다. 다음엔 네가 내 옆에서 새내기들 손을 봐 줘라."
   requires: {level: 60, job_tier: 2, week: 6}
   start_npc: npc/bawi
   end_npc: npc/bawi

@@ -24,6 +24,8 @@ final class Member {
     /** Whether they took part from the start (fastest record candidate condition). */
     final boolean fromStart;
 
+    final java.util.Set<String> observed = new java.util.LinkedHashSet<>();
+    int savedCrew;
     int braces;
     int countersLanded;
     int poolsCleared;

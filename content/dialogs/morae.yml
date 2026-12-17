@@ -6,12 +6,15 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.morae.greet.1]
+      pages: [cast.morae.hello]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.calm_lord, conditions: [{quest:state: {quest: quest/main/ch6_lord_wrath, state: active}}], actions: [{type: boss:start, boss: boss/trench_lord_story}]}
         - {label: npc.dialog.option.sunken_palace, actions: [{type: dungeon:enter, dungeon: dungeon/sunken_palace}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.morae.ask, conditions: [not_flag: cast/morae/a, not_flag: cast/morae/b], goto: moment}
+        - {label: cast.morae.follow_a, conditions: [flag: cast/morae/a], goto: remember_a}
+        - {label: cast.morae.follow_b, conditions: [flag: cast/morae/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     secret:
       pages: [npc.dialog.morae.secret.1, npc.dialog.morae.secret.2]
@@ -20,4 +23,32 @@
         - {label: npc.dialog.option.calm_lord, conditions: [{quest:state: {quest: quest/main/ch6_lord_wrath, state: active}}], actions: [{type: boss:start, boss: boss/trench_lord_story}]}
         - {label: npc.dialog.option.sunken_palace, actions: [{type: dungeon:enter, dungeon: dungeon/sunken_palace}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.morae.ask, conditions: [not_flag: cast/morae/a, not_flag: cast/morae/b], goto: moment}
+        - {label: cast.morae.follow_a, conditions: [flag: cast/morae/a], goto: remember_a}
+        - {label: cast.morae.follow_b, conditions: [flag: cast/morae/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.morae.scene, cast.morae.tell]
+      options:
+        - label: cast.morae.choose_a
+          actions: [{type: flag:set, flag: cast/morae/a, scope: perm}]
+          goto: answer_a
+        - label: cast.morae.choose_b
+          actions: [{type: flag:set, flag: cast/morae/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.morae.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.morae.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.morae.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.morae.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}

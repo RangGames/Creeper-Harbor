@@ -153,3 +153,13 @@ achievements:
   - {id: life_ink, tab: harbor_life, parent: life_craft, title: "손끝이 반짝", description: "길드 작업대에서 오징어를 손질해 발광 먹물 주머니를 만든다", icon: minecraft:glow_ink_sac, objective: {craft: item/material/glow_ink_sac}}
   - {id: life_sell, tab: harbor_life, title: "첫 경매 전 밑천", description: "어시장에 어획물을 판매한다", icon: minecraft:gold_nugget, objective: {sell: 1}}
   - {id: life_buyer, tab: harbor_life, parent: life_sell, title: "좋은 물건 건졌네", description: "경매장에서 물건을 구매한다. 보류된 거래는 제외된다", icon: minecraft:chest, objective: {auction_buy: 1}}
+
+  - {id: journal_swamp, tab: story, title: "늪지 조사 일지", description: "지역 이야기 ‘은둔자의 낡은 기록’ 마치기", icon: minecraft:ink_sac, frame: goal, objective: {type: quest, target: quest/region/swamp_journal}}
+  - {id: journal_coral_isles, tab: story, title: "산호 조사 일지", description: "지역 이야기 ‘해란의 사라진 산호 지도’ 마치기", icon: minecraft:tube_coral, frame: goal, objective: {type: quest, target: quest/region/coral_isles_journal}}
+  - {id: journal_lava_lake, tab: story, title: "용암 조사 일지", description: "지역 이야기 ‘두 번 울리는 종’ 마치기", icon: minecraft:bell, frame: goal, objective: {type: quest, target: quest/region/lava_lake_journal}}
+  - {id: journal_frost_fjord, tab: story, title: "협만 조사 일지", description: "지역 이야기 ‘얼음 아래의 발소리’ 마치기", icon: minecraft:leather_boots, frame: goal, objective: {type: quest, target: quest/region/frost_fjord_journal}}
+  - {id: journal_ash_trench, tab: story, title: "해구 조사 일지", description: "지역 이야기 ‘침몰선의 은빛 신호’ 마치기", icon: minecraft:spyglass, frame: goal, objective: {type: quest, target: quest/region/ash_trench_journal}}
+  - {id: journal_void_sea, tab: story, title: "공허 조사 일지", description: "지역 이야기 ‘별의 이름표’ 마치기", icon: minecraft:end_stone, frame: goal, objective: {type: quest, target: quest/region/void_sea_journal}}
+  - {id: mudflat_octopus, tab: harbor_life, parent: life_clam, title: "표본첩 · 여덟 개의 흔적", description: "썰물에 낙지를 직접 채집한다", icon: minecraft:ink_sac, objective: {gather: item/material/octopus}}
+  - {id: mudflat_clams, tab: harbor_life, parent: life_clam, title: "표본첩 · 줄무늬 세기", description: "여러 번의 썰물에 걸쳐 조개 10개를 직접 캔다", icon: minecraft:nautilus_shell, frame: goal, objective: {gather: item/material/clam, count: 10}}
+  - {id: mudflat_kitchen, tab: harbor_life, parent: mudflat_octopus, title: "갯벌에서 여관까지", description: "허브 낙지볶음을 완성한다", icon: minecraft:campfire, objective: {cook: item/food/herb_octopus}}

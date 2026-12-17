@@ -54,6 +54,12 @@
         - {t: 0, pos: [-195.8, 0, -2944.8, 135, 30]}
         - {t: 363, pos: [-195.8, 0, -2944.8, 135, 30]}
         - {t: 364, pos: [-195.8, 55, -2944.8, 135, 30]}
+        - {t: 391, pos: [-195.8, 55, -2944.8, 135, 42]}
+        - {t: 489, pos: [-195.8, 55, -2944.8, 142, 24]}
+        - {t: 548, pos: [-195.8, 55, -2944.8, 135, 41]}
+        - {t: 579, pos: [-195.8, 55, -2944.8, 135, 41]}
+        - {t: 590, pos: [-195.8, 55, -2944.8, 135, 28]}
+        - {t: 602, pos: [-195.8, 55, -2944.8, 135, 38]}
         - {t: 680, pos: [-195.8, 55, -2944.8, 135, 40]}
         - {t: 681, pos: [-195.8, 0, -2944.8, 135, 40]}
     - id: player
@@ -64,14 +70,14 @@
         - {t: 169, pos: [-194.0, 55, -2943.0, 135, 0]}
         - {t: 986, pos: [-194.0, 55, -2943.0, 135, 15]}
   lines:
-    - {t: 27, text: npc.cutscene.ice_egg.narration_1, ticks: 90}
-    - {t: 135, actor: seori, text: npc.cutscene.ice_egg.seori_lead, ticks: 54}
-    - {t: 232, actor: seori, text: npc.cutscene.ice_egg.seori_3, ticks: 72}
-    - {t: 310, actor: seori, text: npc.cutscene.ice_egg.seori_look, ticks: 50}
-    - {t: 378, actor: seori_kneel, text: npc.cutscene.ice_egg.seori_1, ticks: 84}
-    - {t: 475, actor: seori_kneel, text: npc.cutscene.ice_egg.seori_2, ticks: 79}
-    - {t: 580, text: npc.cutscene.ice_egg.narration_2, ticks: 78}
-    - {t: 702, actor: seori, text: npc.cutscene.ice_egg.seori_4, ticks: 114}
+    - {t: 27, text: cast.film.ice_egg.narration_1, ticks: 90}
+    - {t: 135, actor: seori, text: cast.film.ice_egg.seori_lead, ticks: 54}
+    - {t: 232, actor: seori, text: cast.film.ice_egg.seori_3, ticks: 72}
+    - {t: 310, actor: seori, text: cast.film.ice_egg.seori_look, ticks: 50}
+    - {t: 378, actor: seori_kneel, text: cast.film.ice_egg.seori_1, ticks: 84}
+    - {t: 475, actor: seori_kneel, text: cast.film.ice_egg.seori_2, ticks: 79}
+    - {t: 580, text: cast.film.ice_egg.narration_2, ticks: 78}
+    - {t: 702, actor: seori, text: cast.film.ice_egg.seori_4, ticks: 114}
   titles:
     - {t: 864, title: npc.cutscene.ice_egg.title, subtitle: npc.cutscene.ice_egg.subtitle, stay: 68}
   sounds:
@@ -138,6 +144,12 @@
         - {t: 0, pos: [-3197.2, -40, 497.2, 45, 40]}
         - {t: 202, pos: [-3197.2, -40, 497.2, 45, 40]}
         - {t: 203, pos: [-3197.2, -10, 497.2, 45, 40]}
+        - {t: 262, pos: [-3197.2, -10, 497.2, 38, 43]}
+        - {t: 310, pos: [-3197.2, -10, 497.2, 53, 49]}
+        - {t: 405, pos: [-3197.2, -10, 497.2, 42, 46]}
+        - {t: 483, pos: [-3197.2, -10, 497.2, 48, 45]}
+        - {t: 587, pos: [-3197.2, -10, 497.2, 49, 41]}
+        - {t: 602, pos: [-3197.2, -10, 497.2, 45, 11]}
         - {t: 606, pos: [-3197.2, -10, 497.2, 45, 45]}
         - {t: 607, pos: [-3197.2, -40, 497.2, 45, 45]}
     - id: player
@@ -151,15 +163,15 @@
         - {t: 702, pos: [-3194.6, -10, 494.6, 30, -40]}
         - {t: 722, pos: [-3194.6, -10, 494.6, 45, 0]}
   lines:
-    - {t: 27, text: npc.cutscene.last_king.narration_1, ticks: 90}
-    - {t: 216, actor: morae_kneel, text: npc.cutscene.last_king.morae_2, ticks: 72}
-    - {t: 304, actor: morae_kneel, text: npc.cutscene.last_king.morae_read, ticks: 42}
-    - {t: 364, text: npc.cutscene.last_king.record_1, ticks: 96}
-    - {t: 475, text: npc.cutscene.last_king.record_2, ticks: 102}
-    - {t: 614, text: npc.cutscene.last_king.narration_2, ticks: 72}
-    - {t: 722, actor: morae, text: npc.cutscene.last_king.morae_1, ticks: 72}
-    - {t: 807, actor: morae, text: npc.cutscene.last_king.morae_3, ticks: 54}
-    - {t: 870, text: npc.cutscene.last_king.narration_3, ticks: 84}
+    - {t: 27, text: cast.film.last_king.narration_1, ticks: 90}
+    - {t: 216, actor: morae_kneel, text: cast.film.last_king.morae_2, ticks: 72}
+    - {t: 304, actor: morae_kneel, text: cast.film.last_king.morae_read, ticks: 42}
+    - {t: 364, text: cast.film.last_king.record_1, ticks: 96}
+    - {t: 475, text: cast.film.last_king.record_2, ticks: 102}
+    - {t: 614, text: cast.film.last_king.narration_2, ticks: 72}
+    - {t: 722, actor: morae, text: cast.film.last_king.morae_1, ticks: 72}
+    - {t: 807, actor: morae, text: cast.film.last_king.morae_3, ticks: 54}
+    - {t: 870, text: cast.film.last_king.narration_3, ticks: 84}
   titles:
     - {t: 122, title: npc.cutscene.last_king.title, subtitle: npc.cutscene.last_king.subtitle, stay: 68}
   sounds:
@@ -224,19 +236,23 @@
         - {t: 0, pos: [-104.5, 10, -45.8, 180, 30]}
         - {t: 810, pos: [-104.5, 10, -45.8, 180, 30]}
         - {t: 811, pos: [-104.5, 83, -45.8, 180, 30]}
+        - {t: 863, pos: [-104.5, 83, -45.8, 181, 49]}
+        - {t: 909, pos: [-104.5, 83, -45.8, 185, 45]}
+        - {t: 968, pos: [-104.5, 83, -45.8, 180, 13]}
+        - {t: 1101, pos: [-104.5, 83, -45.8, 180, 21]}
         - {t: 1215, pos: [-104.5, 83, -45.8, 180, 45]}
   lines:
-    - {t: 27, text: npc.cutscene.void_memory.whale_1, ticks: 108}
-    - {t: 155, text: npc.cutscene.void_memory.whale_3, ticks: 72}
-    - {t: 256, text: npc.cutscene.void_memory.narration_1, ticks: 96}
-    - {t: 360, text: npc.cutscene.void_memory.whale_6, ticks: 78}
-    - {t: 446, text: npc.cutscene.void_memory.narration_2, ticks: 90}
-    - {t: 551, text: npc.cutscene.void_memory.whale_4, ticks: 60}
-    - {t: 641, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_1, ticks: 78}
-    - {t: 740, actor: hangyeol, text: npc.cutscene.void_memory.hangyeol_2, ticks: 48}
-    - {t: 820, text: npc.cutscene.void_memory.narration_3, ticks: 84}
-    - {t: 932, text: npc.cutscene.void_memory.whale_2, ticks: 108}
-    - {t: 1060, text: npc.cutscene.void_memory.whale_5, ticks: 84}
+    - {t: 27, text: cast.film.void_memory.whale_1, ticks: 108}
+    - {t: 155, text: cast.film.void_memory.whale_3, ticks: 72}
+    - {t: 256, text: cast.film.void_memory.narration_1, ticks: 96}
+    - {t: 360, text: cast.film.void_memory.whale_6, ticks: 78}
+    - {t: 446, text: cast.film.void_memory.narration_2, ticks: 90}
+    - {t: 551, text: cast.film.void_memory.whale_4, ticks: 60}
+    - {t: 641, actor: hangyeol, text: cast.film.void_memory.hangyeol_1, ticks: 78}
+    - {t: 740, actor: hangyeol, text: cast.film.void_memory.hangyeol_2, ticks: 48}
+    - {t: 820, text: cast.film.void_memory.narration_3, ticks: 84}
+    - {t: 932, text: cast.film.void_memory.whale_2, ticks: 108}
+    - {t: 1060, text: cast.film.void_memory.whale_5, ticks: 84}
   titles:
     - {t: 1107, title: npc.cutscene.void_memory.title, subtitle: npc.cutscene.void_memory.subtitle, stay: 81}
   sounds:

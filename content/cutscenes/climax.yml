@@ -43,6 +43,9 @@
         - {t: 0, pos: [-104.5, 83, -45.6, 180, 5]}
         - {t: 540, pos: [-104.5, 83, -45.6, 180, 5]}
         - {t: 556, pos: [-104.5, 83, -45.6, 46, 0]}
+        - {t: 614, pos: [-104.5, 83, -45.6, 46, 4]}
+        - {t: 681, pos: [-104.5, 83, -45.6, 54, 23]}
+        - {t: 744, pos: [-104.5, 83, -45.6, 46, 10]}
         - {t: 756, pos: [-104.5, 83, -45.6, 46, 5]}
         - {t: 770, pos: [-104.5, 83, -45.6, 304, 0]}
         - {t: 859, pos: [-104.5, 83, -45.6, 304, 0]}
@@ -65,6 +68,10 @@
         - {t: 398, pos: [-107.0, 83, -43.2, 180, 5]}
         - {t: 540, pos: [-107.0, 83, -43.2, 180, 5]}
         - {t: 556, pos: [-107.0, 83, -43.2, 226, 0]}
+        - {t: 814, pos: [-107.0, 83, -43.2, 226, 0]}
+        - {t: 874, pos: [-107.0, 83, -43.2, 226, 15]}
+        - {t: 938, pos: [-107.0, 83, -43.2, 226, 20]}
+        - {t: 973, pos: [-107.0, 83, -43.2, 226, 0]}
         - {t: 1033, pos: [-107.0, 83, -43.2, 226, 0]}
         - {t: 1046, pos: [-107.0, 83, -43.2, 330, 0]}
         - {t: 1087, pos: [-105.0, 83, -42.4, 0, -10]}
@@ -82,20 +89,20 @@
         - {t: 1087, pos: [-104.0, 83, -44.6, 0, -5]}
         - {t: 1593, pos: [-104.0, 83, -44.6, 0, -10]}
   lines:
-    - {t: 40, text: npc.cutscene.climax.narration_1, ticks: 90}
-    - {t: 140, text: npc.cutscene.climax.narration_stairs, ticks: 84}
-    - {t: 243, text: npc.cutscene.climax.narration_lone, ticks: 60}
-    - {t: 324, actor: hansol, text: npc.cutscene.climax.hansol_arrive, ticks: 54}
-    - {t: 412, actor: hangyeol, text: npc.cutscene.climax.hangyeol_1, ticks: 84}
-    - {t: 500, actor: hansol, text: npc.cutscene.climax.hansol_knew, ticks: 54}
-    - {t: 560, actor: hangyeol, text: npc.cutscene.climax.hangyeol_2, ticks: 60}
-    - {t: 634, actor: hangyeol, text: npc.cutscene.climax.hangyeol_3, ticks: 102}
-    - {t: 772, actor: hangyeol, text: npc.cutscene.climax.hangyeol_player, ticks: 78}
-    - {t: 878, actor: hansol, text: npc.cutscene.climax.hansol_1, ticks: 58}
-    - {t: 948, actor: hansol, text: npc.cutscene.climax.hansol_2, ticks: 66}
-    - {t: 1022, actor: hangyeol, text: npc.cutscene.climax.hangyeol_wait, ticks: 66}
-    - {t: 1100, actor: hangyeol, text: npc.cutscene.climax.hangyeol_4, ticks: 48}
-    - {t: 1418, text: npc.cutscene.climax.narration_2, ticks: 108}
+    - {t: 40, text: cast.film.climax.narration_1, ticks: 90}
+    - {t: 140, text: cast.film.climax.narration_stairs, ticks: 84}
+    - {t: 243, text: cast.film.climax.narration_lone, ticks: 60}
+    - {t: 324, actor: hansol, text: cast.film.climax.hansol_arrive, ticks: 54}
+    - {t: 412, actor: hangyeol, text: cast.film.climax.hangyeol_1, ticks: 84}
+    - {t: 500, actor: hansol, text: cast.film.climax.hansol_knew, ticks: 54}
+    - {t: 560, actor: hangyeol, text: cast.film.climax.hangyeol_2, ticks: 60}
+    - {t: 634, actor: hangyeol, text: cast.film.climax.hangyeol_3, ticks: 102}
+    - {t: 772, actor: hangyeol, text: cast.film.climax.hangyeol_player, ticks: 78}
+    - {t: 878, actor: hansol, text: cast.film.climax.hansol_1, ticks: 58}
+    - {t: 948, actor: hansol, text: cast.film.climax.hansol_2, ticks: 66}
+    - {t: 1022, actor: hangyeol, text: cast.film.climax.hangyeol_wait, ticks: 66}
+    - {t: 1100, actor: hangyeol, text: cast.film.climax.hangyeol_4, ticks: 48}
+    - {t: 1418, text: cast.film.climax.narration_2, ticks: 108}
   titles:
     - {t: 1242, title: npc.cutscene.climax.title, subtitle: npc.cutscene.climax.subtitle, fade_in: 20, stay: 122, fade_out: 20}
   sounds:

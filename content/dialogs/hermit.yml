@@ -7,12 +7,15 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.hermit.greet.1]
+      pages: [cast.hermit.hello]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.lure_gnome, conditions: [{quest:state: {quest: quest/main/ch2_the_thing, state: active}}], actions: [{type: boss:start, boss: boss/swamp_catfish}]}
         - {label: npc.dialog.option.green_light, goto: green_light}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.hermit.ask, conditions: [not_flag: cast/hermit/a, not_flag: cast/hermit/b], goto: moment}
+        - {label: cast.hermit.follow_a, conditions: [flag: cast/hermit/a], goto: remember_a}
+        - {label: cast.hermit.follow_b, conditions: [flag: cast/hermit/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     green_light:
       pages: [npc.dialog.hermit.green_light.1]
@@ -24,14 +27,45 @@
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.lure_gnome, conditions: [{quest:state: {quest: quest/main/ch2_the_thing, state: active}}], actions: [{type: boss:start, boss: boss/swamp_catfish}]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.hermit.ask, conditions: [not_flag: cast/hermit/a, not_flag: cast/hermit/b], goto: moment}
+        - {label: cast.hermit.follow_a, conditions: [flag: cast/hermit/a], goto: remember_a}
+        - {label: cast.hermit.follow_b, conditions: [flag: cast/hermit/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     revealed:
-      pages: [npc.dialog.hermit.revealed.1, npc.dialog.hermit.revealed.2]
+      pages: [npc.dialog.hermit.revealed.1]
       options:
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.memory, actions: [{type: cutscene:play, id: cutscene/green_night, after_node: after_memory}]}
+        - {label: cast.hermit.ask, conditions: [not_flag: cast/hermit/a, not_flag: cast/hermit/b], goto: moment}
+        - {label: cast.hermit.follow_a, conditions: [flag: cast/hermit/a], goto: remember_a}
+        - {label: cast.hermit.follow_b, conditions: [flag: cast/hermit/b], goto: remember_b}
         - {label: npc.dialog.option.bye, actions: [close]}
     after_memory:
       pages: [npc.dialog.hermit.after_memory.1]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.hermit.scene, cast.hermit.tell]
+      options:
+        - label: cast.hermit.choose_a
+          actions: [{type: flag:set, flag: cast/hermit/a, scope: perm}]
+          goto: answer_a
+        - label: cast.hermit.choose_b
+          actions: [{type: flag:set, flag: cast/hermit/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.hermit.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.hermit.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.hermit.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.hermit.memory_b]
       options:
         - {label: npc.dialog.option.bye, actions: [close]}

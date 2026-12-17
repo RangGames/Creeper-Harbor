@@ -174,6 +174,7 @@ final class Downs {
         }
         if (by != null) {
             by.evasion += 1;
+            by.savedCrew++;
             by.activity(e.mgr.now());
             e.broadcast(
                     "boss.down.rescued",

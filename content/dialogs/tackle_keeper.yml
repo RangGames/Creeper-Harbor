@@ -5,10 +5,38 @@
     - {node: greet}
   nodes:
     greet:
-      pages: [npc.dialog.tackle_keeper.greet.1]
+      pages: [cast.tackle_keeper.hello]
       options:
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.quests, actions: [quest:list]}   # 지역 퀘스트 '낚시용품점 심부름'을 받고 넘기는 곳
         - {label: fishing.rod.enchant.option_label, actions: [fishing:enchant]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
+        - {label: cast.tackle_keeper.ask, conditions: [not_flag: cast/tackle_keeper/a, not_flag: cast/tackle_keeper/b], goto: moment}
+        - {label: cast.tackle_keeper.follow_a, conditions: [flag: cast/tackle_keeper/a], goto: remember_a}
+        - {label: cast.tackle_keeper.follow_b, conditions: [flag: cast/tackle_keeper/b], goto: remember_b}
+        - {label: npc.dialog.option.bye, actions: [close]}
+    moment:
+      pages: [cast.tackle_keeper.scene, cast.tackle_keeper.tell]
+      options:
+        - label: cast.tackle_keeper.choose_a
+          actions: [{type: flag:set, flag: cast/tackle_keeper/a, scope: perm}]
+          goto: answer_a
+        - label: cast.tackle_keeper.choose_b
+          actions: [{type: flag:set, flag: cast/tackle_keeper/b, scope: perm}]
+          goto: answer_b
+    answer_a:
+      pages: [cast.tackle_keeper.reply_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_a:
+      pages: [cast.tackle_keeper.memory_a]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    answer_b:
+      pages: [cast.tackle_keeper.reply_b]
+      options:
+        - {label: npc.dialog.option.bye, actions: [close]}
+    remember_b:
+      pages: [cast.tackle_keeper.memory_b]
+      options:
         - {label: npc.dialog.option.bye, actions: [close]}
