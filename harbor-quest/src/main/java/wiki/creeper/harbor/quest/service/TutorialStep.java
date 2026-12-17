@@ -1,5 +1,7 @@
 package wiki.creeper.harbor.quest.service;
 
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.fishing.api.SessionState;
 
 /**
@@ -20,6 +22,18 @@ enum TutorialStep {
     REEL(5),
     SELL(6),
     DONE(7);
+
+    private static final NpcId GUILD = NpcId.parse("npc/bawi");
+    private static final NpcId PORT = NpcId.parse("npc/hansol");
+
+    @Nullable NpcId destination() {
+        return switch (this) {
+            case MEET, TOOLS -> ReoIntro.REO;
+            case BAWI -> GUILD;
+            case HANSOL -> PORT;
+            default -> null;
+        };
+    }
 
     final int number;
 

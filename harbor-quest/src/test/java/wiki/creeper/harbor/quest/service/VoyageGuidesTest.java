@@ -1,16 +1,53 @@
 package wiki.creeper.harbor.quest.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
 
 class VoyageGuidesTest {
+    @Test
+    void guidanceUsesTheCurrentStageEvenWhenAnotherQuestIsSelected() {
+        assertEquals(NpcId.parse("npc/reo"), TutorialStep.MEET.destination());
+        assertEquals(NpcId.parse("npc/reo"), TutorialStep.TOOLS.destination());
+        assertEquals(NpcId.parse("npc/bawi"), TutorialStep.BAWI.destination());
+        assertEquals(NpcId.parse("npc/hansol"), TutorialStep.HANSOL.destination());
+        for (var step :
+                List.of(
+                        TutorialStep.WEAR,
+                        TutorialStep.DEPART,
+                        TutorialStep.INTRO,
+                        TutorialStep.CAST,
+                        TutorialStep.WAIT,
+                        TutorialStep.BITE,
+                        TutorialStep.REEL,
+                        TutorialStep.SELL,
+                        TutorialStep.DONE)) assertNull(step.destination());
+    }
+
+    @Test
+    void directionChangesWithoutMovementAndReturnsAfterSuspension() {
+        var guide = new VoyageGuides.Guide();
+        var ahead = Component.text("↑ 12m");
+        assertTrue(guide.needsHint(ahead, 1));
+        guide.sentHint(ahead, 10);
+        assertFalse(guide.needsHint(ahead, 2));
+        assertTrue(guide.needsHint(Component.text("← 12m"), 2));
+        assertTrue(guide.needsHint(Component.text("↑ 10m"), 2));
+        assertTrue(guide.needsHint(ahead, 10));
+        guide.clearHint();
+        assertTrue(guide.needsHint(ahead, 3));
+    }
+
     @Test
     void encounterSuppressionFollowsLiveMembershipWithoutResettingProgress() {
         var state = new VoyageGuides();

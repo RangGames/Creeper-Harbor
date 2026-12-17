@@ -144,6 +144,12 @@ public final class Tracker {
         long now = System.currentTimeMillis();
         for (HarborPlayer hp : engine.api.players().online()) {
             UUID uuid = hp.uuid();
+            // The tutorial draws its own live direction on both Lobby and Play.
+            var guide = guides.get(uuid);
+            if (guide != null && guide.marker != null) {
+                lastWaypoint.remove(uuid);
+                continue;
+            }
             Player player = Bukkit.getPlayer(uuid);
             if (player == null
                     || guides.fighting(uuid)
@@ -227,8 +233,10 @@ public final class Tracker {
         if (tracked.isEmpty()) {
             return Optional.empty();
         }
-        Location target = tracked.get().at();
-        String label = tracked.get().label();
+        return Optional.of(directionHint(player, tracked.get().at(), tracked.get().label()));
+    }
+
+    Component directionHint(Player player, Location target, String label) {
         Location at = java.util.Objects.requireNonNull(player.getLocation());
         double dx = target.getX() - at.getX();
         double dz = target.getZ() - at.getZ();
@@ -261,7 +269,7 @@ public final class Tracker {
                                         "distance", String.valueOf(Math.round(distance))));
         if (ItemModels.enabled(engine.balance())) {
             // the arrow picture above the text; nothing once arrived
-            return Optional.of(arrived ? text : WaypointArrow.above(text, direction(rel)));
+            return arrived ? text : WaypointArrow.above(text, direction(rel));
         }
         Component arrow =
                 engine.api
@@ -269,7 +277,7 @@ public final class Tracker {
                         .get(
                                 "quest.actionbar.waypoint_arrow",
                                 Placeholder.unparsed("arrow", arrived ? HERE : arrow(rel)));
-        return Optional.of(Component.text().append(arrow).append(text).build());
+        return Component.text().append(arrow).append(text).build();
     }
 
     private static final String HERE = "●";

@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.quest.service;
 
 import io.papermc.paper.command.brigadier.Commands;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
@@ -218,28 +219,51 @@ public final class FirstVoyage implements Listener {
 
     private void marker(Player p, Guide g, TutorialStep step) {
         var b = engine.balance();
-        Location at =
-                switch (step) {
-                    case MEET, TOOLS -> engine.deps.npcs().location(ReoIntro.REO).orElse(null);
-                    case BAWI, HANSOL ->
-                            engine.tracker()
-                                    .target(p, engine.data(p.getUniqueId()), DRIFT)
-                                    .map(Tracker.TrackedTarget::at)
-                                    .orElse(null);
-                    case CAST ->
-                            engine.tracker().worldId(p.getWorld()).equals("harbor_main")
-                                    ? new Location(
-                                            p.getWorld(),
-                                            b.number("quest.tutorial.pier_x", -6.5),
-                                            b.number("quest.tutorial.pier_y", 42),
-                                            b.number("quest.tutorial.pier_z", -96.5))
-                                    : null;
-                    default -> null;
-                };
+        var npc = step.destination();
+        Location at;
+        if (npc != null) {
+            at = engine.deps.npcs().location(npc).orElse(null);
+        } else if (step == TutorialStep.CAST
+                && engine.tracker().worldId(p.getWorld()).equals("harbor_main")) {
+            at =
+                    new Location(
+                            p.getWorld(),
+                            b.number("quest.tutorial.pier_x", -6.5),
+                            b.number("quest.tutorial.pier_y", 42),
+                            b.number("quest.tutorial.pier_z", -96.5));
+        } else {
+            clearMarker(p, g);
+            return;
+        }
         if (at == null || !p.getWorld().equals(at.getWorld())) {
             clearMarker(p, g);
             return;
         }
+        // Turning in place changes the arrow even when the locator marker has not moved.
+        // Measure the real destination before the locator clamps distant positions.
+        if (b.bool("quest.tracker.waypoint_actionbar", true)
+                && (engine.isViewOnly() || !engine.deps.fishing().isFishing(p.getUniqueId()))) {
+            String label =
+                    QuestEngine.plain(
+                            npc == null
+                                    ? text("goal." + step.key())
+                                    : engine.deps.npcs().displayName(p, npc));
+            Component hint = engine.tracker().directionHint(p, at, label);
+            long now = System.nanoTime();
+            if (g.needsHint(hint, now)) {
+                Duration quiet =
+                        Duration.ofMillis(
+                                Math.round(b.number("quest.tracker.waypoint_quiet_s", 3.0) * 1000));
+                if (engine.api.ui().ambientActionBar(p, hint, quiet)) {
+                    g.sentHint(
+                            hint,
+                            now
+                                    + Math.round(
+                                            b.number("quest.tracker.waypoint_keep_s", 1.5)
+                                                    * 1_000_000_000));
+                } else g.clearHint();
+            }
+        } else g.clearHint();
         Location marker =
                 QuestLocator.clamp(
                         java.util.Objects.requireNonNull(p.getLocation()),
@@ -264,6 +288,7 @@ public final class FirstVoyage implements Listener {
     private void clearMarker(Player p, Guide g) {
         if (g.marker != null) engine.api.waypoints().clear(p, OWNER);
         g.marker = null;
+        g.clearHint();
     }
 
     void suspend(Player p) {

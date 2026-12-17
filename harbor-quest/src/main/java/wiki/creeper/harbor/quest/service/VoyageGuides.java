@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.QuestId;
@@ -33,6 +34,22 @@ final class VoyageGuides {
         boolean manual;
         boolean attempted;
         @Nullable Location marker;
+        private @Nullable Component hint;
+        private long nextRefresh;
+
+        boolean needsHint(Component current, long now) {
+            return !current.equals(hint) || now >= nextRefresh;
+        }
+
+        void sentHint(Component current, long expires) {
+            hint = current;
+            nextRefresh = expires;
+        }
+
+        void clearHint() {
+            hint = null;
+        }
+
         boolean caught;
         boolean sold;
 
