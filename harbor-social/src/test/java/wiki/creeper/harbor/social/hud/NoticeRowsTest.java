@@ -2,10 +2,26 @@ package wiki.creeper.harbor.social.hud;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 
 class NoticeRowsTest {
+    @Test
+    void passLeavesThreeNoticePositions() {
+        NoticeRows rows = new NoticeRows();
+        for (String s : List.of("A", "B", "C")) rows.add(Component.text(s), 6);
+        for (int tick = 0; tick < 10; tick++) rows.advance(tick, 200);
+        StatusLine actual = new StatusLine();
+        rows.draw(actual, 1);
+        StatusLine expected =
+                new StatusLine()
+                        .row(1, 15, 0, Component.text("A"), 6)
+                        .row(2, 15, 0, Component.text("B"), 6)
+                        .row(2, 15, 25, Component.text("C"), 6);
+        assertEquals(expected.build(), actual.build());
+    }
+
     @Test
     void staticFramesSkipRenderingButFadesAndRemovalRedraw() {
         NoticeRows rows = new NoticeRows();
@@ -34,7 +50,7 @@ class NoticeRowsTest {
         }
         assertFalse(rows.advance(26, 200));
         StatusLine actual = new StatusLine();
-        rows.draw(actual);
+        rows.draw(actual, 0);
         StatusLine expected = new StatusLine();
         for (int i = 0; i < 3; i++) {
             expected.row(i, StatusLine.OPAQUE, 0, Component.text("BCD".substring(i, i + 1)), 6);

@@ -9,6 +9,10 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
+    Harbor-Shop:
+      load: BEFORE
+      required: false
+      join-classpath: true
     # 선택: 내 정보에 직업 단계·레벨
     Harbor-Jobs:
       load: BEFORE

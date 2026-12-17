@@ -42,6 +42,12 @@ class ShopContentTest {
         }
         ContentSnapshot snap = result.orThrow();
         PassDef pass = snap.get(PassDef.TYPE, HarborId.parse("pass/s1")).orElseThrow();
+        PassDef beta = snap.get(PassDef.TYPE, HarborId.parse("pass/cbt")).orElseThrow();
+        assertEquals(1, beta.season());
+        assertEquals(2, pass.season());
+        assertEquals(pass.levels(), beta.levels());
+        assertEquals(11, beta.rewards().stream().map(PassDef.Reward::level).distinct().count());
+        assertEquals("title/pass_cbt_sailor", beta.rewardsAt(25).getFirst().title());
         // '6. BM planning' 3.1: free pearls total 150, premium total 1,000
         assertEquals(150, PassMath.pearlTotal(pass, PassDef.Track.FREE));
         assertEquals(1000, PassMath.pearlTotal(pass, PassDef.Track.PREMIUM));

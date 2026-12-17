@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+    compileOnly(project(":harbor-shop"))
     compileOnly(project(":harbor-quest"))
     // Optional: profile figures (job, collection percent, equipped title) where those modules run
     compileOnly(project(":harbor-jobs"))

@@ -13,6 +13,7 @@ import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.shop.api.CosmeticService;
 import wiki.creeper.harbor.shop.api.DonorService;
+import wiki.creeper.harbor.shop.api.PassHudService;
 import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.api.SeasonPassService;
 import wiki.creeper.harbor.shop.bridge.CollectionBridge;
@@ -224,6 +225,7 @@ public final class HarborShopPlugin extends HarborModule {
         services.register(PearlService.class, pearls, this, ServicePriority.Normal);
         services.register(CosmeticService.class, cosmetics, this, ServicePriority.Normal);
         services.register(DonorService.class, donors, this, ServicePriority.Normal);
+        services.register(PassHudService.class, passes::hudLine, this, ServicePriority.Normal);
         services.register(SeasonPassService.class, passes, this, ServicePriority.Normal);
         // Fishing / Collection are optional: the lobby runs Shop for cosmetics without them
         var plugins = getServer().getPluginManager();

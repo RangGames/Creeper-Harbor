@@ -35,12 +35,13 @@
   - **이모트:** `/이모트`(장착한 것 = 메인 이모트) · `/이모트 <이름>`(가진 것) · 웅크린 채 F(이모트 창, `emote.quick_key`). 이모트 창(`cosmetic/EmoteWheelScreen`)은 월드 위에 뜨는 3×3 칸이고 가운데 큰 칸이 메인 이모트다. 좌클릭으로 쓰고, 우클릭(빈 칸은 그냥 클릭)으로 가진 이모트 목록을 열어 그 칸에 넣는다. 이미 다른 칸에 있는 이모트를 넣으면 두 칸이 바뀐다. 바깥 8칸은 `cosmetics_equipped`에 `emote_wheel_<칸>` 슬롯 키로 저장한다(칸 번호 0~8, 가운데 4는 장착 슬롯 `emote`). 창은 6줄 상자 화면(`BareScreen`)이고 칸 그림·포즈 그림은 제목의 `harbor:emote` 글꼴 글리프다. 아래 줄 칸은 플레이어 인벤토리 줄을 쓰므로, 창이 열린 동안 아이템 패킷을 바꿔 보내 자기 아이템은 보이지 않는다(`EmoteWheelPackets`, 핫바도 비어 보임). 동작은 `wave`(손 흔들기·물보라) · `big_catch`(든 Harbor 물고기를, 없으면 `emote.fish_model`을 머리 위로 들어 올림) · `cheer`(환호·폭죽 입자) · `clap`(양손 번갈아 박수·탁 소리) · `dance`(박자마다 웅크렸다 일어나며 팔을 흔들고 음표 입자와 노트블록 뱃노래) · `heart`(앞 허공에 분홍 하트를 그린 뒤 하트 입자) · `think`(머리 위 퀘스트 물음표 글리프가 퀘스트 느낌표로 바뀌며 딩, `shop.emote.mark_think`·`mark_idea`) · `shiver`(바닐라 얼어붙음 떨림을 잠깐 걸어 다른 사람에게 몸이 덜덜 떨려 보임, 눈송이·입김. 그동안 동상 피해는 막고 끝나면 녹임) · `sit`(발밑에 보이지 않는 디스플레이 좌석을 놓고 태워 그 자리에 앉은 자세. 웅크리면(바닐라 내리기) 일어나고 좌석 자리에 그대로 선다. Shift+F로 시작했으면 Shift를 뗄 때 앉는다. 최대 `emote.sit_max_seconds`) · `nap`(가구 침대와 같은 방식: 땅속에 낮춘 보이지 않는 좌석에 태우고 플레이어를 투명하게 한 뒤, 플레이어 스킨·갑옷을 입힌 Mannequin을 SLEEPING 자세로 그 자리에 눕힌다(`NapBody`). 본인도 3인칭에서 누운 모습이 보인다. 머리 위 `Zzz`·코골이. 웅크리면 일어나 원래 자리에 서고 최대 `emote.nap_max_seconds`. 서버가 도중에 꺼져도 다음 접속 때 투명을 푼다) · `taunt`(약 올리기, 추가 제안: Model Engine이 있으면 플레이어를 투명하게 하고 그 자리에 플레이어 스킨을 입은 자세 모델 `emote_body`(`cosmetic/EmoteBody`, 블루프린트 `ModelEngine/blueprints/Harbor/emote_body.bbmodel`은 서버 폴더 `tools/emote_body.py`가 만든다. 동작 이름과 같은 반복 애니메이션)를 세워, 오른손의 흰 L을 이마 옆에 대고 한 발씩 깡충거리며 다리를 옆으로 차는 춤을 5초 춘다. 모델은 시작한 자리에 서 있어 자리를 뜨면 끝난다. 땅 위에 서 있지 않거나 Model Engine·블루프린트가 없으면 웅크렸다 펴기와 팔 흔들기로 대신한다. 둘 다 노트블록 플루트 놀림 가락) · 같은 몸 모델을 쓰는 자세 이모트 14종(추가 제안, `EmoteMotions.POSED`에 길이, `posedFx`에 소리·입자): `salute`(경례) · `bow`(허리 숙여 인사) · `jacks`(팔 벌려 뛰기) · `flex`(두 팔 벌려 힘주기) · `shrug`(어깨 으쓱) · `facepalm`(이마 짚고 고개 젓기) · `laugh`(배 잡고 웃기) · `spin`(제자리 돌기) · `robot`(끊어지는 로봇 춤) · `cry`(얼굴 가리고 울기, 물방울) · `point`(앞 가리키기) · `disco`(팔 위아래로 찌르기, 베이스 가락) · `hooray`(두 팔 들고 뛰기) · `cancan`(다리 높이 차기, 실로폰 가락). 새 자세 이모트는 `tools/emote_body.py`의 `ANIMATIONS`에 동작 이름으로 애니메이션을 넣고 `POSED`·`CosmeticDef.EMOTES`·이모트 창 그림 순서에 이름을 더하면 된다. `sit`·`nap`은 땅 위에 서 있을 때만(탈것·수영·활공·비행 중 불가) 쓰고, 그동안 다시 이모트를 쓰면 끝난다. 한 번에 하나, `emote.cooldown_seconds` 쿨다운. 피해를 받거나 죽거나 나가면 바로 끝나고 바꾼 자세·웅크리기·얼음 상태를 되돌린다 (동작 구현은 `cosmetic/EmoteMotions`).
 - **시즌 패스 「항해 일지」 (`/패스`):** 50단계, 무료·프리미엄·프리미엄+(즉시 10단계) 트랙이 있다.
   - 경험치는 포획(등급별), 일일·주간 의뢰, 해도 1%, 보스 클리어에서 얻는다.
-  - 보상은 코스메틱·칭호·진주다.
+  - 보상은 코스메틱·칭호·진주이며 단계 도달 시 자동 지급한다. /패스는 다음 보상이 있는 쪽을 열고, 단계별로 무료·프리미엄·프리미엄+ 보상을 세로로 보여 준다. 지급한 보상에는 광택이 난다.
+  - Social이 있는 서버에서는 캐릭터 아래에 단계와 진행률이 표시된다. 패스가 없는 시즌에는 이 줄을 비운다.
 - **진주 보물함 (`/보물함`):** 확률표를 공개하는 코스메틱 뽑기다. 1회·10회를 고른다.
   - 50회 안에 최상위 등급이 확정된다 (시즌 안에서 이월).
   - 중복은 진주 조각으로 바뀌고, 조각으로 교환할 수 있다.
   - 기능 스위치 `features.chest`(기본 꺼짐, 시즌 2 이후).
-- **시즌 번호:** `season/seasons.yml`에서 시즌 번호 1은 CBT(BM 없음, '6. BM 기획' 7장), 2가 정식 시즌 1이다. 그래서 시즌 1 패스(`pass/s1`)·항구 축제·시즌 한정 낚싯대 스킨은 `season: 2`, 진주 보물함(시즌 2 이후)은 `season: 3`이다.
+- **시즌 번호:** `season/seasons.yml`에서 시즌 번호 1은 CBT(항해 일지 `pass/cbt`, 25단계 칭호 새벽 항해사), 2가 정식 시즌 1이다. 그래서 시즌 1 패스(`pass/s1`)·항구 축제·시즌 한정 낚싯대 스킨은 `season: 2`, 진주 보물함(시즌 2 이후)은 `season: 3`이다.
 - **선물 (`/선물`):** 다른 플레이어에게 코스메틱을 선물한다. 하루 5회이고, 플레이 시간 5시간 이상이어야 한다 (현금 거래 우회 방지).
 - **닉네임 표시 변경권 (`/닉네임`):** 진주 500, 2~12자. 프록시 채팅 금칙어가 들어간 이름은 결제 확인 전에 거절한다 (`shop.name.banned`).
 - **크리에이터 코드 (`/크리에이터`):** 코드를 등록해 크리에이터를 후원한다. 기능 스위치 `features.creator_codes`(기본 꺼짐).
@@ -101,7 +102,7 @@
 | `shop/products.yml` | Tebex 패키지 ↔ 지급 | `tebex_package_id`(겹치면 오류) `type`(pearls·pearls_custom·subscription·festival) `pearls` `tier` `price_krw` |
 | `shop/rotation.yml` | 주간 로테이션 | `repeat` `weeks`(`week` `items`) |
 | `shop/bundles.yml` | 묶음 | `price` `items` `account_limit` `weeks` |
-| `shop/pass_s1.yml` | 시즌 패스 | `season`(시즌당 하나) `levels` `exp_per_level` `prices` `premium_plus_levels` `exp_sources` `rewards`(`level` `track` `cosmetic`·`pearls`·`title`) |
+| `shop/pass_s*.yml` | 시즌 패스 | `season`(시즌당 하나) `levels` `exp_per_level` `prices` `premium_plus_levels` `exp_sources` `rewards`(`level` `track` `cosmetic`·`pearls`·`title`) |
 | `shop/chests.yml` | 보물함 확률표 | `price` `table_version` `pity` `shards` `exchange` `entries`(chest 전용 코스메틱, 등급 일치, 합계 100%) |
 | `shop/catch_fx.yml` | 포획 연출 프리셋 | `pillar_particle` `pillar_colors` `firework` `firework_colors` `splash_particle` `sound` `shader`(셰이더 스킨: aurora · sakura · starfall · flame · thunder · tide · hearts · galaxy) |
 | `shop/festivals.yml` | 항구 축제 | `season` `goal_krw` `rewards` `contributor_title` |

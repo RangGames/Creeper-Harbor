@@ -9,6 +9,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -56,6 +58,39 @@ public final class PassManager implements SeasonPassService, Listener {
         this.rt = rt;
         this.pearls = pearls;
         this.cosmetics = cosmetics;
+    }
+
+    public Optional<Component> hudLine(UUID player) {
+        ShopProfile.Pass p = pass(player);
+        return rt.currentPass()
+                .filter(def -> def.season() == p.season())
+                .map(
+                        def -> {
+                            int level = PassMath.level(def, p.exp(), p.bought());
+                            var label = Placeholder.unparsed("level", String.valueOf(level));
+                            if (level == def.levels())
+                                return rt.api().messages().get("shop.pass.finish", label);
+                            int percent =
+                                    (int)
+                                            (100L
+                                                    * PassMath.progress(def, p.exp(), p.bought())
+                                                    / def.expPerLevel());
+                            int filled = percent / 10;
+                            Component bar =
+                                    Component.text("|".repeat(filled), TextColor.color(0x51e3cf))
+                                            .append(
+                                                    Component.text(
+                                                            "|".repeat(10 - filled),
+                                                            TextColor.color(0x536d87)));
+                            return rt.api()
+                                    .messages()
+                                    .get(
+                                            "shop.pass.hud",
+                                            label,
+                                            Placeholder.component("bar", bar),
+                                            Placeholder.unparsed(
+                                                    "percent", String.valueOf(percent)));
+                        });
     }
 
     // ------------------------------------------------------------------ Queries

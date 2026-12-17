@@ -85,7 +85,7 @@ public final class ShopCommands {
                 "코스메틱 보관함·장착",
                 List.of());
         commands.register(
-                player("패스", "harbor.shop", p -> menus.openPass(p, 0)).build(),
+                player("패스", "harbor.shop", p -> menus.openPass(p, -1)).build(),
                 "시즌 패스 「항해 일지」",
                 List.of());
         commands.register(

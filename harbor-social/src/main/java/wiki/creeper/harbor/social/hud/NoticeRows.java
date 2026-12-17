@@ -84,10 +84,17 @@ final class NoticeRows {
         return changed;
     }
 
-    void draw(StatusLine line) {
+    void draw(StatusLine line, int offset) {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            line.row(i, row.alpha, row.dy, row.text, row.width);
+            // The last lane can slide down by one full row, leaving space for the pass.
+            int slot = Math.min(i + offset, StatusLine.ROWS - 1);
+            line.row(
+                    slot,
+                    row.alpha,
+                    row.dy + (i + offset - slot) * StatusLine.ROW_PITCH,
+                    row.text,
+                    row.width);
         }
     }
 }

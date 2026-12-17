@@ -37,6 +37,7 @@
 - {id: title/donor_fleet, name: "<gold>선단 후원자", style: special, source_hint: "선단 후원자 구독 중", permanent: false}
 - {id: title/festival_supporter, name: "<light_purple>축제의 후원자", style: rare, source_hint: "항구 축제 후원"}
 - {id: title/creator_supporter, name: "<yellow>응원단", style: common, source_hint: "크리에이터 코드 등록"}
+- {id: title/pass_cbt_sailor, name: "<aqua>새벽 항해사", style: rare, source_hint: "CBT 항해 일지 25단계"}
 - {id: title/pass_s1_sailor, name: "<aqua>시즌 1 항해사", style: rare, source_hint: "시즌 1 항해 일지 25단계"}
 
 # ---- 오늘의 운세 (balance.yml fortune.stamp)

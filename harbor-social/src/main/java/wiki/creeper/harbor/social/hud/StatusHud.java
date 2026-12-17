@@ -59,6 +59,7 @@ public final class StatusHud implements Listener {
         final NoticeRows notices = new NoticeRows();
         final int titlePhase;
         @Nullable Component title;
+        @Nullable Component pass;
         @Nullable Component sent;
 
         Hud(UUID id) {
@@ -76,6 +77,7 @@ public final class StatusHud implements Listener {
     private final FriendService friends;
     private final MateStore mates;
     private final Function<UUID, Optional<Component>> titles;
+    private final Function<UUID, Optional<Component>> passes;
     private final Map<UUID, Hud> huds = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> mateSets = new ConcurrentHashMap<>();
     private long tick;
@@ -84,6 +86,10 @@ public final class StatusHud implements Listener {
         this.social = social;
         this.friends = friends;
         this.mates = new MateStore(social.api().database());
+        this.passes =
+                Bukkit.getPluginManager().isPluginEnabled("Harbor-Shop")
+                        ? PassLines.source(social.api())
+                        : _ -> Optional.empty();
         this.titles =
                 Bukkit.getPluginManager().isPluginEnabled("Harbor-Season")
                         ? SeasonTitles.source(social.api())
@@ -156,6 +162,7 @@ public final class StatusHud implements Listener {
                         });
         loadMates(player);
         hud.title = title(player);
+        hud.pass = passes.apply(player.getUniqueId()).orElse(null);
         send(player, hud);
     }
 
@@ -205,6 +212,7 @@ public final class StatusHud implements Listener {
             boolean refresh = phase == hud.titlePhase;
             if (refresh) {
                 hud.title = title(player);
+                hud.pass = passes.apply(player.getUniqueId()).orElse(null);
             }
             // Advance even on refresh ticks. Recheck the face and name with the title.
             if (hud.notices.advance(tick, life) || refresh) {
@@ -222,7 +230,11 @@ public final class StatusHud implements Listener {
         Component name = Component.text(player.getName(), NamedTextColor.WHITE);
         StatusLine line =
                 new StatusLine().panel(title, GlyphText.width(title), name, GlyphText.width(name));
-        hud.notices.draw(line);
+        Component pass = hud.pass;
+        if (pass != null) {
+            line.row(0, StatusLine.OPAQUE, 0, pass, GlyphText.width(pass));
+        }
+        hud.notices.draw(line, pass == null ? 0 : 1);
         Component built =
                 line.face(
                                 Component.object(ObjectContents.playerHead(player))
