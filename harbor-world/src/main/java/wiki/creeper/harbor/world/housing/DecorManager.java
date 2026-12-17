@@ -25,6 +25,7 @@ import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.world.WorldKit;
+import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.bridge.Payments;
 import wiki.creeper.harbor.world.content.DecorDef;
 
@@ -34,7 +35,7 @@ import wiki.creeper.harbor.world.content.DecorDef;
  * in one transaction (ShopService.charge if Economy is present). Bought decor accumulates as a
  * count rather than inventory items and is taken out from the palette inside a plot to place it.
  * Breaking it drops the item for the plot owner (others return it to the owner's count), and
- * leaving the housing world returns decor items in the inventory to storage (the count).
+ * leaving the housing world packs carried decor into the synced player snapshot.
  *
  * <p>Placed block decor is recorded in the chunk PDC as position → decor ID. Placing tank decor
  * creates a personal aquarium slot (DisplayAnchor, housing_anchor) and notifies Collection via
@@ -49,6 +50,7 @@ public final class DecorManager implements Listener {
     private final DecorShop shop;
     private final DecorPlacement placement;
     private final DecorCrafting crafting;
+    private final DecorCarry carry;
 
     public DecorManager(
             WorldKit kit,
@@ -57,9 +59,11 @@ public final class DecorManager implements Listener {
             Function<UUID, CompletableFuture<Integer>> bestTier) {
         this.kit = kit;
         this.housing = housing;
-        this.shop = new DecorShop(kit, housing, payments, bestTier, this);
+        this.shop = new DecorShop(kit, payments, bestTier, this);
         this.placement = new DecorPlacement(kit, housing, this);
         this.crafting = new DecorCrafting(kit, housing, this, placement);
+        this.carry = new DecorCarry(kit, this);
+        housing.onPlotEntry(this::resume);
     }
 
     public void start() {
@@ -87,6 +91,24 @@ public final class DecorManager implements Listener {
         return raw == null ? Optional.empty() : HarborId.tryParse(raw).flatMap(this::def);
     }
 
+    boolean isDecor(ItemStack stack) {
+        return def(stack).isPresent() || !crafting.share(stack).isEmpty();
+    }
+
+    boolean canBuild(Player player) {
+        return player.isOnline()
+                && !player.isDead()
+                && !kit.api().players().frozen(player.getUniqueId())
+                && housing.isHousingWorld(player.getWorld())
+                && housing.stateAt(WorldKit.loc(player))
+                        .filter(plot -> housing.can(player, plot.info, PlotPermission.BUILD))
+                        .isPresent();
+    }
+
+    private void resume(Player player) {
+        if (canBuild(player)) carry.transfer(player, true);
+    }
+
     public int count(UUID player, HarborId decor) {
         return owned.getOrDefault(player, Map.of()).getOrDefault(decor, 0);
     }
@@ -98,7 +120,10 @@ public final class DecorManager implements Listener {
                         .database()
                         .async(c -> HousingRepository.decor(c, uuid))
                         .thenAcceptAsync(
-                                map -> owned.put(uuid, new HashMap<>(map)), kit.tasks().main());
+                                map -> {
+                                    if (player.isOnline()) owned.put(uuid, new HashMap<>(map));
+                                },
+                                kit.tasks().main());
     }
 
     void addCount(UUID uuid, HarborId decor, int amount) {
@@ -244,6 +269,7 @@ public final class DecorManager implements Listener {
      * for 16.
      */
     public void openPalette(Player player) {
+        resume(player);
         shop.openPalette(player);
     }
 
@@ -262,10 +288,9 @@ public final class DecorManager implements Listener {
     }
 
     /**
-     * Returns decor to storage before the quit save (MONITOR). On a server move the save snapshot
-     * was already taken (not saved again on quit), so moving it here would leave it in both the
-     * snapshot and storage: moves are handled by {@link #handoffBlocker()} before the save and are
-     * skipped here.
+     * Packs decor before the quit save (MONITOR). On a server move the save snapshot was already
+     * taken (not saved again on quit), so moving it here would leave it in both the snapshot and
+     * storage: moves are handled by {@link #handoffBlocker()} before the save and are skipped here.
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
@@ -279,9 +304,8 @@ public final class DecorManager implements Listener {
 
     /**
      * Before a server move (before the save snapshot, main thread): when leaving the housing world,
-     * returns decor items to storage. This hook never blocks, so it always allows. Even if another
-     * hook denies the move, the decor merely sits in storage (it can be taken out again). Register
-     * it last among the World hooks.
+     * packs decor into the same snapshot. If another hook denies the move, opening the palette
+     * restores the packed items. Register it last among the World hooks.
      */
     public HandoffBlocker handoffBlocker() {
         return (player, destination) -> {
@@ -292,12 +316,17 @@ public final class DecorManager implements Listener {
         };
     }
 
-    /**
-     * Returns decor items in the inventory to the storage count; crafted decor goes back as its
-     * share of decor (whole items).
-     */
+    /** Pack carried stacks first. Excess goes through the original palette return path. */
     private void stash(Player player) {
+        carry.transfer(player, false);
+        // Only excess stacks that could not fit alongside an earlier partial restore reach here.
+        deposit(player, true);
+    }
+
+    void deposit(Player player, boolean includeCrafted) {
         ItemStack[] contents = player.getInventory().getContents();
+        Map<HarborId, Integer> totals =
+                new java.util.TreeMap<>(java.util.Comparator.comparing(HarborId::toString));
         boolean moved = false;
         Map<HarborId, Double> crafted = new HashMap<>();
         for (int i = 0; i < contents.length; i++) {
@@ -307,11 +336,12 @@ public final class DecorManager implements Listener {
             }
             Optional<DecorDef> d = def(stack);
             if (d.isPresent()) {
-                addCount(player.getUniqueId(), d.get().id(), stack.getAmount());
+                totals.merge(d.get().id(), stack.getAmount(), Integer::sum);
                 player.getInventory().setItem(i, null);
                 moved = true;
                 continue;
             }
+            if (!includeCrafted) continue;
             Map<HarborId, Double> share = crafting.share(stack);
             if (!share.isEmpty()) {
                 int amount = stack.getAmount();
@@ -324,14 +354,61 @@ public final class DecorManager implements Listener {
                 (id, v) -> {
                     int n = DecorCrafting.whole(v);
                     if (n > 0) {
-                        addCount(player.getUniqueId(), id, n);
+                        totals.merge(id, n, Integer::sum);
                     }
                 });
         if (moved) {
-            // The storage count is written immediately but the inventory is write-behind, so a
-            // crash would
-            // leave it in both (on quit the quit save follows right after)
+            returnToPalette(player.getUniqueId(), totals);
             kit.api().players().saveSoon(player.getUniqueId());
         }
+    }
+
+    /** Batch a return in one transaction, just like a multi-stack withdrawal. */
+    void returnToPalette(UUID uuid, Map<HarborId, Integer> totals) {
+        totals.forEach((id, n) -> adjustOwned(uuid, id, n));
+        var _ =
+                kit.api()
+                        .database()
+                        .asyncVoid(
+                                c -> {
+                                    for (var entry : totals.entrySet()) {
+                                        HousingRepository.addDecor(
+                                                c, uuid, entry.getKey(), entry.getValue());
+                                    }
+                                })
+                        .whenCompleteAsync(
+                                (v, error) -> {
+                                    if (error == null) return;
+                                    kit.log().error("장식 보관 실패: {} {}", uuid, totals, error);
+                                    Player player = Bukkit.getPlayer(uuid);
+                                    if (player != null && canBuild(player)) {
+                                        totals.forEach(
+                                                (id, n) -> {
+                                                    adjustOwned(uuid, id, -n);
+                                                    def(id).ifPresent(
+                                                                    d -> {
+                                                                        int left = n;
+                                                                        while (left > 0) {
+                                                                            ItemStack stack =
+                                                                                    item(d, 1);
+                                                                            int amount =
+                                                                                    Math.min(
+                                                                                            left,
+                                                                                            stack
+                                                                                                    .getMaxStackSize());
+                                                                            stack.setAmount(amount);
+                                                                            give(
+                                                                                    player,
+                                                                                    stack,
+                                                                                    player
+                                                                                            .getWorld());
+                                                                            left -= amount;
+                                                                        }
+                                                                    });
+                                                });
+                                        kit.api().players().saveSoon(uuid);
+                                    }
+                                },
+                                kit.tasks().main());
     }
 }

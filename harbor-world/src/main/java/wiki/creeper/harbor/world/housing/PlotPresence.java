@@ -303,7 +303,15 @@ final class PlotPresence implements Listener {
         enter(player, target);
     }
 
+    private java.util.function.Consumer<Player> onEntry = p -> {};
+
+    void onEntry(java.util.function.Consumer<Player> callback) {
+        onEntry = callback;
+    }
+
     private void enter(Player player, PlotState state) {
+        // Movement can still be cancelled. Check the actual position on the next tick.
+        var _ = kit.tasks().later(1, () -> onEntry.accept(player));
         IslandStyle.prepare(player.getWorld(), state.info, kit.balance().housingFloorY());
         applyAmbience(player, state.profile);
         long now = System.currentTimeMillis();

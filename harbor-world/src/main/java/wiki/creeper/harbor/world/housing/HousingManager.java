@@ -120,6 +120,10 @@ public final class HousingManager implements HousingService, Listener {
         return presence;
     }
 
+    void onPlotEntry(java.util.function.Consumer<Player> callback) {
+        presence.onEntry(callback);
+    }
+
     /** Plot nameplates Listener (chunk loads in the housing world). */
     public Listener plates() {
         return plates;

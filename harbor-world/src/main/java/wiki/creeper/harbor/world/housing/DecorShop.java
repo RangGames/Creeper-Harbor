@@ -25,7 +25,6 @@ import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 import wiki.creeper.harbor.world.Icons;
 import wiki.creeper.harbor.world.WorldKit;
-import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.bridge.Payments;
 import wiki.creeper.harbor.world.content.DecorDef;
 
@@ -37,19 +36,18 @@ import wiki.creeper.harbor.world.content.DecorDef;
 final class DecorShop {
 
     private final WorldKit kit;
-    private final HousingManager housing;
+
     private final Payments payments;
     private final Function<UUID, CompletableFuture<Integer>> bestTier;
     private final DecorManager decor;
 
     DecorShop(
             WorldKit kit,
-            HousingManager housing,
             Payments payments,
             Function<UUID, CompletableFuture<Integer>> bestTier,
             DecorManager decor) {
         this.kit = kit;
-        this.housing = housing;
+
         this.payments = payments;
         this.bestTier = bestTier;
         this.decor = decor;
@@ -237,8 +235,7 @@ final class DecorShop {
      * for 16.
      */
     void openPalette(Player player) {
-        Optional<HousingManager.PlotState> plot = housing.stateAt(WorldKit.loc(player));
-        if (plot.isEmpty() || !housing.can(player, plot.get().info, PlotPermission.BUILD)) {
+        if (!decor.canBuild(player)) {
             kit.send(player, "world.decor.not_in_plot");
             return;
         }
@@ -251,7 +248,10 @@ final class DecorShop {
             }
         }
         mine.sort(Comparator.comparing(DecorDef::category).thenComparing(DecorDef::name));
-        if (mine.isEmpty()) {
+        boolean canDeposit =
+                java.util.Arrays.stream(player.getInventory().getContents())
+                        .anyMatch(stack -> decor.def(stack).isPresent());
+        if (mine.isEmpty() && !canDeposit) {
             kit.send(player, "world.decor.empty");
             return;
         }
@@ -284,52 +284,128 @@ final class DecorShop {
                                                         refresh)),
                         Icons.of(Material.ARROW, msg.get("world.decor.previous"), List.of()),
                         Icons.of(Material.ARROW, msg.get("world.decor.next"), List.of()));
+        menu.extra(
+                3,
+                Icons.of(
+                        Material.CHEST,
+                        msg.get("world.decor.take_all"),
+                        List.of(msg.get("world.decor.take_all_hint"))),
+                e -> takeAll(player, mine, refresh));
+        menu.extra(
+                5,
+                Icons.of(
+                        Material.BARREL,
+                        msg.get("world.decor.put_all"),
+                        List.of(msg.get("world.decor.put_all_hint"))),
+                e -> {
+                    if (decor.canBuild(player) && !pending.contains(player.getUniqueId())) {
+                        decor.deposit(player, false);
+                        var _ =
+                                kit.tasks()
+                                        .later(
+                                                1,
+                                                () -> {
+                                                    if (decor.canBuild(player)
+                                                            && player.getOpenInventory()
+                                                                            .getTopInventory()
+                                                                            .getHolder(false)
+                                                                    == menu) openPalette(player);
+                                                });
+                    }
+                });
         self.add(menu);
         menu.show(player, 0);
     }
 
+    private final java.util.Set<UUID> pending = new java.util.HashSet<>();
+
     private void take(Player player, DecorDef d, int wanted, Runnable refresh) {
-        UUID uuid = player.getUniqueId();
-        int amount = Math.min(wanted, count(uuid, d.id()));
-        if (d.kind() != DecorDef.Kind.BLOCK) {
-            amount = Math.min(amount, 1);
+        int n = Math.min(wanted, count(player.getUniqueId(), d.id()));
+        if (n > 0) withdraw(player, List.of(item(d, n)), refresh);
+    }
+
+    /** One stack of each kind first, then more stacks while empty slots remain. */
+    private void takeAll(Player player, List<DecorDef> mine, Runnable refresh) {
+        if (!decor.canBuild(player) || pending.contains(player.getUniqueId())) return;
+        int free = 0;
+        for (ItemStack stack : player.getInventory().getStorageContents()) {
+            if (stack == null || stack.isEmpty()) free++;
         }
-        if (amount <= 0) {
+        if (free == 0) {
+            kit.send(player, "world.decor.no_space");
             return;
         }
-        int n = amount;
-        HarborId id = d.id();
-        decor.adjustOwned(uuid, id, -n);
+        List<ItemStack> stacks = new ArrayList<>();
+        Map<HarborId, Integer> used = new java.util.HashMap<>();
+        while (stacks.size() < free) {
+            int before = stacks.size();
+            for (DecorDef d : mine) {
+                int available = count(player.getUniqueId(), d.id()) - used.getOrDefault(d.id(), 0);
+                if (available <= 0) continue;
+                ItemStack stack = item(d, 1);
+                int n = Math.min(available, stack.getMaxStackSize());
+                stack.setAmount(n);
+                stacks.add(stack);
+                used.merge(d.id(), n, Integer::sum);
+                if (stacks.size() == free) break;
+            }
+            if (before == stacks.size()) break;
+        }
+        withdraw(player, stacks, refresh);
+    }
+
+    private void withdraw(Player player, List<ItemStack> stacks, Runnable refresh) {
+        UUID uuid = player.getUniqueId();
+        if (stacks.isEmpty() || !decor.canBuild(player) || pending.contains(uuid)) return;
+        Map<HarborId, Integer> totals =
+                new java.util.TreeMap<>(Comparator.comparing(HarborId::toString));
+        for (ItemStack stack : stacks) {
+            totals.merge(decor.def(stack).orElseThrow().id(), stack.getAmount(), Integer::sum);
+        }
+        pending.add(uuid);
+        totals.forEach((id, n) -> decor.adjustOwned(uuid, id, -n));
         refresh.run();
         var _ =
                 kit.api()
                         .database()
-                        .asyncVoid(c -> HousingRepository.takeDecor(c, uuid, id, n))
+                        .asyncVoid(
+                                c -> {
+                                    for (var entry : totals.entrySet()) {
+                                        HousingRepository.takeDecor(
+                                                c, uuid, entry.getKey(), entry.getValue());
+                                    }
+                                })
                         .whenCompleteAsync(
                                 (v, error) -> {
+                                    pending.remove(uuid);
                                     if (error != null) {
-                                        decor.adjustOwned(uuid, id, n);
-                                        kit.send(player, "world.decor.take_failed");
-                                        refresh.run();
+                                        if (player.isOnline()) {
+                                            totals.forEach(
+                                                    (id, n) -> decor.adjustOwned(uuid, id, n));
+                                            kit.send(player, "world.decor.take_failed");
+                                            refresh.run();
+                                        }
                                         return;
                                     }
-                                    // Once the move snapshot has been taken, adding to the
-                                    // inventory would not be saved, so return
-                                    // it to storage
-                                    if (!player.isOnline() || kit.api().players().frozen(uuid)) {
-                                        addCount(uuid, id, n);
+                                    // Permissions, session and capacity may all have changed during
+                                    // the transaction.
+                                    if (!decor.canBuild(player)) {
+                                        decor.returnToPalette(uuid, totals);
                                         return;
                                     }
-                                    ItemStack item = item(d, n);
-                                    var left = player.getInventory().addItem(item);
-                                    left.values()
-                                            .forEach(rest -> addCount(uuid, id, rest.getAmount()));
+                                    var left =
+                                            player.getInventory()
+                                                    .addItem(stacks.toArray(ItemStack[]::new));
                                     if (!left.isEmpty()) {
+                                        left.forEach(
+                                                (index, rest) ->
+                                                        addCount(
+                                                                uuid,
+                                                                decor.def(rest).orElseThrow().id(),
+                                                                rest.getAmount()));
+                                        kit.send(player, "world.decor.no_space");
                                         refresh.run();
                                     }
-                                    // The storage deduction is already committed: save the
-                                    // inventory soon too (items are lost if
-                                    // the server dies)
                                     kit.api().players().saveSoon(uuid);
                                 },
                                 kit.tasks().main());

@@ -39,8 +39,7 @@ import wiki.creeper.harbor.world.content.DecorDef;
  *
  * <p>Crafted decor behaves like decor: placed in a plot it is tagged in the chunk PDC, breaking it
  * puts the crafted item into the plot owner's inventory (others return its share to the owner's
- * storage), and leaving the housing world turns it back into its share in storage (whole items
- * only; the fractional rest is lost).
+ * storage), and leaving the housing world packs the finished item for the next visit.
  */
 final class DecorCrafting implements Listener {
 
