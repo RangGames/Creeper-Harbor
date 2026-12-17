@@ -57,6 +57,11 @@ final class JobHudLine {
         return line.build();
     }
 
+    /** Keep the icon and EXP line as siblings so the icon font cannot cascade into the text. */
+    static Component title(Component line, int frame) {
+        return frame < 0 ? line : Component.empty().append(air(frame)).append(line);
+    }
+
     /**
      * Air timer frame {@code frame} followed by negative space, so it takes no width and the line
      * after it still starts at the title start (text.vsh moves the icon onto the crosshair).

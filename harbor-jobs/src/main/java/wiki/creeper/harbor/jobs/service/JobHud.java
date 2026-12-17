@@ -181,7 +181,7 @@ public final class JobHud implements Listener {
         if (line == null) {
             return;
         }
-        Component title = hud.air < 0 ? line : JobHudLine.air(hud.air).append(line);
+        Component title = JobHudLine.title(line, hud.air);
         hud.bar.setName(PaperAdventure.asVanilla(title));
         if (!hud.added) {
             hud.added = true;
