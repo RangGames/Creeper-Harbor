@@ -71,7 +71,7 @@ voyage:
     cast: "항구 낚시터 · 낚싯대를 들고 물에 우클릭"
     wait: "찌를 지켜보세요 · 입질이 오면 우클릭"
     bite: "입질! 지금 우클릭하세요"
-    reel: "Shift로 감고 떼어 풀기 · 초록 구간 유지 · A/D 방향 맞추기"
+    reel: "웅크리기 키로 줄 감기 · 떼면 풀기 · 초록 구간 유지 · A/D 방향 맞추기"
     sell: "/판매 상자에서 물고기 한 마리 팔기"
   tip:
     meet: "<tutorial_band><#77DCEE>레오  <white>여기예요! 종이배 옆에 있는 저를 우클릭해 보세요."
@@ -93,7 +93,7 @@ voyage:
     name4: "<gold>04 · 한솔에게 보고"
     tip4: "<gray>광장의 한솔에게 보고하고 첫 낚시에 쓸 미끼를 받아요."
     name5: "<gold>05 · 첫 손맛"
-    tip5: "<gray>물에 우클릭하고 입질이 뜨면 다시 우클릭해요. Shift를 눌렀다 떼며 초록 구간에 맞추고 A/D로 따라가요."
+    tip5: "<gray>물에 우클릭하고 입질이 뜨면 다시 우클릭해요. 웅크리기 키를 눌렀다 떼며 초록 구간에 맞추고 A/D로 따라가요."
     name6: "<gold>06 · 첫 수입"
     tip6: "<gray>/판매에서 물고기를 골라 팔아요. 판매할 물고기가 없으면 한 마리 더 낚아도 돼요."
   action:
@@ -445,7 +445,7 @@ fishing:
     paused: "<yellow>줄을 잠시 놓았습니다 <gray>· 낚싯대를 들면 다시 당깁니다"
   minigame:
     unknown: "???"
-    help: "<gray><white>Shift</white> 누르고 있기 = 감기, 떼기 = 풀기 · 물고기가 <aqua>◀◀</aqua>/<aqua>▶▶</aqua> 쪽으로 도망치면 <white>A</white>/<white>D</white>를 같은 쪽으로 누르고 있어야 제 속도로 감깁니다 (화살표가 <green>초록</green>이면 맞음, <red>빨강</red>이면 느리게 감김). 화살표가 없으면 아무 쪽도 누르지 마세요"
+    help: "<gray><white>웅크리기 키</white>를 누르면 줄을 감고, 떼면 풉니다 · 물고기가 <aqua>◀◀</aqua>/<aqua>▶▶</aqua> 쪽으로 도망치면 <white>A</white>/<white>D</white>를 같은 쪽으로 누르고 있어야 제 속도로 감깁니다 (화살표가 <green>초록</green>이면 맞음, <red>빨강</red>이면 느리게 감김). 화살표가 없으면 아무 쪽도 누르지 마세요"
     phase: "<gold>물고기가 사나워졌다! <gray>(<phase>단계)"
     toothy: "<red>이빨 있는 물고기다! <gray>줄이 쉽게 끊어집니다 (강철 와이어 줄을 달면 괜찮아요)"
   pattern:

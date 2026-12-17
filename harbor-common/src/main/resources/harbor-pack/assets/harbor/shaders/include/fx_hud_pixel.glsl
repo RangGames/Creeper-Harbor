@@ -5,7 +5,7 @@
 // Pixel art kit of the shader HUD (harbor:fx_hud.glsl). Everything is laid out in GUI pixels at the
 // vanilla automatic GUI scale and sampled from the UI atlas (sprites unfiltered, with texelFetch)
 // (textures/effect/fx_ui.png): the fishing gauge sprites, and a font strip in the HUD glyph order
-// (0-9, % x / : . + - !, A-Z) so the kit's label tables (HUD_LABEL_*) index it directly. The strip
+// (0-9, % x / : . + - !, A-Z, then six Hangul syllables) so the kit's label tables (HUD_LABEL_*) index it directly. The strip
 // is Pretendard at 8 texels per GUI pixel (harbor-tools/scripts/hud_font_strip.py): text starts on
 // a GUI pixel and runs on by the glyphs' own advances (chat font tracking), drawn at screen
 // resolution and filtered over each screen pixel; small text gets the text shader's coverage gamma.
@@ -20,7 +20,7 @@ const ivec4 UI_SAFE = ivec4(0, 9, 182, 7);           // safe zone fill
 const ivec4 UI_DANGER = ivec4(0, 16, 182, 7);        // danger zone fill
 const ivec4 UI_PROGRESS = ivec4(0, 23, 182, 5);      // progress track
 const ivec4 UI_PROGRESS_FILL = ivec4(0, 28, 182, 5);
-const ivec4 UI_HINT = ivec4(0, 33, 72, 9);           // key hint chip (its "SHIFT REEL IN" drawn with the font)
+const ivec4 UI_HINT = ivec4(0, 33, 72, 9);           // key hint chip (text drawn with the font)
 const ivec4 UI_NEEDLE = ivec4(72, 33, 14, 22);       // fish riding the needle
 
 // Font strip: glyph g is UI_ADV[g] texels wide (advance, UI_HI_R texels per GUI pixel) and
@@ -28,12 +28,12 @@ const ivec4 UI_NEEDLE = ivec4(72, 33, 14, 22);       // fish riding the needle
 // (UI_HI_X[g], UI_HI_Y[g]), with UI_HI_PAD clear texels around every cell. Numbers use a fixed
 // pitch of UI_NUM_ADV texels, each digit centred in it.
 const int UI_GLYPH_H = 5;
-const int UI_GLYPH_COUNT = 44;
+const int UI_GLYPH_COUNT = 50;
 const int UI_HI_R = 8;
 const int UI_HI_PAD = 8;
-const int UI_ADV[44] = int[44](35, 25, 33, 34, 35, 34, 34, 31, 34, 34, 51, 29, 19, 14, 14, 35, 24, 15, 38, 34, 39, 38, 32, 30, 40, 39, 13, 29, 35, 29, 48, 39, 41, 34, 41, 34, 34, 34, 38, 38, 54, 36, 37, 34);
-const int UI_HI_X[44] = int[44](8, 59, 100, 149, 199, 250, 300, 350, 397, 447, 8, 75, 120, 155, 185, 215, 266, 306, 337, 391, 441, 8, 62, 110, 156, 212, 267, 296, 341, 392, 437, 8, 63, 120, 170, 227, 277, 327, 377, 431, 8, 78, 130, 183);
-const int UI_HI_Y[44] = int[44](72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 184, 184, 184, 184, 184, 184, 184, 184, 184, 184, 240, 240, 240, 240, 240, 240, 240, 240, 240, 296, 296, 296, 296);
+const int UI_ADV[50] = int[50](35, 25, 33, 34, 35, 34, 34, 31, 34, 34, 51, 29, 19, 14, 14, 35, 24, 15, 38, 34, 39, 38, 32, 30, 40, 39, 13, 29, 35, 29, 48, 39, 41, 34, 41, 34, 34, 34, 38, 38, 54, 36, 37, 34, 57, 57, 57, 57, 57, 57);
+const int UI_HI_X[50] = int[50](8, 59, 100, 149, 199, 250, 300, 350, 397, 447, 8, 75, 120, 155, 185, 215, 266, 306, 337, 391, 441, 8, 62, 110, 156, 212, 267, 296, 341, 392, 437, 8, 63, 120, 170, 227, 277, 327, 377, 431, 8, 78, 130, 183, 233, 306, 379, 8, 81, 154);
+const int UI_HI_Y[50] = int[50](72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 184, 184, 184, 184, 184, 184, 184, 184, 184, 184, 240, 240, 240, 240, 240, 240, 240, 240, 240, 296, 296, 296, 296, 296, 296, 296, 352, 352, 352);
 const int UI_NUM_ADV = 35;
 const int UI_SPACE_ADV = 12;
 

@@ -323,10 +323,11 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
     float warn = hudPop(warnAge, 14.0);
     float a = x.a;
 
-    // Key hint: the chip sprite, "SHIFT" centred in it and "REEL IN" beside it
-    uiOver(color, uiSprite(UI_HINT, q - ivec2(56, 30)), a);
-    hudOver(color, uiGreen().hi, uiLabelAt(q - ivec2(56 + (35 - uiLabelWidth(HUD_L_SHIFT)) / 2, 32), HUD_L_SHIFT, 1) * a);
-    hudOver(color, UI_WHITE, uiLabelAt(q - ivec2(56 + 38, 32), HUD_L_REEL_IN, 1) * a);
+    // Key hint: center the crouch chip and reel action together
+    int hintX = (184 - 38 - uiLabelWidth(HUD_L_REEL_IN)) / 2;
+    uiOver(color, uiSprite(UI_HINT, q - ivec2(hintX, 30)), a);
+    hudOver(color, uiGreen().hi, uiLabelAt(q - ivec2(hintX + (35 - uiLabelWidth(HUD_L_CROUCH)) / 2, 32), HUD_L_CROUCH, 1) * a);
+    hudOver(color, UI_WHITE, uiLabelAt(q - ivec2(hintX + 38, 32), HUD_L_REEL_IN, 1) * a);
     // Progress: track, fill over the inner rows, percent on the right
     ivec2 pq = q - ivec2(1, 11);
     vec4 pc = uiSprite(UI_PROGRESS, pq);

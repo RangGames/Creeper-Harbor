@@ -1,6 +1,6 @@
 """Shader HUD font strip (fx_ui.png) in Pretendard.
 
-The shader HUD (fx_hud_pixel.glsl) draws its Latin labels and numbers from a strip of glyphs in the
+The shader HUD (fx_hud_pixel.glsl) draws its Latin and Korean labels and numbers from a strip of glyphs in the
 UI atlas. This script renders that strip from a Pretendard font file at 8 texels per GUI pixel
 (caps 5 GUI pixels tall), appends it below the sprites of the atlas (which keeps its first 64
 rows), and prints the GLSL constants for fx_hud_pixel.glsl.
@@ -20,7 +20,8 @@ import freetype
 from PIL import Image
 
 # Glyph order of the HUD (fx_hud_kit.glsl HUD_G_*): 0-9, % x / : . + - !, A-Z
-ORDER = "0123456789%x/:.+-!ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+HANGUL = "웅크리기줄감"
+ORDER = "0123456789%x/:.+-!ABCDEFGHIJKLMNOPQRSTUVWXYZ" + HANGUL
 R = 8  # texels per GUI pixel
 H = 5  # cap height in GUI pixels
 PAD = 8  # clear texels around every cell
@@ -44,12 +45,20 @@ def main(font_path, atlas_path):
 
     glyphs = []
     for ch in ORDER:
+        if not face.get_char_index(ord(ch)):
+            raise ValueError(f"Missing HUD glyph U+{ord(ch):04X}")
         adv = advance(ch)
         face.load_char(ch, freetype.FT_LOAD_NO_HINTING | freetype.FT_LOAD_RENDER)
         g = face.glyph
         b = g.bitmap
         img = Image.frombytes("L", (b.width, b.rows), bytes(b.buffer)) if b.width and b.rows else None
-        glyphs.append((ch, adv, img, g.bitmap_left, g.bitmap_top))
+        left, top = g.bitmap_left, g.bitmap_top
+        if ch in HANGUL:
+            # A run samples only one cell per pixel. Keep both side bearings inside the advance.
+            adv = int(round(em))
+            left = (adv - b.width) // 2
+            top = (H * R + b.rows) // 2
+        glyphs.append((ch, adv, img, left, top))
     space = advance(" ")
     num = max(adv for ch, adv, *_ in glyphs if ch.isdigit())
 
