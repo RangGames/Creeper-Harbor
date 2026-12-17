@@ -1,10 +1,16 @@
 package wiki.creeper.harbor.core.item;
 
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.StarterTools;
 
 /**
  * On login, aligns Harbor item models in the inventory and ender chest with the items.custom_models
@@ -14,8 +20,28 @@ public final class ItemModelSync implements Listener {
 
     private final ItemManager items;
 
-    public ItemModelSync(ItemManager items) {
+    private final HarborApi api;
+
+    public ItemModelSync(ItemManager items, HarborApi api) {
+        this.api = api;
         this.items = items;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBreak(PlayerItemBreakEvent event) {
+        if (!(items.read(event.getBrokenItem()).orElse(null) instanceof HarborItem.Plain item))
+            return;
+        if (!StarterTools.isStarter(item.id())) return;
+        api.content()
+                .snapshot()
+                .get(ItemDef.TYPE, item.id().id())
+                .ifPresent(
+                        def ->
+                                api.messages()
+                                        .send(
+                                                event.getPlayer(),
+                                                "starter_tools.broken",
+                                                Placeholder.unparsed("tool", def.name())));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

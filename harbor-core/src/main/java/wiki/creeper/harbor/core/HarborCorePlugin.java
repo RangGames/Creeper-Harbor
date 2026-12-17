@@ -447,7 +447,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                 new FurnishingCommand(furnitureManager, customBlocks, msg, adminLog);
         command.addModuleCommand(furnishing.furniture());
         command.addModuleCommand(furnishing.blocks());
-        pm.registerEvents(new ItemModelSync(items), this);
+        pm.registerEvents(new ItemModelSync(items, api), this);
         command.addModuleCommand(new RigCommand(rigManager, msg, adminLog).build());
         command.addModuleCommand(
                 new FishDemoCommand(rigManager, api.content(), items, playerManager, msg, adminLog)

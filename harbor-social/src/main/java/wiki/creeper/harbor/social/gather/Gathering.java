@@ -240,16 +240,6 @@ public final class Gathering implements Listener {
                                     }
                                     return 1;
                                 })
-                        .then(
-                                Commands.literal("갈퀴")
-                                        .executes(
-                                                ctx -> {
-                                                    if (ctx.getSource().getExecutor()
-                                                            instanceof Player p) {
-                                                        StarterTools.giveMissing(api, p);
-                                                    }
-                                                    return 1;
-                                                }))
                         .build());
     }
 

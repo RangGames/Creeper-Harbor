@@ -7,6 +7,9 @@
   npc: npc/tackle_keeper
   title: 낚시용품점
   entries:
+    - {item: item/rod/apprentice_bamboo, price: 10}
+    - {item: item/tool/bugnet, price: 10}
+    - {item: item/tool/rake, price: 10}
     - {item: item/bait/earthworm}
     - {item: item/bait/flour_paste}
     - {item: item/bait/shrimp}
