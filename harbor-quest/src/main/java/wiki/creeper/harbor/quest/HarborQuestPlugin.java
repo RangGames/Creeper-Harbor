@@ -10,6 +10,7 @@ import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.quest.api.ChronicleService;
 import wiki.creeper.harbor.quest.api.ObjectiveSignal;
 import wiki.creeper.harbor.quest.api.ObjectiveTypeRegistry;
+import wiki.creeper.harbor.quest.api.QuestHudService;
 import wiki.creeper.harbor.quest.api.QuestService;
 import wiki.creeper.harbor.quest.api.RegionProgressProvider;
 import wiki.creeper.harbor.quest.api.ServerProgressService;
@@ -20,6 +21,7 @@ import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.service.FirstVoyage;
 import wiki.creeper.harbor.quest.service.NpcLink;
 import wiki.creeper.harbor.quest.service.QuestEngine;
+import wiki.creeper.harbor.quest.service.QuestHud;
 import wiki.creeper.harbor.quest.service.QuestListener;
 import wiki.creeper.harbor.quest.service.QuestServices;
 import wiki.creeper.harbor.quest.ui.QuestBook;
@@ -142,6 +144,8 @@ public final class HarborQuestPlugin extends HarborModule {
                 this,
                 ServicePriority.Normal);
         registry.register(QuestService.class, engine, this, ServicePriority.Normal);
+        registry.register(
+                QuestHudService.class, new QuestHud(engine), this, ServicePriority.Normal);
         registry.register(ObjectiveSignal.class, engine, this, ServicePriority.Normal);
         registry.register(ObjectiveTypeRegistry.class, engine, this, ServicePriority.Normal);
         // The default implementation has the lowest priority: if World registers with a higher

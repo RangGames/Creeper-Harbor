@@ -5,12 +5,14 @@ import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
 import io.papermc.paper.adventure.PaperAdventure;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.object.ObjectContents;
@@ -26,6 +28,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HudBars;
 import wiki.creeper.harbor.core.api.event.NetworkJoinEvent;
@@ -60,6 +63,9 @@ public final class StatusHud implements Listener {
         final int titlePhase;
         @Nullable Component title;
         @Nullable Component pass;
+        @Nullable Component gold;
+        @Nullable Component pearl;
+        List<Journal.Card> cards = List.of();
         @Nullable Component sent;
 
         Hud(UUID id) {
@@ -80,12 +86,22 @@ public final class StatusHud implements Listener {
     private final Function<UUID, Optional<Component>> passes;
     private final Map<UUID, Hud> huds = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> mateSets = new ConcurrentHashMap<>();
+    private final Function<Player, List<Journal.Card>> quests;
+    private final ToLongFunction<UUID> pearls;
     private long tick;
 
     public StatusHud(Social social, FriendService friends) {
         this.social = social;
         this.friends = friends;
         this.mates = new MateStore(social.api().database());
+        this.quests =
+                Bukkit.getPluginManager().isPluginEnabled("Harbor-Quest")
+                        ? QuestLines.source(social.api())
+                        : _ -> List.of();
+        this.pearls =
+                Bukkit.getPluginManager().isPluginEnabled("Harbor-Shop")
+                        ? PassLines.pearls(social.api())
+                        : _ -> 0L;
         this.passes =
                 Bukkit.getPluginManager().isPluginEnabled("Harbor-Shop")
                         ? PassLines.source(social.api())
@@ -161,8 +177,7 @@ public final class StatusHud implements Listener {
                             }
                         });
         loadMates(player);
-        hud.title = title(player);
-        hud.pass = passes.apply(player.getUniqueId()).orElse(null);
+        refresh(player, hud);
         send(player, hud);
     }
 
@@ -194,6 +209,18 @@ public final class StatusHud implements Listener {
                                 social.main());
     }
 
+    private void refresh(Player player, Hud hud) {
+        var id = player.getUniqueId();
+        hud.title = title(player);
+        hud.pass = passes.apply(id).orElse(null);
+        var hp = social.api().players().get(id);
+        if (hp.isEmpty()) return;
+        var messages = social.api().messages();
+        hud.gold = Journal.amount(hp.get().balance(Currency.GOLD), messages.get("social.hud.gold"));
+        hud.pearl = Journal.amount(pearls.applyAsLong(id), messages.get("social.hud.pearl"));
+        hud.cards = quests.apply(player);
+    }
+
     private Component title(Player player) {
         return titles.apply(player.getUniqueId())
                 .orElseGet(() -> social.api().messages().get("social.hud.no_title"));
@@ -211,8 +238,7 @@ public final class StatusHud implements Listener {
             }
             boolean refresh = phase == hud.titlePhase;
             if (refresh) {
-                hud.title = title(player);
-                hud.pass = passes.apply(player.getUniqueId()).orElse(null);
+                refresh(player, hud);
             }
             // Advance even on refresh ticks. Recheck the face and name with the title.
             if (hud.notices.advance(tick, life) || refresh) {
@@ -235,6 +261,10 @@ public final class StatusHud implements Listener {
             line.row(0, StatusLine.OPAQUE, 0, pass, GlyphText.width(pass));
         }
         hud.notices.draw(line, pass == null ? 0 : 1);
+        Component gold = hud.gold;
+        Component pearl = hud.pearl;
+        if (gold != null && pearl != null) Journal.wallet(line, gold, pearl);
+        Journal.draw(line, hud.cards, hud.notices.occupied() + (pass == null ? 0 : 1));
         Component built =
                 line.face(
                                 Component.object(ObjectContents.playerHead(player))

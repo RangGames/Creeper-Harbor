@@ -104,6 +104,54 @@
       "chars": [
         "\ue345"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_wallet.png",
+      "height": 11,
+      "ascent": 7,
+      "chars": [
+        "\ue346",
+        "\ue347"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_quests.png",
+      "height": 12,
+      "ascent": 7,
+      "chars": [
+        "\ue348",
+        "\ue349",
+        "\ue34a",
+        "\ue34b",
+        "\ue34c",
+        "\ue34d",
+        "\ue34e",
+        "\ue34f",
+        "\ue350",
+        "\ue351"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_quests_end.png",
+      "height": 12,
+      "ascent": 7,
+      "chars": [
+        "\ue352",
+        "\ue353"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_quest_mark.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "\ue354",
+        "\ue355"
+      ]
     }
   ]
 }

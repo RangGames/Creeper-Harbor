@@ -4271,6 +4271,8 @@ social:
     tag_friend: "<#78ff00>[친구] "
     tag_mate: "<#ff73cf>[동료] "
     no_title: "<#b4b4b4>칭호 없음"
+    gold: "<#ffcc44>골드"
+    pearl: "<#f2b8d0>진주"
   friend:
     online: "<#8FBF6A>친구 <#F3EEE4><name></#F3EEE4> 님이 접속했습니다."
     sent: "<#8FBF6A><#F3EEE4><name></#F3EEE4> 님에게 친구 신청을 보냈습니다."

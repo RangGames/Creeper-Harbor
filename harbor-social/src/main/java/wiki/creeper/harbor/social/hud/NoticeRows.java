@@ -84,6 +84,10 @@ final class NoticeRows {
         return changed;
     }
 
+    int occupied() {
+        return rows.size() + (!rows.isEmpty() && rows.getLast().dy > 0 ? 1 : 0);
+    }
+
     void draw(StatusLine line, int offset) {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);

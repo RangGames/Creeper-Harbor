@@ -100,8 +100,24 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     int e = lane % 16;
     int a = (lane / 16) % 16;
     int dy = lane / 256;
-    if (e > 13 || dy > 25) return false;
+    if (dy > 25) return false;
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    // Wallet starts just beyond the profile. Quest rows share the same half-scale artwork.
+    // The spare two lanes encode a vertical offset instead of notice opacity and slide.
+    if (e == 14) {
+        dest = vec2(112.0, 7.0 + float(lane / 16)) + q;
+        return true;
+    }
+    if (e == 15) {
+        int code = lane / 16;
+        float y = float(code % 120);
+        // Leave room for the pass plus three notices, including a departing row.
+        float minTop = code >= 240 ? 148.0 : (code >= 120 ? 123.0 : 98.0);
+        float scale = min(1.0, (guiH - 30.0 - minTop) / 116.0);
+        float top = max(minTop, floor(guiH * 0.5) - 58.0);
+        dest = vec2(7.5, top) + vec2(q.x, y + q.y) * scale;
+        return true;
+    }
     if (e == 0) {
         dest = vec2(7.0, 7.0) + q;
     } else if (e == 1) {

@@ -4,6 +4,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import wiki.creeper.harbor.core.api.GlyphText;
 
 /**
  * Builds the status HUD's boss bar title (pack font {@code harbor:status}, read by text.vsh and
@@ -77,11 +78,22 @@ final class StatusLine {
     }
 
     private void part(int element, int alpha, int dy, Component content, float width) {
-        int lane = element + 16 * (Math.clamp(alpha, 0, 15) + 16 * Math.clamp(dy, 0, 25));
-        double x = BASE + (double) lane * LANE;
-        out.append(Component.text(move(x)).font(FONT));
+        place(element, Math.clamp(alpha, 0, 15) + 16 * Math.clamp(dy, 0, 25), 0, content, width);
+    }
+
+    void sprite(int element, int code, float x, char glyph, float advance) {
+        place(element, code, x, glyphs(String.valueOf(glyph)), advance);
+    }
+
+    void label(int element, int code, float x, Component label) {
+        place(element, code, x, label, GlyphText.width(label));
+    }
+
+    private void place(int element, int code, float x, Component content, float advance) {
+        double start = BASE + (element + 16 * code) * (double) LANE + x;
+        out.append(Component.text(move(start)).font(FONT));
         out.append(content);
-        out.append(Component.text(move(-(x + width))).font(FONT));
+        out.append(Component.text(move(-start - advance)).font(FONT));
     }
 
     private static Component glyphs(String s) {
