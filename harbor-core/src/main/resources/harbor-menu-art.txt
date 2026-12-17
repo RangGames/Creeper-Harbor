@@ -84,3 +84,5 @@ ShipyardMenu#manage forge
 HarborGuide#open framed
 FishingPlayerCommands#summary framed
 WorldCommands#openChart framed
+EventCalendarMenu$View#month almanac
+EventCalendarMenu$View#day moon

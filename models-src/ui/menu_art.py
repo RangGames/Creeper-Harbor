@@ -337,6 +337,22 @@ def draw(index, rows):
             panel.box(x-10,y-9,20,18,INK,3)
             panel.box(x-9,y-8,18,16,'4a5966',2)
             r(x-6,y-8,12,1,GOLD)
+    if theme=='almanac':
+        for y in range(17,h):
+            r(-5,y,186,1,mix('132747','125268',(y-17)/(h-17)))
+        for x in (3,173):
+            for y in range(22,h,8):
+                panel.star(x,y,'6fc5cc' if y%3 else GOLD)
+        for row in range(rows):
+            for col in range(7):
+                panel.box(26+18*col,18+18*row,16,16,'112338',3)
+        for x in (16,160):
+            for y in (26,62,98,116):
+                if y<h: panel.box(x-9,y-9,18,18,'15233c',4)
+        if rows==6:
+            panel.dot(16,116,6,GOLD)
+            panel.dot(18,114,5,'15233c')
+            panel.star(19,115,IVORY)
     if theme=='framed':
         # The existing guide and chart already supply the illustration inside their frames.
         for y in range(0,h):
@@ -344,7 +360,35 @@ def draw(index, rows):
     return panel.img
 
 
+def dates():
+    # A full-width tile advances 17px. The calendar adds one pixel between columns.
+    digits=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717']
+    atlas=Canvas(128,128)
+    for index in range(62):
+        x,y=index%8*16,index//8*16
+        event=index>=31
+        atlas.box(x,y,16,16,'979797' if event else '515151',3)
+        atlas.box(x+1,y+1,14,14,'373737' if event else '212121',2)
+        atlas.rect(x+4,y+1,8,1,'5b5b5b' if event else '333333')
+        label=str(index%31+1)
+        for col,d in enumerate(label):
+            for j,bits in enumerate(digits[int(d)]):
+                for i in range(3):
+                    if int(bits)&(4>>i):
+                        atlas.rect(x+9-4*len(label)+col*8+i*2,y+3+j*2,2,2,'ffffff')
+        if event:
+            atlas.rect(x+6,y+14,4,2,'ffffff')
+    png(FONT/'calendar.png',atlas.img)
+    providers=[dict(type='space',advances={'\ue000':18,'\ue001':1,'\ue002':-126,'\ue003':-18})]
+    for row in range(6):
+        chars=[chr(0xe100+64*row+i) if i<62 else chr(0) for i in range(64)]
+        providers.append(dict(type='bitmap',file='harbor:font/calendar.png',height=16,ascent=-5-18*row,
+                         chars=[''.join(chars[i:i+8]) for i in range(0,64,8)]))
+    (PACK/'assets/harbor/font/calendar.json').write_text(json.dumps(dict(providers=providers),indent=2)+'\n')
+
+
 def build():
+    dates()
     assert len(SCREENS)<=128 and len(set(k for k,t in SCREENS))==len(SCREENS)
     icons(PACK)
     png(FONT/'menu_inventory.png',Canvas(204,101,14,0).inventory())

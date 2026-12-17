@@ -9,6 +9,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.inventory.InventoryHolder;
 import org.jspecify.annotations.Nullable;
 
@@ -38,7 +39,11 @@ final class MenuArt {
     }
 
     static Component decorate(
-            @Nullable InventoryHolder holder, int rows, Component title, Component vanilla) {
+            @Nullable InventoryHolder holder,
+            int rows,
+            Component title,
+            Component vanilla,
+            boolean animated) {
         if (holder == null) return Component.empty().append(vanilla).append(title);
         if (holder instanceof ChoiceMenu menu) return menu.decorate(title);
         String name = holder.getClass().getName();
@@ -51,16 +56,21 @@ final class MenuArt {
         Integer index = SCREENS.get(key);
         if (index == null) return Component.empty().append(vanilla).append(title);
         char glyph = (char) (0xE100 + (rows - 1) * 128 + index);
+        // Only the upper illustration receives the shimmer marker used by text.vsh.
         Component art =
-                Component.text(
-                                "\ue000"
-                                        + glyph
-                                        + "\ue007\ue000"
-                                        + (char) (0xe010 + rows)
-                                        + "\ue007",
-                                NamedTextColor.WHITE)
+                Component.empty()
                         .font(Key.key("harbor", "menu_art"))
-                        .shadowColor(ShadowColor.none());
+                        .shadowColor(ShadowColor.none())
+                        .append(
+                                Component.text(
+                                        "\ue000" + glyph + "\ue007",
+                                        animated
+                                                ? TextColor.color(0xfffdfa)
+                                                : NamedTextColor.WHITE))
+                        .append(
+                                Component.text(
+                                        "\ue000" + (char) (0xe010 + rows) + "\ue007",
+                                        NamedTextColor.WHITE));
         return Component.empty().append(art).append(title.colorIfAbsent(NamedTextColor.WHITE));
     }
 }

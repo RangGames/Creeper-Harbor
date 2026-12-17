@@ -165,6 +165,15 @@ void main() {
     vec4 texColor = vec4(1.0, 1.0, 1.0, hbCov);
     #else
     vec4 texColor = texture(Sampler0, texCoord0);
+    // Sweep across bright brass and sea-glass accents, keeping dark slot wells steady.
+    if (harborGui >= 2.0) {
+        float phase = harborGui - 2.0;
+        float sweep = fract(dot(harborPos.xy, vec2(0.0032, 0.0013)) - phase + 0.5);
+        float beam = 1.0 - smoothstep(0.0, 0.065, abs(sweep - 0.5));
+        float light = smoothstep(0.28, 0.82, max(texColor.r, texColor.g));
+        vec3 accent = mix(vec3(0.34, 0.86, 1.0), vec3(1.0, 0.81, 0.42), step(texColor.b, texColor.r));
+        texColor.rgb += (1.0 - texColor.rgb) * accent * (0.38 * beam * light);
+    }
     // The shared 14x14 air glyph is solid at its centre. Punch out only the
     // harvest icon's middle 2x2 texels, independent of atlas placement and scale.
     if (harborHud > 1.5) {

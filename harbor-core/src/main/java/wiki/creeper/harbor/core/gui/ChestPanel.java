@@ -5,12 +5,14 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.MenuType;
 import wiki.creeper.harbor.core.api.BareScreen;
+import wiki.creeper.harbor.core.api.Harbor;
 
 /**
  * Window panel of chest screens, drawn by the title. The pack's chest texture ({@code
@@ -51,6 +53,12 @@ public final class ChestPanel implements Listener {
                         .font(FONT)
                         .shadowColor(ShadowColor.none());
         event.titleOverride(
-                MenuArt.decorate(event.getInventory().getHolder(false), rows, title, panel));
+                MenuArt.decorate(
+                        event.getInventory().getHolder(false),
+                        rows,
+                        title,
+                        panel,
+                        event.getPlayer() instanceof Player viewer
+                                && Harbor.api().fx().enabled(viewer)));
     }
 }
