@@ -203,6 +203,25 @@ class QuestLogicTest {
     }
 
     @Test
+    void previewUsesCurrentLevelAndOnlyDeliverableFishWithoutPersistingThem() {
+        var level = obj("level", "job_level", "any", 5);
+        assertEquals(5, QuestMachine.visibleCount(level, 0, 8, Map.of()));
+        assertEquals(3, QuestMachine.visibleCount(level, 0, 3, Map.of()));
+        var goal = obj("fish", "deliver", "fish/sand_flounder", 4);
+        var fish =
+                CatchFacts.fish(
+                        FishId.parse("fish/sand_flounder"), Grade.COMMON, HARBOR, 1, 25, false);
+        for (int n = 0; n <= 5; n++) {
+            var plan =
+                    DeliverPlan.plan(
+                            List.of(goal), List.of(new DeliverPlan.Slot(0, fish, n, false)));
+            assertEquals(Math.min(n, 4), QuestMachine.visibleCount(goal, 4, -1, plan.missing()));
+            assertEquals(n >= 4, plan.ok());
+            assertEquals(Math.min(n, 4), plan.take().getOrDefault(0, 0));
+        }
+    }
+
+    @Test
     void allModeAndGauges() {
         QuestDef q =
                 quest(

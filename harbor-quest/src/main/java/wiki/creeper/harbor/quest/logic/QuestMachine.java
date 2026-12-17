@@ -51,6 +51,13 @@ public final class QuestMachine {
         return result;
     }
 
+    /** Project live values for display only. Turn-in always recomputes the inventory plan. */
+    public static int visibleCount(
+            Objective o, int stored, int gauge, Map<String, Integer> missing) {
+        if (!o.tracked()) return o.count() - missing.getOrDefault(o.key(), 0);
+        return Math.clamp(Math.max(stored, gauge), 0, o.count());
+    }
+
     /** Whether all tracked objectives are filled (excluding deliver). */
     public static boolean ready(QuestDef quest, Progress progress) {
         for (Objective o : quest.objectives()) {

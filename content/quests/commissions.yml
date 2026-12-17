@@ -31,7 +31,7 @@
   pool: {board: daily, region: region/harbor, weight: 80}
   end_npc: npc/bawi
   objectives:
-    - {key: flounder, type: deliver, target: fish/sand_flounder, count: 4, quality_min: 2}
+    - {key: flounder, type: deliver, target: fish/sand_flounder, count: 4}
 
 - id: quest/daily/any_catch
   name: "[일일] 오늘의 어획"

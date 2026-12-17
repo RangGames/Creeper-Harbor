@@ -73,15 +73,24 @@ final class QuestBookIcons {
         // Objectives: done count in the header, the current one with its bar
         int done = 0;
         List<Component> objectiveLines = new ArrayList<>();
+        var values =
+                completed
+                        ? java.util.Map.<String, Integer>of()
+                        : engine().visibleCounts(player, def, progress);
         for (Objective o : def.objectives()) {
-            int value = completed ? o.count() : progress.map(p -> p.count(o.key())).orElse(0);
-            boolean isDone = completed || (o.tracked() && value >= o.count());
+            int value = completed ? o.count() : values.getOrDefault(o.key(), 0);
+            boolean isDone = value >= o.count();
             if (isDone) {
                 done++;
             }
-            boolean now = !completed && !isDone && current.contains(o);
+            boolean now =
+                    !completed
+                            && !isDone
+                            && (current.contains(o)
+                                    || (!o.tracked() && current.isEmpty() && progress.isPresent()));
             objectiveLines.addAll(objective(player, def, o, value, isDone, now));
         }
+        if (state == QuestState.READY && done < def.objectives().size()) state = QuestState.ACTIVE;
         lore.add(Component.empty());
         lore.add(
                 msg().get(
@@ -134,10 +143,9 @@ final class QuestBookIcons {
                 msg().get(
                                 key,
                                 Placeholder.unparsed("text", text),
-                                Placeholder.unparsed(
-                                        "value", o.tracked() ? String.valueOf(value) : "-"),
+                                Placeholder.unparsed("value", String.valueOf(value)),
                                 Placeholder.unparsed("count", String.valueOf(o.count()))));
-        if (now && o.tracked() && o.count() > 1) {
+        if (now && o.count() > 1) {
             lines.add(
                     msg().get(
                                     "quest.book.objective_bar",

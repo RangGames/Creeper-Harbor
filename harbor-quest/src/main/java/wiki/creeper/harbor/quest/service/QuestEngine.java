@@ -372,13 +372,19 @@ public final class QuestEngine
         List<QuestView> result = new ArrayList<>();
         for (Map.Entry<QuestDef, QuestEntry> e : open(hp.get())) {
             QuestDef d = e.getKey();
+            Player online = Bukkit.getPlayer(player);
             result.add(
                     new QuestView(
                             d.id(),
                             d.name(),
                             d.type().key(),
-                            avail(hp.get(), d).state(),
-                            e.getValue().progress().counts(),
+                            online == null
+                                    ? avail(hp.get(), d).state()
+                                    : visibleState(online, d, avail(hp.get(), d).state()),
+                            online == null
+                                    ? e.getValue().progress().counts()
+                                    : visibleCounts(
+                                            online, d, Optional.of(e.getValue().progress())),
                             e.getValue().progress().cycle(),
                             goals(d)));
         }
@@ -723,6 +729,31 @@ public final class QuestEngine
     }
 
     /** Human-readable objective text (action bar, lists). */
+    public Map<String, Integer> visibleCounts(
+            Player player, QuestDef def, Optional<Progress> progress) {
+        HarborPlayer hp = api.players().get(player);
+        Map<String, Integer> missing =
+                hasDeliver(def) ? new DeliverCheck(this).plan(player, def).missing() : Map.of();
+        Map<String, Integer> result = new java.util.LinkedHashMap<>();
+        for (Objective o : def.objectives()) {
+            int stored = progress.map(p -> p.count(o.key())).orElse(0);
+            int gauge = progressor.gaugeValue(hp, hp.uuid(), def, o);
+            result.put(
+                    o.key(),
+                    wiki.creeper.harbor.quest.logic.QuestMachine.visibleCount(
+                            o, stored, gauge, missing));
+        }
+        return result;
+    }
+
+    public QuestState visibleState(Player player, QuestDef def, QuestState state) {
+        return state == QuestState.READY
+                        && hasDeliver(def)
+                        && !new DeliverCheck(this).plan(player, def).ok()
+                ? QuestState.ACTIVE
+                : state;
+    }
+
     public String objectiveText(Player viewer, QuestDef def, Objective o) {
         return texts.objectiveText(viewer, def, o);
     }

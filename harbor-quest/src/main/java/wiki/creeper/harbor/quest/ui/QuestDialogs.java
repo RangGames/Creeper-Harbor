@@ -63,7 +63,10 @@ public final class QuestDialogs {
             active.add(e.getKey());
             choices.add(
                     new Dialogs.Choice(
-                            label(e.getKey(), e.getValue().state()),
+                            label(
+                                    e.getKey(),
+                                    engine().visibleState(
+                                                    player, e.getKey(), e.getValue().state())),
                             Component.text(e.getKey().type().key())));
         }
         int tabs = choices.size();
@@ -244,7 +247,7 @@ public final class QuestDialogs {
             if (def.type().board() && (!ends || !engine().runsHere(def))) continue;
             QuestEngine.Avail avail = engine().avail(hp, def);
             if (def.type().board() && avail.state() != QuestState.READY) continue;
-            switch (avail.state()) {
+            switch (engine().visibleState(player, def, avail.state())) {
                 case READY -> {
                     if (ends) {
                         choices.add(
@@ -466,17 +469,19 @@ public final class QuestDialogs {
             body.add(msg().get("quest.dialog.description", Placeholder.unparsed("text", line)));
         }
         body.add(msg().get("quest.dialog.objectives"));
+        var values =
+                completed
+                        ? java.util.Map.<String, Integer>of()
+                        : engine().visibleCounts(player, def, progress);
         for (Objective o : def.objectives()) {
-            int value = completed ? o.count() : progress.map(p -> p.count(o.key())).orElse(0);
-            boolean done = completed || (o.tracked() && value >= o.count());
+            int value = completed ? o.count() : values.getOrDefault(o.key(), 0);
+            boolean done = value >= o.count();
             body.add(
                     msg().get(
                                     done ? "quest.dialog.objective_done" : "quest.dialog.objective",
                                     Placeholder.unparsed(
                                             "text", engine().objectiveText(player, def, o)),
-                                    Placeholder.unparsed(
-                                            "value",
-                                            o.tracked() || completed ? String.valueOf(value) : "-"),
+                                    Placeholder.unparsed("value", String.valueOf(value)),
                                     Placeholder.unparsed("count", String.valueOf(o.count()))));
         }
         Progress.Snapshot snap =

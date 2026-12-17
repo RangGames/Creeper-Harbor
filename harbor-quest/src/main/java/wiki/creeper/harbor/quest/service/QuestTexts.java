@@ -35,6 +35,32 @@ final class QuestTexts {
      * name and amount.
      */
     String objectiveText(Player viewer, QuestDef def, Objective o) {
+        String label = baseText(viewer, def, o);
+        var messages = engine.api.messages();
+        var quality = o.qualityMin();
+        if (quality != null
+                && quality.stars() > 1
+                && !label.contains("별 " + quality.stars() + "개 이상"))
+            label +=
+                    plain(
+                            messages.get(
+                                    "quest.objective.quality_filter",
+                                    Placeholder.unparsed(
+                                            "stars", String.valueOf(quality.stars()))));
+        if (o.sizeMin() > 0)
+            label +=
+                    plain(
+                            messages.get(
+                                    "quest.objective.size_filter",
+                                    Placeholder.unparsed(
+                                            "size",
+                                            java.math.BigDecimal.valueOf(o.sizeMin())
+                                                    .stripTrailingZeros()
+                                                    .toPlainString())));
+        return label;
+    }
+
+    private String baseText(Player viewer, QuestDef def, Objective o) {
         String text = o.text();
         if (text != null) {
             return text;

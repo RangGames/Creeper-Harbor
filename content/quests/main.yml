@@ -43,6 +43,7 @@
 - id: quest/main/ch1_harbor_rebuild
   name: 항구 재건 의뢰
   type: main
+  objectives_mode: all
   chapter: 1
   description:
     - 한솔이 빈 도시락 세 개를 내민다. "목수들이 들보를 얹을 때까진 못 내려온다네. 전어 한 마리씩만 부탁하지."

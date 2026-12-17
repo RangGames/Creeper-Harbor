@@ -204,6 +204,8 @@ public final class Tracker {
         Location target = null;
         String label;
         boolean ready = e.state() == QuestState.READY;
+        if (ready && engine.visibleState(player, def.get(), e.state()) != QuestState.READY)
+            return Optional.empty();
         if (ready) {
             Optional<NpcId> npc = def.get().turnInNpc();
             if (npc.isEmpty()) {

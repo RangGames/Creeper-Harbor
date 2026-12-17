@@ -156,7 +156,7 @@ final class ObjectiveProgressor {
                 def.turnInNpc()
                         .map(n -> QuestEngine.plain(engine.deps.npcs().displayName(player, n)))
                         .orElse("");
-        engine.notifier().ready(player, def, npc);
+        if (engine.payer().hasDeliveryItems(player, def)) engine.notifier().ready(player, def, npc);
         engine.refreshMarkers(player.getUniqueId());
         if (def.turnInNpc().isEmpty()
                 && def.rewards().jobAdvance() == 0
@@ -200,7 +200,6 @@ final class ObjectiveProgressor {
                                     (d, x) -> x.key().equals(key),
                                     value,
                                     true);
-                    break;
                 }
             }
             if (!any) {
@@ -210,7 +209,7 @@ final class ObjectiveProgressor {
     }
 
     /** Current value (-1 if not a gauge objective). */
-    private int gaugeValue(HarborPlayer hp, UUID uuid, QuestDef def, Objective o) {
+    int gaugeValue(HarborPlayer hp, UUID uuid, QuestDef def, Objective o) {
         return switch (o.type()) {
             case "job_level" -> hp.level();
             case "job_tier" -> hp.jobTier().level();

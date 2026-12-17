@@ -202,7 +202,7 @@ public final class NpcLink {
         HarborPlayer hp = found.get();
         QuestMarker best = QuestMarker.NONE;
         for (QuestDef def : engine.defs()) {
-            if (def.type().board() || def.type() == QuestType.HIDDEN || !engine.runsHere(def)) {
+            if (def.type() == QuestType.HIDDEN || !engine.runsHere(def)) {
                 continue;
             }
             boolean starts = npc.equals(def.startNpc());
@@ -211,8 +211,9 @@ public final class NpcLink {
                 continue;
             }
             QuestEngine.Avail avail = engine.avail(hp, def);
+            if (def.type().board() && (!ends || avail.state() != QuestState.READY)) continue;
             QuestMarker m =
-                    switch (avail.state()) {
+                    switch (engine.visibleState(player, def, avail.state())) {
                         case READY -> ends ? QuestMarker.TURN_IN : QuestMarker.NONE;
                         case AVAILABLE ->
                                 starts

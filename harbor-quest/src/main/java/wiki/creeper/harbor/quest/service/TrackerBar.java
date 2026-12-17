@@ -145,6 +145,24 @@ public final class TrackerBar {
         if (!always && !timed(d)) {
             return Optional.empty();
         }
+        if (e.state() == QuestState.READY && QuestEngine.hasDeliver(d)) {
+            var values = engine.visibleCounts(player, d, Optional.of(e.progress()));
+            var remaining =
+                    d.objectives().stream()
+                            .filter(
+                                    o ->
+                                            !o.tracked()
+                                                    && values.getOrDefault(o.key(), 0) < o.count())
+                            .map(
+                                    o ->
+                                            new TrackerLine.Goal(
+                                                    engine.objectiveText(player, d, o),
+                                                    values.getOrDefault(o.key(), 0),
+                                                    o.count()))
+                            .toList();
+            if (!remaining.isEmpty())
+                return Optional.of(TrackerLine.active(d.name(), remaining, d.main()));
+        }
         if (e.state() == QuestState.READY || e.state() == QuestState.COMPLETING) {
             String npc =
                     d.turnInNpc()
