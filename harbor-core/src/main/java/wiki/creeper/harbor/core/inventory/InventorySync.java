@@ -71,6 +71,7 @@ public final class InventorySync implements Listener {
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("MM-dd HH:mm:ss").withZone(ZoneId.of("Asia/Seoul"));
 
+    private final ChartMaps charts;
     private final PlayerManager players;
     private final Database db;
     private final WriteBehindQueue queue;
@@ -95,6 +96,7 @@ public final class InventorySync implements Listener {
             Logger log,
             String server,
             ServerRole role) {
+        this.charts = new ChartMaps(content, tasks, log);
         this.players = players;
         this.db = db;
         this.queue = queue;
@@ -195,9 +197,15 @@ public final class InventorySync implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void bindCharts(PlayerJoinEvent event) {
+        charts.bind(event.getPlayer());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
+        charts.forget(uuid);
         // Removed after PlayerManager's (MONITOR) quit save finishes
         var _ =
                 tasks.later(
@@ -224,6 +232,7 @@ public final class InventorySync implements Listener {
             // Return items from the cursor, crafting grid and open window to the inventory before
             // capturing
             player.closeInventory();
+            charts.capture(player);
         }
         // Autosaves and post-trade saves don't close windows, so items outside the inventory
         // (cursor, crafting grid, items held by modules) are put into the snapshot.
@@ -294,6 +303,7 @@ public final class InventorySync implements Listener {
     /** Applies a record to an online player and saves immediately (restore). Main thread. */
     void restoreOnline(Player player, InventoryData data) {
         InventorySnapshots.apply(player, data);
+        charts.bind(player);
         synced.add(player.getUniqueId());
         players.get(player.getUniqueId()).ifPresent(hp -> hp.set(component, new Synced(data)));
         byte[] encoded = data.encode();

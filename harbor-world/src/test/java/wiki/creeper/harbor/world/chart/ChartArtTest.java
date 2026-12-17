@@ -54,6 +54,23 @@ class ChartArtTest {
     }
 
     @Test
+    void transferPreviewUsesOnlyThisViewersExploration() {
+        WorldIndex.Entry e = harbor();
+        ChartMask mask = e.mask();
+        ChartArt.Art art = ChartArt.render(e, island(mask));
+        ChartBits empty = ChartBits.empty(mask);
+        int x = 68;
+        int y = 60;
+        int i = y * ChartArt.SIZE + x;
+        int[] hidden = art.preview(mask, empty);
+        assertEquals(ChartArt.fog(x, y), hidden[i]);
+        assertEquals(art.at(0, 50), hidden[50 * ChartArt.SIZE]);
+        ChartBits explored = empty.mark(mask, ChartArt.cell(mask, x, y));
+        assertEquals(art.at(x, y), art.preview(mask, explored)[i]);
+        assertEquals(ChartArt.fog(x, y), art.preview(mask, empty)[i]);
+    }
+
+    @Test
     void drawsLandCoastWaterAndFrame() throws Exception {
         WorldIndex.Entry e = harbor();
         ChartTerrain terrain = island(e.mask());

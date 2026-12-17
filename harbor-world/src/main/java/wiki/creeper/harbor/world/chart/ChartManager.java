@@ -33,6 +33,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.core.api.ChartMapSource;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ChartService;
@@ -51,7 +52,7 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  * region, and a per-player renderer covers unvisited cells with fog (redrawn only when the bitmap
  * changed, at most once per second).
  */
-public final class ChartManager implements ChartService, Listener {
+public final class ChartManager implements ChartService, ChartMapSource, Listener {
 
     /** Fog colors of the two hatch phases (ChartArt.fog). */
     private static final Color FOG = new Color(ChartArt.FOG);
@@ -64,7 +65,10 @@ public final class ChartManager implements ChartService, Listener {
     private final Map<UUID, Map<RegionId, ChartBits>> cache = new HashMap<>();
     private final Map<UUID, Integer> versions = new HashMap<>();
     private final Map<RegionId, MapView> views = new HashMap<>();
+    private final Map<RegionId, Renderer> renderers = new HashMap<>();
     private final File mapFile;
+    private final CompletableFuture<YamlConfiguration> mapIds;
+    private CompletableFuture<Void> saving = CompletableFuture.completedFuture(null);
     private final ChartImages images;
 
     public ChartManager(WorldKit kit, RegionManager regions, Supplier<List<FishingSpot>> spots) {
@@ -72,6 +76,7 @@ public final class ChartManager implements ChartService, Listener {
         this.regions = regions;
         this.spots = spots;
         this.mapFile = new File(kit.plugin().getDataFolder(), "charts.yml");
+        this.mapIds = kit.tasks().supplyAsync(() -> YamlConfiguration.loadConfiguration(mapFile));
         this.images = new ChartImages(kit);
     }
 
@@ -239,6 +244,7 @@ public final class ChartManager implements ChartService, Listener {
     public void onQuit(PlayerQuitEvent event) {
         cache.remove(event.getPlayer().getUniqueId());
         versions.remove(event.getPlayer().getUniqueId());
+        renderers.values().forEach(renderer -> renderer.forget(event.getPlayer().getUniqueId()));
     }
 
     // ------------------------------------------------------------------ ChartService
@@ -295,6 +301,23 @@ public final class ChartManager implements ChartService, Listener {
 
     // ------------------------------------------------------------------ map
 
+    @Override
+    public @Nullable MapView localView(RegionId id) {
+        return kit.index()
+                .get(id)
+                .filter(e -> kit.bukkitWorld(e.def().world()) != null)
+                .map(this::view)
+                .orElse(null);
+    }
+
+    @Override
+    public int @Nullable [] picture(UUID player, RegionId id) {
+        WorldIndex.Entry e = kit.index().get(id).orElse(null);
+        if (e == null || e.mask().size() == 0 || kit.bukkitWorld(e.def().world()) == null)
+            return null;
+        return images.art(e).preview(e.mask(), bits(player, e));
+    }
+
     /**
      * Region MapView (the ID is kept in plugins/Harbor-World/charts.yml so the same map is used
      * after a restart).
@@ -304,10 +327,10 @@ public final class ChartManager implements ChartService, Listener {
         if (existing != null) {
             return existing;
         }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(mapFile);
+        YamlConfiguration yaml = mapIds.getNow(null);
         String path = region.id().toString().replace(':', '_').replace('/', '_');
         MapView view = null;
-        if (yaml.isInt(path)) {
+        if (yaml != null && yaml.isInt(path)) {
             view = Bukkit.getMap(yaml.getInt(path));
         }
         if (view == null) {
@@ -320,19 +343,39 @@ public final class ChartManager implements ChartService, Listener {
                 world = worlds.getFirst();
             }
             view = Bukkit.createMap(world);
-            yaml.set(path, view.getId());
-            try {
-                yaml.save(mapFile);
-            } catch (IOException e) {
-                kit.log().warn("charts.yml 저장 실패: {}", String.valueOf(e));
-            }
+            int number = view.getId();
+            saving =
+                    saving.thenCombineAsync(
+                                    mapIds,
+                                    (_, ids) -> {
+                                        ids.set(path, number);
+                                        return ids.saveToString();
+                                    },
+                                    kit.tasks().main())
+                            .thenAcceptAsync(
+                                    snapshot -> {
+                                        try {
+                                            java.nio.file.Files.createDirectories(
+                                                    mapFile.toPath().getParent());
+                                            java.nio.file.Files.writeString(
+                                                    mapFile.toPath(), snapshot);
+                                        } catch (IOException ex) {
+                                            kit.log()
+                                                    .warn(
+                                                            "charts.yml 저장 실패: {}",
+                                                            String.valueOf(ex));
+                                        }
+                                    },
+                                    kit.tasks().virtual());
         }
         for (MapRenderer r : List.copyOf(view.getRenderers())) {
             view.removeRenderer(r);
         }
         view.setTrackingPosition(false);
         view.setLocked(true);
-        view.addRenderer(new Renderer(region.id()));
+        Renderer renderer = new Renderer(region.id());
+        renderers.put(region.id(), renderer);
+        view.addRenderer(renderer);
         views.put(region.id(), view);
         return view;
     }
@@ -341,8 +384,14 @@ public final class ChartManager implements ChartService, Listener {
     private final class Renderer extends MapRenderer {
 
         private final RegionId region;
-        private final Map<UUID, Integer> drawn = new HashMap<>();
-        private final Map<UUID, Long> drawnAt = new HashMap<>();
+
+        private record Frame(MapCanvas canvas, int progress, int art, long time) {}
+
+        private final Map<UUID, Frame> drawn = new HashMap<>();
+
+        void forget(UUID player) {
+            drawn.remove(player);
+        }
 
         Renderer(RegionId region) {
             super(true);
@@ -357,13 +406,14 @@ public final class ChartManager implements ChartService, Listener {
             }
             WorldIndex.Entry e = found.get();
             UUID uuid = player.getUniqueId();
-            int version = version(uuid) * 31 + images.version();
             long now = System.currentTimeMillis();
-            Integer last = drawn.get(uuid);
-            if (last == null || (last != version && now - drawnAt.getOrDefault(uuid, 0L) >= 1000)) {
+            Frame last = drawn.get(uuid);
+            if (last == null
+                    || !last.canvas().equals(canvas)
+                    || ((last.progress() != version(uuid) || last.art() != images.version())
+                            && now - last.time() >= 1000)) {
                 draw(canvas, e, bits(uuid, e));
-                drawn.put(uuid, version);
-                drawnAt.put(uuid, now);
+                drawn.put(uuid, new Frame(canvas, version(uuid), images.version(), now));
             }
             canvas.setCursors(cursors(e, player));
         }
@@ -383,7 +433,7 @@ public final class ChartManager implements ChartService, Listener {
             for (int py = 0; py < ChartArt.SIZE; py++) {
                 for (int px = 0; px < ChartArt.SIZE; px++) {
                     Color color;
-                    if (art.isFixed(px, py) || bits.has(ChartArt.cell(mask, px, py))) {
+                    if (art.visible(mask, bits, px, py)) {
                         color = colors[py * ChartArt.SIZE + px];
                     } else {
                         color = ChartArt.fog(px, py) == ChartArt.FOG ? FOG : FOG_HATCH;

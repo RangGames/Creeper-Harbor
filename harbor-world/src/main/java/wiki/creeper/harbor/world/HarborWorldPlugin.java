@@ -242,6 +242,11 @@ public final class HarborWorldPlugin extends HarborModule {
 
         sm.register(RegionService.class, regions, this, ServicePriority.Normal);
         sm.register(ChartService.class, charts, this, ServicePriority.Normal);
+        sm.register(
+                wiki.creeper.harbor.core.api.ChartMapSource.class,
+                charts,
+                this,
+                ServicePriority.Normal);
         sm.register(TreasureService.class, treasure, this, ServicePriority.Normal);
         sm.register(ShipService.class, ship, this, ServicePriority.Normal);
         sm.register(SeaEventService.class, sea, this, ServicePriority.Normal);

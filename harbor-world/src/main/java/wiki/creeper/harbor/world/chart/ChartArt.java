@@ -67,6 +67,21 @@ public final class ChartArt {
             return rgb.clone();
         }
 
+        boolean visible(ChartMask mask, ChartBits bits, int x, int y) {
+            return isFixed(x, y) || bits.has(cell(mask, x, y));
+        }
+
+        /** A transfer preview must never include terrain hidden from this player. */
+        int[] preview(ChartMask mask, ChartBits bits) {
+            int[] pixels = rgb();
+            for (int y = 0; y < SIZE; y++) {
+                for (int x = 0; x < SIZE; x++) {
+                    if (!visible(mask, bits, x, y)) pixels[y * SIZE + x] = fog(x, y);
+                }
+            }
+            return pixels;
+        }
+
         /** Same fog rule with other pixels (hand-painted override). */
         public Art withPixels(int[] pixels) {
             int[] copy = new int[SIZE * SIZE];
