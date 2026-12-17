@@ -99,6 +99,12 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     if (e == 15) {
         int code = lane / 16;
         float y = float(code % 132);
+        // Journal places only background strips in the second half of the lane.
+        // Match the profile and notice fill (128/255) from the atlas fill (179/255).
+        if (q.x >= 124.0) {
+            q.x -= 128.0;
+            alpha = 128.0 / 179.0;
+        }
         // Leave room for the pass plus three notices, including a departing row.
         float minTop = code >= 264 ? 148.0 : (code >= 132 ? 123.0 : 98.0);
         float scale = min(1.0, (guiH - 30.0 - minTop) / 132.0);

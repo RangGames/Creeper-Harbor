@@ -60,9 +60,10 @@ final class Journal {
                         case 3, 6 -> 5;
                         default -> 1;
                     };
-            line.sprite(15, base + 12 * i, 0, (char) (0xe348 + tile), 104);
+            line.sprite(15, base + 12 * i, BACKGROUND_X, (char) (0xe348 + tile), 104);
         }
-        line.sprite(15, base + 12 * strips, 0, (char) (0xe356 + (height % 24 - 5) / 2), 104);
+        line.sprite(
+                15, base + 12 * strips, BACKGROUND_X, (char) (0xe356 + (height % 24 - 5) / 2), 104);
         for (int i = 0; i < size; i++) {
             Card card = cards.get(i);
             int top = base + titleY(i);
@@ -81,6 +82,9 @@ final class Journal {
             }
         }
     }
+
+    // The second half of each 256px lane marks the background for hbStatus.
+    private static final int BACKGROUND_X = 128;
 
     private static final int GOAL_PITCH = 8;
 
