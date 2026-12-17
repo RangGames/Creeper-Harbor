@@ -248,6 +248,7 @@ final class EncounterRoster {
 
     /** Player left their spot: if an anchor, hand over to the next candidate (5s grace). */
     private void onAbsent(Member m, long now) {
+        if (e.catfish.enabled()) e.catfish.crewHud.clear();
         if (m.role != BossRole.ANCHOR) {
             return;
         }

@@ -19,6 +19,7 @@ import wiki.creeper.harbor.boss.logic.RaftHunt.Step;
 final class SwampCatfish {
     private final Encounter e;
     private final RaftStations stations;
+    final RaftCrewHud crewHud;
     private final RaftEffects effects;
     private @Nullable RaftHunt hunt;
     private long repairedAt = -1000;
@@ -34,6 +35,7 @@ final class SwampCatfish {
     SwampCatfish(Encounter e) {
         this.e = e;
         stations = new RaftStations(e);
+        crewHud = new RaftCrewHud(e);
         effects = new RaftEffects(e);
     }
 
@@ -50,6 +52,7 @@ final class SwampCatfish {
     }
 
     void remove() {
+        crewHud.clear();
         stations.remove();
     }
 
@@ -140,6 +143,7 @@ final class SwampCatfish {
             e.fx.shake(.32);
             m.tensionTicks += 20;
             if (h.closing()) {
+                crewHud.clear();
                 e.downs.clear();
                 e.camera.shot(BossCamera.Shot.FINISH);
                 effects.animate("emerge");
@@ -298,6 +302,7 @@ final class SwampCatfish {
     }
 
     void tick(long now) {
+        if (now % 5 == 0) crewHud.update(now);
         if (closing()) {
             if (state().left(now) == 0) {
                 e.handle(e.fight.end(EncounterState.CLEARED, "captured"));
