@@ -71,7 +71,7 @@
   start_npc: npc/hansol
   end_npc: npc/hansol
   objectives:
-    - {key: lighthouse, type: visit, target: "point:harbor_main,-14,72,-50,8", waypoint: "harbor_main,-14,72,-50", text: 언덕 위 등대에 올라간다}
+    - {key: lighthouse, type: visit, target: "point:harbor_main,-100,83,-41,8", waypoint: "harbor_main,-100,83,-41", text: 언덕 위 등대에 올라간다}
     - {key: hairtail, type: catch, target: fish/lighthouse_hairtail, count: 1, text: 밤에 등대 아래에서 등대 갈치를 낚는다}
   rewards:
     gold: 800

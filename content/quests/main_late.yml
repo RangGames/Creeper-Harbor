@@ -302,7 +302,7 @@
   start_npc: npc/hansol
   end_npc: npc/hangyeol
   objectives:
-    - {key: lighthouse, type: visit, target: "point:harbor_main,-14,72,-50,8", waypoint: "harbor_main,-14,72,-50", text: 불이 켜진 등대 언덕에 오른다}
+    - {key: lighthouse, type: visit, target: "point:harbor_main,-100,83,-41,8", waypoint: "harbor_main,-100,83,-41", text: 불이 켜진 등대 언덕에 오른다}
     - {key: release, type: release, target: "grade:rare+", count: 1, text: 희귀 이상 물고기 한 마리를 바다에 돌려보낸다 (/방류)}
     - {key: hangyeol, type: talk, target: npc/hangyeol, waypoint: npc/hangyeol, text: 등대지기 한결에게 인사한다}
   rewards:
