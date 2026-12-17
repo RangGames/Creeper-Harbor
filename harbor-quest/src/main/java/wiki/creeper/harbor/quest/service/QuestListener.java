@@ -41,7 +41,6 @@ import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.data.QuestData;
-import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.logic.CatchFacts;
 import wiki.creeper.harbor.quest.logic.Matchers;
 import wiki.creeper.harbor.season.api.event.DailyResetEvent;
@@ -215,19 +214,12 @@ public final class QuestListener implements Listener {
                 1,
                 false);
         HarborPlayer hp = engine.api.players().get(player);
-        for (QuestEntry e : hp.get(QuestEngine.COMPONENT).entries().values()) {
-            if (e.state() != QuestState.READY) {
-                continue;
-            }
-            Optional<QuestDef> def = engine.def(e.quest());
-            if (def.isPresent()
-                    && def.get().turnInNpc().map(npc::equals).orElse(false)
-                    && !engine.payer().completing(hp.uuid(), e.quest())) {
-                event.setCancelled(true);
-                var _ = engine.turnIn(player, e.quest());
-                return;
-            }
-        }
+        engine.npcTurnIn(player, hp, event.npc())
+                .ifPresent(
+                        def -> {
+                            event.setCancelled(true);
+                            var _ = engine.turnIn(player, def.id());
+                        });
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

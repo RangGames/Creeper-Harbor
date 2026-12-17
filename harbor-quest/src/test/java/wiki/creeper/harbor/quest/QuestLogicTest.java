@@ -37,6 +37,7 @@ import wiki.creeper.harbor.quest.logic.ClimaxMath;
 import wiki.creeper.harbor.quest.logic.Cycles;
 import wiki.creeper.harbor.quest.logic.DeliverPlan;
 import wiki.creeper.harbor.quest.logic.Matchers;
+import wiki.creeper.harbor.quest.logic.NpcTurnIn;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.logic.RefIds;
@@ -96,12 +97,16 @@ class QuestLogicTest {
     }
 
     static QuestDef quest(ObjectiveMode mode, Objective... objectives) {
+        return quest(QuestType.REGION, mode, objectives);
+    }
+
+    static QuestDef quest(QuestType type, ObjectiveMode mode, Objective... objectives) {
         List<Objective> list = List.of(objectives);
         return new QuestDef(
-                new QuestId(HarborId.parse("quest/region/test")),
+                new QuestId(HarborId.parse("quest/" + type.key() + "/test")),
                 "T",
                 List.of(),
-                QuestType.REGION,
+                type,
                 -1,
                 Requires.NONE,
                 NpcId.parse("npc/bawi"),
@@ -212,6 +217,39 @@ class QuestLogicTest {
         assertEquals(10, p2.count("lvl"));
         assertFalse(QuestMachine.ready(q, p2));
         assertTrue(QuestMachine.ready(q, QuestMachine.add(q, p2, "c", 1).progress()));
+    }
+
+    @Test
+    void missingDailyDeliveryLeavesNpcDialogueOpen() {
+        QuestDef daily = quest(QuestType.DAILY, ObjectiveMode.ALL, obj("d", "deliver", "any", 4));
+        NpcId npc = NpcId.parse("npc/bawi");
+        assertTrue(
+                NpcTurnIn.select(
+                                List.of(daily),
+                                npc,
+                                def -> DeliverPlan.plan(def.objectives(), List.of()).ok())
+                        .isEmpty());
+        assertTrue(
+                NpcTurnIn.select(List.of(daily), NpcId.parse("npc/hansol"), def -> true).isEmpty());
+        assertEquals(daily, NpcTurnIn.select(List.of(daily), npc, def -> true).orElseThrow());
+    }
+
+    @Test
+    void storyHandInWinsAtSharedNpcRegardlessOfOrder() {
+        QuestDef daily = quest(QuestType.DAILY, ObjectiveMode.ALL, obj("d", "deliver", "any", 4));
+        QuestDef main =
+                quest(QuestType.MAIN, ObjectiveMode.SEQUENCE, obj("t", "talk", "npc/bawi", 1));
+        NpcId npc = NpcId.parse("npc/bawi");
+        for (var ready : List.of(List.of(daily, main), List.of(main, daily))) {
+            assertEquals(main, NpcTurnIn.select(ready, npc, def -> true).orElseThrow());
+            assertEquals(
+                    main,
+                    NpcTurnIn.select(
+                                    ready,
+                                    npc,
+                                    def -> DeliverPlan.plan(def.objectives(), List.of()).ok())
+                            .orElseThrow());
+        }
     }
 
     @Test

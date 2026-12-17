@@ -138,14 +138,11 @@ public final class NpcLink {
     private ActionResult turnIn(DialogContext ctx, DialogArgs args) {
         Optional<QuestDef> def = quest(args);
         if (def.isEmpty()) {
-            // without a value, every quest that can be turned in to this NPC
             HarborPlayer hp = engine.api.players().get(ctx.player());
-            for (var e : engine.open(hp)) {
-                if (e.getValue().state() == QuestState.READY
-                        && e.getKey().turnInNpc().map(ctx.npc()::equals).orElse(false)) {
-                    var _ = engine.turnIn(ctx.player(), e.getKey().id());
-                    return ActionResult.HANDOFF;
-                }
+            var ready = engine.npcTurnIn(ctx.player(), hp, ctx.npc());
+            if (ready.isPresent()) {
+                var _ = engine.turnIn(ctx.player(), ready.get().id());
+                return ActionResult.HANDOFF;
             }
             return ActionResult.failMessage("quest.error.not_ready");
         }

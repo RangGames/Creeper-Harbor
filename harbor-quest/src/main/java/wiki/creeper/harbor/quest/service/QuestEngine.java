@@ -458,6 +458,19 @@ public final class QuestEngine
         return lifecycle.abandon(player, quest);
     }
 
+    /** Only intercept a click when an actual hand-in can start. */
+    Optional<QuestDef> npcTurnIn(Player player, HarborPlayer hp, NpcId npc) {
+        return wiki.creeper.harbor.quest.logic.NpcTurnIn.select(
+                open(hp).stream()
+                        .filter(e -> e.getValue().state() == QuestState.READY)
+                        .map(Map.Entry::getKey)
+                        .filter(this::runsHere)
+                        .filter(def -> !payer().completing(hp.uuid(), def.id()))
+                        .toList(),
+                npc,
+                def -> payer().hasDeliveryItems(player, def));
+    }
+
     @Override
     public CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
         if (refuse(player, quest)) {

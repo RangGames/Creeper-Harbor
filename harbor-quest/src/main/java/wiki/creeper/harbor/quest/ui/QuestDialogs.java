@@ -237,12 +237,13 @@ public final class QuestDialogs {
         List<Dialogs.Choice> choices = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         for (QuestDef def : engine().defs()) {
-            if (def.type().board()) {
-                continue;
-            }
-            QuestEngine.Avail avail = engine().avail(hp, def);
             boolean starts = npc.equals(def.startNpc());
             boolean ends = def.turnInNpc().map(npc::equals).orElse(false);
+            // Keep board offers on the board. An accepted delivery can be selected
+            // explicitly here to see which items are missing without blocking dialogue.
+            if (def.type().board() && (!ends || !engine().runsHere(def))) continue;
+            QuestEngine.Avail avail = engine().avail(hp, def);
+            if (def.type().board() && avail.state() != QuestState.READY) continue;
             switch (avail.state()) {
                 case READY -> {
                     if (ends) {

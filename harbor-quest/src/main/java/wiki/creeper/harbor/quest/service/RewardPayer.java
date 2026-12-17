@@ -155,6 +155,13 @@ public final class RewardPayer {
 
     // ------------------------------------------------------------------ Turn-in
 
+    /**
+     * Read-only preflight. The actual hand-in still validates the inventory and confirms valuables.
+     */
+    boolean hasDeliveryItems(Player player, QuestDef def) {
+        return !QuestEngine.hasDeliver(def) || deliverCheck.plan(player, def).ok();
+    }
+
     CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
         HarborPlayer hp = engine.api.players().get(player);
         Optional<QuestDef> found = engine.def(quest);

@@ -12,7 +12,6 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
 import wiki.creeper.harbor.npc.api.event.NpcInteractEvent;
-import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.data.QuestEntry;
 
@@ -51,19 +50,12 @@ public final class LobbyQuestListener implements Listener {
             return;
         }
         HarborPlayer hp = found.get();
-        for (QuestEntry e : hp.get(QuestEngine.COMPONENT).entries().values()) {
-            if (e.state() != QuestState.READY) {
-                continue;
-            }
-            Optional<QuestDef> def = engine.def(e.quest()).filter(QuestDef::lobby);
-            if (def.isPresent()
-                    && def.get().turnInNpc().map(event.npc()::equals).orElse(false)
-                    && !engine.payer().completing(hp.uuid(), e.quest())) {
-                event.setCancelled(true);
-                var _ = engine.turnIn(player, e.quest());
-                return;
-            }
-        }
+        engine.npcTurnIn(player, hp, event.npc())
+                .ifPresent(
+                        def -> {
+                            event.setCancelled(true);
+                            var _ = engine.turnIn(player, def.id());
+                        });
     }
 
     /** Re-reads availability and the gauges (flag objectives) of the open lobby quests. */
