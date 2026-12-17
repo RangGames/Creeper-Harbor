@@ -143,14 +143,13 @@ final class FxMoments {
 
     /** Hooking: shock at the bobber and, for the flag impact, an impact frame for the caster. */
     void hook(Player player, Location hook, FishingPresets.GradePreset preset, boolean impact) {
-        FxService.View v = api.fx().view(player, FxOption.FISHING);
-        if (v == null) {
-            return;
-        }
         int rgb = FishingFx.rgb(preset.markColor());
-        v.effect(new Effect(FxShared.K_SHOCK, 0, hook, 2.5, 0, 0, 14, WHITE));
-        v.effect(new Effect(FK_SPLASH, FishingFx.FS_SPLASH_CATCH, hook, 0.6, 1.2, 0, 22, rgb));
-        if (impact) {
+        around(new Effect(FxShared.K_SHOCK, 0, hook, 2.5, 0, 0, 14, WHITE), radius());
+        around(
+                new Effect(FK_SPLASH, FishingFx.FS_SPLASH_CATCH, hook, 0.6, 1.2, 0, 22, rgb),
+                radius());
+        FxService.View v = api.fx().view(player, FxOption.FISHING);
+        if (impact && v != null) {
             v.effect(new Effect(FxShared.K_IMPACT, 0, hook, 1, 0, 0, IMPACT_TICKS, rgb));
         }
     }

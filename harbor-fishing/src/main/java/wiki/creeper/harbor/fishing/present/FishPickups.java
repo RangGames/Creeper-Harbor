@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
-/** Main-thread, private visual only. The catch has already been awarded. */
+/** Main-thread, shared visual only. The catch has already been awarded. */
 final class FishPickups {
     private record Flight(ItemDisplay display, Location from, int start) {}
 
@@ -21,6 +21,15 @@ final class FishPickups {
 
     FishPickups(Plugin plugin) {
         this.plugin = plugin;
+    }
+
+    static java.util.List<Player> viewers(Player owner, Location at) {
+        var viewers = new java.util.ArrayList<Player>();
+        viewers.add(owner);
+        for (Player other : owner.getWorld().getNearbyPlayers(at, FxMoments.PLAIN_RADIUS)) {
+            if (!other.equals(owner) && other.canSee(owner)) viewers.add(other);
+        }
+        return viewers;
     }
 
     void start(Player player, Location spot, ItemStack visual) {
@@ -37,7 +46,7 @@ final class FishPickups {
                             d.setVisibleByDefault(false);
                             d.setBillboard(Display.Billboard.CENTER);
                             d.setBrightness(new Display.Brightness(15, 15));
-                            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GROUND);
+                            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                             d.setItemStack(visual);
                             d.setTeleportDuration(2);
                         });
@@ -45,8 +54,10 @@ final class FishPickups {
                 active.put(
                         player.getUniqueId(), new Flight(display, from, Bukkit.getCurrentTick()));
         if (previous != null) previous.display().remove();
-        player.showEntity(plugin, display);
-        player.spawnParticle(Particle.SPLASH, from, 8, .14, .06, .14, .04);
+        for (Player viewer : viewers(player, from)) {
+            viewer.showEntity(plugin, display);
+            viewer.spawnParticle(Particle.SPLASH, from, 8, .14, .06, .14, .04);
+        }
     }
 
     void tick() {
@@ -82,7 +93,8 @@ final class FishPickups {
                                 d.remove();
                                 return true;
                             }
-                            player.spawnParticle(Particle.END_ROD, at, 2, .04, .04, .04, .002);
+                            for (Player viewer : d.getTrackedBy())
+                                viewer.spawnParticle(Particle.END_ROD, at, 2, .04, .04, .04, .002);
                             return false;
                         });
     }

@@ -16,7 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.social.gather.GatherRules.Kind;
 
-/** Local gathering cues. The pickup is a private display, never a collectible entity. */
+/** Shared gathering cues. The pickup is a display, never a collectible entity. */
 final class GatherEffects {
     private record Pickup(ItemDisplay display, Location from, int start, boolean rare) {}
 
@@ -25,6 +25,15 @@ final class GatherEffects {
     private static Location surface(Harvest harvest) {
         var block = harvest.site();
         return block.getLocation().add(.5, block.getType().isSolid() ? 1.07 : .55, .5);
+    }
+
+    private static java.util.List<Player> viewers(Player owner, Location at) {
+        var viewers = new java.util.ArrayList<Player>();
+        viewers.add(owner);
+        for (Player other : owner.getWorld().getNearbyPlayers(at, 48)) {
+            if (!other.equals(owner) && other.canSee(owner)) viewers.add(other);
+        }
+        return viewers;
     }
 
     static void stroke(Player player, Harvest harvest, float progress) {
@@ -40,7 +49,8 @@ final class GatherEffects {
                 };
         player.playSound(at, sound, .7f, pitch);
         if (harvest.kind() == Kind.DIVE) {
-            player.spawnParticle(Particle.BUBBLE, at, 9, .2, .1, .2, .045);
+            for (Player viewer : viewers(player, at))
+                viewer.spawnParticle(Particle.BUBBLE, at, 9, .2, .1, .2, .045);
         } else {
             var debris =
                     switch (harvest.kind()) {
@@ -48,15 +58,17 @@ final class GatherEffects {
                         case GRASS -> Material.GRASS_BLOCK.createBlockData();
                         default -> harvest.site().getBlockData();
                     };
-            player.spawnParticle(Particle.BLOCK, at, 9, .22, .08, .22, .08, debris);
-            player.spawnParticle(
-                    harvest.kind() == Kind.FLAT ? Particle.SPLASH : Particle.HAPPY_VILLAGER,
-                    at,
-                    3,
-                    .23,
-                    .1,
-                    .23,
-                    .04);
+            for (Player viewer : viewers(player, at)) {
+                viewer.spawnParticle(Particle.BLOCK, at, 9, .22, .08, .22, .08, debris);
+                viewer.spawnParticle(
+                        harvest.kind() == Kind.FLAT ? Particle.SPLASH : Particle.HAPPY_VILLAGER,
+                        at,
+                        3,
+                        .23,
+                        .1,
+                        .23,
+                        .04);
+            }
         }
         player.playSound(at, Sound.ITEM_BRUSH_BRUSHING_GENERIC, .35f, pitch);
     }
@@ -65,19 +77,22 @@ final class GatherEffects {
         clear(player.getUniqueId());
         Location at = surface(harvest);
         player.playSound(at, Sound.BLOCK_NOTE_BLOCK_PLING, .5f, rare ? 1.5f : 1.12f);
+        var audience = viewers(player, at);
         if (rare) {
             player.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .85f, 1.45f);
-            player.spawnParticle(Particle.FIREWORK, at, 14, .16, .14, .16, .12);
+            for (Player viewer : audience)
+                viewer.spawnParticle(Particle.FIREWORK, at, 14, .16, .14, .16, .12);
         }
         var dust = new Particle.DustOptions(Color.fromRGB(rare ? 0xffd351 : 0xb6ef72), .85f);
-        for (int i = 0; i < 14; i++) {
-            double angle = Math.PI * i / 7;
-            player.spawnParticle(
-                    Particle.DUST,
-                    at.clone().add(.42 * Math.cos(angle), .12, .42 * Math.sin(angle)),
-                    1,
-                    dust);
-        }
+        for (Player viewer : audience)
+            for (int i = 0; i < 14; i++) {
+                double angle = Math.PI * i / 7;
+                viewer.spawnParticle(
+                        Particle.DUST,
+                        at.clone().add(.42 * Math.cos(angle), .12, .42 * Math.sin(angle)),
+                        1,
+                        dust);
+            }
         ItemDisplay display =
                 at.getWorld()
                         .spawn(
@@ -93,7 +108,7 @@ final class GatherEffects {
                                     d.setItemStack(item);
                                     d.setTeleportDuration(2);
                                 });
-        player.showEntity(plugin, display);
+        for (Player viewer : audience) viewer.showEntity(plugin, display);
         pickups.put(player.getUniqueId(), new Pickup(display, at, Bukkit.getCurrentTick(), rare));
     }
 
@@ -135,14 +150,15 @@ final class GatherEffects {
                                 d.remove();
                                 return true;
                             }
-                            player.spawnParticle(
-                                    pickup.rare() ? Particle.WAX_ON : Particle.END_ROD,
-                                    point,
-                                    2,
-                                    .05,
-                                    .05,
-                                    .05,
-                                    .005);
+                            for (Player viewer : d.getTrackedBy())
+                                viewer.spawnParticle(
+                                        pickup.rare() ? Particle.WAX_ON : Particle.END_ROD,
+                                        point,
+                                        2,
+                                        .05,
+                                        .05,
+                                        .05,
+                                        .005);
                             return false;
                         });
     }

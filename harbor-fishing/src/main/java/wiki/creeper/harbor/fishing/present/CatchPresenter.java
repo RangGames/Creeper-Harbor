@@ -55,7 +55,6 @@ public final class CatchPresenter {
     private static final double NEARBY_RADIUS = 32;
     private static final int PILLAR_TICKS = 40;
     private static final String FLOP = "flop";
-    private static final double FLOP_VIEW_RADIUS = 16;
 
     /** Vanilla sounds not in the table (sounds.yml) play in the player category. */
     public static final HarborSounds.Options SOUND =
@@ -328,7 +327,7 @@ public final class CatchPresenter {
                 !replaced
                         && stage.has("flop")
                         && presets.shows(intensity, "flop")
-                        && flop(player, fish, sizeCm, spot);
+                        && flop(player, fish, spot);
         if (!flying
                 && visual != null
                 && hookLoc != null
@@ -382,7 +381,7 @@ public final class CatchPresenter {
      * wriggling and flops there ({@link CatchFlight}), then is removed. Skipped if there is no rig
      * or animation. Visible only to the player and nearby players.
      */
-    private boolean flop(Player player, FishDef fish, double sizeCm, Location spot) {
+    private boolean flop(Player player, FishDef fish, Location spot) {
         RigService rigs = api.rigs();
         // The species rig follows the model name (FishDef.model). Otherwise the old rule (species
         // ID name)
@@ -394,8 +393,8 @@ public final class CatchPresenter {
         if (def.isEmpty() || def.get().animation(FLOP).isEmpty()) {
             return false;
         }
-        // Scale to the caught size (resource pack guide: scale = size (m) ÷ model length)
-        double scale = FishRigs.fitScale(def.get(), sizeCm / 100.0);
+        // Cancel the rig multiplier so one model pixel stays 1/16 of a block.
+        double scale = 1.0 / def.get().scale();
         // Leaves the water at the bobber, facing the angler
         Location at = spot.clone().add(0, 0.1, 0);
         Vector toward = Locs.of(player).toVector().subtract(at.toVector()).setY(0);
@@ -404,16 +403,7 @@ public final class CatchPresenter {
                         ? Locs.of(player).getYaw()
                         : (float) Math.toDegrees(Math.atan2(-toward.getX(), toward.getZ())));
         at.setPitch(0);
-        Location hand = CatchFlight.hand(player);
-        List<Player> viewers = new ArrayList<>();
-        viewers.add(player);
-        for (Player other : player.getWorld().getPlayers()) {
-            if (!other.equals(player)
-                    && Locs.of(other).distanceSquared(hand)
-                            <= FLOP_VIEW_RADIUS * FLOP_VIEW_RADIUS) {
-                viewers.add(other);
-            }
-        }
+        List<Player> viewers = FishPickups.viewers(player, at);
         try {
             RigInstance instance =
                     rigs.spawn(

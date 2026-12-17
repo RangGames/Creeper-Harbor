@@ -11,7 +11,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
@@ -99,14 +101,16 @@ public final class FxScene {
     public boolean scene(Player player, SceneState st, @Nullable Gauge gauge) {
         FxService.View v = api.fx().view(player, FxOption.FISHING);
         FxService.View hud = api.fx().view(player, FxOption.HUD);
+        CastSkinProvider skins = Bukkit.getServicesManager().load(CastSkinProvider.class);
+        int skin = skins == null ? -1 : skins.castSkin(player);
+        surface(player, st, skin);
         if (v == null && hud == null) {
             tracks.remove(player.getUniqueId());
             return false;
         }
         Track tr = tracks.computeIfAbsent(player.getUniqueId(), u -> new Track());
         if (v != null) {
-            CastSkinProvider skins = Bukkit.getServicesManager().load(CastSkinProvider.class);
-            block(v, tr, st, skins == null ? -1 : skins.castSkin(player));
+            block(v, tr, st, skin);
         } else {
             tr.block = false;
         }
@@ -120,6 +124,60 @@ public final class FxScene {
             clearGauge(hud, tr);
         }
         return true;
+    }
+
+    private static final Particle.DustOptions FOAM =
+            new Particle.DustOptions(Color.fromRGB(0xC3F6FF), .85f);
+
+    // Transient effects leave every observer's own fishing scene and gauge untouched.
+    private void surface(Player owner, SceneState st, int skin) {
+        int tick = Bukkit.getCurrentTick() + owner.getEntityId();
+        boolean fight = st.phase() == FishingFx.FI_PHASE_FIGHT;
+        boolean dive =
+                fight && st.pattern() == FishingFx.FI_PAT_DIVE && !st.telegraph() && tick % 2 == 0;
+        int period = fight ? 16 : 40;
+        boolean ripple = tick % period == 0;
+        if (!dive && !ripple) return;
+        Location at = (fight ? st.fish() : st.bobber()).clone();
+        at.setY(st.bobber().getY());
+        var viewers = FishPickups.viewers(owner, at);
+        if (ripple) {
+            var wave =
+                    new FxService.Effect(
+                            skin >= 0 ? FxShared.K_CAST_SKIN : FxShared.K_RIPPLE,
+                            Math.max(skin, 0),
+                            at,
+                            fight ? 1.55 : 2.4,
+                            2,
+                            0,
+                            period,
+                            0xD8ECFF);
+            for (Player viewer : viewers) {
+                var view = api.fx().view(viewer, FxOption.FISHING);
+                if (view == null) {
+                    viewer.spawnParticle(Particle.SPLASH, at, 5, .3, .04, .3, .02);
+                } else if (!viewer.equals(owner)) {
+                    view.effect(wave);
+                }
+            }
+        }
+        if (!dive) return;
+        // Two curling foam arms follow the fish on the surface, even without shader depth.
+        double phase = (tick % 24) * Math.PI / 12;
+        for (int i = 0; i < 6; i++) {
+            double r = .24 + .18 * i;
+            double angle = phase + i * .52;
+            double x = r * Math.cos(angle);
+            double z = r * Math.sin(angle);
+            for (int side : new int[] {-1, 1}) {
+                Location point = at.clone().add(side * x, .15, side * z);
+                for (Player viewer : viewers) {
+                    viewer.spawnParticle(Particle.DUST, point, 1, FOAM);
+                    if (i == 5)
+                        viewer.spawnParticle(Particle.SPLASH, point, 3, .05, .03, .05, .025);
+                }
+            }
+        }
     }
 
     private static void block(FxService.View v, Track tr, SceneState st, int skin) {
