@@ -22,6 +22,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
@@ -314,6 +315,16 @@ public final class FirstVoyage implements Listener {
     }
 
     public void register(Commands commands) {
+        commands.register(
+                Commands.literal("기본도구")
+                        .requires(src -> src.getSender() instanceof Player)
+                        .executes(
+                                ctx -> {
+                                    StarterTools.giveMissing(
+                                            engine.api, (Player) ctx.getSource().getSender());
+                                    return 1;
+                                })
+                        .build());
         commands.register(
                 Commands.literal("튜토리얼")
                         .requires(

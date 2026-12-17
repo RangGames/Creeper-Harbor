@@ -4773,6 +4773,13 @@ social:
     match_v4: "<#F2C94C>찰떡궁합! 오늘은 무엇을 해도 함께라면 좋아요."
     match_bonus: "<#E29AC0>오늘 둘이 가까이 있으면 크기 행운이 올라요."
 
+starter_tools:
+  complete: "<gray>기본 도구를 모두 가지고 있어요. 엔더 상자와 가방 안도 확인해 보세요."
+  given: "<green>기본 도구를 받았어요. <white><tools>"
+  full: "<yellow>가방에 자리가 부족해요. 빈칸을 만든 뒤 /기본도구를 다시 입력하세요.<newline><gray>남은 도구 · <white><tools>"
+  busy: "<yellow>서버 이동이 끝난 뒤 /기본도구를 다시 입력하세요."
+  unavailable: "<red>도구 정보를 찾을 수 없어요. <gray><id>"
+
 gather:
   equipment: "<grade> <dark_gray>· <#A6D9CE>채집 도구"
   lobby_meal: "<yellow>요리는 출항한 뒤에 드세요. 음식은 가방에 그대로 있어요."
@@ -4795,13 +4802,13 @@ gather:
     sugar: "<dark_aqua>   어시장 상인"
     potion: "<dark_aqua>   어시장 유리병에 물 담기"
   warn: "<aqua>물이 빠지고 있습니다. 5분 뒤 갯벌이 개장됩니다."
-  guide: "<green>채집</green> 손 갈퀴를 주 손에 들고 풀·나뭇잎·물속의 반짝임이나 갯벌의 물방울을 우클릭하세요. 게이지가 차기 전에 멀리 이동하거나 갈퀴를 내려놓으면 채집이 취소됩니다.<newline><yellow>손 갈퀴</yellow> 항구 서쪽 해변(-166, 28, 138)에서 처음 받습니다. 재발급은 /채집 갈퀴<newline><aqua>협동</aqua> 친구와 5블록 안에서 10초 이내에 함께 채집하면 희귀 재료를 한 번 더 추첨합니다."
+  guide: "<green>채집</green> 손 갈퀴를 주 손에 들고 풀·나뭇잎·물속의 반짝임이나 갯벌의 물방울을 우클릭하세요. 게이지가 차기 전에 멀리 이동하거나 갈퀴를 내려놓으면 채집이 취소됩니다.<newline><yellow>손 갈퀴</yellow> 항구 서쪽 해변(-166, 28, 138)에서 처음 받습니다. 재발급은 /기본도구<newline><aqua>협동</aqua> 친구와 5블록 안에서 10초 이내에 함께 채집하면 희귀 재료를 한 번 더 추첨합니다."
   low: "<aqua>썰물 · 갯벌이 열려 있어요. 약 <minutes>분 뒤 물이 들어옵니다."
   high: "<gray>밀물 · 약 <minutes>분 뒤 갯벌이 열립니다."
   tool: "<yellow>손 갈퀴를 받았습니다. 주 손에 들고 반짝임이나 물방울을 우클릭하세요. /채집"
   full: "<red>가방에 자리가 부족합니다. 한 칸을 비우고 다시 시도하세요."
   has_tool: "<gray>이미 손 갈퀴를 가지고 있습니다."
-  need: "<yellow>채집하려면 손 갈퀴를 주 손에 들어 주세요. 획득 방법은 /채집"
+  need: "<yellow>채집하려면 손 갈퀴를 주 손에 들어 주세요. 도구 받기 · /기본도구"
   visit: "<yellow>항구 서쪽 해변(-166, 28, 138)을 방문하면 첫 손 갈퀴를 무료로 받습니다."
   got: "<green>채집</green> · <name> × 1"
   pair: "<aqua>친구와 함께 채집했습니다. 우정도 +1"

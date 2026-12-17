@@ -30,6 +30,7 @@ import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ModuleContext;
+import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.gather.GatherRules.Kind;
@@ -199,12 +200,11 @@ public final class Gathering implements Listener {
 
     private void rake(Player p) {
         if (api.players().frozen(p.getUniqueId())) return;
-        for (var stack : p.getInventory().getContents())
-            if (tool(stack)) {
-                if (!api.flags().hasPlayer(p.getUniqueId(), TOOL)) mark(p, TOOL);
-                else social.send(p, "gather.has_tool");
-                return;
-            }
+        if (StarterTools.owned(api, p).contains(GatheringDrops.RAKE)) {
+            if (!api.flags().hasPlayer(p.getUniqueId(), TOOL)) mark(p, TOOL);
+            else social.send(p, "gather.has_tool");
+            return;
+        }
         if (!p.getInventory().addItem(item(RAKE)).isEmpty()) {
             social.send(p, "gather.full");
             return;
@@ -246,10 +246,7 @@ public final class Gathering implements Listener {
                                                 ctx -> {
                                                     if (ctx.getSource().getExecutor()
                                                             instanceof Player p) {
-                                                        if (api.flags()
-                                                                .hasPlayer(p.getUniqueId(), TOOL))
-                                                            rake(p);
-                                                        else social.send(p, "gather.visit");
+                                                        StarterTools.giveMissing(api, p);
                                                     }
                                                     return 1;
                                                 }))

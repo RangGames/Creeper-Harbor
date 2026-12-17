@@ -6,7 +6,7 @@
     - ""
     - "<#A6D9CE>주 손에 들고 반짝임이나 물방울을"
     - "<#A6D9CE>우클릭한 뒤 게이지가 찰 때까지 기다리세요."
-    - "<#A8A8A8>재발급  /채집 갈퀴"
+    - "<#A8A8A8>재발급  /기본도구"
   type: tool
   grade: uncommon
   base_item: minecraft:stick

@@ -10,6 +10,7 @@ import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.npc.api.event.NpcInteractEvent;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -20,8 +21,8 @@ final class ReoIntro {
     private static final QuestId MEET = QuestId.parse("quest/region/reo_meet");
     private static final QuestId WEAR = QuestId.parse("quest/region/reo_wear");
     private static final QuestId TOOLS = QuestId.parse("quest/region/reo_tools");
-    private static final ItemId ROD = ItemId.parse("item/rod/apprentice_bamboo");
-    private static final ItemId NET = ItemId.parse("item/tool/bugnet");
+    private static final ItemId ROD = StarterTools.ROD;
+    private static final ItemId NET = StarterTools.NET;
     private static final String DIRECT_NET = "tutorial/direct_bugnet";
     private static final String START = "tutorial/reo_started";
     private static final String DONE = "tutorial/reo_supplied";
@@ -49,6 +50,7 @@ final class ReoIntro {
                 player.hasPlayedBefore(),
                 flags.hasPlayer(id, DONE),
                 flags.hasPlayer(id, DIRECT_NET))) return;
+        if (StarterTools.owned(engine.api, player).contains(NET)) return;
         engine.snapshot()
                 .get(ItemDef.TYPE, NET.id())
                 .ifPresent(
@@ -64,7 +66,10 @@ final class ReoIntro {
                         });
     }
 
-    static boolean skipStarter(QuestEngine engine, UUID id, QuestId quest, ItemId item) {
+    static boolean skipStarter(QuestEngine engine, Player player, QuestId quest, ItemId item) {
+        if (!quest.equals(TOOLS) && !quest.equals(FirstVoyage.DRIFT)) return false;
+        if (StarterTools.owned(engine.api, player).contains(item)) return true;
+        UUID id = player.getUniqueId();
         if (item.equals(NET) && quest.equals(TOOLS))
             return engine.api.flags().hasPlayer(id, DIRECT_NET);
         if (!item.equals(ROD)) return false;
