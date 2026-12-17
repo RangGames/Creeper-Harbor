@@ -254,7 +254,7 @@ public final class JobsManager implements JobsService, Listener {
             return 0;
         }
         long granted = (long) Math.floor(event.amount());
-        addExp(hp, granted);
+        addExp(hp, granted, grant.source() == ExpSource.QUEST);
         return granted;
     }
 
@@ -263,6 +263,10 @@ public final class JobsManager implements JobsService, Listener {
      * to one more level's worth.
      */
     public void addExp(HarborPlayer hp, long amount) {
+        addExp(hp, amount, false);
+    }
+
+    private void addExp(HarborPlayer hp, long amount, boolean questReward) {
         if (amount <= 0) {
             return;
         }
@@ -283,11 +287,11 @@ public final class JobsManager implements JobsService, Listener {
         }
         hp.setJob(hp.jobLine().orElse(null), hp.jobTier(), level, exp);
         for (int reachedLevel : reached) {
-            onLevelUp(hp, reachedLevel);
+            onLevelUp(hp, reachedLevel, questReward);
         }
     }
 
-    private void onLevelUp(HarborPlayer hp, int level) {
+    private void onLevelUp(HarborPlayer hp, int level, boolean questReward) {
         Bukkit.getPluginManager().callEvent(new JobLevelUpEvent(hp.uuid(), level));
         // The reference ID is unique, so even if the level is rewound the same level reward is not
         // granted again
@@ -295,19 +299,27 @@ public final class JobsManager implements JobsService, Listener {
         var _ = api.currency().give(hp.uuid(), Currency.MULBINEUL, 1, LedgerReason.LEVEL_UP, ref);
         Player player = Bukkit.getPlayer(hp.uuid());
         if (player != null) {
-            api.ui()
-                    .title(
-                            player,
-                            api.messages()
-                                    .get(
-                                            "jobs.level_up.title",
-                                            Placeholder.unparsed("level", String.valueOf(level))),
-                            api.messages().get("jobs.level_up.subtitle"),
-                            Duration.ofMillis(250),
-                            Duration.ofSeconds(2),
-                            Duration.ofMillis(500));
-            HarborSounds.play(player, "harbor:ui.level_up"); // '15. Sound' 4.5 level up
-            advancement.levelUpBurst(player);
+            var title =
+                    api.messages()
+                            .get(
+                                    "jobs.level_up.title",
+                                    Placeholder.unparsed("level", String.valueOf(level)));
+            var subtitle = api.messages().get("jobs.level_up.subtitle");
+            if (questReward) {
+                // Keep each reward visible in chat without stacking pillars over the quest notice.
+                player.sendMessage(title.appendSpace().append(subtitle));
+            } else {
+                api.ui()
+                        .title(
+                                player,
+                                title,
+                                subtitle,
+                                Duration.ofMillis(250),
+                                Duration.ofSeconds(2),
+                                Duration.ofMillis(500));
+                HarborSounds.play(player, "harbor:ui.level_up"); // '15. Sound' 4.5 level up
+                advancement.levelUpBurst(player);
+            }
         }
         if (catchUp != null) {
             catchUp.apply(hp.uuid());

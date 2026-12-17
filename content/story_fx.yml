@@ -22,5 +22,5 @@ lighthouse:
   reach: 384
   ignite: {ticks: 90, radius: 18, color: "#d8ffe6", shock_radius: 70, impact_ticks: 0}   # impact_ticks 0 = 임팩트 프레임 끔
 beats:
-  chapter: {color: "#ffd36b", ticks: 80}
-  chronicle: {color: "#9fe8ff", ticks: 56}
+  chapter: {enabled: false, color: "#ffd36b", ticks: 80}
+  chronicle: {enabled: false, color: "#9fe8ff", ticks: 56}

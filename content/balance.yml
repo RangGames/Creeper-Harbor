@@ -495,9 +495,9 @@ quest:
     accepted: chat
     accepted_main: chat, title
     ready: chat, actionbar
-    ready_main: chat, title
+    ready_main: chat, actionbar
     completed: chat
-    completed_main: chat, title
+    completed_main: chat, actionbar
     abandoned: chat
     failed: chat, title
     tracking: actionbar
