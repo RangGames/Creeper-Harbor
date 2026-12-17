@@ -31,7 +31,7 @@ import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
  * Who is standing in which plot (proposed). Entering a plot shows its name and greeting, applies
  * the plot's personal time and weather and counts the visit (once a day per visitor). Players who
  * may not enter (banned, or the visit policy excludes them) are stopped at the edge; one who is
- * already inside, for example after a ban, is put on the road south of the plot. Main thread only.
+ * already inside, for example after a ban, returns to the previous port. Main thread only.
  */
 final class PlotPresence implements Listener {
 
@@ -44,7 +44,10 @@ final class PlotPresence implements Listener {
 
     private static final long TITLE_COOLDOWN_MS = 30_000;
 
-    PlotPresence(WorldKit kit, PlotStore store) {
+    private final HousingReturn returns;
+
+    PlotPresence(WorldKit kit, PlotStore store, HousingReturn returns) {
+        this.returns = returns;
         this.kit = kit;
         this.store = store;
     }
@@ -63,22 +66,10 @@ final class PlotPresence implements Listener {
         return PlotAccess.can(player, state.info, PlotPermission.VISIT);
     }
 
-    /** Road south of the plot's cell, facing the plot. */
-    Location road(World world, PlotInfo plot) {
-        int cell = kit.balance().housingCell();
-        double x = (plot.minX() + plot.maxX() + 1) / 2.0;
-        double z = (double) plot.gridZ() * cell + cell + 0.5;
-        return new Location(world, x, kit.balance().housingFloorY() + 1, z, 180, 0);
-    }
-
-    /** Puts the player on the road outside the plot. */
     void eject(Player player, PlotState state, String reason) {
-        World world = player.getWorld();
         inside.remove(player.getUniqueId());
         clearAmbience(player);
-        var _ =
-                player.teleportAsync(
-                        road(world, state.info), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        returns.leave(player);
         kit.send(player, reason, Placeholder.unparsed("name", displayName(state)));
     }
 
@@ -116,10 +107,15 @@ final class PlotPresence implements Listener {
         Player player = event.getPlayer();
         Optional<PlotState> target = store.stateAt(to);
         Long current = inside.get(player.getUniqueId());
+        if (!PlotGrid.cellAt(from.getX(), from.getZ(), kit.balance().housingCell())
+                .equals(PlotGrid.cellAt(to.getX(), to.getZ(), kit.balance().housingCell()))) {
+            event.setCancelled(true);
+            return;
+        }
         if (target.isPresent() && !allowed(player, target.get())) {
             PlotInfo plot = target.get().info;
             if (plot.contains(plot.world(), from.getX(), from.getZ())) {
-                // Already inside (the plot finished loading after they walked in): out to the road
+                // Already inside (the plot finished loading after they walked in): return home
                 recheck(player);
                 return;
             }
@@ -308,6 +304,7 @@ final class PlotPresence implements Listener {
     }
 
     private void enter(Player player, PlotState state) {
+        IslandStyle.prepare(player.getWorld(), state.info, kit.balance().housingFloorY());
         applyAmbience(player, state.profile);
         long now = System.currentTimeMillis();
         long[] last = lastTitle.get(player.getUniqueId());

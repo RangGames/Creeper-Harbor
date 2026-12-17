@@ -308,20 +308,20 @@ public record WorldBalance(Balance b) {
 
     // ---------------------------------------------------------------- housing
     public String housingWorld() {
-        return b.string("world.housing.world").orElse("harbor_homes");
+        return b.string("world.housing.world").orElse("harbor_islands");
     }
 
     /** Plot cell (32 max size + 8 road, proposed value). */
     public int housingCell() {
-        return b.integer("world.housing.cell", 40);
+        return b.integer("world.housing.cell", 512);
     }
 
     public int housingBaseSize() {
-        return b.integer("world.housing.base_size", 24);
+        return b.integer("world.housing.base_size", 32);
     }
 
     public int housingLargeSize() {
-        return b.integer("world.housing.large_size", 32);
+        return b.integer("world.housing.large_size", 128);
     }
 
     /**

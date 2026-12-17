@@ -8,6 +8,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
+import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.region.RegionManager;
 import wiki.creeper.harbor.world.region.ServerRouter;
 
@@ -31,6 +32,19 @@ final class HousingReturn {
     HousingReturn(WorldKit kit, ServerRouter router) {
         this.kit = kit;
         this.router = router;
+    }
+
+    ServerRouter.Destination entry(PlotInfo plot) {
+        if (plot.contains(plot.world(), plot.spawnX(), plot.spawnZ())) {
+            return new ServerRouter.Destination(
+                    plot.world(), plot.spawnX(), plot.spawnY(), plot.spawnZ(), plot.spawnYaw());
+        }
+        return new ServerRouter.Destination(
+                plot.world(),
+                (plot.minX() + plot.maxX() + 1) / 2.0,
+                kit.balance().housingFloorY() + 1,
+                (plot.minZ() + plot.maxZ() + 1) / 2.0 + 12.5,
+                180);
     }
 
     /** Remembers where the player is now (call before sending them into housing, main thread). */
@@ -106,7 +120,13 @@ final class HousingReturn {
                                 router.send(
                                         player,
                                         RegionManager.spawnOf(plaza),
-                                        plaza.ext().server(),
+                                        plaza.ext().server() == null
+                                                        || plaza.ext().server().isBlank()
+                                                ? kit.balance()
+                                                        .b()
+                                                        .string("world.housing.return_server")
+                                                        .orElse("play")
+                                                : plaza.ext().server(),
                                         "housing_leave"),
                         () -> kit.send(player, "world.route.unavailable"));
     }

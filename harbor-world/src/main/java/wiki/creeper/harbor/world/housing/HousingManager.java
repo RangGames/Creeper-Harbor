@@ -29,16 +29,15 @@ import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.api.TankBounds;
 import wiki.creeper.harbor.world.api.VisitPolicy;
 import wiki.creeper.harbor.world.content.DecorDef;
-import wiki.creeper.harbor.world.content.WorldBalance;
 import wiki.creeper.harbor.world.region.ServerRouter;
 
 /**
  * Housing (personal dock, docs 20 8.4 'housing', '12. world · housing · traps' chapter 4).
  *
  * <ul>
- *   <li>Layout: one 40×40 cell per account in the harbor_homes world, in spiral order, created on
- *       the first /부두
- *   <li>Size: 24×24 by default, expanded around the center to 32×32 when the best cross-season
+ *   <li>Layout: one isolated island per account in the harbor_islands world, in spiral order,
+ *       created on the first /부두
+ *   <li>Size: 32×32 by default, expanded around the center to 128×128 when the best cross-season
  *       reputation tier (NPC ReputationService.bestTier, D11) is 4 or higher (never shrinks)
  *   <li>Protection: block place/break/interact, pistons, liquid flow, explosions and entity spawns
  *       are confined to the plot bounds. Limits of 30 entities · 20 redstone components (plugin
@@ -95,10 +94,11 @@ public final class HousingManager implements HousingService, Listener {
         this.router = router;
         this.bestTier = bestTier;
         this.store = new PlotStore(kit, bestTier);
-        this.presence = new PlotPresence(kit, store);
+        this.returns = new HousingReturn(kit, router);
+        this.presence = new PlotPresence(kit, store, returns);
         this.actions = new PlotActions(kit, store, presence);
         this.protection = new PlotProtection(kit, store);
-        this.returns = new HousingReturn(kit, router);
+
         this.plotSettings = new PlotSettings(kit, store, presence);
         this.plates = new PlotPlates(kit, store);
         this.guestbook = new PlotGuestbook(kit, store, presence);
@@ -221,44 +221,8 @@ public final class HousingManager implements HousingService, Listener {
 
     private CompletableFuture<Optional<PlotState>> create(Player player) {
         UUID uuid = player.getUniqueId();
-        WorldBalance b = kit.balance();
-        int cellSize = b.housingCell();
-        int floor = b.housingFloorY();
         return bestTier.apply(uuid)
-                .thenCompose(
-                        tier -> {
-                            int size =
-                                    PlotGrid.size(
-                                            0,
-                                            tier,
-                                            b.housingLargeTier(),
-                                            b.housingBaseSize(),
-                                            b.housingLargeSize());
-                            return kit.api()
-                                    .database()
-                                    .async(
-                                            c ->
-                                                    HousingRepository.create(
-                                                            c,
-                                                            uuid,
-                                                            size,
-                                                            n -> {
-                                                                // Entry on the plot's south
-                                                                // edge row, facing in, so
-                                                                // building works on arrival
-                                                                PlotGrid.Bounds bounds =
-                                                                        PlotGrid.bounds(
-                                                                                PlotGrid.cell(n),
-                                                                                cellSize,
-                                                                                size);
-                                                                return new double[] {
-                                                                    bounds.centerX(),
-                                                                    floor + 1,
-                                                                    bounds.maxZ() + 0.5,
-                                                                    180
-                                                                };
-                                                            }));
-                        })
+                .thenCompose(tier -> store.createIsland(uuid, tier))
                 .thenCompose(id -> store.loadById(id))
                 .thenApply(
                         s -> {
@@ -352,30 +316,19 @@ public final class HousingManager implements HousingService, Listener {
     }
 
     void go(Player player, PlotInfo plot) {
+        if (!player.isOnline()) return;
+        if (plot.theme().equals("default")) {
+            if (plot.owner().equals(player.getUniqueId()))
+                IslandStyle.choose(kit, store, player, plot, this::go);
+            else kit.send(player, "world.housing.closed");
+            return;
+        }
         World here = WorldKit.loc(player).getWorld();
         if (here == null || !isHousingWorld(here)) {
             returns.remember(player);
         }
         String server = kit.balance().b().string("world.housing.server").orElse(null);
-        router.send(player, entry(plot), server, "housing");
-    }
-
-    /**
-     * The plot entry. /부두 입구 always stores a point inside the plot; an entry outside it is the old
-     * default (on the road south of the largest plot square), which left the player outside the
-     * plot on arrival, so such plots use the south edge row instead.
-     */
-    private ServerRouter.Destination entry(PlotInfo plot) {
-        if (plot.contains(plot.world(), plot.spawnX(), plot.spawnZ())) {
-            return new ServerRouter.Destination(
-                    plot.world(), plot.spawnX(), plot.spawnY(), plot.spawnZ(), plot.spawnYaw());
-        }
-        return new ServerRouter.Destination(
-                plot.world(),
-                (plot.minX() + plot.maxX() + 1) / 2.0,
-                kit.balance().housingFloorY() + 1,
-                plot.maxZ() + 0.5,
-                180);
+        router.send(player, returns.entry(plot), server, "housing");
     }
 
     // ------------------------------------------------------------------ menus and owner settings
@@ -561,7 +514,20 @@ public final class HousingManager implements HousingService, Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         var _ = loadOwner(event.getPlayer().getUniqueId());
-        var _ = kit.tasks().later(5, () -> updateMode(event.getPlayer()));
+        Player player = event.getPlayer();
+        var _ = kit.tasks().later(5, () -> updateMode(player));
+        var _ = kit.tasks().later(40, () -> updateMode(player));
+        var _ =
+                kit.tasks()
+                        .later(
+                                160,
+                                () -> {
+                                    if (player.isOnline()
+                                            && player.getWorld().getName().equals("island_port")
+                                            && HousingWorld.hostedHere(kit)) {
+                                        returns.leave(player);
+                                    }
+                                });
     }
 
     @EventHandler

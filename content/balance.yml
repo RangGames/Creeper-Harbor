@@ -819,12 +819,12 @@ world:
     harbor_nether: {environment: nether, server: play}    # 용암 호수
     harbor_end: {environment: the_end, server: play}      # 공허의 바다
   housing:
-    world: harbor_homes
-    # 이 월드는 World 모듈이 시작할 때 없으면 만든다 (풀밭 마당 + 판자 길). server가 있으면 그 서버만, 없으면 main 역할 서버마다
-    server: play          # 하우징 월드가 다른 서버에 있으면 그 서버 ID
-    cell: 40                  # 32 최대 크기 + 길 8
-    base_size: 24
-    large_size: 32
+    world: harbor_islands
+    server: island
+    return_server: play
+    cell: 512                 # 영구 지형 좌표. 변경 시 월드와 입구를 함께 이전
+    base_size: 32
+    large_size: 128
     large_tier: 4             # 항구의 일원
     floor_y: 64
     entity_limit: 30
@@ -836,9 +836,11 @@ world:
     greeting_max: 60          # 입장 인사말 글자 수 (제안값)
     guestbook_max: 80         # 방명록 한마디 글자 수 (제안값)
     border_seconds: 15        # /부두 경계 표시 시간
-    expand_step: 4            # 골드 확장 한 단계 (24 → 28 → 32)
-    expand_price_28: 30000    # 28×28로 넓히는 값 (제안값, 원장 HOUSING_EXPAND)
-    expand_price_32: 80000    # 32×32로 넓히는 값 (제안값). 평판 4등급이면 32×32 무료
+    expand_price_48: 30000
+    expand_price_64: 80000
+    expand_price_80: 150000
+    expand_price_100: 250000
+    expand_price_128: 400000
   occupancy:
     publish_s: 60
     stale_s: 180

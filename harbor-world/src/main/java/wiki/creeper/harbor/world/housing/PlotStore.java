@@ -143,6 +143,57 @@ final class PlotStore {
                                 kit.tasks().main());
     }
 
+    CompletableFuture<Optional<PlotState>> settle(PlotInfo plot, String theme) {
+        return kit.api()
+                .database()
+                .asyncVoid(
+                        c -> {
+                            try (var ps =
+                                    c.prepareStatement(
+                                            "UPDATE housing_plot SET theme=? WHERE plot_id=? AND owner=? AND theme='default'")) {
+                                ps.setString(1, theme);
+                                ps.setLong(2, plot.plotId());
+                                ps.setObject(3, plot.owner());
+                                ps.executeUpdate();
+                            }
+                        })
+                .thenComposeAsync(
+                        v -> {
+                            PlotState cached = ofOwner(plot.owner());
+                            if (cached != null) drop(cached);
+                            publishChanged(plot.plotId(), true);
+                            return loadOwner(plot.owner());
+                        },
+                        kit.tasks().main());
+    }
+
+    CompletableFuture<Long> createIsland(UUID owner, int tier) {
+        WorldBalance b = kit.balance();
+        int size =
+                PlotGrid.size(
+                        0, tier, b.housingLargeTier(), b.housingBaseSize(), b.housingLargeSize());
+        int cell = b.housingCell();
+        int y = b.housingFloorY() + 1;
+        return kit.api()
+                .database()
+                .async(
+                        c ->
+                                HousingRepository.create(
+                                        c,
+                                        owner,
+                                        size,
+                                        n -> {
+                                            var bounds =
+                                                    PlotGrid.bounds(PlotGrid.cell(n), cell, size);
+                                            return new double[] {
+                                                bounds.centerX() + 0.5,
+                                                y,
+                                                bounds.centerZ() + 12.5,
+                                                180
+                                            };
+                                        }));
+    }
+
     private void drop(PlotState state) {
         loaded.remove(state.info.plotId());
         byOwner.remove(state.info.owner(), state.info.plotId());

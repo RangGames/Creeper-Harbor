@@ -273,8 +273,8 @@ public final class WorldCommands {
                                                                                                                                         "name"),
                                                                                                                         false))))))
                         .build(),
-                "개인 부두 (하우징)",
-                List.of());
+                "나의 항구",
+                List.of("섬", "나의항구", "항구"));
         commands.register(
                 Commands.literal("선박")
                         .requires(src -> src.getSender().hasPermission("harbor.world.ship"))

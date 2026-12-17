@@ -135,6 +135,13 @@ public final class HarborWorldPlugin extends HarborModule {
                     }
 
                     @Override
+                    public boolean islandFishing(Location at) {
+                        return housing.plotAt(at)
+                                .filter(plot -> !plot.theme().equals("default"))
+                                .isPresent();
+                    }
+
+                    @Override
                     public Optional<FishingSpot> school(@Nullable Player shooter, Location bobber) {
                         return spots.school(shooter, bobber);
                     }
@@ -193,6 +200,17 @@ public final class HarborWorldPlugin extends HarborModule {
                                     charts.clearCache();
                                 });
 
+        boolean islandOnly =
+                api.infra()
+                                .serverId()
+                                .equals(kit.balance().b().string("world.housing.server").orElse(""))
+                        && !api.infra()
+                                .serverId()
+                                .equals(
+                                        kit.balance()
+                                                .b()
+                                                .string("world.housing.return_server")
+                                                .orElse("play"));
         DimensionWorlds.ensure(kit);
         regions.start();
         spots.start();
@@ -202,7 +220,7 @@ public final class HarborWorldPlugin extends HarborModule {
         amb.start();
         treasure.start();
         sea.start();
-        scheduler.start();
+        if (!islandOnly) scheduler.start();
         housing.start();
         decor.start();
         ride.start();

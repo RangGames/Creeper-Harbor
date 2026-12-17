@@ -89,7 +89,15 @@ public final class PlotProtection implements Listener {
             return true;
         }
         Optional<PlotState> s = store.stateAt(at);
-        return s.isPresent() && PlotAccess.can(player, s.get().info, PlotPermission.BUILD);
+        if (s.isEmpty() || s.get().info.theme().equals("default")) return false;
+        PlotInfo plot = s.get().info;
+        int floor = kit.balance().housingFloorY();
+        if (at.getBlockY() >= floor
+                && at.getBlockY() <= floor + 2
+                && at.getBlockX() == (int) Math.floor(plot.spawnX())
+                && at.getBlockZ() == (int) Math.floor(plot.spawnZ())
+                && plot.spawnY() == floor + 1) return false;
+        return PlotAccess.can(player, plot, PlotPermission.BUILD);
     }
 
     private boolean housing(@Nullable World world) {

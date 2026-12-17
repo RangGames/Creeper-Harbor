@@ -1,8 +1,7 @@
 package wiki.creeper.harbor.world.housing;
 
 /**
- * Housing plot cell layout (docs 20 8.4 'plot layout'). Assigns cell×cell cells (32 max size + 8
- * road, proposed value) in the harbor_homes world in spiral order from the origin. Plot index n and
+ * Assigns one persistent ocean cell per island in spiral order from the origin. Plot index n and
  * cell (gx, gz) convert both ways. A plot sits size×size at the center of its cell and grows around
  * the center. No server API (unit tests).
  */

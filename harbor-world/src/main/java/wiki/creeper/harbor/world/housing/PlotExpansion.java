@@ -9,15 +9,11 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.bridge.Payments;
-import wiki.creeper.harbor.world.content.WorldBalance;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 
 /**
- * Paid plot expansion (proposed): from the base size up to the largest size in steps
- * (world.housing.expand_step, default 4), each step priced by
- * world.housing.expand_price_&lt;size&gt;. Reaching the reputation tier still grants the largest
- * size for free. The ledger entry (HOUSING_EXPAND) and the size update share one transaction; the
- * update only applies if the size is still the one the player saw. Main thread.
+ * Island expansion shares one transaction with the ledger entry; the update only applies if the
+ * size is still the one the player saw. Main thread.
  */
 final class PlotExpansion {
 
@@ -38,12 +34,7 @@ final class PlotExpansion {
 
     /** Next size, or -1 at the largest. */
     int nextSize(int size) {
-        WorldBalance b = kit.balance();
-        int step = Math.max(1, b.b().integer("world.housing.expand_step", 4));
-        if (size >= b.housingLargeSize()) {
-            return -1;
-        }
-        return Math.min(b.housingLargeSize(), size + step);
+        return IslandLayout.next(size, kit.balance().housingLargeSize());
     }
 
     long price(int size) {

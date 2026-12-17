@@ -7,9 +7,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
@@ -20,12 +18,7 @@ import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.VisitPolicy;
 import wiki.creeper.harbor.world.content.WorldBalance;
 
-/**
- * Plot nameplates on the road in front of every plot (proposed): plot name, owner, likes, visits
- * and whether it is open, plus two lamp posts. The directory of all plots is re-read from the DB
- * every minute and shortly after a local change. Plates are non-persistent text displays spawned
- * when their chunk loads; the lamp posts are real blocks placed once on the road. Main thread.
- */
+/** Non-persistent island nameplates. The posts are part of terrain, never rebuilt on visits. */
 final class PlotPlates implements Listener {
 
     private final WorldKit kit;
@@ -110,19 +103,19 @@ final class PlotPlates implements Listener {
         }
     }
 
-    /** Road row just south of the cell's yard, on the plot's center line. */
+    /** Landing on the starter pier, on the plot's center line. */
     private Location plateAt(World world, ProfileRepository.PlateRow r) {
         WorldBalance b = kit.balance();
         int cell = b.housingCell();
-        int yardEnd = (cell - b.housingLargeSize()) / 2 + b.housingLargeSize();
+        int yardEnd = cell / 2 + 5;
         double x = (double) r.gridX() * cell + cell / 2.0;
         double z = (double) r.gridZ() * cell + yardEnd + 1.0;
-        return new Location(world, x, b.housingFloorY() + 2.4, z, 180, 0);
+        return new Location(world, x + 0.5, b.housingFloorY() + 3.2, z, 180, 0);
     }
 
     private void show(World world, ProfileRepository.PlateRow r) {
         Location at = plateAt(world, r);
-        lamps(world, at);
+
         Component text = text(r);
         TextDisplay plate = plates.get(r.plotId());
         if (plate != null && plate.isValid()) {
@@ -178,22 +171,5 @@ final class PlotPlates implements Listener {
                 Placeholder.unparsed("visits", String.valueOf(r.visits())),
                 Placeholder.component(
                         "policy", msg.get("world.housing.policy." + r.policy().key())));
-    }
-
-    /** Two lamp posts flanking the plate (placed once, only into air). */
-    private static void lamps(World world, Location plate) {
-        int y = plate.getBlockY() - 1;
-        int z = plate.getBlockZ();
-        for (int dx : new int[] {-3, 3}) {
-            int x = (int) Math.floor(plate.getX()) + dx;
-            Block base = world.getBlockAt(x, y, z);
-            Block mid = base.getRelative(0, 1, 0);
-            Block top = base.getRelative(0, 2, 0);
-            if (base.getType().isAir() && mid.getType().isAir() && top.getType().isAir()) {
-                base.setType(Material.SPRUCE_FENCE, false);
-                mid.setType(Material.SPRUCE_FENCE, false);
-                top.setType(Material.LANTERN, false);
-            }
-        }
     }
 }

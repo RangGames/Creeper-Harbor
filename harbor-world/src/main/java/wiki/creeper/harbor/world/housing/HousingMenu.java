@@ -81,6 +81,7 @@ final class HousingMenu extends DockMenuBase {
         var msg = kit.api().messages();
         PlotInfo p = own.info;
         List<Component> info = new ArrayList<>();
+        info.add(kit.api().messages().get("world.housing.island." + p.theme()));
         info.add(t("level", levelTags(progressOf(own))));
         info.add(t("info.owner", Placeholder.unparsed("owner", p.ownerName())));
         info.add(t("info.size", Placeholder.unparsed("size", String.valueOf(p.size()))));
@@ -114,7 +115,7 @@ final class HousingMenu extends DockMenuBase {
         // Going back to the hub draws it again: its buttons cycle from the values shown
         menu.onBack(() -> hub(player));
         menu.band(0).band(5);
-        if (own == null) {
+        if (own == null || own.info.theme().equals("default")) {
             menu.button(13, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
             shortcuts(menu, player);
             menu.button(

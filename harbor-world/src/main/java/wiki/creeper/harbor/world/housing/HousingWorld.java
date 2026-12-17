@@ -22,9 +22,7 @@ import wiki.creeper.harbor.world.content.WorldBalance;
  * server (single main server setups). Without this the world never exists and /부두 answers "that
  * region is not open".
  *
- * <p>Terrain (proposed): every cell gets a grass yard the size of the largest plot (so a plot that
- * grows needs no block changes, and plots created on another server need no block writes), and the
- * road between yards is a spruce boardwalk over shallow water. Bedrock below, nothing deeper.
+ * <p>The immutable ocean generator is independent of the database and of chunk load order.
  */
 final class HousingWorld {
 
@@ -47,7 +45,7 @@ final class HousingWorld {
         if (existing != null || !hostedHere(kit)) {
             return existing;
         }
-        Layout layout = new Layout(b.housingCell(), b.housingLargeSize(), b.housingFloorY());
+        Layout layout = new Layout(b.housingCell(), b.housingFloorY());
         World world =
                 new WorldCreator(name)
                         .environment(World.Environment.NORMAL)
@@ -68,21 +66,9 @@ final class HousingWorld {
     }
 
     /** Cell layout used by the generator (fixed at world creation). */
-    record Layout(int cell, int yard, int floorY) {
-
-        /** Whether the block column lies in a cell's yard (the largest plot square). */
-        boolean inYard(int x, int z) {
-            int offset = (cell - yard) / 2;
-            int lx = Math.floorMod(x, cell);
-            int lz = Math.floorMod(z, cell);
-            return lx >= offset && lx < offset + yard && lz >= offset && lz < offset + yard;
-        }
-    }
+    record Layout(int cell, int floorY) {}
 
     private static final class Generator extends ChunkGenerator {
-
-        private static final int DEPTH = 8;
-
         private final Layout layout;
 
         Generator(Layout layout) {
@@ -93,31 +79,51 @@ final class HousingWorld {
         public void generateNoise(
                 WorldInfo info, Random random, int chunkX, int chunkZ, ChunkData data) {
             int top = layout.floorY();
-            int bottom = Math.max(data.getMinHeight(), top - DEPTH);
+            int bottom = top - 20;
             for (int dx = 0; dx < 16; dx++) {
                 for (int dz = 0; dz < 16; dz++) {
-                    int x = chunkX * 16 + dx;
-                    int z = chunkZ * 16 + dz;
+                    int x = chunkX * 16 + dx, z = chunkZ * 16 + dz;
+                    int u = IslandLayout.local(x, layout.cell()),
+                            v = IslandLayout.local(z, layout.cell());
+                    int height = IslandLayout.height(u, v, x, z);
+                    int surface = top + height;
                     data.setBlock(dx, bottom, dz, Material.BEDROCK);
-                    if (layout.inYard(x, z)) {
-                        data.setRegion(dx, bottom + 1, dz, dx + 1, top, dz + 1, Material.DIRT);
-                        data.setBlock(dx, top, dz, Material.GRASS_BLOCK);
-                    } else {
-                        data.setRegion(dx, bottom + 1, dz, dx + 1, top - 3, dz + 1, Material.SAND);
-                        data.setRegion(dx, top - 3, dz, dx + 1, top, dz + 1, Material.WATER);
+                    data.setRegion(dx, bottom + 1, dz, dx + 1, surface - 2, dz + 1, Material.STONE);
+                    data.setRegion(
+                            dx,
+                            surface - 2,
+                            dz,
+                            dx + 1,
+                            surface,
+                            dz + 1,
+                            height == 0 ? Material.DIRT : Material.SANDSTONE);
+                    data.setBlock(
+                            dx, surface, dz, height == 0 ? Material.GRASS_BLOCK : Material.SAND);
+                    if (height < -2)
+                        data.setRegion(
+                                dx, surface + 1, dz, dx + 1, top - 1, dz + 1, Material.WATER);
+                    if (IslandLayout.pier(u, v)) {
                         data.setBlock(dx, top, dz, Material.SPRUCE_PLANKS);
+                        if (Math.abs(u) == 2 && (v == 6 || v == 10 || v == 14)) {
+                            data.setRegion(
+                                    dx,
+                                    Math.min(surface, top - 1),
+                                    dz,
+                                    dx + 1,
+                                    top + 2,
+                                    dz + 1,
+                                    Material.STRIPPED_SPRUCE_LOG);
+                            data.setBlock(dx, top + 2, dz, Material.LANTERN);
+                        }
                     }
                 }
             }
         }
 
         @Override
-        public @Nullable Location getFixedSpawnLocation(World world, Random random) {
-            // Road just south of cell 0's yard.
-            int offset = (layout.cell() - layout.yard()) / 2;
-            double x = offset + layout.yard() / 2.0;
-            double z = offset + layout.yard() + 2.5;
-            return new Location(world, x, layout.floorY() + 1, z, 180, 0);
+        public Location getFixedSpawnLocation(World world, Random random) {
+            double center = layout.cell() / 2.0;
+            return new Location(world, center + 0.5, layout.floorY() + 1, center + 12.5, 180, 0);
         }
     }
 
@@ -126,12 +132,12 @@ final class HousingWorld {
 
         @Override
         public Biome getBiome(WorldInfo info, int x, int y, int z) {
-            return Biome.PLAINS;
+            return Biome.WARM_OCEAN;
         }
 
         @Override
         public List<Biome> getBiomes(WorldInfo info) {
-            return List.of(Biome.PLAINS);
+            return List.of(Biome.WARM_OCEAN);
         }
     }
 }

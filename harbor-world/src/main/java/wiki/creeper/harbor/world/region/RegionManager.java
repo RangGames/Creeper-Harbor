@@ -73,6 +73,10 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
         /** Type of the ship being ridden (null if none). */
         @Nullable HarborId shipType(Player player);
 
+        default boolean islandFishing(Location at) {
+            return false;
+        }
+
         /** Fish school at the bobber (including modifier registration). */
         Optional<FishingSpot> school(@Nullable Player shooter, Location bobber);
     }
@@ -154,6 +158,12 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
     @Override
     public Optional<RegionKey> resolve(Location bobber) {
         Optional<WorldIndex.Entry> found = entryAt(bobber);
+        Hooks handlers = hooks;
+        if (found.isEmpty() && handlers != null && handlers.islandFishing(bobber)) {
+            return kit.index().regions().stream()
+                    .findFirst()
+                    .map(e -> new RegionKey(e.id(), e.def().biome(), List.of(), false, null));
+        }
         if (found.isEmpty()) {
             return Optional.empty();
         }
