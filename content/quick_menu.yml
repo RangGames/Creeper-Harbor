@@ -47,6 +47,7 @@ buttons:
   - {label: "여관 요리책", tooltip: "<gold>재료와 조리법 · 오늘의 주문<newline><gray>여관 앞 화로에서 레시피 배우기", command: "요리", roles: [main], skin: beige, icon: book}
   - {label: "근처 작업대", tooltip: "<gray>길드 작업대 · 여관 화로 · 조선소", command: "제작", roles: [main], skin: beige, icon: chest}
   - {label: "어획과 수집", tooltip: "<aqua>도감 · 최대어 · 수족관<newline><gray>퀘스트 · 연대기 · 스킬", command: "항구수첩 어획과수집", roles: [main], skin: blue, icon: fish}
+  - {label: "이벤트 달력", tooltip: "<gold>주간 낚시 대회 · 해상 이벤트<newline><gray>날짜별 시간과 장소를 확인해요.", command: "달력", roles: [main], skin: blue, icon: paper}
   - {label: "항구 시장", tooltip: "<gold>시세 · 판매 · 경매<newline><gray>우편 · 거래 내역 · 수리", command: "항구수첩 항구시장", roles: [main], skin: beige, icon: chest}
   - {label: "친구와 교류", tooltip: "<green>프로필 · 친구 · 칭호<newline><gray>소라톡 · 오픈 채팅 · 병편지", command: "항구수첩 친구와교류", roles: [main], skin: green, icon: nautilus}
   - {label: "친구", tooltip: "<gray>친구 목록·추가·소라톡", command: "친구", roles: [main], skin: beige, icon: nautilus}

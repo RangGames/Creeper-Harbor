@@ -86,11 +86,26 @@ public final class SeaEventRepository {
 
     /** Announced and in-progress records. */
     public static List<Row> open(Connection c) throws SQLException {
+        return rows(c, "state IN ('WARN', 'ACTIVE')", null, null);
+    }
+
+    static List<Row> calendar(Connection c, Instant from, Instant until) throws SQLException {
+        return rows(c, "ends_at > ? AND started_at < ?", from, until);
+    }
+
+    private static List<Row> rows(
+            Connection c, String filter, @Nullable Instant from, @Nullable Instant until)
+            throws SQLException {
         List<Row> rows = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT run_id, event_id, region, warn_at, started_at, ends_at, state FROM sea_event_log "
-                                + "WHERE state IN ('WARN', 'ACTIVE') ORDER BY started_at")) {
+                        "SELECT run_id, event_id, region, warn_at, started_at, ends_at, state FROM sea_event_log WHERE "
+                                + filter
+                                + " ORDER BY started_at")) {
+            if (from != null && until != null) {
+                ps.setTimestamp(1, Timestamp.from(from));
+                ps.setTimestamp(2, Timestamp.from(until));
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     rows.add(

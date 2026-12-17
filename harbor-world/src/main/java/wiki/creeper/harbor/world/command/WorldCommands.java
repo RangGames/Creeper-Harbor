@@ -31,6 +31,7 @@ import wiki.creeper.harbor.world.housing.HousingManager;
 import wiki.creeper.harbor.world.region.RegionManager;
 import wiki.creeper.harbor.world.region.WorldIndex;
 import wiki.creeper.harbor.world.ride.RideManager;
+import wiki.creeper.harbor.world.sea.EventCalendarMenu;
 import wiki.creeper.harbor.world.sea.SeaEventManager;
 import wiki.creeper.harbor.world.sea.SeaEventScheduler;
 import wiki.creeper.harbor.world.ship.ShipManager;
@@ -86,6 +87,11 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ player commands
 
     public void registerPlayerCommands(Commands commands) {
+        EventCalendarMenu calendar = new EventCalendarMenu(kit);
+        commands.register(
+                Commands.literal("달력").executes(ctx -> player(ctx, calendar::open)).build(),
+                "항구 이벤트 달력",
+                List.of("이벤트", "일정"));
         commands.register(
                 Commands.literal("항해")
                         .requires(src -> src.getSender().hasPermission("harbor.world.chart"))
