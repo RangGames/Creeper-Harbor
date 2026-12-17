@@ -722,6 +722,10 @@ collection:
     recent_hint: "<gray>최근에 등록한 어종부터 보기"
     reset: "<red>보기 초기화"
     reset_hint: "<gray>필터·정렬을 처음대로"
+    water_sea: "<gray>미끼 분류: <aqua>바다 어종"
+    water_fresh: "<gray>미끼 분류: <green>민물 어종"
+    water_both: "<gray>미끼 분류: <aqua>바다</aqua> · <green>민물 어종"
+    water_none: "<gray>미끼 분류: <white>분류 없음"
     first_caught: "<gray>첫 포획 <white><date>"
     detail_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>자세히 보기"
   hint:

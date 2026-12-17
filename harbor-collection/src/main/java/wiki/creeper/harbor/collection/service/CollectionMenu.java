@@ -291,6 +291,7 @@ final class CollectionMenu {
                     msg().get(
                                     "collection.menu.no",
                                     Placeholder.unparsed("no", String.valueOf(fish.no()))));
+            lore.add(waterType(fish));
             lore.add(best(entry.get()));
             lore.add(
                     msg().get(
@@ -318,6 +319,18 @@ final class CollectionMenu {
                                 Placeholder.unparsed("no", String.valueOf(fish.no()))),
                 lore,
                 false);
+    }
+
+    private Component waterType(FishDef fish) {
+        boolean sea = fish.tags().contains("sea");
+        boolean fresh = fish.tags().contains("fresh");
+        if (sea && fresh) {
+            return msg().get("collection.menu.water_both");
+        }
+        if (sea) {
+            return msg().get("collection.menu.water_sea");
+        }
+        return msg().get(fresh ? "collection.menu.water_fresh" : "collection.menu.water_none");
     }
 
     private Component best(CollectionEntry entry) {
@@ -404,6 +417,7 @@ final class CollectionMenu {
         if (entry.isPresent()) {
             fish.lore().forEach(line -> body.add(MiniMessage.miniMessage().deserialize(line)));
             body.add(Component.empty());
+            body.add(waterType(fish));
             body.add(best(entry.get()));
             body.add(
                     msg().get(
