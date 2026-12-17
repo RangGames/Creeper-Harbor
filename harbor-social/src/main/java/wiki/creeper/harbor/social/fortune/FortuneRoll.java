@@ -2,10 +2,16 @@ package wiki.creeper.harbor.social.fortune;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.model.Grade;
 
 /**
  * Draws a fortune. The result depends only on (player, day) and the candidates, so drawing again
@@ -17,6 +23,61 @@ public final class FortuneRoll {
     private static final int NPC_CHANCE = 25;
 
     private FortuneRoll() {}
+
+    /**
+     * ContentSnapshot already filters unreleased fish. No special requirements for a daily target.
+     */
+    static boolean eligible(FishDef f) {
+        return !f.grade().isAtLeast(Grade.EPIC)
+                && !f.releaseOnly()
+                && f.unlockFlag() == null
+                && f.jobTierMin() == 0
+                && f.extra().isEmpty()
+                && f.bait().isEmpty()
+                && f.area().isEmpty()
+                && f.time().isEmpty()
+                && f.weather().isEmpty()
+                && f.moon().isEmpty();
+    }
+
+    private static final String HARBOR = "harbor:region/harbor";
+
+    record Target(String region, List<String> candidates) {}
+
+    /** Keep the target fish and the lucky place together, including repairs of legacy draws. */
+    static Target target(
+            Collection<FishDef> published,
+            Set<String> caught,
+            @Nullable String previous,
+            UUID player,
+            LocalDate day) {
+        Set<String> places = new TreeSet<>();
+        places.add(HARBOR);
+        if (previous != null) places.add(previous);
+        for (FishDef f : published) {
+            if (caught.contains(f.id().toString())) places.add(f.region().toString());
+        }
+        var pools = new TreeMap<String, List<String>>();
+        for (FishDef f : published) {
+            String region = f.region().toString();
+            if (places.contains(region) && eligible(f)) {
+                pools.computeIfAbsent(region, key -> new ArrayList<>()).add(f.id().toString());
+            }
+        }
+        if (pools.isEmpty()) return new Target(HARBOR, List.of());
+        List<String> keys = List.copyOf(pools.keySet());
+        String region =
+                previous != null && pools.containsKey(previous)
+                        ? previous
+                        : keys.get(random(player, day).split().nextInt(keys.size()));
+        return new Target(region, pools.getOrDefault(region, List.of()).stream().sorted().toList());
+    }
+
+    /** Prefer a remaining configured hour. After the last one, use the current hour. */
+    static int firstHour(int from, int now) {
+        int start = Math.clamp(from, 0, 23);
+        return Math.max(start, now);
+    }
 
     /** The random source of a player's day. */
     static SplittableRandom random(UUID player, LocalDate day) {

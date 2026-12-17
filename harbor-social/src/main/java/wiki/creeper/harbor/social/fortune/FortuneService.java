@@ -2,28 +2,28 @@ package wiki.creeper.harbor.social.fortune;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.ledger.LedgerEntry;
+import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
-import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.PlayerRef;
+import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.Modifier;
@@ -43,8 +43,6 @@ public final class FortuneService {
     private static final String SRC_PLACE = "fortune_place";
     private static final String SRC_HOUR = "fortune_hour";
     private static final String SRC_MATCH = "fortune_match";
-
-    private static final String HARBOR_REGION = "harbor:region/harbor";
 
     private final Social social;
     private final FortuneStore store;
@@ -115,9 +113,9 @@ public final class FortuneService {
         LocalDate d = day();
         social.then(
                 player,
-                store.get(uuid, d),
+                store.reading(uuid, d, social.api().content().snapshot()),
                 f -> {
-                    if (f.isPresent()) {
+                    if (f.isPresent() && d.equals(day()) && cached(uuid).isEmpty()) {
                         today.put(uuid, f.get());
                         apply(player);
                     }
@@ -140,46 +138,57 @@ public final class FortuneService {
 
     // ------------------------------------------------------------------ drawing
 
-    private record Loaded(Optional<Fortune> existing, Set<String> caught) {}
-
-    /** Draws today's fortune (or reads the one drawn already). */
-    void draw(Player player, Consumer<FortuneStore.Drawn> then) {
+    /** Only shell interactions can create a reading. */
+    void read(
+            Player player,
+            boolean atShell,
+            Consumer<Fortune> existingReading,
+            Consumer<Fortune> freshReading) {
+        Optional<Fortune> known = cached(player.getUniqueId());
+        if (known.isPresent()) {
+            existingReading.accept(known.get());
+            return;
+        }
         UUID uuid = player.getUniqueId();
         LocalDate d = day();
-        CompletableFuture<Set<String>> caught =
-                collection
-                        ? CollectionPool.caught(social.api(), uuid)
-                        : CompletableFuture.completedFuture(Set.of());
         social.then(
                 player,
-                store.get(uuid, d).thenCombine(caught, Loaded::new),
-                pair -> {
-                    Optional<Fortune> existing = pair.existing();
+                store.reading(uuid, d, social.api().content().snapshot()),
+                existing -> {
+                    if (!d.equals(day())) return;
                     if (existing.isPresent()) {
-                        remember(player, existing.get());
-                        then.accept(new FortuneStore.Drawn(existing.get(), false));
+                        Fortune f = cached(uuid).orElse(existing.get());
+                        remember(player, f);
+                        existingReading.accept(f);
                         return;
                     }
-                    Set<String> caughtIds = pair.caught();
-                    Fortune rolled = roll(uuid, d, caughtIds);
-                    CompletableFuture<Fortune> charmed =
-                            rolled.grade().equals(FortuneRules.BAD)
-                                    ? store.useCharm(uuid)
-                                            .thenApply(
-                                                    used ->
-                                                            used
-                                                                    ? FortuneRoll.charmed(rolled)
-                                                                    : rolled)
-                                    : CompletableFuture.completedFuture(rolled);
+                    if (!atShell || !shellServer()) {
+                        social.send(player, "social.fortune.not_drawn");
+                        return;
+                    }
+                    CompletableFuture<Set<String>> caught =
+                            collection
+                                    ? CollectionPool.caught(social.api(), uuid)
+                                    : CompletableFuture.completedFuture(Set.of());
                     social.then(
                             player,
-                            charmed.thenCompose(f -> store.insert(uuid, f)),
-                            drawn -> {
-                                remember(player, drawn.fortune());
-                                if (drawn.fresh()) {
-                                    stamp(player, drawn.fortune());
-                                }
-                                then.accept(drawn);
+                            caught,
+                            ids -> {
+                                if (!d.equals(day())) return;
+                                Fortune rolled = roll(uuid, d, ids);
+                                social.then(
+                                        player,
+                                        store.insert(uuid, rolled, bal().charmEvery()),
+                                        drawn -> {
+                                            if (!d.equals(day())) return;
+                                            remember(player, drawn.fortune());
+                                            if (drawn.fresh()) {
+                                                stamp(player, drawn.fortune(), drawn.stats());
+                                                freshReading.accept(drawn.fortune());
+                                            } else {
+                                                existingReading.accept(drawn.fortune());
+                                            }
+                                        });
                             });
                 });
     }
@@ -190,67 +199,45 @@ public final class FortuneService {
     }
 
     private Fortune roll(UUID uuid, LocalDate d, Set<String> caught) {
-        ContentSnapshot snap = social.api().content().snapshot();
-        Map<String, FishDef> fish = new HashMap<>();
-        snap.all(FishDef.TYPE).values().forEach(f -> fish.put(f.id().toString(), f));
-        // Regions the player has fished in (the harbor always)
-        Set<String> places = new TreeSet<>();
-        places.add(HARBOR_REGION);
-        for (String id : caught) {
-            FishDef f = fish.get(id);
-            if (f != null) {
-                places.add(f.region().toString());
-            }
-        }
-        List<String> pool = new ArrayList<>();
-        for (FishDef f : fish.values()) {
-            if (places.contains(f.region().toString())
-                    && !f.grade().isAtLeast(Grade.EPIC)
-                    && f.unlockFlag() == null
-                    && !f.releaseOnly()
-                    && f.season() == 0) {
-                pool.add(f.id().toString());
-            }
-        }
-        pool.sort(null);
+        FortuneRoll.Target target =
+                FortuneRoll.target(
+                        social.api().content().snapshot().all(FishDef.TYPE).values(),
+                        caught,
+                        null,
+                        uuid,
+                        d);
         FortuneBalance b = bal();
         return FortuneRoll.roll(
                 text.rules(),
                 uuid,
                 d,
-                pool,
-                new ArrayList<>(places),
-                b.hourFrom(),
+                target.candidates(),
+                List.of(target.region()),
+                FortuneRoll.firstHour(b.hourFrom(), social.api().time().now().getHour()),
                 b.hourTo(),
                 b.numberMax());
     }
 
     /** A stamp for a fresh draw, and what the stamps give. */
-    private void stamp(Player player, Fortune f) {
+    private void stamp(Player player, Fortune f, FortuneStore.Stats s) {
         UUID uuid = player.getUniqueId();
         FortuneBalance b = bal();
         boolean great = f.grade().equals(FortuneRules.GREAT);
         flag(uuid, "fortune/first");
-        social.then(
-                player,
-                store.add(uuid, 1, 0, great ? 1 : 0, 0),
-                s -> {
-                    social.send(player, "social.fortune.stamp", Social.text("count", s.stamps()));
-                    if (b.charmEvery() > 0 && s.stamps() % b.charmEvery() == 0) {
-                        var _ = store.add(uuid, 0, 1, 0, 0);
-                        social.send(player, "social.fortune.stamp_charm");
-                    }
-                    if (s.stamps() == b.titleAt() && season) {
-                        SeasonTitleGrant.grant(social.api(), uuid, b.title(), "fortune:stamps");
-                        social.send(player, "social.fortune.stamp_title");
-                    }
-                    if (s.stamps() == b.furnitureAt() && !b.furnitureItem().isBlank()) {
-                        giveItem(player, b.furnitureItem());
-                    }
-                    if (great && s.great() >= b.achievementCount()) {
-                        flag(uuid, "fortune/great_" + b.achievementCount());
-                    }
-                });
+        social.send(player, "social.fortune.stamp", Social.text("count", s.stamps()));
+        if (b.charmEvery() > 0 && s.stamps() % b.charmEvery() == 0) {
+            social.send(player, "social.fortune.stamp_charm");
+        }
+        if (s.stamps() == b.titleAt() && season) {
+            SeasonTitleGrant.grant(social.api(), uuid, b.title(), "fortune:stamps");
+            social.send(player, "social.fortune.stamp_title");
+        }
+        if (s.stamps() == b.furnitureAt() && !b.furnitureItem().isBlank()) {
+            giveItem(player, b.furnitureItem());
+        }
+        if (great && s.great() >= b.achievementCount()) {
+            flag(uuid, "fortune/great_" + b.achievementCount());
+        }
     }
 
     private void giveItem(Player player, String item) {
@@ -298,34 +285,17 @@ public final class FortuneService {
             return;
         }
         Fortune f = found.get();
-        double m = multiplier(f);
-        if (m <= 0) {
-            return;
-        }
-        FortuneBalance b = bal();
-        switch (f.focus()) {
-            case "fishing" ->
-                    api.modifiers()
-                            .add(
-                                    uuid,
-                                    Modifier.add(
-                                                    StatKey.of("size_luck"),
-                                                    b.fishingSizeLuck() * m,
-                                                    SRC)
-                                            .until(untilReset()));
-            case "wealth" ->
-                    api.modifiers()
-                            .add(
-                                    uuid,
-                                    Modifier.add(
-                                                    StatKey.of("sell_price"),
-                                                    b.wealthSellPrice() * m,
-                                                    SRC)
-                                            .until(untilReset()));
-            default -> {
-                // bond works on hearts; craft and adventure wait for cooking and treasure
-            }
-        }
+        bal().bonus(f.focus(), multiplier(f))
+                .ifPresent(
+                        bonus ->
+                                api.modifiers()
+                                        .add(
+                                                uuid,
+                                                Modifier.add(
+                                                                StatKey.of(bonus.stat()),
+                                                                bonus.amount(),
+                                                                SRC)
+                                                        .until(untilReset())));
     }
 
     /**
@@ -428,6 +398,10 @@ public final class FortuneService {
                         return;
                     }
                     Fortune u = updated.get();
+                    if (!u.day().equals(day())
+                            || cached(uuid)
+                                    .map(current -> current.progress() >= u.progress())
+                                    .orElse(false)) return;
                     today.put(uuid, u);
                     if (!u.cleared()) {
                         social.api()
@@ -466,28 +440,51 @@ public final class FortuneService {
         }
         Fortune f = found.get();
         FortuneBalance b = bal();
+        if (f.luckyCatches() >= b.luckyFishDailyMax() || b.luckyFishScales() <= 0) return;
+        AtomicInteger count = new AtomicInteger();
+        LedgerEntry reward =
+                new LedgerEntry(
+                        uuid,
+                        Currency.MULBINEUL,
+                        b.luckyFishScales(),
+                        LedgerReason.FORTUNE,
+                        "fortune:" + f.day() + ":" + UUID.randomUUID());
         social.then(
                 player,
-                store.luckyCatch(uuid, f.day(), b.luckyFishDailyMax()),
-                n -> {
-                    if (n <= 0) {
+                social.api()
+                        .currency()
+                        .atomic(
+                                List.of(reward),
+                                c ->
+                                        count.set(
+                                                FortuneStore.luckyCatch(
+                                                        c,
+                                                        uuid,
+                                                        f.day(),
+                                                        fishId,
+                                                        b.luckyFishDailyMax()))),
+                result -> {
+                    if (result instanceof Result.Err<List<Long>, LedgerError> error) {
+                        if (error.error() != LedgerError.REJECTED)
+                            social.send(player, "social.error");
                         return;
                     }
-                    today.put(uuid, f.withLuckyCatches(n));
-                    var _ =
-                            social.api()
-                                    .currency()
-                                    .give(
-                                            uuid,
-                                            Currency.MULBINEUL,
-                                            b.luckyFishScales(),
-                                            LedgerReason.FORTUNE,
-                                            "fortune:" + uuid + ":" + f.day() + ":" + n);
+                    int n = count.get();
+                    cached(uuid)
+                            .filter(current -> current.day().equals(f.day()))
+                            .ifPresent(
+                                    current ->
+                                            today.put(
+                                                    uuid,
+                                                    current.withLuckyCatches(
+                                                            Math.max(n, current.luckyCatches()))));
                     social.send(
                             player,
                             "social.fortune.lucky_fish",
                             Social.text("fish", text.fishName(f.fish())),
-                            Social.text("scales", b.luckyFishScales()));
+                            Social.text("scales", b.luckyFishScales()),
+                            Social.text("count", n),
+                            Social.text("max", b.luckyFishDailyMax()));
                     player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.8f);
                 });
     }
@@ -530,7 +527,9 @@ public final class FortuneService {
                         social.send(player, "social.fortune.brag_already");
                         return;
                     }
-                    today.put(uuid, f.withBragged());
+                    cached(uuid)
+                            .filter(current -> current.day().equals(f.day()))
+                            .ifPresent(current -> today.put(uuid, current.withBragged()));
                     social.api()
                             .bus()
                             .publish(

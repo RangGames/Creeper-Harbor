@@ -65,15 +65,11 @@ final class FortuneMenu {
 
     /** The shell was clicked. */
     void open(Player player) {
-        fortunes.draw(
-                player,
-                drawn -> {
-                    if (drawn.fresh()) {
-                        shuffle(player, drawn.fortune());
-                    } else {
-                        finished(player, drawn.fortune());
-                    }
-                });
+        fortunes.read(player, true, f -> finished(player, f), f -> shuffle(player, f));
+    }
+
+    void review(Player player) {
+        fortunes.read(player, false, f -> finished(player, f), f -> finished(player, f));
     }
 
     // ------------------------------------------------------------------ shuffle → pick → flip
@@ -194,8 +190,7 @@ final class FortuneMenu {
                                                 tasks.later(
                                                         10,
                                                         menu.ifOpen(
-                                                                player,
-                                                                () -> finishOn(player, menu, f)));
+                                                                player, () -> finished(player, f)));
                                     }
                                 }));
     }
@@ -216,26 +211,30 @@ final class FortuneMenu {
 
     // ------------------------------------------------------------------ finished spread
 
-    private void finished(Player player, Fortune f) {
+    private void finished(Player player, Fortune shown) {
+        if (!shown.day().equals(fortunes.day())) {
+            player.closeInventory();
+            fortunes.social().send(player, "social.fortune.not_drawn");
+            return;
+        }
+        Fortune f = fortunes.cached(player.getUniqueId()).orElse(shown);
         Menu menu = new Menu(msg().get("social.fortune.title_done"), 6);
         for (int i = 0; i < SPREAD.length; i++) {
             menu.button(SPREAD[i], card(f, i), null);
         }
-        finishOn(player, menu, f);
-        menu.open(player);
-    }
-
-    private void finishOn(Player player, Menu menu, Fortune shown) {
-        // The cached copy may be newer (mission progress)
-        Fortune f = fortunes.cached(player.getUniqueId()).orElse(shown);
-        for (int slot : FAN) {
-            menu.clear(slot);
-        }
-        menu.clear(MISSION);
         if (f.grade().equals(FortuneRules.BAD) && f.mission() != null) {
             menu.button(MISSION, fortunes.text().missionItem(f), null);
         }
-        menu.button(SPREAD[0], card(f, 0), null);
+        menu.button(30, fortunes.text().targetItem(f), null);
+        updateClock(menu, player, f);
+        fortunes.social()
+                .then(
+                        player,
+                        fortunes.store().stats(player.getUniqueId()),
+                        stats -> {
+                            if (menu.showing(player))
+                                menu.button(31, fortunes.text().stampItem(stats), null);
+                        });
         menu.button(READING, fortunes.text().readingItem(f), null);
         menu.button(
                 45,
@@ -263,12 +262,30 @@ final class FortuneMenu {
                 Icons.of(
                         Material.PINK_TULIP,
                         msg().get("social.fortune.btn_match"),
-                        List.of(msg().get("social.fortune.btn_match_tip"))),
+                        List.of(
+                                msg().get(
+                                                "social.fortune.btn_match_tip",
+                                                Social.text(
+                                                        "score", fortunes.bal().matchMinScore()),
+                                                Social.text(
+                                                        "range",
+                                                        (int) fortunes.bal().matchRange())))),
                 e -> pickFriend(player));
         menu.button(
                 53,
                 Icons.of(Material.BARRIER, msg().get("social.fortune.btn_close"), List.of()),
                 e -> player.closeInventory());
+        menu.open(player);
+    }
+
+    private void updateClock(Menu menu, Player player, Fortune f) {
+        if (!fortunes.day().equals(f.day())) {
+            player.closeInventory();
+            return;
+        }
+        menu.button(32, fortunes.text().clockItem(f), null);
+        int seconds = 60 - fortunes.social().api().time().now().getSecond();
+        var _ = tasks.later(seconds * 20L, menu.ifOpen(player, () -> updateClock(menu, player, f)));
     }
 
     // ------------------------------------------------------------------ share

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.social.fortune;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +13,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -99,7 +101,7 @@ final class FortuneText {
     List<Component> reading(Fortune f) {
         FortuneRules r = rules();
         List<Component> out = new ArrayList<>();
-        r.grade(f.grade())
+        r.grade(f.effectiveGrade())
                 .ifPresent(g -> out.add(line(FortuneRules.pick(g.greetings(), f.greeting()))));
         r.field(f.focus()).ifPresent(fd -> out.add(line(FortuneRules.pick(fd.lines(), f.line()))));
         out.add(
@@ -150,13 +152,13 @@ final class FortuneText {
 
     /** First card: the grade. */
     ItemStack gradeCard(Fortune f) {
-        FortuneRules.Grade g = rules().grade(f.grade()).orElseThrow();
+        FortuneRules.Grade g = rules().grade(f.effectiveGrade()).orElseThrow();
         List<Component> lore = new ArrayList<>();
         lore.add(msg().get("social.fortune.card_grade_pos"));
         lore.add(
                 msg().get(
                                 "social.fortune.card_grade_value",
-                                Placeholder.component("grade", gradeName(f.grade()))));
+                                Placeholder.component("grade", gradeName(f.effectiveGrade()))));
         if (f.charmUsed()) {
             lore.add(msg().get("social.fortune.charm_used"));
         }
@@ -185,9 +187,25 @@ final class FortuneText {
                                 "social.fortune.card_field_value",
                                 Social.text("field", fd.name()),
                                 Social.text("stars", stars(f.stars(fd.id())))));
-        if (!fd.bonus().isBlank() && !f.grade().equals(FortuneRules.BAD)) {
-            lore.add(
-                    msg().get("social.fortune.card_field_bonus", Social.text("bonus", fd.bonus())));
+        FortuneBalance b = balance();
+        if (f.missionOpen()) {
+            lore.add(msg().get("social.fortune.locked"));
+        } else if (f.focus().equals("bond")) {
+            lore.add(msg().get("social.fortune.bond_points", Social.text("count", b.bondPoints())));
+        } else {
+            double multiplier =
+                    rules().grade(f.effectiveGrade())
+                            .map(FortuneRules.Grade::multiplier)
+                            .orElse(1.0);
+            b.bonus(f.focus(), multiplier)
+                    .ifPresent(
+                            bonus ->
+                                    lore.add(
+                                            msg().get(
+                                                            "social.fortune.card_field_bonus",
+                                                            Social.text("bonus", fd.bonus()),
+                                                            Social.text(
+                                                                    "amount", bonus.percent()))));
         }
         lore.add(Component.empty());
         for (FortuneRules.Field other : rules().fields()) {
@@ -220,6 +238,107 @@ final class FortuneText {
         return card(c, msg().get("social.fortune.card_title", Social.text("card", c.name())), lore);
     }
 
+    private FortuneBalance balance() {
+        return FortuneBalance.of(social.api().content().snapshot().single(Balance.TYPE));
+    }
+
+    ItemStack targetItem(Fortune f) {
+        FortuneBalance b = balance();
+        String fish = f.fish();
+        String region =
+                fish == null
+                        ? "-"
+                        : HarborId.tryParse(fish)
+                                .flatMap(
+                                        id ->
+                                                social.api()
+                                                        .content()
+                                                        .snapshot()
+                                                        .get(FishDef.TYPE, id))
+                                .map(def -> placeName(def.region().toString()))
+                                .orElse("-");
+        List<Component> lines = new ArrayList<>();
+        lines.add(msg().get("social.fortune.habitat", Social.text("region", region)));
+        lines.add(
+                msg().get(
+                                "social.fortune.catch_reward",
+                                Social.text("amount", b.luckyFishScales()),
+                                Social.text("count", f.luckyCatches()),
+                                Social.text("max", b.luckyFishDailyMax())));
+        if (f.missionOpen()) lines.add(msg().get("social.fortune.locked"));
+        else if (f.luckyCatches() >= b.luckyFishDailyMax())
+            lines.add(msg().get("social.fortune.cap"));
+        return Icons.of(
+                Material.FISHING_ROD,
+                msg().get("social.fortune.target", Social.text("fish", fishName(fish))),
+                lines);
+    }
+
+    ItemStack clockItem(Fortune f) {
+        var time = social.api().time();
+        var now = time.now();
+        int hour = now.getHour();
+        List<Component> lines = new ArrayList<>();
+        if (f.missionOpen()) lines.add(msg().get("social.fortune.locked"));
+        if (hour > f.hour()) lines.add(msg().get("social.fortune.hour_over"));
+        else {
+            boolean current = hour == f.hour();
+            int minutes = ((current ? 1 : f.hour() - hour) * 60) - now.getMinute();
+            lines.add(
+                    msg().get(
+                                    current
+                                            ? "social.fortune.hour_left"
+                                            : "social.fortune.hour_wait",
+                                    Social.text("minutes", minutes)));
+        }
+        long reset = Duration.between(now, time.nextDailyReset()).toSeconds();
+        lines.add(
+                msg().get(
+                                "social.fortune.reset",
+                                Placeholder.component("left", Icons.hours(msg(), reset + 59))));
+        return Icons.of(
+                Material.CLOCK,
+                msg().get("social.fortune.clock", Social.text("hour", hour(f.hour()))),
+                lines);
+    }
+
+    ItemStack stampItem(FortuneStore.Stats stats) {
+        FortuneBalance b = balance();
+        int count = stats.stamps();
+        List<Component> lines = new ArrayList<>();
+        lines.add(msg().get("social.fortune.charms", Social.text("count", stats.charms())));
+        if (b.charmEvery() > 0)
+            lines.add(
+                    msg().get(
+                                    "social.fortune.next_charm",
+                                    Social.text("left", b.untilCharm(count))));
+        if (b.titleAt() > 0) lines.add(milestone("title", count, b.titleAt()));
+        if (b.furnitureAt() > 0 && !b.furnitureItem().isBlank())
+            lines.add(milestone("shell", count, b.furnitureAt()));
+        lines.add(
+                msg().get(
+                                "social.fortune.history",
+                                Social.text("great", stats.great()),
+                                Social.text("cleared", stats.cleared())));
+        return Icons.of(
+                Material.WRITABLE_BOOK,
+                msg().get("social.fortune.stamps", Social.text("count", count)),
+                lines);
+    }
+
+    private Component milestone(String key, int count, int goal) {
+        return msg().get(
+                        "social.fortune.goal_" + key,
+                        Social.text("goal", goal),
+                        Placeholder.component(
+                                "state",
+                                count >= goal
+                                        ? msg().get("social.fortune.reached")
+                                        : msg().get(
+                                                        "social.fortune.remaining",
+                                                        Social.text("left", goal - count))));
+    }
+
     /** The whole reading on one item. */
     ItemStack readingItem(Fortune f) {
         List<Component> lore = new ArrayList<>(reading(f));
@@ -246,6 +365,9 @@ final class FortuneText {
                                         Social.text("text", text),
                                         Social.text("progress", Math.min(f.progress(), count)),
                                         Social.text("count", count)),
-                        msg().get("social.fortune.mission_tip")));
+                        msg().get(
+                                        f.cleared()
+                                                ? "social.fortune.unlocked"
+                                                : "social.fortune.mission_tip")));
     }
 }

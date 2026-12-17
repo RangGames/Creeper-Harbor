@@ -63,7 +63,7 @@ grades:
 fields:
   fishing:
     name: 낚시운
-    bonus: "크기 행운 ↑"
+    bonus: "크기 행운"
     card: {name: 어부, icon: minecraft:fishing_rod, model: harbor:fortune/fisher}
     lines:
       - "낚싯대를 드리우면 큰 녀석이 찾아올지도 몰라요."
@@ -71,7 +71,7 @@ fields:
       - "오늘은 평소보다 묵직한 손맛이 기다리고 있어요."
   wealth:
     name: 재물운
-    bonus: "판매가 ↑"
+    bonus: "판매가"
     card: {name: 금화, icon: minecraft:gold_nugget, model: harbor:fortune/coin}
     lines:
       - "주머니가 두둑해지는 날이에요. 어시장에 들러 보세요."
@@ -87,15 +87,15 @@ fields:
       - "누군가와 함께하면 기쁨이 두 배가 되는 날이에요."
   craft:
     name: 손재주운
-    bonus: ""
+    bonus: "낚시 장력 안전 구간"
     card: {name: 장인, icon: minecraft:anvil, model: harbor:fortune/artisan}
     lines:
       - "손끝이 야무진 날이에요. 무엇이든 만들어 보세요."
-      - "칼질도 요리도 오늘은 척척 맞아떨어져요."
+      - "줄을 감았다 놓는 손놀림이 물결과 딱 맞아떨어져요."
       - "정성을 들인 만큼 멋진 결과가 나올 거예요."
   adventure:
     name: 모험운
-    bonus: ""
+    bonus: "도감 미등록 어종 가중치"
     card: {name: 항해자, icon: minecraft:compass, model: harbor:fortune/voyager}
     lines:
       - "가 보지 않은 바다로 뱃머리를 돌려 보세요."

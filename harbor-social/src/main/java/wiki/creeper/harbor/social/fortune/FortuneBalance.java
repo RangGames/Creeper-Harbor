@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.social.fortune;
 
+import java.util.Optional;
 import wiki.creeper.harbor.common.content.type.Balance;
 
 /**
@@ -10,6 +11,8 @@ import wiki.creeper.harbor.common.content.type.Balance;
  * @param shellServer the only server whose shell reads fortunes
  * @param fishingSizeLuck size_luck of the fishing focus (times the grade multiplier)
  * @param wealthSellPrice sell_price of the wealth focus (times the grade multiplier)
+ * @param craftSafeZone extra tension safe zone for craft
+ * @param adventureWeight extra weight of undiscovered species for adventure
  * @param bondPoints friendship points of a heart to a friend on a bond focus day (1 otherwise)
  * @param placeRareWeight rare_weight while fishing in the lucky region
  * @param hourSizeLuck size_luck during the lucky hour
@@ -34,6 +37,8 @@ public record FortuneBalance(
         String shellServer,
         double fishingSizeLuck,
         double wealthSellPrice,
+        double craftSafeZone,
+        double adventureWeight,
         int bondPoints,
         double placeRareWeight,
         double hourSizeLuck,
@@ -52,6 +57,32 @@ public record FortuneBalance(
         double matchRange,
         int achievementCount) {
 
+    record Bonus(String stat, double amount) {
+        String percent() {
+            return java.math.BigDecimal.valueOf(amount)
+                    .movePointRight(2)
+                    .setScale(2, java.math.RoundingMode.HALF_UP)
+                    .stripTrailingZeros()
+                    .toPlainString();
+        }
+    }
+
+    Optional<Bonus> bonus(String focus, double multiplier) {
+        if (multiplier <= 0) return Optional.empty();
+        return switch (focus) {
+            case "fishing" -> Optional.of(new Bonus("size_luck", fishingSizeLuck * multiplier));
+            case "wealth" -> Optional.of(new Bonus("sell_price", wealthSellPrice * multiplier));
+            case "craft" -> Optional.of(new Bonus("tension_safe_zone", craftSafeZone * multiplier));
+            case "adventure" ->
+                    Optional.of(new Bonus("uncaught_weight", adventureWeight * multiplier));
+            default -> Optional.empty();
+        };
+    }
+
+    int untilCharm(int stamps) {
+        return charmEvery <= 0 ? 0 : charmEvery - stamps % charmEvery;
+    }
+
     public static FortuneBalance of(Balance b) {
         return new FortuneBalance(
                 b.string("fortune.shell.block").orElse("crying_obsidian"),
@@ -59,6 +90,8 @@ public record FortuneBalance(
                 b.string("fortune.shell.server").orElse("lobby"),
                 b.number("fortune.bonus.fishing_size_luck", 0.03),
                 b.number("fortune.bonus.wealth_sell_price", 0.03),
+                b.number("fortune.bonus.craft_safe_zone", 0.03),
+                b.number("fortune.bonus.adventure_weight", 0.10),
                 b.integer("fortune.bonus.bond_points", 2),
                 b.number("fortune.lucky.place_rare_weight", 0.03),
                 b.number("fortune.lucky.hour_size_luck", 0.02),

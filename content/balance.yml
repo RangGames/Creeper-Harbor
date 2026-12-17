@@ -1039,6 +1039,8 @@ fortune:
   bonus:
     fishing_size_luck: 0.03      # 낚시운이 오늘의 운일 때 크기 행운 (등급 배수 곱함: 대길 2, 길 1.5)
     wealth_sell_price: 0.03      # 재물운이 오늘의 운일 때 판매가 +3%
+    craft_safe_zone: 0.03       # 손재주운 장력 안전 구간 가산 (제안값, 등급 배수 적용)
+    adventure_weight: 0.10      # 모험운 미등록 어종 가중치 (제안값, 등급 배수 적용)
     bond_points: 2               # 인연운 날 친구에게 ♥를 주면 우정도 (평소 1)
   lucky:
     place_rare_weight: 0.03      # 행운의 장소(지역)에 있는 동안 희귀 확률
