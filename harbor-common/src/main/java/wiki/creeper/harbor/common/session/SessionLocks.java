@@ -220,6 +220,16 @@ public final class SessionLocks {
         }
     }
 
+    /** Snapshot only: an active owner can renew the lease before it expires. */
+    public long remainingSeconds(UUID player) {
+        try {
+            Long millis = redis.sync().pttl(key(player));
+            return millis == null || millis <= 0 ? 0 : Math.ceilDiv(millis, 1000L);
+        } catch (RedisException e) {
+            return 0;
+        }
+    }
+
     public Optional<LockState> inspect(UUID player) {
         String raw = redis.sync().get(key(player));
         return raw == null ? Optional.empty() : LockState.decode(raw);

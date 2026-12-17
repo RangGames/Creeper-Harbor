@@ -3,7 +3,6 @@ package wiki.creeper.harbor.core.player;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -16,9 +15,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.LongSupplier;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -41,8 +37,6 @@ import wiki.creeper.harbor.common.proxy.ProxyMessages.SaveAll;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.TransferAbort;
 import wiki.creeper.harbor.common.proxy.ProxyMessages.TransferPrepare;
 import wiki.creeper.harbor.common.redis.MessageBus;
-import wiki.creeper.harbor.common.session.ClaimResult;
-import wiki.creeper.harbor.common.session.SessionAudit;
 import wiki.creeper.harbor.common.session.SessionLocks;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -50,7 +44,6 @@ import wiki.creeper.harbor.core.api.ItemCustody;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.api.PlayerService;
-import wiki.creeper.harbor.core.pack.ResourcePacks;
 import wiki.creeper.harbor.core.task.Sequence;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -81,19 +74,9 @@ public final class PlayerManager implements PlayerService, Listener {
     private static final long AUTOSAVE_TICKS = 5 * 60 * 20L;
     private static final long LOCK_REFRESH_TICKS = 10 * 20L;
 
-    /**
-     * How long data loaded before login waits for the join. The lobby holds the connection in the
-     * configuration phase until the resource packs finish downloading, so this must outlast that
-     * wait or a slow download ends in a load_failed kick (proposed value: pack wait + 30 s).
-     */
-    private static final long PENDING_TIMEOUT_NANOS =
-            TimeUnit.SECONDS.toNanos(ResourcePacks.CONFIGURE_TIMEOUT_SECONDS + 30);
-
-    private record Pending(PlayerState state, long createdNanos) {}
-
     // Modified on the main thread, but frozen() also reads it from other threads
     private final Map<UUID, PlayerState> online = new ConcurrentHashMap<>();
-    private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
+    private final PendingLogins<PlayerState> pending = new PendingLogins<>();
     private final Map<String, PlayerComponent<?>> components = new ConcurrentHashMap<>();
     private final InfraConfig infra;
     private final Database db;
@@ -106,7 +89,7 @@ public final class PlayerManager implements PlayerService, Listener {
     private volatile boolean acceptingLogins = true;
     private final QuitTracker quits;
     private final HandoffHandler handoffs;
-    private final PlayerLoader loader;
+    private final LoginHandler logins;
     private final Set<UUID> saveSoonPending = ConcurrentHashMap.newKeySet();
     private volatile LongSupplier saveSoonDelay = () -> 10;
     private final SessionHolds holds = new SessionHolds();
@@ -166,13 +149,30 @@ public final class PlayerManager implements PlayerService, Listener {
                         online,
                         state -> enqueueSave(state, false, SaveReason.HANDOFF),
                         this::awaitHolds);
-        this.loader = new PlayerLoader(infra, db, components);
+        this.logins =
+                new LoginHandler(
+                        infra.serverId(),
+                        db,
+                        locks,
+                        messages,
+                        log,
+                        quits,
+                        pending,
+                        new PlayerLoader(infra, db, components));
     }
 
     public void start() {
         var _ = tasks.timer(AUTOSAVE_TICKS, AUTOSAVE_TICKS, this::autosave);
         var _ = tasks.timer(LOCK_REFRESH_TICKS, LOCK_REFRESH_TICKS, this::refreshLocks);
-        var _ = tasks.timer(LOCK_REFRESH_TICKS, LOCK_REFRESH_TICKS, this::cleanupPending);
+        var _ =
+                tasks.timer(
+                        20L,
+                        20L,
+                        () ->
+                                pending.cleanup(
+                                        System.nanoTime(),
+                                        tasks.virtual(),
+                                        uuid -> locks.release(uuid, infra.serverId())));
         String me = infra.serverId();
         bus.subscribe(
                 ProxyMessages.toServer(me, TransferPrepare.class),
@@ -277,51 +277,20 @@ public final class PlayerManager implements PlayerService, Listener {
                     AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.get("server.closing"));
             return;
         }
-        // Rejoining the same server: reading before the previous connection's quit save finishes
-        // loads unsaved data (everything since the last autosave rolls back and gets duplicated),
-        // and the previous connection's lock release removes the new connection's lock (the lock
-        // value is the same, "owned:this server")
-        if (!quits.awaitPreviousSession(uuid)) {
-            event.disallow(
-                    AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.get("session.busy"));
-            return;
-        }
-        ClaimResult claim = locks.awaitClaim(uuid, infra.serverId(), SessionLocks.HANDOFF_WAIT);
-        if (!claim.isClaimed()) {
-            String key = claim == ClaimResult.BUSY ? "session.busy" : "session.unavailable";
-            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.get(key));
-            return;
-        }
-        try {
-            PlayerState state = loader.load(uuid, event.getName());
-            pending.put(uuid, new Pending(state, System.nanoTime()));
-        } catch (SQLException | ExecutionException | TimeoutException | RuntimeException e) {
-            log.error("플레이어 데이터 로드 실패: {} ({})", event.getName(), uuid, e);
-            locks.release(uuid, infra.serverId());
-            event.disallow(
-                    AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.get("player.load_failed"));
-            return;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            event.disallow(
-                    AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.get("player.load_failed"));
-            return;
-        }
-        Instant until = Instant.now().plus(SessionLocks.TTL);
-        var _ = db.asyncVoid(c -> SessionAudit.recordOwner(c, uuid, infra.serverId(), until));
+        logins.load(event, uuid);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         quits.joined(player.getUniqueId());
-        Pending loaded = pending.remove(player.getUniqueId());
+        PlayerState loaded = pending.join(player.getUniqueId());
         if (loaded == null) {
             player.kick(messages.get("player.load_failed"));
             return;
         }
-        loaded.state().markJoined();
-        online.put(player.getUniqueId(), loaded.state());
+        loaded.markJoined();
+        online.put(player.getUniqueId(), loaded);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -601,8 +570,8 @@ public final class PlayerManager implements PlayerService, Listener {
         }
         List<UUID> owned = new ArrayList<>(unsavedQuits);
         // Loaded but not joined yet (e.g. still downloading the resource packs): the lock is
-        // this server's until cleanupPending gives it up, so it must not expire meanwhile
-        owned.addAll(pending.keySet());
+        // this server's until cleanup gives it up, so it must not expire meanwhile
+        owned.addAll(pending.players());
         for (PlayerState state : online.values()) {
             // Still extended while waiting on a handoff blocker delay: the lock still belongs to
             // this server (owned)
@@ -611,22 +580,6 @@ public final class PlayerManager implements PlayerService, Listener {
             }
         }
         var _ = tasks.async(() -> locks.refresh(owned, infra.serverId()));
-    }
-
-    /** Cleans up players loaded before login who never joined. */
-    private void cleanupPending() {
-        long now = System.nanoTime();
-        pending.entrySet()
-                .removeIf(
-                        entry -> {
-                            boolean expired =
-                                    now - entry.getValue().createdNanos() > PENDING_TIMEOUT_NANOS;
-                            if (expired) {
-                                UUID uuid = entry.getKey();
-                                var _ = tasks.async(() -> locks.release(uuid, infra.serverId()));
-                            }
-                            return expired;
-                        });
     }
 
     static String prefix(UUID uuid) {

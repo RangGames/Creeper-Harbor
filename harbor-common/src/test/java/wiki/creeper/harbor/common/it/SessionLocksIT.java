@@ -56,7 +56,9 @@ class SessionLocksIT {
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-1"));
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-1"));
         assertEquals(ClaimResult.BUSY, locks.claim(player, "main-2"));
+        assertTrue(locks.remainingSeconds(player) > 0);
         assertTrue(locks.release(player, "main-1"));
+        assertEquals(0L, locks.remainingSeconds(player));
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-2"));
     }
 
