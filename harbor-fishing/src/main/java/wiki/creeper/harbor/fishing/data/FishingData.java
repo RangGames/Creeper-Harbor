@@ -21,9 +21,10 @@ public record FishingData(
         @Nullable DailyCatch daily,
         int missedBig,
         boolean crabDefeated,
-        int rpgRemainder) {
+        int rpgRemainder,
+        int rpgGoldRemainder) {
 
-    public static final FishingData EMPTY = new FishingData(Map.of(), null, null, 0, false, 0);
+    public static final FishingData EMPTY = new FishingData(Map.of(), null, null, 0, false, 0, 0);
 
     public FishingData {
         pity = Map.copyOf(pity);
@@ -36,22 +37,36 @@ public record FishingData(
     public FishingData withPity(FishId fish, int casts) {
         Map<FishId, Integer> next = new HashMap<>(pity);
         next.put(fish, casts);
-        return new FishingData(next, food, daily, missedBig, crabDefeated, rpgRemainder);
+        return new FishingData(
+                next, food, daily, missedBig, crabDefeated, rpgRemainder, rpgGoldRemainder);
     }
 
     public FishingData withFood(@Nullable ActiveFood next) {
-        return new FishingData(pity, next, daily, missedBig, crabDefeated, rpgRemainder);
+        return new FishingData(
+                pity, next, daily, missedBig, crabDefeated, rpgRemainder, rpgGoldRemainder);
     }
 
     public FishingData withDaily(DailyCatch next) {
-        return new FishingData(pity, food, next, missedBig, crabDefeated, rpgRemainder);
+        return new FishingData(
+                pity, food, next, missedBig, crabDefeated, rpgRemainder, rpgGoldRemainder);
     }
 
     public FishingData withMissedBig(int count) {
-        return new FishingData(pity, food, daily, Math.max(0, count), crabDefeated, rpgRemainder);
+        return new FishingData(
+                pity,
+                food,
+                daily,
+                Math.max(0, count),
+                crabDefeated,
+                rpgRemainder,
+                rpgGoldRemainder);
     }
 
     public FishingData withCrabReward(int remainder) {
-        return new FishingData(pity, food, daily, missedBig, true, remainder);
+        return new FishingData(pity, food, daily, missedBig, true, remainder, rpgGoldRemainder);
+    }
+
+    public FishingData withGoldRemainder(int remainder) {
+        return new FishingData(pity, food, daily, missedBig, crabDefeated, rpgRemainder, remainder);
     }
 }

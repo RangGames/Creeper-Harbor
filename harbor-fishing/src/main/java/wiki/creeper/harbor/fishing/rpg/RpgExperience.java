@@ -1,15 +1,14 @@
 package wiki.creeper.harbor.fishing.rpg;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -21,23 +20,35 @@ import wiki.creeper.harbor.jobs.api.JobsService;
 /** One encounter. Only effective damage counts, including the final hit. */
 final class RpgExperience {
     private static final int CRAB_LEVEL = 1;
-    private final Map<UUID, Integer> damage = new HashMap<>();
-
-    private @Nullable UUID lastHit;
+    private final Map<UUID, Integer> damage = new LinkedHashMap<>();
 
     void record(UUID player, int amount) {
-        if (amount <= 0) return;
-        lastHit = player;
-        damage.merge(player, amount, Integer::sum);
+        if (amount > 0) damage.merge(player, amount, Integer::sum);
     }
 
-    boolean earnsLoot(UUID id) {
-        return id.equals(lastHit);
+    // One roll for the whole fight. Ties go to the first contributor.
+    @Nullable UUID dropWinner(Balance balance, int roll) {
+        if (roll >= Math.clamp(balance.integer("rpg.crab_drop_percent", 30), 0, 100)) return null;
+        UUID winner = null;
+        int best = 0;
+        for (var entry : damage.entrySet()) {
+            if (entry.getValue() > best) {
+                best = entry.getValue();
+                winner = entry.getKey();
+            }
+        }
+        return winner;
+    }
+
+    Share goldShare(Balance balance, UUID id, int maxHealth, int carry) {
+        double pool = Math.clamp(balance.number("rpg.crab_gold", 1.5), 0.0, 1_000_000.0);
+        long units =
+                carry + Math.round(pool * Share.SCALE * damage.getOrDefault(id, 0) / maxHealth);
+        return new Share(units / Share.SCALE, (int) (units % Share.SCALE));
     }
 
     void reset() {
         damage.clear();
-        lastHit = null;
     }
 
     record Share(long whole, int remainder) {
@@ -74,7 +85,9 @@ final class RpgExperience {
             Balance b,
             Location center,
             int maxHealth,
-            Consumer<Player> loot) {
+            CrabLoot loot,
+            UUID hitbox) {
+        UUID winner = dropWinner(b, ThreadLocalRandom.current().nextInt(100));
         for (UUID id : damage.keySet()) {
             var player = Bukkit.getPlayer(id);
             if (player == null
@@ -89,9 +102,13 @@ final class RpgExperience {
             var loaded = api.players().get(id);
             if (loaded.isEmpty()) continue;
             // Loot is independent of level-based XP reduction and fractional XP carry.
-            if (earnsLoot(id)) loot.accept(player);
+            if (id.equals(winner)) loot.drop(player);
             var hp = loaded.get();
             var data = hp.get(FishingManager.COMPONENT);
+            Share gold = goldShare(b, id, maxHealth, data.rpgGoldRemainder());
+            if (gold.remainder() != data.rpgGoldRemainder())
+                hp.set(FishingManager.COMPONENT, data.withGoldRemainder(gold.remainder()));
+            if (gold.whole() > 0) loot.pay(player, gold.whole(), hitbox);
             boolean first = !data.crabDefeated();
             Share reward = share(b, id, maxHealth, hp.level(), first, data.rpgRemainder());
             if (reward.whole() == 0 && reward.remainder() == data.rpgRemainder()) continue;

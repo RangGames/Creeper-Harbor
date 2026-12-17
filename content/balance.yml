@@ -3,7 +3,8 @@
 # 뜰채 전투와 꽃게 생성 구역 (제안값)
 rpg:
   crab_health: 10
-  crab_gold: 5                # 빨간 꽃게 처치 골드 (제안값)
+  crab_gold: 1.5              # 마리당 총 골드, 피해량 비례 분배 (제안값)
+  crab_drop_percent: 30       # 누적 피해 1위에게 처치당 한 번 추첨 (제안값)
   exp:                       # 사냥 경험치와 레벨 차이 감산 (제안값)
     crab: 1
     first_multiplier: 5

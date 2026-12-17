@@ -58,14 +58,20 @@ public final class FishingRepository {
         DailyCatch daily = loadDaily(c, uuid);
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT missed_big,crab_defeated,rpg_remainder FROM fishing_state WHERE uuid = ? AND season = ?")) {
+                        "SELECT missed_big,crab_defeated,rpg_remainder,rpg_gold_remainder FROM fishing_state WHERE uuid = ? AND season = ?")) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next()
                         ? new FishingData(
-                                pity, food, daily, rs.getInt(1), rs.getBoolean(2), rs.getInt(3))
-                        : new FishingData(pity, food, daily, 0, false, 0);
+                                pity,
+                                food,
+                                daily,
+                                rs.getInt(1),
+                                rs.getBoolean(2),
+                                rs.getInt(3),
+                                rs.getInt(4))
+                        : new FishingData(pity, food, daily, 0, false, 0, 0);
             }
         }
     }
@@ -134,13 +140,14 @@ public final class FishingRepository {
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO fishing_state (uuid, season, missed_big, crab_defeated, rpg_remainder) VALUES (?, ?, ?, ?, ?)"
-                                + " ON DUPLICATE KEY UPDATE missed_big = VALUES(missed_big), crab_defeated=VALUES(crab_defeated), rpg_remainder=VALUES(rpg_remainder)")) {
+                        "INSERT INTO fishing_state (uuid, season, missed_big, crab_defeated, rpg_remainder, rpg_gold_remainder) VALUES (?, ?, ?, ?, ?, ?)"
+                                + " ON DUPLICATE KEY UPDATE missed_big = VALUES(missed_big), crab_defeated=VALUES(crab_defeated), rpg_remainder=VALUES(rpg_remainder), rpg_gold_remainder=VALUES(rpg_gold_remainder)")) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
             ps.setInt(3, data.missedBig());
             ps.setBoolean(4, data.crabDefeated());
             ps.setInt(5, data.rpgRemainder());
+            ps.setInt(6, data.rpgGoldRemainder());
             ps.executeUpdate();
         }
         try (PreparedStatement ps =

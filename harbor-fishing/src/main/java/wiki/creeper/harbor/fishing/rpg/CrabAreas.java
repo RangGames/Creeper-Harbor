@@ -294,12 +294,7 @@ public final class CrabAreas implements Listener {
             crab.rig.setSpeed(1);
             if (!crab.rig.play("death", 2)) crab.remove();
             crab.experience.finish(
-                    api,
-                    jobs,
-                    balance,
-                    crab.area.center,
-                    crab.max,
-                    killer -> loot.give(killer, balance, crab.hit.getUniqueId()));
+                    api, jobs, balance, crab.area.center, crab.max, loot, crab.hit.getUniqueId());
         } else {
             crab.label.health(pixels(crab.hp, crab.max), crab.motion.state());
         }
