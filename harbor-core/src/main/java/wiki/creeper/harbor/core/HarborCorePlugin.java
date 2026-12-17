@@ -31,6 +31,7 @@ import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.common.yaml.YamlDefaults;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.Harbor;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ModuleHost;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.core.border.WorldBorderManager;
@@ -243,7 +244,13 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         HarborTime time = infra.time();
         UiManager ui = new UiManager();
         MessageManager msg =
-                new MessageManager(() -> content.snapshot().single(Messages.TYPE), ui::glyphs, log);
+                new MessageManager(
+                        () -> content.snapshot().single(Messages.TYPE),
+                        () ->
+                                ui.messageTags(
+                                        ItemModels.enabled(
+                                                content.snapshot().single(Balance.TYPE))),
+                        log);
         messages = msg;
         DialogManager dialogs = new DialogManager(tasks);
         WriteBehindQueue writeBehind = new WriteBehindQueue(database);

@@ -6,8 +6,12 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.Tag;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
 import org.bukkit.entity.Player;
@@ -18,6 +22,13 @@ import wiki.creeper.harbor.core.api.Ui;
  * <glyph:name>}).
  */
 public final class UiManager implements Ui {
+
+    // The space cancels the bitmap advance before chat hit testing. Only text.vsh expands it.
+    private static final Component TUTORIAL_BAND =
+            Component.text("\uE000\uE001")
+                    .font(Key.key("harbor", "tutorial_chat"))
+                    .color(TextColor.color(0x52CEFD))
+                    .shadowColor(ShadowColor.none());
 
     private final Map<String, String> glyphs = new ConcurrentHashMap<>();
 
@@ -83,6 +94,14 @@ public final class UiManager implements Ui {
     @Override
     public void registerGlyph(String name, String glyph) {
         glyphs.put(name, glyph);
+    }
+
+    /** Only message templates can insert a band, never player chat. */
+    public TagResolver messageTags(boolean packEnabled) {
+        return TagResolver.resolver(
+                glyphResolver,
+                Placeholder.component(
+                        "tutorial_band", packEnabled ? TUTORIAL_BAND : Component.empty()));
     }
 
     @Override

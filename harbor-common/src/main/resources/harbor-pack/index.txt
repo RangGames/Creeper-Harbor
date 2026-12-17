@@ -31,6 +31,7 @@ assets/harbor/font/talk_line_6.json
 assets/harbor/font/talk_line_7.json
 assets/harbor/font/talk_line_8.json
 assets/harbor/font/talk_line_9.json
+assets/harbor/font/tutorial_chat.json
 assets/harbor/font/ui.json
 assets/harbor/font/waypoint.json
 assets/harbor/items/emote/angry.json
@@ -270,6 +271,7 @@ assets/harbor/textures/font/story/sockets.png
 assets/harbor/textures/font/story/weekly.png
 assets/harbor/textures/font/talk_hud_panel.png
 assets/harbor/textures/font/talk_panel.png
+assets/harbor/textures/font/tutorial_chat.png
 assets/harbor/textures/font/ui_band.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png
 assets/harbor/textures/gui/sprites/tooltip/common_background.png.mcmeta

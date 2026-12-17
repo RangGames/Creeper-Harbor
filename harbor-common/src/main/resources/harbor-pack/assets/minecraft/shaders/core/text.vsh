@@ -284,6 +284,11 @@ void main() {
                 move = vec2(0.0, -3.0);
             }
         }
+        // Tutorial chat: the 2 px glyph starts at -3 and advances back to zero.
+        // Stretch just its right edge across the default 320 px chat and its padding.
+        if (c.rgb == ivec3(82, 206, 253) && p.x >= -4.0 && p.x <= 5.0) {
+            move.x = -1.0 + 326.0 * harborCorner.x;
+        }
         hbPosition.xy += move;
     }
     }

@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"type": "space", "advances": {"\ue000": -3}},
+    {"type": "bitmap", "file": "harbor:font/tutorial_chat.png", "height": 9, "ascent": 8, "chars": ["\ue001"]}
+  ]
+}
