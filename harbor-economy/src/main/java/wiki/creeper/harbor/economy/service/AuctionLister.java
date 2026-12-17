@@ -195,6 +195,11 @@ final class AuctionLister {
             api.messages().send(player, "economy.auction.hold_item");
             return new Check(null, TradeResult.Status.NOTHING);
         }
+        if (wiki.creeper.harbor.fishing.api.SocketedRod.attached(
+                held, api.players().get(player).season().value())) {
+            api.messages().send(player, "forge.blocked");
+            return new Check(null, TradeResult.Status.NOT_TRADEABLE);
+        }
         if (ItemLock.locked(held)) {
             api.messages().send(player, "economy.auction.locked");
             return new Check(null, TradeResult.Status.NOT_TRADEABLE);

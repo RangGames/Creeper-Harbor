@@ -7,6 +7,8 @@
   grade: common
   base_item: minecraft:fishing_rod
   model: harbor:rod/apprentice_bamboo
+  stats:
+    forge_cap: 3
   buy_price: 10
   tradeable: false
   season_reset: true
@@ -19,8 +21,9 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/harbor_standard
   stats:
-    bite_wait: -0.10
+    forge_cap: 5
     line_strength: 1
+    bite_wait: -0.1
   buy_price: 2000
   tradeable: true
   season_reset: true

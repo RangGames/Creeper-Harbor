@@ -106,8 +106,10 @@ public final class HarborFishingPlugin extends HarborModule {
         RodEnchanter enchanter =
                 new RodEnchanter(
                         this, api, f.rods(), f::busy, ctx.tasks().main(), getSLF4JLogger());
+        var forge = new wiki.creeper.harbor.fishing.forge.Forge(ctx, f::busy, f.rods());
         var npc = getServer().getPluginManager().getPlugin("Harbor-Npc");
         if (!lobby && npc != null && npc.isEnabled()) {
+            RodNpcHooks.forge(this, api, forge::open);
             RodNpcHooks.register(this, api, enchanter);
         }
         FishingCommands commands = new FishingCommands(api, ctx.tasks(), f, food, rodMenu);
@@ -116,7 +118,10 @@ public final class HarborFishingPlugin extends HarborModule {
             getLifecycleManager()
                     .registerEventHandler(
                             LifecycleEvents.COMMANDS,
-                            event -> commands.registerPlayerCommands(event.registrar()));
+                            event -> {
+                                commands.registerPlayerCommands(event.registrar());
+                                forge.register(event.registrar());
+                            });
         }
         var services = getServer().getServicesManager();
         services.register(FishingService.class, fishing, this, ServicePriority.Normal);

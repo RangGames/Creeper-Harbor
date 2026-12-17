@@ -17,6 +17,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerFishEvent;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RegionId;
@@ -31,6 +32,7 @@ import wiki.creeper.harbor.fishing.api.event.FishingCastEvent;
 import wiki.creeper.harbor.fishing.api.event.FishingSessionEndEvent;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
 import wiki.creeper.harbor.fishing.data.FishingData;
+import wiki.creeper.harbor.fishing.forge.ForgeRod;
 import wiki.creeper.harbor.fishing.present.CatchPresenter;
 import wiki.creeper.harbor.fishing.present.ShadowPresenter;
 import wiki.creeper.harbor.fishing.roll.BaitRule;
@@ -115,6 +117,17 @@ final class CastHandler {
         }
         ItemId bait = ctx.equippedBait(player);
         Map<String, Double> gear = ctx.gearStats(player);
+        int gem =
+                Math.abs(
+                        ForgeRod.socket(
+                                player.getInventory().getItemInMainHand(),
+                                api.players().get(player).season().value()));
+        Balance settings = api.content().snapshot().single(Balance.TYPE);
+        String time = CastContext.timeKey(player.getWorld());
+        if (gem == 5 && time.equals("day"))
+            gear.merge("cast_distance", settings.number("forge.sun", .05), Double::sum);
+        if (gem == 8 && time.equals("night"))
+            gear.merge("bite_wait", settings.number("forge.moon", -.02), Double::sum);
         FishingBalance b = ctx.balance();
         double seconds =
                 b.biteWaitMin() + random.nextDouble() * (b.biteWaitMax() - b.biteWaitMin());
@@ -196,6 +209,17 @@ final class CastHandler {
         ItemId bait = ctx.equippedBait(player);
         s.bait = bait;
         RegionId region = key.get().region();
+        int socket =
+                Math.abs(
+                        ForgeRod.socket(
+                                player.getInventory().getItemInMainHand(),
+                                api.players().get(player).season().value()));
+        var forgeGear = ctx.gearStats(player);
+        forgeGear.merge(
+                "rare_weight",
+                ForgeRod.seaBonus(
+                        socket, region.id().name(), api.content().snapshot().single(Balance.TYPE)),
+                Double::sum);
         UUID uuid = player.getUniqueId();
         FishDef fish;
         List<FishDef> legends;
@@ -224,7 +248,7 @@ final class CastHandler {
                     engine.get()
                             .roll(
                                     ctx.context(player, key.get(), bait),
-                                    ctx.modifiers(uuid, ctx.gearStats(player), region),
+                                    ctx.modifiers(uuid, forgeGear, region),
                                     api.players().get(player).get(COMPONENT).pity(),
                                     random);
             if (outcome.isEmpty()) {
@@ -380,6 +404,15 @@ final class CastHandler {
             toothy = -ctx.rods().settings().toothyLinePenalty();
             api.messages().send(player, "fishing.minigame.toothy");
         }
+        var area = s.region;
+        if (area != null
+                && area.id().name().equals("ash_trench")
+                && Math.abs(
+                                ForgeRod.socket(
+                                        player.getInventory().getItemInMainHand(),
+                                        api.players().get(player).season().value()))
+                        == 9)
+            toothy += api.content().snapshot().single(Balance.TYPE).number("forge.trench", 1);
         s.minigame =
                 new Minigame(
                         b.minigame(fish.grade()),

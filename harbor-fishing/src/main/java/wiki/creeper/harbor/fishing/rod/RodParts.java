@@ -20,6 +20,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
@@ -27,6 +28,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.fishing.content.RodSettings;
+import wiki.creeper.harbor.fishing.forge.ForgeRod;
 
 /**
  * Rod attachments and rod-only enchants stored in the rod's PDC ("8. System design" 2: line, float
@@ -123,6 +125,7 @@ public final class RodParts {
         if (!isRod(rod)) {
             return sum;
         }
+        ForgeRod.stats(ForgeRod.level(rod), sum, api.content().snapshot().single(Balance.TYPE));
         for (ItemDef part : parts(rod).values()) {
             part.stats().forEach((k, v) -> sum.merge(k, v, Double::sum));
         }
@@ -191,8 +194,15 @@ public final class RodParts {
                                                 "fishing.rod.lore.part",
                                                 Placeholder.component("slot", slotName(slot)),
                                                 Placeholder.component("name", itemName(def))))));
+        int forged = ForgeRod.level(rod);
+        if (forged > 0)
+            lore.add(
+                    line(
+                            msg.get(
+                                    "forge.rod",
+                                    Placeholder.unparsed("n", Integer.toString(forged)))));
         rod.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
-        if (enchants.isEmpty()) {
+        if (enchants.isEmpty() && forged < 5) {
             rod.resetData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
         } else {
             rod.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);

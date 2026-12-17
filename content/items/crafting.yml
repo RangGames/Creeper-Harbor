@@ -14,8 +14,11 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/coral_carbon
   stats:
-    rare_weight: 0.05       # 희귀 이상 +5% ('3. 아이템 목록' 1장)
-    cast_distance: 0.2      # 캐스팅 거리 +20%
+    forge_cap: 8
+    line_strength: 1
+    bite_wait: -0.1
+    rare_weight: 0.07
+    cast_distance: 0.2
   tradeable: true
   season_reset: true
 
@@ -27,8 +30,10 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/deep_pressure
   stats:
-    line_strength: 3        # 줄 강도 +3 ('3. 아이템 목록' 1장)
-    rare_weight: 0.10       # 기획 '심해 어종 가중치 +10%'(제안값)를 희귀 이상 가중치로 대신한다 (지역별 가중치 스탯이 없음)
+    forge_cap: 10
+    line_strength: 4
+    bite_wait: -0.1
+    rare_weight: 0.1
   tradeable: true
   season_reset: true
 

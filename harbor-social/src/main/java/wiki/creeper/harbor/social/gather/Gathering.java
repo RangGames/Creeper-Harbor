@@ -326,6 +326,8 @@ public final class Gathering implements Listener {
         }
         StarterTools.wear(api, p, GatheringDrops.RAKE);
         hp.set(Activity.DATA, a.harvest(key, now, flat ? tide.end() : now + 300000L));
+        org.bukkit.Bukkit.getPluginManager()
+                .callEvent(new wiki.creeper.harbor.core.api.event.HarvestCompletedEvent(p));
         if (flat) {
             int sample = Math.floorMod(key.hashCode() + Long.hashCode(tide.end()), 6);
             String flag = "shore_sample/s" + sample;

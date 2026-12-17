@@ -6,8 +6,10 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_harbor
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 2
+    bite_wait: -0.2
+    cast_distance: 0.1
   tradeable: true
   season_reset: true
 
@@ -19,8 +21,11 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_swamp
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 2
+    bite_wait: -0.14
+    rare_weight: 0.05
+    bite_wait.night: -0.1
   tradeable: true
   season_reset: true
 
@@ -32,8 +37,11 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_coral_isles
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 2
+    bite_wait: -0.12
+    rare_weight: 0.1
+    cast_distance: 0.25
   tradeable: true
   season_reset: true
 
@@ -45,8 +53,10 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_lava_lake
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 5
+    bite_wait: -0.12
+    rare_weight: 0.05
   tradeable: true
   season_reset: true
 
@@ -58,8 +68,11 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_frost_fjord
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 3
+    bite_wait: -0.18
+    rare_weight: 0.06
+    cast_distance: 0.15
   tradeable: true
   season_reset: true
 
@@ -71,8 +84,10 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_ash_trench
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 6
+    bite_wait: -0.1
+    rare_weight: 0.1
   tradeable: true
   season_reset: true
 
@@ -84,7 +99,10 @@
   base_item: minecraft:fishing_rod
   model: harbor:rod/relic_void_sea
   stats:
-    line_strength: 1
-    bite_wait: -0.10
+    forge_cap: 10
+    line_strength: 3
+    bite_wait: -0.15
+    rare_weight: 0.16
+    cast_distance: 0.1
   tradeable: true
   season_reset: true

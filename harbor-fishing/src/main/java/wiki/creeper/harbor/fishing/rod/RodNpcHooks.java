@@ -14,6 +14,22 @@ public final class RodNpcHooks {
 
     private RodNpcHooks() {}
 
+    public static void forge(
+            Plugin plugin,
+            HarborApi api,
+            java.util.function.Consumer<org.bukkit.entity.Player> open) {
+        api.service(DialogService.class)
+                .ifPresent(
+                        dialogs ->
+                                dialogs.registerAction(
+                                        plugin,
+                                        "fishing:forge",
+                                        (ctx, args) -> {
+                                            open.accept(ctx.player());
+                                            return ActionResult.HANDOFF;
+                                        }));
+    }
+
     public static void register(Plugin plugin, HarborApi api, RodEnchanter enchanter) {
         api.service(DialogService.class)
                 .ifPresent(

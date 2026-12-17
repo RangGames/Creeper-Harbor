@@ -1,0 +1,506 @@
+package wiki.creeper.harbor.fishing.forge;
+
+import java.util.List;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemProtection;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
+import wiki.creeper.harbor.fishing.rod.RodParts;
+
+final class ForgeMenu {
+    private static final Material[] ICON = {
+        Material.COBBLESTONE,
+        Material.COAL,
+        Material.MAGMA_BLOCK,
+        Material.RAW_COPPER,
+        Material.EMERALD,
+        Material.LAPIS_LAZULI,
+        Material.DIAMOND,
+        Material.FIRE_CORAL,
+        Material.PRISMARINE_CRYSTALS,
+        Material.ENDER_EYE,
+        Material.HEART_OF_THE_SEA,
+        Material.SOUL_TORCH,
+        Material.LIGHTNING_ROD,
+        Material.NETHER_STAR,
+        Material.GHAST_TEAR,
+        Material.CONDUIT
+    };
+    private final Forge forge;
+    private final Player p;
+    private final HarborPlayer hp;
+    private final ForgeStore.Snapshot snapshot;
+    private final Furnace f;
+    private final Balance b;
+    private final Menu menu;
+    private final ItemStack held;
+    private boolean clicked;
+
+    ForgeMenu(Forge forge, Player p) {
+        this.forge = forge;
+        this.p = p;
+        hp = forge.api.players().get(p);
+        snapshot = hp.get(ForgeStore.DATA);
+        f = Forge.draft(hp);
+        b = forge.settings();
+        held = p.getInventory().getItemInMainHand().clone();
+        menu = new Menu(m("title"), 6).detached();
+    }
+
+    private Component m(String key, Object... values) {
+        TagResolver[] tags = new TagResolver[values.length];
+        for (int i = 0; i < values.length; i++) {
+            Object v = values[i];
+            tags[i] =
+                    v instanceof Component c
+                            ? Placeholder.component("v" + i, c)
+                            : Placeholder.unparsed("v" + i, String.valueOf(v));
+        }
+        return forge.api.messages().get("forge." + key, tags);
+    }
+
+    private Component gem(int i) {
+        return m("gem", i, m("g" + i));
+    }
+
+    private ForgeMenu next() {
+        return new ForgeMenu(forge, p);
+    }
+
+    private void button(
+            int slot, Material icon, Component title, Runnable action, Component... lines) {
+        menu.button(
+                slot,
+                MenuIcons.of(icon, title, List.of(lines)),
+                e ->
+                        menu.afterClick(
+                                p,
+                                () -> {
+                                    if (clicked || !forge.ready(p)) return;
+                                    if (!hp.get(ForgeStore.DATA).equals(snapshot)
+                                            || !forge.settings().equals(b)) {
+                                        forge.open(p);
+                                        return;
+                                    }
+                                    clicked = true;
+                                    action.run();
+                                }));
+    }
+
+    private void info(int slot, Material icon, Component title, Component... lines) {
+        menu.button(slot, MenuIcons.of(icon, title, List.of(lines)), null);
+    }
+
+    private void end() {
+        info(
+                4,
+                Material.GOLD_INGOT,
+                m("stock", hp.balance(Currency.GOLD), f.ore),
+                m("counts", f.stones, f.high, f.essence),
+                m("more", f.shards, f.dust, f.gift));
+        button(45, Material.BLAST_FURNACE, m("title"), () -> next().home());
+        button(47, Material.CHEST, m("vault"), () -> next().vault());
+        button(49, Material.FISHING_ROD, m("upgrade"), () -> next().rod(false));
+        button(51, Material.FLINT, m("exchange"), () -> next().exchange());
+        button(53, Material.WRITABLE_BOOK, m("book"), () -> next().book());
+        menu.open(p);
+    }
+
+    private void reject() {
+        p.sendMessage(m("missing"));
+        forge.open(p);
+    }
+
+    private void save() {
+        forge.save(hp, f);
+        p.playSound(p.getEyeLocation(), "minecraft:block.amethyst_block.hit", 1, 1);
+    }
+
+    private Component reward(int i) {
+        return i < 4
+                ? m("dust", i)
+                : m("counts", Furnace.normal(b, i), Furnace.upper(b, i), Furnace.pure(b, i));
+    }
+
+    void home() {
+        int i = f.level();
+        if (!f.unlocked || i < 0) {
+            button(
+                    22,
+                    Material.COBBLESTONE,
+                    m(f.unlocked ? "insert" : "start"),
+                    () -> {
+                        if (!f.insert()) {
+                            reject();
+                            return;
+                        }
+                        save();
+                        next().home();
+                    },
+                    m(
+                            "sources",
+                            Furnace.Source.GATHER.percent(b),
+                            Furnace.Source.HUNT.percent(b),
+                            Furnace.Source.FISH.percent(b)));
+        } else {
+            info(
+                    13,
+                    ICON[i],
+                    gem(i),
+                    m(f.practice() ? "lesson" : "holding"),
+                    f.practice() ? m("training") : i > 0 ? reward(i) : m("free"));
+            if (!f.practice()
+                    && Furnace.requiresGem(i)
+                    && sameRod()
+                    && ForgeRod.level(held) + 1 == i
+                    && Furnace.cap(forge.rods.rodDef(held).orElseThrow().stats()) >= i) {
+                info(
+                        22,
+                        Material.SMITHING_TABLE,
+                        m("hint", i),
+                        m("cost", Furnace.price(b, i), i == 10 ? 1 : 0));
+            }
+            if (i < (f.practice() ? 4 : 15)) {
+                button(
+                        29,
+                        Material.IRON_AXE,
+                        m("hit", f.cost(b)),
+                        () -> {
+                            if (i >= 10) {
+                                next().confirmHammer();
+                                return;
+                            }
+                            hammer();
+                        },
+                        m("odds", f.chance(b), 100 - f.chance(b)),
+                        m("success", gem(i + 1)),
+                        f.practice() ? m("training") : reward(i + 1),
+                        f.practice() ? m("lesson") : m("risk", i + 1));
+            }
+            if (i > 0 && (!f.practice() || i == 4)) {
+                button(
+                        33,
+                        Material.WATER_BUCKET,
+                        m("water"),
+                        () -> next().water(),
+                        f.practice() ? m("training") : reward(i));
+            } else if (!f.practice()) {
+                button(
+                        33,
+                        Material.HOPPER,
+                        m("return"),
+                        () -> {
+                            f.ore++;
+                            f.step = -1;
+                            save();
+                            next().home();
+                        });
+            }
+        }
+        if (f.lastBreak > 0) info(40, Material.CHARCOAL, m("last", f.lastBreak));
+        end();
+    }
+
+    private void hammer() {
+        if (hp.balance(Currency.GOLD) < f.cost(b)) {
+            p.sendMessage(m("poor"));
+            next().home();
+            return;
+        }
+        forge.hammer(p, menu, f, b);
+    }
+
+    private void confirmHammer() {
+        button(
+                22,
+                Material.ANVIL,
+                m("confirm", gem(f.step)),
+                this::hammer,
+                m("hit", f.cost(b)),
+                m("odds", f.chance(b), 100 - f.chance(b)),
+                m("risk", f.step + 1));
+        end();
+    }
+
+    private void water() {
+        int i = f.level();
+        if (!f.practice()) button(20, ICON[i], m("keep", gem(i)), () -> quench(true), m("kept"));
+        button(
+                24,
+                Material.GRINDSTONE,
+                m("crush", gem(i)),
+                () -> quench(false),
+                f.practice() ? m("training") : reward(i),
+                m("gone"));
+        end();
+    }
+
+    private void quench(boolean keep) {
+        boolean training = f.practice();
+        if (!f.quench(keep, b)) {
+            reject();
+            return;
+        }
+        save();
+        p.playSound(p.getEyeLocation(), "minecraft:block.fire.extinguish", .7f, 1);
+        p.spawnParticle(
+                org.bukkit.Particle.CLOUD,
+                p.getEyeLocation().add(p.getEyeLocation().getDirection()),
+                9,
+                .1,
+                .12,
+                .1,
+                .01);
+        if (training) next().rod(false);
+        else next().vault();
+    }
+
+    private void vault() {
+        for (int n = 1; n <= 15; n++) {
+            int i = n;
+            button(
+                    9 + i,
+                    ICON[i],
+                    gem(i),
+                    () -> {
+                        if (f.gems[i] == 0) {
+                            reject();
+                            return;
+                        }
+                        next().crush(i);
+                    },
+                    m("owned", f.gems[i], f.recycled[i]),
+                    m("crushHint"),
+                    reward(i));
+        }
+        button(
+                30,
+                Material.AMETHYST_SHARD,
+                m("convert"),
+                () -> {
+                    if (f.high < 1) {
+                        reject();
+                        return;
+                    }
+                    f.high--;
+                    f.stones += 30;
+                    save();
+                    next().vault();
+                });
+        for (int n = 1; n <= 3; n++) {
+            int i = n, price = i == 1 ? 1 : i == 2 ? 3 : 9;
+            boolean has = (f.effects & (1 << i)) != 0;
+            button(
+                    32 + i,
+                    Material.DRAGON_BREATH,
+                    m("fx" + i),
+                    () -> {
+                        if (!has) {
+                            if (f.essence < price) {
+                                reject();
+                                return;
+                            }
+                            f.essence -= price;
+                            f.effects |= 1 << i;
+                        }
+                        f.style = f.style == i ? 0 : i;
+                        save();
+                        next().vault();
+                    },
+                    has ? m(f.style == i ? "off" : "on") : m("unlock", price));
+        }
+        end();
+    }
+
+    private void crush(int i) {
+        button(
+                22,
+                Material.GRINDSTONE,
+                m("crush", gem(i)),
+                () -> {
+                    if (f.gems[i] < 1) {
+                        reject();
+                        return;
+                    }
+                    f.gems[i]--;
+                    f.crush(i, b);
+                    save();
+                    next().vault();
+                },
+                reward(i),
+                m("gone"));
+        end();
+    }
+
+    private void exchange() {
+        int[] prices = {25, 30, 40, 100, 150, 250};
+        for (int n = 0; n < 6; n++) {
+            int i = n, cost = Math.max(1, b.integer("forge.exchange.s" + i, prices[i]));
+            button(
+                    19 + i,
+                    Material.FLINT,
+                    m("x" + i),
+                    () -> {
+                        if (f.shards < cost) {
+                            reject();
+                            return;
+                        }
+                        f.shards -= cost;
+                        switch (i) {
+                            case 0 -> f.ore++;
+                            case 1 -> f.stones += 5;
+                            case 2 -> f.recycled[5]++;
+                            case 3 -> f.recycled[8]++;
+                            case 4 -> f.high++;
+                            case 5 -> f.recycled[10]++;
+                            default -> throw new IllegalArgumentException();
+                        }
+                        save();
+                        next().exchange();
+                    },
+                    m("pay", cost),
+                    m("bound"));
+        }
+        end();
+    }
+
+    private void book() {
+        for (int i = 0; i <= 15; i++) {
+            if ((f.found & (1 << i)) == 0) info(10 + i, Material.GRAY_DYE, m("unknown", i));
+            else info(10 + i, ICON[i], gem(i), m((f.cooled & (1 << i)) == 0 ? "seen" : "cooled"));
+        }
+        info(28, Material.BOOK, m("records", f.hits, f.breaks));
+        for (var src : Furnace.Source.values()) {
+            int i = src.index;
+            info(
+                    31 + i,
+                    Material.PAPER,
+                    m(src.key),
+                    m("rate", src.percent(b), f.attempts[i], f.drops[i]));
+        }
+        end();
+    }
+
+    private boolean sameRod() {
+        return RodParts.isRod(held)
+                && forge.rods.rodDef(held).isPresent()
+                && held.getAmount() == 1
+                && !ItemProtection.locked(held)
+                && held.equals(p.getInventory().getItemInMainHand());
+    }
+
+    private Component preview(java.util.Map<String, Double> total) {
+        return m(
+                "preview",
+                Math.round(total.getOrDefault("cast_distance", 0.0) * 100),
+                Math.round(total.getOrDefault("bite_wait", 0.0) * 100),
+                Math.round(total.getOrDefault("line_strength", 0.0)));
+    }
+
+    private void rod(boolean confirm) {
+        if (!sameRod()) {
+            info(22, Material.BARRIER, m("hold"));
+            end();
+            return;
+        }
+        int level = ForgeRod.level(held), target = level + 1;
+        int socket = ForgeRod.socket(held, hp.season().value());
+        menu.button(13, held.clone(), null);
+        var def = forge.rods.rodDef(held).orElseThrow();
+        int cap = Furnace.cap(def.stats());
+        var total = new java.util.HashMap<>(def.stats());
+        forge.rods.stats(held).forEach((key, value) -> total.merge(key, value, Double::sum));
+        info(11, Material.ANVIL, m("cap", level, cap), preview(total));
+        if (level < cap) {
+            var before = new java.util.HashMap<String, Double>();
+            ForgeRod.stats(level, before, b);
+            before.forEach((key, value) -> total.merge(key, -value, Double::sum));
+            ForgeRod.stats(target, total, b);
+            button(
+                    20,
+                    Material.SMITHING_TABLE,
+                    m(confirm ? "accept" : "next", target),
+                    () -> {
+                        if (!sameRod()) {
+                            reject();
+                            return;
+                        }
+                        if (!confirm) {
+                            next().rod(true);
+                            return;
+                        }
+                        if (!f.improve(target, b)) {
+                            reject();
+                            return;
+                        }
+                        apply(target, socket);
+                    },
+                    m("cost", Furnace.price(b, target), target == 10 ? 1 : 0),
+                    Furnace.requiresGem(target)
+                            ? m("need", gem(target), f.gems[target] + f.recycled[target])
+                            : m("safe"),
+                    m("boost" + target),
+                    preview(total));
+        } else info(20, Material.NETHER_STAR, m("max"));
+        if (level >= 8) {
+            button(
+                    24,
+                    Material.END_CRYSTAL,
+                    m("socket"),
+                    () -> {
+                        if (!sameRod() || socket == 0) {
+                            reject();
+                            return;
+                        }
+                        release(socket);
+                        apply(level, 0);
+                    },
+                    socket == 0 ? m("empty") : m("detach", gem(Math.abs(socket))));
+            int slot = 29;
+            for (int i : new int[] {5, 8, 9, 10}) {
+                button(
+                        slot++,
+                        ICON[i],
+                        gem(i),
+                        () -> {
+                            if (!sameRod() || Math.abs(socket) == i) {
+                                reject();
+                                return;
+                            }
+                            boolean bound = f.recycled[i] > 0;
+                            if (!f.consume(i)) {
+                                reject();
+                                return;
+                            }
+                            release(socket);
+                            apply(level, bound ? -i : i);
+                        },
+                        m("owned", f.gems[i], f.recycled[i]),
+                        m("effect" + i));
+            }
+        }
+        end();
+    }
+
+    private void release(int socket) {
+        if (socket > 0) f.gems[socket]++;
+        if (socket < 0) f.recycled[-socket]++;
+    }
+
+    private void apply(int level, int socket) {
+        ItemStack copy = held.clone();
+        ForgeRod.set(copy, level, socket, hp.season().value());
+        forge.rods.refreshLore(copy);
+        p.getInventory().setItemInMainHand(copy);
+        save();
+        next().rod(false);
+    }
+}

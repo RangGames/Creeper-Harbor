@@ -10,6 +10,7 @@ import org.bukkit.inventory.MainHand;
 import org.bukkit.util.Vector;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.fishing.forge.ForgeRod;
 
 /** Small ambient accents. Torch rods animate in the pack instead. */
 record RelicRodEffects(HarborApi api) {
@@ -22,6 +23,16 @@ record RelicRodEffects(HarborApi api) {
             if (held.getType() != Material.FISHING_ROD
                     || !(api.items().read(held).orElse(null) instanceof HarborItem.Plain item))
                 continue;
+            var profile = api.players().get(player.getUniqueId());
+            if (profile.isPresent()) {
+                switch (wiki.creeper.harbor.fishing.forge.Forge.style(profile.get())) {
+                    case 1 -> emit(player, Particle.SPLASH);
+                    case 2 -> emit(player, Particle.CHERRY_LEAVES);
+                    case 3 -> emit(player, Particle.END_ROD);
+                    default -> {}
+                }
+            }
+            if (ForgeRod.level(held) == 10) emit(player, Particle.END_ROD);
             Particle particle =
                     switch (item.id().id().toString()) {
                         case "harbor:item/rod/relic_harbor" -> Particle.FALLING_WATER;
