@@ -54,6 +54,16 @@ public final class ShipMath {
         return accel * (multiplier - 1);
     }
 
+    /** Apply drag only above cruising speed. Never brake a launch or push through a collision. */
+    static double correction(double forward, double top, double accel, double multiplier) {
+        if (forward <= 0 || top <= 0 || accel <= 0) return 0;
+        // During launch the smoothed velocity trails the client. Let vanilla accelerate first.
+        if (forward < top - accel) return 0;
+        double gap = top * multiplier - forward;
+        double step = impulse(accel, multiplier);
+        return step > 0 ? Math.clamp(gap, 0, step) : Math.clamp(gap, step, 0);
+    }
+
     /** Cost of the next upgrade step = ship price × step ratio (10 · 20 · 30%). */
     public static long upgradeCost(ShipDef def, double ratio) {
         return Math.round(def.price() * ratio);

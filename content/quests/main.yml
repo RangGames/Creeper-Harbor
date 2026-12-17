@@ -92,7 +92,7 @@
   start_npc: npc/hansol
   end_npc: npc/hermit
   objectives:
-    - {key: swamp, type: visit, target: region:region/swamp, waypoint: "harbor_main,970,30,-900", text: 이끼 강과 버섯 늪지 해역에 들어간다}
+    - {key: swamp, type: visit, target: region:region/swamp, waypoint: "harbor_main,900,29,-835", text: 이끼 강과 버섯 늪지 해역에 들어간다}
     - {key: hermit, type: talk, target: npc/hermit, waypoint: npc/hermit, text: 항구로 돌아와 늪지 은둔자에게 말을 건다}
   rewards: {gold: 600, exp: 200}
 

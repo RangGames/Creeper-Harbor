@@ -26,6 +26,21 @@ record SeaConditions(double wind, double current) {
         return Math.sin(Math.toRadians(yaw - initial)) * (left ? -1 : 1) > 0.5;
     }
 
+    static double passageEffect(
+            double flow,
+            double surge,
+            boolean success,
+            boolean warning,
+            boolean icebreaker,
+            double maxDrag) {
+        double encounter = success ? surge : warning || icebreaker ? 0 : -surge;
+        return Math.clamp(flow + encounter, -maxDrag, 0.55);
+    }
+
+    static int warningTicks(int duration, int seconds) {
+        return Math.clamp(seconds, 1, Math.max(1, duration / 20 - 1)) * 20;
+    }
+
     double effect(String hull, float yaw, double windStrength, double tideStrength) {
         double heading = Math.toRadians(yaw);
         double breeze = Math.cos(wind - heading) * windStrength;

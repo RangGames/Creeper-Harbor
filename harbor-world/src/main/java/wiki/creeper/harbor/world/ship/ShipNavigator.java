@@ -117,6 +117,7 @@ final class ShipNavigator {
 
     void tick() {
         double accel = kit.balance().boatAcceleration();
+        double topSpeed = kit.balance().b().number("world.ship.fx.top_speed", 0.36);
         for (Afloat a : fleet.afloatList()) {
             if (!a.boat.isValid()) {
                 var _ =
@@ -138,11 +139,14 @@ final class ShipNavigator {
             var weather = storm(pos);
             boolean inStorm = weather.isPresent();
             Player driver = helm(a);
+            boolean water =
+                    driver != null
+                            && (a.boat.isInWater()
+                                    || pos.clone().subtract(0, 0.4, 0).getBlock().getType()
+                                            == Material.WATER);
             if (driver == null) a.passage.reset();
             else if (a.ticks % 10 == 0) {
-                if (a.boat.isInWater()
-                        || pos.clone().subtract(0, 0.4, 0).getBlock().getType() == Material.WATER)
-                    a.passage.sample(kit, trade, a, driver, pos);
+                if (water) a.passage.sample(kit, trade, a, driver, pos);
                 else a.passage.reset();
             }
             boolean forward = driver != null && driver.getCurrentInput().isForward();
@@ -156,15 +160,17 @@ final class ShipNavigator {
                 engineSound(a, false);
             } else {
                 engineSound(a, ShipFx.speed(a) >= ENGINE_MIN_SPEED);
-                if (forward) {
-                    double impulse = ShipMath.impulse(accel, mult);
-                    Vector v = a.boat.getVelocity();
-                    double h = Math.hypot(v.getX(), v.getZ());
-                    if (Math.abs(impulse) > 1e-4 && (impulse > 0 || h > Math.abs(impulse))) {
-                        Location at = WorldKit.loc(a.boat);
-                        Vector ahead = at.getDirection().setY(0);
-                        if (ahead.lengthSquared() > 1e-6) {
-                            a.boat.setVelocity(v.add(ahead.normalize().multiply(impulse)));
+                a.passage.warn(driver, pos, a.ticks);
+                if (forward && water && a.lastStep > 0 && a.ticks % 2 == 0) {
+                    // The client pilots the boat. Bukkit velocity alone can be zero at full cruise.
+                    Vector ahead = pos.getDirection().setY(0);
+                    if (ahead.lengthSquared() > 1e-6) {
+                        ahead.normalize();
+                        double along = ahead.getX() * a.vx + ahead.getZ() * a.vz;
+                        double delta = ShipMath.correction(along, topSpeed, accel * 2, mult);
+                        if (Math.abs(delta) > 1e-4) {
+                            Vector motion = a.boat.getVelocity().setX(a.vx).setZ(a.vz);
+                            a.boat.setVelocity(motion.add(ahead.multiply(delta)));
                         }
                     }
                 }

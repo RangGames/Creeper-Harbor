@@ -778,6 +778,8 @@ world:
     current: 0.08
     encounter_m: 360
     encounter_s: 12
+    warning_s: 3
+    max_drag: 0.12
     surge: 0.20
     trawler_bonus: 0.15
     discovery_radius: 48

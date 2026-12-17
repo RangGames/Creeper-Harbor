@@ -120,6 +120,7 @@ final class ShipFleet {
 
     /** Recall: dismounts passengers, removes the entity, then saves durability and state. */
     CompletableFuture<Void> recall(Afloat a, ShipState state) {
+        a.passage.reset();
         a.engine.stop();
         afloat.remove(a.row.shipId());
         byBoat.remove(a.boat.getUniqueId());

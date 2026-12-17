@@ -30,6 +30,26 @@ class PassageTest {
     }
 
     @Test
+    void warningAndDragLeaveRoomToSteer() {
+        assertEquals(60, SeaConditions.warningTicks(240, 3));
+        assertEquals(40, SeaConditions.warningTicks(60, 3));
+        assertEquals(0, SeaConditions.passageEffect(0, .2, false, true, false, .12), 1e-8);
+        assertEquals(-.12, SeaConditions.passageEffect(-.2, .2, false, false, false, .12), 1e-8);
+        assertEquals(.2, SeaConditions.passageEffect(0, .2, true, false, false, .12), 1e-8);
+        assertEquals(0, SeaConditions.passageEffect(0, .2, false, false, true, .12), 1e-8);
+    }
+
+    @Test
+    void correctionsNeverBrakeLaunchOrOvershootCruisingSpeed() {
+        assertEquals(0, ShipMath.correction(.08, .36, .08, .88), 1e-8);
+        assertEquals(0, ShipMath.correction(0, .36, .08, 1.6), 1e-8);
+        assertEquals(0, ShipMath.correction(-.1, .36, .08, 1.1), 1e-8);
+        assertEquals(-.0096, ShipMath.correction(.36, .36, .08, .88), 1e-8);
+        assertEquals(.002, ShipMath.correction(.43, .36, .08, 1.2), 1e-8);
+        assertEquals(0, ShipMath.correction(.5, .36, .08, 1.2), 1e-8);
+    }
+
+    @Test
     void currentsAreLocalButWindIsShared() {
         var a = SeaConditions.at(0, 0, 500, 240);
         var b = SeaConditions.at(300, -50, 500, 240);
