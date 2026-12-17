@@ -1,0 +1,9 @@
+- id: item/material/rpg_red_crab
+  name: 빨간 꽃게
+  lore: "뜰채로 잡은 꽃게. 단단한 붉은 집게발이 특징이다."
+  type: material
+  grade: common
+  base_item: minecraft:red_dye
+  model: harbor:material/rpg_red_crab
+  tradeable: true
+  season_reset: true

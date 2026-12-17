@@ -16,6 +16,18 @@ class RpgExperienceTest {
     private final Balance settings = Balance.of(Map.of());
 
     @Test
+    void onlyLastEffectiveHitGetsLootEvenWithoutExperience() {
+        fight.record(a, 8);
+        fight.record(b, 2);
+        fight.record(a, 0);
+        assertTrue(!fight.earnsLoot(a));
+        assertTrue(fight.earnsLoot(b));
+        assertEquals(0, fight.share(settings, b, 10, 17, false, 0).whole());
+        fight.reset();
+        assertTrue(!fight.earnsLoot(b));
+    }
+
+    @Test
     void soloAndFirst() {
         fight.record(a, 10);
         assertEquals(5, fight.share(settings, a, 10, 1, true, 0).whole());

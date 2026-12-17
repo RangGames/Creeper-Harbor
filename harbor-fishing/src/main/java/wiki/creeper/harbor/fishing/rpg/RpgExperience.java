@@ -4,10 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.fishing.session.FishingManager;
@@ -20,12 +23,21 @@ final class RpgExperience {
     private static final int CRAB_LEVEL = 1;
     private final Map<UUID, Integer> damage = new HashMap<>();
 
+    private @Nullable UUID lastHit;
+
     void record(UUID player, int amount) {
-        if (amount > 0) damage.merge(player, amount, Integer::sum);
+        if (amount <= 0) return;
+        lastHit = player;
+        damage.merge(player, amount, Integer::sum);
+    }
+
+    boolean earnsLoot(UUID id) {
+        return id.equals(lastHit);
     }
 
     void reset() {
         damage.clear();
+        lastHit = null;
     }
 
     record Share(long whole, int remainder) {
@@ -56,7 +68,13 @@ final class RpgExperience {
         return new Share(units / Share.SCALE, (int) (units % Share.SCALE));
     }
 
-    void finish(HarborApi api, JobsService jobs, Balance b, Location center, int maxHealth) {
+    void finish(
+            HarborApi api,
+            JobsService jobs,
+            Balance b,
+            Location center,
+            int maxHealth,
+            Consumer<Player> loot) {
         for (UUID id : damage.keySet()) {
             var player = Bukkit.getPlayer(id);
             if (player == null
@@ -70,6 +88,8 @@ final class RpgExperience {
                 continue;
             var loaded = api.players().get(id);
             if (loaded.isEmpty()) continue;
+            // Loot is independent of level-based XP reduction and fractional XP carry.
+            if (earnsLoot(id)) loot.accept(player);
             var hp = loaded.get();
             var data = hp.get(FishingManager.COMPONENT);
             boolean first = !data.crabDefeated();

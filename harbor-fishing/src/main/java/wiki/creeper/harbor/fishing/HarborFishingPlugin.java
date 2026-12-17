@@ -84,7 +84,7 @@ public final class HarborFishingPlugin extends HarborModule {
             ctx.listen(new LobbyFishing(api));
             ctx.listen(new wiki.creeper.harbor.fishing.food.LobbyMeals(api));
         } else {
-            CrabAreas crabs = new CrabAreas(this, api, jobs);
+            CrabAreas crabs = new CrabAreas(this, api, jobs, fishing, ctx.tasks().main());
             areas = crabs;
             ctx.listen(crabs);
             ctx.adminCommand(crabs.command());

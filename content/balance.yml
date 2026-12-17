@@ -3,6 +3,7 @@
 # 뜰채 전투와 꽃게 생성 구역 (제안값)
 rpg:
   crab_health: 10
+  crab_gold: 5                # 빨간 꽃게 처치 골드 (제안값)
   exp:                       # 사냥 경험치와 레벨 차이 감산 (제안값)
     crab: 1
     first_multiplier: 5

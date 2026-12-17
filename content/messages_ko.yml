@@ -417,6 +417,8 @@ jobs:
     info: "<yellow><player></yellow> <gray>계열 <line> · <tier>차 · Lv.<level> · EXP <exp><newline>스킬 <skills><newline>캡스톤 <capstone>"
 
 rpg:
+  crab_loot: "<#F58364>빨간 꽃게 <white>×1 <dark_gray>· <#FFDA62>+<gold> 골드"
+  crab_gold_failed: "<yellow>빨간 꽃게 1개를 획득했지만 골드 지급에 실패했습니다. 관리자에게 문의해 주세요."
   weapon: "<grade> <dark_gray>· <#B4DDE3>근접 무기"
   interval: "<#94CADB>공격 간격 <white><seconds>초"
   attack: "<#E8948A>공격력 <white><amount>"

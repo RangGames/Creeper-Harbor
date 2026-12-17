@@ -51,6 +51,8 @@ public enum LedgerReason {
     // Crafting
     // and shop prices' 5.1). A refund for a rod that disappeared mid-purchase uses the same reason
     ROD_ENCHANT,
+    // Fishing: RPG hunting rewards (proposed)
+    RPG_HUNT,
 
     // World
     TREASURE,

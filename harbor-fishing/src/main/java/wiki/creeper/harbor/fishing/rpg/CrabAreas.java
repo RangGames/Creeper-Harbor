@@ -35,6 +35,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
+import wiki.creeper.harbor.fishing.session.FishingManager;
 import wiki.creeper.harbor.jobs.api.JobsService;
 
 /** World PDC stores centers only. Hitboxes, labels and rigs exist while players are nearby. */
@@ -42,6 +43,7 @@ public final class CrabAreas implements Listener {
     public static final int MOVE_TICKS = CrabMotion.PERIOD;
     private static final RigId MODEL = RigId.parse("rig/fish/red_crab");
     private final RpgHits hits;
+    private final CrabLoot loot;
     private final JobsService jobs;
     private static final int RADIUS = 15;
     private final NamespacedKey key;
@@ -60,7 +62,13 @@ public final class CrabAreas implements Listener {
         }
     }
 
-    public CrabAreas(Plugin plugin, HarborApi api, JobsService jobs) {
+    public CrabAreas(
+            Plugin plugin,
+            HarborApi api,
+            JobsService jobs,
+            FishingManager fishing,
+            java.util.concurrent.Executor main) {
+        loot = new CrabLoot(api, fishing, plugin.getSLF4JLogger(), main);
         this.jobs = jobs;
         key = new NamespacedKey(plugin, "crab_centers");
         this.api = api;
@@ -285,7 +293,13 @@ public final class CrabAreas implements Listener {
             crab.label.remove();
             crab.rig.setSpeed(1);
             if (!crab.rig.play("death", 2)) crab.remove();
-            crab.experience.finish(api, jobs, balance, crab.area.center, crab.max);
+            crab.experience.finish(
+                    api,
+                    jobs,
+                    balance,
+                    crab.area.center,
+                    crab.max,
+                    killer -> loot.give(killer, balance, crab.hit.getUniqueId()));
         } else {
             crab.label.health(pixels(crab.hp, crab.max), crab.motion.state());
         }
