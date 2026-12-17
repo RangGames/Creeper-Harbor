@@ -2,9 +2,7 @@ package wiki.creeper.harbor.npc.cutscene;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
@@ -14,6 +12,7 @@ import wiki.creeper.harbor.npc.api.StoryFx;
 import wiki.creeper.harbor.npc.api.event.CutsceneCueEvent;
 import wiki.creeper.harbor.npc.content.CutsceneLook;
 import wiki.creeper.harbor.npc.content.Spot;
+import wiki.creeper.harbor.npc.logic.CameraPlan;
 
 /**
  * Shader look of a playing cutscene (shared page story block, {@link StoryFx#CUT}/{@link
@@ -67,7 +66,10 @@ final class CutsceneFx {
     void step(Playback pb, int t) {
         CutsceneLook look = pb.def.look();
         while (pb.cueIndex < look.cues().size() && look.cues().get(pb.cueIndex).t() <= t) {
-            cue(pb, look.cues().get(pb.cueIndex++));
+            cue(pb, look.cues().get(pb.cueIndex++), t);
+            if (pb.finished) {
+                return;
+            }
         }
         if (look.fadeOut() > 0 && t == Math.max(1, pb.def.duration() - look.fadeOut())) {
             FxService.View v = api.fx().view(pb.player, FxOption.STORY);
@@ -101,15 +103,20 @@ final class CutsceneFx {
         if (look.letterbox()) {
             v.effect(screen(StoryFx.K_BARS, 1, at, BARS_OUT, 0));
         }
+        if (look.fadeIn() == 0 && look.fadeOut() == 0) {
+            return;
+        }
         int ticks = Math.max(look.fadeIn(), 8);
         int style = look.wipe() ? StoryFx.WIPE_IN : StoryFx.FADE_IN;
         v.effect(screen(StoryFx.K_FADE, style, at, ticks, look.fadeColor()));
     }
 
-    private void cue(Playback pb, CutsceneLook.Cue cue) {
+    private void cue(Playback pb, CutsceneLook.Cue cue, int t) {
         Player player = pb.player;
-        @Nullable Entity camera = pb.camera;
-        Location eye = camera != null ? Worlds.loc(camera) : Worlds.eye(player);
+        // The display's server location is already at the end of its interpolation.
+        Location eye =
+                CutsceneTicker.location(
+                        player.getWorld(), CameraPlan.viewAt(pb.moves, pb.moveIndex, t));
         switch (cue.cue()) {
             case CutsceneLook.FLASH -> {
                 FxService.View v = api.fx().view(player, FxOption.STORY);

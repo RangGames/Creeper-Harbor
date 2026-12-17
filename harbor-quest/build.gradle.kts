@@ -8,6 +8,7 @@ dependencies {
     // Required dependencies (docs 20 6.2, 0.3): only each module's api package is used
     compileOnly(project(":harbor-npc"))
     compileOnly(project(":harbor-fishing"))
+    testImplementation(project(":harbor-fishing"))
     compileOnly(project(":harbor-collection"))
     compileOnly(project(":harbor-jobs"))
     compileOnly(project(":harbor-season"))

@@ -14,7 +14,7 @@ import wiki.creeper.harbor.economy.api.event.ItemCraftedEvent;
 import wiki.creeper.harbor.quest.logic.Matchers;
 
 /** Only loaded on the gameplay server with Economy. No inventory or currency writes here. */
-public record EconomyObjectives(QuestEngine engine) implements Listener {
+public record EconomyObjectives(QuestEngine engine, FirstVoyage guide) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void crafted(ItemCraftedEvent event) {
         HarborId result = event.result().id();
@@ -33,7 +33,10 @@ public record EconomyObjectives(QuestEngine engine) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void sold(FishSoldEvent event) {
         // Count receipts, not stacks. A multi-stack sale is still one visit to the market.
-        if (!event.lines().isEmpty() && event.total() > 0) count(event.player(), "sell", null, 1);
+        if (!event.lines().isEmpty() && event.total() > 0) {
+            count(event.player(), "sell", null, 1);
+            guide.sale(event.player());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

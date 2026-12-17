@@ -269,17 +269,60 @@ class NpcLogicTest {
         List<CutsceneDef.CameraKey> keys =
                 List.of(
                         new CutsceneDef.CameraKey(0, new Spot("w", 0, 70, 0, 0, 0)),
-                        new CutsceneDef.CameraKey(100, new Spot("w", 100, 70, 0, 90, 0)));
+                        new CutsceneDef.CameraKey(100, new Spot("w", 50, 70, 0, 90, 0)));
         List<CameraPlan.Move> moves = CameraPlan.plan(keys, 40);
         assertEquals(4, moves.size()); // Start + 40 + 40 + 20
         assertEquals(0, moves.get(1).tick());
         assertEquals(40, moves.get(1).duration());
-        assertEquals(40, moves.get(1).target().x(), 1e-9);
+        assertEquals(20, moves.get(1).target().x(), 1e-9);
         assertEquals(80, moves.get(3).tick());
         assertEquals(20, moves.get(3).duration());
-        assertEquals(100, moves.get(3).target().x(), 1e-9);
-        assertEquals(50, CameraPlan.at(keys, 50).x(), 1e-9);
-        assertEquals(100, CameraPlan.at(keys, 500).x(), 1e-9);
+        assertEquals(50, moves.get(3).target().x(), 1e-9);
+        assertEquals(25, CameraPlan.at(keys, 50).x(), 1e-9);
+        assertEquals(50, CameraPlan.at(keys, 500).x(), 1e-9);
+    }
+
+    @Test
+    void fastPanStaysContinuousAndArrivesOnTime() {
+        Spot start = new Spot("w", -70, 31, -150, 180, -3);
+        Spot end = new Spot("w", -85, 31.5, -290, 178, -5);
+        var moves =
+                CameraPlan.plan(
+                        List.of(
+                                new CutsceneDef.CameraKey(0, start),
+                                new CutsceneDef.CameraKey(148, end)),
+                        40);
+        int tick = 0;
+        Spot previous = start;
+        for (CameraPlan.Move move : moves.subList(1, moves.size())) {
+            assertEquals(tick, move.tick());
+            assertTrue(move.duration() > 0 && move.duration() <= 40);
+            assertTrue(previous.distanceSquared(move.target()) <= 24 * 24);
+            tick += move.duration();
+            previous = move.target();
+        }
+        assertEquals(148, tick);
+        assertEquals(end, previous);
+    }
+
+    @Test
+    void distantCutHoldsUntilReattachedWithoutShiftingTheNextKey() {
+        Spot start = new Spot("w", 0, 70, 0, 0, 0);
+        Spot landing = new Spot("w", 150, 70, 0, 90, 0);
+        Spot end = new Spot("w", 160, 70, 0, 95, 0);
+        var moves =
+                CameraPlan.plan(
+                        List.of(
+                                new CutsceneDef.CameraKey(0, start),
+                                new CutsceneDef.CameraKey(1, landing),
+                                new CutsceneDef.CameraKey(41, end)),
+                        40);
+        assertEquals(new CameraPlan.Move(0, landing, 0), moves.get(1));
+        assertEquals(CameraPlan.REATTACH_TICKS, moves.get(2).tick());
+        assertEquals(landing, CameraPlan.viewAt(moves, 2, 1));
+        assertEquals(155, CameraPlan.viewAt(moves, 3, 22).x(), 1e-9);
+        assertEquals(41, moves.getLast().tick() + moves.getLast().duration());
+        assertEquals(end, moves.getLast().target());
     }
 
     @Test

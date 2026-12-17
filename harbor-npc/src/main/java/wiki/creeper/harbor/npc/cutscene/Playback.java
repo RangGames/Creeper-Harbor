@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
+import org.bukkit.WeatherType;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -38,9 +39,11 @@ final class Playback {
     CutsceneResult cancelResult = CutsceneResult.CANCELLED;
     boolean begun;
     boolean finished;
-    boolean skipAllowed;
-    boolean sneaking;
-    int lastSneakPress = -1_000;
+    @Nullable SkipGesture skip;
+    boolean timeRelative;
+    long timeOffset;
+    @Nullable WeatherType weather;
+    int untrackedTicks;
     int tick;
     int moveIndex;
     int lineIndex;
@@ -51,8 +54,8 @@ final class Playback {
     /** Tick before which the view is not re-locked onto the camera (after a long cut). */
     int attachAfter;
 
-    /** True while the plugin itself releases the locked view (a long cut re-anchors it). */
-    boolean releasing;
+    /** Only our own camera changes may bypass the spectator event guards. */
+    boolean changingTarget;
 
     @Nullable Component subtitle;
     int subtitleUntil;

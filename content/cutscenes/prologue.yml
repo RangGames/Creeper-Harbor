@@ -5,7 +5,7 @@
 # 같은 틱에 붙은 두 키(t, t+1)는 컷 전환. 자세를 바꾸는 배우는 둘로 나눠, 안 쓰는 쪽을 해저 모래 속(y 10)에 숨긴다.
 - id: cutscene/prologue_drift
   world: harbor_main
-  skippable: seen
+  skippable: always
   time: 23300
   weather: clear
   camera:
@@ -22,7 +22,7 @@
     - {t: 511, pos: [-13.4, 42.35, -88.5], yaw: 95, pitch: -36}
     - {t: 756, pos: [-13.5, 42.4, -88.5], yaw: 88, pitch: -28}
     # 5. 조금 떨어져서: 석주와 덕수가 달려온다
-    - {t: 757, pos: [-6.5, 46.5, -82.5], yaw: 120, pitch: 22}
+    - {t: 757, pos: [-6.5, 46.5, -83.5], yaw: 116, pitch: 22}
     - {t: 945, pos: [-7.5, 46.0, -83.5], yaw: 118, pitch: 20}
     # 6. 한솔 정면 가까이: 경고
     - {t: 946, pos: [-12.8, 43.1, -88.2], yaw: 98, pitch: 4}
@@ -44,9 +44,10 @@
         - {t: 216, pos: [-35.5, 40, -88.5, 230, 10]}
         - {t: 256, pos: [-33.2, 40, -88.5, 270, 5]}
         - {t: 277, pos: [-31.5, 41, -88.5, 270, 0]}
-        - {t: 297, pos: [-30.0, 42, -88.5, 270, 0]}
-        - {t: 338, pos: [-29.5, 42, -88.5, 270, 0]}
-        - {t: 362, pos: [-29.5, 42, -88.5, 270, 20]}
+        - {t: 297, pos: [-30.0, 41, -88.5, 270, 0]}
+        - {t: 338, pos: [-29.5, 41, -88.5, 270, 0]}
+        - {t: 362, pos: [-29.5, 41, -88.5, 270, 20]}
+        - {t: 374, pos: [-28.4, 42, -88.5, 270, 18]}
         - {t: 405, pos: [-25.5, 42, -88.5, 270, 15]}
         - {t: 486, pos: [-15.5, 42, -88.5, 270, 30]}
         - {t: 509, pos: [-15.5, 42, -88.5, 270, 40]}
@@ -78,7 +79,8 @@
         - {t: 783, pos: [-35.5, 40, -87.0, 270, 0]}
         - {t: 799, pos: [-33.2, 40, -87.0, 270, 0]}
         - {t: 807, pos: [-31.5, 41, -87.0, 270, 0]}
-        - {t: 815, pos: [-30.0, 42, -87.0, 270, 0]}
+        - {t: 815, pos: [-30.0, 41, -87.0, 270, 0]}
+        - {t: 824, pos: [-28.4, 42, -87.0, 270, 0]}
         - {t: 878, pos: [-18.5, 42, -86.5, 250, 20]}
         - {t: 901, pos: [-18.5, 42, -86.5, 308, 6]}
         - {t: 951, pos: [-18.5, 42, -86.5, 250, 27]}
@@ -92,7 +94,8 @@
         - {t: 796, pos: [-35.5, 40, -90.0, 270, 0]}
         - {t: 813, pos: [-33.2, 40, -90.0, 270, 0]}
         - {t: 821, pos: [-31.5, 41, -90.0, 270, 0]}
-        - {t: 829, pos: [-30.0, 42, -90.0, 270, 0]}
+        - {t: 829, pos: [-30.0, 41, -90.0, 270, 0]}
+        - {t: 839, pos: [-28.4, 42, -90.0, 270, 0]}
         - {t: 898, pos: [-19.0, 42, -90.5, 290, 20]}
         - {t: 929, pos: [-19.0, 42, -90.5, 280, 8]}
         - {t: 965, pos: [-19.0, 42, -90.5, 306, 23]}
@@ -104,7 +107,7 @@
     - {t: 236, actor: hansol, text: cast.film.prologue.hansol_morning, ticks: 72}
     - {t: 344, actor: hansol, text: cast.film.prologue.hansol_notice, ticks: 42}
     - {t: 405, actor: hansol, text: cast.film.prologue.hansol_call, ticks: 66}
-    - {t: 475, actor: hansol, text: cast.film.prologue.hansol_run, ticks: 50}
+    - {t: 473, actor: hansol, text: cast.film.prologue.hansol_run, ticks: 36}
     - {t: 533, actor: hansol_kneel, text: cast.film.prologue.hansol_1, ticks: 66}
     - {t: 614, actor: hansol_kneel, text: cast.film.prologue.hansol_3, ticks: 114}
     - {t: 735, actor: hansol_kneel, text: cast.film.prologue.hansol_where, ticks: 70}

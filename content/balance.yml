@@ -464,6 +464,13 @@ season:
 
 # Harbor-Quest (docs 20 6.4·6.6). 모두 제안값. 의뢰 보상은 board.yml, 연대기 회상은 chronicle.yml, 클라이맥스는 progress.yml
 quest:
+  tutorial:                      # 첫 항해 안내 (제안값)
+    new_seconds: 600             # 첫 환영 전 자동 시작 대상의 최대 누적 플레이 시간
+    arrival_ticks: 100           # 서버 이동 직후 로딩·화면 전환 대기
+    scene_wait_seconds: 30       # 대화·미니게임 중이면 재생을 미룰 시간
+    pier_x: -6.5                 # 크리퍼 항구 북쪽 부두
+    pier_y: 42
+    pier_z: -96.5
   active_limit: 20                 # 진행 중 퀘스트 상한 (의뢰 제외)
   abandon_cooldown_minutes: 10     # 포기 후 같은 cycle 재수락 대기
   tracker:

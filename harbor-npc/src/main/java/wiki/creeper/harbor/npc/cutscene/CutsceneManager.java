@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -122,7 +123,10 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         List<Playback> started = new ArrayList<>();
         for (Player p : players) {
             // step 1: BUSY if in a minigame · boss fight · another cutscene
-            if (!p.isOnline() || npcs.busyReason(p).isPresent()) {
+            if (futures.containsKey(p.getUniqueId())) {
+                continue;
+            }
+            if (!p.isOnline() || p.isDead() || npcs.busyReason(p).isPresent()) {
                 futures.put(
                         p.getUniqueId(), CompletableFuture.completedFuture(CutsceneResult.BUSY));
                 continue;
@@ -261,7 +265,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         if (pb.finished) {
             return;
         }
-        if (!player.isOnline() || playing.get(player.getUniqueId()) != pb) {
+        if (!player.isOnline() || player.isDead() || playing.get(player.getUniqueId()) != pb) {
             finish(pb, CutsceneResult.CANCELLED);
             return;
         }
@@ -290,7 +294,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
             pb.camera = camera;
             pb.entities.add(camera);
             player.showEntity(plugin, camera);
-            int limit = Math.max(0, balance.cutsceneMaxEntities() - 1);
+            int limit = balance.cutsceneMaxEntities();
             for (CutsceneDef.Actor actor : def.actors()) {
                 if (pb.entities.size() >= limit) {
                     log.warn("컷씬 {} 배우가 엔티티 상한({})을 넘어 {} 이후를 생략합니다", def.id(), limit, actor.id());
@@ -330,11 +334,22 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
             }
 
             // player: invulnerable · spectator · locked view · personal time · weather
+            pb.timeRelative = player.isPlayerTimeRelative();
+            pb.timeOffset = player.getPlayerTimeOffset();
+            pb.weather = player.getPlayerWeather();
             pb.begun = true;
             npcs.curtain(player);
             player.closeDialog();
+            if (pb.finished) {
+                return;
+            }
             player.setGameMode(GameMode.SPECTATOR);
-            player.teleport(cameraAt);
+            if (player.getGameMode() != GameMode.SPECTATOR || !player.teleport(cameraAt)) {
+                throw new IllegalStateException("컷씬 관전 시작 실패");
+            }
+            if (pb.finished) {
+                return;
+            }
             Long time = def.time();
             if (time != null) {
                 player.setPlayerTime(time, false);
@@ -344,8 +359,8 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
                 player.setPlayerWeather(
                         weather.equals("clear") ? WeatherType.CLEAR : WeatherType.DOWNFALL);
             }
-            pb.skipAllowed = def.skippable().allows(hasSeen(player, def.id()));
-            if (pb.skipAllowed) {
+            if (def.skippable().allows(hasSeen(player, def.id()))) {
+                pb.skip = new SkipGesture(player.getCurrentInput().isSneak());
                 api.ui().actionBar(player, api.messages().get("npc.cutscene.skip_hint"));
             }
         } catch (RuntimeException e) {
@@ -355,10 +370,12 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         }
         ticker.fx().begin(pb);
         Bukkit.getPluginManager().callEvent(new CutsceneStartEvent(player, def.id()));
+        if (pb.finished) {
+            return;
+        }
         pb.handle =
                 Sequence.of(plugin, player)
                         .waitTicks(1)
-                        .run(p -> ticker.attach(pb))
                         .repeat(def.duration() + 1, 1, p -> ticker.step(pb))
                         .onComplete(p -> finish(pb, CutsceneResult.FINISHED))
                         .onCancel(p -> finish(pb, pb.cancelResult))
@@ -377,33 +394,66 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
         pb.finished = true;
         Player player = pb.player;
         UUID uuid = player.getUniqueId();
-        playing.remove(uuid, pb);
-        for (Entity e : pb.entities) {
-            e.remove();
+        // Keep the busy guard through teleport callbacks and queue the delete before another play.
+        boolean restored = !pb.begun;
+        try {
+            if (pb.begun) {
+                pb.changingTarget = true;
+                restore.restorePlayer(player, pb.restore, result.completed() ? pb.def.end() : null);
+                restored = true;
+            }
+        } catch (RuntimeException e) {
+            log.error("컷씬 종료 복구 실패 ({}) — 다음 접속 때 다시 복구합니다", player.getName(), e);
         }
-        pb.entities.clear();
-        pb.lineDisplays.clear();
-        npcs.uncurtain(player);
-        if (pb.begun) {
-            try {
-                restore.restorePlayer(player, pb.restore, true, pb.def.end());
-            } catch (RuntimeException e) {
-                log.error("컷씬 종료 복구 실패 ({}) — 다음 접속 때 다시 복구합니다", player.getName(), e);
-                complete(pb, result);
-                return;
+        CutsceneResult outcome = restored ? result : CutsceneResult.CANCELLED;
+        try {
+            for (Entity entity : pb.entities) {
+                entity.remove();
+            }
+            pb.entities.clear();
+            pb.lineDisplays.clear();
+            if (pb.begun) {
+                npcs.uncurtain(player);
+                clearPresentation(pb);
+            }
+        } catch (RuntimeException e) {
+            log.error("컷씬 화면 정리 실패 ({})", player.getName(), e);
+        }
+        try {
+            if (restored) {
+                var _ = restore.write(uuid, c -> NpcRepository.deleteRestore(c, uuid));
+            }
+            if (outcome.completed() && !api.flags().hasPlayer(uuid, seenFlag(pb.def.id()))) {
+                var _ = api.flags().setPlayer(uuid, FlagService.Scope.PERM, seenFlag(pb.def.id()));
+            }
+        } catch (RuntimeException e) {
+            log.error("컷씬 종료 정리 실패 ({})", player.getName(), e);
+        } finally {
+            playing.remove(uuid, pb);
+            complete(pb, outcome);
+        }
+    }
+
+    private void clearPresentation(Playback pb) {
+        Player player = pb.player;
+        if (pb.def.time() != null) {
+            player.setPlayerTime(pb.timeOffset, pb.timeRelative);
+        }
+        if (pb.def.weather() != null) {
+            WeatherType weather = pb.weather;
+            if (weather == null) {
+                player.resetPlayerWeather();
+            } else {
+                player.setPlayerWeather(weather);
             }
         }
-        if (pb.begun) {
-            ticker.fx().finish(pb);
+        if (pb.titleIndex > 0 && pb.tick <= pb.def.duration()) {
+            player.clearTitle();
         }
-        var _ = restore.write(uuid, c -> NpcRepository.deleteRestore(c, uuid));
-        // only a cutscene that actually began counts as seen (so one missed due to quitting while
-        // the
-        // write was pending, a missing world, etc. does not become skippable)
-        if (pb.begun && !api.flags().hasPlayer(uuid, seenFlag(pb.def.id()))) {
-            var _ = api.flags().setPlayer(uuid, FlagService.Scope.PERM, seenFlag(pb.def.id()));
+        if (pb.subtitle != null || (pb.skip != null && pb.lineIndex == 0)) {
+            api.ui().actionBar(player, Component.empty());
         }
-        complete(pb, result);
+        ticker.fx().finish(pb);
     }
 
     private void complete(Playback pb, CutsceneResult result) {
@@ -413,38 +463,39 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
 
     // ------------------------------------------------------------------ quit · crash recovery
 
-    /** Step 5 (skip): for an already-seen cutscene, sneak twice within 10 ticks. */
+    /** Step 5 (skip): double sneak within the configured window. */
     @EventHandler
     public void onInput(PlayerInputEvent event) {
         Playback pb = playing.get(event.getPlayer().getUniqueId());
-        if (pb == null || !pb.begun) {
+        if (pb == null || !pb.begun || pb.finished) {
             return;
         }
-        boolean sneak = event.getInput().isSneak();
-        if (sneak && !pb.sneaking && pb.skipAllowed) {
-            int now = Bukkit.getCurrentTick();
-            if (now - pb.lastSneakPress <= balance().cutsceneSkipWindowTicks()) {
-                cancel(pb, CutsceneResult.SKIPPED);
-            } else {
-                pb.lastSneakPress = now;
-            }
+        SkipGesture skip = pb.skip;
+        if (skip != null
+                && skip.update(
+                        event.getInput().isSneak(),
+                        Bukkit.getCurrentTick(),
+                        balance().cutsceneSkipWindowTicks())) {
+            cancel(pb, CutsceneResult.SKIPPED);
         }
-        pb.sneaking = sneak;
     }
 
     /** Sneaking in spectator mode releases the locked view, so block it. */
     @EventHandler(ignoreCancelled = true)
     public void onStopSpectating(PlayerStopSpectatingEntityEvent event) {
         Playback pb = playing.get(event.getPlayer().getUniqueId());
-        if (pb != null && !pb.releasing) {
+        if (pb != null && pb.begun && !pb.changingTarget) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onSpectateTeleport(PlayerTeleportEvent event) {
+        Playback pb = playing.get(event.getPlayer().getUniqueId());
         if (event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE
-                && playing.containsKey(event.getPlayer().getUniqueId())) {
+                && pb != null
+                && pb.begun
+                && !pb.changingTarget) {
             event.setCancelled(true);
         }
     }
@@ -508,8 +559,7 @@ public final class CutsceneManager implements CutsceneService, HandoffBlocker, L
                             if (info.isEmpty() || !player.isOnline() || isPlaying(player)) {
                                 return false;
                             }
-                            restore.apply(player, info.get());
-                            return true;
+                            return restore.apply(player, info.get());
                         },
                         tasks.main());
     }

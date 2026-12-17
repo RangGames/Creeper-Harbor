@@ -8,6 +8,7 @@
 sections:
   - title: "<aqua>오늘의 항구수첩"
     commands:
+      - {command: "튜토리얼", text: "출항부터 첫 판매까지 · /튜토리얼 시작 또는 /튜토리얼 끄기"}
       - {command: "오늘", text: "오늘 할 일 · 출항 준비 · 미수령 보상"}
       - {command: "동행", text: "같이 출항할 선원 모집 · 참가 신청"}
       - {command: "보스수첩", text: "전투 기록 · 움직이는 갑판 회피 연습"}

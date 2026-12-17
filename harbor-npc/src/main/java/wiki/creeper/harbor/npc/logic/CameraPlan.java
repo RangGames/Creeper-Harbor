@@ -12,6 +12,12 @@ import wiki.creeper.harbor.npc.content.Spot;
  */
 public final class CameraPlan {
 
+    // Keep each server-side target within tracking range of the interpolating viewer.
+    private static final double MAX_DISTANCE = 24;
+
+    /** Ticks from a distant cut until the viewer can follow the next move (proposed). */
+    public static final int REATTACH_TICKS = 3;
+
     private CameraPlan() {}
 
     /**
@@ -28,17 +34,41 @@ public final class CameraPlan {
             return moves;
         }
         moves.add(new Move(0, keys.getFirst().pos(), 0));
+        int ready = 0;
         for (int i = 0; i + 1 < keys.size(); i++) {
             CutsceneDef.CameraKey from = keys.get(i);
             CutsceneDef.CameraKey to = keys.get(i + 1);
             int span = to.t() - from.t();
-            for (int start = 0; start < span; start += maxStep) {
-                int end = Math.min(span, start + maxStep);
-                double f = (double) end / span;
+            double distance = Math.sqrt(from.pos().distanceSquared(to.pos()));
+            if (span == 1 && distance > MAX_DISTANCE) {
+                moves.add(new Move(from.t(), to.pos(), 0));
+                ready = from.t() + REATTACH_TICKS;
+                continue;
+            }
+            // Hold the landing frame while tracking resumes. Keep the authored arrival tick.
+            int delay = Math.clamp(ready - from.t(), 0, span - 1);
+            int travel = span - delay;
+            int step = Math.clamp(maxStep, 1, 59);
+            if (distance > MAX_DISTANCE) {
+                step = Math.min(step, Math.max(1, (int) (MAX_DISTANCE * travel / distance)));
+            }
+            for (int start = delay; start < span; start += step) {
+                int end = Math.min(span, start + step);
+                double f = (double) (end - delay) / travel;
                 moves.add(new Move(from.t() + start, lerp(from.pos(), to.pos(), f), end - start));
             }
         }
         return moves;
+    }
+
+    /** Viewer position after dispatching all moves through tick t, including cut holds. */
+    public static Spot viewAt(List<Move> moves, int next, int t) {
+        Move active = moves.get(next - 1);
+        if (active.duration() == 0 || t >= active.tick() + active.duration()) {
+            return active.target();
+        }
+        double f = (double) (t - active.tick()) / active.duration();
+        return lerp(moves.get(next - 2).target(), active.target(), f);
     }
 
     /** Position at tick t (actor paths). Out of range gives the end values. */

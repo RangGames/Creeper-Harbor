@@ -233,7 +233,12 @@ final class QuestLifecycle {
             return false;
         }
         hp.set(QuestEngine.COMPONENT, hp.get(QuestEngine.COMPONENT).withTracked(quest));
-        engine.def(quest).ifPresent(d -> engine.notifier().tracking(player, d));
+        engine.def(quest)
+                .ifPresent(
+                        d -> {
+                            engine.notifier().tracking(player, d);
+                            engine.startCutsceneObjective(player, d);
+                        });
         return true;
     }
 }

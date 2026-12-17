@@ -17,6 +17,7 @@ import wiki.creeper.harbor.quest.bridge.WorldRegionProgress;
 import wiki.creeper.harbor.quest.content.ChronicleDef;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
+import wiki.creeper.harbor.quest.service.FirstVoyage;
 import wiki.creeper.harbor.quest.service.NpcLink;
 import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestListener;
@@ -34,6 +35,7 @@ import wiki.creeper.harbor.quest.ui.QuestDialogs;
 public final class HarborQuestPlugin extends HarborModule {
 
     private @Nullable QuestServices services;
+    private @Nullable FirstVoyage voyage;
 
     @Override
     public String moduleId() {
@@ -75,6 +77,9 @@ public final class HarborQuestPlugin extends HarborModule {
         // runs there (no objective events, NPC links, board, trackers, timers or season hook), and
         // the engine refuses accept, track, turn-in and abandon
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
+        FirstVoyage guide = new FirstVoyage(engine);
+        voyage = guide;
+        ctx.listen(guide);
         if (lobby) {
             engine.viewOnly();
             // Quests marked lobby (proposed) still run here: NPC links, their hooks and the
@@ -86,7 +91,7 @@ public final class HarborQuestPlugin extends HarborModule {
             new NpcLink(s, dialogs).register(this);
             ctx.listen(new QuestListener(s));
             if (getServer().getPluginManager().isPluginEnabled("Harbor-Economy")) {
-                ctx.listen(new wiki.creeper.harbor.quest.service.EconomyObjectives(engine));
+                ctx.listen(new wiki.creeper.harbor.quest.service.EconomyObjectives(engine, guide));
             }
             ctx.listen(s.board());
             ctx.handoffBlocker(s::handoff);
@@ -119,6 +124,7 @@ public final class HarborQuestPlugin extends HarborModule {
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> {
+                            guide.register(event.registrar());
                             if (lobby) {
                                 commands.registerLobbyCommands(event.registrar());
                             } else {
@@ -148,6 +154,8 @@ public final class HarborQuestPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        FirstVoyage guide = voyage;
+        if (guide != null) guide.stop();
         QuestServices s = services;
         if (s != null) {
             s.stop();

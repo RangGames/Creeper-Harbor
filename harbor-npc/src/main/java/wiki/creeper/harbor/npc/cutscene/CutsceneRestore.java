@@ -59,13 +59,11 @@ final class CutsceneRestore {
         this.log = log;
     }
 
-    /**
-     * @param samePlace whether to restore the location too (game mode only for a cutscene started
-     *     on another server)
-     * @param end the cutscene's end location (the original location if absent)
-     */
-    void restorePlayer(Player player, RestoreInfo info, boolean samePlace, @Nullable Spot end) {
-        player.setSpectatorTarget(null);
+    /** Keep the restore row if the server rejects the mode change or the return teleport. */
+    void restorePlayer(Player player, RestoreInfo info, @Nullable Spot end) {
+        if (player.getGameMode() == GameMode.SPECTATOR) {
+            player.setSpectatorTarget(null);
+        }
         GameMode mode;
         try {
             mode = GameMode.valueOf(info.gameMode());
@@ -73,25 +71,23 @@ final class CutsceneRestore {
             mode = GameMode.SURVIVAL;
         }
         player.setGameMode(mode);
-        player.setAllowFlight(info.allowFlight() || mode == GameMode.CREATIVE);
-        player.setFlying(info.flying() && player.getAllowFlight());
-        player.resetPlayerTime();
-        player.resetPlayerWeather();
-        if (samePlace) {
-            Location target = null;
-            if (end != null) {
-                target = worlds.location(end).orElse(null);
+        if (player.getGameMode() == mode) {
+            player.setAllowFlight(info.allowFlight());
+            player.setFlying(info.flying() && player.getAllowFlight());
+        }
+        player.setFallDistance(0);
+        Location target = end == null ? null : worlds.location(end).orElse(null);
+        if (target == null || !player.teleport(target)) {
+            World w = Bukkit.getWorld(info.world());
+            if (w == null
+                    || !player.teleport(
+                            new Location(
+                                    w, info.x(), info.y(), info.z(), info.yaw(), info.pitch()))) {
+                throw new IllegalStateException("컷씬 복귀 위치 이동 실패");
             }
-            if (target == null) {
-                World w = Bukkit.getWorld(info.world());
-                if (w != null) {
-                    target =
-                            new Location(w, info.x(), info.y(), info.z(), info.yaw(), info.pitch());
-                }
-            }
-            if (target != null) {
-                player.teleport(target);
-            }
+        }
+        if (player.getGameMode() != mode) {
+            throw new IllegalStateException("컷씬 게임 모드 복구 실패");
         }
     }
 
@@ -133,7 +129,7 @@ final class CutsceneRestore {
         }
     }
 
-    void apply(Player player, RestoreInfo info) {
+    boolean apply(Player player, RestoreInfo info) {
         boolean samePlace = info.server().equals(api.infra().serverId());
         if (!samePlace) {
             // game mode lives in each server's own player file. Applying and deleting on another
@@ -148,9 +144,14 @@ final class CutsceneRestore {
                     player.getName(),
                     info.cutscene(),
                     info.server());
-            return;
+            return false;
         }
-        restorePlayer(player, info, true, null);
+        try {
+            restorePlayer(player, info, null);
+        } catch (RuntimeException e) {
+            log.error("중단된 컷씬 복구 실패 ({})", player.getName(), e);
+            return false;
+        }
         UUID uuid = player.getUniqueId();
         var _ = write(uuid, c -> NpcRepository.deleteRestore(c, uuid));
         log.info(
@@ -158,5 +159,6 @@ final class CutsceneRestore {
                 player.getName(),
                 info.cutscene(),
                 samePlace);
+        return true;
     }
 }

@@ -249,25 +249,72 @@ final class ObjectiveProgressor {
      * to the end advances via CutsceneEndEvent).
      */
     void startCutsceneObjective(Player player, QuestDef def) {
-        QuestEntry e = engine.data(player.getUniqueId()).entries().get(def.id());
-        if (e == null || e.state() != QuestState.ACTIVE) {
-            return;
+        if (engine.isViewOnly() || pending.contains(player)) return;
+        var scene = currentScene(player, def);
+        scene.ifPresent(id -> schedule(player, def, id, 0));
+    }
+
+    // Two successive connections for one UUID can have equal Player objects.
+    private final java.util.Set<Player> pending =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    private Optional<HarborId> currentScene(Player player, QuestDef def) {
+        QuestEntry entry = engine.data(player.getUniqueId()).entries().get(def.id());
+        if (entry == null || entry.state() != QuestState.ACTIVE) return Optional.empty();
+        for (Objective objective : QuestMachine.current(def, entry.progress())) {
+            if (objective.type().equals("cutscene"))
+                return Optional.ofNullable(objective.target().id());
         }
-        for (Objective o : QuestMachine.current(def, e.progress())) {
-            HarborId id = o.target().id();
-            if (o.type().equals("cutscene")
-                    && id != null
-                    && !engine.deps.cutscenes().isPlaying(player)) {
+        return Optional.empty();
+    }
+
+    private void schedule(Player player, QuestDef def, HarborId id, int attempt) {
+        UUID uuid = player.getUniqueId();
+        if (!pending.add(player)) return;
+        var _ =
                 engine.tasks.later(
                         20,
                         () -> {
-                            if (player.isOnline()) {
-                                playCutscene(player, id);
+                            if (!pending.remove(player)
+                                    || !player.isOnline()
+                                    || engine.api.players().frozen(uuid)
+                                    || currentScene(player, def).filter(id::equals).isEmpty())
+                                return;
+                            var scenes = engine.deps.cutscenes();
+                            if (scenes.playing(player).filter(id::equals).isPresent()) return;
+                            if (player.isDead()
+                                    || player.isInsideVehicle()
+                                    || engine.deps.dialogs().session(player).isPresent()
+                                    || player.getOpenInventory().getType()
+                                            != org.bukkit.event.inventory.InventoryType.CRAFTING
+                                    || engine.deps.fishing().isFishing(uuid)
+                                    || engine.deps.npcs().busyReason(player).isPresent()) {
+                                retry(player, def, id, attempt);
+                                return;
                             }
+                            var _ =
+                                    scenes.play(player, id)
+                                            .thenAccept(
+                                                    result -> {
+                                                        if (!player.isOnline()) return;
+                                                        if (result
+                                                                == wiki.creeper.harbor.npc.api
+                                                                        .CutsceneResult.BUSY)
+                                                            retry(player, def, id, attempt);
+                                                        else if (!result.completed())
+                                                            engine.api
+                                                                    .messages()
+                                                                    .send(
+                                                                            player,
+                                                                            "voyage.interrupted");
+                                                    });
                         });
-                return;
-            }
-        }
+    }
+
+    private void retry(Player player, QuestDef def, HarborId id, int attempt) {
+        if (attempt < engine.balance().integer("quest.tutorial.scene_wait_seconds", 30)) {
+            schedule(player, def, id, attempt + 1);
+        } else engine.api.messages().send(player, "voyage.interrupted");
     }
 
     void playCutscene(Player player, HarborId cutscene) {

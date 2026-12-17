@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
@@ -43,8 +44,8 @@ final class CutsceneTicker {
         return new NpcBalance(api.content().snapshot().single(Balance.TYPE));
     }
 
-    /** Camera moves longer than this (blocks, in one step) are treated as cuts. */
-    private static final double JUMP = 24;
+    /** Maximum wait for the client to start tracking the camera (proposed, ticks). */
+    private static final int TRACKING_TIMEOUT = 40;
 
     static Location location(World world, Spot spot) {
         return new Location(world, spot.x(), spot.y(), spot.z(), spot.yaw(), spot.pitch());
@@ -54,13 +55,32 @@ final class CutsceneTicker {
         return fx;
     }
 
-    void attach(Playback pb) {
-        ItemDisplay camera = pb.camera;
-        if (pb.tick < pb.attachAfter) {
+    private void attach(Playback pb, ItemDisplay camera, int t) {
+        if (t < pb.attachAfter) {
             return;
         }
-        if (camera != null && !camera.equals(pb.player.getSpectatorTarget())) {
-            pb.player.setSpectatorTarget(camera);
+        Player player = pb.player;
+        if (!camera.getTrackedBy().contains(player)) {
+            if (++pb.untrackedTicks >= TRACKING_TIMEOUT || t == pb.def.duration()) {
+                throw new IllegalStateException("컷씬 카메라 추적 실패");
+            }
+            return;
+        }
+        if (pb.untrackedTicks > 0 || !camera.equals(player.getSpectatorTarget())) {
+            pb.changingTarget = true;
+            try {
+                // The client may have dropped the camera even if the server still targets it.
+                if (pb.untrackedTicks > 0 && camera.equals(player.getSpectatorTarget())) {
+                    player.setSpectatorTarget(null);
+                }
+                player.setSpectatorTarget(camera);
+                if (!camera.equals(player.getSpectatorTarget())) {
+                    throw new IllegalStateException("컷씬 카메라 연결 실패");
+                }
+                pb.untrackedTicks = 0;
+            } finally {
+                pb.changingTarget = false;
+            }
         }
     }
 
@@ -70,20 +90,28 @@ final class CutsceneTicker {
         Player player = pb.player;
         CutsceneDef def = pb.def;
         ItemDisplay camera = pb.camera;
-        if (camera == null) {
-            return;
+        if (camera == null
+                || !camera.isValid()
+                || player.getGameMode() != GameMode.SPECTATOR
+                || !player.getWorld().equals(camera.getWorld())) {
+            throw new IllegalStateException("컷씬 카메라 또는 관전 상태가 유효하지 않습니다");
         }
         World world = camera.getWorld();
-        attach(pb);
-        // camera: send moves that are due, and set the interpolation length of the next tick's move
-        // one
-        // tick ahead
+        attach(pb, camera, t);
+        if (pb.finished) {
+            return;
+        }
+        // Send interpolation metadata one tick before each move.
         while (pb.moveIndex < pb.moves.size() && pb.moves.get(pb.moveIndex).tick() <= t) {
-            Location target = location(world, pb.moves.get(pb.moveIndex).target());
-            if (target.distanceSquared(camera.getLocation()) > JUMP * JUMP) {
+            CameraPlan.Move move = pb.moves.get(pb.moveIndex);
+            Location target = location(world, move.target());
+            if (move.duration() == 0) {
                 cut(pb, camera, target, t);
-            } else {
-                camera.teleport(target);
+            } else if (!camera.teleport(target)) {
+                throw new IllegalStateException("컷씬 카메라 이동 실패");
+            }
+            if (pb.finished) {
+                return;
             }
             pb.moveIndex++;
         }
@@ -106,6 +134,7 @@ final class CutsceneTicker {
         if (pb.subtitle != null) {
             if (t >= pb.subtitleUntil) {
                 pb.subtitle = null;
+                api.ui().actionBar(player, Component.empty());
             } else if ((pb.subtitleUntil - t) % 40 == 0) {
                 api.ui()
                         .actionBar(
@@ -139,6 +168,9 @@ final class CutsceneTicker {
                             Duration.ofMillis(cue.fadeOut() * 50L));
         }
         fx.step(pb, t);
+        if (pb.finished) {
+            return;
+        }
         // sounds
         while (pb.soundIndex < def.sounds().size() && def.sounds().get(pb.soundIndex).t() <= t) {
             CutsceneDef.SoundCue cue = def.sounds().get(pb.soundIndex++);
@@ -228,16 +260,17 @@ final class CutsceneTicker {
      */
     private void cut(Playback pb, ItemDisplay camera, Location target, int t) {
         Player player = pb.player;
-        pb.releasing = true;
+        pb.changingTarget = true;
         try {
             player.setSpectatorTarget(null);
         } finally {
-            pb.releasing = false;
+            pb.changingTarget = false;
         }
         camera.setTeleportDuration(0);
-        camera.teleport(target);
-        player.teleport(target);
-        pb.attachAfter = t + 3;
+        if (!camera.teleport(target) || !player.teleport(target)) {
+            throw new IllegalStateException("컷씬 장면 전환 실패");
+        }
+        pb.attachAfter = t + CameraPlan.REATTACH_TICKS;
     }
 
     private Component actorName(CutsceneDef def, String actorId, Player viewer) {

@@ -1,0 +1,394 @@
+package wiki.creeper.harbor.quest.service;
+
+import io.papermc.paper.command.brigadier.Commands;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.WaypointService;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
+import wiki.creeper.harbor.fishing.api.CatchSource;
+import wiki.creeper.harbor.fishing.api.SessionState;
+import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
+import wiki.creeper.harbor.quest.api.QuestState;
+
+/** A player's first voyage, from the departure queue to a paid sale. Main thread. */
+public final class FirstVoyage implements Listener {
+    private static final QuestId DRIFT = QuestId.parse("quest/main/ch0_drift");
+    private static final String MODE = "tutorial/voyage";
+    private static final String FISH = "tutorial/rod_catch";
+    private static final String SOLD = "tutorial/first_sale";
+    private static final String OWNER = "first_voyage";
+    private final QuestEngine engine;
+    private final Map<UUID, Guide> guides = new HashMap<>();
+
+    private static final class Guide {
+        @Nullable BossBar bar;
+        @Nullable TutorialStep last;
+        final java.util.EnumSet<TutorialStep> prompted =
+                java.util.EnumSet.noneOf(TutorialStep.class);
+        boolean manual;
+        boolean attempted;
+        boolean marker;
+        boolean caught;
+        boolean sold;
+    }
+
+    public FirstVoyage(QuestEngine engine) {
+        this.engine = engine;
+        var _ = engine.tasks.timer(5, 5, this::tick);
+    }
+
+    private boolean flag(UUID id, String key) {
+        return engine.api.flags().hasPlayer(id, key);
+    }
+
+    private void save(UUID id, String key, String value) {
+        var _ =
+                engine.api
+                        .flags()
+                        .setPlayer(id, FlagService.Scope.PERM, key, value)
+                        .exceptionally(
+                                error -> {
+                                    engine.log.warn(
+                                            "Tutorial progress save failed for {}", id, error);
+                                    return null;
+                                });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void join(PlayerJoinEvent event) {
+        Player p = event.getPlayer();
+        UUID id = p.getUniqueId();
+        var hp = engine.api.players().get(id);
+        if (hp.isEmpty() || flag(id, SOLD) || !p.hasPermission("harbor.quest")) return;
+        var mode = engine.api.flags().playerValue(id, MODE);
+        if (mode.isEmpty()) {
+            if (flag(id, "help/welcomed")
+                    || engine.isCompleted(id, DRIFT)
+                    || hp.get().playtime().toSeconds()
+                            >= engine.balance().integer("quest.tutorial.new_seconds", 600)) return;
+            save(id, MODE, "on");
+        } else if (!mode.get().equals("on")) return;
+        var _ =
+                engine.tasks.later(
+                        Math.max(1, engine.balance().integer("quest.tutorial.arrival_ticks", 100)),
+                        () -> {
+                            if (p.isOnline()
+                                    && !guides.containsKey(id)
+                                    && !engine.api
+                                            .flags()
+                                            .playerValue(id, MODE)
+                                            .orElse("on")
+                                            .equals("off")) {
+                                start(p, false);
+                            }
+                        });
+    }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent e) {
+        remove(e.getPlayer());
+    }
+
+    private void start(Player p, boolean manual) {
+        UUID id = p.getUniqueId();
+        if (flag(id, SOLD)) return;
+        Guide g = guides.computeIfAbsent(id, k -> new Guide());
+        g.caught |= flag(id, FISH);
+        g.attempted = false;
+        g.manual = manual;
+        g.last = null;
+        g.prompted.clear();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void caught(FishCaughtEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        Guide g = guides.get(id);
+        if (g == null
+                || g.caught
+                || event.source() != CatchSource.ROD
+                || event.released()
+                || !engine.isCompleted(id, DRIFT)) return;
+        g.caught = true;
+        save(id, FISH, "1");
+    }
+
+    void sale(UUID id) {
+        Guide g = guides.get(id);
+        if (g == null || !g.caught || g.sold) return;
+        g.sold = true;
+        save(id, SOLD, "1");
+    }
+
+    private TutorialStep step(Player p, @Nullable Guide g) {
+        UUID id = p.getUniqueId();
+        var entry = engine.data(id).entries().get(DRIFT);
+        boolean lobby = engine.isViewOnly();
+        return TutorialStep.resolve(
+                lobby,
+                entry != null && entry.progress().count("wake") > 0,
+                entry != null && entry.progress().count("meet_bawi") > 0,
+                entry != null && entry.state() == QuestState.COMPLETED,
+                g == null ? flag(id, FISH) : g.caught,
+                g == null ? flag(id, SOLD) : g.sold,
+                lobby ? SessionState.IDLE : engine.deps.fishing().session(id));
+    }
+
+    private void tick() {
+        for (UUID id : List.copyOf(guides.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            Guide g = guides.get(id);
+            if (p == null || g == null || engine.api.players().get(id).isEmpty()) continue;
+            if (p.isDead()
+                    || engine.api.players().frozen(id)
+                    || engine.deps.cutscenes().isPlaying(p)
+                    || p.getGameMode() == GameMode.SPECTATOR
+                    || engine.deps.dialogs().session(p).isPresent()) {
+                hide(p, g);
+                continue;
+            }
+            TutorialStep next = step(p, g);
+            if (next == TutorialStep.INTRO
+                    && !g.attempted
+                    && ready(p, g.manual)
+                    && engine.state(id, DRIFT) == QuestState.AVAILABLE) {
+                g.attempted = true;
+                var _ = engine.accept(p, DRIFT);
+            }
+            if (next == TutorialStep.DONE) {
+                p.sendMessage(text("complete"));
+                p.playSound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.3f);
+                remove(p);
+                continue;
+            }
+            if (next != g.last || g.bar == null) {
+                if (g.prompted.add(next)
+                        && next != TutorialStep.WAIT
+                        && next != TutorialStep.BITE
+                        && next != TutorialStep.REEL) {
+                    p.sendMessage(text("tip." + next.key()));
+                }
+                g.last = next;
+                Component title =
+                        engine.api
+                                .messages()
+                                .get(
+                                        "voyage.progress",
+                                        Placeholder.unparsed("step", Integer.toString(next.number)),
+                                        Placeholder.component("goal", text("goal." + next.key())));
+                float progress = next.number / 6f;
+                BossBar bar = g.bar;
+                if (bar == null)
+                    g.bar = engine.api.ui().showBossBar(p, title, progress, BossBar.Color.BLUE);
+                else bar.name(title).progress(progress);
+            }
+            marker(
+                    p,
+                    g,
+                    next == TutorialStep.CAST
+                            && engine.tracker().worldId(p.getWorld()).equals("harbor_main"));
+        }
+    }
+
+    private boolean ready(Player p, boolean manual) {
+        return (manual
+                        || p.getGameMode() == GameMode.SURVIVAL
+                        || p.getGameMode() == GameMode.ADVENTURE)
+                && !p.isInsideVehicle()
+                && p.getOpenInventory().getType() == InventoryType.CRAFTING
+                && engine.tracker().worldId(p.getWorld()).equals("harbor_main")
+                && engine.deps.npcs().busyReason(p).isEmpty()
+                && !engine.deps.fishing().isFishing(p.getUniqueId());
+    }
+
+    private void marker(Player p, Guide g, boolean show) {
+        if (show == g.marker) return;
+        g.marker = show;
+        if (!show) {
+            engine.api.waypoints().clear(p, OWNER);
+            return;
+        }
+        var b = engine.balance();
+        Location at =
+                new Location(
+                        p.getWorld(),
+                        b.number("quest.tutorial.pier_x", -6.5),
+                        b.number("quest.tutorial.pier_y", 42),
+                        b.number("quest.tutorial.pier_z", -96.5));
+        engine.api
+                .waypoints()
+                .set(
+                        p,
+                        OWNER,
+                        List.of(
+                                new WaypointService.Target(
+                                        "pier",
+                                        at,
+                                        "#57D5EB",
+                                        null,
+                                        b.number("waypoint.quest_range", 4096))));
+    }
+
+    private void hide(Player p, Guide g) {
+        BossBar bar = g.bar;
+        if (bar != null) engine.api.ui().hideBossBar(p, bar);
+        g.bar = null;
+        marker(p, g, false);
+    }
+
+    private void remove(Player p) {
+        Guide g = guides.remove(p.getUniqueId());
+        if (g != null) hide(p, g);
+    }
+
+    public void stop() {
+        Bukkit.getOnlinePlayers().forEach(this::remove);
+        guides.clear();
+    }
+
+    public void register(Commands commands) {
+        commands.register(
+                Commands.literal("튜토리얼")
+                        .requires(
+                                s ->
+                                        s.getSender() instanceof Player
+                                                && s.getSender().hasPermission("harbor.quest"))
+                        .executes(
+                                c -> {
+                                    book((Player) c.getSource().getSender());
+                                    return 1;
+                                })
+                        .then(
+                                Commands.literal("시작")
+                                        .executes(
+                                                c -> {
+                                                    resume((Player) c.getSource().getSender());
+                                                    return 1;
+                                                }))
+                        .then(
+                                Commands.literal("끄기")
+                                        .executes(
+                                                c -> {
+                                                    pause((Player) c.getSource().getSender());
+                                                    return 1;
+                                                }))
+                        .build());
+    }
+
+    private void pause(Player p) {
+        remove(p);
+        save(p.getUniqueId(), MODE, "off");
+        p.sendMessage(text("paused"));
+    }
+
+    private void resume(Player p) {
+        UUID id = p.getUniqueId();
+        if (flag(id, SOLD)) {
+            p.sendMessage(text("complete"));
+            return;
+        }
+        save(id, MODE, "on");
+        start(p, true);
+        if (engine.isViewOnly()) return;
+        if (engine.state(id, DRIFT).open()) {
+            if (!engine.tracked(id).filter(DRIFT::equals).isPresent()) engine.track(p, DRIFT);
+            engine.def(DRIFT).ifPresent(def -> engine.startCutsceneObjective(p, def));
+        }
+    }
+
+    private Component text(String key) {
+        return engine.api.messages().get("voyage." + key);
+    }
+
+    private void book(Player p) {
+        UUID id = p.getUniqueId();
+        Guide g = guides.get(id);
+        TutorialStep now = step(p, g);
+        Menu menu = new Menu(text("title"), 4);
+        Material[] icons = {
+            Material.OAK_BOAT,
+            Material.SPYGLASS,
+            Material.COMPASS,
+            Material.NAUTILUS_SHELL,
+            Material.FISHING_ROD,
+            Material.GOLD_INGOT
+        };
+        int[] slots = {10, 11, 12, 14, 15, 16};
+        for (int i = 0; i < slots.length; i++) {
+            int n = i + 1;
+            String state = now.number == n ? "current" : now.number > n ? "passed" : "later";
+            var icon =
+                    MenuIcons.of(
+                            icons[i],
+                            text("page.name" + n),
+                            List.of(text(state), text("page.tip" + n)));
+            menu.button(slots[i], icon, null);
+        }
+        if (now != TutorialStep.DONE) {
+            menu.button(
+                    22,
+                    MenuIcons.of(
+                            Material.HEART_OF_THE_SEA,
+                            text("action." + now.key()),
+                            List.of(text("goal." + now.key()))),
+                    e ->
+                            menu.afterClick(
+                                    p,
+                                    () -> {
+                                        p.closeInventory();
+                                        resume(p);
+                                        if (engine.isViewOnly())
+                                            engine.api.proxy().requestDepart(id);
+                                        else if (now == TutorialStep.SELL) p.performCommand("판매");
+                                        else if (now == TutorialStep.CAST) p.performCommand("미끼");
+                                    }));
+            if (g != null)
+                menu.button(
+                        30,
+                        MenuIcons.of(Material.GRAY_DYE, text("pause"), List.of(text("resume"))),
+                        e ->
+                                menu.afterClick(
+                                        p,
+                                        () -> {
+                                            p.closeInventory();
+                                            pause(p);
+                                        }));
+        } else
+            menu.button(
+                    22,
+                    MenuIcons.of(Material.NETHER_STAR, text("done"), List.of(text("next"))),
+                    e ->
+                            menu.afterClick(
+                                    p,
+                                    () -> {
+                                        p.closeInventory();
+                                        p.performCommand("오늘");
+                                    }));
+        menu.button(
+                32,
+                MenuIcons.of(Material.BARRIER, text("close"), List.of()),
+                e -> p.closeInventory());
+        menu.open(p);
+    }
+}
