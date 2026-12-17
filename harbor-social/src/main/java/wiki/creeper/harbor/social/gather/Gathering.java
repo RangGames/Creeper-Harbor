@@ -269,6 +269,7 @@ public final class Gathering implements Listener {
             social.send(p, "gather.need");
             return;
         }
+        if (!StarterTools.ready(api, p, GatheringDrops.RAKE)) return;
         Harvest active =
                 Harvest.begin(
                         plugin, p, b, kind, GatherRules.duration(setting("duration_ticks", 60)));
@@ -298,6 +299,10 @@ public final class Gathering implements Listener {
             cancel(id);
             return;
         }
+        if (!StarterTools.ready(api, p, GatheringDrops.RAKE)) {
+            cancel(id);
+            return;
+        }
         String region = region(p);
         if (region.isEmpty()
                 || shore.at(p, active.site(), region.equals("harbor"), level) != kind) {
@@ -319,6 +324,7 @@ public final class Gathering implements Listener {
             social.send(p, "gather.full");
             return;
         }
+        StarterTools.wear(api, p, GatheringDrops.RAKE);
         hp.set(Activity.DATA, a.harvest(key, now, flat ? tide.end() : now + 300000L));
         if (flat) {
             int sample = Math.floorMod(key.hashCode() + Long.hashCode(tide.end()), 6);

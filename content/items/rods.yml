@@ -7,6 +7,7 @@
   grade: common
   base_item: minecraft:fishing_rod
   model: harbor:rod/apprentice_bamboo
+  buy_price: 10
   tradeable: false
   season_reset: true
 

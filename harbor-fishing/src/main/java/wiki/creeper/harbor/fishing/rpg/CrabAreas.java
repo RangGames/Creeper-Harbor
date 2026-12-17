@@ -35,6 +35,7 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
+import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.fishing.session.FishingManager;
 import wiki.creeper.harbor.jobs.api.JobsService;
 
@@ -279,12 +280,14 @@ public final class CrabAreas implements Listener {
         Integer last = swings.get(p.getUniqueId());
         if (last != null && now - last < weapon.hitTicks()) return;
         swings.put(p.getUniqueId(), now);
+        if (!StarterTools.ready(api, p, item.id())) return;
         int damage =
                 crab.motion.incoming(
                         p, CrabMotion.Settings.read(balance), crab.hp, weapon.attack());
         if (damage <= 0) return;
         damage = Math.min(damage, crab.hp);
         crab.hp -= damage;
+        StarterTools.wear(api, p, item.id());
         crab.experience.record(p.getUniqueId(), damage);
         hits.show(p, crab.hit.getLocation().add(0, .35, 0), damage, crab.hp == 0);
         if (crab.hp <= 0) {

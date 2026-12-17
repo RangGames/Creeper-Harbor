@@ -461,7 +461,7 @@ fishing:
   announce:
     legendary: "<gold>[전설]</gold> <white><player></white>님이 <gold><name></gold> <gray>(<size>cm)</gray>를 낚았습니다!"
     mythic: "<light_purple>[신화]</light_purple> <white><player></white>님이 <light_purple><name></light_purple> <gray>(<size>cm)</gray>를 낚았습니다!"
-  rod_broken: "<red>낚싯대가 망가지기 직전입니다. <gray>/수리로 고치거나 낚시용품점 소이에게서 새 낚싯대를 구매하세요."
+  rod_broken: "<red>낚싯대 내구도가 1이라 낚시할 수 없어요. <gray>/수리로 고치거나 낚시용품점 소이에게서 새 낚싯대를 구매하세요."
   bait_changed: "<gray>미끼가 바뀌어 물고기가 달아났습니다."
   bait_uses: "<gray>루어 남은 사용 횟수 <white><left>"
   bait_saved: "<green>미끼 절약! <gray>이번 챔질은 미끼를 쓰지 않았습니다"
@@ -4774,6 +4774,8 @@ social:
     match_bonus: "<#E29AC0>오늘 둘이 가까이 있으면 크기 행운이 올라요."
 
 starter_tools:
+  worn: "<red><tool>의 내구도가 1이라 사용할 수 없어요.<newline><white>손에 들고 <yellow>/수리</yellow>하거나 <yellow>낚시용품점 소이</yellow>에게서 새 도구를 구매하세요."
+  split: "<yellow>도구를 한 개씩 나눠서 손에 들어 주세요."
   broken: "<red><tool>의 내구도가 다해 부서졌어요.<newline><yellow>낚시용품점 소이</yellow><white>에게서 새 도구를 구매할 수 있어요."
 
 gather:

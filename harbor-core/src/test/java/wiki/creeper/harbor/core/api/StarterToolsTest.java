@@ -10,6 +10,14 @@ import wiki.creeper.harbor.common.id.ItemId;
 
 class StarterToolsTest {
     @Test
+    void wearStopsAtOneEvenForLargeHits() {
+        assertEquals(1, StarterTools.allowedDamage(64, 0, 1));
+        assertEquals(1, StarterTools.allowedDamage(64, 62, 10));
+        assertEquals(0, StarterTools.allowedDamage(64, 63, 1));
+        assertEquals(0, StarterTools.allowedDamage(64, 64, 1));
+    }
+
+    @Test
     void everySubsetReceivesOnlyMissingToolsEvenAfterAnInterruptedClaim() {
         var kit =
                 List.of(

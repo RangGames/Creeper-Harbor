@@ -45,6 +45,7 @@ import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.QualityStars;
+import wiki.creeper.harbor.core.api.StarterTools;
 
 /**
  * Item definition (YAML) → ItemStack. Attaches item_model, item_name, lore and tooltip_style via
@@ -94,6 +95,7 @@ public final class ItemManager implements ItemService {
         ItemStack stack = ItemStack.of(material(def.baseItem()), amount);
         decorate(stack, def.name(), def.grade(), def.model(), itemLines(def, lore(def.lore())));
         ItemComponentApplier.apply(stack, def, content.get());
+        StarterTools.prepare(stack, def.id());
         stack.editPersistentDataContainer(
                 pdc -> {
                     pdc.set(ItemKeys.ID, PersistentDataType.STRING, def.id().toString());
@@ -272,6 +274,7 @@ public final class ItemManager implements ItemService {
                 fixed = true;
             }
             if (item.get() instanceof HarborItem.Plain plain) {
+                if (StarterTools.prepare(stack, plain.id())) fixed = true;
                 var def = snapshot.get(ItemDef.TYPE, plain.id().id());
                 if (def.isPresent() && plain.id().equals(GatheringDrops.RAKE)) {
                     ItemDef rake = def.get();

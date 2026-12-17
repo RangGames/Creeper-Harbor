@@ -9,5 +9,6 @@
   model: harbor:tool/bugnet
   stats:
     rpg_attack: 2
+  buy_price: 10
   tradeable: false
   season_reset: true

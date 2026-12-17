@@ -6,6 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerItemBreakEvent;
+import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -25,6 +26,18 @@ public final class ItemModelSync implements Listener {
     public ItemModelSync(ItemManager items, HarborApi api) {
         this.api = api;
         this.items = items;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDamage(PlayerItemDamageEvent event) {
+        if (event.getDamage() <= 0
+                || !(items.read(event.getItem()).orElse(null) instanceof HarborItem.Plain item)
+                || !StarterTools.isStarter(item.id())) return;
+        int allowed = StarterTools.limit(event.getItem(), event.getDamage());
+        if (allowed == 0) event.setCancelled(true);
+        else event.setDamage(allowed);
+        if (allowed == StarterTools.limit(event.getItem(), Integer.MAX_VALUE))
+            StarterTools.warn(api, event.getPlayer(), item.id());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
