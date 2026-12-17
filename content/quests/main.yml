@@ -32,13 +32,12 @@
   type: main
   chapter: 1
   description:
-    - 석주가 내 손에 줄을 감아 준다. "고등어 셋을 세고, 그다음엔 아무거나 다섯. 내가 눈 감고 있을 테니 세어 봐."
+    - 석주가 내 손에 줄을 감아 준다. "어떤 녀석이든 좋아. 딱 세 마리만 낚아 와. 제일 큰 놈은 내가 한번 재 보자고."
   requires: {quests: [quest/main/ch0_drift]}
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: mackerel, type: catch, target: fish/harbor_mackerel, count: 3, waypoint: "harbor_main,-51,36,-126", text: 항구 고등어 3마리 낚기}
-    - {key: any_fish, type: catch, target: any, count: 5, waypoint: "harbor_main,-51,36,-126", text: 이어서 어종에 관계없이 5마리 낚기}
+    - {key: mackerel, type: catch, target: any, count: 3, waypoint: "harbor_main,-51,36,-126", text: 낚싯대로 물고기 3마리 낚기}
   rewards: {gold: 400, exp: 80}
 
 - id: quest/main/ch1_harbor_rebuild

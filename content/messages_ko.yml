@@ -1919,6 +1919,8 @@ npc:
 
 # Harbor-Quest (docs 20 6장)
 quest:
+  bawi_crab: "<tutorial_band><#FFAD5C>석주  <white>뜰채를 들고 빨간 꽃게를 좌클릭해 봐.<newline><tutorial_band><white>계속 피하기만 하면 몬스터가 <yellow>무적</yellow>이 돼서 잡을 수 없어."
+  bawi_gather: "<tutorial_band><#FFAD5C>석주  <white>손 갈퀴로 반짝이는 곳을 우클릭해 봐.<newline><tutorial_band><white>채집 중에 멀리 움직이면 <yellow>채집이 취소</yellow>돼. 다 찰 때까지 기다려."
   main_only: "<gray>이 기능은 출항한 뒤에 쓸 수 있습니다. <white>/출항"
   accepted: "<gold>[퀘스트]</gold> <yellow><name></yellow> 수락"
   ready: "<gold>[퀘스트]</gold> <yellow><name></yellow> 목표 완료! <white><npc></white>에게 보고하세요."
@@ -2022,6 +2024,7 @@ quest:
     release: "<target> <count>마리 방류"
     use_item: "<target> 사용"
     gather: "<target> <count>회 채집"
+    red_crab: "빨간 꽃게 <count>마리 잡기"
     gather_pair: "친구와 함께 <count>회 채집"
     cook: "<target> <count>접시 만들기"
     eat: "<target> <count>접시 먹기"
@@ -2263,6 +2266,7 @@ quest:
       donate: "수족관 기부"
       use_item: "아이템 사용"
       gather: "채집"
+      red_crab: "빨간 꽃게 잡기"
       gather_pair: "친구와 채집"
       cook: "요리"
       eat: "식사"
@@ -2288,6 +2292,7 @@ quest:
       donate: "<gray>수족관에 기부한다"
       use_item: "<gray>아이템을 쓴다"
       gather: "<gray>재료를 직접 채집한다. 친구 보너스는 제외한다"
+      red_crab: "<gray>빨간 꽃게 처치에 참여한다"
       gather_pair: "<gray>친구와 5블록 안에서 10초 이내에 채집한다"
       cook: "<gray>화로에서 완성한 접시 수를 센다"
       eat: "<gray>완성된 요리를 끝까지 먹는다"
@@ -4790,7 +4795,7 @@ gather:
     sugar: "<dark_aqua>   어시장 상인"
     potion: "<dark_aqua>   어시장 유리병에 물 담기"
   warn: "<aqua>물이 빠지고 있습니다. 5분 뒤 갯벌이 개장됩니다."
-  guide: "<green>채집</green> 손 갈퀴를 주 손에 들고 풀·나뭇잎·물속의 반짝임이나 갯벌의 물방울을 우클릭하세요. 게이지가 차기 전에 갈퀴를 내려놓으면 채집이 취소됩니다.<newline><yellow>손 갈퀴</yellow> 항구 서쪽 해변(-166, 28, 138)에서 처음 받습니다. 재발급은 /채집 갈퀴<newline><aqua>협동</aqua> 친구와 5블록 안에서 10초 이내에 함께 채집하면 희귀 재료를 한 번 더 추첨합니다."
+  guide: "<green>채집</green> 손 갈퀴를 주 손에 들고 풀·나뭇잎·물속의 반짝임이나 갯벌의 물방울을 우클릭하세요. 게이지가 차기 전에 멀리 이동하거나 갈퀴를 내려놓으면 채집이 취소됩니다.<newline><yellow>손 갈퀴</yellow> 항구 서쪽 해변(-166, 28, 138)에서 처음 받습니다. 재발급은 /채집 갈퀴<newline><aqua>협동</aqua> 친구와 5블록 안에서 10초 이내에 함께 채집하면 희귀 재료를 한 번 더 추첨합니다."
   low: "<aqua>썰물 · 갯벌이 열려 있어요. 약 <minutes>분 뒤 물이 들어옵니다."
   high: "<gray>밀물 · 약 <minutes>분 뒤 갯벌이 열립니다."
   tool: "<yellow>손 갈퀴를 받았습니다. 주 손에 들고 반짝임이나 물방울을 우클릭하세요. /채집"

@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.fishing.present;
 
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -117,6 +118,7 @@ final class CatchFlight {
                         .add(b.clone().subtract(control).multiply(2 * s));
         Location at = point.toLocation(from.getWorld());
         rig.moveTo(at, STEP_INTERPOLATION);
+        player.spawnParticle(Particle.END_ROD, at, 1, .04, .04, .04, .002);
         double horizontal = Math.hypot(tangent.getX(), tangent.getZ());
         if (horizontal > 1e-6 || Math.abs(tangent.getY()) > 1e-6) {
             float yaw = (float) Math.toDegrees(Math.atan2(-tangent.getX(), tangent.getZ()));

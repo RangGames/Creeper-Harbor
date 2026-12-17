@@ -209,6 +209,7 @@ final class CatchRewards {
         boolean firstCatch = provider != null && !provider.hasCaught(uuid, fish.id());
         Instant now = Instant.now();
         HarborItem.Fish caught;
+        ItemStack visual = null;
         if (fish.releaseOnly()) {
             caught =
                     new HarborItem.Fish(
@@ -235,6 +236,8 @@ final class CatchRewards {
                                     hp.ref(),
                                     now);
             caught = readFish(stack, fish, qualityEvent, hp, now);
+            // Inventory insertion can mutate the stack. Never animate a live inventory item.
+            if (s.settings.intensity() > 0) visual = stack.clone();
             gear.give(player, stack);
             if (fish.grade().compareTo(Grade.LEGENDARY) >= 0) {
                 // The legendary pity reset and mythic server count are written immediately, so save
@@ -285,7 +288,7 @@ final class CatchRewards {
         if (qualityEvent.quality().stars() >= 4) {
             jobs.claimTierFirstQuality(uuid, qualityEvent.quality());
         }
-        celebrate(player, s, fish, caught, firstCatch, rolled.capped(), hookLoc);
+        celebrate(player, s, fish, caught, firstCatch, rolled.capped(), hookLoc, visual);
     }
 
     /**
@@ -334,7 +337,8 @@ final class CatchRewards {
             HarborItem.Fish caught,
             boolean firstCatch,
             boolean capped,
-            @Nullable Location hookLoc) {
+            @Nullable Location hookLoc,
+            @Nullable ItemStack visual) {
         String size = String.format(Locale.ROOT, "%.1f", caught.sizeCm());
         Component line =
                 api.messages()
@@ -359,7 +363,8 @@ final class CatchRewards {
                 s.settings.intensity(),
                 s.settings.dialog(),
                 presentation,
-                hookLoc);
+                hookLoc,
+                visual);
         if (fish.grade().isAtLeast(Grade.LEGENDARY)) {
             String key =
                     fish.grade() == Grade.MYTHIC

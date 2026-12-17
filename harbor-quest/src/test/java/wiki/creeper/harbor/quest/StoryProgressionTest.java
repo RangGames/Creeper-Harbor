@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.content.ContentLoader;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
@@ -16,7 +17,10 @@ import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.quest.content.ProgressRules;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
+import wiki.creeper.harbor.quest.content.Target;
 import wiki.creeper.harbor.quest.logic.ClimaxMath;
+import wiki.creeper.harbor.quest.logic.Progress;
+import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.logic.Requirements;
 
 class StoryProgressionTest {
@@ -65,6 +69,43 @@ class StoryProgressionTest {
             ContentSnapshot snapshot, String path, Veteran veteran) {
         var q = snapshot.get(QuestDef.TYPE, HarborId.parse("quest/" + path)).orElseThrow();
         return Requirements.evaluate(q.requires(), veteran);
+    }
+
+    @Test
+    void bawiLessonsPreserveEarlierCatchesAndCountIndependentTasks() {
+        var snapshot = shipped();
+        var cast =
+                snapshot.get(QuestDef.TYPE, HarborId.parse("quest/main/ch1_first_cast"))
+                        .orElseThrow();
+        assertEquals(1, cast.objectives().size());
+        var fish = cast.objectives().getFirst();
+        assertEquals("catch", fish.type());
+        assertEquals(Target.Kind.ANY, fish.target().kind());
+        assertEquals(3, fish.count());
+        var old = Progress.start(0, "", Progress.Snapshot.NONE, 0);
+        var moved = QuestMachine.migrate(cast, old.withCounts(Map.of("mackerel", 2), 0));
+        assertFalse(QuestMachine.ready(cast, moved));
+        assertTrue(
+                QuestMachine.ready(cast, QuestMachine.add(cast, moved, fish.key(), 1).progress()));
+        assertTrue(
+                QuestMachine.ready(
+                        cast,
+                        QuestMachine.migrate(
+                                cast, old.withCounts(Map.of("mackerel", 3, "any_fish", 1), 1))));
+        for (var type : List.of("red_crab", "gather")) {
+            var lesson =
+                    snapshot.get(QuestDef.TYPE, HarborId.parse("quest/region/bawi_" + type))
+                            .orElseThrow();
+            var task = lesson.objectives().getFirst();
+            assertEquals(type, task.type());
+            int count = type.equals("gather") ? 3 : 1;
+            var progress = Progress.start(lesson.hash(), "", Progress.Snapshot.NONE, 0);
+            for (int i = 0; i < count; i++) {
+                assertFalse(QuestMachine.ready(lesson, progress));
+                progress = QuestMachine.add(lesson, progress, task.key(), 1).progress();
+            }
+            assertTrue(QuestMachine.ready(lesson, progress));
+        }
     }
 
     @Test

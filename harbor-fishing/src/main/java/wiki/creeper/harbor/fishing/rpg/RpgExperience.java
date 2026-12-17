@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.fishing.api.event.RedCrabDefeatedEvent;
 import wiki.creeper.harbor.fishing.session.FishingManager;
 import wiki.creeper.harbor.jobs.api.ExpGrant;
 import wiki.creeper.harbor.jobs.api.ExpSource;
@@ -101,6 +102,7 @@ final class RpgExperience {
                 continue;
             var loaded = api.players().get(id);
             if (loaded.isEmpty()) continue;
+            Bukkit.getPluginManager().callEvent(new RedCrabDefeatedEvent(player));
             // Loot is independent of level-based XP reduction and fractional XP carry.
             if (id.equals(winner)) loot.drop(player);
             var hp = loaded.get();

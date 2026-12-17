@@ -70,6 +70,7 @@ public record Objective(
                                     "collection",
                                     "job_level",
                                     "job_tier",
+                                    "red_crab",
                                     "boss",
                                     "chart_percent",
                                     "use_item",
@@ -128,7 +129,14 @@ public record Objective(
 
     /** Types whose value in the short form is an amount, not a target ({@code - job_level: 5}). */
     public static final Set<String> VALUE_IS_COUNT =
-            Set.of("job_level", "job_tier", "reputation", "sell", "gather_pair", "auction_buy");
+            Set.of(
+                    "job_level",
+                    "job_tier",
+                    "reputation",
+                    "sell",
+                    "gather_pair",
+                    "red_crab",
+                    "auction_buy");
 
     /**
      * One objective line. It can be written two ways:
@@ -325,6 +333,9 @@ public record Objective(
                 if (!target.isId("cutscene")) {
                     n.error("cutscene 목표의 target은 컷씬 ID여야 합니다");
                 }
+            }
+            case "red_crab" -> {
+                if (target.kind() != Target.Kind.ANY) n.error("red_crab 목표는 수량만 지정하세요");
             }
             case "boss" -> {
                 if (target.kind() != Target.Kind.ANY && !target.isId("boss")) {

@@ -36,6 +36,7 @@ final class ObjectiveEditor {
                     "use_item",
                     "release",
                     "gather",
+                    "red_crab",
                     "gather_pair",
                     "cook",
                     "eat",
@@ -467,6 +468,7 @@ final class ObjectiveEditor {
             case "auction_buy" -> Material.CHEST;
             case "inn_order" -> Material.WRITABLE_BOOK;
             case "gather" -> Material.SEAGRASS;
+            case "red_crab" -> Material.SHEARS;
             case "gather_pair" -> Material.SWEET_BERRIES;
             case "cutscene" -> Material.ENDER_EYE;
             case "collection" -> Material.KNOWLEDGE_BOOK;

@@ -8,6 +8,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.quest.api.QuestRewardSummary;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -40,6 +41,8 @@ final class QuestNotifier {
         }
     }
 
+    private static final QuestId CRAB = QuestId.parse("quest/region/bawi_red_crab");
+    private static final QuestId GATHER = QuestId.parse("quest/region/bawi_gather");
     private final QuestEngine engine;
 
     QuestNotifier(QuestEngine engine) {
@@ -49,6 +52,8 @@ final class QuestNotifier {
     void accepted(Player player, QuestDef def) {
         if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
         send(player, def, Kind.ACCEPTED, Kind.ACCEPTED.chatKey, List.of());
+        if (def.id().equals(CRAB)) engine.api.messages().send(player, "quest.bawi_crab");
+        if (def.id().equals(GATHER)) engine.api.messages().send(player, "quest.bawi_gather");
         player.playSound(player, Sound.UI_TOAST_IN, 1f, 1.2f);
     }
 

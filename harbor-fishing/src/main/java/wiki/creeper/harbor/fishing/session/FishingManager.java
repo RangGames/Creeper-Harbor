@@ -484,6 +484,7 @@ public final class FishingManager implements FishingService, Listener {
     // ------------------------------------------------------------------ Tick
 
     private void tick() {
+        presenter.tickPickups();
         ticks++;
         for (Map.Entry<UUID, FishingSession> entry : sessions.entrySet()) {
             FishingSession s = entry.getValue();

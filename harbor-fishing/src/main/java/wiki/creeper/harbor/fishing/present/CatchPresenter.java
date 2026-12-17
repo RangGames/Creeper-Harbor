@@ -17,6 +17,7 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -68,11 +69,13 @@ public final class CatchPresenter {
     private final ScreenEffects screen;
     private final FxScene scene;
     private final FxMoments moments;
+    private final FishPickups pickups;
 
     public CatchPresenter(Plugin plugin, HarborApi api, Tasks tasks) {
         this.api = api;
         this.tasks = tasks;
         this.bobber = new BobberEffects(plugin, tasks);
+        this.pickups = new FishPickups(plugin);
         this.measure = new MeasurePresenter(plugin, api, tasks);
         this.card = new CatchCard(api, tasks.main());
         this.screen = new ScreenEffects(tasks);
@@ -207,7 +210,12 @@ public final class CatchPresenter {
         return out;
     }
 
+    public void tickPickups() {
+        pickups.tick();
+    }
+
     public void shutdown() {
+        pickups.close();
         bobber.clearAll();
     }
 
@@ -278,7 +286,8 @@ public final class CatchPresenter {
             int intensity,
             boolean dialogEnabled,
             @Nullable CatchPresentationOverride override,
-            @Nullable Location hookLoc) {
+            @Nullable Location hookLoc,
+            @Nullable ItemStack visual) {
         FishingPresets presets = presets();
         FishingPresets.GradePreset preset = presets.of(fish.grade());
         FishingPresets.Stage stage = preset.caught();
@@ -313,9 +322,18 @@ public final class CatchPresenter {
                             Particle.FIREWORK, at.clone().add(0, 2.5, 0), 80, 0.4, 0.4, 0.4, 0.02);
                 }
             }
-            if (stage.has("flop") && presets.shows(intensity, "flop")) {
-                flop(player, fish, sizeCm, spot);
-            }
+        }
+        // A rig already flies to the hand. Other catches use the actual item model.
+        boolean flying =
+                !replaced
+                        && stage.has("flop")
+                        && presets.shows(intensity, "flop")
+                        && flop(player, fish, sizeCm, spot);
+        if (!flying
+                && visual != null
+                && hookLoc != null
+                && player.getWorld().equals(hookLoc.getWorld())) {
+            pickups.start(player, spot, visual);
         }
         String size = String.format(Locale.ROOT, "%.1f", sizeCm);
         if (stage.has("nearby") && presets.shows(intensity, "nearby")) {
@@ -364,7 +382,7 @@ public final class CatchPresenter {
      * wriggling and flops there ({@link CatchFlight}), then is removed. Skipped if there is no rig
      * or animation. Visible only to the player and nearby players.
      */
-    private void flop(Player player, FishDef fish, double sizeCm, Location spot) {
+    private boolean flop(Player player, FishDef fish, double sizeCm, Location spot) {
         RigService rigs = api.rigs();
         // The species rig follows the model name (FishDef.model). Otherwise the old rule (species
         // ID name)
@@ -374,7 +392,7 @@ public final class CatchPresenter {
         }
         Optional<RigDef> def = rigs.definition(rig);
         if (def.isEmpty() || def.get().animation(FLOP).isEmpty()) {
-            return;
+            return false;
         }
         // Scale to the caught size (resource pack guide: scale = size (m) ÷ model length)
         double scale = FishRigs.fitScale(def.get(), sizeCm / 100.0);
@@ -406,8 +424,9 @@ public final class CatchPresenter {
                                     .withScale(scale)
                                     .withMoveTicks(0));
             CatchFlight.start(tasks, instance, player, at);
+            return true;
         } catch (IllegalArgumentException | IllegalStateException e) {
-            // Skip if the rig cannot be spawned
+            return false;
         }
     }
 

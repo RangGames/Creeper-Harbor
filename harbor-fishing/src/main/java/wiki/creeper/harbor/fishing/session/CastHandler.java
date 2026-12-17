@@ -315,6 +315,8 @@ final class CastHandler {
     /** Hook: blocks the vanilla loot, uses the bait and starts the minigame. */
     void hooked(PlayerFishEvent event, Player player, FishingSession s) {
         event.setCancelled(true);
+        // Keep the last bobber position even when the current moved it since landing.
+        s.hookLoc = loc(event.getHook());
         event.getHook().remove();
         presenter.clearMark(player);
         FishDef fish = s.fish;

@@ -30,6 +30,7 @@ import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
 import wiki.creeper.harbor.core.api.event.ServerFlagChangedEvent;
 import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
+import wiki.creeper.harbor.fishing.api.event.RedCrabDefeatedEvent;
 import wiki.creeper.harbor.fishing.api.event.TrapHarvestEvent;
 import wiki.creeper.harbor.jobs.api.event.JobAdvancedEvent;
 import wiki.creeper.harbor.jobs.api.event.JobLevelUpEvent;
@@ -115,6 +116,11 @@ public final class QuestListener implements Listener {
     }
 
     // ------------------------------------------------------------------ Objectives
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRedCrab(RedCrabDefeatedEvent event) {
+        engine.progress(event.getPlayer(), "red_crab", o -> true, 1, false);
+    }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onCatch(FishCaughtEvent event) {

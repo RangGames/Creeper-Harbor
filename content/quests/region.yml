@@ -1,4 +1,30 @@
 # 지역 퀘스트 (평판 +40, docs 20 5.4 평판 표). 수치는 제안값.
+- id: quest/region/bawi_red_crab
+  name: 집게발을 조심해
+  type: region
+  description:
+    - '석주가 뜰채에 난 구멍을 보여 준다. "서쪽 해변에 빨간 꽃게 보이지? 저 녀석이 어제 내 뜰채를 이 꼴로 만들어 놨지."'
+    - "뜰채를 들고 빨간 꽃게를 좌클릭해 잡으세요. 계속 공격을 피하기만 하면 꽃게가 무적 상태가 돼서 잡을 수 없어요."
+  requires: {quests: [quest/main/ch0_drift]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives:
+    - {key: crab, type: red_crab, count: 1, waypoint: "harbor_main,-148.1,29,114.1", text: 빨간 꽃게 1마리 잡기}
+  rewards: {gold: 100, exp: 20}
+
+- id: quest/region/bawi_gather
+  name: 갈퀴로 살살
+  type: region
+  description:
+    - '석주가 모래 위에 쪼그려 앉는다. "여기 물방울 보이지? 이 밑에 뭐가 숨었는지 궁금하지 않아?"'
+    - "손 갈퀴로 풀숲의 반짝임이나 갯벌의 물방울을 우클릭하세요. 채집 중에 멀리 이동하면 채집이 취소돼요."
+  requires: {quests: [quest/main/ch0_drift]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives:
+    - {key: gather, type: gather, target: any, count: 3, text: 손 갈퀴로 재료 3회 채집하기}
+  rewards: {gold: 100, exp: 20}
+
 - id: quest/region/harbor_tackle_errand
   name: 낚시용품점 심부름
   type: region
