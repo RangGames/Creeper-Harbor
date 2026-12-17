@@ -18,7 +18,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.command.UnknownCommandEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.server.ServerLoadEvent;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.config.ServerRole;
@@ -129,15 +128,18 @@ public final class CommandRelay implements Listener {
         if (Bukkit.getCommandMap().getCommand(label) != null) {
             return; // a known command with bad arguments
         }
-        ServerRole target = target(directory.roles(label));
-        if (target == null) {
+        ServerRole target = infra.role() == ServerRole.LOBBY ? ServerRole.MAIN : ServerRole.LOBBY;
+        if (!directory.knows(label, target, balance.get())) {
+            if (target == ServerRole.MAIN && event.message() != null) {
+                event.message(messages.get("relay.unknown"));
+            }
             return;
         }
         event.message(null);
         String command = line;
         if (auto(label)) {
             // No button: typing the command is the request to move (e.g. /부두 from the lobby)
-            go(player, target, command);
+            go(player, target, label, command);
             return;
         }
         String prefix = target == ServerRole.MAIN ? "relay.to_main." : "relay.to_lobby.";
@@ -151,7 +153,10 @@ public final class CommandRelay implements Listener {
                                                             .equals(player.getUniqueId())) {
                                                 tasks.main()
                                                         .execute(
-                                                                () -> go(clicker, target, command));
+                                                                () ->
+                                                                        go(
+                                                                                clicker, target,
+                                                                                label, command));
                                             }
                                         },
                                         ClickCallback.Options.builder()
@@ -178,21 +183,13 @@ public final class CommandRelay implements Listener {
         return false;
     }
 
-    /** Which server to offer: the main server from the lobby, the lobby from elsewhere. */
-    private @Nullable ServerRole target(Set<ServerRole> roles) {
-        ServerRole own = infra.role();
-        if (own == ServerRole.LOBBY && roles.contains(ServerRole.MAIN)) {
-            return ServerRole.MAIN;
-        }
-        if (own != ServerRole.LOBBY && roles.contains(ServerRole.LOBBY)) {
-            return ServerRole.LOBBY;
-        }
-        return null;
-    }
-
     /** Main thread: remember the command, then move the player. */
-    private void go(Player player, ServerRole target, String line) {
+    private void go(Player player, ServerRole target, String label, String line) {
         if (!player.isOnline()) {
+            return;
+        }
+        if (!directory.knows(label, target, balance.get())) {
+            messages.send(player, "relay.unknown");
             return;
         }
         UUID uuid = player.getUniqueId();

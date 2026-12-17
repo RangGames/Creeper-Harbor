@@ -1,7 +1,6 @@
 package wiki.creeper.harbor.core.relay;
 
-import java.time.Duration;
-import java.util.EnumSet;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -11,21 +10,21 @@ import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.ServerRole;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.redis.Redis;
 import wiki.creeper.harbor.common.util.Json;
 
 /**
  * Network command directory (proposed): every backend publishes the command labels it knows to the
  * Redis hash harbor:commands (field = server ID) at startup and periodically; each server keeps an
- * immutable label → roles index of the other servers' entries. Used by {@link CommandRelay} to tell
- * "a command of another server" from a typo. Blocking methods; call them on virtual threads.
+ * immutable label → sources index of the other servers' entries. Used by {@link CommandRelay} to
+ * tell "a command of another server" from a typo. Blocking methods; call them on virtual threads.
  */
 final class CommandDirectory {
 
     static final String KEY = "harbor:commands";
 
-    /** Entries older than this are ignored (a server that is gone for good). */
-    private static final Duration MAX_AGE = Duration.ofDays(7);
+    record Source(String server, ServerRole role, long at) {}
 
     /** One server's published labels. */
     record Published(String server, String role, long at, List<String> labels) {}
@@ -33,7 +32,7 @@ final class CommandDirectory {
     private final Redis redis;
     private final String serverId;
     private final Logger log;
-    private volatile Map<String, Set<ServerRole>> index = Map.of();
+    private volatile Map<String, List<Source>> index = Map.of();
 
     CommandDirectory(Redis redis, String serverId, Logger log) {
         this.redis = redis;
@@ -61,8 +60,7 @@ final class CommandDirectory {
             log.warn("명령 목록을 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
             return;
         }
-        long oldest = System.currentTimeMillis() - MAX_AGE.toMillis();
-        Map<String, Set<ServerRole>> next = new HashMap<>();
+        Map<String, List<Source>> next = new HashMap<>();
         for (Map.Entry<String, String> e : raw.entrySet()) {
             if (e.getKey().equals(serverId)) {
                 continue;
@@ -73,26 +71,46 @@ final class CommandDirectory {
             } catch (RuntimeException ex) {
                 continue;
             }
-            if (p == null || p.labels() == null || p.at() < oldest) {
+            if (p == null || p.labels() == null || !e.getKey().equals(p.server())) {
                 continue;
             }
             ServerRole role = role(p.role());
             if (role == null) {
                 continue;
             }
+            Source source = new Source(p.server(), role, p.at());
             for (String label : p.labels()) {
-                next.computeIfAbsent(normalize(label), k -> EnumSet.noneOf(ServerRole.class))
-                        .add(role);
+                if (label != null) {
+                    next.computeIfAbsent(normalize(label), k -> new ArrayList<>()).add(source);
+                }
             }
         }
-        Map<String, Set<ServerRole>> frozen = new HashMap<>();
-        next.forEach((k, v) -> frozen.put(k, Set.copyOf(v)));
-        index = Map.copyOf(frozen);
+        next.replaceAll((label, sources) -> List.copyOf(sources));
+        index = Map.copyOf(next);
     }
 
-    /** Roles of other servers that know this label (empty if none). */
-    Set<ServerRole> roles(String label) {
-        return index.getOrDefault(normalize(label), Set.of());
+    boolean knows(String label, ServerRole target, Balance balance) {
+        return matches(
+                index.getOrDefault(normalize(label), List.of()),
+                target,
+                balance,
+                System.currentTimeMillis());
+    }
+
+    // Check freshness at lookup time so Redis outages cannot keep old commands alive.
+    static boolean matches(List<Source> sources, ServerRole target, Balance balance, long now) {
+        long interval = Math.max(30, balance.integer("command_relay.refresh_s", 300));
+        long oldest = now - 2 * interval * 1000L;
+        for (Source source : sources) {
+            if (source.role() != target || source.at() < oldest || source.at() > now) continue;
+            if (target == ServerRole.LOBBY) return true;
+            // Island servers share the MAIN role but are not departure destinations.
+            for (String id :
+                    balance.string("command_relay.main_servers").orElse("").split(",", -1)) {
+                if (source.server().equals(id.strip())) return true;
+            }
+        }
+        return false;
     }
 
     static String normalize(String label) {

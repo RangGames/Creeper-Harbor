@@ -18,6 +18,7 @@ server:
 
 # 다른 서버 명령 안내 (Core CommandRelay, 추가 제안). 로비에서 본 서버 명령(/부두 등)을 치면 "알 수 없는 명령" 대신 안내한다
 relay:
+  unknown: "<gray>알 수 없는 명령어예요. <yellow>/도움말</yellow>에서 명령어를 확인해 보세요."
   running: "<gray>이동 전에 입력한 <white><command></white> 명령을 실행합니다."
   to_main:
     offer: "<yellow><command></yellow><gray>은(는) 바다(본 서버)에서 쓰는 명령입니다.</gray> <button>"
