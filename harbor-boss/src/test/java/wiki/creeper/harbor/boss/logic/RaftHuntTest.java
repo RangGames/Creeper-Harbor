@@ -56,7 +56,15 @@ class RaftHuntTest {
                         if (h.step() == Step.WARN) {
                             moves.add(h.move());
                             assertFalse(h.unsafe(h.ringX(), h.ringZ()));
-                            if (h.left(t) < 45 && t % 2 == 0) h.hold(A, h.ringX(), h.ringZ());
+                            if (h.left(t) < 45 && t % 2 == 0) {
+                                for (var ring : h.rings()) {
+                                    assertFalse(h.unsafe(ring.x(), ring.z()));
+                                    h.hold(
+                                            ring.equals(h.rings().getFirst()) ? A : B,
+                                            ring.x(),
+                                            ring.z());
+                                }
+                            }
                         }
                         if (change && h.step() == Step.OPEN) {
                             assertTrue(h.braced());
@@ -174,5 +182,77 @@ class RaftHuntTest {
         h.tick(346, .2, false, 1);
         assertEquals(12, h.metres());
         assertEquals(Step.SWIM, h.step());
+    }
+
+    @Test
+    void twoPlayersMustSplitAndCannotBankBothRings() {
+        var h = new RaftHunt(new Random(1), false);
+        h.tug(0);
+        h.tick(60, .2, false, 2);
+        assertEquals(2, h.rings().size());
+        var one = h.rings().getFirst();
+        var two = h.rings().getLast();
+        for (int i = 0; i < 16; i++) h.hold(A, one.x(), one.z());
+        for (int i = 0; i < 16; i++) {
+            assertFalse(h.hold(A, two.x(), two.z()));
+            assertFalse(h.hold(B, one.x(), one.z()));
+        }
+        assertFalse(h.braced());
+        for (int i = 0; i < 16; i++) h.hold(B, two.x(), two.z());
+        assertTrue(h.braced());
+        h.tick(122, .2, false, 2);
+        h.tick(158, .2, false, 2);
+        assertTrue(h.reel(160));
+        h.tick(210, .2, false, 1);
+        assertEquals(1, h.rings().size());
+    }
+
+    @Test
+    void coordinatedHitsHaveADeadline() {
+        for (int delay : new int[] {30, 31}) {
+            var h = new RaftHunt(new Random(1), false);
+            h.begin(0);
+            h.tick(110, 1, false, 2);
+            for (int i = 0; i < 16; i++) h.hold(A, h.ringX(), h.ringZ());
+            h.tick(190, 1, false, 2);
+            h.tick(226, 1, false, 2);
+            assertEquals(4, h.strike(A, 227));
+            assertEquals(delay <= 30, h.canLink(227 + delay));
+            assertEquals(delay <= 30 ? 3 : 1, h.strike(B, 227 + delay));
+            assertEquals(delay <= 30, h.linked());
+        }
+    }
+
+    @Test
+    void damageUsesHealthBeforeKnockdownAndRescueImprovesRecovery() {
+        assertEquals(new RaftHunt.Wound(15, false), RaftHunt.Wound.resolve(20, 5));
+        assertEquals(new RaftHunt.Wound(1, true), RaftHunt.Wound.resolve(5, 5));
+        assertEquals(new RaftHunt.Wound(1, true), RaftHunt.Wound.resolve(2, 7));
+        assertEquals(12, RaftHunt.recovery(1, 20, true));
+        assertEquals(6, RaftHunt.recovery(1, 20, false));
+        assertEquals(18, RaftHunt.recovery(18, 20, true));
+    }
+
+    @Test
+    void warningAcceleratesAndMissedDoubleBraceLeavesOnlyOneFlankHit() {
+        var h = new RaftHunt(new Random(1), false);
+        h.begin(0);
+        h.tick(110, 1, false, 2);
+        assertEquals(1, h.rings().size());
+        h.tick(190, 1, false, 2);
+        h.tick(226, 1, false, 2);
+        h.tick(282, 1, false, 2);
+        h.tick(376, 1, false, 2);
+        assertEquals(76, h.left(376));
+        var ring = h.rings().getFirst();
+        for (int i = 0; i < 16; i++) h.hold(A, ring.x(), ring.z());
+        h.tick(452, 1, false, 2);
+        h.tick(488, 1, false, 2);
+        assertFalse(h.braced());
+        assertEquals(3, h.strike(A, 489));
+        assertEquals(0, h.strike(B, 490));
+        h.tug(491);
+        h.tick(551, .2, false, 2);
+        assertEquals(62, h.left(551));
     }
 }

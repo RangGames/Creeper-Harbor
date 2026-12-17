@@ -54,13 +54,24 @@ final class SwampCatfish {
     }
 
     private RaftHunt state() {
-        if (hunt == null) hunt = new RaftHunt(e.random, e.hard);
+        if (hunt == null) {
+            var b = e.bb.balance();
+            hunt =
+                    new RaftHunt(
+                            e.random,
+                            e.hard,
+                            new RaftHunt.Timing(
+                                    Math.clamp(b.integer("boss.raft.warning_ticks", 76), 54, 100),
+                                    Math.clamp(b.integer("boss.raft.phase_cut_ticks", 7), 0, 15),
+                                    Math.clamp(b.integer("boss.raft.link_ticks", 30), 10, 60)));
+        }
         return hunt;
     }
 
     void begin() {
         state().begin(e.mgr.now());
         e.broadcast("raft.guide");
+        e.broadcast(e.onlinePlayers().size() > 1 ? "raft.team" : "raft.solo");
         effects.animate("emerge");
         e.ship.jolt(.1);
     }
@@ -203,6 +214,19 @@ final class SwampCatfish {
             e.counters++;
             m.countersLanded++;
             effects.strike(eye);
+            if (h.braced() && !h.first()) {
+                if (h.linked()) {
+                    e.broadcast("raft.linked");
+                    for (Player ally : e.onlinePlayers()) {
+                        var member = e.members.get(ally.getUniqueId());
+                        if (member != null && h.landed(member.uuid) && active(ally, member, now)) {
+                            heal(ally, 2);
+                            ally.playSound(
+                                    BossItems.loc(ally), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.8f);
+                        }
+                    }
+                } else if (h.rings().size() == 1) heal(p, 1);
+            }
             damage(points, java.util.List.of(m));
         }
         return true;
@@ -220,6 +244,36 @@ final class SwampCatfish {
         e.handle(out);
     }
 
+    private void heal(Player p, int amount) {
+        var max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        if (max != null && p.getHealth() < max.getValue())
+            p.heal(amount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.CUSTOM);
+    }
+
+    private void hurt(Member m, Player p, boolean mud) {
+        if (p.isDead() || p.getHealth() <= 0) return;
+        var h = state();
+        var b = e.bb.balance();
+        int amount =
+                mud
+                        ? b.integer("boss.raft.mud_damage", 3)
+                        : b.integer("boss.raft.impact_damage", 5)
+                                + (h.move() == Move.BREACH || h.move() == Move.SURGE ? 2 : 0);
+        var wound =
+                RaftHunt.Wound.resolve(p.getHealth(), Math.clamp(amount + (e.hard ? 1 : 0), 1, 40));
+        p.setHealth(wound.remaining());
+        e.fx.playerHit(m.uuid, mud);
+        p.playSound(BossItems.loc(p), Sound.ENTITY_PLAYER_HURT, 1, .85f);
+        if (wound.down()) e.downs.knockDown(m, p);
+    }
+
+    private void strain(int amount) {
+        var out = new ArrayList<Fight.Transition>();
+        if (e.fight.state() == EncounterState.FINAL_TUG) e.fight.tugHullDamage(amount, out);
+        else e.fight.hullDamage(amount, out);
+        e.handle(out);
+    }
+
     private void impact(RaftHunt h, long now) {
         e.ship.tilt(h.side() * 3.5, 46);
         e.ship.jolt(.1);
@@ -231,17 +285,16 @@ final class SwampCatfish {
             if (m == null || !active(p, m, now)) continue;
             Location at = BossItems.loc(p).subtract(e.deckSpawn());
             if (h.unsafe(at.getX(), at.getZ())) {
-                if (!h.first() && h.metres() == 0) {
+                if (!h.first()) {
                     hit = true;
-                    e.fx.playerHit(m.uuid, false);
-                    e.downs.knockDown(m, p);
+                    hurt(m, p, false);
                 }
             } else if (now - m.lastActivity <= e.bb.activeWindowTicks()) m.evasion++;
         }
-        var out = new ArrayList<Fight.Transition>();
-        if (h.metres() > 0 && !h.braced()) e.fight.tugHullDamage(5, out);
-        else if (hit) e.fight.hullDamage(e.hard ? 11 : 8, out);
-        e.handle(out);
+        if (!h.first() && (hit || !h.braced())) {
+            int cost = (hit ? (e.hard ? 11 : 8) : 0) + (!h.braced() ? (e.hard ? 10 : 7) : 0);
+            strain(cost);
+        }
     }
 
     void tick(long now) {
@@ -293,10 +346,21 @@ final class SwampCatfish {
                 now,
                 e.fight.hpRatio(),
                 players.stream().anyMatch(p -> p.getPing() >= 150),
-                players.size())) {
+                (int)
+                        players.stream()
+                                .filter(
+                                        p -> {
+                                            Member member = e.members.get(p.getUniqueId());
+                                            return member != null && active(p, member, now);
+                                        })
+                                .count())) {
             switch (h.step()) {
                 case SWIM -> {
                     if (before == Step.OPEN) e.patterns.checkStages(now);
+                    if (before == Step.REEL) {
+                        strain(7);
+                        if (e.finished()) return;
+                    }
                     if (before == Step.REEL || before == Step.IMPACT) e.broadcast("raft.retry");
                 }
                 case MUD -> {
@@ -308,10 +372,13 @@ final class SwampCatfish {
                     pools.removeIf(
                             pool -> {
                                 var offset = pool.at().clone().subtract(e.deckSpawn());
-                                return Math.hypot(
-                                                offset.getX() - h.ringX(),
-                                                offset.getZ() - h.ringZ())
-                                        < 3.7;
+                                return h.rings().stream()
+                                        .anyMatch(
+                                                r ->
+                                                        Math.hypot(
+                                                                        offset.getX() - r.x(),
+                                                                        offset.getZ() - r.z())
+                                                                < 3.7);
                             });
                     effects.warn(h);
                 }
@@ -339,6 +406,17 @@ final class SwampCatfish {
                 default -> {}
             }
             stations.update(h, now, repairReady(now));
+        }
+        if (h.step() == Step.WARN && !h.first()) {
+            long left = h.left(now);
+            if (left == 30 || left == 15 || left == 5) {
+                for (Player p : players)
+                    p.playSound(
+                            BossItems.loc(p),
+                            Sound.BLOCK_NOTE_BLOCK_BASEDRUM,
+                            .8f,
+                            left == 30 ? .7f : left == 15 ? 1f : 1.4f);
+            }
         }
         if (h.step() == Step.IMPACT && h.left(now) == 18) {
             e.ship.jolt(.1);
@@ -369,6 +447,12 @@ final class SwampCatfish {
                 m.activity(now);
                 effects.lock(p, h);
             }
+            if (pools.stream()
+                    .anyMatch(
+                            pool -> now == pool.lands() && at.distanceSquared(pool.at()) < 3.24)) {
+                hurt(m, p, true);
+                if (m.fallen(now)) continue;
+            }
             if (now % 5 != 0) continue;
             Location prev = last.put(m.uuid, at);
             if (prev != null && Math.hypot(at.getX() - prev.getX(), at.getZ() - prev.getZ()) > .35)
@@ -377,6 +461,8 @@ final class SwampCatfish {
                 if (now >= pool.lands() && at.distanceSquared(pool.at()) < 3.24)
                     p.addPotionEffect(
                             new PotionEffect(PotionEffectType.SLOWNESS, 12, 0, false, false));
+            if (m.input.sneak()
+                    && e.members.values().stream().anyMatch(ally -> ally.rescueTicks > 0)) continue;
             String key =
                     switch (h.step()) {
                         case SWIM ->
@@ -389,14 +475,12 @@ final class SwampCatfish {
                                                         : "swim";
                         case MUD -> "mud";
                         case DIVE -> "dive";
-                        case WARN ->
-                                h.braced()
-                                        ? "braced"
-                                        : h.move() == Move.RAM
-                                                ? (h.side() < 0 ? "right" : "left")
-                                                : h.ringZ() < 0 ? "front" : "back";
+                        case WARN -> warningHint(h, m.uuid);
                         case IMPACT -> h.braced() ? "braced" : "evade";
-                        case OPEN -> h.hit(m.uuid) ? "done" : h.braced() ? "head" : "flank";
+                        case OPEN ->
+                                h.hit(m.uuid)
+                                        ? "done"
+                                        : h.canLink(now) ? "link" : h.braced() ? "head" : "flank";
                         case REEL -> "reel";
                         case CLOSING -> "closing";
                     };
@@ -412,6 +496,14 @@ final class SwampCatfish {
                                             "hold", String.valueOf(h.held(m.uuid) * 100 / 16)),
                                     Placeholder.unparsed("metres", String.valueOf(h.metres()))));
         }
+    }
+
+    private static String warningHint(RaftHunt h, UUID id) {
+        if (h.braced()) return "braced";
+        if (h.held(id) == 16) return "waiting";
+        if (h.rings().size() == 2) return "split";
+        if (h.move() == Move.RAM) return h.side() < 0 ? "right" : "left";
+        return h.ringZ() < 0 ? "front" : "back";
     }
 
     private void mud(java.util.List<Player> players, long now) {

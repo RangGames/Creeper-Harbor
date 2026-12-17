@@ -11,6 +11,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerInputEvent;
@@ -163,6 +164,20 @@ public final class EncounterListener implements Listener {
                 .defOf(event.getItem())
                 .filter(d -> d.type() == ItemDef.Type.FOOD)
                 .ifPresent(d -> e.supply(event.getPlayer()));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onRegen(EntityRegainHealthEvent event) {
+        if (!(event.getEntity() instanceof Player p)
+                || (event.getRegainReason() != EntityRegainHealthEvent.RegainReason.SATIATED
+                        && event.getRegainReason() != EntityRegainHealthEvent.RegainReason.REGEN))
+            return;
+        Encounter e = of(p.getUniqueId());
+        if (e != null
+                && e.catfish.enabled()
+                && e.fight.state().fighting()
+                && !e.catfish.closing()
+                && e.inArena(BossItems.loc(p))) event.setCancelled(true);
     }
 
     /** Inside the arena, 'falling into the water' instead of dying. */

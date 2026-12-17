@@ -2,6 +2,7 @@ package wiki.creeper.harbor.boss.logic;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,8 +28,24 @@ public final class RaftHunt {
         SURGE
     }
 
+    // The HUD reads actual player health. A lethal encounter hit leaves the player rescuable.
+    public record Wound(double remaining, boolean down) {
+        public static Wound resolve(double hp, double damage) {
+            return new Wound(Math.max(Math.min(hp, 1), hp - Math.max(0, damage)), damage >= hp);
+        }
+    }
+
+    public static double recovery(double hp, double max, boolean rescued) {
+        return Math.max(hp, max * (rescued ? .6 : .3));
+    }
+
     public record Pose(double x, double y, double z) {}
 
+    public record Ring(double x, double z) {}
+
+    public record Timing(int warning, int acceleration, int link) {}
+
+    private final Timing timing;
     private final RandomGenerator random;
     private final boolean hard;
     private Step step = Step.SWIM;
@@ -37,9 +54,18 @@ public final class RaftHunt {
     private int duration, stage, attacks, side = -1, bait, lures = 2, metres, misses, crew = 1;
     private boolean braced, muddy, first = true;
     private final Map<UUID, Integer> holds = new HashMap<>();
+    private final Map<UUID, Ring> choices = new HashMap<>();
+    private List<Ring> rings = List.of();
+    private long firstStrike;
+    private boolean linked;
     private final Set<UUID> hits = new HashSet<>();
 
     public RaftHunt(RandomGenerator random, boolean hard) {
+        this(random, hard, new Timing(76, 7, 30));
+    }
+
+    public RaftHunt(RandomGenerator random, boolean hard, Timing timing) {
+        this.timing = timing;
         this.random = random;
         this.hard = hard;
     }
@@ -127,7 +153,8 @@ public final class RaftHunt {
     }
 
     public double radius() {
-        return misses >= 2 ? 2.4 : 1.8;
+        // Do not extend a mercy ring into the final wave.
+        return misses >= 2 ? (move == Move.SURGE ? 2 : 2.4) : 1.8;
     }
 
     public boolean unsafe(double x, double z) {
@@ -139,11 +166,49 @@ public final class RaftHunt {
         };
     }
 
+    public List<Ring> rings() {
+        return rings;
+    }
+
+    public static List<Ring> positions(double x, double z, boolean split) {
+        if (!split) return List.of(new Ring(x, z));
+        return x == 0
+                ? List.of(new Ring(-2.5, z), new Ring(2.5, z))
+                : List.of(new Ring(x, -2.5), new Ring(x, 2.5));
+    }
+
+    public boolean locked(Ring ring) {
+        return choices.entrySet().stream()
+                .anyMatch(entry -> entry.getValue().equals(ring) && held(entry.getKey()) == 16);
+    }
+
     public boolean hold(UUID id, double x, double z) {
-        if (step != Step.WARN || Math.hypot(x - ringX(), z - ringZ()) > radius()) return false;
-        if (holds.merge(id, 1, Integer::sum) != 16) return false;
-        braced = true;
-        return true;
+        if (step != Step.WARN || held(id) == 16 || unsafe(x, z)) return false;
+        for (Ring ring : rings) {
+            if (Math.hypot(x - ring.x(), z - ring.z()) > radius() || locked(ring)) continue;
+            if (!ring.equals(choices.put(id, ring))) holds.remove(id);
+            if (holds.merge(id, 1, Integer::sum) != 16) return false;
+            braced = rings.stream().allMatch(this::locked);
+            return true;
+        }
+        return false;
+    }
+
+    public boolean landed(UUID id) {
+        return hits.contains(id);
+    }
+
+    public boolean linked() {
+        return linked;
+    }
+
+    public boolean canLink(long now) {
+        return step == Step.OPEN
+                && braced
+                && crew == 2
+                && hits.size() == 1
+                && now - firstStrike <= timing.link()
+                && left(now) > 0;
     }
 
     public int held(UUID id) {
@@ -160,8 +225,10 @@ public final class RaftHunt {
                 || hits.size() >= crew
                 || (!braced && !hits.isEmpty())
                 || !hits.add(id)) return 0;
-        if (!braced) return hits.size() == 1 ? 3 : 0;
-        return crew == 1 ? 7 : hits.size() == 1 ? 5 : 2;
+        if (!braced) return 3;
+        if (hits.size() == 1) firstStrike = now;
+        else linked = now - firstStrike <= timing.link();
+        return crew == 1 ? 7 : hits.size() == 1 ? 4 : linked ? 3 : 1;
     }
 
     public boolean reel(long now) {
@@ -172,11 +239,23 @@ public final class RaftHunt {
         return true;
     }
 
-    private void warn(long now, boolean slow) {
+    private void warn(long now, boolean slow, int present) {
+        crew = Math.clamp(present, 1, 2);
+        rings = positions(ringX(), ringZ(), !first && crew == 2);
+        choices.clear();
+        linked = false;
         braced = false;
         holds.clear();
         hits.clear();
-        enter(Step.WARN, now, 80 + (slow ? 10 : 0));
+        int warning =
+                first
+                        ? 80
+                        : Math.max(
+                                54,
+                                timing.warning()
+                                        - timing.acceleration() * (metres > 0 ? 2 : stage)
+                                        - (hard ? 6 : 0));
+        enter(Step.WARN, now, warning + (slow ? 10 : 0));
     }
 
     private void choose() {
@@ -210,28 +289,34 @@ public final class RaftHunt {
                 }
                 choose();
                 if (metres == 0 && move == Move.BREACH) enter(Step.DIVE, now, 36);
-                else warn(now, slow);
+                else warn(now, slow, present);
             }
             case MUD -> enter(Step.SWIM, now, 24);
-            case DIVE -> warn(now, slow);
+            case DIVE -> warn(now, slow, present);
             case WARN -> enter(Step.IMPACT, now, 36);
             case IMPACT -> {
                 if (metres > 0) {
                     if (!braced) misses++;
-                    enter(braced ? Step.REEL : Step.SWIM, now, braced ? 120 : 48);
+                    enter(braced ? Step.REEL : Step.SWIM, now, braced ? (hard ? 70 : 90) : 48);
                 } else {
-                    crew = Math.clamp(present, 1, 2);
+
                     enter(
                             Step.OPEN,
                             now,
-                            (braced ? (first || move == Move.BREACH ? 160 : 120) : 60) + 6);
+                            (braced
+                                            ? (first
+                                                    ? 160
+                                                    : Math.max(
+                                                            60, 100 - stage * 14 - (hard ? 12 : 0)))
+                                            : 50)
+                                    + 6);
                 }
             }
             case OPEN -> {
                 first = false;
                 attacks++;
                 muddy = false;
-                enter(Step.SWIM, now, hard ? 70 : 110);
+                enter(Step.SWIM, now, (hard ? 70 : 94) - stage * 14);
             }
             case REEL -> {
                 misses++;

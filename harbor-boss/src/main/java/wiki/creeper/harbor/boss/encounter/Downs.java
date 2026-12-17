@@ -106,6 +106,7 @@ final class Downs {
                                             Placeholder.unparsed("bar", bar)));
                 }
                 if (m.rescueTicks >= t.rescueTicks()) {
+                    recover(p, true);
                     standUp(m, rescuer);
                     continue;
                 }
@@ -125,11 +126,21 @@ final class Downs {
                 if (!e.catfish.enabled()) hullDrain(t.downHullPerSecond());
             }
             if (now >= m.fallenUntil) {
+                recover(p, false);
                 if (e.catfish.enabled() && e.onlinePlayers().size() == 1)
                     BossItems.teleport(p, e.ground.landing());
                 standUp(m, null);
             }
         }
+    }
+
+    private void recover(Player p, boolean rescued) {
+        if (!e.catfish.enabled() || p.isDead() || !e.inArena(BossItems.loc(p))) return;
+        var max = p.getAttribute(Attribute.MAX_HEALTH);
+        if (max != null)
+            p.setHealth(
+                    wiki.creeper.harbor.boss.logic.RaftHunt.recovery(
+                            p.getHealth(), max.getValue(), rescued));
     }
 
     private @Nullable Member rescuer(Member down, Player p, double range) {

@@ -509,6 +509,11 @@ boss:
   raft:
     repair_ticks: 500
     repair_amount: 16
+    warning_ticks: 76        # 첫 연습 이후 공격 예고 시간 (제안값)
+    phase_cut_ticks: 7       # 단계가 오를 때마다 단축하는 시간 (제안값)
+    link_ticks: 30           # 두 번째 반격을 잇는 시간 (제안값)
+    impact_damage: 5         # 대도약·마지막 물결은 2 추가 (제안값)
+    mud_damage: 3            # 착탄 순간에만 적용 (제안값)
   scripted_cooldown_seconds: 30   # 퀘스트·대화 소환(boss:start) 뒤 같은 파티장 재시작 대기 (summon이 없을 때, 제안값)
   support:                        # 보스전 보조 도구 ('3. 아이템 목록' 7장, 모두 제안값)
     bandage_heal: 6               # 응급 붕대 회복량 (체력 6 = 하트 3칸)

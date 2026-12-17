@@ -148,17 +148,20 @@ final class RaftEffects {
                 for (Player p : crew)
                     p.spawnParticle(Particle.DUST, at, 2, .15, .02, .15, 0, DANGER);
             }
-        for (int i = 0; i < 36; i++) {
-            double a = Math.PI * i / 18;
-            var at =
-                    e.ship.carried(
-                            e.deckSpawn()
-                                    .add(
-                                            h.ringX() + Math.cos(a) * h.radius(),
-                                            .27,
-                                            h.ringZ() + Math.sin(a) * h.radius()));
-            for (Player p : crew)
-                p.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, h.braced() ? ROPE : WHITE);
+        for (var ring : h.rings()) {
+            boolean fixed = h.locked(ring);
+            for (int i = 0; i < 36; i++) {
+                double a = Math.PI * i / 18;
+                var at =
+                        e.ship.carried(
+                                e.deckSpawn()
+                                        .add(
+                                                ring.x() + Math.cos(a) * h.radius(),
+                                                .27,
+                                                ring.z() + Math.sin(a) * h.radius()));
+                for (Player p : crew)
+                    p.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, fixed ? ROPE : WHITE);
+            }
         }
     }
 
@@ -183,7 +186,7 @@ final class RaftEffects {
     void lock(Player player, RaftHunt h) {
         for (Player p : e.onlinePlayers()) {
             p.playSound(BossItems.loc(player), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.3f);
-            line(p, e.deckSpawn().add(h.ringX(), .7, h.ringZ()), e.bossRig.location(), WHITE, 45);
+            line(p, BossItems.loc(player).add(0, .7, 0), e.bossRig.location(), WHITE, 45);
         }
     }
 

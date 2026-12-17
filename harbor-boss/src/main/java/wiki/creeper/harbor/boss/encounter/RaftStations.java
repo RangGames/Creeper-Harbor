@@ -1,7 +1,9 @@
 package wiki.creeper.harbor.boss.encounter;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -27,7 +29,7 @@ final class RaftStations {
         this.e = e;
     }
 
-    private final List<TextDisplay> rings = new ArrayList<>();
+    private final Map<RaftHunt.Ring, TextDisplay> rings = new HashMap<>();
 
     void spawn() {
         add(0, -1, "drum", Material.LODESTONE);
@@ -35,10 +37,14 @@ final class RaftStations {
         add(3, -2, "idle", Material.BARREL);
         add(0, 4, "repair", Material.CRAFTING_TABLE);
         for (double[] pos : new double[][] {{-3.2, 0}, {3.2, 0}, {0, -3.5}, {0, 3.5}, {0, 3}}) {
-            var ring = attach(e.deckSpawn().add(pos[0], .55, pos[1]), TextDisplay.class);
-            ring.setBillboard(Display.Billboard.CENTER);
-            ring.setSeeThrough(true);
-            rings.add(ring);
+            for (boolean split : new boolean[] {false, true})
+                for (var point : RaftHunt.positions(pos[0], pos[1], split)) {
+                    var ring =
+                            attach(e.deckSpawn().add(point.x(), .55, point.z()), TextDisplay.class);
+                    ring.setBillboard(Display.Billboard.CENTER);
+                    ring.setSeeThrough(true);
+                    rings.put(point, ring);
+                }
         }
         for (Player p : e.onlinePlayers()) show(p);
     }
@@ -83,15 +89,12 @@ final class RaftStations {
 
     void update(RaftHunt hunt, long now, boolean repairReady) {
         Step step = hunt.step();
-        int index =
-                hunt.ringX() < 0
-                        ? 0
-                        : hunt.ringX() > 0 ? 1 : hunt.ringZ() < 0 ? 2 : hunt.ringZ() > 3 ? 3 : 4;
-        for (int i = 0; i < rings.size(); i++) {
-            var ring = rings.get(i);
+        for (var entry : rings.entrySet()) {
+            var ring = entry.getValue();
+            var point = entry.getKey();
             var label =
-                    step == Step.WARN && i == index
-                            ? e.msg(hunt.braced() ? "raft.locked" : "raft.ring")
+                    step == Step.WARN && hunt.rings().contains(point)
+                            ? e.msg(hunt.locked(point) ? "raft.locked" : "raft.ring")
                             : net.kyori.adventure.text.Component.empty();
             if (!label.equals(ring.text())) ring.text(label);
         }
