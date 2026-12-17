@@ -149,7 +149,8 @@ final class ShipNavigator {
                 if (water) a.passage.sample(kit, trade, a, driver, pos);
                 else a.passage.reset();
             }
-            boolean forward = driver != null && driver.getCurrentInput().isForward();
+            var input = driver == null ? null : driver.getCurrentInput();
+            boolean forward = input != null && input.isForward();
             double mult =
                     driver != null
                             ? speed(driver, a, weather)
@@ -157,22 +158,33 @@ final class ShipNavigator {
                                     .map(d -> ShipMath.baseSpeed(d, a.row.upgrades()))
                                     .orElse(1.0);
             if (driver == null) {
+                a.cruise.reset();
                 engineSound(a, false);
             } else {
                 engineSound(a, ShipFx.speed(a) >= ENGINE_MIN_SPEED);
                 a.passage.warn(driver, pos, a.ticks);
-                if (forward && water && a.lastStep > 0 && a.ticks % 2 == 0) {
-                    // The client pilots the boat. Bukkit velocity alone can be zero at full cruise.
-                    Vector ahead = pos.getDirection().setY(0);
-                    if (ahead.lengthSquared() > 1e-6) {
-                        ahead.normalize();
-                        double along = ahead.getX() * a.vx + ahead.getZ() * a.vz;
-                        double delta = ShipMath.correction(along, topSpeed, accel * 2, mult);
-                        if (Math.abs(delta) > 1e-4) {
-                            Vector motion = a.boat.getVelocity().setX(a.vx).setZ(a.vz);
-                            a.boat.setVelocity(motion.add(ahead.multiply(delta)));
-                        }
-                    }
+                boolean straight =
+                        water
+                                && input != null
+                                && forward
+                                && !input.isBackward()
+                                && !input.isLeft()
+                                && !input.isRight()
+                                && Math.abs(a.yawRate) < 1;
+                double yaw = Math.toRadians(pos.getYaw());
+                double dx = -Math.sin(yaw), dz = Math.cos(yaw);
+                double along = dx * a.vx + dz * a.vz;
+                double across = dz * a.vx - dx * a.vz;
+                double cruise =
+                        a.cruise.next(
+                                straight && Math.abs(across) < accel,
+                                a.lastStep > 0,
+                                along,
+                                topSpeed,
+                                accel,
+                                mult);
+                if (cruise > 0) {
+                    a.boat.setVelocity(a.boat.getVelocity().setX(dx * cruise).setZ(dz * cruise));
                 }
                 if (a.ticks % 2 == 0) {
                     breakIce(a);

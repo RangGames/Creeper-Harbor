@@ -12,6 +12,7 @@ final class Afloat {
     @Nullable RigInstance rig;
     final boolean follow;
     final SeaPassage passage = new SeaPassage();
+    final CruiseSpeed cruise = new CruiseSpeed();
     double damage;
     int ticks;
 

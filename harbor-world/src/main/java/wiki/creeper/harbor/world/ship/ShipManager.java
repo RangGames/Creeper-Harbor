@@ -53,9 +53,8 @@ import wiki.creeper.harbor.world.region.RegionManager;
  * removed at startup and on chunk load.
  *
  * <ul>
- *   <li>Speed: while the driver presses forward, adds forward acceleration × (multiplier − 1) each
- *       tick (periodic speed correction, Phase 1 verification item). Multiplier = ship speed ×
- *       speed upgrade × boat_speed stat × storm
+ *   <li>Speed: client-controlled launch, turning and normal cruising. Straight-line assistance
+ *       applies hull, upgrade, skill, storm and encounter modifiers.
  *   <li>Decoration: the decoration root rides the boat (a chest boat too: the crew is seated by
  *       force, {@link ShipNavigator#onInteract}); when a player boards, it dismounts and remounts
  *       to keep the order. With a decoration the vanilla boat is a bamboo raft the Harbor pack

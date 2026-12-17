@@ -40,13 +40,38 @@ class PassageTest {
     }
 
     @Test
-    void correctionsNeverBrakeLaunchOrOvershootCruisingSpeed() {
-        assertEquals(0, ShipMath.correction(.08, .36, .08, .88), 1e-8);
-        assertEquals(0, ShipMath.correction(0, .36, .08, 1.6), 1e-8);
-        assertEquals(0, ShipMath.correction(-.1, .36, .08, 1.1), 1e-8);
-        assertEquals(-.0096, ShipMath.correction(.36, .36, .08, .88), 1e-8);
-        assertEquals(.002, ShipMath.correction(.43, .36, .08, 1.2), 1e-8);
-        assertEquals(0, ShipMath.correction(.5, .36, .08, 1.2), 1e-8);
+    void ordinarySailingAndWarningsNeverOverrideInput() {
+        var cruise = new CruiseSpeed();
+        for (int tick = 0; tick < 600; tick++) {
+            double flow = Math.sin(tick * 0.01) * 0.2;
+            double calm = SeaConditions.passageEffect(flow, 0, false, false, false, .12);
+            assertEquals(0, calm);
+            assertEquals(0, SeaConditions.passageEffect(flow, .2, false, true, false, .12));
+            assertEquals(0, cruise.next(true, true, .36, .36, .04, 1 + calm));
+        }
+        assertTrue(SeaConditions.passageEffect(-.2, .2, true, false, false, .12) > 0);
+        assertEquals(0, SeaConditions.passageEffect(.12, .2, false, false, true, .12));
+    }
+
+    @Test
+    void assistedCruiseIgnoresJitterAndReleasesOnTurnOrStop() {
+        var cruise = new CruiseSpeed();
+        assertEquals(0, cruise.next(true, true, .08, .36, .04, 1.3));
+        assertEquals(.372, cruise.next(true, true, .36, .36, .04, 1.3), 1e-8);
+        for (int i = 0; i < 20; i++) {
+            double measured = i % 2 == 0 ? .33 : .52;
+            assertEquals(
+                    Math.min(.468, .384 + i * .012),
+                    cruise.next(true, true, measured, .36, .04, 1.3),
+                    1e-8);
+        }
+        assertEquals(0, cruise.next(true, false, .32, .36, .04, 1.3));
+        assertEquals(.468, cruise.next(true, true, .55, .36, .04, 1.3), 1e-8);
+        assertEquals(0, cruise.next(false, true, .45, .36, .04, 1.3));
+        assertEquals(0, cruise.next(true, true, .1, .36, .04, 1.3));
+        assertEquals(0, cruise.next(true, true, .36, .36, .04, 1));
+        assertEquals(.3552, cruise.next(true, true, .36, .36, .04, .88), 1e-8);
+        assertEquals(0, cruise.next(true, true, .36, .36, .04, 1));
     }
 
     @Test

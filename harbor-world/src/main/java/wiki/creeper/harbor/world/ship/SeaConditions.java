@@ -33,8 +33,10 @@ record SeaConditions(double wind, double current) {
             boolean warning,
             boolean icebreaker,
             double maxDrag) {
-        double encounter = success ? surge : warning || icebreaker ? 0 : -surge;
-        return Math.clamp(flow + encounter, -maxDrag, 0.55);
+        // Leave ordinary sailing and the entire steering window to the client.
+        if (surge <= 0 || warning || (!success && icebreaker)) return 0;
+        if (success) return Math.clamp(surge + flow, surge * 0.5, 0.55);
+        return Math.clamp(flow - surge, -maxDrag, 0);
     }
 
     static int warningTicks(int duration, int seconds) {
