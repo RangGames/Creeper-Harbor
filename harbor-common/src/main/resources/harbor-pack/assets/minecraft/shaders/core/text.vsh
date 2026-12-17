@@ -289,7 +289,9 @@ void main() {
         // the right edge even when chat batches start partway through a buffer.
         if (c.rgb == ivec3(82, 206, 253) && p.x >= -4.0 && p.x <= 5.0) {
             float rightEdge = step(0.5, fract(UV0.x * 256.0));
-            move.x = -1.0 + 326.0 * rightEdge;
+            // Match the chat fill from -4 to 320 + 8, including the scrollbar margin.
+            move.x = -1.0 + 330.0 * rightEdge;
+            hbHudAlpha *= 0.90;
         }
         hbPosition.xy += move;
     }
