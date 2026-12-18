@@ -6,11 +6,8 @@
   prices: {premium: 990, premium_plus: 1990, upgrade: 1000, level: 100}   # upgrade·level은 제안값
   premium_plus_levels: 10
   exp_sources:
-    catch: {common: 2, uncommon: 4, rare: 15, epic: 40, legendary: 200, mythic: 200}
-    quest_daily: 150       # Quest가 registerSource("quest_daily")로 연결
-    quest_weekly: 500
-    chart_percent: 10      # World: 해도 1%
-    boss_clear: 300        # Boss: 클리어
+    quest_daily: 200
+    quest_weekly: 1000
   rewards:
     # ---- 무료 (칭호, 기본 찌, 어항 장식 일부, 진주 합계 150)
     - {level: 1, track: free, cosmetic: cosmetic/pass_s1_float_bubble}

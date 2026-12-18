@@ -12,6 +12,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.donor.DonorGrace;
+import wiki.creeper.harbor.shop.pass.PassMissions;
 
 /**
  * Shop cache of an online player (PlayerComponent, docs 20 12.3). An immutable value; to change it,
@@ -62,26 +63,32 @@ public record ShopProfile(
      * @param bought levels bought with pearls (including premium+ instant levels)
      * @param claimed claimed rewards (level:track keys, PassMath.claimKey)
      */
-    public record Pass(int season, long exp, int bought, int premium, Set<String> claimed) {
+    public record Pass(
+            int season,
+            long exp,
+            int bought,
+            int premium,
+            Set<String> claimed,
+            PassMissions missions) {
 
-        public static final Pass EMPTY = new Pass(0, 0, 0, 0, Set.of());
+        public static final Pass EMPTY = new Pass(0, 0, 0, 0, Set.of(), PassMissions.EMPTY);
 
         public Pass {
             claimed = Set.copyOf(claimed);
         }
 
-        public Pass withExp(long newExp) {
-            return new Pass(season, newExp, bought, premium, claimed);
+        public Pass withProgress(long newExp, PassMissions progress) {
+            return new Pass(season, newExp, bought, premium, claimed, progress);
         }
 
         public Pass withClaimed(Set<String> more) {
             Set<String> all = new HashSet<>(claimed);
             all.addAll(more);
-            return new Pass(season, exp, bought, premium, all);
+            return new Pass(season, exp, bought, premium, all, missions);
         }
 
         public Pass withPurchase(int newBought, int newPremium) {
-            return new Pass(season, exp, newBought, newPremium, claimed);
+            return new Pass(season, exp, newBought, newPremium, claimed, missions);
         }
     }
 

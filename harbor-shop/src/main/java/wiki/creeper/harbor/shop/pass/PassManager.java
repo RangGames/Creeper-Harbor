@@ -60,6 +60,12 @@ public final class PassManager implements SeasonPassService, Listener {
         this.cosmetics = cosmetics;
     }
 
+    public static Component bar(int percent) {
+        int filled = percent / 10;
+        return Component.text("|".repeat(filled), TextColor.color(0x51e3cf))
+                .append(Component.text("|".repeat(10 - filled), TextColor.color(0x536d87)));
+    }
+
     public Optional<Component> hudLine(UUID player) {
         ShopProfile.Pass p = pass(player);
         return rt.currentPass()
@@ -75,13 +81,7 @@ public final class PassManager implements SeasonPassService, Listener {
                                             (100L
                                                     * PassMath.progress(def, p.exp(), p.bought())
                                                     / def.expPerLevel());
-                            int filled = percent / 10;
-                            Component bar =
-                                    Component.text("|".repeat(filled), TextColor.color(0x51e3cf))
-                                            .append(
-                                                    Component.text(
-                                                            "|".repeat(10 - filled),
-                                                            TextColor.color(0x536d87)));
+                            Component bar = bar(percent);
                             return rt.api()
                                     .messages()
                                     .get(
@@ -128,23 +128,59 @@ public final class PassManager implements SeasonPassService, Listener {
         if (amount <= 0) {
             return false;
         }
-        ShopProfile.Pass before = pass(player);
-        if (before.season() != def.get().season()) {
-            return false;
+        return applyProgress(player, def.get(), amount, pass(player).missions());
+    }
+
+    /** Progress all missions simultaneously, with no menu or acceptance prerequisite. */
+    public void caught(Player player, boolean uncommon) {
+        UUID id = player.getUniqueId();
+        var found = rt.currentPass();
+        if (found.isEmpty() || pass(id).season() != found.get().season()) return;
+        var def = found.get();
+        var before = pass(id).missions().current(rt.api().time());
+        var after = before.caught(uncommon);
+        if (after.equals(before)) return;
+        var finished = after.completedSince(before);
+        long amount =
+                finished.stream()
+                        .mapToLong(goal -> def.exp(goal.weekly() ? "quest_weekly" : "quest_daily"))
+                        .sum();
+        if (!applyProgress(id, def, amount, after)) return;
+        for (var goal : finished) {
+            rt.api()
+                    .messages()
+                    .send(
+                            player,
+                            "shop.pass.mission_done",
+                            Placeholder.component(
+                                    "mission",
+                                    rt.api().messages().get("shop.pass.goal_" + goal.key())),
+                            Placeholder.unparsed(
+                                    "amount",
+                                    String.valueOf(
+                                            def.exp(
+                                                    goal.weekly()
+                                                            ? "quest_weekly"
+                                                            : "quest_daily"))));
         }
-        int oldLevel = PassMath.level(def.get(), before.exp(), before.bought());
+    }
+
+    private boolean applyProgress(UUID player, PassDef def, long amount, PassMissions missions) {
+        ShopProfile.Pass before = pass(player);
+        if (before.season() != def.season()) return false;
+        int oldLevel = PassMath.level(def, before.exp(), before.bought());
         long exp = PassMath.addExp(before.exp(), amount);
-        rt.update(player, p -> p.withPass(p.pass().withExp(exp)));
-        int newLevel = PassMath.level(def.get(), exp, before.bought());
-        int season = def.get().season();
+        rt.update(player, p -> p.withPass(p.pass().withProgress(exp, missions)));
+        int newLevel = PassMath.level(def, exp, before.bought());
+        int season = def.season();
         rt.api()
                 .writeBehind()
                 .enqueue(
-                        "player:" + player + ":shop_pass",
-                        c -> ShopRepository.savePassExp(c, player, season, exp, newLevel));
-        if (newLevel > oldLevel) {
-            leveledUp(player, season, oldLevel, newLevel, false);
-        }
+                        "player:" + player + ":shop_pass:" + season,
+                        c ->
+                                ShopRepository.savePassExp(
+                                        c, player, season, exp, newLevel, missions));
+        if (newLevel > oldLevel) leveledUp(player, season, oldLevel, newLevel, false);
         return true;
     }
 
@@ -173,7 +209,10 @@ public final class PassManager implements SeasonPassService, Listener {
                 .ifPresent(
                         d ->
                                 d.expSources().keySet().stream()
-                                        .filter(k -> k.startsWith("catch."))
+                                        .filter(
+                                                k ->
+                                                        k.equals("quest_daily")
+                                                                || k.equals("quest_weekly"))
                                         .forEach(keys::add));
         return keys;
     }
@@ -205,9 +244,8 @@ public final class PassManager implements SeasonPassService, Listener {
         if (PassMath.claimable(def.get(), level, p.premium(), p.claimed()).isEmpty()) {
             return;
         }
-        long exp = p.exp();
         var _ =
-                pearls.transact(tx -> claimInTx(tx, player, def.get(), exp, -1))
+                pearls.transact(tx -> claimInTx(tx, player, def.get(), p, -1))
                         .thenAccept(
                                 outcome -> {
                                     if (outcome.result()
@@ -225,13 +263,15 @@ public final class PassManager implements SeasonPassService, Listener {
      *
      * @param forcedPremium if 0 or more, compute with this premium tier (right after purchase)
      */
-    Claimed claimInTx(PearlTx tx, UUID player, PassDef def, long cacheExp, int forcedPremium)
+    Claimed claimInTx(
+            PearlTx tx, UUID player, PassDef def, ShopProfile.Pass cache, int forcedPremium)
             throws SQLException {
         ShopProfile.Pass row = ShopRepository.lockPass(tx.connection(), player, def.season());
-        long exp = Math.max(row.exp(), cacheExp);
+        long exp = Math.max(row.exp(), cache.exp());
         int level = PassMath.level(def, exp, row.bought());
         int premium = forcedPremium >= 0 ? forcedPremium : row.premium();
-        ShopRepository.savePassExp(tx.connection(), player, def.season(), exp, level);
+        ShopRepository.savePassExp(
+                tx.connection(), player, def.season(), exp, level, cache.missions());
         return grantRewards(
                 tx, player, def, PassMath.claimable(def, level, premium, row.claimed()));
     }
@@ -327,14 +367,14 @@ public final class PassManager implements SeasonPassService, Listener {
             return CompletableFuture.completedFuture(Optional.of("shop.pass.none"));
         }
         PassDef def = found.get();
-        long cacheExp = pass(uuid).exp();
+        ShopProfile.Pass cache = pass(uuid);
         int oldLevel = level(uuid);
         return pearls.transact(
                         tx -> {
                             tx.requireUnlocked(uuid);
                             ShopProfile.Pass row =
                                     ShopRepository.lockPass(tx.connection(), uuid, def.season());
-                            long exp = Math.max(row.exp(), cacheExp);
+                            long exp = Math.max(row.exp(), cache.exp());
                             int premium = row.premium();
                             int bought = row.bought();
                             long price;
@@ -367,7 +407,12 @@ public final class PassManager implements SeasonPassService, Listener {
                             ShopRepository.updatePassPurchase(
                                     tx.connection(), uuid, def.season(), premium, bought, level);
                             ShopRepository.savePassExp(
-                                    tx.connection(), uuid, def.season(), exp, level);
+                                    tx.connection(),
+                                    uuid,
+                                    def.season(),
+                                    exp,
+                                    level,
+                                    cache.missions());
                             Claimed claimed =
                                     grantRewards(
                                             tx,
@@ -412,21 +457,7 @@ public final class PassManager implements SeasonPassService, Listener {
         if (def.isEmpty() || rt.online(player).isEmpty() || amount <= 0) {
             return false;
         }
-        ShopProfile.Pass before = pass(player);
-        int oldLevel = PassMath.level(def.get(), before.exp(), before.bought());
-        long exp = PassMath.addExp(before.exp(), amount);
-        rt.update(player, p -> p.withPass(p.pass().withExp(exp)));
-        int newLevel = PassMath.level(def.get(), exp, before.bought());
-        int season = def.get().season();
-        rt.api()
-                .writeBehind()
-                .enqueue(
-                        "player:" + player + ":shop_pass",
-                        c -> ShopRepository.savePassExp(c, player, season, exp, newLevel));
-        if (newLevel > oldLevel) {
-            leveledUp(player, season, oldLevel, newLevel, false);
-        }
-        return true;
+        return applyProgress(player, def.get(), amount, pass(player).missions());
     }
 
     /** Re-reads pass state changed on another server (exp keeps the larger value). */
@@ -447,6 +478,13 @@ public final class PassManager implements SeasonPassService, Listener {
                                                                                 p.pass().exp()),
                                                                         row.bought(),
                                                                         row.premium(),
-                                                                        row.claimed()))));
+                                                                        row.claimed(),
+                                                                        row.missions().revision()
+                                                                                        > p.pass()
+                                                                                                .missions()
+                                                                                                .revision()
+                                                                                ? row.missions()
+                                                                                : p.pass()
+                                                                                        .missions()))));
     }
 }

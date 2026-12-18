@@ -21,7 +21,7 @@ class PassMathTest {
                     1000,
                     new PassDef.Prices(990, 1990, 1000, 100),
                     10,
-                    Map.of("catch.rare", 15),
+                    Map.of("quest_daily", 200, "quest_weekly", 1000),
                     List.of(
                             new PassDef.Reward(1, PassDef.Track.FREE, 0, null, 30, null),
                             new PassDef.Reward(1, PassDef.Track.PREMIUM, 0, null, 100, null),
@@ -87,8 +87,5 @@ class PassMathTest {
         // premium+ includes the border
         assertEquals(3, PassMath.claimable(PASS, 6, PassMath.PREMIUM_PLUS, claimed).size());
         assertEquals("1:premium_plus", PassMath.claimKey(PASS.rewards().get(2)));
-        assertEquals(
-                "catch.legendary",
-                PassMath.catchSource(wiki.creeper.harbor.common.model.Grade.LEGENDARY));
     }
 }

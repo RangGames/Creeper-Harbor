@@ -9,12 +9,12 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
-    # 로비에서는 없이 돈다 (치장만). 있으면 bridge/로 연결 (포획 연출·패스 포획 경험치 / 도감 치장품·어항 테마·기념 스킨 조건)
+    # Optional catch effects and pass mission progress.
     Harbor-Fishing:
       load: BEFORE
       required: false
       join-classpath: true
-    # 로비에서는 없이 돈다 (치장만). 있으면 bridge/로 연결 (포획 연출·패스 포획 경험치 / 도감 치장품·어항 테마·기념 스킨 조건)
+    # Optional collection cosmetics.
     Harbor-Collection:
       load: BEFORE
       required: false
@@ -23,7 +23,6 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
-    # 시즌 패스 경험치 출처 (선택). 이 모듈들은 SeasonPassService.registerSource로 직접 연결한다
     Harbor-Quest:
       load: BEFORE
       required: false

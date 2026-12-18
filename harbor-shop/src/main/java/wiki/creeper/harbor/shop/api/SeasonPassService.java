@@ -10,20 +10,8 @@ import org.bukkit.plugin.Plugin;
  *
  * <p><b>Connecting exp sources (PassExpSource registration API).</b> The amount is
  * exp_sources[source key] in shop/pass_s&lt;n&gt;.yml × units (source modules do not know the
- * numbers). Harbor-Quest (QuestCompletedEvent: quest_daily·quest_weekly), Harbor-World
- * (ChartProgressEvent: chart_percent) and Harbor-Boss (BossEncounterEndEvent: boss_clear) are
- * subscribed directly by Shop by event name, so those modules do not register the same keys again.
- * Other new sources (sea event participation, etc.) register a source when the module enables and
- * pass exp through the returned {@link PassExpSink}.
- *
- * <pre>{@code
- * Harbor.api().service(SeasonPassService.class).ifPresent(pass -> {
- *     PassExpSink sink = pass.registerSource(this, "sea_event");   // pass_s<n>.yml exp_sources.sea_event
- *     // while handling event participation:  sink.award(player, 1);
- * });
- * }</pre>
- *
- * Built-in source: {@code catch.<grade>} (Shop listens to Fishing's FishCaughtEvent directly).
+ * numbers). Shop tracks daily and weekly pass missions directly. Do not register those keys again.
+ * Additional sources require explicit pass configuration.
  */
 public interface SeasonPassService {
 
@@ -40,7 +28,7 @@ public interface SeasonPassService {
      * Grants the source key's exp × units. false if the source is not in the pass file or the
      * player is not online.
      *
-     * @param source exp_sources key (e.g. quest_daily, catch.rare)
+     * @param source exp_sources key (e.g. quest_daily, quest_weekly)
      */
     boolean addExp(UUID player, String source, int units);
 

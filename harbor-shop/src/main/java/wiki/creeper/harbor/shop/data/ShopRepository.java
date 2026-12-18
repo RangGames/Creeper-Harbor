@@ -24,6 +24,7 @@ import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
 import wiki.creeper.harbor.shop.donor.DonorGrace;
+import wiki.creeper.harbor.shop.pass.PassMissions;
 
 /** Shop table SQL. All calls block, so call them only on virtual threads (Database.async/tx). */
 public final class ShopRepository {
@@ -405,23 +406,26 @@ public final class ShopRepository {
     // ------------------------------------------------------------------ season pass
 
     public static ShopProfile.Pass pass(Connection c, UUID player, int season) throws SQLException {
+        PassMissions missions = PassMissions.EMPTY;
         long exp = 0;
         int bought = 0;
         int premium = 0;
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT exp, bought, premium FROM season_pass WHERE uuid = ? AND season = ?")) {
+                        "SELECT exp, bought, premium, mission_revision, mission_day, mission_week, daily_fish, daily_uncommon, weekly_fish, weekly_uncommon, fishing_days FROM season_pass WHERE uuid = ? AND season = ?")) {
             ps.setString(1, player.toString());
             ps.setInt(2, season);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
+                    missions = readMissions(rs);
                     exp = rs.getLong(1);
                     bought = rs.getInt(2);
                     premium = rs.getInt(3);
                 }
             }
         }
-        return new ShopProfile.Pass(season, exp, bought, premium, claimed(c, player, season));
+        return new ShopProfile.Pass(
+                season, exp, bought, premium, claimed(c, player, season), missions);
     }
 
     /** Locks and reads the pass row (purchase/reward transaction). */
@@ -436,7 +440,7 @@ public final class ShopRepository {
         }
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT exp, bought, premium FROM season_pass WHERE uuid = ? AND season = ? FOR UPDATE")) {
+                        "SELECT exp, bought, premium, mission_revision, mission_day, mission_week, daily_fish, daily_uncommon, weekly_fish, weekly_uncommon, fishing_days FROM season_pass WHERE uuid = ? AND season = ? FOR UPDATE")) {
             ps.setString(1, player.toString());
             ps.setInt(2, season);
             try (ResultSet rs = ps.executeQuery()) {
@@ -446,26 +450,59 @@ public final class ShopRepository {
                         rs.getLong(1),
                         rs.getInt(2),
                         rs.getInt(3),
-                        claimed(c, player, season));
+                        claimed(c, player, season),
+                        readMissions(rs));
             }
         }
     }
 
-    /**
-     * Saves exp and level (write-behind). Merged with GREATEST so a late-arriving old value never
-     * overwrites a newer one.
-     */
-    public static void savePassExp(Connection c, UUID player, int season, long exp, int level)
+    private static PassMissions readMissions(ResultSet rs) throws SQLException {
+        return new PassMissions(
+                rs.getLong(4),
+                rs.getLong(5),
+                rs.getLong(6),
+                rs.getInt(7),
+                rs.getInt(8),
+                rs.getInt(9),
+                rs.getInt(10),
+                rs.getInt(11));
+    }
+
+    /** A delayed save cannot revert counters, including on the first catch after a reset. */
+    public static void savePassExp(
+            Connection c, UUID player, int season, long exp, int level, PassMissions m)
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO season_pass (uuid, season, exp, level) VALUES (?, ?, ?, ?)"
-                                + " ON DUPLICATE KEY UPDATE exp = GREATEST(exp, VALUES(exp)),"
-                                + " level = GREATEST(level, VALUES(level))")) {
+                        """
+                INSERT INTO season_pass (uuid, season, exp, level,
+                    mission_revision, mission_day, mission_week, daily_fish, daily_uncommon,
+                    weekly_fish, weekly_uncommon, fishing_days)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    exp = GREATEST(exp, VALUES(exp)),
+                    level = GREATEST(level, VALUES(level)),
+                    mission_day = IF(VALUES(mission_revision) > mission_revision, VALUES(mission_day), mission_day),
+                    mission_week = IF(VALUES(mission_revision) > mission_revision, VALUES(mission_week), mission_week),
+                    daily_fish = IF(VALUES(mission_revision) > mission_revision, VALUES(daily_fish), daily_fish),
+                    daily_uncommon = IF(VALUES(mission_revision) > mission_revision, VALUES(daily_uncommon), daily_uncommon),
+                    weekly_fish = IF(VALUES(mission_revision) > mission_revision, VALUES(weekly_fish), weekly_fish),
+                    weekly_uncommon = IF(VALUES(mission_revision) > mission_revision, VALUES(weekly_uncommon), weekly_uncommon),
+                    fishing_days = IF(VALUES(mission_revision) > mission_revision, VALUES(fishing_days), fishing_days),
+                    mission_revision = GREATEST(mission_revision, VALUES(mission_revision))
+                """)) {
             ps.setString(1, player.toString());
             ps.setInt(2, season);
             ps.setLong(3, exp);
             ps.setInt(4, level);
+            ps.setLong(5, m.revision());
+            ps.setLong(6, m.day());
+            ps.setLong(7, m.week());
+            ps.setInt(8, m.dailyFish());
+            ps.setInt(9, m.dailyUncommon());
+            ps.setInt(10, m.weeklyFish());
+            ps.setInt(11, m.weeklyUncommon());
+            ps.setInt(12, m.days());
             ps.executeUpdate();
         }
     }

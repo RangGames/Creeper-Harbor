@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.season.api.SeasonServices;
 import wiki.creeper.harbor.season.api.TitleId;
 import wiki.creeper.harbor.shop.ShopRuntime;
@@ -25,6 +26,8 @@ import wiki.creeper.harbor.shop.content.PassDef;
 import wiki.creeper.harbor.shop.data.ShopProfile;
 import wiki.creeper.harbor.shop.pass.PassManager;
 import wiki.creeper.harbor.shop.pass.PassMath;
+import wiki.creeper.harbor.shop.pass.PassMissions;
+import wiki.creeper.harbor.shop.pass.PassMissions.Goal;
 import wiki.creeper.harbor.shop.util.UuidV7;
 
 /** A column for each reward milestone, with one row per track. */
@@ -45,11 +48,15 @@ final class PassMenu {
         return switch (track) {
             case FREE -> 18;
             case PREMIUM -> 27;
-            case PREMIUM_PLUS -> 36;
+            case PREMIUM_PLUS -> 17;
         };
     }
 
     void open(Player player, int page) {
+        open(player, page, "");
+    }
+
+    private void open(Player player, int page, String kind) {
         Optional<PassDef> found = rt.currentPass();
         if (found.isEmpty()) {
             ui.msg().send(player, "shop.pass.none");
@@ -66,41 +73,32 @@ final class PassMenu {
         while (next < levels.size() && levels.get(next) <= level) next++;
         int focus = Math.min(next / PER_PAGE, pages - 1);
         int shown = page < 0 ? focus : Math.clamp(page, 0, pages - 1);
-        Menu menu =
-                new Menu(
-                        ui.msg()
+        boolean rewards = kind.isEmpty();
+        Component title =
+                rewards
+                        ? ui.msg()
                                 .get(
                                         "shop.pass.voyage",
-                                        unparsed("name", def.name()),
+                                        number("level", level),
                                         number("page", shown + 1),
-                                        number("pages", pages)),
-                        6);
-        menu.onBack(() -> open(player, shown));
-        menu.button(
-                1,
-                MenuSupport.icon(
-                        "minecraft:spyglass",
-                        null,
-                        ui.msg().get("shop.pass.guide"),
-                        List.of(
-                                ui.msg()
-                                        .get(
-                                                "shop.pass.fishing_xp",
-                                                number("min", def.exp("catch.common")),
-                                                number("max", def.exp("catch.mythic"))),
-                                ui.msg()
-                                        .get(
-                                                "shop.pass.quest_xp",
-                                                number("daily", def.exp("quest_daily")),
-                                                number("weekly", def.exp("quest_weekly"))),
-                                ui.msg()
-                                        .get(
-                                                "shop.pass.world_xp",
-                                                number("chart", def.exp("chart_percent")),
-                                                number("boss", def.exp("boss_clear"))),
-                                Component.empty(),
-                                ui.msg().get("shop.pass.auto"))),
-                null);
+                                        number("pages", pages))
+                        : ui.msg()
+                                .get(
+                                        "shop.pass.page_" + kind,
+                                        number("level", level),
+                                        number("exp", def.exp("quest_" + kind)));
+        Menu menu = new Menu(title, 5);
+        menu.onBack(() -> open(player, shown, kind));
+        PassMissions progress = pass.missions().current(rt.api().time());
+        tab(menu, player, def, shown, "daily", kind, 2, Material.CLOCK, progress);
+        tab(menu, player, def, shown, "weekly", kind, 4, Material.COMPASS, progress);
+        var chest =
+                MenuIcons.of(
+                        Material.CHEST,
+                        ui.msg().get("shop.pass.rewards_tab"),
+                        List.of(ui.msg().get("shop.pass.auto"), ui.msg().get("shop.pass.retro")));
+        if (rewards) chest.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        menu.button(6, chest, e -> menu.afterClick(player, () -> open(player, focus)));
         List<Component> info = new ArrayList<>();
         passes.hudLine(uuid).ifPresent(info::add);
         if (level < def.levels())
@@ -118,13 +116,14 @@ final class PassMenu {
                     case PassMath.PREMIUM -> PassDef.Track.PREMIUM;
                     default -> PassDef.Track.FREE;
                 };
+        info.add(ui.msg().get("shop.pass.automatic"));
         info.add(
                 ui.msg()
                         .get(
                                 "shop.pass.current_tier",
                                 unparsed("track", ui.plain("shop.pass.track." + tier.key()))));
         menu.button(
-                4,
+                0,
                 MenuSupport.icon(
                         "minecraft:writable_book",
                         null,
@@ -154,15 +153,31 @@ final class PassMenu {
                                                             unparsed("state", "")))
                             .toList();
             menu.button(
-                    7,
+                    8,
                     MenuSupport.icon(
-                            "minecraft:compass",
+                            "minecraft:nether_star",
                             null,
                             ui.msg().get("shop.pass.next_stop", number("level", target)),
                             preview),
                     e -> menu.afterClick(player, () -> open(player, focus)));
         }
+        if (!rewards) {
+            missions(menu, player, def, kind, progress, shown);
+            menu.open(player);
+            return;
+        }
+        menu.button(
+                9,
+                MenuIcons.of(
+                        Material.SPYGLASS,
+                        ui.msg().get("shop.pass.milestones"),
+                        List.of(
+                                ui.msg().get("shop.pass.legend_done"),
+                                ui.msg().get("shop.pass.legend_next"),
+                                ui.msg().get("shop.pass.legend_future"))),
+                null);
         for (PassDef.Track track : PassDef.Track.values()) {
+            if (track == PassDef.Track.PREMIUM_PLUS) continue;
             String icon =
                     switch (track) {
                         case FREE -> "minecraft:nautilus_shell";
@@ -186,15 +201,15 @@ final class PassMenu {
         int start = shown * PER_PAGE;
         for (int i = start; i < Math.min(start + PER_PAGE, levels.size()); i++) {
             int milestone = levels.get(i);
-            int col = 2 + i - start;
+            int col = 1 + i - start;
             boolean reached = milestone <= level;
             ItemStack marker =
                     named(
                             reached
-                                    ? Material.CYAN_STAINED_GLASS_PANE
+                                    ? Material.LIME_STAINED_GLASS_PANE
                                     : i == next
-                                            ? Material.GOLD_BLOCK
-                                            : Material.BLUE_STAINED_GLASS_PANE,
+                                            ? Material.YELLOW_STAINED_GLASS_PANE
+                                            : Material.LIGHT_GRAY_STAINED_GLASS_PANE,
                             ui.msg()
                                     .get(
                                             reached
@@ -203,13 +218,43 @@ final class PassMenu {
                                                             ? "shop.pass.next_stop"
                                                             : "shop.pass.ahead",
                                             number("level", milestone)));
+            if (i == next) marker.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             if (milestone <= marker.getMaxStackSize()) marker.setAmount(milestone);
             menu.button(9 + col, marker, null);
             for (PassDef.Track track : PassDef.Track.values()) {
-                List<PassDef.Reward> rewards =
+                if (track == PassDef.Track.PREMIUM_PLUS) continue;
+                List<PassDef.Reward> gifts =
                         def.rewardsAt(milestone).stream().filter(r -> r.track() == track).toList();
-                if (!rewards.isEmpty())
-                    menu.button(trackSlot(track) + col, rewardIcon(rewards, pass, reached), null);
+                if (!gifts.isEmpty())
+                    menu.button(trackSlot(track) + col, rewardIcon(gifts, pass, reached), null);
+            }
+        }
+        // Keep Plus benefits separate from the regular milestone columns.
+        var bonuses =
+                def.rewards().stream()
+                        .filter(r -> r.track() == PassDef.Track.PREMIUM_PLUS)
+                        .toList();
+        if (!bonuses.isEmpty()) {
+            List<Component> details = new ArrayList<>();
+            details.add(ui.msg().get("shop.pass.plus_note"));
+            for (var bonus : bonuses)
+                details.add(
+                        ui.msg()
+                                .get(
+                                        "shop.pass.bonus",
+                                        number("level", bonus.level()),
+                                        unparsed("reward", rewardName(bonus))));
+            menu.button(
+                    trackSlot(PassDef.Track.PREMIUM_PLUS),
+                    MenuIcons.of(
+                            Material.DIAMOND,
+                            ui.msg().get("shop.pass.track.premium_plus"),
+                            details),
+                    null);
+            for (int i = 0; i < Math.min(2, bonuses.size()); i++) {
+                var bonus = bonuses.get(i);
+                menu.button(
+                        26 + i * 9, rewardIcon(List.of(bonus), pass, bonus.level() <= level), null);
             }
         }
         int nav = menu.size() - 9;
@@ -227,7 +272,7 @@ final class PassMenu {
             UUID order = UuidV7.next();
             long price = def.prices().premium();
             menu.button(
-                    nav + 3,
+                    nav + 2,
                     buyIcon(
                             "minecraft:gold_ingot",
                             ui.msg()
@@ -282,7 +327,7 @@ final class PassMenu {
             UUID order = UuidV7.next();
             long price = def.prices().level();
             menu.button(
-                    nav + 5,
+                    nav + 6,
                     buyIcon(
                             "minecraft:emerald",
                             ui.msg()
@@ -299,6 +344,134 @@ final class PassMenu {
                                     () -> ui.report(player, passes.buyLevels(player, 1, order))));
         }
         menu.open(player);
+    }
+
+    private static List<Goal> goals(String kind) {
+        return java.util.Arrays.stream(Goal.values())
+                .filter(goal -> goal.weekly() == kind.equals("weekly"))
+                .toList();
+    }
+
+    private Component goalName(Goal goal) {
+        return ui.msg().get("shop.pass.goal_" + goal.key());
+    }
+
+    private Component status(Goal goal, PassMissions progress) {
+        return ui.msg()
+                .get(
+                        goal.done(progress) ? "shop.pass.goal_done" : "shop.pass.goal_progress",
+                        Placeholder.component("name", goalName(goal)),
+                        number("count", goal.count(progress)),
+                        number("target", goal.target()));
+    }
+
+    private void tab(
+            Menu menu,
+            Player player,
+            PassDef def,
+            int page,
+            String kind,
+            String selected,
+            int slot,
+            Material icon,
+            PassMissions progress) {
+        var goals = goals(kind);
+        long done = goals.stream().filter(goal -> goal.done(progress)).count();
+        List<Component> lore = new ArrayList<>();
+        lore.add(ui.msg().get("shop.pass.task_value", number("exp", def.exp("quest_" + kind))));
+        lore.add(ui.msg().get("shop.pass.reset_" + kind));
+        lore.add(Component.empty());
+        for (var goal : goals) lore.add(status(goal, progress));
+        lore.add(Component.empty());
+        lore.add(ui.msg().get("shop.pass.view_tasks"));
+        var item =
+                MenuIcons.of(
+                        icon,
+                        ui.msg()
+                                .get(
+                                        "shop.pass.tab_" + kind,
+                                        number("done", done),
+                                        number("total", goals.size())),
+                        lore);
+        if (kind.equals(selected))
+            item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        menu.button(slot, item, e -> menu.afterClick(player, () -> open(player, page, kind)));
+    }
+
+    private void missions(
+            Menu menu, Player player, PassDef def, String kind, PassMissions progress, int page) {
+        var goals = goals(kind);
+        long done = goals.stream().filter(goal -> goal.done(progress)).count();
+        int exp = def.exp("quest_" + kind);
+        menu.button(
+                13,
+                MenuIcons.of(
+                        Material.MAP,
+                        ui.msg()
+                                .get(
+                                        "shop.pass.summary",
+                                        number("done", done),
+                                        number("total", goals.size())),
+                        List.of(
+                                ui.msg()
+                                        .get(
+                                                "shop.pass.tally",
+                                                number("earned", done * exp),
+                                                number("max", (long) goals.size() * exp)),
+                                ui.msg().get("shop.pass.reset_" + kind),
+                                ui.msg().get("shop.pass.automatic"))),
+                null);
+        for (int i = 0; i < goals.size(); i++) {
+            var goal = goals.get(i);
+            int slot = 20 + 2 * i;
+            boolean doneGoal = goal.done(progress);
+            Material icon =
+                    switch (goal) {
+                        case FIRST -> Material.FISHING_ROD;
+                        case HAUL -> Material.COD;
+                        case FIND -> Material.TROPICAL_FISH;
+                        case REGULAR -> Material.CLOCK;
+                        case FLEET -> Material.BARREL;
+                        case TROPHY -> Material.HEART_OF_THE_SEA;
+                    };
+            var meter = PassManager.bar(100 * goal.count(progress) / goal.target());
+            List<Component> lore =
+                    List.of(
+                            ui.msg()
+                                    .get(
+                                            "shop.pass.objective_" + goal.key(),
+                                            number("target", goal.target())),
+                            Component.empty(),
+                            ui.msg()
+                                    .get(
+                                            "shop.pass.meter",
+                                            Placeholder.component("bar", meter),
+                                            number("count", goal.count(progress)),
+                                            number("target", goal.target())),
+                            ui.msg()
+                                    .get(
+                                            doneGoal ? "shop.pass.paid" : "shop.pass.pending",
+                                            number("exp", exp)));
+            var item = MenuIcons.of(icon, goalName(goal), lore);
+            if (doneGoal) item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            menu.button(slot, item, null);
+            var state =
+                    doneGoal
+                            ? Material.LIME_STAINED_GLASS_PANE
+                            : goal.count(progress) > 0
+                                    ? Material.LIGHT_BLUE_STAINED_GLASS_PANE
+                                    : Material.LIGHT_GRAY_STAINED_GLASS_PANE;
+            menu.button(slot + 9, MenuIcons.of(state, status(goal, progress), lore), null);
+        }
+        menu.button(
+                38,
+                named(Material.ARROW, ui.msg().get("shop.pass.back_rewards")),
+                e -> menu.afterClick(player, () -> open(player, page)));
+        String other = kind.equals("daily") ? "weekly" : "daily";
+        menu.button(
+                42,
+                named(Material.ARROW, ui.msg().get("shop.pass.go_" + other)),
+                e -> menu.afterClick(player, () -> open(player, page, other)));
     }
 
     /** A purchase button: the price and an optional note, an empty line, the click hint. */

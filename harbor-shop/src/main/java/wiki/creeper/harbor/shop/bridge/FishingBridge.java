@@ -7,6 +7,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.fishing.api.CardSkinProvider;
@@ -19,12 +20,11 @@ import wiki.creeper.harbor.shop.cosmetic.CatchFxCommand;
 import wiki.creeper.harbor.shop.cosmetic.CatchFxPresenter;
 import wiki.creeper.harbor.shop.cosmetic.PetReactions;
 import wiki.creeper.harbor.shop.pass.PassManager;
-import wiki.creeper.harbor.shop.pass.PassMath;
 
 /**
  * Fishing bridge (optional, loaded only when Harbor-Fishing is enabled; the lobby runs Shop without
  * it). Catch effects, bobber landing and card number skins, their admin preview command, and season
- * pass exp from catches.
+ * pass mission progress.
  */
 public final class FishingBridge {
 
@@ -46,7 +46,7 @@ public final class FishingBridge {
         var services = plugin.getServer().getServicesManager();
         services.register(CastSkinProvider.class, catchFx, plugin, ServicePriority.Normal);
         services.register(CardSkinProvider.class, catchFx, plugin, ServicePriority.Normal);
-        ctx.listen(new CatchExp(passes));
+        ctx.listen(new MissionProgress(passes));
         ctx.listen(new PetCatch(rt, pets));
     }
 
@@ -73,12 +73,11 @@ public final class FishingBridge {
         }
     }
 
-    /** Built-in season pass source: catch (per grade). */
-    public record CatchExp(PassManager passes) implements Listener {
+    /** All daily and weekly missions count from the first catch, even before opening the menu. */
+    public record MissionProgress(PassManager passes) implements Listener {
         @EventHandler(priority = EventPriority.MONITOR)
         public void onCatch(FishCaughtEvent event) {
-            passes.addExp(
-                    event.getPlayer().getUniqueId(), PassMath.catchSource(event.fish().grade()), 1);
+            passes.caught(event.getPlayer(), event.fish().grade().isAtLeast(Grade.UNCOMMON));
         }
     }
 }

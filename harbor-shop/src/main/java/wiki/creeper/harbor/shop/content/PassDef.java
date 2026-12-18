@@ -20,9 +20,7 @@ import wiki.creeper.harbor.common.yaml.YamlNode;
  * free · premium (990) · premium+ (1,990, 10 levels instantly). Exp only rises through normal play;
  * buying levels with pearls only advances reward cosmetics.
  *
- * @param expSources source key → exp (catch.&lt;grade&gt;, quest_daily, quest_weekly,
- *     chart_percent, boss_clear …). Modules outside Shop use the same keys with {@code
- *     SeasonPassService.registerSource}
+ * @param expSources experience per completed daily or weekly mission, plus configured extensions
  */
 public record PassDef(
         HarborId id,

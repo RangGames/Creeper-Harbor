@@ -39,7 +39,6 @@ import wiki.creeper.harbor.shop.data.EmoteWheel;
 import wiki.creeper.harbor.shop.donor.DonorManager;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
 import wiki.creeper.harbor.shop.order.ShopOrders;
-import wiki.creeper.harbor.shop.pass.OptionalPassSources;
 import wiki.creeper.harbor.shop.pass.PassManager;
 import wiki.creeper.harbor.shop.pass.PassSeasonHook;
 import wiki.creeper.harbor.shop.pearl.PearlAudit;
@@ -158,7 +157,6 @@ public final class HarborShopPlugin extends HarborModule {
         new ChatDecor(rt).register(this);
         ctx.listen(listener);
         SeasonServices.hooks().register(this, new PassSeasonHook(rt, pearls));
-        new OptionalPassSources(passes, this, getSLF4JLogger()).register();
 
         listener.start();
         donors.start();

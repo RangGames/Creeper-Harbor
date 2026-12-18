@@ -54,7 +54,16 @@ class ShopContentTest {
         assertEquals(50, pass.levels());
         assertEquals(990, pass.prices().premium());
         assertEquals(1990, pass.prices().premiumPlus());
-        assertEquals(15, pass.exp("catch.rare"));
+        for (PassDef season : List.of(beta, pass)) {
+            assertEquals(
+                    java.util.Map.of("quest_daily", 200, "quest_weekly", 1000),
+                    season.expSources());
+            long weekly = 21L * season.exp("quest_daily") + 3L * season.exp("quest_weekly");
+            assertEquals(50, PassMath.level(season, weekly * 8, 0));
+            assertEquals(0, season.exp("catch.rare"));
+            assertEquals(0, season.exp("boss_clear"));
+            assertEquals(0, season.exp("chart_percent"));
+        }
         ChestDef chest = snap.get(ChestDef.TYPE, HarborId.parse("chest/s2_tide")).orElseThrow();
         assertEquals(
                 ChestDef.PPM_TOTAL, chest.entries().stream().mapToInt(ChestDef.Entry::ppm).sum());

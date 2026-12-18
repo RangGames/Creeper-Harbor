@@ -3,7 +3,6 @@ package wiki.creeper.harbor.shop.pass;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.shop.content.PassDef;
 
 /**
@@ -68,11 +67,6 @@ public final class PassMath {
     /** Levels granted instantly when upgrading to premium+ (0 if already premium+). */
     public static int premiumPlusBonus(PassDef pass, int from, int to) {
         return from < PREMIUM_PLUS && to == PREMIUM_PLUS ? pass.premiumPlusLevels() : 0;
-    }
-
-    /** Catch exp source key (catch.&lt;grade&gt;). */
-    public static String catchSource(Grade grade) {
-        return "catch." + grade.key();
     }
 
     /**
