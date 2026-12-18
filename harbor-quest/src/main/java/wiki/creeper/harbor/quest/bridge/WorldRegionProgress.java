@@ -17,6 +17,14 @@ public final class WorldRegionProgress {
 
     private WorldRegionProgress() {}
 
+    public static Optional<Boolean> ownsShip(java.util.UUID owner, String path) {
+        var service =
+                Bukkit.getServicesManager().load(wiki.creeper.harbor.world.api.ShipService.class);
+        if (service == null) return Optional.empty();
+        return Optional.of(
+                service.ships(owner).stream().anyMatch(ship -> ship.type().path().equals(path)));
+    }
+
     public static boolean register(Plugin plugin) {
         RegionService regions = Bukkit.getServicesManager().load(RegionService.class);
         if (regions == null) {

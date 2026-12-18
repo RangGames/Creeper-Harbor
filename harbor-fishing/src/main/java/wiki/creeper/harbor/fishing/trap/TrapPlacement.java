@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -22,6 +23,8 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemProtection;
@@ -98,7 +101,7 @@ final class TrapPlacement {
                                         + z
                                         + "  ·  "
                                         + distance
-                                        + "m  ·  부표 근처 수면 우클릭",
+                                        + "m  ·  부표 근처 수면이나 발판 우클릭",
                                 NamedTextColor.AQUA));
     }
 
@@ -139,6 +142,26 @@ final class TrapPlacement {
         if (spec.deep() && traps.stat(uuid, "feature_deep_trap") <= 0) {
             api.messages().send(player, "fishing.trap.deep_locked");
             return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.LOCKED));
+        }
+        // Use the same live species pool and unlock flags as harvest, before taking the item.
+        var pool = fishing.engine().regionPool(region.get().id());
+        java.util.function.Predicate<Grade> empty =
+                grade ->
+                        new TrapRoller(
+                                        pool,
+                                        grade,
+                                        api.flags()::hasServer,
+                                        b,
+                                        Quality.of(Quality.MIN),
+                                        java.util.concurrent.ThreadLocalRandom.current())
+                                .isEmpty();
+        if (empty.test(spec.maxGrade())) {
+            String hint =
+                    spec.maxGrade() == Grade.COMMON && !empty.test(Grade.UNCOMMON)
+                            ? "이 해역에서는 철 통발 이상을 사용해 주세요."
+                            : "현재 이 통발로 잡을 수 있는 어종이 없어요. 다른 통발이나 해역을 선택해 주세요.";
+            player.sendMessage(Component.text(hint, NamedTextColor.GRAY));
+            return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.BLOCKED));
         }
         int max =
                 TrapMath.maxTraps(

@@ -183,6 +183,10 @@ public final class QuestEngine
                         27);
     }
 
+    public int officialWeek() {
+        return deps.clock().week();
+    }
+
     public Balance balance() {
         return snapshot().single(Balance.TYPE);
     }

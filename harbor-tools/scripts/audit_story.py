@@ -107,7 +107,12 @@ for area in visited:
         if obj["type"] == "catch":
             require(fish[obj["target"]]["region"] == "region/" + area, quest["id"])
 
-require(set(messages["cast"]) - {"film"} == {n.split("/")[-1] for n in npcs}, "Missing NPC lines")
+# Service characters have a greeting but no story memory branches.
+services = {"npc/" + key for key in (
+    "bay_smith", "moss_smith", "plaza_ian", "plaza_lua", "plaza_mone", "plaza_naru"
+)}
+actors = {n.split("/")[-1] for n in npcs if n not in services}
+require(set(messages["cast"]) - {"film"} == actors, "Missing NPC lines")
 for npc in npcs.values():
     dialog = dialogs[npc["dialog"]]
     nodes = dialog["nodes"]
@@ -123,6 +128,9 @@ for npc in npcs.values():
             for action in option.get("actions", []):
                 if isinstance(action, dict) and action["type"] == "cutscene:play":
                     require(action["id"] in films and action["after_node"] in nodes, name)
+    if npc["id"] in services:
+        require("greet" in nodes and nodes["greet"]["pages"], npc["id"])
+        continue
     who = npc["id"].split("/")[-1]
     for branch in ("a", "b"):
         flag = f"cast/{who}/{branch}"

@@ -255,13 +255,49 @@ final class DayBook {
                                                 p.getUniqueId(),
                                                 "story/ch" + route.chapter() + "_done"),
                                 "메인 " + route.chapter() + "장 완료"));
-            if (!seen && !route.ship().isBlank()) lines.add("첫 진입 선박 확인 · " + route.ship());
+            if (!seen && !route.ship().isBlank()) {
+                String path =
+                        route.key().equals("frost_fjord")
+                                ? "ship/icebreaker"
+                                : "ship/ocean_explorer";
+                String label = "첫 진입 · " + route.ship();
+                if (!lobby
+                        && org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Harbor-World")) {
+                    var owned =
+                            wiki.creeper.harbor.quest.bridge.WorldRegionProgress.ownsShip(
+                                    p.getUniqueId(), path);
+                    lines.add(owned.map(ok -> check(ok, label + " 보유")).orElse(label));
+                } else lines.add(label);
+                lines.add("조선소 근처에서 /조선소 · 해당 배로 입장");
+            }
             for (var gear : route.gear())
                 lines.add(
                         lobby
                                 ? "준비물 · " + gear.label()
                                 : check(inventory.contains(gear.key()), gear.label()));
             lines.add(route.hint());
+            int gate =
+                    switch (route.key()) {
+                        case "frost_fjord" -> 2;
+                        case "ash_trench" -> 4;
+                        case "void_sea" -> 6;
+                        default -> 0;
+                    };
+            if (gate > 0) {
+                var engine = q.engine();
+                int official = engine.officialWeek();
+                int start = engine.balance().integer("quest.preview_start_day", 0);
+                if (official == 0 && engine.season() == 1 && start > 0) {
+                    int preview =
+                            wiki.creeper.harbor.quest.logic.StoryLuck.previewWeek(
+                                    engine.balance(), api.time().gameDay());
+                    lines.add("공식 0주차 · 이야기 사전 진행 " + preview + "주차");
+                    lines.add(
+                            "사전 개방일 · "
+                                    + java.time.LocalDate.ofEpochDay(start).plusWeeks(gate - 1L));
+                    lines.add("공식 시작 후 미수락 퀘스트는 공식 주차 적용");
+                } else lines.add("공식 시즌 " + official + "주차");
+            }
             lines.add(lobby ? "클릭해서 이야기 확인" : "클릭해서 해도 열기");
             link(
                     m,
@@ -333,7 +369,7 @@ final class DayBook {
                             0,
                             "",
                             "3차 전직 · 시즌 6주차부터",
-                            List.of(new Gear("item/rod/void", "공허 낚싯대 · 7장 보상"))));
+                            List.of(new Gear("item/rod/void", "공허 낚싯대 · 7장 보상, 재제작은 작업대"))));
         }
     }
 }
