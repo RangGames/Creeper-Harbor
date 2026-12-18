@@ -396,6 +396,7 @@ assets/harbor/waypoint_style/quest.json
 assets/harbor/waypoint_style/quest_main.json
 assets/harbor/waypoint_style/quest_ready.json
 assets/harbor/waypoint_style/treasure.json
+assets/minecraft/particles/dust_color_transition.json
 assets/minecraft/shaders/core/entity.vsh
 assets/minecraft/shaders/core/gui.fsh
 assets/minecraft/shaders/core/gui.vsh
@@ -530,3 +531,9 @@ assets/minecraft/textures/gui/sprites/widget/text_field.png
 assets/minecraft/textures/gui/sprites/widget/text_field.png.mcmeta
 assets/minecraft/textures/gui/sprites/widget/text_field_highlighted.png
 assets/minecraft/textures/gui/sprites/widget/text_field_highlighted.png.mcmeta
+assets/minecraft/textures/particle/harbor_forge_star_0.png
+assets/minecraft/textures/particle/harbor_forge_star_1.png
+assets/minecraft/textures/particle/harbor_forge_star_2.png
+assets/minecraft/textures/particle/harbor_forge_star_3.png
+assets/minecraft/textures/particle/harbor_forge_star_4.png
+assets/minecraft/textures/particle/harbor_forge_star_5.png

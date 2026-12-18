@@ -44,6 +44,14 @@ public final class ForgeGlow {
         return budget - previous;
     }
 
+    // Space the rolls across batches so at most one accent flashes per tick.
+    static float sparkSize(float roll, boolean moving, boolean busy) {
+        if (busy) return .20f + .10f * roll;
+        if (roll < .5f) return .20f + .20f * roll;
+        if (roll < .85f) return .35f + (.15f / .35f) * (roll - .5f);
+        return (moving ? .40f : .55f) + (roll - .85f);
+    }
+
     // Measure along a single axis through the palm, including a small margin at both ends.
     // The pressure rod spans model Y -4..12, the net spans 0..14, at 16 units per block.
     static double gripOffset(boolean rod, double t) {
@@ -179,6 +187,17 @@ public final class ForgeGlow {
         int samples = samples(count, busy);
         double phase = (Math.floorMod(tick + p.getEntityId(), 89) * 34 % 89) / 89.0;
         Color tint = Color.fromRGB(rgb(level));
+        Color highlight = Color.fromRGB(level <= 5 ? 0xAEFFE0 : 0xE6F9FF);
+        var input = p.getCurrentInput();
+        boolean moving =
+                p.isFlying()
+                        || p.isSprinting()
+                        || input.isForward()
+                        || input.isBackward()
+                        || input.isLeft()
+                        || input.isRight()
+                        || input.isJump();
+        float sizePhase = rng.nextFloat();
         double height = p.getHeight();
         boolean sneaking = p.isSneaking();
         for (int i = 0; i < samples; i++) {
@@ -191,12 +210,15 @@ public final class ForgeGlow {
             double forward = gripForward(rod, along);
             double up = gripHeight(height, sneaking, rod, along) + radius * Math.sin(angle);
             var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
-            float size = .14f + rng.nextFloat() * .075f;
-            var near = new Particle.DustOptions(tint, size);
+            float roll = (sizePhase + (float) i / samples) % 1f;
+            float size = sparkSize(roll, moving, busy);
+            var near = new Particle.DustTransition(highlight, tint, size);
             int amount = count / samples + (i < count % samples ? 1 : 0);
-            p.spawnParticle(Particle.DUST, at, amount, .055, .058, .055, 0, near);
+            p.spawnParticle(Particle.DUST_COLOR_TRANSITION, at, amount, .055, .058, .055, 0, near);
             if (i == 0 && !busy) {
-                var far = new Particle.DustOptions(tint, size + .09f + .01f * level);
+                var far =
+                        new Particle.DustTransition(
+                                highlight, tint, Math.min(.70f, size + .09f + .01f * level));
                 showNearby(p, base, at, tick, remaining, near, far);
             }
         }
@@ -208,8 +230,8 @@ public final class ForgeGlow {
             org.bukkit.Location at,
             int tick,
             Map<Player, Integer> remaining,
-            Particle.DustOptions near,
-            Particle.DustOptions far) {
+            Particle.DustTransition near,
+            Particle.DustTransition far) {
         for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
             if (v.equals(p)) continue;
             int left = remaining.getOrDefault(v, 2);
@@ -220,7 +242,15 @@ public final class ForgeGlow {
             int amount = remoteCount(d, tick + p.getEntityId() + v.getEntityId());
             if (amount == 0) continue;
             remaining.put(v, left - 1);
-            v.spawnParticle(Particle.DUST, at, amount, .061, .064, .061, 0, d < 4 ? near : far);
+            v.spawnParticle(
+                    Particle.DUST_COLOR_TRANSITION,
+                    at,
+                    amount,
+                    .061,
+                    .064,
+                    .061,
+                    0,
+                    d < 4 ? near : far);
         }
     }
 }

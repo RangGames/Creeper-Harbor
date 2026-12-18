@@ -6,6 +6,21 @@ import org.junit.jupiter.api.Test;
 
 class ForgeGlowTest {
     @Test
+    void mixSparkSizesAndReduceAccentsInMotion() {
+        int small = 0, medium = 0, accent = 0;
+        for (int i = 0; i < 100; i++) {
+            float roll = (i + .5f) / 100;
+            float size = ForgeGlow.sparkSize(roll, false, false);
+            if (size <= .30f) small++;
+            else if (size >= .35f && size <= .50f) medium++;
+            else if (size >= .55f && size <= .70f) accent++;
+            assertTrue(ForgeGlow.sparkSize(roll, true, false) <= .55f);
+            assertTrue(ForgeGlow.sparkSize(roll, false, true) <= .30f);
+        }
+        assertArrayEquals(new int[] {50, 35, 15}, new int[] {small, medium, accent});
+    }
+
+    @Test
     void jadeThroughFiveThenSilverWithStaggeredSparkles() {
         int[] expected = {0, 18, 18, 36, 36, 36, 60, 60, 60, 90, 90};
         for (int level = 0; level <= 10; level++) {
