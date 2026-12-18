@@ -12,8 +12,12 @@ layout(location=3) in vec3 star;
 layout(location=0) out vec4 fragColor;
 #endif
 vec4 forgeLight() {
-    // Sample texel (4,3) on the pack's 8x8 effect sprites, independent of atlas placement.
-    vec2 center = atlasUV * vec2(textureSize(Sampler0,0)) - star.xy * 4.0;
+    // A batched quad can start at any vertex index. Map the local origin into
+    // atlas space using the actual axes so every fragment reads the same frame.
+    vec2 texel = atlasUV * vec2(textureSize(Sampler0,0));
+    mat2 localAxes = mat2(dFdx(star.xy), dFdy(star.xy));
+    mat2 atlasAxes = mat2(dFdx(texel), dFdy(texel));
+    vec2 center = texel - atlasAxes * (inverse(localAxes) * star.xy);
     vec4 frame = texelFetch(Sampler0, ivec2(round(center)) - ivec2(0,1), 0);
     int shade = int(round(frame.r * frame.a * 255.0));
     // Show only the first three frames, before the spell particle floats up.
