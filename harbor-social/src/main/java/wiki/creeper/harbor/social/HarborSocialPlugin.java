@@ -10,6 +10,7 @@ import wiki.creeper.harbor.core.api.HarborModule;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.social.fortune.FortuneService;
 import wiki.creeper.harbor.social.fortune.Fortunes;
+import wiki.creeper.harbor.social.fortune.ShellLabels;
 import wiki.creeper.harbor.social.friend.FriendMenu;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.friend.FriendStore;
@@ -47,6 +48,7 @@ public final class HarborSocialPlugin extends HarborModule {
     /** Profile facts save period (ticks). */
     private static final long FACTS_PERIOD = 20L * 60 * 5;
 
+    private @org.jspecify.annotations.Nullable ShellLabels shellLabels;
     private @org.jspecify.annotations.Nullable Gathering gathering;
     private @org.jspecify.annotations.Nullable StatusHud hud;
     private @org.jspecify.annotations.Nullable TalkService talkService;
@@ -111,6 +113,7 @@ public final class HarborSocialPlugin extends HarborModule {
                         });
 
         FortuneService fortunes = Fortunes.enable(ctx, social, friends, talk);
+        shellLabels = new ShellLabels(ctx, fortunes);
         Pianos.enable(ctx, social);
         pop.onHeart(fortunes::heartGiven);
         talk.onSent(fortunes::talkSent);
@@ -190,6 +193,8 @@ public final class HarborSocialPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        ShellLabels labels = shellLabels;
+        if (labels != null) labels.clear();
         Gathering service = gathering;
         if (service != null) service.stop();
         StatusHud statusHud = hud;
