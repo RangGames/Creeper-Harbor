@@ -19,7 +19,7 @@ class TideGameTest {
         var game = board(1, 1, 2, 2);
         assertTrue(game.move(TideGame.Direction.LEFT));
         assertEquals(12, game.score());
-        byte[] b = game.frame();
+        byte[] b = game.frame(1);
         assertEquals(2, b[16]);
         assertEquals(3, b[17]);
         assertEquals(1, b[64]);
@@ -37,6 +37,34 @@ class TideGameTest {
     }
 
     @Test
+    void keyboardQueuesOnlyNewPressesAndClearsOnMenu() {
+        TideKeys keys = new TideKeys();
+        keys.reset(TideKeys.UP);
+        assertFalse(keys.press(TideKeys.UP));
+        assertNull(keys.poll());
+        keys.press(0);
+        keys.press(TideKeys.UP);
+        keys.press(TideKeys.UP | TideKeys.RIGHT);
+        keys.press(TideKeys.RIGHT);
+        keys.press(0);
+        keys.press(TideKeys.DOWN);
+        keys.press(TideKeys.LEFT);
+        assertEquals("up", keys.poll());
+        assertEquals("right", keys.poll());
+        assertEquals("down", keys.poll());
+        assertEquals("left", keys.poll());
+        assertNull(keys.poll());
+        keys.press(0);
+        keys.press(TideKeys.RIGHT);
+        assertTrue(keys.press(TideKeys.MENU));
+        assertNull(keys.poll());
+        assertFalse(keys.press(TideKeys.MENU));
+        keys.press(0);
+        keys.press(TideKeys.LEFT | TideKeys.RIGHT);
+        assertNull(keys.poll());
+    }
+
+    @Test
     void blockedAndVictory() {
         var game = board(10, 1, 0, 0, 10);
         assertFalse(game.move(TideGame.Direction.LEFT));
@@ -45,7 +73,7 @@ class TideGameTest {
         assertTrue(game.won());
         assertEquals(2048, game.score());
         assertTrue(game.move(TideGame.Direction.DOWN));
-        assertEquals(11, game.frame()[28]);
+        assertEquals(11, game.frame(1)[28]);
         assertTrue(board(1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 1).over());
         assertFalse(board(1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 1, 1, 2, 1).over());
     }
@@ -62,7 +90,7 @@ class TideGameTest {
                     assertArrayEquals(prev, game.save());
                     continue;
                 }
-                byte[] b = game.frame();
+                byte[] b = game.frame(1);
                 int sum = 0;
                 for (int k = 0; k < 338; k++) sum += b[k] & 255;
                 assertEquals(sum, (b[338] & 255) + 256 * (b[339] & 255));

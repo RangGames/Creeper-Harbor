@@ -5412,6 +5412,8 @@ forge:
 
 # 밀물 퍼즐 (로비)
 tide:
+  controls: "<#9FF4FC>WASD <white>이동   <#FFE19B>Space <white>메뉴 · 나가기"
+  keys: "<#FFE19B>WASD 복귀"
   title: "<#61EDE4><bold>밀물</bold>  <white>같은 숫자를 합쳐 <#FFCB69>2048<white>을 만드세요"
   won: "<#FFCB69>2048 달성! <white>더 큰 숫자에 도전하세요"
   over: "<#FFB08B>더 움직일 수 없어요 <gray>· <white>되돌리기 또는 새 게임"

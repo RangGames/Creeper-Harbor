@@ -17,11 +17,13 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
+import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -36,10 +38,13 @@ final class TidePuzzle implements Listener {
     private static final int MAX_VIEWS = 16;
     private static final Key POST = Key.key("harbor", "tide");
     private static final List<String> BUTTONS =
-            List.of("up", "left", "right", "down", "undo", "reset");
+            List.of("keys", "up", "left", "right", "down", "undo", "reset");
 
     private static final class View extends CameraSeat {
         final TideGame game;
+        final TideKeys keys = new TideKeys();
+        boolean menu;
+        int highlight;
         byte @Nullable [] shown;
         int delay = 3;
         long confirmUntil;
@@ -135,10 +140,14 @@ final class TidePuzzle implements Listener {
         }
     }
 
-    private void paint(Player p, View v) {
-        byte[] data = v.game.frame();
+    private void render(View v) {
+        byte[] data = v.game.frame(v.menu ? 0 : 1 + v.highlight);
         board.write(v.slot, v.shown, data);
         v.shown = data;
+    }
+
+    private void paint(Player p, View v) {
+        render(v);
         p.getPersistentDataContainer()
                 .set(saveKey, PersistentDataType.INTEGER_ARRAY, v.game.save());
     }
@@ -150,7 +159,36 @@ final class TidePuzzle implements Listener {
                 .build();
     }
 
+    private static int mask(Input in) {
+        return (in.isForward() ? TideKeys.UP : 0)
+                | (in.isLeft() ? TideKeys.LEFT : 0)
+                | (in.isBackward() ? TideKeys.DOWN : 0)
+                | (in.isRight() ? TideKeys.RIGHT : 0)
+                | (in.isJump() ? TideKeys.MENU : 0);
+    }
+
+    @EventHandler
+    public void onInput(PlayerInputEvent event) {
+        View v = views.get(event.getPlayer().getUniqueId());
+        if (v == null || v.menu || v.delay > 0) return;
+        if (v.keys.press(mask(event.getInput()))) show(event.getPlayer(), v);
+    }
+
+    private void keyboard(Player p, View v) {
+        v.keys.reset(mask(p.getCurrentInput()));
+        v.menu = false;
+        v.highlight = 0;
+        v.confirmUntil = 0;
+        render(v);
+        p.sendActionBar(msg.get(v.game.won() ? "tide.won" : "tide.controls"));
+    }
+
     private void show(Player p, View v) {
+        if (!v.menu) {
+            v.menu = true;
+            v.keys.reset(0);
+            render(v);
+        }
         String key =
                 v.confirmUntil > now
                         ? "confirm"
@@ -191,7 +229,13 @@ final class TidePuzzle implements Listener {
         if (!key.namespace().equals("tide")
                 || !(event.getCommonConnection() instanceof PlayerGameConnection c)) return;
         Player p = c.getPlayer();
-        Bukkit.getScheduler().runTask(plugin, () -> input(p, key.value()));
+        Bukkit.getScheduler()
+                .runTask(
+                        plugin,
+                        () -> {
+                            View v = views.get(p.getUniqueId());
+                            if (v != null && v.menu) input(p, key.value());
+                        });
     }
 
     private static void sound(Player p, String name, float pitch) {
@@ -205,6 +249,11 @@ final class TidePuzzle implements Listener {
         if (v == null || !p.isOnline()) return;
         if (action.equals("exit")) {
             leave(p, true);
+            return;
+        }
+        if (action.equals("keys")) {
+            p.closeDialog();
+            keyboard(p, v);
             return;
         }
         if (action.equals("again")) {
@@ -237,8 +286,18 @@ final class TidePuzzle implements Listener {
             sound(p, "block.note_block.bass", 0.75f);
             return;
         }
+        if (!v.menu)
+            v.highlight =
+                    switch (action) {
+                        case "up" -> 1;
+                        case "left" -> 2;
+                        case "down" -> 3;
+                        case "right" -> 4;
+                        default -> 0;
+                    };
         paint(p, v);
-        if (prompt || over != g.over() || won != g.won()) show(p, v);
+        if (prompt || over != g.over() || (v.menu && won != g.won())) show(p, v);
+        else if (!v.menu && !won && g.won()) p.sendActionBar(msg.get("tide.won"));
         if (!won && g.won()) sound(p, "entity.player.levelup", 1.2f);
         else if (g.over()) sound(p, "block.note_block.bell", 0.55f);
         else if (g.score() > score) sound(p, "block.amethyst_block.chime", 1.3f);
@@ -256,7 +315,19 @@ final class TidePuzzle implements Listener {
                 continue;
             }
             if (v.delay == 2 || now % 20 == 0) seating.keep(p, v);
-            if ((v.delay > 0 && --v.delay == 0) || now == v.confirmUntil) show(p, v);
+            if (v.delay > 0) {
+                if (--v.delay == 0) {
+                    if (v.game.over()) show(p, v);
+                    else keyboard(p, v);
+                }
+                continue;
+            }
+            if (v.menu) {
+                if (now == v.confirmUntil) show(p, v);
+            } else if (now >= v.nextMove) {
+                String direction = v.keys.poll();
+                if (direction != null) input(p, direction);
+            }
         }
     }
 

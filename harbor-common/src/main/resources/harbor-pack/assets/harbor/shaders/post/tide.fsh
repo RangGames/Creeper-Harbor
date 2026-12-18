@@ -181,6 +181,28 @@ void stats(vec2 p,int flags) {
     numberAt(u-vec2(49,0),(flags&4)==0?1:0,3.4,sun);
 }
 
+// The middle column is reserved for the mouse dialog when the controls byte is zero.
+void keycap(vec2 p,int letter,bool activeKey) {
+    vec2 b=vec2(31.0);
+    paint(box(p-vec2(0,4),b,9.0),deep);
+    paint(box(p,b,9.0),activeKey?sun:foam*0.8);
+    paint(box(p,b-2.0,7.0),activeKey?sun:deep);
+    glyph(p/4.0+vec2(2.5,3.5),letter,activeKey?deep:ivory);
+}
+
+void controls(vec2 p,int mode,float age) {
+    if(mode==0||abs(p.x)>118.0||abs(p.y)>143.0)return;
+    int pressed=age<3.5?mode-1:0;
+    keycap(p+vec2(0,93),32,pressed==1);
+    keycap(p+vec2(72,21),10,pressed==2);
+    keycap(p+vec2(0,21),28,pressed==3);
+    keycap(p+vec2(-72,21),13,pressed==4);
+    paint(box(p-vec2(0,65),vec2(103,24),8.0),sun);
+    paint(box(p-vec2(0,65),vec2(101,22),7.0),deep);
+    word(p-vec2(0,65),ivec4(28,25,10,12),14,3.3,sun);
+    word(p-vec2(0,116),ivec4(22,14,23,30),-1,2.8,ivory);
+}
+
 void main(){
     float unit=min(OutSize.y,OutSize.x/1.45)/1000.0;
     vec2 p=(gl_FragCoord.xy-0.5*OutSize)*vec2(1,-1)/unit;
@@ -199,5 +221,6 @@ void main(){
     int flags=readByte(3);
     grid(p+vec2(418,0),age,readByte(2)-1,flags);
     stats(p-vec2(348,0),flags);
+    controls(p,readByte(80),age);
     fragColor=vec4(ink,1.0);
 }

@@ -173,7 +173,7 @@ final class TideGame {
     }
 
     /** The camera decoder verifies bytes 338..339 and timestamps changes of byte 1. */
-    byte[] frame() {
+    byte[] frame(int controls) {
         byte[] data = new byte[340];
         data[0] = 73;
         data[1] = (byte) serial;
@@ -190,6 +190,7 @@ final class TideGame {
             data[48 + i] = (byte) destination[i];
             data[64 + i] = (byte) ((merged >>> i) & 1);
         }
+        data[80] = (byte) controls;
         int sum = 0;
         for (int i = 0; i < 338; i++) sum += data[i] & 255;
         data[338] = (byte) sum;
