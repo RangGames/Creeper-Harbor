@@ -55,7 +55,16 @@ public final class ChatDecor {
         if (title.isEmpty()) {
             return Component.empty();
         }
-        String frame = styled(equippedDef(rt.profile(uuid), CosmeticDef.Category.TITLE_FRAME));
+        var equipped = equippedDef(rt.profile(uuid), CosmeticDef.Category.TITLE_FRAME);
+        if (equipped != null) {
+            var service = SeasonServices.titles();
+            var def = service.equipped(uuid).flatMap(service::definition);
+            if (def.isPresent()) {
+                var badge = TitleFrames.badge(equipped.id().path(), def.get().name());
+                if (badge != null) return Component.empty().append(badge).append(Component.space());
+            }
+        }
+        String frame = styled(equipped);
         if (frame == null) {
             return Component.text("[", NamedTextColor.GRAY)
                     .append(title.get())

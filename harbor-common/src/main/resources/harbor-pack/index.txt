@@ -32,6 +32,7 @@ assets/harbor/font/talk_line_6.json
 assets/harbor/font/talk_line_7.json
 assets/harbor/font/talk_line_8.json
 assets/harbor/font/talk_line_9.json
+assets/harbor/font/title_frames.json
 assets/harbor/font/tutorial_chat.json
 assets/harbor/font/ui.json
 assets/harbor/font/waypoint.json
@@ -263,6 +264,14 @@ assets/harbor/textures/font/emote_large.png
 assets/harbor/textures/font/emote_nap.png
 assets/harbor/textures/font/emote_panel.png
 assets/harbor/textures/font/emote_small.png
+assets/harbor/textures/font/frame_compass_1.png
+assets/harbor/textures/font/frame_compass_2.png
+assets/harbor/textures/font/frame_deep_1.png
+assets/harbor/textures/font/frame_deep_2.png
+assets/harbor/textures/font/frame_laurel_1.png
+assets/harbor/textures/font/frame_laurel_2.png
+assets/harbor/textures/font/frame_tide_1.png
+assets/harbor/textures/font/frame_tide_2.png
 assets/harbor/textures/font/harbor_catch.png
 assets/harbor/textures/font/harbor_chart.png
 assets/harbor/textures/font/harbor_log.png

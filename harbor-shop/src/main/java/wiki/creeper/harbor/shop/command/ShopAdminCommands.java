@@ -181,9 +181,7 @@ final class ShopAdminCommands {
             rt.api().messages().send(sender, "shop.error.unknown_cosmetic");
             return 0;
         }
-        CommandSupport.withTarget(
-                rt,
-                ctx,
+        java.util.function.Consumer<java.util.UUID> grantOrRevoke =
                 target -> {
                     rt.adminLog(
                             adminOf(ctx),
@@ -208,7 +206,14 @@ final class ShopAdminCommands {
                                                             ok
                                                                     ? "shop.done"
                                                                     : "shop.admin.failed"));
-                });
+                };
+        // Allow offline grants by canonical UUID when the players row has not been created yet.
+        String raw = StringArgumentType.getString(ctx, "player");
+        if (give && raw.matches("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
+            grantOrRevoke.accept(java.util.UUID.fromString(raw));
+        } else {
+            CommandSupport.withTarget(rt, ctx, grantOrRevoke);
+        }
         return Command.SINGLE_SUCCESS;
     }
 
