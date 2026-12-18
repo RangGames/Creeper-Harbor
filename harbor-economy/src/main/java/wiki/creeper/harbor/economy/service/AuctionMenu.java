@@ -25,11 +25,8 @@ import wiki.creeper.harbor.economy.service.AuctionHouse.Row;
  * Auction house screen (/경매 [category] · /경매 검색 · /경매 내목록). Clicking a slot opens a buy or cancel
  * confirmation screen. Main thread only.
  *
- * <p>Layout (proposed): the top row has the tabs (6 categories and my auctions; the selected one
- * glints and is marked "▶"); the middle 4 rows hold 16 listings in 4 columns with a margin on both
- * sides; the bottom row has the controls between the paging arrows: sort · search (and, while a
- * search is on, clear search) · trade history. The page is in the title. Trade history has tabs for
- * what I sold / bought and the way back in the bottom row.
+ * <p>The market has seven tabs, four full listing rows and a control bar. The separate history
+ * screen keeps its four-column showcase.
  */
 final class AuctionMenu {
 
@@ -42,23 +39,23 @@ final class AuctionMenu {
         }
     }
 
-    private static final int COLUMNS = 4;
+    private static final int HISTORY_PAGE = 16;
 
     /** Listings per page (also the size of one database page). */
-    static final int PAGE = 4 * COLUMNS;
+    static final int PAGE = 36;
 
-    /** Trade history lines read at once; shown {@link #PAGE} per page. */
+    /** Trade history lines read at once; shown {@link #HISTORY_PAGE} per page. */
     private static final int HISTORY_LIMIT = 36;
 
     private static final int EMPTY = 22;
     private static final int NAV = 45;
-    private static final int SORT = NAV + 2;
-    private static final int SEARCH = NAV + 4;
+    private static final int SORT = NAV;
+    private static final int SEARCH = NAV + 8;
     private static final int CLEAR_SEARCH = 8;
-    private static final int HISTORY = NAV + 6;
+    private static final int HISTORY = NAV + 2;
 
     /** First category tab; my auctions follows the categories. */
-    private static final int TABS = 1;
+    private static final int TABS = 0;
 
     private static final int MAX_CATEGORY_TABS = 6;
 
@@ -101,7 +98,13 @@ final class AuctionMenu {
                                 view.page(),
                                 view.sort(),
                                 PAGE)
-                        .thenAccept(rows -> show(player, view, rows))
+                        .thenAccept(
+                                result ->
+                                        show(
+                                                player,
+                                                view.with(result.page()),
+                                                result.rows(),
+                                                result.pages()))
                         .exceptionally(
                                 e -> {
                                     log.warn("경매 목록을 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
@@ -109,25 +112,52 @@ final class AuctionMenu {
                                 });
     }
 
-    private void show(Player player, View view, List<Row> rows) {
+    private static final class AuctionPanel extends Menu
+            implements wiki.creeper.harbor.core.api.BareScreen {
+        AuctionPanel(int tab, int page, int pages) {
+            super(AuctionMenu.panel(tab, page, pages), 6);
+        }
+
+        @Override
+        public Menu button(int slot, ItemStack item, @Nullable ClickHandler handler) {
+            // The final texture owns the toolbar art. Keep the item only for hover text and clicks.
+            if (slot >= NAV)
+                item.setData(
+                        DataComponentTypes.ITEM_MODEL,
+                        net.kyori.adventure.key.Key.key("harbor:ui/blank"));
+            if (slot < 7) item.unsetData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
+            return super.button(slot, item, handler);
+        }
+    }
+
+    static Component panel(int tab, int page, int pages) {
+        String label = (page + 1) + "/" + pages;
+        if (label.length() > 8) label = Integer.toString(page + 1);
+        // Reset to the title origin after the frame, selection and centered 4px digits.
+        String text =
+                "\ue000\ue100\ue001"
+                        + (char) (0xe010 + tab)
+                        + "\ue101\ue002"
+                        + (char) (0xe020 + tab)
+                        + "\ue003"
+                        + "\ue004".repeat(label.length())
+                        + label
+                        + "\ue004".repeat(label.length())
+                        + "\ue005";
+        return Component.text(text, net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                .font(net.kyori.adventure.key.Key.key("harbor:auction"))
+                .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+    }
+
+    private void show(Player player, View view, List<Row> rows, int pages) {
         if (!player.isOnline()) {
             return;
         }
-        Component title =
-                api.messages()
-                        .get(
-                                view.mine()
-                                        ? "economy.auction.title_mine"
-                                        : "economy.auction.title",
-                                Placeholder.component(
-                                        "category",
-                                        api.messages()
-                                                .get(
-                                                        "economy.auction.category."
-                                                                + view.category())),
-                                Placeholder.unparsed("page", String.valueOf(view.page() + 1)));
-        Menu menu = new Menu(title, 6);
-        menu.band(0).band(5);
+        int selectedTab =
+                view.mine()
+                        ? MAX_CATEGORY_TABS
+                        : Math.max(0, AuctionHouse.CATEGORIES.indexOf(view.category()));
+        Menu menu = new AuctionPanel(selectedTab, view.page(), pages);
         // Top row: category tabs · my auctions
         int categories = Math.min(AuctionHouse.CATEGORIES.size(), MAX_CATEGORY_TABS);
         for (int i = 0; i < categories; i++) {
@@ -156,7 +186,7 @@ final class AuctionMenu {
         for (int i = 0; i < rows.size() && i < PAGE; i++) {
             Row row = rows.get(i);
             menu.button(
-                    MenuGrid.showcase(i),
+                    9 + i,
                     icon(row, view.mine()),
                     viewOnly.getAsBoolean() ? null : e -> clicked(player, row, view.mine()));
         }
@@ -166,10 +196,10 @@ final class AuctionMenu {
                     named(Material.PAPER, api.messages().get("economy.auction.empty"), List.of()),
                     null);
         }
-        // Bottom row: previous · sort · search (· clear search) · trade history · next
+        // Bottom row: sort · wanted · history · previous · page · next · search
         if (view.page() > 0) {
             menu.button(
-                    NAV,
+                    NAV + 4,
                     named(
                             Material.ARROW,
                             api.messages().get("economy.auction.previous"),
@@ -234,9 +264,9 @@ final class AuctionMenu {
                         api.messages().get("economy.auction.history"),
                         List.of(api.messages().get("economy.auction.history_hint"))),
                 e -> history(player, true, view));
-        if (rows.size() >= PAGE) {
+        if (view.page() + 1 < pages) {
             menu.button(
-                    NAV + 8,
+                    NAV + 7,
                     named(Material.ARROW, api.messages().get("economy.auction.next"), List.of()),
                     e -> open(player, view.with(view.page() + 1)));
         }
@@ -293,7 +323,7 @@ final class AuctionMenu {
         if (!player.isOnline()) {
             return;
         }
-        int pages = Math.max(1, (rows.size() + PAGE - 1) / PAGE);
+        int pages = Math.max(1, (rows.size() + HISTORY_PAGE - 1) / HISTORY_PAGE);
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
                 new Menu(
@@ -339,8 +369,8 @@ final class AuctionMenu {
                     named(Material.ARROW, api.messages().get("economy.auction.next"), List.of()),
                     e -> showHistory(player, sold, back, rows, shown + 1));
         }
-        int start = shown * PAGE;
-        for (int i = 0; i < PAGE && start + i < rows.size(); i++) {
+        int start = shown * HISTORY_PAGE;
+        for (int i = 0; i < HISTORY_PAGE && start + i < rows.size(); i++) {
             AuctionListings.HistoryRow row = rows.get(start + i);
             TagResolver[] tags = {
                 Placeholder.unparsed("name", row.itemName()),

@@ -1,4 +1,5 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
+assets/harbor/font/auction.json
 assets/harbor/font/calendar.json
 assets/harbor/font/chest.json
 assets/harbor/font/crab_hp.json
@@ -250,6 +251,9 @@ assets/harbor/shaders/post/tide.fsh
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
+assets/harbor/textures/font/auction/active.png
+assets/harbor/textures/font/auction/numbers.png
+assets/harbor/textures/font/auction/stall.png
 assets/harbor/textures/font/calendar.png
 assets/harbor/textures/font/chest_1.png
 assets/harbor/textures/font/chest_2.png

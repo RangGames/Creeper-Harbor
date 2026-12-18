@@ -114,8 +114,11 @@ final class AuctionListings {
      */
     CompletableFuture<List<Row>> page(
             String category, @Nullable String search, @Nullable UUID seller, int page) {
-        return page(category, search, seller, page, AuctionSort.LATEST, PAGE);
+        return page(category, search, seller, page, AuctionSort.LATEST, PAGE)
+                .thenApply(ListingPage::rows);
     }
+
+    record ListingPage(List<Row> rows, int page, int pages) {}
 
     /**
      * A list with a given sort and page size. Only the first page with newest-first order and the
@@ -123,7 +126,7 @@ final class AuctionListings {
      *
      * @param size page size (1 to PAGE)
      */
-    CompletableFuture<List<Row>> page(
+    CompletableFuture<ListingPage> page(
             String category,
             @Nullable String search,
             @Nullable UUID seller,
@@ -142,12 +145,10 @@ final class AuctionListings {
             if (cached != null
                     && Duration.between(cached.at(), Instant.now()).toSeconds()
                             < house.balance().auctionCacheSeconds()) {
-                return CompletableFuture.completedFuture(cached.rows());
+                return CompletableFuture.completedFuture(new ListingPage(cached.rows(), 0, 1));
             }
         }
-        StringBuilder sql =
-                new StringBuilder(
-                        "SELECT " + COLUMNS + " FROM auction_listing WHERE state = 'ACTIVE'");
+        StringBuilder sql = new StringBuilder(" FROM auction_listing WHERE state = 'ACTIVE'");
         List<String> args = new ArrayList<>();
         if (seller == null) {
             sql.append(" AND expires_at > CURRENT_TIMESTAMP(3)");
@@ -164,34 +165,49 @@ final class AuctionListings {
             sql.append(" AND item_name LIKE ? ESCAPE '!'");
             args.add("%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
-        sql.append(" ORDER BY ")
-                .append(sort.orderBy())
-                .append(" LIMIT ")
-                .append(limit)
-                .append(" OFFSET ")
-                .append(Math.max(0, page) * limit);
         return api.database()
                 .async(
                         c -> {
-                            List<Row> rows = new ArrayList<>();
-                            try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
-                                for (int i = 0; i < args.size(); i++) {
-                                    ps.setString(i + 1, args.get(i));
-                                }
-                                try (ResultSet rs = ps.executeQuery()) {
-                                    while (rs.next()) {
-                                        rows.add(row(rs));
+                            // Only the GUI displays totals. Reuse the same predicate without
+                            // sorting item blobs.
+                            int pages = 1;
+                            int shown = Math.max(page, 0);
+                            if (limit != PAGE) {
+                                try (PreparedStatement count =
+                                        c.prepareStatement("SELECT COUNT(*)" + sql)) {
+                                    for (int i = 0; i < args.size(); i++)
+                                        count.setString(i + 1, args.get(i));
+                                    try (ResultSet rs = count.executeQuery()) {
+                                        rs.next();
+                                        pages = Math.max(1, Math.ceilDiv(rs.getInt(1), limit));
+                                        shown = Math.min(shown, pages - 1);
                                     }
                                 }
                             }
-                            return List.copyOf(rows);
+                            String query =
+                                    "SELECT "
+                                            + COLUMNS
+                                            + sql
+                                            + " ORDER BY "
+                                            + sort.orderBy()
+                                            + " LIMIT ? OFFSET ?";
+                            List<Row> rows = new ArrayList<>();
+                            try (PreparedStatement ps = c.prepareStatement(query)) {
+                                for (int i = 0; i < args.size(); i++)
+                                    ps.setString(i + 1, args.get(i));
+                                ps.setInt(args.size() + 1, limit);
+                                ps.setLong(args.size() + 2, (long) shown * limit);
+                                try (ResultSet rs = ps.executeQuery()) {
+                                    while (rs.next()) rows.add(row(rs));
+                                }
+                            }
+                            return new ListingPage(List.copyOf(rows), shown, pages);
                         })
                 .thenApplyAsync(
-                        rows -> {
-                            if (cacheable) {
-                                cache.put(category, new CachedPage(Instant.now(), rows));
-                            }
-                            return rows;
+                        result -> {
+                            if (cacheable)
+                                cache.put(category, new CachedPage(Instant.now(), result.rows()));
+                            return result;
                         },
                         tasks.main());
     }

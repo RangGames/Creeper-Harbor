@@ -1,0 +1,56 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "": -17,
+        "": -181,
+        "": -19,
+        "": 107,
+        "": -1,
+        "": 1,
+        "": 17,
+        "": -17,
+        "": 35,
+        "": -35,
+        "": 53,
+        "": -53,
+        "": 71,
+        "": -71,
+        "": 89,
+        "": -89,
+        "": 107,
+        "": -107,
+        "": -2,
+        "": -107
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/auction/stall.png",
+      "height": 255,
+      "ascent": 43,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/auction/active.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/auction/numbers.png",
+      "height": 5,
+      "ascent": -100,
+      "chars": [
+        "0123456789/"
+      ]
+    }
+  ]
+}

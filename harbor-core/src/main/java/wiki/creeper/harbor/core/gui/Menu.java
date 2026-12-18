@@ -277,7 +277,9 @@ public class Menu implements InventoryHolder {
      */
     private void applyBands() {
         // Illustrated screens already contain their own navigation wells and separators.
-        if (this instanceof ChoiceMenu || MenuArt.illustrated(artworkKey())) return;
+        if (this instanceof wiki.creeper.harbor.core.api.BareScreen
+                || this instanceof ChoiceMenu
+                || MenuArt.illustrated(artworkKey())) return;
         int rows = size() / 9;
         Set<Integer> marked = new TreeSet<>(bands);
         if (rows >= 3) {
