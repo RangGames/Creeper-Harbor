@@ -102,7 +102,7 @@ public final class HarborFishingPlugin extends HarborModule {
         var _ = ctx.tasks().timer(30, 30, new RelicRodEffects(api)::tick);
         var _ =
                 ctx.tasks()
-                        .timer(20, 4, () -> wiki.creeper.harbor.fishing.forge.ForgeGlow.tick(api));
+                        .timer(20, 1, () -> wiki.creeper.harbor.fishing.forge.ForgeGlow.tick(api));
         FishingManager f = fishing;
         ctx.listen(new RodLoreRefresher(api, f.rods(), ctx.tasks()));
         RodMenu rodMenu = new RodMenu(api, f.rods(), f::busy);

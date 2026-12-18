@@ -5,6 +5,8 @@ import io.papermc.paper.datacomponent.item.CustomModelData;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
@@ -27,13 +29,23 @@ public final class ForgeGlow {
         return level == 0 ? 0xAAAAAA : level <= 5 ? 0x75FFCA : 0xCCF3FF;
     }
 
-    static int clusters(int level) {
-        return level == 0 ? 0 : 2 + level / 3;
+    // Jitter the three boundaries of a four-tick budget without accumulating timing drift.
+    static int sparkCount(int level, boolean busy, int tick, int entityId) {
+        if (level == 0) return 0;
+        int tier = level / 3;
+        int budget = (2 + tier) * (busy ? (3 + tier) / 2 : 3 * (3 + tier));
+        var random = new SplittableRandom(((long) entityId << 32) ^ (tick >>> 2));
+        int previous = 0;
+        for (int i = 0; i < 3; i++) {
+            int next = (int) Math.round(budget * (i + 1 + random.nextDouble(-.27, .27)) / 4);
+            if (i == (tick & 3)) return next - previous;
+            previous = next;
+        }
+        return budget - previous;
     }
 
-    static int density(int level, boolean busy) {
-        int full = 3 * (3 + level / 3);
-        return busy ? full / 6 : full;
+    static double gripHeight(double height, boolean sneaking) {
+        return height - (sneaking ? .68 : .98) + .12;
     }
 
     // The net grip spans both sides of the palm. Rod grips end near the reel.
@@ -41,10 +53,11 @@ public final class ForgeGlow {
         return rod ? -.14 + .32 * t : -.21 + .47 * t;
     }
 
-    // Shared allowance per viewer, separate from their own tool.
-    static int remoteClusters(double distanceSquared, int remaining, boolean busy) {
-        if (busy || distanceSquared > 144) return 0;
-        return Math.min(remaining, distanceSquared <= 36 ? 2 : 1);
+    // Stagger distant tools by viewer and owner. Near tools alternate four and five motes.
+    static int remoteCount(double distanceSquared, int phase) {
+        if (distanceSquared > 144) return 0;
+        if (distanceSquared > 36) return (phase & 3) == 0 ? 3 : 0;
+        return 4 + (phase & 1);
     }
 
     static Component label(int level) {
@@ -111,7 +124,7 @@ public final class ForgeGlow {
         Map<Player, Integer> remaining = new HashMap<>();
         // Rotate priority so crowded areas do not always show the same tools.
         for (int n = 0; n < online.size(); n++) {
-            var p = online.get(Math.floorMod(n + now / 4, online.size()));
+            var p = online.get(Math.floorMod(n + now, online.size()));
             if (p.isDead()
                     || p.isInvisible()
                     || p.getGameMode() == GameMode.SPECTATOR
@@ -144,42 +157,36 @@ public final class ForgeGlow {
         double yaw = Math.toRadians(p.getBodyYaw());
         double sin = Math.sin(yaw), cos = Math.cos(yaw);
         double hand = p.getMainHand() == MainHand.RIGHT ? 1 : -1;
-        double phase = Math.floorMod(tick + p.getEntityId(), 40) / 40.0;
-        int points = clusters(level);
+        int count = sparkCount(level, busy, tick, p.getEntityId());
+        if (count == 0) return;
+        var rng = ThreadLocalRandom.current();
+        double along = gripOffset(rod, rng.nextDouble());
+        double side = hand * (.375 + rng.nextDouble(-.026, .026));
+        double forward = .32 + along * (rod ? .82 : .95);
+        double up =
+                gripHeight(p.getHeight(), p.isSneaking())
+                        + along * (rod ? .57 : .31)
+                        + rng.nextDouble(-.022, .022);
+        var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
+
+        // A single fresh patch per tick avoids stamping the entire grip into the trail.
         Color tint = Color.fromRGB(rgb(level));
-        var near = new Particle.DustOptions(tint, .19f);
-        var far = new Particle.DustOptions(tint, .32f + .012f * level);
-        double height = p.getHeight() - (p.isSneaking() ? .68 : .98);
-        var positions = new org.bukkit.Location[points];
-        for (int i = 0; i < points; i++) {
-            double t = (phase + (double) i / points) % 1;
-            double angle = 2 * Math.PI * t;
-            double along = gripOffset(rod, t);
-            double side = hand * (.375 + .028 * Math.cos(angle));
-            double forward = .32 + along * (rod ? .82 : .95);
-            double up = height + along * (rod ? .57 : .31) + .028 * Math.sin(angle);
-            var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
-            positions[i] = at;
-            // One packet per anchor. The client scatters the dust locally.
-            p.spawnParticle(Particle.DUST, at, density(level, busy), .024, .032, .024, 0, near);
-        }
+        float size = .14f + rng.nextFloat() * .075f;
+        var near = new Particle.DustOptions(tint, size);
+        p.spawnParticle(Particle.DUST, at, count, .034, .041, .034, 0, near);
         if (busy) return;
+        var far = new Particle.DustOptions(tint, size + .09f + .01f * level);
         for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
             if (v.equals(p)) continue;
-            int left = remaining.getOrDefault(v, 8);
+            int left = remaining.getOrDefault(v, 2);
             if (left == 0 || !v.canSee(p)) continue;
-            var eye = v.getLocation();
-            if (eye == null) continue;
-            double d = eye.distanceSquared(base);
-            if (d > 36 && ((tick / 4 + p.getEntityId()) & 1) != 0) continue;
-            int count = remoteClusters(d, left, busy);
-            if (count == 0) continue;
-            remaining.put(v, left - count);
-            for (int i = 0; i < count; i++) {
-                var at = positions[i * points / count];
-                v.spawnParticle(
-                        Particle.DUST, at, d > 36 ? 6 : 9, .029, .036, .029, 0, d < 4 ? near : far);
-            }
+            var location = v.getLocation();
+            if (location == null) continue;
+            double d = location.distanceSquared(base);
+            int amount = remoteCount(d, tick + p.getEntityId() + v.getEntityId());
+            if (amount == 0) continue;
+            remaining.put(v, left - 1);
+            v.spawnParticle(Particle.DUST, at, amount, .034, .041, .034, 0, d < 4 ? near : far);
         }
     }
 }
