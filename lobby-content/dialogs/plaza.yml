@@ -1,0 +1,43 @@
+- id: dialog/plaza_naru
+  entries:
+    - {node: greet}
+  nodes:
+    greet:
+      pages: [plaza.furniture.greeting]
+      options:
+        - {label: plaza.furniture.open, actions: [lobby:furniture]}
+        - {label: plaza.pass.open, actions: [lobby:pass]}
+        - {label: npc.dialog.option.bye, actions: [close]}
+
+- id: dialog/plaza_lua
+  entries:
+    - {node: greet}
+  nodes:
+    greet:
+      pages: [plaza.pearl.greeting]
+      options:
+        - {label: plaza.pearl.open, actions: [lobby:pearl]}
+        - {label: plaza.wardrobe.open, actions: [lobby:wardrobe]}
+        - {label: npc.dialog.option.bye, actions: [close]}
+
+- id: dialog/plaza_mone
+  entries:
+    - {node: greet}
+  nodes:
+    greet:
+      pages: [plaza.wardrobe.greeting]
+      options:
+        - {label: plaza.wardrobe.open, actions: [lobby:wardrobe]}
+        - {label: plaza.pearl.open, actions: [lobby:pearl]}
+        - {label: npc.dialog.option.bye, actions: [close]}
+
+- id: dialog/plaza_ian
+  entries:
+    - {node: greet}
+  nodes:
+    greet:
+      pages: [plaza.pass.greeting]
+      options:
+        - {label: plaza.pass.open, actions: [lobby:pass]}
+        - {label: plaza.furniture.open, actions: [lobby:furniture]}
+        - {label: npc.dialog.option.bye, actions: [close]}

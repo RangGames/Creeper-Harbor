@@ -27,6 +27,7 @@ import wiki.creeper.harbor.economy.service.EconomyCommands;
 import wiki.creeper.harbor.economy.service.FishEarningsLedger;
 import wiki.creeper.harbor.economy.service.FraudMonitor;
 import wiki.creeper.harbor.economy.service.Kitchen;
+import wiki.creeper.harbor.economy.service.LobbyStores;
 import wiki.creeper.harbor.economy.service.MarketEngine;
 import wiki.creeper.harbor.economy.service.RepairManager;
 import wiki.creeper.harbor.economy.service.SaleApi;
@@ -90,6 +91,7 @@ public final class HarborEconomyPlugin extends HarborModule {
         SellMenu sellMenu = new SellMenu(api, ctx.tasks(), sell, mail);
         if (lobby) {
             auction.viewOnly();
+            LobbyStores.register(ctx, shops);
         } else {
             ctx.listen(stations);
             this.kitchen = craft.kitchen();
