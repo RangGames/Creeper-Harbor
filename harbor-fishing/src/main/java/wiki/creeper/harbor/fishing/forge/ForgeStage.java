@@ -10,9 +10,6 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Directional;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -40,6 +37,7 @@ final class ForgeStage {
     private final boolean particles;
     private final ItemDisplay work;
     private final ItemDisplay hammer;
+    private final boolean customHammer;
 
     // Positions in blocks relative to the player's feet (proposed). Prefer the current heading.
     static Location target(Location feet, float yaw, double distance) {
@@ -86,22 +84,18 @@ final class ForgeStage {
         this.label = label;
         this.particles = particles;
         try {
-            spawn(
-                    BlockDisplay.class,
-                    focus.clone().subtract(0, 1.32, 0),
-                    d -> {
-                        var anvil = (Directional) Material.ANVIL.createBlockData();
-                        anvil.setFacing(BlockFace.EAST);
-                        d.setBlock(anvil);
-                        d.setTransformation(
-                                new Transformation(
-                                        new Vector3f(-.5f, 0, -.5f),
-                                        new Quaternionf(),
-                                        new Vector3f(1),
-                                        new Quaternionf()));
-                    });
+            // The 13.6-unit model spans one block, with its top just below the workpiece.
+            item(ForgeMenu.stack(Material.ANVIL), pose(0, -.82f, 16f / 13.6f, 0));
             work = item(before, pose(0, 0, .56f, 0));
-            hammer = item(ItemStack.of(Material.MACE), pose(-.64f, .35f, .78f, -15));
+            ItemStack tool = ItemStack.of(Material.MACE);
+            customHammer =
+                    wiki.creeper.harbor.core.api.ItemModels.apply(tool, "harbor:forge/hammer");
+            hammer =
+                    item(
+                            tool,
+                            customHammer
+                                    ? hammerPose(-.52f, .50f, 15)
+                                    : pose(-.64f, .35f, .78f, -15));
         } catch (RuntimeException failure) {
             remove();
             throw failure;
@@ -166,6 +160,17 @@ final class ForgeStage {
                 new Quaternionf());
     }
 
+    // Turn the model's -Z handle axis into the swing plane after ItemDisplay's half turn.
+    static Transformation hammerPose(float x, float y, float roll) {
+        return new Transformation(
+                new Vector3f(x, y, 0),
+                new Quaternionf()
+                        .rotateZ((float) Math.toRadians(roll))
+                        .rotateY((float) Math.PI / 2),
+                new Vector3f(1.2f),
+                new Quaternionf());
+    }
+
     private static void move(Display d, int ticks, Transformation pose) {
         d.setInterpolationDuration(ticks);
         d.setInterpolationDelay(0);
@@ -179,14 +184,26 @@ final class ForgeStage {
                 burst(Particle.FLAME, 10);
             }
             case LIFT -> {
-                move(hammer, frame.stageTicks(), pose(-.63f, .84f, .8f, 38));
+                move(
+                        hammer,
+                        frame.stageTicks(),
+                        customHammer ? hammerPose(-.59f, .84f, 52) : pose(-.63f, .84f, .8f, 38));
                 move(work, 3, pose(0, 0, .56f, 0));
                 burst(Particle.SMALL_FLAME, 8);
             }
-            case SWING -> move(hammer, frame.stageTicks(), pose(-.15f, .09f, .8f, -82));
+            case SWING ->
+                    move(
+                            hammer,
+                            frame.stageTicks(),
+                            customHammer
+                                    ? hammerPose(-.2775f, .41f, 0)
+                                    : pose(-.15f, .09f, .8f, -82));
             case STRIKE -> {
                 move(work, 1, pose(0, -.1f, .43f, -10));
-                move(hammer, 2, pose(-.44f, .44f, .78f, -10));
+                move(
+                        hammer,
+                        2,
+                        customHammer ? hammerPose(-.44f, .53f, 18) : pose(-.44f, .44f, .78f, -10));
                 if (particles) {
                     burst(Particle.LAVA, 5);
                     for (int i = 0; i < 16; i++) {

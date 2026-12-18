@@ -104,7 +104,13 @@ final class ForgeAnimation {
         cells.forEach(
                 (slot, material) -> {
                     if (slot != 22 && previous.get(slot) == material) return;
-                    ItemStack item = ItemStack.of(material);
+                    boolean prop =
+                            switch (material) {
+                                case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL, MACE, FLINT -> true;
+                                default -> false;
+                            };
+                    ItemStack item =
+                            slot == 22 || prop ? ForgeMenu.stack(material) : ItemStack.of(material);
                     item.setData(
                             DataComponentTypes.TOOLTIP_DISPLAY,
                             TooltipDisplay.tooltipDisplay().hideTooltip(true).build());

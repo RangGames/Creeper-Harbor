@@ -13,6 +13,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -75,6 +76,28 @@ final class ForgeMenu {
         return ICON[level];
     }
 
+    // Only keys within the forge use this palette. Particle decorations keep their own materials.
+    static ItemStack stack(Material material) {
+        ItemStack stack = ItemStack.of(material);
+        String name =
+                switch (material) {
+                    case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL -> "anvil";
+                    case MACE -> "hammer";
+                    case FLINT, CHARCOAL -> "shard";
+                    case GLOWSTONE_DUST -> "dust";
+                    case PRISMARINE_SHARD -> "stone";
+                    case AMETHYST_SHARD -> "high";
+                    case DRAGON_BREATH -> "essence";
+                    case CLAY_BALL -> "practice";
+                    default -> {
+                        int level = java.util.Arrays.asList(ICON).indexOf(material);
+                        yield level < 0 ? "" : "ore_" + level;
+                    }
+                };
+        if (!name.isEmpty()) ItemModels.apply(stack, "harbor:forge/" + name);
+        return stack;
+    }
+
     private void animate(List<ForgeScene.Frame> frames, Runnable nextScreen) {
         forge.save(hp, f);
         new ForgeAnimation(
@@ -100,7 +123,7 @@ final class ForgeMenu {
             int slot, Material icon, Component title, Runnable action, Component... lines) {
         menu.button(
                 slot,
-                MenuIcons.of(icon, title, List.of(lines)),
+                MenuIcons.of(stack(icon), title, List.of(lines)),
                 e ->
                         menu.afterClick(
                                 p,
@@ -117,7 +140,7 @@ final class ForgeMenu {
     }
 
     private void info(int slot, Material icon, Component title, Component... lines) {
-        menu.button(slot, MenuIcons.of(icon, title, List.of(lines)), null);
+        menu.button(slot, MenuIcons.of(stack(icon), title, List.of(lines)), null);
     }
 
     private void end() {
@@ -300,6 +323,12 @@ final class ForgeMenu {
                     m("crushHint"),
                     reward(i));
         }
+        info(37, Material.FLINT, m("shardStock", f.shards));
+        info(38, Material.GLOWSTONE_DUST, m("dust", f.dust));
+        info(39, Material.PRISMARINE_SHARD, m("stoneStock", f.stones));
+        info(40, Material.AMETHYST_SHARD, m("highStock", f.high));
+        info(41, Material.DRAGON_BREATH, m("essenceStock", f.essence));
+        info(42, Material.CLAY_BALL, m("practiceStock", f.gift));
         button(
                 30,
                 Material.AMETHYST_SHARD,
@@ -359,12 +388,15 @@ final class ForgeMenu {
     }
 
     private void exchange() {
+        Material[] rewards = {
+            ICON[0], Material.PRISMARINE_SHARD, ICON[5], ICON[8], Material.AMETHYST_SHARD, ICON[10]
+        };
         int[] prices = {25, 30, 40, 100, 150, 250};
         for (int n = 0; n < 6; n++) {
             int i = n, cost = Math.max(1, b.integer("forge.exchange.s" + i, prices[i]));
             button(
                     19 + i,
-                    Material.FLINT,
+                    rewards[i],
                     m("x" + i),
                     () -> {
                         if (f.shards < cost) {
@@ -512,7 +544,7 @@ final class ForgeMenu {
         if (!net && level >= 8) {
             button(
                     24,
-                    Material.END_CRYSTAL,
+                    socket == 0 ? Material.END_CRYSTAL : ICON[Math.abs(socket)],
                     m("socket"),
                     () -> {
                         if (!sameTool() || socket == 0) {

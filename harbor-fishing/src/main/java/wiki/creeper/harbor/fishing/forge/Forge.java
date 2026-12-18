@@ -17,7 +17,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
@@ -230,6 +229,6 @@ public final class Forge implements Listener {
                             p.sendMessage(message);
                             if (resume) open(p);
                         })
-                .strike(ItemStack.of(before), ItemStack.of(after), message);
+                .strike(ForgeMenu.stack(before), ForgeMenu.stack(after), message);
     }
 }
