@@ -3,7 +3,7 @@
 lobby: lobby                 # 첫 서버, 대기 공간 (잠금 없음)
 
 main_servers:                # 본 서버와 수용 한도 (기본 150명)
-  main-1: 150
+  play: 150
 
 instance_servers:            # 인스턴스 종류별 서버
   dungeon: []
