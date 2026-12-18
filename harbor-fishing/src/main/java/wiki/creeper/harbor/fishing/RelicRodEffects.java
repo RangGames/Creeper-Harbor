@@ -1,15 +1,14 @@
 package wiki.creeper.harbor.fishing;
 
-import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.MainHand;
-import org.bukkit.util.Vector;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.fishing.forge.ForgeGlow;
 
 /** Small ambient accents. Torch rods animate in the pack instead. */
 record RelicRodEffects(HarborApi api) {
@@ -19,6 +18,9 @@ record RelicRodEffects(HarborApi api) {
                     || player.isInvisible()
                     || player.getGameMode() == GameMode.SPECTATOR) continue;
             var held = player.getInventory().getItemInMainHand();
+            // Mail and container transfers may replace the held stack without a slot event.
+            if ((held.getType() == Material.STICK || held.getType() == Material.FISHING_ROD)
+                    && ForgeGlow.sync(held)) player.getInventory().setItemInMainHand(held);
             if (held.getType() != Material.FISHING_ROD
                     || !(api.items().read(held).orElse(null) instanceof HarborItem.Plain item))
                 continue;
@@ -45,16 +47,15 @@ record RelicRodEffects(HarborApi api) {
     }
 
     private static void emit(Player player, Particle particle) {
-        var at = player.getEyeLocation();
-        var forward = at.getDirection();
-        double yaw = Math.toRadians(at.getYaw());
-        double side = player.getMainHand() == MainHand.RIGHT ? .36 : -.36;
-        at.add(forward.multiply(.68))
-                .add(new Vector(-Math.cos(yaw) * side, -.21, -Math.sin(yaw) * side));
-        int count = ThreadLocalRandom.current().nextInt(1, 3);
+        // Ambient style accents stay below the waist, away from the owner's camera.
+        var at = player.getLocation();
+        if (at == null) return;
+        double yaw = Math.toRadians(player.getBodyYaw());
+        double side = player.getMainHand() == MainHand.RIGHT ? .43 : -.43;
+        at.add(-Math.cos(yaw) * side, .42, -Math.sin(yaw) * side);
         for (Player viewer : player.getWorld().getNearbyPlayers(at, 16)) {
-            if (viewer.equals(player) || viewer.canSee(player)) {
-                viewer.spawnParticle(particle, at, count, .055, .04, .055, .01);
+            if (!viewer.equals(player) && viewer.canSee(player)) {
+                viewer.spawnParticle(particle, at, 1, .025, .025, .025, .005);
             }
         }
     }

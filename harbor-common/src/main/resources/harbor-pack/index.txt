@@ -123,6 +123,10 @@ assets/harbor/models/item/emote/think.json
 assets/harbor/models/item/emote/wave.json
 assets/harbor/models/item/material/rpg_red_crab.json
 assets/harbor/models/item/tool/bugnet.json
+assets/harbor/models/item/tool/bugnet_glow_12.json
+assets/harbor/models/item/tool/bugnet_glow_3.json
+assets/harbor/models/item/tool/bugnet_glow_6.json
+assets/harbor/models/item/tool/bugnet_glow_9.json
 assets/harbor/models/item/tool/rake.json
 assets/harbor/models/item/ui/arrow_left.json
 assets/harbor/models/item/ui/arrow_right.json
@@ -342,6 +346,10 @@ assets/harbor/textures/item/emote/think.png
 assets/harbor/textures/item/emote/wave.png
 assets/harbor/textures/item/material/rpg_red_crab.png
 assets/harbor/textures/item/tool/bugnet.png
+assets/harbor/textures/item/tool/forge_pulse.png
+assets/harbor/textures/item/tool/forge_pulse.png.mcmeta
+assets/harbor/textures/item/tool/forge_star.png
+assets/harbor/textures/item/tool/forge_star.png.mcmeta
 assets/harbor/textures/item/tool/rake.png
 assets/harbor/textures/item/ui/arrow_left.png
 assets/harbor/textures/item/ui/arrow_right.png

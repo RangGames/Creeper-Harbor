@@ -40,6 +40,7 @@ public final class ForgeRod {
                         p.set(SEASON, PersistentDataType.INTEGER, cycle);
                     }
                 });
+        ForgeGlow.sync(rod);
     }
 
     public static void stats(int level, Map<String, Double> stats, Balance b) {

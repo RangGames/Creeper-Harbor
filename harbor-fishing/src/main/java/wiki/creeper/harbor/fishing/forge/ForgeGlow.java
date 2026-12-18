@@ -1,33 +1,27 @@
 package wiki.creeper.harbor.fishing.forge;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.CustomModelData;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import org.bukkit.GameMode;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.MainHand;
-import org.bukkit.util.Vector;
-import wiki.creeper.harbor.core.api.HarborApi;
-import wiki.creeper.harbor.core.api.HarborItem;
-import wiki.creeper.harbor.core.api.StarterTools;
 
-/** A small moving highlight along the held tool, independent of the rod skin. */
-public record ForgeGlow(HarborApi api) {
-    private static final int[] COLORS = {
-        0xAAAAAA, 0xCCF3FF, 0x75FFCA, 0x18ECFF, 0x488DFF, 0xA16BFF, 0xF752FF, 0xFF4386, 0xFF442E,
-        0xFF982B, 0xFFDF50
-    };
-    private static final String[] NAMES = {
-        "없음", "은빛", "비취빛", "청록빛", "푸른빛", "보랏빛", "자홍빛", "장밋빛", "진홍빛", "주황빛", "황금빛"
-    };
+/** Model selector and tint for forged tools. Float zero remains reserved for rod tension. */
+public final class ForgeGlow {
+    private ForgeGlow() {}
+
+    private static int rgb(int level) {
+        return level == 0 ? 0xAAAAAA : level <= 5 ? 0x75FFCA : 0xCCF3FF;
+    }
+
+    static int sparkles(int level) {
+        return level == 0 ? 0 : 3 * (1 + level / 3);
+    }
 
     static Component label(int level) {
-        return Component.text("+" + level + " · " + NAMES[level], TextColor.color(COLORS[level]));
+        String name = level == 0 ? "없음" : level <= 5 ? "비취빛" : "은빛";
+        return Component.text("+" + level + " · " + name, TextColor.color(rgb(level)));
     }
 
     static void markNet(ItemStack net, Component baseName, int level) {
@@ -38,53 +32,41 @@ public record ForgeGlow(HarborApi api) {
         net.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
     }
 
-    public void tick() {
-        int tick = Bukkit.getCurrentTick();
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.isDead() || p.isInvisible() || p.getGameMode() == GameMode.SPECTATOR) continue;
-            var held = p.getInventory().getItemInMainHand();
-            boolean rod = held.getType() == Material.FISHING_ROD;
-            if (!rod && held.getType() != Material.STICK) continue;
-            int level = ForgeRod.level(held);
-            if (level == 0
-                    || !(api.items().read(held).orElse(null) instanceof HarborItem.Plain item)
-                    || (!rod && !StarterTools.NET.equals(item.id()))) continue;
-            shine(p, level, rod, tick);
+    /** Upgrade old stacks as they enter the inventory or hand. */
+    public static boolean sync(ItemStack tool) {
+        int level = ForgeRod.level(tool);
+        if (level == 0) return false;
+        Color tint = Color.fromRGB(rgb(level));
+        String model = "harbor:forge_" + sparkles(level);
+        var key = DataComponentTypes.CUSTOM_MODEL_DATA;
+        var old = tool.getData(key);
+        if (old != null
+                && !old.strings().isEmpty()
+                && old.strings().getFirst().equals(model)
+                && !old.colors().isEmpty()
+                && old.colors().getFirst().equals(tint)) return false;
+        var data = CustomModelData.customModelData().addString(model).addColor(tint);
+        if (old != null) {
+            data.addFloats(old.floats()).addFlags(old.flags());
+            if (old.strings().size() > 1)
+                data.addStrings(old.strings().subList(1, old.strings().size()));
+            if (old.colors().size() > 1)
+                data.addColors(old.colors().subList(1, old.colors().size()));
         }
-    }
-
-    private static void shine(Player p, int level, boolean rod, int tick) {
-        var hand = p.getEyeLocation();
-        hand.setPitch(Math.clamp(hand.getPitch(), -40f, 55f));
-        var forward = hand.getDirection();
-        double yaw = Math.toRadians(hand.getYaw());
-        var right = new Vector(-Math.cos(yaw), 0, -Math.sin(yaw));
-        var up = right.clone().crossProduct(forward);
-        hand.add(right.clone().multiply(p.getMainHand() == MainHand.RIGHT ? .37 : -.37))
-                .add(forward.clone().multiply(.42))
-                .subtract(0, .58, 0);
-        var axis = forward.clone().multiply(.78).add(up.clone().multiply(.63));
-        var normal = right.clone().crossProduct(axis);
-        var viewers = p.getWorld().getNearbyPlayers(hand, 18, v -> v.equals(p) || v.canSee(p));
-        if (viewers.isEmpty()) return;
-        var dust = new Particle.DustOptions(Color.fromRGB(COLORS[level]), .45f + .055f * level);
-        int points = 1 + level / 3;
-        double phase = Math.floorMod(tick, 40) / 40.0;
-        for (int i = 0; i < points; i++) {
-            double t = (phase + (double) i / points) % 1;
-            double angle = 2 * Math.PI * (t + phase);
-            double radius = .018 + .006 * level;
-            var at =
-                    hand.clone()
-                            .add(axis.clone().multiply((.16 + .84 * t) * (rod ? 1.04 : .72)))
-                            .add(right.clone().multiply(radius * Math.cos(angle)))
-                            .add(normal.clone().multiply(radius * Math.sin(angle)));
-            for (var v : viewers) v.spawnParticle(Particle.DUST, at, 1, .012, .012, .012, 0, dust);
+        // Replace only the suffix appended by earlier forge versions on existing nets.
+        if (tool.getType() == org.bukkit.Material.STICK) {
+            var name = tool.getData(DataComponentTypes.ITEM_NAME);
+            if (name != null
+                    && !name.children().isEmpty()
+                    && name.children().getLast()
+                            instanceof net.kyori.adventure.text.TextComponent last
+                    && last.content().startsWith("+" + level + " · ")) {
+                var children = new java.util.ArrayList<>(name.children());
+                children.set(children.size() - 1, label(level));
+                tool.setData(DataComponentTypes.ITEM_NAME, name.children(children));
+            }
         }
-        if (level >= 5 && (tick / 4) % (level == 10 ? 1 : level >= 8 ? 2 : 4) == 0) {
-            var tip = hand.add(axis.multiply(rod ? 1.04 : .72));
-            for (var v : viewers)
-                v.spawnParticle(Particle.END_ROD, tip, level == 10 ? 2 : 1, .04, .04, .04, .008);
-        }
+        tool.setData(key, data.build());
+        return true;
     }
 }

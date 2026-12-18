@@ -2,22 +2,21 @@ package wiki.creeper.harbor.fishing.forge;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.HashSet;
 import org.junit.jupiter.api.Test;
 
 class ForgeGlowTest {
     @Test
-    void eachForgeLevelHasItsOwnColourAndLabel() {
-        var colours = new HashSet<Integer>();
+    void jadeThroughFiveThenSilverWithTripleSparkles() {
+        int[] expected = {0, 3, 3, 6, 6, 6, 9, 9, 9, 12, 12};
         for (int level = 0; level <= 10; level++) {
-            var label = ForgeGlow.label(level);
+            var label = (net.kyori.adventure.text.TextComponent) ForgeGlow.label(level);
             var colour = label.color();
             assertNotNull(colour);
-            assertTrue(colours.add(colour.value()));
-            assertTrue(
-                    ((net.kyori.adventure.text.TextComponent) label)
-                            .content()
-                            .startsWith("+" + level + " · "));
+            assertEquals(level == 0 ? 0xAAAAAA : level < 6 ? 0x75FFCA : 0xCCF3FF, colour.value());
+            assertEquals(
+                    "+" + level + " · " + (level == 0 ? "없음" : level < 6 ? "비취빛" : "은빛"),
+                    label.content());
+            assertEquals(expected[level], ForgeGlow.sparkles(level));
         }
     }
 }

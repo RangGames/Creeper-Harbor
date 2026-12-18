@@ -3,6 +3,7 @@ package wiki.creeper.harbor.fishing.rod;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import java.util.Objects;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -16,6 +17,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.task.Tasks;
+import wiki.creeper.harbor.fishing.forge.ForgeGlow;
 
 /**
  * Brings the tooltips of rods and rod parts made before a wording or stat change up to date: the
@@ -61,6 +63,9 @@ public final class RodLoreRefresher implements Listener {
         ItemStack stack = inv.getItem(slot);
         if (stack == null || stack.isEmpty()) {
             return;
+        }
+        if ((RodParts.isRod(stack) || stack.getType() == Material.STICK) && ForgeGlow.sync(stack)) {
+            inv.setItem(slot, stack);
         }
         ItemLore before = stack.getData(DataComponentTypes.LORE);
         if (RodParts.isRod(stack)) {
