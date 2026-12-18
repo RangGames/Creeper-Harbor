@@ -79,23 +79,34 @@ class ForgeGlowTest {
         for (boolean rod : new boolean[] {false, true}) {
             double half = rod ? .5 : 7.0 / 16;
             assertTrue(ForgeGlow.gripOffset(rod, 0) < -half);
-            assertEquals(rod ? .39 : .26, ForgeGlow.gripOffset(rod, 1), 1e-8);
+            assertEquals(rod ? .39 : .22, ForgeGlow.gripOffset(rod, 1), 1e-8);
             assertTrue(ForgeGlow.gripOffset(rod, .7) > 0);
             assertTrue(ForgeGlow.gripForward(rod, -half) < 0);
             assertEquals(.312, ForgeGlow.gripForward(rod, 0), .001);
-            assertEquals(rod ? .774 : .744, ForgeGlow.gripHeight(1.8, false, rod, 0), .001);
+            assertEquals(rod ? .774 : .772, ForgeGlow.gripHeight(1.8, false, rod, 0), .001);
             double rise =
                     ForgeGlow.gripHeight(1.8, false, rod, half)
                             - ForgeGlow.gripHeight(1.8, false, rod, -half);
             double run = ForgeGlow.gripForward(rod, half) - ForgeGlow.gripForward(rod, -half);
             assertEquals(rod ? 34.83 : 18, Math.toDegrees(Math.atan2(rise, run)), .001);
-            assertEquals(rod ? .734 : .704, ForgeGlow.gripHeight(1.5, true, rod, 0), .001);
+            assertEquals(rod ? .734 : .732, ForgeGlow.gripHeight(1.5, true, rod, 0), .001);
             double previous = ForgeGlow.gripOffset(rod, 0);
             for (int i = 1; i <= 100; i++) {
                 double current = ForgeGlow.gripOffset(rod, i / 100.0);
                 assertTrue(current > previous && current - previous < .012);
                 previous = current;
             }
+        }
+    }
+
+    @Test
+    void keepNetGlintsNearTheHandleFromBelowWithoutChangingRods() {
+        assertEquals(-.45, ForgeGlow.gripOffset(false, 0), 1e-8);
+        assertEquals(-.55, ForgeGlow.gripOffset(true, 0), 1e-8);
+        for (double sign : new double[] {-1, 1}) {
+            assertEquals(sign * .030, ForgeGlow.normalOffset(false, 0, sign), 1e-8);
+            assertEquals(sign * .054, ForgeGlow.normalOffset(false, 1, sign), 1e-8);
+            assertEquals(sign * .094, ForgeGlow.normalOffset(true, 1, sign), 1e-8);
         }
     }
 
