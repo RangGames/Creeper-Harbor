@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -55,17 +56,7 @@ public final class MessageManager implements MessageService {
     public Component get(String key, TagResolver... resolvers) {
         return messages.get()
                 .get(key)
-                .map(
-                        raw ->
-                                MiniMessage.miniMessage()
-                                        .deserialize(
-                                                raw,
-                                                TagResolver.resolver(
-                                                        TagResolver.resolver(resolvers),
-                                                        globalTags.get(),
-                                                        raw.contains("<click:run_command:")
-                                                                ? commandTags(CommandClicks::run)
-                                                                : TagResolver.empty())))
+                .map(raw -> render(raw, resolvers))
                 .orElseGet(
                         () -> {
                             if (warnedMissing.add(key)) {
@@ -73,6 +64,31 @@ public final class MessageManager implements MessageService {
                             }
                             return Component.text(key);
                         });
+    }
+
+    private static final String RECEIPT = "<receipt_gray>";
+    private static final TextColor LIGHT_GRAY = TextColor.color(0xD3D3D3);
+
+    private Component render(String raw, TagResolver[] resolvers) {
+        boolean receipt = raw.startsWith(RECEIPT);
+        Component result =
+                MiniMessage.miniMessage()
+                        .deserialize(
+                                receipt ? raw.substring(RECEIPT.length()) : raw,
+                                TagResolver.resolver(
+                                        TagResolver.resolver(resolvers),
+                                        globalTags.get(),
+                                        raw.contains("<click:run_command:")
+                                                ? commandTags(CommandClicks::run)
+                                                : TagResolver.empty()));
+        return receipt ? receiptColor(result) : result;
+    }
+
+    // Names may contain nested rarity colors. Preserve their fonts, events and translations.
+    private static Component receiptColor(Component part) {
+        Component result = part.color(LIGHT_GRAY);
+        if (part.children().isEmpty()) return result;
+        return result.children(part.children().stream().map(MessageManager::receiptColor).toList());
     }
 
     @Override
