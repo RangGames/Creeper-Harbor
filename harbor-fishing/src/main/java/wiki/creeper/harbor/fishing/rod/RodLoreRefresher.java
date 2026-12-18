@@ -67,6 +67,8 @@ public final class RodLoreRefresher implements Listener {
         if ((RodParts.isRod(stack) || stack.getType() == Material.STICK) && ForgeGlow.sync(stack)) {
             inv.setItem(slot, stack);
         }
+        if (stack.getType() == Material.STICK && api.items().refreshWeapon(stack))
+            inv.setItem(slot, stack);
         ItemLore before = stack.getData(DataComponentTypes.LORE);
         if (RodParts.isRod(stack)) {
             // Preserve custom lore on third-party rods.

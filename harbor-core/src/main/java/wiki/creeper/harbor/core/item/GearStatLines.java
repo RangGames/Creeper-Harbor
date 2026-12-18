@@ -13,6 +13,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.api.MessageService;
 
 /**
@@ -49,19 +50,29 @@ final class GearStatLines {
     }
 
     /** Header and stat lines (empty for a part without shown stats). */
-    static List<Component> lines(ItemDef def, MessageService messages, Balance balance) {
+    static List<Component> lines(
+            ItemDef def, Map<String, Double> base, MessageService messages, Balance balance) {
         List<Component> stats = new ArrayList<>();
         for (Map.Entry<String, Double> e : ordered(def.stats())) {
             String key = e.getKey();
             double v = e.getValue();
-            if (v == 0) {
+            if (v == 0 && base.getOrDefault(key, 0.0) == 0) {
                 continue;
             }
             String message = messageKey(key, messages);
             if (message == null) {
                 continue;
             }
-            stats.add(line(messages, message, resolver(key, v, balance)));
+            stats.add(
+                    line(
+                            messages,
+                            message,
+                            resolver(
+                                    key,
+                                    v,
+                                    base.getOrDefault(key, 0.0),
+                                    def.type() == ItemDef.Type.ROD,
+                                    balance)));
         }
         boolean rod = def.type() == ItemDef.Type.ROD;
         if (stats.isEmpty() && !rod) {
@@ -101,9 +112,16 @@ final class GearStatLines {
         return messages.has(bait) ? bait : null;
     }
 
-    private static TagResolver resolver(String key, double v, Balance balance) {
+    private static TagResolver resolver(
+            String key, double v, double base, boolean rod, Balance balance) {
         // Lower is better for the bite wait (a shorter wait), higher for everything else
         boolean good = key.startsWith("bite_wait") ? v < 0 : v > 0;
+        var color =
+                rod
+                        ? (key.equals("stability")
+                                ? ItemService.statColor(-Math.abs(v), -Math.abs(base))
+                                : ItemService.statColor(v, base))
+                        : (good ? NamedTextColor.GREEN : NamedTextColor.RED);
         double step = balance.number("fishing.line_strength_step", 0.08);
         return TagResolver.resolver(
                 Placeholder.unparsed("percent", signed(v * 100, true)),
@@ -111,8 +129,8 @@ final class GearStatLines {
                 Placeholder.unparsed("value", plain(v)),
                 Placeholder.unparsed(
                         "amount", String.format(Locale.ROOT, "%.0f", Math.abs(v * 100))),
-                Placeholder.unparsed("limit", signed(v * step * 100, true)),
-                Placeholder.styling("good", good ? NamedTextColor.GREEN : NamedTextColor.RED));
+                Placeholder.component("limit", Component.text(signed(v * step * 100, true), color)),
+                Placeholder.styling("good", color));
     }
 
     private static String signed(double v, boolean whole) {

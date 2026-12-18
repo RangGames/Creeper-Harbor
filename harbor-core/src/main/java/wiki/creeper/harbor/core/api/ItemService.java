@@ -2,6 +2,8 @@ package wiki.creeper.harbor.core.api;
 
 import java.time.Instant;
 import java.util.Optional;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
@@ -10,6 +12,13 @@ import wiki.creeper.harbor.common.model.Quality;
 
 /** Item creation and reading. Used on the main thread. */
 public interface ItemService {
+
+    static TextColor statColor(double value, double base) {
+        if (Math.abs(value - base) < 1e-8) return NamedTextColor.WHITE;
+        return value > base ? NamedTextColor.YELLOW : TextColor.color(0xd3d3d3);
+    }
+
+    boolean refreshWeapon(ItemStack stack);
 
     ItemStack create(ItemDef def, int amount);
 

@@ -12,3 +12,51 @@
   buy_price: 10
   tradeable: false
   season_reset: true
+
+- id: item/tool/bugnet_coral
+  name: 산호 뜰채
+  lore:
+    - "붉은 산호를 깎아 청동 테의 모서리를 감쌌다."
+    - "<#A6D9CE>주 손에 들고 몬스터를 좌클릭하세요."
+  type: tool
+  grade: uncommon
+  base_item: minecraft:stick
+  model: harbor:tool/bugnet_coral
+  stats:
+    rpg_attack: 3
+    rpg_hit_ticks: 10
+  buy_price: 600
+  tradeable: false
+  season_reset: true
+
+- id: item/tool/bugnet_tide
+  name: 물결 뜰채
+  lore:
+    - "물결을 새긴 청록색 테와 가벼운 자작나무 자루."
+    - "<#A6D9CE>주 손에 들고 몬스터를 좌클릭하세요."
+  type: tool
+  grade: rare
+  base_item: minecraft:stick
+  model: harbor:tool/bugnet_tide
+  stats:
+    rpg_attack: 3
+    rpg_hit_ticks: 8
+  buy_price: 1800
+  tradeable: false
+  season_reset: true
+
+- id: item/tool/bugnet_abyss
+  name: 심해 뜰채
+  lore:
+    - "흑철 테에 자줏빛 심해 수정을 박았다."
+    - "<#A6D9CE>주 손에 들고 몬스터를 좌클릭하세요."
+  type: tool
+  grade: epic
+  base_item: minecraft:stick
+  model: harbor:tool/bugnet_abyss
+  stats:
+    rpg_attack: 4
+    rpg_hit_ticks: 9
+  buy_price: 4200
+  tradeable: false
+  season_reset: true

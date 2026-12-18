@@ -9,6 +9,7 @@ import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.StarterTools;
@@ -32,7 +33,7 @@ public final class ItemModelSync implements Listener {
     public void onDamage(PlayerItemDamageEvent event) {
         if (event.getDamage() <= 0
                 || !(items.read(event.getItem()).orElse(null) instanceof HarborItem.Plain item)
-                || !StarterTools.isStarter(item.id())) return;
+                || (!StarterTools.isStarter(item.id()) && !RpgWeapon.isNet(item.id()))) return;
         int allowed = StarterTools.limit(event.getItem(), event.getDamage());
         if (allowed == 0) event.setCancelled(true);
         else event.setDamage(allowed);
@@ -44,7 +45,7 @@ public final class ItemModelSync implements Listener {
     public void onBreak(PlayerItemBreakEvent event) {
         if (!(items.read(event.getBrokenItem()).orElse(null) instanceof HarborItem.Plain item))
             return;
-        if (!StarterTools.isStarter(item.id())) return;
+        if ((!StarterTools.isStarter(item.id()) && !RpgWeapon.isNet(item.id()))) return;
         api.content()
                 .snapshot()
                 .get(ItemDef.TYPE, item.id().id())

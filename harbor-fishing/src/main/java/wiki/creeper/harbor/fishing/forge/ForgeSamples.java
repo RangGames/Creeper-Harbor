@@ -50,6 +50,7 @@ final class ForgeSamples {
             var net = api.items().create(def, 1);
             if (level > 0)
                 ForgeGlow.markNet(
+                        api,
                         net,
                         net.getDataOrDefault(DataComponentTypes.ITEM_NAME, Component.text("뜰채")),
                         level);

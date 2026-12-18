@@ -13,9 +13,7 @@ class ForgeGlowTest {
             var colour = label.color();
             assertNotNull(colour);
             assertEquals(level == 0 ? 0xAAAAAA : level < 6 ? 0x75FFCA : 0xCCF3FF, colour.value());
-            assertEquals(
-                    "+" + level + " · " + (level == 0 ? "없음" : level < 6 ? "비취빛" : "은빛"),
-                    label.content());
+            assertEquals("+" + level, label.content());
             assertEquals(expected[level], ForgeGlow.sparkles(level));
         }
     }

@@ -274,7 +274,8 @@ public final class CrabAreas implements Listener {
                 snapshot.get(ItemDef.TYPE, item.id().id())
                         .flatMap(def -> RpgWeapon.from(def, balance));
         if (stats.isEmpty()) return;
-        RpgWeapon weapon = stats.get();
+        RpgWeapon weapon =
+                stats.get().forged(wiki.creeper.harbor.fishing.forge.ForgeRod.level(held));
         if (p.getGameMode() == GameMode.SPECTATOR || !p.hasLineOfSight(crab.hit)) return;
         int now = Bukkit.getCurrentTick();
         Integer last = swings.get(p.getUniqueId());

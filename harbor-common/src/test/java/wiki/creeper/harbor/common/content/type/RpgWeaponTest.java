@@ -50,4 +50,24 @@ class RpgWeaponTest {
         assertTrue(RpgWeapon.from(tool("item/tool/bugnet", "{}"), b).isEmpty());
         assertTrue(RpgWeapon.from(tool("item/tool/bugnet", "{rpg_attack: -1}"), b).isEmpty());
     }
+
+    @Test
+    void forgedNets() {
+        for (String kind : java.util.List.of("coral", "tide", "abyss")) {
+            var base =
+                    RpgWeapon.from(
+                                    tool(
+                                            "item/tool/bugnet_" + kind,
+                                            "{rpg_attack: 3, rpg_hit_ticks: 8}"),
+                                    Balance.of(Map.of()))
+                            .orElseThrow();
+            assertEquals(new RpgWeapon(3, 8), base.forged(-1));
+            for (int n = 1; n <= 10; n++) {
+                var prev = base.forged(n - 1);
+                assertEquals(prev.attack() + n % 2, base.forged(n).attack());
+                assertEquals(prev.hitTicks() - (1 - n % 2), base.forged(n).hitTicks());
+            }
+            assertEquals("0.15", base.forged(11).seconds());
+        }
+    }
 }

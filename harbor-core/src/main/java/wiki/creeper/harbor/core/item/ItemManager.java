@@ -290,12 +290,7 @@ public final class ItemManager implements ItemService {
                         fixed = true;
                     }
                 } else if (def.isPresent() && def.get().stats().containsKey("rpg_attack")) {
-                    var lines = itemLines(def.get(), lore(def.get().lore()));
-                    ItemLore old = stack.getData(DataComponentTypes.LORE);
-                    if (old == null || !old.lines().equals(lines)) {
-                        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
-                        fixed = true;
-                    }
+                    fixed |= refreshWeapon(stack);
                 }
             }
             if (fixed) {
@@ -405,6 +400,29 @@ public final class ItemManager implements ItemService {
      * stat block instead ({@link GearStatLines}).
      */
     private List<Component> itemLines(ItemDef def, List<Component> lore) {
+        return itemLines(def, lore, 0);
+    }
+
+    @Override
+    public boolean refreshWeapon(ItemStack stack) {
+        if (!(read(stack).orElse(null) instanceof HarborItem.Plain item)
+                || !RpgWeapon.isNet(item.id())) return false;
+        var def = content.get().get(ItemDef.TYPE, item.id().id()).orElse(null);
+        if (def == null) return false;
+        int level =
+                stack.getPersistentDataContainer()
+                        .getOrDefault(
+                                new org.bukkit.NamespacedKey("harbor", "forge_level"),
+                                org.bukkit.persistence.PersistentDataType.INTEGER,
+                                0);
+        var lines = itemLines(def, lore(def.lore()), level);
+        ItemLore old = stack.getData(DataComponentTypes.LORE);
+        if (old != null && old.lines().equals(lines)) return false;
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
+        return true;
+    }
+
+    private List<Component> itemLines(ItemDef def, List<Component> lore, int level) {
         var weapon = RpgWeapon.from(def, content.get().single(Balance.TYPE));
         boolean rake = def.id().equals(GatheringDrops.RAKE);
         if (rake || weapon.isPresent()) {
@@ -425,13 +443,27 @@ public final class ItemManager implements ItemService {
                 lines.addAll(lore);
                 return lines;
             }
-            var stats = weapon.get();
+            var base = weapon.get();
+            var stats = base.forged(level);
             lines.add(Component.empty());
             lines.add(
                     line(
                             "rpg.attack",
-                            Placeholder.unparsed("amount", Integer.toString(stats.attack()))));
-            lines.add(line("rpg.interval", Placeholder.unparsed("seconds", stats.seconds())));
+                            Placeholder.component(
+                                    "amount",
+                                    Component.text(
+                                            stats.attack(),
+                                            ItemService.statColor(
+                                                    stats.attack(), base.attack())))));
+            lines.add(
+                    line(
+                            "rpg.interval",
+                            Placeholder.component(
+                                    "seconds",
+                                    Component.text(
+                                            stats.seconds(),
+                                            ItemService.statColor(
+                                                    stats.hitTicks(), base.hitTicks())))));
             if (!lore.isEmpty()) lines.add(Component.empty());
             lines.addAll(lore);
             return lines;
@@ -447,7 +479,12 @@ public final class ItemManager implements ItemService {
             if (lore.size() > 1) {
                 lore.add(1, Component.empty());
             }
-            lore.addAll(GearStatLines.lines(def, messages, content.get().single(Balance.TYPE)));
+            lore.addAll(
+                    GearStatLines.lines(
+                            def,
+                            content.get().get(ItemDef.TYPE, def.id().id()).orElse(def).stats(),
+                            messages,
+                            content.get().single(Balance.TYPE)));
             return lore;
         }
         if (def.type() != ItemDef.Type.BAIT) {

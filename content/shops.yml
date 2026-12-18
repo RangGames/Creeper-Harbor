@@ -9,6 +9,9 @@
   entries:
     - {item: item/rod/apprentice_bamboo}
     - {item: item/tool/bugnet}
+    - {item: item/tool/bugnet_coral}
+    - {item: item/tool/bugnet_tide}
+    - {item: item/tool/bugnet_abyss}
     - {item: item/tool/rake}
     - {item: item/bait/earthworm}
     - {item: item/bait/flour_paste}

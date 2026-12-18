@@ -7,6 +7,7 @@ import java.util.Set;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.common.id.ItemId;
 
 /** Shared ownership rules for the tutorial routes and beach. */
@@ -25,7 +26,7 @@ public final class StarterTools {
 
     // Existing stacks are upgraded when separated. Never discard spare tools.
     public static boolean prepare(ItemStack stack, ItemId id) {
-        if ((!NET.equals(id) && !GatheringDrops.RAKE.equals(id))
+        if ((!RpgWeapon.isNet(id) && !GatheringDrops.RAKE.equals(id))
                 || stack.getAmount() != 1
                 || stack.hasData(DataComponentTypes.MAX_DAMAGE)) return false;
         stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);

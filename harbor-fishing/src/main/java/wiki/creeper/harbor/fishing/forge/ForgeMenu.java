@@ -10,10 +10,11 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemProtection;
-import wiki.creeper.harbor.core.api.StarterTools;
+import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.fishing.rod.RodParts;
@@ -408,7 +409,7 @@ final class ForgeMenu {
 
     private boolean net() {
         return held.getType() == Material.STICK
-                && forge.rods.rodDef(held).map(d -> StarterTools.NET.equals(d.id())).orElse(false);
+                && forge.rods.rodDef(held).map(d -> RpgWeapon.isNet(d.id())).orElse(false);
     }
 
     private int cap() {
@@ -423,11 +424,37 @@ final class ForgeMenu {
     }
 
     private Component preview(java.util.Map<String, Double> total) {
+        var base = forge.rods.rodDef(held).orElseThrow().stats();
         return m(
                 "preview",
-                Math.round(total.getOrDefault("cast_distance", 0.0) * 100),
-                Math.round(total.getOrDefault("bite_wait", 0.0) * 100),
-                Math.round(total.getOrDefault("line_strength", 0.0)));
+                value(total, base, "cast_distance", 100),
+                value(total, base, "bite_wait", 100),
+                value(total, base, "line_strength", 1));
+    }
+
+    private static Component value(
+            java.util.Map<String, Double> total,
+            java.util.Map<String, Double> base,
+            String key,
+            int multiplier) {
+        double v = total.getOrDefault(key, 0.0);
+        return Component.text(
+                Math.round(v * multiplier), ItemService.statColor(v, base.getOrDefault(key, 0.0)));
+    }
+
+    private Component netPreview(int level) {
+        var base = RpgWeapon.from(forge.rods.rodDef(held).orElseThrow(), b).orElseThrow();
+        var stats = base.forged(level);
+        return Component.text("공격력 ", NamedTextColor.GRAY)
+                .append(
+                        Component.text(
+                                stats.attack(),
+                                ItemService.statColor(stats.attack(), base.attack())))
+                .append(Component.text(" · 공격 간격 "))
+                .append(
+                        Component.text(
+                                stats.seconds() + "초",
+                                ItemService.statColor(stats.hitTicks(), base.hitTicks())));
     }
 
     private void rod(boolean confirm) {
@@ -447,11 +474,7 @@ final class ForgeMenu {
         boolean net = net();
         var total = new java.util.HashMap<>(def.stats());
         forge.rods.stats(held).forEach((key, value) -> total.merge(key, value, Double::sum));
-        info(
-                11,
-                Material.ANVIL,
-                m("cap", level, cap),
-                net ? ForgeGlow.label(level) : preview(total));
+        info(11, Material.ANVIL, m("cap", level, cap), net ? netPreview(level) : preview(total));
         if (level < cap) {
             var before = new java.util.HashMap<String, Double>();
             ForgeRod.stats(level, before, b);
@@ -480,10 +503,8 @@ final class ForgeMenu {
                     Furnace.requiresGem(target)
                             ? m("need", gem(target), f.gems[target] + f.recycled[target])
                             : m("safe"),
-                    net
-                            ? Component.text("외형만 변경 · 공격력과 내구도 유지", NamedTextColor.GRAY)
-                            : m("boost" + target),
-                    net ? ForgeGlow.label(target) : preview(total),
+                    net ? ForgeGlow.label(target) : m("boost" + target),
+                    net ? netPreview(target) : preview(total),
                     net
                             ? Component.text("광물 장착 불가", NamedTextColor.GRAY)
                             : ForgeGlow.label(target));
@@ -538,6 +559,7 @@ final class ForgeMenu {
         if (net()) {
             var base = forge.api.items().create(forge.rods.rodDef(held).orElseThrow(), 1);
             ForgeGlow.markNet(
+                    forge.api,
                     copy,
                     base.getDataOrDefault(DataComponentTypes.ITEM_NAME, Component.text("뜰채")),
                     level);
