@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "harbor:item/cosmetic/balloon/puppy",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": -10819329
+   }
+  ]
+ }
+}

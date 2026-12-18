@@ -85,6 +85,7 @@
 - {id: cosmetic/handheld_umbrella, name: "노란 우산", category: handheld, grade: rare, price: 600, availability: permanent, model: "harbor:cosmetic/handheld/umbrella", lore: "노란 비옷과 잘 어울리는 우산"}
 - {id: cosmetic/backpack_turtle, name: "거북 등껍질", category: backpack, grade: epic, price: 1000, availability: permanent, model: "harbor:cosmetic/backpack/turtle_shell", lore: "느긋한 바다거북의 등딱지"}
 - {id: cosmetic/balloon_jellyfish, name: "해파리 풍선", category: balloon, grade: epic, price: 900, availability: permanent, model: "harbor:cosmetic/balloon/jellyfish", lore: "촉수를 하늘하늘 늘어뜨린 해파리"}
+- {id: cosmetic/balloon_puppy, name: "데베베가 만든 강아지 풍선", category: balloon, grade: epic, availability: free, giftable: false, dyeable: true, model: "harbor:cosmetic/balloon/puppy"}
 - {id: cosmetic/aquarium_coral_theme, name: "산호초 어항 테마", category: aquarium_theme, grade: rare, price: 800, availability: permanent}
 
 # ---- 시즌 한정 (시즌 1 동안만)
