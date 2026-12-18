@@ -31,8 +31,17 @@ class ForgeGlowTest {
 
     @Test
     void shaderKeyPreservesColourAndScale() {
-        assertEquals(0x1475FFCA, ForgeGlow.sparkColor(5, .20f).asARGB());
-        assertEquals(0x46CCF3FF, ForgeGlow.sparkColor(6, .70f).asARGB());
+        for (int level : new int[] {1, 5, 6, 10}) {
+            for (int n = 20; n <= 70; n++) {
+                var original = ForgeGlow.sparkColor(level, n / 100f, false);
+                var sky = ForgeGlow.sparkColor(level, n / 100f, true);
+                assertEquals(original.asRGB(), sky.asRGB());
+                assertEquals(n, original.getAlpha());
+                assertEquals(n + 80, sky.getAlpha());
+            }
+        }
+        assertEquals(0x1475FFCA, ForgeGlow.sparkColor(5, .20f, false).asARGB());
+        assertEquals(0x46CCF3FF, ForgeGlow.sparkColor(6, .70f, false).asARGB());
     }
 
     @Test

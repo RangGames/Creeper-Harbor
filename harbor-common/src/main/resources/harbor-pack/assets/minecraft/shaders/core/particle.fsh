@@ -28,6 +28,15 @@ vec4 forgeLight() {
     float glow = 0.28 * exp(-r2 / 5.5) + 0.75 * exp(-r2 / 0.85);
     float rays = (1.0 - smoothstep(0.12,0.52,min(p.x,p.y))) * max(0.0,1.0-max(p.x,p.y)/3.4);
     float opacity = min(1.0,(glow+rays)*pulse*(star.z > 0.53 ? 0.90 : 0.64));
+    // The sky pass replaces only empty depth. Keep the faint footprint on
+    // the four rays so it cannot expose a round patch of the original sky.
+    if (tint.a > 0.33) {
+        float across = min(p.x,p.y);
+        float along = max(p.x,p.y);
+        float contour = across * (1.0 + 1.35 * along);
+        opacity *= 1.0 - smoothstep(0.40, 1.12, contour);
+        opacity *= 1.0 - smoothstep(2.55, 3.40, along);
+    }
     vec3 edge = tint.r < 0.6 ? vec3(0.18,0.94,0.61) : vec3(0.46,0.74,1.0);
     return vec4(mix(edge,mix(tint.rgb,vec3(1.0),0.52),pulse), opacity);
 }

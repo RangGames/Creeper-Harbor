@@ -21,11 +21,13 @@ void main() {
     atlasUV = UV0;
     tint = Color;
     star = vec3(0.0);
-    // Only the two forge colours carry a size in the low alpha range.
+    // Only the two forge colours carry a size in two reserved alpha ranges.
     ivec4 key = ivec4(round(Color * 255.0));
     bool jade = key.rgb == ivec3(117,255,202);
     bool silver = key.rgb == ivec3(204,243,255);
-    if ((jade || silver) && key.a >= 20 && key.a <= 70) {
+    bool sky = key.a >= 100 && key.a <= 150;
+    if ((jade || silver) && (sky || (key.a >= 20 && key.a <= 70))) {
+        if (sky) key.a -= 80;
         int corner = gl_VertexIndex & 3;
         star = vec3(corner < 2 ? 1.0 : -1.0, (corner == 0 || corner == 3) ? 1.0 : -1.0, float(key.a) * 0.01);
     }

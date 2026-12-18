@@ -18,6 +18,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MainHand;
 import wiki.creeper.harbor.common.content.type.RpgWeapon;
+import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.FxService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 
@@ -53,8 +55,10 @@ public final class ForgeGlow {
     }
 
     // ENTITY_EFFECT is translucent. Encode size in alpha for the pack's particle shader.
-    static Color sparkColor(int level, float size) {
-        return Color.fromARGB((Math.round(100 * size) << 24) | rgb(level));
+    static Color sparkColor(int level, float size, boolean sky) {
+        // Reserve 100..150 for the sky pass, retaining 20..70 for the original profile.
+        int key = Math.round(100 * size) + (sky ? 80 : 0);
+        return Color.fromARGB((key << 24) | rgb(level));
     }
 
     // Measure along a single axis through the palm, keeping the rim and upper guides clear.
@@ -191,13 +195,14 @@ public final class ForgeGlow {
             if (level == 0
                     || !(api.items().read(tool).orElse(null) instanceof HarborItem.Plain item)
                     || (!rod && !RpgWeapon.isNet(item.id()))) continue;
-            shine(p, rod, level, now, busy, remaining);
+            shine(api.fx(), p, rod, level, now, busy, remaining);
         }
     }
 
     // Approximate the resting arm and each tool's third-person display transform.
     // The server cannot read the client's animated wrist or active camera.
     private static void shine(
+            FxService fx,
             Player p,
             boolean rod,
             int level,
@@ -229,6 +234,7 @@ public final class ForgeGlow {
         float sizePhase = rng.nextFloat();
         double height = p.getHeight();
         boolean sneaking = p.isSneaking();
+        boolean sky = fx.enabled(p, FxOption.SKY);
         for (int i = 0; i < samples; i++) {
             double along = sampleAlong(rod, i, samples, phase, rng.nextDouble(-.31, .31));
             // Widen the envelope over the fist without skipping any part of the shaft.
@@ -243,7 +249,7 @@ public final class ForgeGlow {
             var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
             float roll = (sizePhase + (float) i / samples) % 1f;
             float size = sparkSize(roll, moving, busy);
-            var near = sparkColor(level, size);
+            var near = sparkColor(level, size, sky);
             int amount = count / samples + (i < count % samples ? 1 : 0);
             p.spawnParticle(
                     Particle.ENTITY_EFFECT,
@@ -255,21 +261,21 @@ public final class ForgeGlow {
                     0,
                     near);
             if (i == 0 && !busy) {
-                var far = sparkColor(level, Math.min(.70f, size + .09f + .01f * level));
-                showNearby(p, base, at, rod, tick, remaining, near, far);
+                showNearby(fx, p, base, at, rod, tick, remaining, level, size);
             }
         }
     }
 
     private static void showNearby(
+            FxService fx,
             Player p,
             org.bukkit.Location base,
             org.bukkit.Location at,
             boolean rod,
             int tick,
             Map<Player, Integer> remaining,
-            Color near,
-            Color far) {
+            int level,
+            float size) {
         for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
             if (v.equals(p)) continue;
             int left = remaining.getOrDefault(v, 2);
@@ -288,7 +294,10 @@ public final class ForgeGlow {
                     rod ? .035 : .018,
                     rod ? .048 : .035,
                     0,
-                    d < 4 ? near : far);
+                    sparkColor(
+                            level,
+                            d < 4 ? size : Math.min(.70f, size + .09f + .01f * level),
+                            fx.enabled(v, FxOption.SKY)));
         }
     }
 }
