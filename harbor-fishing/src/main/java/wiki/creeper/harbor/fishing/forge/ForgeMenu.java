@@ -70,6 +70,23 @@ final class ForgeMenu {
         return forge.api.messages().get("forge." + key, tags);
     }
 
+    static Material icon(int level) {
+        return ICON[level];
+    }
+
+    private void animate(List<ForgeScene.Frame> frames, Runnable nextScreen) {
+        forge.save(hp, f);
+        new ForgeAnimation(
+                        forge,
+                        p,
+                        menu,
+                        frames,
+                        resume -> {
+                            if (resume) nextScreen.run();
+                        })
+                .play();
+    }
+
     private Component gem(int i) {
         return m("gem", i, m("g" + i));
     }
@@ -149,8 +166,7 @@ final class ForgeMenu {
                             reject();
                             return;
                         }
-                        save();
-                        next().home();
+                        animate(ForgeScene.load(), () -> next().home());
                     },
                     m(
                             "sources",
@@ -178,7 +194,7 @@ final class ForgeMenu {
             if (i < (f.practice() ? 4 : 15)) {
                 button(
                         29,
-                        Material.IRON_AXE,
+                        Material.MACE,
                         m("hit", f.cost(b)),
                         () -> {
                             if (i >= 10) {
@@ -252,22 +268,17 @@ final class ForgeMenu {
 
     private void quench(boolean keep) {
         boolean training = f.practice();
+        int level = f.level();
         if (!f.quench(keep, b)) {
             reject();
             return;
         }
-        save();
-        p.playSound(p.getEyeLocation(), "minecraft:block.fire.extinguish", .7f, 1);
-        p.spawnParticle(
-                org.bukkit.Particle.CLOUD,
-                p.getEyeLocation().add(p.getEyeLocation().getDirection()),
-                9,
-                .1,
-                .12,
-                .1,
-                .01);
-        if (training) next().rod(false);
-        else next().vault();
+        animate(
+                ForgeScene.quench(ICON[level], keep),
+                () -> {
+                    if (training) next().rod(false);
+                    else next().vault();
+                });
     }
 
     private void vault() {
@@ -339,8 +350,7 @@ final class ForgeMenu {
                     }
                     f.gems[i]--;
                     f.crush(i, b);
-                    save();
-                    next().vault();
+                    animate(ForgeScene.crush(ICON[i]), () -> next().vault());
                 },
                 reward(i),
                 m("gone"));
@@ -536,7 +546,25 @@ final class ForgeMenu {
             forge.rods.refreshLore(copy);
         }
         p.getInventory().setItemInMainHand(copy);
-        save();
-        next().rod(false);
+        if (level == ForgeRod.level(held)) {
+            save();
+            next().rod(false);
+            return;
+        }
+        forge.save(hp, f);
+        var frames = ForgeScene.hammer(level - 1, held.getType(), copy.getType(), true);
+        var message =
+                forge.api
+                        .messages()
+                        .get("forge.rod", Placeholder.unparsed("n", Integer.toString(level)));
+        new ForgeAnimation(
+                        forge,
+                        p,
+                        menu,
+                        frames,
+                        resume -> {
+                            if (resume && forge.ready(p)) next().rod(false);
+                        })
+                .strike(held, copy, message);
     }
 }

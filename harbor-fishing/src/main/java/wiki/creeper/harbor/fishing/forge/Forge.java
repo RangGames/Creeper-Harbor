@@ -9,11 +9,16 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
-import org.bukkit.Particle;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.ledger.LedgerEntry;
@@ -33,12 +38,15 @@ import wiki.creeper.harbor.fishing.rod.RodParts;
 public final class Forge implements Listener {
     final HarborApi api;
     final RodParts rods;
-    private final Tasks tasks;
+    final Tasks tasks;
+    final Plugin plugin;
+    final Map<UUID, ForgeStage> stages = new HashMap<>();
     private final Predicate<Player> busy;
     private final Map<UUID, List<Furnace.Source>> charging = new HashMap<>();
     private final org.slf4j.Logger log;
 
     public Forge(ModuleContext ctx, Predicate<Player> busy, RodParts rods) {
+        plugin = ctx.plugin();
         api = ctx.api();
         tasks = ctx.tasks();
         this.rods = rods;
@@ -61,6 +69,19 @@ public final class Forge implements Listener {
                         .build(),
                 "항구의 제련소",
                 List.of("제련소"));
+    }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent event) {
+        var stage = stages.remove(event.getPlayer().getUniqueId());
+        if (stage != null) stage.remove();
+    }
+
+    @EventHandler
+    public void disable(PluginDisableEvent event) {
+        if (!event.getPlugin().equals(plugin)) return;
+        stages.values().forEach(ForgeStage::remove);
+        stages.clear();
     }
 
     Balance settings() {
@@ -118,7 +139,9 @@ public final class Forge implements Listener {
 
     boolean ready(Player player) {
         if (!player.isOnline() || api.players().frozen(player.getUniqueId())) return false;
-        if (busy.test(player) || charging.containsKey(player.getUniqueId())) {
+        if (busy.test(player)
+                || charging.containsKey(player.getUniqueId())
+                || stages.containsKey(player.getUniqueId())) {
             api.messages().send(player, "forge.busy");
             return false;
         }
@@ -190,35 +213,23 @@ public final class Forge implements Listener {
     }
 
     private void show(Player p, Menu menu, boolean won, int step) {
-        p.playSound(p.getEyeLocation(), "minecraft:block.anvil.use", .5f, 1.1f);
-        p.spawnParticle(
-                Particle.FLAME,
-                p.getEyeLocation().add(p.getEyeLocation().getDirection()),
-                12,
-                .12,
-                .12,
-                .12,
-                .01);
-        var _ =
-                tasks.later(
-                        step < 5 ? 9 : step < 10 ? 16 : 30,
-                        () -> {
-                            if (!p.isOnline()) return;
-                            p.playSound(
-                                    p.getEyeLocation(),
-                                    won
-                                            ? "minecraft:block.amethyst_block.chime"
-                                            : "minecraft:block.glass.break",
-                                    1,
-                                    1);
-                            api.messages()
-                                    .send(
-                                            p,
-                                            won ? "forge.win" : "forge.break",
-                                            net.kyori.adventure.text.minimessage.tag.resolver
-                                                    .Placeholder.unparsed(
-                                                    "n", Integer.toString(step + 1)));
-                            if (menu.showing(p)) open(p);
-                        });
+        Material before = ForgeMenu.icon(step);
+        Material after = won ? ForgeMenu.icon(step + 1) : Material.FLINT;
+        var frames = ForgeScene.hammer(step, before, after, won);
+        var message =
+                api.messages()
+                        .get(
+                                won ? "forge.win" : "forge.break",
+                                Placeholder.unparsed("n", Integer.toString(step + 1)));
+        new ForgeAnimation(
+                        this,
+                        p,
+                        menu,
+                        frames,
+                        resume -> {
+                            p.sendMessage(message);
+                            if (resume) open(p);
+                        })
+                .strike(ItemStack.of(before), ItemStack.of(after), message);
     }
 }
