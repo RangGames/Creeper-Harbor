@@ -32,8 +32,13 @@ public final class ForgeGlow {
     }
 
     static int density(int level, boolean busy) {
-        int full = 3 + level / 3;
-        return busy ? full / 2 : full;
+        int full = 3 * (3 + level / 3);
+        return busy ? full / 6 : full;
+    }
+
+    // The net grip spans both sides of the palm. Rod grips end near the reel.
+    static double gripOffset(boolean rod, double t) {
+        return rod ? -.14 + .32 * t : -.21 + .47 * t;
     }
 
     // Shared allowance per viewer, separate from their own tool.
@@ -149,16 +154,14 @@ public final class ForgeGlow {
         for (int i = 0; i < points; i++) {
             double t = (phase + (double) i / points) % 1;
             double angle = 2 * Math.PI * t;
-            double flicker = .04 * Math.sin(3 * angle + phase * 2 * Math.PI);
-            double side =
-                    hand * (.395 + (rod ? .055 * Math.cos(angle * 2) : .29 * Math.cos(angle)));
-            double along = rod ? .17 + .78 * t : .73 + .29 * Math.sin(angle);
-            double forward = .31 + along * (rod ? .82 : .95);
-            double up = height + (rod ? .11 : .0) + along * (rod ? .57 : .31) + flicker;
+            double along = gripOffset(rod, t);
+            double side = hand * (.375 + .028 * Math.cos(angle));
+            double forward = .32 + along * (rod ? .82 : .95);
+            double up = height + along * (rod ? .57 : .31) + .028 * Math.sin(angle);
             var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
             positions[i] = at;
             // One packet per anchor. The client scatters the dust locally.
-            p.spawnParticle(Particle.DUST, at, density(level, busy), .039, .048, .039, 0, near);
+            p.spawnParticle(Particle.DUST, at, density(level, busy), .024, .032, .024, 0, near);
         }
         if (busy) return;
         for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
@@ -175,7 +178,7 @@ public final class ForgeGlow {
             for (int i = 0; i < count; i++) {
                 var at = positions[i * points / count];
                 v.spawnParticle(
-                        Particle.DUST, at, d > 36 ? 2 : 3, .045, .055, .045, 0, d < 4 ? near : far);
+                        Particle.DUST, at, d > 36 ? 6 : 9, .029, .036, .029, 0, d < 4 ? near : far);
             }
         }
     }
