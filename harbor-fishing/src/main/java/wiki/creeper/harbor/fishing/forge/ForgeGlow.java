@@ -58,13 +58,20 @@ public final class ForgeGlow {
         return (2 * t - 1) * (rod ? .55 : .49);
     }
 
+    // ITEM rotates the arm forward 18 degrees before the third-person model transform.
+    // The hand anchor sits 2 pixels ahead and 10 below the shoulder.
+    private static final double ARM = Math.toRadians(18);
+    private static final double ROD = ARM + Math.toRadians(16.83);
+    private static final double PALM_FORWARD = (2 * Math.cos(ARM) + 10 * Math.sin(ARM)) / 16;
+    private static final double PALM_RISE = (2 * Math.sin(ARM) + 10 * (1 - Math.cos(ARM))) / 16;
+
     static double gripHeight(double height, boolean sneaking, boolean rod, double along) {
-        double palm = height - (sneaking ? .76 : 1.02);
-        return palm + along * (rod ? .295 : .035);
+        double palm = height - (sneaking ? .76 : 1.02) + PALM_RISE;
+        return palm + along * Math.sin(rod ? ROD : ARM);
     }
 
     static double gripForward(boolean rod, double along) {
-        return .125 + along * (rod ? .956 : .999);
+        return PALM_FORWARD + along * Math.cos(rod ? ROD : ARM);
     }
 
     // Shift the whole sampling pattern every tick. No gap or fixed point at the wrist.
@@ -205,10 +212,12 @@ public final class ForgeGlow {
             // Widen the envelope over the fist without skipping any part of the shaft.
             double palm = Math.max(0, 1 - Math.abs(along) / .23);
             double angle = rng.nextDouble(2 * Math.PI);
-            double radius = .048 + .042 * palm;
+            double radius = .065 + .042 * palm;
             double side = hand * (.365 + .066 * palm + radius * Math.cos(angle));
-            double forward = gripForward(rod, along);
-            double up = gripHeight(height, sneaking, rod, along) + radius * Math.sin(angle);
+            double radial = radius * Math.sin(angle);
+            double forward = gripForward(rod, along) - radial * Math.sin(rod ? ROD : ARM);
+            double up =
+                    gripHeight(height, sneaking, rod, along) + radial * Math.cos(rod ? ROD : ARM);
             var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
             float roll = (sizePhase + (float) i / samples) % 1f;
             float size = sparkSize(roll, moving, busy);

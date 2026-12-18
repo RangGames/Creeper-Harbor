@@ -76,8 +76,14 @@ class ForgeGlowTest {
             assertTrue(ForgeGlow.gripOffset(rod, 1) > half);
             assertEquals(0, ForgeGlow.gripOffset(rod, .5), 1e-8);
             assertTrue(ForgeGlow.gripForward(rod, -half) < 0);
-            assertEquals(.78, ForgeGlow.gripHeight(1.8, false, rod, 0), 1e-8);
-            assertEquals(.74, ForgeGlow.gripHeight(1.5, true, rod, 0), 1e-8);
+            assertEquals(.312, ForgeGlow.gripForward(rod, 0), .001);
+            assertEquals(.849, ForgeGlow.gripHeight(1.8, false, rod, 0), .001);
+            double rise =
+                    ForgeGlow.gripHeight(1.8, false, rod, half)
+                            - ForgeGlow.gripHeight(1.8, false, rod, -half);
+            double run = ForgeGlow.gripForward(rod, half) - ForgeGlow.gripForward(rod, -half);
+            assertEquals(rod ? 34.83 : 18, Math.toDegrees(Math.atan2(rise, run)), .001);
+            assertEquals(.809, ForgeGlow.gripHeight(1.5, true, rod, 0), .001);
             double previous = ForgeGlow.gripOffset(rod, 0);
             for (int i = 1; i <= 100; i++) {
                 double current = ForgeGlow.gripOffset(rod, i / 100.0);
