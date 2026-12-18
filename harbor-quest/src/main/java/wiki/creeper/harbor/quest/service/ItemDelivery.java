@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 
 /**
  * Delivers reward and returned items: the mailbox when the inventory is full, at the player's feet
@@ -33,24 +34,47 @@ final class ItemDelivery {
             sendMail(player.getUniqueId(), stack, ref, null);
             return;
         }
-        Map<Integer, ItemStack> left = player.getInventory().addItem(stack);
+        Map<Integer, ItemStack> left = ItemReceipt.insert(engine.api.messages(), player, stack);
         if (left.isEmpty()) {
             return;
         }
         for (ItemStack rest : left.values()) {
             sendMail(player.getUniqueId(), rest, ref, player.getLocation());
         }
-        engine.api.messages().send(player, "quest.reward.mailed");
     }
 
     void sendMail(UUID uuid, ItemStack stack, String ref, @Nullable Location fallback) {
         Optional<wiki.creeper.harbor.core.api.MailService> mail = engine.api.mail();
         if (mail.isPresent()) {
-            var _ = mail.get().sendItem(uuid, stack, "quest", ref);
+            var name = stack.effectiveName();
+            int count = stack.getAmount();
+            var _ =
+                    mail.get()
+                            .sendItem(uuid, stack, "quest", ref)
+                            .thenRunAsync(
+                                    () -> {
+                                        Player recipient = Bukkit.getPlayer(uuid);
+                                        if (recipient != null && !ref.equals("quest_return"))
+                                            ItemReceipt.show(
+                                                    engine.api.messages(),
+                                                    recipient,
+                                                    "receipt.mail",
+                                                    name,
+                                                    count);
+                                    },
+                                    engine.mainExecutor());
             return;
         }
         if (fallback != null && fallback.getWorld() != null) {
             fallback.getWorld().dropItemNaturally(fallback, stack);
+            Player recipient = Bukkit.getPlayer(uuid);
+            if (recipient != null)
+                ItemReceipt.show(
+                        engine.api.messages(),
+                        recipient,
+                        "receipt.ground",
+                        stack.effectiveName(),
+                        stack.getAmount());
         } else {
             engine.log.error("우편함이 없어 퀘스트 아이템을 줄 수 없습니다 (관리자 복구 필요): {} {}", uuid, stack);
         }

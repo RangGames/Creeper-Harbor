@@ -23,7 +23,6 @@ record CrabLoot(
             return;
         }
         fishing.give(player, api.items().create(found.get(), 1));
-        api.messages().send(player, "rpg.crab_loot");
     }
 
     void pay(Player player, long gold, UUID hitbox) {

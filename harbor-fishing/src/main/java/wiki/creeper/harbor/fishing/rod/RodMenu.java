@@ -20,6 +20,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
@@ -290,7 +291,8 @@ public final class RodMenu {
                 .ifPresent(
                         def -> {
                             ItemStack stack = api.items().create(def, 1);
-                            for (ItemStack left : player.getInventory().addItem(stack).values()) {
+                            for (ItemStack left :
+                                    ItemReceipt.withDrop(api.messages(), player, stack).values()) {
                                 Item dropped = player.getWorld().dropItem(Locs.of(player), left);
                                 dropped.setOwner(player.getUniqueId());
                             }

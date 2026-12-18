@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.task.Tasks;
 
 /**
@@ -119,7 +120,7 @@ final class FishingGear {
      * seconds.
      */
     void give(Player player, ItemStack stack) {
-        for (ItemStack left : player.getInventory().addItem(stack).values()) {
+        for (ItemStack left : ItemReceipt.withDrop(api.messages(), player, stack).values()) {
             Item dropped = player.getWorld().dropItem(loc(player), left);
             dropped.setOwner(player.getUniqueId());
             var _ =

@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.social.Social;
@@ -246,15 +247,13 @@ public final class FortuneService {
                 .furnitureItem(wiki.creeper.harbor.common.id.HarborId.parse(item))
                 .ifPresent(
                         stack -> {
-                            player.getInventory()
-                                    .addItem(stack)
+                            ItemReceipt.withDrop(social.api().messages(), player, stack)
                                     .values()
                                     .forEach(
                                             left ->
                                                     player.getWorld()
                                                             .dropItemNaturally(
                                                                     player.getLocation(), left));
-                            social.send(player, "social.fortune.stamp_furniture");
                         });
     }
 

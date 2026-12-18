@@ -29,6 +29,7 @@ import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.ModuleContext;
 import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.social.Social;
@@ -406,11 +407,27 @@ public final class Gathering implements Listener {
                                                     item(kind.rare),
                                                     "gather",
                                                     null),
-                                            v -> social.send(p, "gather.mail")),
-                            () ->
-                                    p.getWorld()
-                                            .dropItemNaturally(p.getLocation(), item(kind.rare))
-                                            .setOwner(p.getUniqueId()));
+                                            v ->
+                                                    ItemReceipt.show(
+                                                            api.messages(),
+                                                            p,
+                                                            "receipt.mail",
+                                                            api.messages()
+                                                                    .get(
+                                                                            "gather.loot."
+                                                                                    + kind.rare),
+                                                            1)),
+                            () -> {
+                                p.getWorld()
+                                        .dropItemNaturally(p.getLocation(), item(kind.rare))
+                                        .setOwner(p.getUniqueId());
+                                ItemReceipt.show(
+                                        api.messages(),
+                                        p,
+                                        "receipt.ground",
+                                        api.messages().get("gather.loot." + kind.rare),
+                                        1);
+                            });
         } else
             social.send(
                     p,

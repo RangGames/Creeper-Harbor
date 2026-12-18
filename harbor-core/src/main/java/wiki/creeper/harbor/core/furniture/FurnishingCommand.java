@@ -28,6 +28,7 @@ import wiki.creeper.harbor.common.content.type.CustomBlockDef;
 import wiki.creeper.harbor.common.content.type.FurnitureDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.admin.AdminLog;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.PagedMenu;
 
@@ -260,7 +261,7 @@ public final class FurnishingCommand {
         while (left > 0) {
             ItemStack stack = kind.item().apply(def, Math.min(left, 64));
             left -= stack.getAmount();
-            for (ItemStack rest : target.getInventory().addItem(stack).values()) {
+            for (ItemStack rest : ItemReceipt.withDrop(messages, target, stack).values()) {
                 target.getWorld().dropItem(target.getLocation(), rest);
             }
         }

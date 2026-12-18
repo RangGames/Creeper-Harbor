@@ -32,6 +32,7 @@ import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.fishing.api.CatchOptions;
 import wiki.creeper.harbor.fishing.api.CatchResult;
 import wiki.creeper.harbor.fishing.api.FishingService;
@@ -209,7 +210,8 @@ public final class FishingSyntax {
     }
 
     private static void give(Player player, ItemStack stack) {
-        for (ItemStack left : player.getInventory().addItem(stack).values()) {
+        for (ItemStack left :
+                ItemReceipt.withDrop(Harbor.api().messages(), player, stack).values()) {
             player.getWorld().dropItemNaturally(player.getLocation(), left);
         }
     }

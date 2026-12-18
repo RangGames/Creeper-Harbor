@@ -568,15 +568,7 @@ public final class CraftManager implements CraftService {
                                                     recipe.result(),
                                                     amount,
                                                     recipe.gold()));
-                            if (player.isOnline()) {
-                                api.messages()
-                                        .send(
-                                                player,
-                                                "economy.craft.done",
-                                                Placeholder.unparsed("name", result.name()),
-                                                Placeholder.unparsed(
-                                                        "amount", String.valueOf(amount)));
-                            }
+
                             return TradeResult.ok(recipe.gold(), amount);
                         });
     }

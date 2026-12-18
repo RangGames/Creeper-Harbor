@@ -42,6 +42,7 @@ import wiki.creeper.harbor.common.rig.FishRigs;
 import wiki.creeper.harbor.common.rig.RigDef;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.ContentService;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerService;
@@ -263,7 +264,7 @@ public final class FishDemoCommand {
                             Quality.of(Quality.MIN),
                             players.get(target).ref(),
                             now);
-            for (ItemStack left : target.getInventory().addItem(stack).values()) {
+            for (ItemStack left : ItemReceipt.withDrop(messages, target, stack).values()) {
                 target.getWorld().dropItem(target.getLocation(), left);
                 dropped++;
             }

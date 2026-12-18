@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.boss.content.BossBalance;
@@ -16,6 +15,7 @@ import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.fishing.api.CatchOptions;
 import wiki.creeper.harbor.fishing.api.CatchResult;
 
@@ -99,13 +99,7 @@ final class RewardDelivery {
                 continue;
             }
             for (ItemStack s : stacks) {
-                var _ = player.getInventory().addItem(s);
-                api.messages()
-                        .send(
-                                player,
-                                "boss.reward.item",
-                                Placeholder.component("item", s.effectiveName()),
-                                Placeholder.unparsed("count", String.valueOf(s.getAmount())));
+                var _ = ItemReceipt.insert(api.messages(), player, s);
             }
             marked.add(r.id().toString());
             close.add(r.id());

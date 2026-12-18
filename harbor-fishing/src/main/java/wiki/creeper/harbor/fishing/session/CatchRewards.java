@@ -312,13 +312,6 @@ final class CatchRewards {
                     .ifPresent(
                             def -> {
                                 gear.give(player, api.items().create(def, entry.amount()));
-                                api.messages()
-                                        .send(
-                                                player,
-                                                "fishing.junk",
-                                                Placeholder.unparsed("name", def.name()),
-                                                Placeholder.unparsed(
-                                                        "amount", String.valueOf(entry.amount())));
                             });
         }
         if (drops.treasure() && hook != null) {

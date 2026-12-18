@@ -28,6 +28,7 @@ import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -264,7 +265,28 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
             // After the server-move snapshot was taken, inventory additions are not saved, so mail
             // it
             if (online != null && online.isOnline() && !api.players().frozen(player)) {
-                for (ItemStack left : online.getInventory().addItem(item.clone()).values()) {
+                boolean earned = source.equals("shop_overflow") || source.equals("craft_overflow");
+                var remainder =
+                        earned
+                                ? ItemReceipt.insert(api.messages(), online, item.clone())
+                                : online.getInventory().addItem(item.clone());
+                for (ItemStack left : remainder.values()) {
+                    if (earned) {
+                        var name = left.effectiveName();
+                        int count = left.getAmount();
+                        var _ =
+                                sendItem(player, left, source, ref)
+                                        .thenRunAsync(
+                                                () ->
+                                                        ItemReceipt.show(
+                                                                api.messages(),
+                                                                online,
+                                                                "receipt.mail",
+                                                                name,
+                                                                count),
+                                                tasks.main());
+                        continue;
+                    }
                     var _ = sendItem(player, left, source, ref);
                     api.messages().send(online, "economy.shop.to_mail");
                 }
@@ -453,7 +475,12 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
                                     }
                                     ItemStack item = mail.get().item();
                                     if (item != null && player.getInventory().firstEmpty() < 0) {
-                                        api.messages().send(player, "economy.mail.arrived");
+                                        ItemReceipt.show(
+                                                api.messages(),
+                                                player,
+                                                "receipt.mail",
+                                                item.effectiveName(),
+                                                item.getAmount());
                                         return;
                                     }
                                     var _ = claim(player, mail.get(), false, true);
@@ -530,8 +557,10 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
                                             // After the server-move snapshot was taken, inventory
                                             // additions are not saved, so return it to the mailbox
                                             if (player.isOnline() && !api.players().frozen(uuid)) {
-                                                player.getInventory()
-                                                        .addItem(item.clone())
+                                                ItemReceipt.withDrop(
+                                                                api.messages(),
+                                                                player,
+                                                                item.clone())
                                                         .values()
                                                         .forEach(
                                                                 left ->
@@ -573,7 +602,7 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
                             if (!player.isOnline()) {
                                 return done;
                             }
-                            if (notify) {
+                            if (notify && (!done || item == null)) {
                                 api.messages()
                                         .send(
                                                 player,

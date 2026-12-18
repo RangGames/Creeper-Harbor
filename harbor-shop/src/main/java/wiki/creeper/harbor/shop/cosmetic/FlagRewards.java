@@ -27,7 +27,7 @@ public final class FlagRewards implements Listener {
     /** Grant source of flag rewards. */
     public static final String SOURCE = "STORY";
 
-    private static final Set<String> ANNOUNCED = Set.of(SOURCE, "BOSS");
+    private static final Set<String> ANNOUNCED_ELSEWHERE = Set.of("CHEST", "PASS", "GIFT");
 
     private final ShopRuntime rt;
     private final CosmeticManager cosmetics;
@@ -104,7 +104,7 @@ public final class FlagRewards implements Listener {
 
     @EventHandler
     public void onGranted(CosmeticGrantedEvent event) {
-        if (!ANNOUNCED.contains(event.source())) {
+        if (ANNOUNCED_ELSEWHERE.contains(event.source())) {
             return;
         }
         Player player = Bukkit.getPlayer(event.player());

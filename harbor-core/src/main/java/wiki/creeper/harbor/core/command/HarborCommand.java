@@ -51,6 +51,7 @@ import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.CurrencyService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.Modifier;
@@ -346,8 +347,7 @@ public final class HarborCommand {
                     sender, "command.give.unknown", Placeholder.unparsed("id", id.toString()));
             return 0;
         }
-        target.getInventory()
-                .addItem(stack)
+        ItemReceipt.withDrop(messages, target, stack)
                 .values()
                 .forEach(left -> target.getWorld().dropItem(target.getLocation(), left));
         adminLog.record(sender, "give", target.getUniqueId().toString(), id + " x" + amount);

@@ -19,6 +19,7 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemReceipt;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.world.content.WorldBalance;
@@ -167,8 +168,7 @@ public final class WorldKit {
 
     /** Puts it in the inventory and drops the overflow at the player's feet. */
     public void give(Player player, ItemStack stack) {
-        player.getInventory()
-                .addItem(stack)
+        ItemReceipt.withDrop(api.messages(), player, stack)
                 .values()
                 .forEach(left -> player.getWorld().dropItem(loc(player), left));
     }
