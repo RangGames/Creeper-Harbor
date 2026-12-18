@@ -69,6 +69,10 @@ assets/harbor/items/tool/bugnet_abyss.json
 assets/harbor/items/tool/bugnet_coral.json
 assets/harbor/items/tool/bugnet_tide.json
 assets/harbor/items/tool/rake.json
+assets/harbor/items/trap/coral.json
+assets/harbor/items/trap/deep.json
+assets/harbor/items/trap/iron.json
+assets/harbor/items/trap/wood.json
 assets/harbor/items/ui/arrow_left.json
 assets/harbor/items/ui/arrow_right.json
 assets/harbor/items/ui/band.json
@@ -130,6 +134,10 @@ assets/harbor/models/item/tool/bugnet_abyss.json
 assets/harbor/models/item/tool/bugnet_coral.json
 assets/harbor/models/item/tool/bugnet_tide.json
 assets/harbor/models/item/tool/rake.json
+assets/harbor/models/item/trap/coral.json
+assets/harbor/models/item/trap/deep.json
+assets/harbor/models/item/trap/iron.json
+assets/harbor/models/item/trap/wood.json
 assets/harbor/models/item/ui/arrow_left.json
 assets/harbor/models/item/ui/arrow_right.json
 assets/harbor/models/item/ui/chip_black.json
@@ -352,6 +360,10 @@ assets/harbor/textures/item/tool/bugnet_abyss.png
 assets/harbor/textures/item/tool/bugnet_coral.png
 assets/harbor/textures/item/tool/bugnet_tide.png
 assets/harbor/textures/item/tool/rake.png
+assets/harbor/textures/item/trap/coral.png
+assets/harbor/textures/item/trap/deep.png
+assets/harbor/textures/item/trap/iron.png
+assets/harbor/textures/item/trap/wood.png
 assets/harbor/textures/item/ui/arrow_left.png
 assets/harbor/textures/item/ui/arrow_right.png
 assets/harbor/textures/item/ui/chip_black.png

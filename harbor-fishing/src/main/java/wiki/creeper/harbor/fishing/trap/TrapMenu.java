@@ -46,12 +46,8 @@ final class TrapMenu {
 
     void open(Player player, TrapRow row) {
         MessageService msg = api.messages();
-        String trapName =
-                api.content()
-                        .snapshot()
-                        .get(ItemDef.TYPE, row.item().id())
-                        .map(ItemDef::name)
-                        .orElse(row.item().toString());
+        var definition = api.content().snapshot().get(ItemDef.TYPE, row.item().id());
+        String trapName = definition.map(ItemDef::name).orElse(row.item().toString());
         Menu menu =
                 new Menu(
                         msg.get("fishing.trap.menu.title", Placeholder.unparsed("name", trapName)),
@@ -72,10 +68,9 @@ final class TrapMenu {
         long minutes =
                 Math.max(
                         0, Duration.between(Instant.now(), row.lastCalc().plus(cycle)).toMinutes());
-        menu.button(
-                45,
+        var info =
                 named(
-                        Material.PAPER,
+                        Material.BARREL,
                         msg.get("fishing.trap.menu.info"),
                         List.of(
                                 msg.get(
@@ -90,8 +85,9 @@ final class TrapMenu {
                                 msg.get(
                                         "fishing.trap.menu.stored",
                                         Placeholder.unparsed(
-                                                "count", String.valueOf(contents.size()))))),
-                null);
+                                                "count", String.valueOf(contents.size())))));
+        definition.ifPresent(def -> ItemModels.apply(info, def.model()));
+        menu.button(45, info, null);
         menu.button(
                 47,
                 named(Material.WHEAT_SEEDS, msg.get("fishing.trap.menu.add_bait"), List.of()),

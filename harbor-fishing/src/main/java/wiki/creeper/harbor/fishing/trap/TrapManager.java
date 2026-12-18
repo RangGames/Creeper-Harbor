@@ -11,7 +11,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -101,6 +105,7 @@ public final class TrapManager implements TrapService, Listener {
     public void start() {
         views.start();
         retrieval.start();
+        var _ = tasks.timer(20, 20, placement::guide);
     }
 
     /** Listener that keeps the owner-only looks (register with the module). */
@@ -264,23 +269,31 @@ public final class TrapManager implements TrapService, Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND
-                || event.getAction() != Action.RIGHT_CLICK_BLOCK) {
-            return;
-        }
-        Block clicked = event.getClickedBlock();
-        if (clicked == null) {
-            return;
-        }
-        Player player = event.getPlayer();
-        // Shrink the actual hand stack instead of the event's item
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        Optional<ItemDef> def = fishingItem(hand).filter(d -> d.type() == ItemDef.Type.TRAP);
-        if (def.isEmpty()) {
-            return;
-        }
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_BLOCK && action != Action.RIGHT_CLICK_AIR) return;
+        var held = event.getItem();
+        if (held == null || held.getType() != Material.BARREL) return;
+        var def = fishingItem(held).filter(d -> d.type() == ItemDef.Type.TRAP);
+        if (def.isEmpty()) return;
         event.setCancelled(true);
-        var _ = placement.place(player, hand, def.get(), clicked.getRelative(event.getBlockFace()));
+        var player = event.getPlayer();
+        if (event.getHand() != EquipmentSlot.HAND || player.getGameMode() == GameMode.SPECTATOR)
+            return;
+        var hand = player.getInventory().getItemInMainHand();
+        if (!hand.isSimilar(held)) return;
+        // Water is normally treated as air by a barrel's use action.
+        var reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
+        int range = reach == null ? 5 : (int) Math.ceil(reach.getValue());
+        Block target = player.getTargetBlockExact(range, FluidCollisionMode.SOURCE_ONLY);
+        if (target == null || target.getType() != Material.WATER) {
+            Block clicked = event.getClickedBlock();
+            if (clicked == null) {
+                placement.guide(player);
+                return;
+            }
+            target = clicked.getRelative(event.getBlockFace());
+        }
+        var _ = placement.place(player, hand, def.get(), target);
     }
 
     /** Right-clicking an owner-only look opens the trap (only its owner can see it). */

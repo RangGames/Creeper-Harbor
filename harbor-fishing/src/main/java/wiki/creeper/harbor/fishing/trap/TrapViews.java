@@ -281,7 +281,8 @@ final class TrapViews implements Listener {
                             d.setVisibleByDefault(false);
                             d.setPersistent(false);
                             d.setItemStack(look);
-                            d.setBillboard(Display.Billboard.VERTICAL);
+                            d.setBillboard(Display.Billboard.FIXED);
+                            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                             d.getPersistentDataContainer()
                                     .set(trapKey, PersistentDataType.LONG, v.id);
                         });

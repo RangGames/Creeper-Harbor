@@ -2,9 +2,13 @@ package wiki.creeper.harbor.fishing.trap;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -20,6 +24,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.api.TrapAction;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
@@ -57,6 +62,46 @@ final class TrapPlacement {
         this.menu = menu;
     }
 
+    private final Set<UUID> placing = new HashSet<>();
+
+    void guide() {
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var stack = player.getInventory().getItemInMainHand();
+            if (stack.getType() == Material.BARREL
+                    && traps.fishingItem(stack)
+                            .filter(d -> d.type() == ItemDef.Type.TRAP)
+                            .isPresent()) guide(player);
+        }
+    }
+
+    void guide(Player player) {
+        var at = player.getLocation();
+        if (at == null) return;
+        var region = fishing.regionAt(at).orElse(null);
+        var buoy =
+                region == null
+                        ? null
+                        : TrapBlocks.nearestBuoy(region, at, Double.POSITIVE_INFINITY);
+        if (buoy == null) {
+            api.ui().actionBar(player, api.messages().get("fishing.trap.not_zone"));
+            return;
+        }
+        int x = (int) Math.floor(buoy.x()), z = (int) Math.floor(buoy.z());
+        long distance = Math.round(Math.hypot(buoy.x() - at.getX(), buoy.z() - at.getZ()));
+        api.ui()
+                .actionBar(
+                        player,
+                        Component.text(
+                                "통발 부표  X "
+                                        + x
+                                        + "  Z "
+                                        + z
+                                        + "  ·  "
+                                        + distance
+                                        + "m  ·  부표 근처 수면 우클릭",
+                                NamedTextColor.AQUA));
+    }
+
     /**
      * Places a trap near the buoy spot closest to the target block.
      *
@@ -67,7 +112,7 @@ final class TrapPlacement {
             Player player, @Nullable ItemStack hand, ItemDef def, Block target) {
         FishingBalance b = traps.balance();
         UUID uuid = player.getUniqueId();
-        if (hand != null && api.players().frozen(uuid)) {
+        if (hand != null && (api.players().frozen(uuid) || ItemProtection.locked(hand))) {
             // The server move snapshot is already taken: an item taken now would come back
             return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.FAILED));
         }
@@ -98,6 +143,9 @@ final class TrapPlacement {
         int max =
                 TrapMath.maxTraps(
                         b.trapBaseCount(), traps.stat(uuid, "trap_count"), b.trapMaxCount());
+        // Serialize the count and insert for this owner, including rapid repeat clicks.
+        if (!placing.add(uuid))
+            return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.FAILED));
         // Take the item first and give it back on failure (duplication prevention)
         @Nullable ItemStack refund = hand == null ? null : takeOne(hand);
         int season = traps.season();
@@ -121,6 +169,7 @@ final class TrapPlacement {
                                         }))
                 .handleAsync(
                         (id, error) -> {
+                            placing.remove(uuid);
                             if (error != null || id == null || id < 0) {
                                 if (refund != null) {
                                     fishing.give(player, refund);
