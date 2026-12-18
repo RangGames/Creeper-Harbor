@@ -23,6 +23,8 @@ import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.mail.MailManager;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.item.FishLedger;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.TradeResult;

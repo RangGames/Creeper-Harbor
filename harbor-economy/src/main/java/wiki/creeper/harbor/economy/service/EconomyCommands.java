@@ -23,10 +23,11 @@ import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.FishArgs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.StatKey;
+import wiki.creeper.harbor.core.api.mail.MailManager;
 
 /**
- * /판매, /우편함, /수리, /시세, /경매, /제작, /큰손, /harbor market·mail·shop·auction·econ·craft (docs 20 7.5).
- * The admin subcommands are in {@link EconomyAdminCommands}.
+ * /판매, /수리, /시세, /경매, /제작, /큰손, /harbor market·mail·shop·auction·econ·craft (docs 20 7.5). The
+ * admin subcommands are in {@link EconomyAdminCommands}.
  */
 public final class EconomyCommands {
 
@@ -36,7 +37,6 @@ public final class EconomyCommands {
     private final HarborApi api;
     private final MarketEngine market;
     private final SellService sell;
-    private final MailManager mail;
     private final RepairManager repair;
     private final AuctionHouse auction;
     private final CraftManager craft;
@@ -64,7 +64,6 @@ public final class EconomyCommands {
                 new LedgerHistoryMenu(api, org.slf4j.LoggerFactory.getLogger("Harbor-Economy"));
         this.market = market;
         this.sell = sell;
-        this.mail = mail;
         this.repair = repair;
         this.auction = auction;
         this.craft = craft;
@@ -77,8 +76,8 @@ public final class EconomyCommands {
     }
 
     /**
-     * Lobby (proposed): the screens that only show something: auction listings, prices, the mailbox
-     * and the ledger history. Selling, crafting, repairing and item locks stay on the main server.
+     * Lobby (proposed): the screens that only show something: auction listings, prices and the
+     * ledger history. Selling, crafting, repairing and item locks stay on the main server.
      */
     public void registerLobbyCommands(Commands commands) {
         commands.register(
@@ -110,7 +109,6 @@ public final class EconomyCommands {
                         .build(),
                 "시세",
                 List.of());
-        mail.post.register(commands);
         commands.register(
                 player("거래내역", "harbor.economy.history", history::open),
                 "내 골드·물비늘 거래 내역",
@@ -141,7 +139,6 @@ public final class EconomyCommands {
                 player("거래내역", "harbor.economy.history", history::open),
                 "내 골드·물비늘 거래 내역",
                 List.of());
-        mail.post.register(commands);
         commands.register(player("수리", "harbor.economy.repair", repair::open), "장비 수리", List.of());
         commands.register(
                 player("큰손", "harbor.economy.big_deal", sell::bigDeal),

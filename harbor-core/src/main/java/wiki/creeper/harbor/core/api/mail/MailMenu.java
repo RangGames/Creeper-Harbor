@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.economy.service;
+package wiki.creeper.harbor.core.api.mail;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
@@ -21,6 +21,9 @@ import wiki.creeper.harbor.core.gui.Menu;
  * · next. The page is in the title. Clicking a mail claims just that one. Main thread only.
  */
 final class MailMenu {
+
+    private static final java.time.format.DateTimeFormatter HOLD_TIME =
+            java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm", java.util.Locale.ROOT);
 
     private static final int COLUMNS = 7;
     private static final int PER_PAGE = 4 * COLUMNS;
@@ -77,12 +80,7 @@ final class MailMenu {
                                         "economy.mail.info",
                                         Placeholder.unparsed(
                                                 "count", String.valueOf(mails.size()))),
-                        List.of(
-                                api.messages()
-                                        .get(
-                                                mail.isViewOnly()
-                                                        ? "economy.mail.preview"
-                                                        : "economy.mail.info_hint"))),
+                        List.of(api.messages().get("economy.mail.info_hint"))),
                 null);
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < mails.size(); i++) {
@@ -91,7 +89,7 @@ final class MailMenu {
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, mails.size() - start, 1, 4, COLUMNS),
                     icon(m),
-                    mail.isViewOnly() || m.held()
+                    m.held()
                             ? null
                             : e -> {
                                 var _ = mail.claim(player, m, true, true);
@@ -104,7 +102,7 @@ final class MailMenu {
                     e -> show(player, mails, unread, shown - 1));
         }
         long claimable = mails.stream().filter(m -> !m.held()).count();
-        if (mail.isViewOnly() || claimable == 0) {
+        if (claimable == 0) {
             menu.button(
                     49,
                     named(Material.CLOCK, api.messages().get("economy.mail.refresh"), List.of()),
@@ -196,15 +194,12 @@ final class MailMenu {
                                     .get(
                                             "economy.mail.held_until",
                                             Placeholder.unparsed(
-                                                    "time", AuctionHouse.formatTime(api, until))));
+                                                    "time",
+                                                    HOLD_TIME.format(
+                                                            until.atZone(api.time().zone())))));
         } else {
             lore.add(Component.empty());
-            lore.add(
-                    api.messages()
-                            .get(
-                                    this.mail.isViewOnly()
-                                            ? "economy.mail.preview_item"
-                                            : "economy.mail.claim_hint"));
+            lore.add(api.messages().get("economy.mail.claim_hint"));
         }
         icon.setData(
                 DataComponentTypes.LORE,

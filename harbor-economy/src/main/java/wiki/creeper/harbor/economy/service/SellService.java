@@ -28,6 +28,8 @@ import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.StatKey;
+import wiki.creeper.harbor.core.api.mail.MailManager;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.item.FishLedger;
 import wiki.creeper.harbor.economy.api.TradeResult;
 import wiki.creeper.harbor.economy.api.event.FishSoldEvent;

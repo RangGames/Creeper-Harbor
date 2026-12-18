@@ -28,7 +28,7 @@ buttons:
   - {label: "어획과 수집", tooltip: "<aqua>최대어 기록 · 수족관 · 스킬 트리<newline><gray>도감 · 퀘스트 · 연대기", command: "항구수첩 어획과수집", roles: [lobby], skin: blue, icon: fish}
   - {label: "시장 수첩", tooltip: "<gold>내 출품 목록 · 경매 기록 · 거래 내역<newline><gray>가격을 비교하고 거래 기록을 확인해요.", command: "항구수첩 항구시장", roles: [lobby], skin: beige, icon: paper}
   - {label: "경매 둘러보기", tooltip: "<gray>매물을 검색하고 가격순으로 정렬해요.<newline><dark_gray>구매와 출품 취소는 항구 경매장에서 처리해요.", command: "경매", roles: [lobby], skin: beige, icon: spyglass}
-  - {label: "우편함", tooltip: "<gray>편지를 읽고 선물을 미리 확인해요.<newline><dark_gray>아이템과 골드는 항구에서 받을 수 있어요.", command: "우편함", roles: [lobby], skin: beige, icon: chest}
+  - {label: "우편함", tooltip: "<gray>편지를 읽고 아이템과 골드를 받아요.<newline><dark_gray>하나씩 받기 · 모두 받기", command: "우편함", roles: [lobby, instance], skin: beige, icon: chest}
   - {label: "오늘의 수첩", tooltip: "<aqua>이야기 · 출항 준비 · 미수령 보상", command: "오늘", roles: [lobby], skin: blue, icon: book}
   - {label: "친구와 교류", tooltip: "<green>프로필 · 칭호 · 소라톡<newline><gray>친구 · 오픈 채팅 · 병편지", command: "항구수첩 친구와교류", roles: [lobby], skin: green, icon: squid}
   - {label: "화면 설정", tooltip: "<gray>셰이더 연출 강도를 조절해요.", command: "설정", roles: [lobby], skin: slate, icon: spyglass}

@@ -13,6 +13,9 @@ dependencies:
       required: false
       join-classpath: true
 permissions:
+  harbor.economy.mail:
+    description: '/우편함'
+    default: true
   harbor.admin:
     description: /harbor 관리 명령
     default: op

@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.*;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.*;
+import wiki.creeper.harbor.core.api.mail.MailManager;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.TradeResult;
 import wiki.creeper.harbor.economy.content.*;

@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.mail.MailManager;
 
 /**
  * Handlers of {@code /harbor market set <fish> <coef> [hours]} and {@code /harbor mail send

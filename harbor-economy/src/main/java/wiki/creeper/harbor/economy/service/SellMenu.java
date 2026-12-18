@@ -31,6 +31,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborSounds;
+import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.core.gui.UiIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.api.TradeResult;

@@ -32,8 +32,11 @@ import wiki.creeper.harbor.common.yaml.YamlDefaults;
 import wiki.creeper.harbor.core.admin.AdminLog;
 import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.ItemModels;
+import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.api.ModuleHost;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
+import wiki.creeper.harbor.core.api.mail.MailManager;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.core.border.WorldBorderManager;
 import wiki.creeper.harbor.core.chat.ChatBridge;
 import wiki.creeper.harbor.core.chat.ChatHeads;
@@ -417,6 +420,16 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         infra.role());
         inventorySync.register();
         pm.registerEvents(inventorySync, this);
+        // Instances share the mailbox DB and inventory but do not load the market module.
+        TradeGuard guard = new TradeGuard(playerManager::saveSoon, playerManager::frozen);
+        var _ = playerManager.addHandoffBlocker(guard);
+        MailManager mail = new MailManager(api, tasks, log, guard, inventorySync::isSynced);
+        var services = Bukkit.getServicesManager();
+        services.register(TradeGuard.class, guard, this, org.bukkit.plugin.ServicePriority.Normal);
+        services.register(MailManager.class, mail, this, org.bukkit.plugin.ServicePriority.Normal);
+        services.register(MailService.class, mail, this, org.bukkit.plugin.ServicePriority.Normal);
+        pm.registerEvents(mail, this);
+        mail.start();
         command.addModuleCommand(
                 new InventoryCommand(
                                 inventorySync,
@@ -538,6 +551,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             help.register(event.registrar());
                             HarborGuide.register(event.registrar(), this, infra.role());
                             gold.register(event.registrar());
+                            mail.registerCommands(event.registrar());
                             fxSettings.register(event.registrar());
                             teleport.register(event.registrar());
                         });

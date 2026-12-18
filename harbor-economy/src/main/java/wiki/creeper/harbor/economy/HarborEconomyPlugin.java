@@ -7,8 +7,9 @@ import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborModule;
-import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.api.ModuleContext;
+import wiki.creeper.harbor.core.api.mail.MailManager;
+import wiki.creeper.harbor.core.api.mail.TradeGuard;
 import wiki.creeper.harbor.economy.api.AuctionService;
 import wiki.creeper.harbor.economy.api.CraftService;
 import wiki.creeper.harbor.economy.api.PriceService;
@@ -26,7 +27,6 @@ import wiki.creeper.harbor.economy.service.EconomyCommands;
 import wiki.creeper.harbor.economy.service.FishEarningsLedger;
 import wiki.creeper.harbor.economy.service.FraudMonitor;
 import wiki.creeper.harbor.economy.service.Kitchen;
-import wiki.creeper.harbor.economy.service.MailManager;
 import wiki.creeper.harbor.economy.service.MarketEngine;
 import wiki.creeper.harbor.economy.service.RepairManager;
 import wiki.creeper.harbor.economy.service.SaleApi;
@@ -34,7 +34,6 @@ import wiki.creeper.harbor.economy.service.SellMenu;
 import wiki.creeper.harbor.economy.service.SellService;
 import wiki.creeper.harbor.economy.service.ShopManager;
 import wiki.creeper.harbor.economy.service.StationManager;
-import wiki.creeper.harbor.economy.service.TradeGuard;
 import wiki.creeper.harbor.fishing.api.FishEarnings;
 import wiki.creeper.harbor.npc.api.DialogService;
 
@@ -64,10 +63,10 @@ public final class HarborEconomyPlugin extends HarborModule {
         ctx.contentCheck(ShopDef.TYPE, ServerChecks.SHOP_VANILLA);
         ctx.contentCheck(Balance.TYPE, ServerChecks.BALANCE);
 
-        TradeGuard guard = new TradeGuard(api.players()::saveSoon, api.players()::frozen);
+        TradeGuard guard = api.service(TradeGuard.class).orElseThrow();
         AdminAlerts alerts = new AdminAlerts(api, ctx.tasks());
         MarketEngine market = new MarketEngine(api, ctx.tasks(), getSLF4JLogger(), alerts);
-        MailManager mail = new MailManager(api, ctx.tasks(), getSLF4JLogger(), guard);
+        MailManager mail = api.service(MailManager.class).orElseThrow();
         StationManager stations = new StationManager(this, api);
         this.stations = stations;
         FraudMonitor fraud = new FraudMonitor(api, ctx.tasks(), getSLF4JLogger(), alerts);
@@ -80,23 +79,17 @@ public final class HarborEconomyPlugin extends HarborModule {
                 new AuctionHouse(
                         api, ctx.tasks(), getSLF4JLogger(), market, mail, guard, fraud, stations);
 
-        // Lobby (proposed): auction listings, prices, the mailbox and the ledger history can be
-        // looked at there. Stations are not spawned, NPC shop actions and the sell box are not
-        // registered, and the auction and mailbox refuse anything that moves gold or items
+        // Lobby auctions remain read-only. Core owns mailbox transactions on all backends.
         boolean lobby = api.infra().role() == ServerRole.LOBBY;
         if (lobby) {
             market.followOnly();
         }
         alerts.start();
         market.start();
-        mail.start();
-        ctx.listen(mail);
         auction.start();
-        ctx.handoffBlocker(guard);
         SellMenu sellMenu = new SellMenu(api, ctx.tasks(), sell, mail);
         if (lobby) {
             auction.viewOnly();
-            mail.viewOnly();
         } else {
             ctx.listen(stations);
             this.kitchen = craft.kitchen();
@@ -139,7 +132,6 @@ public final class HarborEconomyPlugin extends HarborModule {
 
         var services = getServer().getServicesManager();
         services.register(PriceService.class, market, this, ServicePriority.Normal);
-        services.register(MailService.class, mail, this, ServicePriority.Normal);
         services.register(ShopService.class, shops, this, ServicePriority.Normal);
         services.register(CraftService.class, craft, this, ServicePriority.Normal);
         services.register(AuctionService.class, auction, this, ServicePriority.Normal);

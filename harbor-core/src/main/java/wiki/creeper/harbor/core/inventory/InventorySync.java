@@ -296,7 +296,7 @@ public final class InventorySync implements Listener {
     // ------------------------------------------------------------------ Admin (InventoryCommand)
 
     /** Whether this player is being synced on this server. */
-    boolean isSynced(UUID uuid) {
+    public boolean isSynced(UUID uuid) {
         return synced.contains(uuid);
     }
 

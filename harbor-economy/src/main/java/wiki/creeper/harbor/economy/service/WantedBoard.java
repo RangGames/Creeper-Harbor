@@ -23,6 +23,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuGrid;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.economy.content.AuctionRefs;
 
@@ -213,13 +214,13 @@ final class WantedBoard {
         menu.band(0).band(5);
         menu.button(
                 4,
-                MailMenu.named(
+                MenuIcons.of(
                         Material.PAPER,
                         text("wanted"),
                         List.of(text("wanted_hint"), text("notice"))),
                 null);
         if (rows.isEmpty())
-            menu.button(22, MailMenu.named(Material.BARREL, text("empty"), List.of()), null);
+            menu.button(22, MenuIcons.of(Material.BARREL, text("empty"), List.of()), null);
         for (int i = 0; i < Math.min(rows.size(), 28); i++) {
             Notice row = rows.get(i);
             List<Component> lines = new ArrayList<>();
@@ -238,29 +239,29 @@ final class WantedBoard {
                                     Placeholder.unparsed("n", Long.toString(row.amount())));
             menu.button(
                     MenuGrid.slot(i, rows.size(), 1, 4, 7),
-                    MailMenu.named(Material.MAP, label, lines),
+                    MenuIcons.of(Material.MAP, label, lines),
                     e -> auction.open(p, "all", row.item(), false, 0));
         }
         if (page > 0)
             menu.button(
                     45,
-                    MailMenu.named(
+                    MenuIcons.of(
                             Material.ARROW, api.messages().get("economy.mail.previous"), List.of()),
                     e -> open(p, lobby, page - 1));
         if (rows.size() > 28)
             menu.button(
                     53,
-                    MailMenu.named(
+                    MenuIcons.of(
                             Material.ARROW, api.messages().get("economy.mail.next"), List.of()),
                     e -> open(p, lobby, page + 1));
         menu.button(
                 49,
-                MailMenu.named(Material.CHEST, text("auction"), List.of()),
+                MenuIcons.of(Material.CHEST, text("auction"), List.of()),
                 e -> auction.open(p, "all", null, false, 0));
         if (!lobby) {
             menu.button(
                     47,
-                    MailMenu.named(
+                    MenuIcons.of(
                             Material.WRITABLE_BOOK,
                             text("publish"),
                             List.of(text("usage"), text("notice"))),
@@ -278,7 +279,7 @@ final class WantedBoard {
             if (rows.stream().anyMatch(n -> n.mine() > 0))
                 menu.button(
                         51,
-                        MailMenu.named(Material.BARRIER, text("cancel"), List.of()),
+                        MenuIcons.of(Material.BARRIER, text("cancel"), List.of()),
                         e -> cancel(p));
         }
         menu.open(p);

@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.economy.service;
+package wiki.creeper.harbor.core.api.mail;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
@@ -147,8 +147,10 @@ final class PostOffice {
                                         return 1;
                                     }));
         }
-        root.then(sendCommand("전송"));
-        if (!mail.isViewOnly()) {
+        var role = api.infra().role();
+        if (role != wiki.creeper.harbor.common.config.ServerRole.INSTANCE)
+            root.then(sendCommand("전송"));
+        if (role == wiki.creeper.harbor.common.config.ServerRole.MAIN) {
             root.then(sendCommand("지급"));
             root.then(sendCommand("골드"));
         }

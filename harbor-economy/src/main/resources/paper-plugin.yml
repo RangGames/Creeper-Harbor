@@ -35,9 +35,6 @@ permissions:
   harbor.economy.sell:
     description: '/판매'
     default: true
-  harbor.economy.mail:
-    description: '/우편함'
-    default: true
   harbor.economy.repair:
     description: '/수리'
     default: true

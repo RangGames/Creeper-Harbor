@@ -3,6 +3,7 @@ package wiki.creeper.harbor.economy.service;
 import java.util.Optional;
 import org.bukkit.plugin.Plugin;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.economy.content.ShopDef;
 import wiki.creeper.harbor.economy.content.StationDef;
 import wiki.creeper.harbor.npc.api.ActionResult;

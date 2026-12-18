@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.economy.service;
+package wiki.creeper.harbor.core.api.mail;
 
 import java.util.Map;
 import java.util.Optional;

@@ -1077,8 +1077,7 @@ economy:
     invalid: "<yellow>편지는 1~500자로 작성해 주세요. 줄바꿈은 40번까지 가능해요."
     no_item: "<yellow>지급할 아이템을 주로 쓰는 손에 들어 주세요."
     error: "<red>우편을 처리하지 못했어요. 잠시 뒤 다시 확인해 주세요."
-    preview: "<gray>우편에 마우스를 올려 내용을 확인하세요."
-    preview_item: "<aqua>보관 중 <gray>· 항구 우편함에서 받을 수 있어요."
+    sync_pending: "<yellow>인벤토리가 동기화되지 않아 아이템을 우편함에 남겨 두었습니다. 재접속 후 다시 시도하세요."
     refresh: "<aqua>새 우편 확인"
     claim_all_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>모두 받기"
     claim_hint: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>받기"
@@ -1110,7 +1109,7 @@ economy:
     claim_all: "<green>모두 받기 <gray>(<count>개)"
     claim_all_hint: "<gray>보류 중인 우편과 가방이 차서 못 받는 아이템은 남겨 둡니다"
     claim_all_done: "<green>우편 <count>개를 모두 받았습니다."
-    claim_all_partial: "<yellow>우편 <count>개를 받았습니다. <left>개는 보류 중이거나 가방이 차서 남겨 두었습니다."
+    claim_all_partial: "<yellow>우편 <count>개를 받았습니다. <left>개는 아직 받을 수 없어 우편함에 남겨 두었습니다."
   repair:
     nothing: "<gray>손에 든 장비는 수리할 필요가 없거나 수리할 수 없습니다."
     title: "장비 수리"

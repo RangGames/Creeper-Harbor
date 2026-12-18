@@ -20,6 +20,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.mail.MailManager;
 import wiki.creeper.harbor.economy.content.ShopDef;
 import wiki.creeper.harbor.economy.content.StationDef;
 

@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.economy.service;
+package wiki.creeper.harbor.core.api.mail;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -88,12 +88,13 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
     private final HarborApi api;
     private final Tasks tasks;
 
-    java.util.concurrent.Executor mainExecutor() {
+    public java.util.concurrent.Executor mainExecutor() {
         return tasks.main();
     }
 
     private final Logger log;
     private final TradeGuard guard;
+    private final java.util.function.Predicate<UUID> inventoryReady;
 
     final PostOffice post;
 
@@ -101,7 +102,13 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         return api;
     }
 
-    public MailManager(HarborApi api, Tasks tasks, Logger log, TradeGuard guard) {
+    public MailManager(
+            HarborApi api,
+            Tasks tasks,
+            Logger log,
+            TradeGuard guard,
+            java.util.function.Predicate<UUID> inventoryReady) {
+        this.inventoryReady = inventoryReady;
         this.api = api;
         this.tasks = tasks;
         this.log = log;
@@ -109,22 +116,8 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         post = new PostOffice(this, tasks, log);
     }
 
-    private boolean viewOnly;
-
-    /** Lobby (proposed): the mailbox can be read there; mail is claimed on the main server. */
-    public void viewOnly() {
-        viewOnly = true;
-    }
-
-    boolean isViewOnly() {
-        return viewOnly;
-    }
-
-    private boolean refuse(Player player) {
-        if (viewOnly) {
-            api.messages().send(player, "economy.main_only");
-        }
-        return viewOnly;
+    public void registerCommands(io.papermc.paper.command.brigadier.Commands commands) {
+        post.register(commands);
     }
 
     @org.bukkit.event.EventHandler
@@ -387,9 +380,6 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
      * finished, reports the claimed and remaining counts and reopens the mailbox. Main thread.
      */
     public void claimAll(Player player) {
-        if (refuse(player)) {
-            return;
-        }
         var _ =
                 post.load(player.getUniqueId())
                         .thenAccept(mails -> claimNext(player, mails.iterator(), 0, 0));
@@ -399,9 +389,16 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         if (!player.isOnline()) {
             return;
         }
+        if (guard.busy(player.getUniqueId()) || api.players().frozen(player.getUniqueId())) {
+            api.messages().send(player, "economy.busy");
+            return;
+        }
         while (it.hasNext()) {
             Mail mail = it.next();
-            if (mail.held() || (mail.item() != null && player.getInventory().firstEmpty() < 0)) {
+            if (mail.held()
+                    || (mail.itemData() != null
+                            && (!inventoryReady.test(player.getUniqueId())
+                                    || player.getInventory().firstEmpty() < 0))) {
                 left++;
                 continue;
             }
@@ -471,15 +468,16 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
      * @param notify send the result message (claim all notifies only once at the end)
      */
     CompletableFuture<Boolean> claim(Player player, Mail mail, boolean reopen, boolean notify) {
-        if (refuse(player)) {
-            return CompletableFuture.completedFuture(false);
-        }
         UUID uuid = player.getUniqueId();
         if (mail.held()) {
             api.messages().send(player, "economy.mail.held");
             return CompletableFuture.completedFuture(false);
         }
         ItemStack item = mail.item();
+        if (item != null && !inventoryReady.test(uuid)) {
+            if (notify) api.messages().send(player, "economy.mail.sync_pending");
+            return CompletableFuture.completedFuture(false);
+        }
         if (item != null && player.getInventory().firstEmpty() < 0) {
             api.messages().send(player, "economy.mail.full");
             return CompletableFuture.completedFuture(false);

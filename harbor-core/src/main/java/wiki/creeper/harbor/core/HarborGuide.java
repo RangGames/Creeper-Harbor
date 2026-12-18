@@ -108,7 +108,7 @@ final class HarborGuide {
                     new Link(Material.SPYGLASS, "시세표", "어종별 가격을 비교해요", "시세"),
                     new Link(Material.GOLD_INGOT, "경매 둘러보기", "가격과 남은 시간, 판매자를 확인해요", "경매"),
                     new Link(Material.COD, "내 출품 목록", "내가 올린 매물을 모아 봐요", "경매 내목록"),
-                    new Link(Material.CHEST, "우편함", "편지를 읽고 항구에서 받을 선물을 확인해요", "우편함"),
+                    new Link(Material.CHEST, "우편함", "편지를 읽고 선물을 받아요", "우편함"),
                     new Link(Material.WRITABLE_BOOK, "경매 기록", "팔거나 산 물건과 낙찰가를 확인해요", "경매 기록"),
                     new Link(Material.PAPER, "거래 내역", "골드와 물비늘이 오간 기록을 살펴봐요", "거래내역"));
     private final Plugin plugin;

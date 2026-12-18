@@ -7,11 +7,11 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 
 /**
- * Mailbox (docs 20 0.2, 7.4). The interface lives in Core and Economy registers the implementation.
- * Fishing (automatic trap collection), Quest (reward returns) and Collection (failed donation
- * returns) depend only on Core, so no circular dependency with Economy arises. If there is no
- * implementation (if {@link HarborApi#mail()} is empty), the caller defers. Safe to call from any
- * thread; results complete after the DB commit.
+ * Mailbox (docs 20 0.2, 7.4). Core registers the service on every gameplay backend. Fishing
+ * (automatic trap collection), Quest (reward returns) and Collection (failed donation returns)
+ * depend only on Core, so no circular dependency with Economy arises. If there is no implementation
+ * (if {@link HarborApi#mail()} is empty), the caller defers. Safe to call from any thread; results
+ * complete after the DB commit.
  */
 public interface MailService {
 

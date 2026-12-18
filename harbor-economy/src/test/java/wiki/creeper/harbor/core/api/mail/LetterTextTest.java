@@ -1,4 +1,4 @@
-package wiki.creeper.harbor.economy.service;
+package wiki.creeper.harbor.core.api.mail;
 
 import static org.junit.jupiter.api.Assertions.*;
 
