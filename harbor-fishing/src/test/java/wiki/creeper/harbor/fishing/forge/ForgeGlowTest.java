@@ -6,6 +6,12 @@ import org.junit.jupiter.api.Test;
 
 class ForgeGlowTest {
     @Test
+    void shaderKeyPreservesColourAndScale() {
+        assertEquals(0x1475FFCA, ForgeGlow.sparkColor(5, .20f).asARGB());
+        assertEquals(0x46CCF3FF, ForgeGlow.sparkColor(6, .70f).asARGB());
+    }
+
+    @Test
     void mixSparkSizesAndReduceAccentsInMotion() {
         int small = 0, medium = 0, accent = 0;
         for (int i = 0; i < 100; i++) {
@@ -69,21 +75,21 @@ class ForgeGlowTest {
     }
 
     @Test
-    void gripIsContinuousThroughThePalmAndExtendsBeyondBothEnds() {
+    void gripIsContinuousThroughThePalmAndStopsBeforeTheRim() {
         for (boolean rod : new boolean[] {false, true}) {
             double half = rod ? .5 : 7.0 / 16;
             assertTrue(ForgeGlow.gripOffset(rod, 0) < -half);
-            assertTrue(ForgeGlow.gripOffset(rod, 1) > half);
-            assertEquals(0, ForgeGlow.gripOffset(rod, .5), 1e-8);
+            assertEquals(rod ? .39 : .26, ForgeGlow.gripOffset(rod, 1), 1e-8);
+            assertTrue(ForgeGlow.gripOffset(rod, .7) > 0);
             assertTrue(ForgeGlow.gripForward(rod, -half) < 0);
             assertEquals(.312, ForgeGlow.gripForward(rod, 0), .001);
-            assertEquals(.849, ForgeGlow.gripHeight(1.8, false, rod, 0), .001);
+            assertEquals(rod ? .774 : .744, ForgeGlow.gripHeight(1.8, false, rod, 0), .001);
             double rise =
                     ForgeGlow.gripHeight(1.8, false, rod, half)
                             - ForgeGlow.gripHeight(1.8, false, rod, -half);
             double run = ForgeGlow.gripForward(rod, half) - ForgeGlow.gripForward(rod, -half);
             assertEquals(rod ? 34.83 : 18, Math.toDegrees(Math.atan2(rise, run)), .001);
-            assertEquals(.809, ForgeGlow.gripHeight(1.5, true, rod, 0), .001);
+            assertEquals(rod ? .734 : .704, ForgeGlow.gripHeight(1.5, true, rod, 0), .001);
             double previous = ForgeGlow.gripOffset(rod, 0);
             for (int i = 1; i <= 100; i++) {
                 double current = ForgeGlow.gripOffset(rod, i / 100.0);
@@ -99,7 +105,7 @@ class ForgeGlowTest {
             int samples = ForgeGlow.samples(count, false);
             assertTrue(samples <= 3 && samples <= count);
             assertEquals(1, ForgeGlow.samples(count, true));
-            boolean[] bins = new boolean[11];
+            boolean[] bins = new boolean[10];
             for (int tick = 0; tick < 89; tick++) {
                 int total = 0;
                 for (int i = 0; i < samples; i++) {

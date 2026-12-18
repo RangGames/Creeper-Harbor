@@ -1,0 +1,48 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:fog.glsl>
+#include <minecraft:oit.glsl>
+uniform sampler2D Sampler0;
+layout(location=0) in vec2 distances;
+layout(location=1) in vec2 atlasUV;
+layout(location=2) in vec4 tint;
+layout(location=3) in vec3 star;
+#ifndef OIT_ALPHA_ONLY
+layout(location=0) out vec4 fragColor;
+#endif
+vec4 forgeLight() {
+    // Sample texel (4,3) on the pack's 8x8 effect sprites, independent of atlas placement.
+    vec2 center = atlasUV * vec2(textureSize(Sampler0,0)) - star.xy * 4.0;
+    vec4 frame = texelFetch(Sampler0, ivec2(round(center)) - ivec2(0,1), 0);
+    int shade = int(round(frame.r * frame.a * 255.0));
+    // Show only the first three frames, before the spell particle floats up.
+    float pulse = shade == 255 ? 0.60 : (shade == 225 ? 1.0 : (shade == 230 ? 0.44 : 0.0));
+    if (pulse == 0.0) discard;
+    vec2 p = abs(star.xy) * (4.0 / (star.z * (0.80 + 0.48 * pulse)));
+    float r2 = dot(p,p);
+    float glow = 0.28 * exp(-r2 / 5.5) + 0.75 * exp(-r2 / 0.85);
+    float rays = (1.0 - smoothstep(0.12,0.52,min(p.x,p.y))) * max(0.0,1.0-max(p.x,p.y)/3.4);
+    float opacity = min(1.0,(glow+rays)*pulse*(star.z > 0.53 ? 0.90 : 0.64));
+    vec3 edge = tint.r < 0.6 ? vec3(0.18,0.94,0.61) : vec3(0.46,0.74,1.0);
+    return vec4(mix(edge,mix(tint.rgb,vec3(1.0),0.52),pulse), opacity);
+}
+void main() {
+    vec4 pixel;
+    if (star.z > 0.0) {
+        pixel = forgeLight();
+        if (pixel.a < 0.015) discard;
+    } else {
+        pixel = texture(Sampler0,atlasUV) * tint * ColorModulator;
+        if (pixel.a < 0.1) discard;
+    }
+#ifdef OIT_ALPHA_ONLY
+    executeAlphaOnlyPhase(gl_FragCoord.z,pixel.a);
+#else
+    pixel = apply_fog(pixel,distances.x,distances.y,FogEnvironmentalStart,FogEnvironmentalEnd,FogRenderDistanceStart,FogRenderDistanceEnd,FogColor);
+#ifdef OIT_ACCUMULATE
+    pixel = sampleColorForAccumulation(pixel);
+#endif
+    fragColor = pixel;
+#endif
+}

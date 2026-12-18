@@ -52,10 +52,15 @@ public final class ForgeGlow {
         return (moving ? .40f : .55f) + (roll - .85f);
     }
 
-    // Measure along a single axis through the palm, including a small margin at both ends.
+    // ENTITY_EFFECT is translucent. Encode size in alpha for the pack's particle shader.
+    static Color sparkColor(int level, float size) {
+        return Color.fromARGB((Math.round(100 * size) << 24) | rgb(level));
+    }
+
+    // Measure along a single axis through the palm, keeping the rim and upper guides clear.
     // The pressure rod spans model Y -4..12, the net spans 0..14, at 16 units per block.
     static double gripOffset(boolean rod, double t) {
-        return (2 * t - 1) * (rod ? .55 : .49);
+        return rod ? -.55 + .94 * t : -.49 + .75 * t;
     }
 
     // ITEM rotates the arm forward 18 degrees before the third-person model transform.
@@ -67,7 +72,7 @@ public final class ForgeGlow {
 
     static double gripHeight(double height, boolean sneaking, boolean rod, double along) {
         double palm = height - (sneaking ? .76 : 1.02) + PALM_RISE;
-        return palm + along * Math.sin(rod ? ROD : ARM);
+        return palm - (rod ? .075 : .105) + along * Math.sin(rod ? ROD : ARM);
     }
 
     static double gripForward(boolean rod, double along) {
@@ -188,13 +193,13 @@ public final class ForgeGlow {
         double yaw = Math.toRadians(p.getBodyYaw());
         double sin = Math.sin(yaw), cos = Math.cos(yaw);
         double hand = p.getMainHand() == MainHand.RIGHT ? 1 : -1;
-        int count = sparkCount(level, busy, tick, p.getEntityId());
+        // Spell particles live longer than dust. Keep the visible density and limit trails.
+        int count = (sparkCount(level, busy, tick, p.getEntityId()) + 1) / 2;
         if (count == 0) return;
         var rng = ThreadLocalRandom.current();
-        int samples = samples(count, busy);
+        int samples = samples(count * 2, busy);
         double phase = (Math.floorMod(tick + p.getEntityId(), 89) * 34 % 89) / 89.0;
-        Color tint = Color.fromRGB(rgb(level));
-        Color highlight = Color.fromRGB(level <= 5 ? 0xAEFFE0 : 0xE6F9FF);
+
         var input = p.getCurrentInput();
         boolean moving =
                 p.isFlying()
@@ -212,7 +217,7 @@ public final class ForgeGlow {
             // Widen the envelope over the fist without skipping any part of the shaft.
             double palm = Math.max(0, 1 - Math.abs(along) / .23);
             double angle = rng.nextDouble(2 * Math.PI);
-            double radius = .065 + .042 * palm;
+            double radius = .052 + .042 * palm;
             double side = hand * (.365 + .066 * palm + radius * Math.cos(angle));
             double radial = radius * Math.sin(angle);
             double forward = gripForward(rod, along) - radial * Math.sin(rod ? ROD : ARM);
@@ -221,13 +226,11 @@ public final class ForgeGlow {
             var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
             float roll = (sizePhase + (float) i / samples) % 1f;
             float size = sparkSize(roll, moving, busy);
-            var near = new Particle.DustTransition(highlight, tint, size);
+            var near = sparkColor(level, size);
             int amount = count / samples + (i < count % samples ? 1 : 0);
-            p.spawnParticle(Particle.DUST_COLOR_TRANSITION, at, amount, .055, .058, .055, 0, near);
+            p.spawnParticle(Particle.ENTITY_EFFECT, at, amount, .045, .032, .045, 0, near);
             if (i == 0 && !busy) {
-                var far =
-                        new Particle.DustTransition(
-                                highlight, tint, Math.min(.70f, size + .09f + .01f * level));
+                var far = sparkColor(level, Math.min(.70f, size + .09f + .01f * level));
                 showNearby(p, base, at, tick, remaining, near, far);
             }
         }
@@ -239,8 +242,8 @@ public final class ForgeGlow {
             org.bukkit.Location at,
             int tick,
             Map<Player, Integer> remaining,
-            Particle.DustTransition near,
-            Particle.DustTransition far) {
+            Color near,
+            Color far) {
         for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
             if (v.equals(p)) continue;
             int left = remaining.getOrDefault(v, 2);
@@ -252,14 +255,7 @@ public final class ForgeGlow {
             if (amount == 0) continue;
             remaining.put(v, left - 1);
             v.spawnParticle(
-                    Particle.DUST_COLOR_TRANSITION,
-                    at,
-                    amount,
-                    .061,
-                    .064,
-                    .061,
-                    0,
-                    d < 4 ? near : far);
+                    Particle.ENTITY_EFFECT, at, amount, .048, .035, .048, 0, d < 4 ? near : far);
         }
     }
 }

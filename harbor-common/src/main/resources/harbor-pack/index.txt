@@ -402,6 +402,8 @@ assets/minecraft/shaders/core/gui.fsh
 assets/minecraft/shaders/core/gui.vsh
 assets/minecraft/shaders/core/item.fsh
 assets/minecraft/shaders/core/panorama.fsh
+assets/minecraft/shaders/core/particle.fsh
+assets/minecraft/shaders/core/particle.vsh
 assets/minecraft/shaders/core/position_tex_color.fsh
 assets/minecraft/shaders/core/position_tex_color.vsh
 assets/minecraft/shaders/core/text.fsh
