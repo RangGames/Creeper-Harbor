@@ -29,7 +29,7 @@ final class MahjongMenu {
     }
 
     void open(Player p) {
-        if (tables.session(p.getUniqueId()) != null) {
+        if (tables.seated(p.getUniqueId())) {
             msg.send(p, "mahjong.already");
             return;
         }

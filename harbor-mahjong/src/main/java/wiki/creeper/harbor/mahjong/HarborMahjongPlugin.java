@@ -16,6 +16,7 @@ import wiki.creeper.harbor.core.api.ModuleContext;
 public final class HarborMahjongPlugin extends HarborModule {
 
     private @Nullable Tables tables;
+    private @Nullable TidePuzzle puzzle;
 
     @Override
     public String moduleId() {
@@ -39,23 +40,43 @@ public final class HarborMahjongPlugin extends HarborModule {
         Ranked ranked = new Ranked(api.messages(), records, ctx.tasks().main());
         Tables t = new Tables(api, board, seating, dialog, records, room, ranked);
         tables = t;
+        TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
+        puzzle = tide;
+        ctx.listen(tide);
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(
                 (Player p, String destination) ->
-                        t.session(p.getUniqueId()) != null
-                                ? new HandoffBlocker.Deny("mahjong")
-                                : HandoffBlocker.ALLOW);
+                        tide.playing(p)
+                                ? new HandoffBlocker.Deny("busy")
+                                : t.session(p.getUniqueId()) != null
+                                        ? new HandoffBlocker.Deny("mahjong")
+                                        : HandoffBlocker.ALLOW);
         MahjongMenu menu = new MahjongMenu(api, t, ctx.tasks().main());
         MahjongCommands commands = new MahjongCommands(t, menu, api.messages());
         ctx.adminCommand(commands.admin());
         getLifecycleManager()
                 .registerEventHandler(
-                        LifecycleEvents.COMMANDS, event -> commands.register(event.registrar()));
-        var _ = ctx.tasks().timer(1L, 1L, t::tick);
+                        LifecycleEvents.COMMANDS,
+                        event -> {
+                            commands.register(event.registrar());
+                            tide.register(event.registrar());
+                        });
+        var _ =
+                ctx.tasks()
+                        .timer(
+                                1L,
+                                1L,
+                                () -> {
+                                    t.tick();
+                                    tide.tick();
+                                });
     }
 
     @Override
     protected void disable() {
+        TidePuzzle tide = puzzle;
+        if (tide != null) tide.shutdown();
+        puzzle = null;
         Tables t = tables;
         if (t != null) {
             t.shutdown();

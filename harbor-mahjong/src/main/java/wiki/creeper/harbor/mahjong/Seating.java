@@ -45,7 +45,7 @@ final class Seating {
     }
 
     /** Puts the player in front of the session's board. */
-    void enter(Player p, Session s) {
+    void enter(Player p, CameraSeat s) {
         if (!p.getPersistentDataContainer().has(restoreKey)) {
             p.getPersistentDataContainer().set(restoreKey, PersistentDataType.STRING, encode(p));
         }
@@ -53,7 +53,11 @@ final class Seating {
         p.closeInventory();
         Location cam = board.camera(s.slot);
         p.setGameMode(GameMode.SPECTATOR);
-        p.teleport(cam, PlayerTeleportEvent.TeleportCause.PLUGIN);
+        if (!p.teleport(cam, PlayerTeleportEvent.TeleportCause.PLUGIN)) {
+            restore(p, false);
+            fx.unsuppress(p, FX_REASON);
+            return;
+        }
         ItemDisplay camera =
                 cam.getWorld()
                         .spawn(
@@ -71,14 +75,14 @@ final class Seating {
                 other.hidePlayer(plugin, p);
             }
         }
-        boolean added = p.postEffects().add(POST);
-        if (p.postEffects().add(SIGNAL) || added) {
+        boolean added = p.postEffects().add(s.effect);
+        if ((s.effect.equals(POST) && p.postEffects().add(SIGNAL)) || added) {
             p.postEffects().update();
         }
     }
 
     /** Keeps the camera on (a spectator can let go of it). */
-    void keep(Player p, Session s) {
+    void keep(Player p, CameraSeat s) {
         ItemDisplay cam = s.camera;
         if (cam == null || !cam.isValid()) {
             return;
@@ -93,11 +97,11 @@ final class Seating {
      *
      * @param teleport false when something else is moving the player already
      */
-    void exit(Player p, Session s, boolean teleport) {
+    void exit(Player p, CameraSeat s, boolean teleport) {
         s.leaving = true;
         p.closeDialog();
-        boolean removed = p.postEffects().remove(POST);
-        if (p.postEffects().remove(SIGNAL) || removed) {
+        boolean removed = p.postEffects().remove(s.effect);
+        if ((s.effect.equals(POST) && p.postEffects().remove(SIGNAL)) || removed) {
             p.postEffects().update();
         }
         p.setSpectatorTarget(null);

@@ -10,6 +10,9 @@ dependencies:
       required: true
       join-classpath: true
 permissions:
+  harbor.tide:
+    description: '/2048'
+    default: true
   harbor.mahjong:
     description: '/마작'
     default: true

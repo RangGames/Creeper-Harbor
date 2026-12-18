@@ -2,18 +2,15 @@ package wiki.creeper.harbor.mahjong;
 
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import org.bukkit.entity.ItemDisplay;
 import org.jspecify.annotations.Nullable;
 
 /** One player at a table: their seat, board slot and camera. Main thread. */
-final class Session {
+final class Session extends CameraSeat {
 
     final UUID id;
     final String name;
     final Table table;
     final int seat;
-    final int slot;
-    @Nullable ItemDisplay camera;
 
     /** Bytes the board shows now (null: nothing written yet). */
     byte @Nullable [] shown;
@@ -23,9 +20,6 @@ final class Session {
 
     /** Ticks until the dialog is shown again (0 = not pending). */
     int reopenIn;
-
-    /** Set while this plugin moves the player out, so the teleport listener lets it pass. */
-    boolean leaving;
 
     /** A short line over the table (table news, table chat) until {@link #noticeUntil}. */
     @Nullable Component notice;
@@ -50,10 +44,10 @@ final class Session {
     boolean inRoom;
 
     Session(UUID id, String name, Table table, int seat, int slot) {
+        super(slot, Seating.POST);
         this.id = id;
         this.name = name;
         this.table = table;
         this.seat = seat;
-        this.slot = slot;
     }
 }

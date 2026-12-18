@@ -72,6 +72,13 @@ final class Tables {
         return sessions.get(id);
     }
 
+    void puzzleSeat(UUID id, boolean active) {
+        if (active) {
+            seatedIds.add(id);
+            ranked.remove(id);
+        } else seatedIds.remove(id);
+    }
+
     Iterable<Session> sessions() {
         return List.copyOf(sessions.values());
     }
@@ -117,7 +124,7 @@ final class Tables {
     }
 
     void join(Player p, String code) {
-        if (sessions.containsKey(p.getUniqueId())) {
+        if (seated(p.getUniqueId())) {
             msg.send(p, "mahjong.already");
             return;
         }
@@ -137,7 +144,7 @@ final class Tables {
     }
 
     private boolean canOpen(Player p) {
-        if (sessions.containsKey(p.getUniqueId())) {
+        if (seated(p.getUniqueId())) {
             msg.send(p, "mahjong.already");
             return false;
         }
@@ -195,6 +202,10 @@ final class Tables {
         ranked.remove(p.getUniqueId());
         s.coach = t.code == null && !t.ranked && t.level == BotLevel.EASY;
         seating.enter(p, s);
+        if (s.camera == null) {
+            leave(p, true);
+            return false;
+        }
         s.reopenIn = 3;
         return true;
     }

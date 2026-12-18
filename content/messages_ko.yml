@@ -5409,3 +5409,20 @@ forge:
   cap: "<gold>강화 +<v0> / +<v1>"
   preview: "<white>거리 <v0>% · 입질 대기 <v1>% · 줄 강도 <v2>"
   hint: "<yellow>보관하면 +<v0> 돌파에 쓸 수 있어요."
+
+# 밀물 퍼즐 (로비)
+tide:
+  title: "<#61EDE4><bold>밀물</bold>  <white>같은 숫자를 합쳐 <#FFCB69>2048<white>을 만드세요"
+  won: "<#FFCB69>2048 달성! <white>더 큰 숫자에 도전하세요"
+  over: "<#FFB08B>더 움직일 수 없어요 <gray>· <white>되돌리기 또는 새 게임"
+  end: "<#FFB08B>항해 종료 <white>· 새 게임으로 다시 도전하세요"
+  confirm: "<#FFCB69>처음부터 다시 할까요? <white>3초 안에 확인을 누르세요"
+  again: "<#FFAE74>확인"
+  up: "<#9FF4FC>↑ 위"
+  left: "<#9FF4FC>← 왼쪽"
+  right: "<#9FF4FC>오른쪽 →"
+  down: "<#9FF4FC>↓ 아래"
+  undo: "<#FFE19B>되돌리기"
+  reset: "<#FFB494>새 게임"
+  exit: "<white>저장하고 나가기"
+  full: "<yellow>지금은 밀물 퍼즐을 열 수 없습니다. 잠시 뒤 다시 시도해 주세요."

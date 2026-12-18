@@ -151,6 +151,7 @@ assets/harbor/models/item/ui/toggle_on.json
 assets/harbor/models/item/ui/undiscovered.json
 assets/harbor/post_effect/fx.json
 assets/harbor/post_effect/fx_lite.json
+assets/harbor/post_effect/tide.json
 assets/harbor/shaders/include/fx_ambience.glsl
 assets/harbor/shaders/include/fx_boss_hit.glsl
 assets/harbor/shaders/include/fx_boss_prompt.glsl
@@ -182,6 +183,7 @@ assets/harbor/shaders/post/fx_overlay.fsh
 assets/harbor/shaders/post/fx_scene.vsh
 assets/harbor/shaders/post/fx_screen.fsh
 assets/harbor/shaders/post/fx_world.fsh
+assets/harbor/shaders/post/tide.fsh
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
