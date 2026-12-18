@@ -101,16 +101,32 @@ public final class ForgeGlow {
         return 4 + (phase & 1);
     }
 
+    private static final TextColor LEVEL_COLOR = TextColor.color(0xCCF3FF);
+    private static final java.util.regex.Pattern SUFFIX =
+            java.util.regex.Pattern.compile("[+][0-9]+(?: · .*)?");
+
     static Component label(int level) {
-        return Component.text("+" + level, TextColor.color(rgb(level)));
+        return Component.text("+" + level, LEVEL_COLOR);
+    }
+
+    static Component forgedName(Component name, int level) {
+        var next = label(level);
+        var parts = name.children();
+        if (!parts.isEmpty()
+                && parts.getLast() instanceof net.kyori.adventure.text.TextComponent tail
+                && SUFFIX.matcher(tail.content()).matches()) {
+            if (tail.equals(next)) return name;
+            var updated = new ArrayList<>(parts);
+            updated.set(updated.size() - 1, next);
+            return name.children(updated);
+        }
+        return name.append(Component.space()).append(next);
     }
 
     static void markNet(HarborApi api, ItemStack net, Component baseName, int level) {
         ForgeRod.set(net, level, 0, 0);
         api.items().refreshWeapon(net);
-        net.setData(
-                DataComponentTypes.ITEM_NAME,
-                baseName.append(Component.space()).append(label(level)));
+        net.setData(DataComponentTypes.ITEM_NAME, forgedName(baseName, level));
         net.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
     }
 
@@ -141,18 +157,14 @@ public final class ForgeGlow {
             }
             changed = true;
         }
-        // Replace only the suffix appended by earlier forge versions on existing nets.
-        if (tool.getType() == Material.STICK) {
+        if (tool.getType() == Material.STICK || tool.getType() == Material.FISHING_ROD) {
             var name = tool.getData(DataComponentTypes.ITEM_NAME);
-            if (name != null
-                    && !name.children().isEmpty()
-                    && name.children().getLast()
-                            instanceof net.kyori.adventure.text.TextComponent last
-                    && last.content().startsWith("+" + level + " · ")) {
-                changed = true;
-                var children = new java.util.ArrayList<>(name.children());
-                children.set(children.size() - 1, label(level));
-                tool.setData(DataComponentTypes.ITEM_NAME, name.children(children));
+            if (name != null) {
+                var updated = forgedName(name, level);
+                if (!updated.equals(name)) {
+                    tool.setData(DataComponentTypes.ITEM_NAME, updated);
+                    changed = true;
+                }
             }
         }
         return changed;

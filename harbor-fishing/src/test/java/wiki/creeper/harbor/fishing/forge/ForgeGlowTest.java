@@ -2,9 +2,33 @@ package wiki.creeper.harbor.fishing.forge;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 
 class ForgeGlowTest {
+    @Test
+    void existingRodsAndNetsGetOneStableSuffixAcrossUpgrades() {
+        var base = Component.text("Rod", net.kyori.adventure.text.format.NamedTextColor.GOLD);
+        var rod = ForgeGlow.forgedName(base, 10);
+        assertEquals(base.append(Component.space()).append(ForgeGlow.label(10)), rod);
+        assertSame(rod, ForgeGlow.forgedName(rod, 10));
+        for (String old : new String[] {"+5", "+5 · Jade"}) {
+            var oldNet =
+                    base.append(Component.space())
+                            .append(
+                                    Component.text(
+                                            old,
+                                            net.kyori.adventure.text.format.NamedTextColor.GREEN));
+            assertEquals(rod, ForgeGlow.forgedName(oldNet, 10));
+        }
+        for (int level : new int[] {1, 5, 6, 10, 15, 20}) {
+            assertEquals(ForgeGlow.label(1).color(), ForgeGlow.label(level).color());
+            assertEquals(
+                    base.append(Component.space()).append(ForgeGlow.label(level)),
+                    ForgeGlow.forgedName(rod, level));
+        }
+    }
+
     @Test
     void shaderKeyPreservesColourAndScale() {
         assertEquals(0x1475FFCA, ForgeGlow.sparkColor(5, .20f).asARGB());
@@ -27,13 +51,13 @@ class ForgeGlowTest {
     }
 
     @Test
-    void jadeThroughFiveThenSilverWithStaggeredSparkles() {
+    void uniformLevelLabelsWithStaggeredSparkles() {
         int[] expected = {0, 18, 18, 36, 36, 36, 60, 60, 60, 90, 90};
         for (int level = 0; level <= 10; level++) {
             var label = (net.kyori.adventure.text.TextComponent) ForgeGlow.label(level);
             var colour = label.color();
             assertNotNull(colour);
-            assertEquals(level == 0 ? 0xAAAAAA : level < 6 ? 0x75FFCA : 0xCCF3FF, colour.value());
+            assertEquals(0xCCF3FF, colour.value());
             assertEquals("+" + level, label.content());
             for (int tick = 0; tick < 256; tick += 4) {
                 int sum = 0;
