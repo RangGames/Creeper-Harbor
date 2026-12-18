@@ -314,7 +314,14 @@ public final class CollectionManager
                         new CollectionRegisteredEvent(
                                 uuid, fish.id(), CollectionScope.SEASON, fish.grade()));
         if (fish.grade().isAtLeast(rules.firstCatchMinGrade()) && rules.firstCatchMulbineul() > 0) {
-            String ref = "codex1:" + hp.season().value() + ":" + uuid + ":" + fish.id().id().name();
+            String ref =
+                    CollectionRewardRef.fit(
+                            "codex1:"
+                                    + hp.season().value()
+                                    + ":"
+                                    + uuid
+                                    + ":"
+                                    + fish.id().id().name());
             var _ =
                     api.currency()
                             .give(
@@ -336,7 +343,9 @@ public final class CollectionManager
                             uuid,
                             CollectionTitles.regionTitle(rules.regionTitlePrefix(), fish.region()));
             if (rules.regionCompleteMulbineul() > 0) {
-                String ref = "codexr:" + hp.season().value() + ":" + region + ":" + uuid;
+                String ref =
+                        CollectionRewardRef.fit(
+                                "codexr:" + hp.season().value() + ":" + region + ":" + uuid);
                 var _ =
                         api.currency()
                                 .give(
