@@ -7,7 +7,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -16,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuGrid;
@@ -132,21 +135,29 @@ final class AuctionMenu {
 
     static Component panel(int tab, int page, int pages) {
         String label = (page + 1) + "/" + pages;
-        if (label.length() > 8) label = Integer.toString(page + 1);
-        // Reset to the title origin after the frame, selection and centered 4px digits.
-        String text =
+        if (GlyphText.width(Component.text(label)) > 32) label = Integer.toString(page + 1);
+        String frame =
                 "\ue000\ue100\ue001"
                         + (char) (0xe010 + tab)
                         + "\ue101\ue002"
-                        + (char) (0xe020 + tab)
-                        + "\ue003"
-                        + "\ue004".repeat(label.length())
-                        + label
-                        + "\ue004".repeat(label.length())
-                        + "\ue005";
-        return Component.text(text, net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                .font(net.kyori.adventure.key.Key.key("harbor:auction"))
-                .shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+                        + (char) (0xe020 + tab);
+        return Component.text(frame, net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                .font(Key.key("harbor:auction"))
+                .shadowColor(net.kyori.adventure.text.format.ShadowColor.none())
+                .append(centered("경매장", 80, 0x542811))
+                .append(centered(label, 107, 0xffedc3));
+    }
+
+    // Center relative to the inventory title's pen. The text shader handles vertical placement.
+    private static Component centered(String text, int center, int color) {
+        Component label =
+                Component.text(text, TextColor.color(color)).font(Key.key("minecraft:default"));
+        float width = GlyphText.width(label);
+        float left = Math.round(2 * center - width) / 2f;
+        return Component.text(GlyphText.space(left))
+                .font(GlyphText.SPACE_FONT)
+                .append(label)
+                .append(Component.text(GlyphText.space(-left - width)).font(GlyphText.SPACE_FONT));
     }
 
     private void show(Player player, View view, List<Row> rows, int pages) {

@@ -28,7 +28,7 @@ class AuctionPanelTest {
         var chest = png("chest_6");
         var frame = png("auction/stall");
         var selected = png("auction/active");
-        var numbers = png("auction/numbers");
+
         assertEquals(36, AuctionMenu.PAGE);
         JsonObject providers;
         try (var reader =
@@ -42,7 +42,13 @@ class AuctionPanelTest {
         var spaces = fonts.get(0).getAsJsonObject().getAsJsonObject("advances");
         for (int tab = 0; tab < 7; tab++) {
             var text = (TextComponent) AuctionMenu.panel(tab, 10, 123);
-            assertTrue(text.content().contains("11/123"));
+            assertEquals(2, text.children().size());
+            for (int i = 0; i < 2; i++) {
+                var label = (TextComponent) text.children().get(i).children().getFirst();
+                assertEquals("minecraft:default", label.font().asString());
+                assertEquals(i == 0 ? "경매장" : "11/123", label.content());
+                assertEquals(i == 0 ? 0x542811 : 0xffedc3, label.color().value());
+            }
             int pen = 8;
             for (char c : text.content().toCharArray()) {
                 String key = String.valueOf(c);
@@ -50,12 +56,12 @@ class AuctionPanelTest {
                     pen += spaces.get(key).getAsInt();
                     continue;
                 }
-                int index = c == '\ue100' ? 1 : c == '\ue101' ? 2 : 3;
+                int index = c == '\ue100' ? 1 : 2;
                 var provider = fonts.get(index).getAsJsonObject();
                 String chars = provider.getAsJsonArray("chars").get(0).getAsString();
                 assertTrue(chars.contains(key));
                 int top = 13 - provider.get("ascent").getAsInt();
-                var bitmap = index == 1 ? frame : index == 2 ? selected : numbers;
+                var bitmap = index == 1 ? frame : selected;
                 assertEquals(bitmap.getHeight(), provider.get("height").getAsInt());
                 int width = bitmap.getWidth() / chars.length();
                 if (index == 1) {
@@ -71,13 +77,10 @@ class AuctionPanelTest {
                                             frame.getRGB(x - pen, y + dy - top));
                                 }
                     }
-                } else if (index == 2) {
+                } else {
                     assertEquals(7 + tab * 18, pen);
                     assertEquals(18, top);
                     assertEquals(18, width);
-                } else {
-                    assertTrue(pen >= 98 && pen + width <= 132);
-                    assertTrue(top >= 108 && top + bitmap.getHeight() <= 124);
                 }
                 int advance = 0;
                 for (int x = 0; x < width; x++)

@@ -262,6 +262,17 @@ void main() {
         } else if (hbTalk(p, UV0, cx, guiW, guiH, hbDest)) {
             move = hbDest - p;
             harborHud = 1.0;
+        } else if (c.rgb == ivec3(84, 40, 17) || c.rgb == ivec3(255, 237, 195)) {
+            // Auction labels use the same default font and scales as status name and title.
+            vec2 center = floor((vec2(guiW, guiH) - vec2(176.0, 222.0)) * 0.5) + vec2(88.0, 10.0);
+            vec2 q = p - center;
+            if (abs(q.y) < 9.0) {
+                if (c.r == 84 && abs(q.x) < 22.0) {
+                    move = q * 0.3 + vec2(0.0, -5.5);
+                } else if (c.r == 255 && abs(q.x - 27.0) < 20.0) {
+                    move.y = 106.0;
+                }
+            }
         } else if (c.r == 254 && c.g == 252) {
             // Sora Talk heads (Harbor-Social TalkScreen): player head text objects at the end of a
             // six row chest screen's title, coloured (254, 252, y). Each goes to the left of a
