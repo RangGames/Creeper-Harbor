@@ -35,6 +35,7 @@ final class ForgeStage {
     private final ItemStack result;
     private final Component label;
     private final boolean particles;
+    private final ItemDisplay anvil;
     private final ItemDisplay work;
     private final ItemDisplay hammer;
     private final boolean customHammer;
@@ -85,17 +86,12 @@ final class ForgeStage {
         this.particles = particles;
         try {
             // The 13.6-unit model spans one block, with its top just below the workpiece.
-            item(ForgeMenu.stack(Material.ANVIL), pose(0, -.82f, 16f / 13.6f, 0));
+            anvil = item(ForgeMenu.stack(Material.ANVIL), pose(0, -.82f, 16f / 13.6f, 0));
             work = item(before, pose(0, 0, .56f, 0));
             ItemStack tool = ItemStack.of(Material.MACE);
             customHammer =
                     wiki.creeper.harbor.core.api.ItemModels.apply(tool, "harbor:forge/hammer");
-            hammer =
-                    item(
-                            tool,
-                            customHammer
-                                    ? hammerPose(-.52f, .50f, 15)
-                                    : pose(-.64f, .35f, .78f, -15));
+            hammer = item(tool, swingPose(customHammer, 10));
         } catch (RuntimeException failure) {
             remove();
             throw failure;
@@ -171,6 +167,42 @@ final class ForgeStage {
                 new Quaternionf());
     }
 
+    // Rotate around the grip, 5 model units behind the origin. The head is 3.7 units forward.
+    static Transformation swingPose(boolean custom, float degrees) {
+        double rad = Math.toRadians(degrees);
+        float x = -.6525f + .375f * (float) Math.cos(rad);
+        float y = .50f + .375f * (float) Math.sin(rad);
+        return custom ? hammerPose(x, y, degrees) : pose(x + .1275f, y - .41f, .8f, degrees - 82);
+    }
+
+    private void impact(boolean heavy) {
+        if (!particles) return;
+        var contact = focus.clone().add(0, .17, 0);
+        player.spawnParticle(Particle.FIREWORK, contact, heavy ? 11 : 6, .06, .02, .06, .065);
+        int rays = heavy ? 26 : 18;
+        for (int i = 0; i < rays; i++) {
+            double a = 2 * Math.PI * i / rays;
+            double speed = (heavy ? .24 : .17) * (1 - .11 * (i % 3));
+            player.spawnParticle(
+                    Particle.ELECTRIC_SPARK,
+                    contact,
+                    0,
+                    Math.cos(a),
+                    .1 + .17 * (i % 4),
+                    Math.sin(a),
+                    speed);
+            if (i % 2 == 0)
+                player.spawnParticle(
+                        Particle.SMALL_FLAME,
+                        contact,
+                        0,
+                        Math.cos(a),
+                        .2 + .14 * (i % 3),
+                        Math.sin(a),
+                        speed * .7);
+        }
+    }
+
     private static void move(Display d, int ticks, Transformation pose) {
         d.setInterpolationDuration(ticks);
         d.setInterpolationDelay(0);
@@ -184,45 +216,41 @@ final class ForgeStage {
                 burst(Particle.FLAME, 10);
             }
             case LIFT -> {
+                move(hammer, frame.ticks(), swingPose(customHammer, frame.heavy() ? 68 : 57));
+                burst(Particle.SMALL_FLAME, 5);
+            }
+            case HOLD -> {}
+            // Cover the last two thirds of the arc in one tick, then hold contact for one tick.
+            case SWING -> move(hammer, 2, swingPose(customHammer, frame.heavy() ? 44 : 36));
+            case CONTACT -> move(hammer, 1, swingPose(customHammer, 0));
+            case STRIKE -> {
                 move(
                         hammer,
-                        frame.stageTicks(),
-                        customHammer ? hammerPose(-.59f, .84f, 52) : pose(-.63f, .84f, .8f, 38));
-                move(work, 3, pose(0, 0, .56f, 0));
-                burst(Particle.SMALL_FLAME, 8);
+                        0,
+                        customHammer ? hammerPose(-.2775f, .41f, 0) : pose(-.15f, .03f, .8f, -82));
+                move(work, 0, pose(0, -.065f, .46f, 0));
+                move(anvil, 0, pose(0, frame.heavy() ? -.88f : -.86f, 16f / 13.6f, 0));
+                impact(frame.heavy());
             }
-            case SWING ->
+            case REBOUND -> {
+                move(hammer, 2, swingPose(customHammer, frame.heavy() ? 26 : 20));
+                move(anvil, 2, pose(0, -.82f, 16f / 13.6f, 0));
+                move(work, 2, pose(0, .035f, .56f, 5));
+            }
+            case SPARKS -> {
+                move(hammer, 2, swingPose(customHammer, 10));
+                move(work, 2, pose(0, 0, .56f, 0));
+            }
+            case RETREAT ->
                     move(
                             hammer,
-                            frame.stageTicks(),
+                            frame.ticks(),
                             customHammer
-                                    ? hammerPose(-.2775f, .41f, 0)
-                                    : pose(-.15f, .09f, .8f, -82));
-            case STRIKE -> {
-                move(work, 1, pose(0, -.1f, .43f, -10));
-                move(
-                        hammer,
-                        2,
-                        customHammer ? hammerPose(-.44f, .53f, 18) : pose(-.44f, .44f, .78f, -10));
-                if (particles) {
-                    burst(Particle.LAVA, 5);
-                    for (int i = 0; i < 16; i++) {
-                        double angle = i * Math.PI / 8;
-                        player.spawnParticle(
-                                Particle.ELECTRIC_SPARK,
-                                focus,
-                                0,
-                                Math.sin(angle),
-                                .25 + .25 * (i % 3),
-                                Math.cos(angle),
-                                .17);
-                    }
-                }
-            }
-            case SPARKS, CRACK -> move(work, 2, pose(0, .04f, .59f, 6));
+                                    ? hammerPose(-1.12f, .76f, 36)
+                                    : pose(-1.05f, .54f, .78f, -46));
+            case WAIT -> hammer.remove();
             case WIN, BREAK -> {
                 boolean won = frame.glint();
-                hammer.remove();
                 work.setItemStack(result.clone());
                 work.setGlowColorOverride(won ? Color.YELLOW : Color.RED);
                 work.setGlowing(true);

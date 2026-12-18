@@ -25,7 +25,6 @@ final class ForgeAnimation {
     private final Consumer<Boolean> finish;
     private final boolean particles;
     private Map<Integer, Material> previous = Map.of();
-    private int strikes;
     private @Nullable ForgeStage stage;
 
     ForgeAnimation(
@@ -79,10 +78,8 @@ final class ForgeAnimation {
                 Frame frame = frames.next();
                 if (scene == null) draw(frame);
                 else scene.draw(frame);
-                soundAndParticles(frame.cue());
-                var _ =
-                        forge.tasks.later(
-                                scene == null ? frame.ticks() : frame.stageTicks(), this::advance);
+                soundAndParticles(frame);
+                var _ = forge.tasks.later(frame.ticks(), this::advance);
                 return;
             } catch (RuntimeException error) {
                 forge.plugin.getSLF4JLogger().warn("Forge animation interrupted", error);
@@ -125,27 +122,31 @@ final class ForgeAnimation {
     }
 
     // Sound mix and particle counts are presentation values (proposed).
-    private void soundAndParticles(ForgeScene.Cue cue) {
-        switch (cue) {
+    private void soundAndParticles(Frame frame) {
+        boolean heavy = frame.heavy();
+        switch (frame.cue()) {
             case LOAD -> sound("block.stone.place", .7f, .8f);
             case HEAT -> {
                 sound("item.firecharge.use", .5f, .85f);
                 burst(Particle.FLAME, 6);
             }
             case LIFT -> sound("item.armor.equip_iron", .5f, .85f);
-            case SWING -> sound("entity.player.attack.sweep", .65f, 1.2f);
+            case HOLD, CONTACT, RETREAT, WAIT -> {}
+            case SWING ->
+                    sound("entity.player.attack.sweep", heavy ? .85f : .65f, heavy ? .83f : 1.02f);
             case STRIKE -> {
-                sound("block.anvil.land", .55f, .9f + .14f * strikes++);
-                sound("block.smithing_table.use", .8f, 1.1f);
-                burst(Particle.CRIT, 12);
+                sound("entity.generic.explode", heavy ? .48f : .30f, heavy ? .68f : .82f);
+                sound("block.anvil.land", heavy ? .88f : .66f, heavy ? .79f : .96f);
+                sound("block.smithing_table.use", .76f, 1.15f);
+                burst(Particle.CRIT, heavy ? 18 : 12);
             }
-            case SPARKS -> burst(Particle.FLAME, 8);
+            case REBOUND -> sound("block.chain.hit", .36f, heavy ? .94f : 1.24f);
+            case SPARKS -> burst(Particle.SMALL_FLAME, heavy ? 8 : 4);
             case WIN -> {
                 sound("block.amethyst_block.chime", 1, 1.3f);
                 sound("entity.experience_orb.pickup", .7f, 1.5f);
                 burst(Particle.END_ROD, 10);
             }
-            case CRACK -> sound("block.deepslate.break", .9f, .7f);
             case BREAK -> {
                 sound("block.glass.break", .85f, .75f);
                 sound("block.anvil.break", .45f, .8f);

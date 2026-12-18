@@ -14,11 +14,15 @@ final class ForgeScene {
         LOAD,
         HEAT,
         LIFT,
+        HOLD,
         SWING,
+        CONTACT,
         STRIKE,
+        REBOUND,
         SPARKS,
+        RETREAT,
+        WAIT,
         WIN,
-        CRACK,
         BREAK,
         POUR,
         SPLASH,
@@ -28,20 +32,14 @@ final class ForgeScene {
         POWDER
     }
 
-    // Frame durations in server ticks (proposed). Keep repeated low-tier strikes under a second.
-    record Frame(Cue cue, int ticks, Material center, int amount) {
+    // Both displays use the same timing. Only the last blow gets the heavier windup.
+    record Frame(Cue cue, int ticks, Material center, int amount, boolean heavy) {
         Frame(Cue cue, int ticks, Material center) {
-            this(cue, ticks, center, 1);
+            this(cue, ticks, center, 1, false);
         }
 
-        int stageTicks() {
-            return switch (cue) {
-                case HEAT -> 6;
-                case LIFT -> 5;
-                case SWING -> 3;
-                case WIN, BREAK -> 14;
-                default -> ticks;
-            };
+        Frame(Cue cue, int ticks, Material center, boolean heavy) {
+            this(cue, ticks, center, 1, heavy);
         }
 
         boolean glint() {
@@ -64,11 +62,14 @@ final class ForgeScene {
                     pair(cells, 20, Material.FIRE_CHARGE);
                     pair(cells, 12, Material.BLAZE_POWDER);
                 }
-                case LIFT, SWING -> {
-                    cells.put(cue == Cue.LIFT ? 4 : 13, Material.MACE);
+                case LIFT, HOLD, SWING, CONTACT -> {
+                    cells.put((cue == Cue.LIFT || cue == Cue.HOLD) ? 4 : 13, Material.MACE);
                     cells.put(40, Material.BLAST_FURNACE);
                     pair(cells, 30, Material.MAGMA_BLOCK);
-                    pair(cells, cue == Cue.LIFT ? 20 : 21, Material.FIRE_CHARGE);
+                    pair(
+                            cells,
+                            (cue == Cue.LIFT || cue == Cue.HOLD) ? 20 : 21,
+                            Material.FIRE_CHARGE);
                 }
                 case STRIKE -> {
                     pair(cells, 21, Material.GLOWSTONE);
@@ -76,14 +77,15 @@ final class ForgeScene {
                     pair(cells, 30, Material.SHROOMLIGHT);
                     cells.put(40, Material.MAGMA_BLOCK);
                 }
-                case SPARKS, CRACK -> {
-                    boolean cracked = cue == Cue.CRACK;
-                    cells.put(31, cracked ? Material.CHIPPED_ANVIL : Material.ANVIL);
-                    pair(cells, 20, cracked ? Material.COAL : Material.FIRE_CHARGE);
-                    pair(cells, 11, cracked ? Material.CHARCOAL : Material.BLAZE_POWDER);
-                    pair(cells, 29, cracked ? Material.GRAY_DYE : Material.GOLD_NUGGET);
-                    pair(cells, 3, cracked ? Material.GUNPOWDER : Material.GLOWSTONE_DUST);
+                case REBOUND, SPARKS -> {
+                    cells.put(13, Material.MACE);
+                    pair(cells, 20, Material.FIRE_CHARGE);
+                    pair(cells, 11, Material.BLAZE_POWDER);
+                    pair(cells, 29, Material.GOLD_NUGGET);
+                    pair(cells, 3, Material.GLOWSTONE_DUST);
                 }
+                case RETREAT -> cells.put(3, Material.MACE);
+                case WAIT -> {}
                 case WIN, KEEP -> {
                     Material light =
                             cue == Cue.WIN
@@ -150,18 +152,26 @@ final class ForgeScene {
 
     static List<Frame> hammer(int step, Material ore, Material result, boolean won) {
         List<Frame> frames = new ArrayList<>();
-        frames.add(new Frame(Cue.HEAT, 3, ore));
-        int hits = step >= 10 ? 3 : step >= 5 ? 2 : 1;
-        for (int i = 0; i < hits; i++) {
-            frames.add(new Frame(Cue.LIFT, 3, ore));
-            frames.add(new Frame(Cue.SWING, 2, ore));
-            frames.add(new Frame(Cue.STRIKE, 2, Material.MACE));
-            frames.add(new Frame(won || i < hits - 1 ? Cue.SPARKS : Cue.CRACK, 2, ore));
+        // At 20 TPS: strike on ticks 19/37 or 17/31/51, reveal on 49 or 67.
+        boolean high = step >= 10;
+        frames.add(new Frame(Cue.HEAT, 4, ore));
+        int[] lifts = high ? new int[] {7, 3, 9} : new int[] {9, 7};
+        for (int i = 0; i < lifts.length; i++) {
+            boolean last = i == lifts.length - 1;
+            frames.add(new Frame(Cue.LIFT, lifts[i], ore, last));
+            frames.add(new Frame(Cue.HOLD, 3, ore, last));
+            frames.add(new Frame(Cue.SWING, 2, ore, last));
+            frames.add(new Frame(Cue.CONTACT, 1, ore, last));
+            frames.add(new Frame(Cue.STRIKE, 1, Material.MACE, last));
+            frames.add(new Frame(Cue.REBOUND, 2, ore, last));
+            frames.add(new Frame(Cue.SPARKS, 2, ore, last));
         }
+        frames.add(new Frame(Cue.RETREAT, 5, ore));
+        frames.add(new Frame(Cue.WAIT, high ? 6 : 2, ore));
         frames.add(
                 won
-                        ? new Frame(Cue.WIN, 6, result)
-                        : new Frame(Cue.BREAK, 6, Material.FLINT, step + 1));
+                        ? new Frame(Cue.WIN, 22, result)
+                        : new Frame(Cue.BREAK, 22, Material.FLINT, step + 1, false));
         return frames;
     }
 
