@@ -61,6 +61,26 @@ void main() {
     }
     #endif
 
+    // Forge aura sprites reserve this RGB tag and store their moving silhouette in alpha.
+    // Keep the same coverage in both OIT passes. Glint must not reveal the backing plane.
+    if (color.a < 1.0 && all(equal(ivec3(round(color.rgb * 255.0)), ivec3(249, 253, 247)))) {
+        if (color.a < 0.025) discard;
+        float opacity = color.a * vertexColor.a * ColorModulator.a;
+        #ifdef OIT_ALPHA_ONLY
+        executeAlphaOnlyPhase(gl_FragCoord.z, opacity);
+        #else
+        vec3 tint = vertexColor.rgb / max(0.001, max(vertexColor.r, max(vertexColor.g, vertexColor.b)));
+        vec3 radiance = mix(tint * tint, tint, smoothstep(0.2, 0.95, color.a));
+        vec4 aura = vec4(radiance * ColorModulator.rgb, opacity);
+        aura = apply_fog(aura, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+        #ifdef OIT_ACCUMULATE
+        aura = sampleColorForAccumulation(aura);
+        #endif
+        fragColor = aura;
+        #endif
+        return;
+    }
+
     // Harbor: recognize paired underwater alpha texels in both translucency passes.
     if (color.a > 0.0 && color.a < 0.27 && gl_FragCoord.w > 1.0) {
         ivec2 size = textureSize(Sampler0, 0);
