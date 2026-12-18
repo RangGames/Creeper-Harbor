@@ -54,13 +54,42 @@ class ForgeGlowTest {
     }
 
     @Test
-    void bothToolsStayAtTheGrip() {
-        assertEquals(.94, ForgeGlow.gripHeight(1.8, false), .00001);
-        assertEquals(.94, ForgeGlow.gripHeight(1.5, true), .00001);
-        for (int i = 0; i <= 100; i++) {
-            double phase = i / 100.0;
-            assertTrue(Math.abs(ForgeGlow.gripOffset(false, phase)) <= .26);
-            assertTrue(Math.abs(ForgeGlow.gripOffset(true, phase)) <= .18);
+    void gripIsContinuousThroughThePalmAndExtendsBeyondBothEnds() {
+        for (boolean rod : new boolean[] {false, true}) {
+            double half = rod ? .5 : 7.0 / 16;
+            assertTrue(ForgeGlow.gripOffset(rod, 0) < -half);
+            assertTrue(ForgeGlow.gripOffset(rod, 1) > half);
+            assertEquals(0, ForgeGlow.gripOffset(rod, .5), 1e-8);
+            assertTrue(ForgeGlow.gripForward(rod, -half) < 0);
+            assertEquals(.78, ForgeGlow.gripHeight(1.8, false, rod, 0), 1e-8);
+            assertEquals(.74, ForgeGlow.gripHeight(1.5, true, rod, 0), 1e-8);
+            double previous = ForgeGlow.gripOffset(rod, 0);
+            for (int i = 1; i <= 100; i++) {
+                double current = ForgeGlow.gripOffset(rod, i / 100.0);
+                assertTrue(current > previous && current - previous < .012);
+                previous = current;
+            }
+        }
+    }
+
+    @Test
+    void samplingCoversTheRearCenterAndFrontWithoutRaisingParticleCounts() {
+        for (int count = 1; count <= 35; count++) {
+            int samples = ForgeGlow.samples(count, false);
+            assertTrue(samples <= 3 && samples <= count);
+            assertEquals(1, ForgeGlow.samples(count, true));
+            boolean[] bins = new boolean[11];
+            for (int tick = 0; tick < 89; tick++) {
+                int total = 0;
+                for (int i = 0; i < samples; i++) {
+                    total += count / samples + (i < count % samples ? 1 : 0);
+                    double along =
+                            ForgeGlow.sampleAlong(true, i, samples, (tick * 34 % 89) / 89.0, -.2);
+                    bins[(int) ((along + .55) * 10)] = true;
+                }
+                assertEquals(count, total);
+            }
+            for (boolean covered : bins) assertTrue(covered);
         }
     }
 }

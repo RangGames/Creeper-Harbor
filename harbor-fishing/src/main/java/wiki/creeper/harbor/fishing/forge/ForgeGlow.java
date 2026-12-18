@@ -44,13 +44,29 @@ public final class ForgeGlow {
         return budget - previous;
     }
 
-    static double gripHeight(double height, boolean sneaking) {
-        return height - (sneaking ? .68 : .98) + .12;
+    // Measure along a single axis through the palm, including a small margin at both ends.
+    // The pressure rod spans model Y -4..12, the net spans 0..14, at 16 units per block.
+    static double gripOffset(boolean rod, double t) {
+        return (2 * t - 1) * (rod ? .55 : .49);
     }
 
-    // The net grip spans both sides of the palm. Rod grips end near the reel.
-    static double gripOffset(boolean rod, double t) {
-        return rod ? -.14 + .32 * t : -.21 + .47 * t;
+    static double gripHeight(double height, boolean sneaking, boolean rod, double along) {
+        double palm = height - (sneaking ? .76 : 1.02);
+        return palm + along * (rod ? .295 : .035);
+    }
+
+    static double gripForward(boolean rod, double along) {
+        return .125 + along * (rod ? .956 : .999);
+    }
+
+    // Shift the whole sampling pattern every tick. No gap or fixed point at the wrist.
+    static double sampleAlong(boolean rod, int i, int samples, double phase, double jitter) {
+        double t = phase + (i + jitter) / samples;
+        return gripOffset(rod, t - Math.floor(t));
+    }
+
+    static int samples(int count, boolean busy) {
+        return busy ? 1 : Math.min(3, 1 + count / 6);
     }
 
     // Stagger distant tools by viewer and owner. Near tools alternate four and five motes.
@@ -160,22 +176,40 @@ public final class ForgeGlow {
         int count = sparkCount(level, busy, tick, p.getEntityId());
         if (count == 0) return;
         var rng = ThreadLocalRandom.current();
-        double along = gripOffset(rod, rng.nextDouble());
-        double side = hand * (.375 + rng.nextDouble(-.026, .026));
-        double forward = .32 + along * (rod ? .82 : .95);
-        double up =
-                gripHeight(p.getHeight(), p.isSneaking())
-                        + along * (rod ? .57 : .31)
-                        + rng.nextDouble(-.022, .022);
-        var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
-
-        // A single fresh patch per tick avoids stamping the entire grip into the trail.
+        int samples = samples(count, busy);
+        double phase = (Math.floorMod(tick + p.getEntityId(), 89) * 34 % 89) / 89.0;
         Color tint = Color.fromRGB(rgb(level));
-        float size = .14f + rng.nextFloat() * .075f;
-        var near = new Particle.DustOptions(tint, size);
-        p.spawnParticle(Particle.DUST, at, count, .034, .041, .034, 0, near);
-        if (busy) return;
-        var far = new Particle.DustOptions(tint, size + .09f + .01f * level);
+        double height = p.getHeight();
+        boolean sneaking = p.isSneaking();
+        for (int i = 0; i < samples; i++) {
+            double along = sampleAlong(rod, i, samples, phase, rng.nextDouble(-.31, .31));
+            // Widen the envelope over the fist without skipping any part of the shaft.
+            double palm = Math.max(0, 1 - Math.abs(along) / .23);
+            double angle = rng.nextDouble(2 * Math.PI);
+            double radius = .048 + .042 * palm;
+            double side = hand * (.365 + .066 * palm + radius * Math.cos(angle));
+            double forward = gripForward(rod, along);
+            double up = gripHeight(height, sneaking, rod, along) + radius * Math.sin(angle);
+            var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
+            float size = .14f + rng.nextFloat() * .075f;
+            var near = new Particle.DustOptions(tint, size);
+            int amount = count / samples + (i < count % samples ? 1 : 0);
+            p.spawnParticle(Particle.DUST, at, amount, .055, .058, .055, 0, near);
+            if (i == 0 && !busy) {
+                var far = new Particle.DustOptions(tint, size + .09f + .01f * level);
+                showNearby(p, base, at, tick, remaining, near, far);
+            }
+        }
+    }
+
+    private static void showNearby(
+            Player p,
+            org.bukkit.Location base,
+            org.bukkit.Location at,
+            int tick,
+            Map<Player, Integer> remaining,
+            Particle.DustOptions near,
+            Particle.DustOptions far) {
         for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
             if (v.equals(p)) continue;
             int left = remaining.getOrDefault(v, 2);
@@ -186,7 +220,7 @@ public final class ForgeGlow {
             int amount = remoteCount(d, tick + p.getEntityId() + v.getEntityId());
             if (amount == 0) continue;
             remaining.put(v, left - 1);
-            v.spawnParticle(Particle.DUST, at, amount, .034, .041, .034, 0, d < 4 ? near : far);
+            v.spawnParticle(Particle.DUST, at, amount, .061, .064, .061, 0, d < 4 ? near : far);
         }
     }
 }
