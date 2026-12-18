@@ -39,6 +39,7 @@ import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -293,6 +294,15 @@ public final class ItemManager implements ItemService {
                     fixed |= refreshWeapon(stack);
                 }
             }
+            // Upgrade only existing lore text; keep identity, stats and ownership data.
+            var previous = stack.getData(DataComponentTypes.LORE);
+            if (previous != null) {
+                var updated = previous.lines().stream().map(ClickHints::decorate).toList();
+                if (!updated.equals(previous.lines())) {
+                    stack.setData(DataComponentTypes.LORE, ItemLore.lore(updated));
+                    fixed = true;
+                }
+            }
             if (fixed) {
                 inventory.setItem(slot, stack);
                 changed++;
@@ -518,7 +528,7 @@ public final class ItemManager implements ItemService {
         for (String raw : wrap(lines)) {
             result.add(
                     MiniMessage.miniMessage()
-                            .deserialize(raw)
+                            .deserialize(ClickHints.template(raw))
                             // The client's own lore color (dark purple) is unreadable on the
                             // pack's plum tooltip
                             .colorIfAbsent(NamedTextColor.GRAY)

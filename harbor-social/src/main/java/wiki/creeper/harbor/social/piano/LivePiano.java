@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.Ui;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -56,7 +57,7 @@ final class LivePiano {
         help =
                 ui.showBossBar(
                         player,
-                        Component.text(
+                        ClickHints.text(
                                 "Shift 반음  ·  F 옥타브  ·  Shift+F 종료  ·  우클릭 설정",
                                 NamedTextColor.WHITE),
                         1,

@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.content.type.QuickMenu;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.content.DefaultContent;
 
@@ -246,6 +247,6 @@ public final class HarborCoreBootstrap implements PluginBootstrap {
     }
 
     private static Component text(String miniMessage) {
-        return MiniMessage.miniMessage().deserialize(miniMessage);
+        return MiniMessage.miniMessage().deserialize(ClickHints.template(miniMessage));
     }
 }

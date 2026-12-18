@@ -11,6 +11,7 @@ import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -67,7 +68,14 @@ final class QuestBookIcons {
                                 Placeholder.component(
                                         "type", msg().get("quest.type." + def.type().key()))));
         for (String line : def.description()) {
-            lore.add(msg().get("quest.book.description", Placeholder.unparsed("text", line)));
+            lore.add(
+                    msg().get(
+                                    "quest.book.description",
+                                    Placeholder.component(
+                                            "text",
+                                            ClickHints.decorate(
+                                                    net.kyori.adventure.text.Component.text(
+                                                            line)))));
         }
 
         // Objectives: done count in the header, the current one with its bar

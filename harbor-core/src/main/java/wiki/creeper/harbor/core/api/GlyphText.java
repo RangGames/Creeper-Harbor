@@ -93,6 +93,7 @@ public final class GlyphText {
                 state == TextDecoration.State.NOT_SET
                         ? parentBold
                         : state == TextDecoration.State.TRUE;
+        boolean mouse = ClickHints.FONT.equals(fontKey);
         int sum = 0;
         String content =
                 component instanceof TextComponent t
@@ -103,7 +104,7 @@ public final class GlyphText {
         for (int i = 0; i < content.length(); ) {
             int cp = content.codePointAt(i);
             i += Character.charCount(cp);
-            sum += font.halves(cp) + (bold && cp != ' ' ? 2 : 0);
+            sum += mouse ? (cp == 0xeba0 ? 16 : 14) : font.halves(cp) + (bold && cp != ' ' ? 2 : 0);
         }
         for (Component child : component.children()) {
             sum += width(child, bold, font);

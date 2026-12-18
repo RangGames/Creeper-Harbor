@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/mouse.png",
+      "height": 10,
+      "ascent": 8,
+      "chars": [
+        "\ueba1\ueba0"
+      ]
+    }
+  ]
+}

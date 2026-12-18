@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -23,6 +22,7 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -91,7 +91,7 @@ final class TrapPlacement {
         api.ui()
                 .actionBar(
                         player,
-                        Component.text(
+                        ClickHints.text(
                                 "통발 부표  X "
                                         + x
                                         + "  Z "

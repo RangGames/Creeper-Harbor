@@ -8,6 +8,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.StarterTools;
@@ -187,8 +188,17 @@ final class ReoIntro {
                                                             line ->
                                                                     messages.get(
                                                                             "quest.dialog.description",
-                                                                            Placeholder.unparsed(
-                                                                                    "text", line)))
+                                                                            Placeholder.component(
+                                                                                    "text",
+                                                                                    ClickHints
+                                                                                            .decorate(
+                                                                                                    net
+                                                                                                            .kyori
+                                                                                                            .adventure
+                                                                                                            .text
+                                                                                                            .Component
+                                                                                                            .text(
+                                                                                                                    line)))))
                                                     .toList();
                                     if (!engine.tracker().guides.covers(hp.uuid(), quest)) {
                                         engine.api.dialogs().notice(p, title, body);

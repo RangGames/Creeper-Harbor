@@ -8,6 +8,7 @@ assets/harbor/font/harbor_panels.json
 assets/harbor/font/hud.json
 assets/harbor/font/job.json
 assets/harbor/font/menu_art.json
+assets/harbor/font/mouse.json
 assets/harbor/font/paper_menu.json
 assets/harbor/font/quick_menu.json
 assets/harbor/font/social.json
@@ -296,6 +297,7 @@ assets/harbor/textures/font/menu_art_4.png
 assets/harbor/textures/font/menu_art_5.png
 assets/harbor/textures/font/menu_art_6.png
 assets/harbor/textures/font/menu_inventory.png
+assets/harbor/textures/font/mouse.png
 assets/harbor/textures/font/paper_buttons.png
 assets/harbor/textures/font/paper_menu_1.png
 assets/harbor/textures/font/paper_menu_2.png

@@ -14,6 +14,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Messages;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.MessageService;
 
@@ -74,7 +75,8 @@ public final class MessageManager implements MessageService {
         Component result =
                 MiniMessage.miniMessage()
                         .deserialize(
-                                receipt ? raw.substring(RECEIPT.length()) : raw,
+                                ClickHints.template(
+                                        receipt ? raw.substring(RECEIPT.length()) : raw),
                                 TagResolver.resolver(
                                         TagResolver.resolver(resolvers),
                                         globalTags.get(),
@@ -86,6 +88,7 @@ public final class MessageManager implements MessageService {
 
     // Names may contain nested rarity colors. Preserve their fonts, events and translations.
     private static Component receiptColor(Component part) {
+        if (ClickHints.FONT.equals(part.font())) return part;
         Component result = part.color(LIGHT_GRAY);
         if (part.children().isEmpty()) return result;
         return result.children(part.children().stream().map(MessageManager::receiptColor).toList());

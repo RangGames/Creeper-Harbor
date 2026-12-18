@@ -32,6 +32,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.event.FurnitureInteractEvent;
@@ -230,8 +231,8 @@ final class PianoListener implements Listener {
                             msg().get("social.piano." + key + "_name"),
                             List.of(
                                     msg().get("social.piano." + key + "_lore"),
-                                    Component.text("좌클릭  ·  공개 연주", NamedTextColor.GOLD),
-                                    Component.text("우클릭  ·  혼자 연습", NamedTextColor.AQUA))),
+                                    ClickHints.text("좌클릭  ·  공개 연주", NamedTextColor.GOLD),
+                                    ClickHints.text("우클릭  ·  혼자 연습", NamedTextColor.AQUA))),
                     e -> {
                         boolean practice = e.isRightClick();
                         menu.afterClick(
@@ -244,7 +245,7 @@ final class PianoListener implements Listener {
                         Material.NOTE_BLOCK,
                         Component.text("키보드 연주", NamedTextColor.AQUA),
                         List.of(
-                                Component.text("좌클릭 공개 연주  ·  우클릭 혼자 연습", NamedTextColor.GOLD),
+                                ClickHints.text("좌클릭 공개 연주  ·  우클릭 혼자 연습", NamedTextColor.GOLD),
                                 Component.text(
                                         "1~8 도레미파솔라시도  ·  Shift 반음 올림", NamedTextColor.WHITE),
                                 Component.text("F 옥타브 변경  ·  Shift+F 종료", NamedTextColor.GRAY))),
@@ -280,10 +281,10 @@ final class PianoListener implements Listener {
                         Material.WRITABLE_BOOK,
                         Component.text("연주 안내", NamedTextColor.GOLD),
                         List.of(
-                                Component.text("좌클릭  ·  단음", NamedTextColor.WHITE),
-                                Component.text("Shift + 좌클릭  ·  여리게", NamedTextColor.GRAY),
-                                Component.text("우클릭  ·  장화음", NamedTextColor.WHITE),
-                                Component.text("Shift + 우클릭  ·  단화음", NamedTextColor.GRAY),
+                                ClickHints.text("좌클릭  ·  단음", NamedTextColor.WHITE),
+                                ClickHints.text("Shift + 좌클릭  ·  여리게", NamedTextColor.GRAY),
+                                ClickHints.text("우클릭  ·  장화음", NamedTextColor.WHITE),
+                                ClickHints.text("Shift + 우클릭  ·  단화음", NamedTextColor.GRAY),
                                 Component.text("청록 건반은 도, 붉은 점은 중앙 도(C4)", NamedTextColor.AQUA),
                                 Component.text("88건반의 P− / F+ 로 음량 조절", NamedTextColor.YELLOW))),
                 null);

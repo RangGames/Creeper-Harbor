@@ -14,6 +14,7 @@ import org.bukkit.potion.PotionType;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -69,7 +70,7 @@ final class KitchenMenu {
     }
 
     private static Component line(String text, NamedTextColor color) {
-        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
+        return ClickHints.text(text, color).decoration(TextDecoration.ITALIC, false);
     }
 
     private static ItemStack button(Material material, String label, String... hints) {

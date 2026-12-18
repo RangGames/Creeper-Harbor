@@ -10,6 +10,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -415,7 +416,14 @@ public final class QuestDialogs {
         List<Component> pages = new ArrayList<>();
         pages.add(msg().get("quest.offer.intro", Placeholder.unparsed("name", def.name())));
         for (String line : def.description()) {
-            pages.add(msg().get("quest.dialog.description", Placeholder.unparsed("text", line)));
+            pages.add(
+                    msg().get(
+                                    "quest.dialog.description",
+                                    Placeholder.component(
+                                            "text",
+                                            ClickHints.decorate(
+                                                    net.kyori.adventure.text.Component.text(
+                                                            line)))));
         }
         List<Component> rest = describe(player, def, Optional.empty());
         rest = rest.subList(Math.min(def.description().size(), rest.size()), rest.size());
@@ -466,7 +474,14 @@ public final class QuestDialogs {
             Player player, QuestDef def, Optional<Progress> progress, boolean completed) {
         List<Component> body = new ArrayList<>();
         for (String line : def.description()) {
-            body.add(msg().get("quest.dialog.description", Placeholder.unparsed("text", line)));
+            body.add(
+                    msg().get(
+                                    "quest.dialog.description",
+                                    Placeholder.component(
+                                            "text",
+                                            ClickHints.decorate(
+                                                    net.kyori.adventure.text.Component.text(
+                                                            line)))));
         }
         body.add(msg().get("quest.dialog.objectives"));
         var values =
