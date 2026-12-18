@@ -2,6 +2,9 @@ package wiki.creeper.harbor.fishing.forge;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
@@ -24,8 +27,19 @@ public final class ForgeGlow {
         return level == 0 ? 0xAAAAAA : level <= 5 ? 0x75FFCA : 0xCCF3FF;
     }
 
-    static int sparkles(int level) {
-        return level == 0 ? 0 : 3 * (1 + level / 3);
+    static int clusters(int level) {
+        return level == 0 ? 0 : 2 + level / 3;
+    }
+
+    static int density(int level, boolean busy) {
+        int full = 3 + level / 3;
+        return busy ? full / 2 : full;
+    }
+
+    // Shared allowance per viewer, separate from their own tool.
+    static int remoteClusters(double distanceSquared, int remaining, boolean busy) {
+        if (busy || distanceSquared > 144) return 0;
+        return Math.min(remaining, distanceSquared <= 36 ? 2 : 1);
     }
 
     static Component label(int level) {
@@ -87,7 +101,12 @@ public final class ForgeGlow {
 
     public static void tick(HarborApi api) {
         int now = Bukkit.getCurrentTick();
-        for (Player p : Bukkit.getOnlinePlayers()) {
+        var online = new ArrayList<>(Bukkit.getOnlinePlayers());
+        boolean busy = Bukkit.getTPS()[0] < 18.0;
+        Map<Player, Integer> remaining = new HashMap<>();
+        // Rotate priority so crowded areas do not always show the same tools.
+        for (int n = 0; n < online.size(); n++) {
+            var p = online.get(Math.floorMod(n + now / 4, online.size()));
             if (p.isDead()
                     || p.isInvisible()
                     || p.getGameMode() == GameMode.SPECTATOR
@@ -101,25 +120,32 @@ public final class ForgeGlow {
             if (level == 0
                     || !(api.items().read(tool).orElse(null) instanceof HarborItem.Plain item)
                     || (!rod && !RpgWeapon.isNet(item.id()))) continue;
-            shine(p, rod, level, now);
+            shine(p, rod, level, now, busy, remaining);
         }
     }
 
     // Approximate the resting arm and each tool's third-person display transform.
     // The server cannot read the client's animated wrist or active camera.
-    private static void shine(Player p, boolean rod, int level, int tick) {
+    private static void shine(
+            Player p,
+            boolean rod,
+            int level,
+            int tick,
+            boolean busy,
+            Map<Player, Integer> remaining) {
         var base = p.getLocation();
         if (base == null) return;
-        var viewers = p.getWorld().getNearbyPlayers(base, 18, v -> v.equals(p) || v.canSee(p));
+
         double yaw = Math.toRadians(p.getBodyYaw());
         double sin = Math.sin(yaw), cos = Math.cos(yaw);
         double hand = p.getMainHand() == MainHand.RIGHT ? 1 : -1;
         double phase = Math.floorMod(tick + p.getEntityId(), 40) / 40.0;
-        int points = sparkles(level);
+        int points = clusters(level);
         Color tint = Color.fromRGB(rgb(level));
         var near = new Particle.DustOptions(tint, .19f);
         var far = new Particle.DustOptions(tint, .32f + .012f * level);
         double height = p.getHeight() - (p.isSneaking() ? .68 : .98);
+        var positions = new org.bukkit.Location[points];
         for (int i = 0; i < points; i++) {
             double t = (phase + (double) i / points) % 1;
             double angle = 2 * Math.PI * t;
@@ -130,9 +156,26 @@ public final class ForgeGlow {
             double forward = .31 + along * (rod ? .82 : .95);
             double up = height + (rod ? .11 : .0) + along * (rod ? .57 : .31) + flicker;
             var at = base.clone().add(-cos * side - sin * forward, up, cos * forward - sin * side);
-            for (var v : viewers) {
-                boolean close = v.equals(p) || v.getEyeLocation().distanceSquared(at) < 2.25;
-                v.spawnParticle(Particle.DUST, at, 1, .016, .018, .016, 0, close ? near : far);
+            positions[i] = at;
+            // One packet per anchor. The client scatters the dust locally.
+            p.spawnParticle(Particle.DUST, at, density(level, busy), .039, .048, .039, 0, near);
+        }
+        if (busy) return;
+        for (var v : p.getWorld().getNearbyPlayers(base, 12)) {
+            if (v.equals(p)) continue;
+            int left = remaining.getOrDefault(v, 8);
+            if (left == 0 || !v.canSee(p)) continue;
+            var eye = v.getLocation();
+            if (eye == null) continue;
+            double d = eye.distanceSquared(base);
+            if (d > 36 && ((tick / 4 + p.getEntityId()) & 1) != 0) continue;
+            int count = remoteClusters(d, left, busy);
+            if (count == 0) continue;
+            remaining.put(v, left - count);
+            for (int i = 0; i < count; i++) {
+                var at = positions[i * points / count];
+                v.spawnParticle(
+                        Particle.DUST, at, d > 36 ? 2 : 3, .045, .055, .045, 0, d < 4 ? near : far);
             }
         }
     }
