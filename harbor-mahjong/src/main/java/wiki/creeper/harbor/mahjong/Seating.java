@@ -66,9 +66,11 @@ final class Seating {
                                 d -> {
                                     d.setPersistent(false);
                                     d.setRotation(180f, -90f);
-                                    d.setViewRange(0f);
+                                    if (s.effect.equals(POST)) d.setViewRange(0f);
+                                    else d.setVisibleByDefault(false);
                                 });
         s.camera = camera;
+        if (!s.effect.equals(POST)) p.showEntity(plugin, camera);
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (!other.getUniqueId().equals(p.getUniqueId())) {
                 p.hidePlayer(plugin, other);

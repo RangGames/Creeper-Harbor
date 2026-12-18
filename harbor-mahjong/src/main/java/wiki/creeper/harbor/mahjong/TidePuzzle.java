@@ -25,6 +25,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.persistence.PersistentDataType;
@@ -44,6 +45,10 @@ final class TidePuzzle implements Listener {
         final TideGame game;
         final TideKeys keys = new TideKeys();
         boolean menu;
+        final TideCamera link = new TideCamera();
+        boolean attaching;
+        boolean ready;
+        long settleAt;
         int highlight;
         byte @Nullable [] shown;
         int delay = 3;
@@ -106,6 +111,8 @@ final class TidePuzzle implements Listener {
         UUID id = p.getUniqueId();
         View existing = views.get(id);
         if (existing != null) {
+            existing.link.refresh();
+            existing.game.settle();
             show(p, existing);
             return;
         }
@@ -147,6 +154,7 @@ final class TidePuzzle implements Listener {
     }
 
     private void paint(Player p, View v) {
+        v.settleAt = now + 7;
         render(v);
         p.getPersistentDataContainer()
                 .set(saveKey, PersistentDataType.INTEGER_ARRAY, v.game.save());
@@ -170,7 +178,7 @@ final class TidePuzzle implements Listener {
     @EventHandler
     public void onInput(PlayerInputEvent event) {
         View v = views.get(event.getPlayer().getUniqueId());
-        if (v == null || v.menu || v.delay > 0) return;
+        if (v == null || v.menu || !v.ready || v.delay > 0) return;
         if (v.keys.press(mask(event.getInput()))) show(event.getPlayer(), v);
     }
 
@@ -260,7 +268,7 @@ final class TidePuzzle implements Listener {
             if (v.confirmUntil <= now) return;
             action = "reset";
         }
-        if (v.delay != 0 || now < v.nextMove || !BUTTONS.contains(action)) return;
+        if (!v.ready || v.delay != 0 || now < v.nextMove || !BUTTONS.contains(action)) return;
         TideGame g = v.game;
         boolean prompt = v.confirmUntil > now;
         boolean won = g.won();
@@ -304,6 +312,45 @@ final class TidePuzzle implements Listener {
         else sound(p, "block.bubble_column.bubble_pop", 1.1f);
     }
 
+    private boolean attach(Player p, View v) {
+        var camera = v.camera;
+        if (camera == null) return false;
+        var step =
+                v.link.step(
+                        camera.getTrackedBy().contains(p), camera.equals(p.getSpectatorTarget()));
+        v.ready = step == TideCamera.Step.READY;
+        switch (step) {
+            case READY -> {
+                return true;
+            }
+            case WAIT -> {
+                return false;
+            }
+            case EXIT -> {
+                plugin.getSLF4JLogger().warn("Tide camera tracking timed out for {}", p.getName());
+                leave(p, true);
+                msg.send(p, "tide.full");
+            }
+            case ATTACH -> {
+                // The server can retain a target that the client has already discarded.
+                v.attaching = true;
+                try {
+                    if (p.getSpectatorTarget() != null) p.setSpectatorTarget(null);
+                    p.setSpectatorTarget(camera);
+                } finally {
+                    v.attaching = false;
+                }
+                v.keys.reset(mask(p.getCurrentInput()));
+                if (v.delay == 0) {
+                    v.game.settle();
+                    v.highlight = 0;
+                    render(v);
+                }
+            }
+        }
+        return false;
+    }
+
     void tick() {
         now++;
         for (var id : List.copyOf(views.keySet())) {
@@ -314,7 +361,11 @@ final class TidePuzzle implements Listener {
                 leave(p, true);
                 continue;
             }
-            if (v.delay == 2 || now % 20 == 0) seating.keep(p, v);
+            if (now == v.settleAt && v.game.settle()) {
+                v.highlight = 0;
+                render(v);
+            }
+            if (!attach(p, v)) continue;
             if (v.delay > 0) {
                 if (--v.delay == 0) {
                     if (v.game.over()) show(p, v);
@@ -358,14 +409,30 @@ final class TidePuzzle implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void stop(PlayerStopSpectatingEntityEvent e) {
-        if (playing(e.getPlayer())) e.setCancelled(true);
+        View v = views.get(e.getPlayer().getUniqueId());
+        if (v != null && !v.attaching) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void teleport(PlayerTeleportEvent e) {
-        if (!playing(e.getPlayer())) return;
+        View v = views.get(e.getPlayer().getUniqueId());
+        if (v == null || v.attaching) return;
         if (e.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE) e.setCancelled(true);
         else if (!Board.WORLD.equals(e.getTo().getWorld().getName())) leave(e.getPlayer(), false);
+    }
+
+    // A player controlling the camera sends key changes, not free-flight movement.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void drift(PlayerMoveEvent e) {
+        if (e instanceof PlayerTeleportEvent) return;
+        View v = views.get(e.getPlayer().getUniqueId());
+        if (v == null || v.attaching || !v.ready) return;
+        var camera = v.camera;
+        if (camera == null || !camera.getWorld().equals(e.getTo().getWorld())) return;
+        if (camera.getLocation().distanceSquared(e.getTo()) > 0.25 || e.getTo().getPitch() > -89f) {
+            v.link.refresh();
+            v.ready = false;
+        }
     }
 
     void shutdown() {

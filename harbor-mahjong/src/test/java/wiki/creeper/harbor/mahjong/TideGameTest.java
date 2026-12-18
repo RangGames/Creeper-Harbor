@@ -65,6 +65,42 @@ class TideGameTest {
     }
 
     @Test
+    void lostCameraReattachesEvenWhenServerStillHasTarget() {
+        TideCamera link = new TideCamera();
+        assertEquals(TideCamera.Step.WAIT, link.step(false, false));
+        assertEquals(TideCamera.Step.ATTACH, link.step(true, false));
+        assertEquals(TideCamera.Step.READY, link.step(true, true));
+        assertEquals(TideCamera.Step.WAIT, link.step(false, true));
+        for (int i = 0; i < 4; i++) link.step(false, true);
+        assertEquals(TideCamera.Step.ATTACH, link.step(true, true));
+        for (int i = 0; i < 6; i++) assertEquals(TideCamera.Step.READY, link.step(true, true));
+        link.refresh();
+        assertEquals(TideCamera.Step.ATTACH, link.step(true, true));
+        assertEquals(TideCamera.Step.READY, link.step(true, true));
+        for (int i = 0; i < 99; i++) assertEquals(TideCamera.Step.WAIT, link.step(false, true));
+        assertEquals(TideCamera.Step.EXIT, link.step(false, true));
+    }
+
+    @Test
+    void settlingKeepsBoardSaveAndUndoBeyond255Moves() {
+        int[] state = board(1, 1, 2, 2).save();
+        state[3] = 255;
+        var game = new TideGame(new Random(1), state);
+        assertTrue(game.move(TideGame.Direction.LEFT));
+        int[] saved = game.save();
+        byte[] frame = game.frame(3);
+        assertTrue(frame[2] > 0);
+        assertTrue(game.settle());
+        assertFalse(game.settle());
+        byte[] stable = game.frame(1);
+        assertEquals(0, stable[2]);
+        assertArrayEquals(Arrays.copyOfRange(frame, 4, 32), Arrays.copyOfRange(stable, 4, 32));
+        assertArrayEquals(saved, game.save());
+        assertTrue(game.undo());
+        assertEquals(255, game.save()[3]);
+    }
+
+    @Test
     void blockedAndVictory() {
         var game = board(10, 1, 0, 0, 10);
         assertFalse(game.move(TideGame.Direction.LEFT));

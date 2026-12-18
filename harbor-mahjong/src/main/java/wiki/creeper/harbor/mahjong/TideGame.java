@@ -172,6 +172,13 @@ final class TideGame {
         return score;
     }
 
+    /** Stop replaying a turn even when the client animation clock stalls. */
+    boolean settle() {
+        if (!animated) return false;
+        animated = false;
+        return true;
+    }
+
     /** The camera decoder verifies bytes 338..339 and timestamps changes of byte 1. */
     byte[] frame(int controls) {
         byte[] data = new byte[340];
@@ -186,6 +193,7 @@ final class TideGame {
         }
         for (int i = 0; i < SIZE; i++) {
             data[16 + i] = (byte) cells[i];
+            if (!animated) continue;
             data[32 + i] = (byte) before[i];
             data[48 + i] = (byte) destination[i];
             data[64 + i] = (byte) ((merged >>> i) & 1);
