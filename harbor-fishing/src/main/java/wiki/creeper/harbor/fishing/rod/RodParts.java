@@ -202,7 +202,7 @@ public final class RodParts {
                                     "forge.rod",
                                     Placeholder.unparsed("n", Integer.toString(forged)))));
         rod.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
-        if (enchants.isEmpty() && forged < 5) {
+        if (enchants.isEmpty() && forged == 0) {
             rod.resetData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
         } else {
             rod.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);

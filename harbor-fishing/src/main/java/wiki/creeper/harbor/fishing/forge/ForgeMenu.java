@@ -1,7 +1,9 @@
 package wiki.creeper.harbor.fishing.forge;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
@@ -11,6 +13,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemProtection;
+import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.fishing.rod.RodParts;
@@ -108,7 +111,11 @@ final class ForgeMenu {
                 m("more", f.shards, f.dust, f.gift));
         button(45, Material.BLAST_FURNACE, m("title"), () -> next().home());
         button(47, Material.CHEST, m("vault"), () -> next().vault());
-        button(49, Material.FISHING_ROD, m("upgrade"), () -> next().rod(false));
+        button(
+                49,
+                Material.FISHING_ROD,
+                Component.text("낚싯대 · 뜰채 강화", NamedTextColor.YELLOW),
+                () -> next().rod(false));
         button(51, Material.FLINT, m("exchange"), () -> next().exchange());
         button(53, Material.WRITABLE_BOOK, m("book"), () -> next().book());
         menu.open(p);
@@ -159,9 +166,9 @@ final class ForgeMenu {
                     f.practice() ? m("training") : i > 0 ? reward(i) : m("free"));
             if (!f.practice()
                     && Furnace.requiresGem(i)
-                    && sameRod()
+                    && sameTool()
                     && ForgeRod.level(held) + 1 == i
-                    && Furnace.cap(forge.rods.rodDef(held).orElseThrow().stats()) >= i) {
+                    && cap() >= i) {
                 info(
                         22,
                         Material.SMITHING_TABLE,
@@ -389,9 +396,17 @@ final class ForgeMenu {
         end();
     }
 
-    private boolean sameRod() {
-        return RodParts.isRod(held)
-                && forge.rods.rodDef(held).isPresent()
+    private boolean net() {
+        return held.getType() == Material.STICK
+                && forge.rods.rodDef(held).map(d -> StarterTools.NET.equals(d.id())).orElse(false);
+    }
+
+    private int cap() {
+        return net() ? 10 : Furnace.cap(forge.rods.rodDef(held).orElseThrow().stats());
+    }
+
+    private boolean sameTool() {
+        return (net() || (RodParts.isRod(held) && forge.rods.rodDef(held).isPresent()))
                 && held.getAmount() == 1
                 && !ItemProtection.locked(held)
                 && held.equals(p.getInventory().getItemInMainHand());
@@ -406,8 +421,11 @@ final class ForgeMenu {
     }
 
     private void rod(boolean confirm) {
-        if (!sameRod()) {
-            info(22, Material.BARRIER, m("hold"));
+        if (!sameTool()) {
+            info(
+                    22,
+                    Material.BARRIER,
+                    Component.text("잠금 해제한 낚싯대나 뜰채 한 개를 주 손에 들어 주세요.", NamedTextColor.YELLOW));
             end();
             return;
         }
@@ -415,10 +433,15 @@ final class ForgeMenu {
         int socket = ForgeRod.socket(held, hp.season().value());
         menu.button(13, held.clone(), null);
         var def = forge.rods.rodDef(held).orElseThrow();
-        int cap = Furnace.cap(def.stats());
+        int cap = cap();
+        boolean net = net();
         var total = new java.util.HashMap<>(def.stats());
         forge.rods.stats(held).forEach((key, value) -> total.merge(key, value, Double::sum));
-        info(11, Material.ANVIL, m("cap", level, cap), preview(total));
+        info(
+                11,
+                Material.ANVIL,
+                m("cap", level, cap),
+                net ? ForgeGlow.label(level) : preview(total));
         if (level < cap) {
             var before = new java.util.HashMap<String, Double>();
             ForgeRod.stats(level, before, b);
@@ -429,7 +452,7 @@ final class ForgeMenu {
                     Material.SMITHING_TABLE,
                     m(confirm ? "accept" : "next", target),
                     () -> {
-                        if (!sameRod()) {
+                        if (!sameTool()) {
                             reject();
                             return;
                         }
@@ -447,16 +470,21 @@ final class ForgeMenu {
                     Furnace.requiresGem(target)
                             ? m("need", gem(target), f.gems[target] + f.recycled[target])
                             : m("safe"),
-                    m("boost" + target),
-                    preview(total));
+                    net
+                            ? Component.text("외형만 변경 · 공격력과 내구도 유지", NamedTextColor.GRAY)
+                            : m("boost" + target),
+                    net ? ForgeGlow.label(target) : preview(total),
+                    net
+                            ? Component.text("광물 장착 불가", NamedTextColor.GRAY)
+                            : ForgeGlow.label(target));
         } else info(20, Material.NETHER_STAR, m("max"));
-        if (level >= 8) {
+        if (!net && level >= 8) {
             button(
                     24,
                     Material.END_CRYSTAL,
                     m("socket"),
                     () -> {
-                        if (!sameRod() || socket == 0) {
+                        if (!sameTool() || socket == 0) {
                             reject();
                             return;
                         }
@@ -471,7 +499,7 @@ final class ForgeMenu {
                         ICON[i],
                         gem(i),
                         () -> {
-                            if (!sameRod() || Math.abs(socket) == i) {
+                            if (!sameTool() || Math.abs(socket) == i) {
                                 reject();
                                 return;
                             }
@@ -497,8 +525,16 @@ final class ForgeMenu {
 
     private void apply(int level, int socket) {
         ItemStack copy = held.clone();
-        ForgeRod.set(copy, level, socket, hp.season().value());
-        forge.rods.refreshLore(copy);
+        if (net()) {
+            var base = forge.api.items().create(forge.rods.rodDef(held).orElseThrow(), 1);
+            ForgeGlow.markNet(
+                    copy,
+                    base.getDataOrDefault(DataComponentTypes.ITEM_NAME, Component.text("뜰채")),
+                    level);
+        } else {
+            ForgeRod.set(copy, level, socket, hp.season().value());
+            forge.rods.refreshLore(copy);
+        }
         p.getInventory().setItemInMainHand(copy);
         save();
         next().rod(false);

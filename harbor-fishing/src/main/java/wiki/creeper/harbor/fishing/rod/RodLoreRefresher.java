@@ -74,7 +74,10 @@ public final class RodLoreRefresher implements Listener {
             }
             ItemStack copy = stack.clone();
             rods.refreshLore(copy);
-            if (!sameLore(before, copy.getData(DataComponentTypes.LORE))) {
+            if (!sameLore(before, copy.getData(DataComponentTypes.LORE))
+                    || !Objects.equals(
+                            stack.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE),
+                            copy.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))) {
                 inv.setItem(slot, copy);
             }
             return;

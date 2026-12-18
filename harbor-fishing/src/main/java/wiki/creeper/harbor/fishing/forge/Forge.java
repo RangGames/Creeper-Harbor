@@ -49,6 +49,7 @@ public final class Forge implements Listener {
     }
 
     public void register(Commands commands) {
+        ForgeSamples.register(commands, api, log);
         commands.register(
                 Commands.literal("제련")
                         .requires(src -> src.getExecutor() instanceof Player)
