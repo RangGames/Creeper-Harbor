@@ -192,6 +192,16 @@ final class FleetPlay {
                                     id,
                                     now);
                     require(!leader.isEmpty(), "모집 중인 원정이 없습니다.");
+                    require(
+                            num(
+                                            c,
+                                            "SELECT COUNT(*) FROM social_block WHERE (owner=? AND target=?) OR (owner=? AND target=?)",
+                                            leader,
+                                            u,
+                                            u,
+                                            leader)
+                                    == 0,
+                            "이 원정에 참가할 수 없습니다.");
                     return new Reply("", -1, null, UUID.fromString(leader));
                 }
                 require(m.rank() >= 2, "항해사 이상만 모집·종료할 수 있습니다.");

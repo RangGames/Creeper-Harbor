@@ -66,6 +66,30 @@ public final class InventoryCommand {
     public LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("inventory")
                 .then(
+                        Commands.literal("probe")
+                                .requires(
+                                        src ->
+                                                src.getSender()
+                                                        instanceof
+                                                        org.bukkit.command.ConsoleCommandSender)
+                                .then(
+                                        Commands.argument(
+                                                        "stage",
+                                                        com.mojang.brigadier.arguments
+                                                                .IntegerArgumentType.integer(0, 6))
+                                                .executes(
+                                                        ctx -> {
+                                                            sync.probe(locks)
+                                                                    .run(
+                                                                            com.mojang.brigadier
+                                                                                    .arguments
+                                                                                    .IntegerArgumentType
+                                                                                    .getInteger(
+                                                                                            ctx,
+                                                                                            "stage"));
+                                                            return 1;
+                                                        })))
+                .then(
                         Commands.literal("history")
                                 .then(
                                         Commands.argument("player", StringArgumentType.word())

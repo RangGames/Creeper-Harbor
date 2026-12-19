@@ -116,6 +116,18 @@ public final class FriendStore {
         }
     }
 
+    // Serialize all requests, accepts and blocks touching either player's friend limit.
+    private static void lockPlayers(Connection c, Pair pair) throws SQLException {
+        try (var ps = c.prepareStatement("SELECT uuid FROM players WHERE uuid=? FOR UPDATE")) {
+            for (UUID id : List.of(pair.a(), pair.b())) {
+                ps.setObject(1, id);
+                try (var row = ps.executeQuery()) {
+                    if (!row.next()) throw new SQLException("Unknown friend account");
+                }
+            }
+        }
+    }
+
     private static boolean areFriends(Connection c, Pair pair) throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement("SELECT 1 FROM social_friend WHERE a = ? AND b = ?")) {
@@ -153,6 +165,7 @@ public final class FriendStore {
         }
         return db.async(
                 c -> {
+                    lockPlayers(c, Pair.of(sender, target));
                     Pair pair = Pair.of(sender, target);
                     if (areFriends(c, pair)) {
                         return RequestResult.ALREADY_FRIENDS;
@@ -222,7 +235,8 @@ public final class FriendStore {
     public CompletableFuture<AcceptResult> accept(UUID self, UUID sender, int max) {
         return db.async(
                 c -> {
-                    if (!hasRequest(c, sender, self)) {
+                    lockPlayers(c, Pair.of(self, sender));
+                    if (!hasRequest(c, sender, self) || blockedEither(c, self, sender)) {
                         return AcceptResult.NO_REQUEST;
                     }
                     if (friendCount(c, self) >= max) {
@@ -244,6 +258,7 @@ public final class FriendStore {
     public CompletableFuture<RequestResult> handshake(UUID x, UUID y, int max) {
         return db.async(
                 c -> {
+                    lockPlayers(c, Pair.of(x, y));
                     Pair pair = Pair.of(x, y);
                     if (areFriends(c, pair)) {
                         return RequestResult.ALREADY_FRIENDS;
@@ -265,6 +280,7 @@ public final class FriendStore {
     public CompletableFuture<Boolean> deny(UUID self, UUID sender) {
         return db.async(
                 c -> {
+                    lockPlayers(c, Pair.of(self, sender));
                     try (PreparedStatement ps =
                             c.prepareStatement(
                                     "DELETE FROM social_friend_request WHERE sender = ? AND"
@@ -302,6 +318,7 @@ public final class FriendStore {
     public CompletableFuture<Boolean> remove(UUID self, UUID other) {
         return db.async(
                 c -> {
+                    lockPlayers(c, Pair.of(self, other));
                     Pair pair = Pair.of(self, other);
                     try (PreparedStatement ps =
                             c.prepareStatement("DELETE FROM social_friend WHERE a = ? AND b = ?")) {
@@ -334,6 +351,7 @@ public final class FriendStore {
     public CompletableFuture<Boolean> block(UUID self, UUID target) {
         return db.async(
                 c -> {
+                    lockPlayers(c, Pair.of(self, target));
                     Pair pair = Pair.of(self, target);
                     boolean wereFriends = areFriends(c, pair);
                     try (PreparedStatement ps =
@@ -360,6 +378,7 @@ public final class FriendStore {
     public CompletableFuture<Boolean> unblock(UUID self, UUID target) {
         return db.async(
                 c -> {
+                    lockPlayers(c, Pair.of(self, target));
                     try (PreparedStatement ps =
                             c.prepareStatement(
                                     "DELETE FROM social_block WHERE owner = ? AND target = ?")) {

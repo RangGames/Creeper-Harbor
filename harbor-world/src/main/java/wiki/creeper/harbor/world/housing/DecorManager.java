@@ -308,6 +308,7 @@ public final class DecorManager implements Listener {
     private void switchBag(Player player, boolean inside) {
         if (inside == DockBag.active(player) || kit.api().players().frozen(player.getUniqueId()))
             return;
+        DockBag.protectWindow(player);
         player.closeInventory();
         if (inside) carry.transfer(player, false);
         DockBag.switchTo(player, inside);

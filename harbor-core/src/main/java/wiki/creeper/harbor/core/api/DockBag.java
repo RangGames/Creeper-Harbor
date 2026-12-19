@@ -4,6 +4,7 @@ import java.util.*;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
@@ -40,8 +41,8 @@ public final class DockBag {
         return stack == null || stack.isEmpty();
     }
 
-    private static ItemStack[] read(Player p, NamespacedKey key, int size) {
-        byte[] raw = p.getPersistentDataContainer().get(key, PersistentDataType.BYTE_ARRAY);
+    private static ItemStack[] read(PersistentDataContainer data, NamespacedKey key, int size) {
+        byte[] raw = data.get(key, PersistentDataType.BYTE_ARRAY);
         ItemStack[] slots =
                 raw == null ? new ItemStack[size] : ItemStack.deserializeItemsFromBytes(raw);
         if (slots.length != size) throw new IllegalStateException("Unexpected bag size");
@@ -59,7 +60,8 @@ public final class DockBag {
         List<ItemStack> overflow = new ArrayList<>();
         for (int i = 0; i < live.length; i++) {
             if (empty(live[i]) || building(live[i]) == dock) continue;
-            if (other == null) other = read(p, destination, live.length);
+            if (other == null)
+                other = read(p.getPersistentDataContainer(), destination, live.length);
             int slot = i < storage && empty(other[i]) ? i : 0;
             while (slot < storage && !empty(other[slot])) slot++;
             if (slot == storage) overflow.add(live[i]);
@@ -79,6 +81,44 @@ public final class DockBag {
         }
         data.set(destination, PersistentDataType.BYTE_ARRAY, bytes);
         inv.setContents(live);
+    }
+
+    // Enqueue before closing a full inventory, where vanilla may drop cursor and crafting items.
+    public static void protectWindow(Player p) {
+        var top = p.getOpenInventory().getTopInventory();
+        boolean crafting = top.getType() == org.bukkit.event.inventory.InventoryType.CRAFTING;
+        List<ItemStack> items = new ArrayList<>();
+        ItemStack cursor = p.getItemOnCursor();
+        if (!cursor.isEmpty()) items.add(cursor.clone());
+        if (crafting) {
+            for (int i = 1; i < Math.min(5, top.getSize()); i++) {
+                var stack = top.getItem(i);
+                if (stack != null && !stack.isEmpty()) items.add(stack.clone());
+            }
+        }
+        if (items.isEmpty()) return;
+        long free =
+                Arrays.stream(p.getInventory().getStorageContents()).filter(DockBag::empty).count();
+        if (free >= items.size()) return;
+        defer(p.getPersistentDataContainer(), items);
+        if (!cursor.isEmpty()) p.setItemOnCursor(null);
+        if (crafting) for (int i = 1; i < Math.min(5, top.getSize()); i++) top.setItem(i, null);
+    }
+
+    public static void defer(PersistentDataContainer data, List<ItemStack> items) {
+        Map<NamespacedKey, byte[]> encoded = new HashMap<>();
+        for (boolean building : new boolean[] {false, true}) {
+            List<ItemStack> pending = new ArrayList<>();
+            for (var item : items)
+                if (!empty(item) && building(item) == building) pending.add(item);
+            if (pending.isEmpty()) continue;
+            NamespacedKey key = building ? EXTRA_DOCK : EXTRA_PLAY;
+            var bytes = data.get(key, PersistentDataType.BYTE_ARRAY);
+            if (bytes != null)
+                pending.addAll(Arrays.asList(ItemStack.deserializeItemsFromBytes(bytes)));
+            encoded.put(key, ItemStack.serializeItemsAsBytes(pending));
+        }
+        encoded.forEach((key, bytes) -> data.set(key, PersistentDataType.BYTE_ARRAY, bytes));
     }
 
     public static boolean restorePending(Player p) {
@@ -110,21 +150,50 @@ public final class DockBag {
     public static void switchTo(Player p, boolean dock) {
         if (dock == active(p)) return;
         var inv = p.getInventory();
-        var data = p.getPersistentDataContainer();
+        Exchange e =
+                exchange(
+                        p.getPersistentDataContainer(),
+                        inv.getContents(),
+                        inv.getHeldItemSlot(),
+                        dock);
+        inv.setContents(e.items());
+        inv.setHeldItemSlot(e.slot());
+        sort(p);
+    }
+
+    public static final class Exchange {
+        private final ItemStack[] items;
+        private final int slot;
+
+        public Exchange(ItemStack[] items, int slot) {
+            this.items = items;
+            this.slot = slot;
+        }
+
+        public ItemStack[] items() {
+            return items;
+        }
+
+        public int slot() {
+            return slot;
+        }
+    }
+
+    public static Exchange exchange(
+            PersistentDataContainer data, ItemStack[] current, int held, boolean dock) {
+        if (data.has(PLAY, PersistentDataType.BYTE_ARRAY) == dock)
+            throw new IllegalStateException("Bag already active");
         NamespacedKey from = dock ? PLAY : DOCK, to = dock ? DOCK : PLAY;
         NamespacedKey sourceSlot = dock ? PLAY_SLOT : DOCK_SLOT,
                 targetSlot = dock ? DOCK_SLOT : PLAY_SLOT;
-        ItemStack[] current = inv.getContents();
-        ItemStack[] next = read(p, to, current.length);
+        ItemStack[] next = read(data, to, current.length);
         int selected =
                 Math.clamp(data.getOrDefault(targetSlot, PersistentDataType.INTEGER, 0), 0, 8);
         byte[] encoded = ItemStack.serializeItemsAsBytes(current);
         data.set(from, PersistentDataType.BYTE_ARRAY, encoded);
-        data.set(sourceSlot, PersistentDataType.INTEGER, inv.getHeldItemSlot());
+        data.set(sourceSlot, PersistentDataType.INTEGER, held);
         data.remove(to);
         data.remove(targetSlot);
-        inv.setContents(next);
-        inv.setHeldItemSlot(selected);
-        sort(p);
+        return new Exchange(next, selected);
     }
 }

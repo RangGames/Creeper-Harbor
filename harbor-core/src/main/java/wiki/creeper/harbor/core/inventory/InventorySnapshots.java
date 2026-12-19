@@ -105,30 +105,18 @@ final class InventorySnapshots {
     }
 
     /**
-     * Captures the current state. {@code outside} is put only into the snapshot, into empty
-     * inventory slots (ender chest if full); the real inventory is not changed. If both are full,
-     * the remainder is left out of the snapshot (only logged).
+     * Captures items on the cursor or in custody only in a detached snapshot. Excess stays in the
+     * correct bag's recovery queue, even with a full ender chest.
      */
     static InventoryData capture(Player player, List<ItemStack> outside) {
         ItemStack[] contents = nonNull(player.getInventory().getContents());
         ItemStack[] ender = nonNull(player.getEnderChest().getContents());
+        List<ItemStack> overflow = new ArrayList<>();
         if (!outside.isEmpty()) {
             contents = copy(contents);
-            ender = copy(ender);
             for (ItemStack item : outside) {
                 ItemStack rest = place(contents, STORAGE_SLOTS, item.clone());
-                if (!rest.isEmpty()) {
-                    rest = place(ender, ender.length, rest);
-                }
-                if (!rest.isEmpty()) {
-                    System.getLogger("Harbor/InventorySync")
-                            .log(
-                                    System.Logger.Level.WARNING,
-                                    "저장본에 넣을 자리가 없어 맡은 아이템을 빼고 저장합니다: "
-                                            + player.getName()
-                                            + " "
-                                            + rest);
-                }
+                if (!rest.isEmpty()) overflow.add(rest);
             }
         }
         List<InventoryData.Effect> effects = new ArrayList<>();
@@ -148,7 +136,7 @@ final class InventorySnapshots {
         return new InventoryData(
                 ItemStack.serializeItemsAsBytes(contents),
                 ItemStack.serializeItemsAsBytes(ender),
-                serializePdc(player),
+                serializePdc(player, overflow),
                 player.getLevel(),
                 player.getExp(),
                 player.getTotalExperience(),
@@ -160,9 +148,14 @@ final class InventorySnapshots {
                 effects);
     }
 
-    private static byte[] serializePdc(Player player) {
+    private static byte[] serializePdc(Player player, List<ItemStack> overflow) {
         try {
-            return player.getPersistentDataContainer().serializeToBytes();
+            var live = player.getPersistentDataContainer();
+            if (overflow.isEmpty()) return live.serializeToBytes();
+            var snapshot = live.getAdapterContext().newPersistentDataContainer();
+            live.copyTo(snapshot, true);
+            wiki.creeper.harbor.core.api.DockBag.defer(snapshot, overflow);
+            return snapshot.serializeToBytes();
         } catch (IOException e) {
             throw new IllegalStateException("PDC를 저장하지 못했습니다", e);
         }

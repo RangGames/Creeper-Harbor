@@ -130,6 +130,8 @@ public final class PartyManager implements PartyService {
         if (byPlayer.containsKey(leader)) {
             return Result.ALREADY_IN_PARTY;
         }
+        if (busy.test(leader)) return Result.BUSY;
+        invites.remove(leader);
         Group g = new Group(UUID.randomUUID(), leader);
         byPlayer.put(leader, g);
         byId.put(g.id, g);
@@ -142,9 +144,11 @@ public final class PartyManager implements PartyService {
         if (leader.equals(target)) {
             return Result.SELF;
         }
+        if (busy.test(leader) || busy.test(target)) return Result.BUSY;
         if (byPlayer.containsKey(target)) {
             return Result.TARGET_IN_PARTY;
         }
+        if (inviter(target, now).isPresent()) return Result.INVITE_PENDING;
         Group g = byPlayer.get(leader);
         if (g == null) {
             create(leader);
@@ -172,20 +176,18 @@ public final class PartyManager implements PartyService {
         if (byPlayer.containsKey(player)) {
             return Result.ALREADY_IN_PARTY;
         }
-        Invite invite = invites.remove(player);
-        if (invite == null || invite.expiresAt() < now) {
-            return Result.NO_INVITE;
-        }
+        if (inviter(player, now).isEmpty()) return Result.NO_INVITE;
+        Invite invite = invites.get(player);
+        if (invite == null) return Result.NO_INVITE;
         Group g = byId.get(invite.party());
-        if (g == null) {
-            return Result.NO_INVITE;
-        }
-        if (busy.test(g.leader)) {
+        if (g == null || !g.leader.equals(invite.from())) return Result.NO_INVITE;
+        if (busy.test(player) || busy.test(g.leader)) {
             return Result.BUSY;
         }
         if (g.members.size() >= MAX_MEMBERS) {
             return Result.FULL;
         }
+        invites.remove(player);
         g.members.put(player, null);
         byPlayer.put(player, g);
         touch(g);
@@ -195,9 +197,16 @@ public final class PartyManager implements PartyService {
     /** Who sent the invite (for display). */
     public Optional<UUID> inviter(UUID player, long now) {
         Invite invite = invites.get(player);
-        return invite == null || invite.expiresAt() < now
-                ? Optional.empty()
-                : Optional.of(invite.from());
+        if (invite == null) return Optional.empty();
+        Group g = byId.get(invite.party());
+        if (invite.expiresAt() <= now
+                || byPlayer.containsKey(player)
+                || tombs.containsKey(invite.party())
+                || (g != null && !g.leader.equals(invite.from()))) {
+            invites.remove(player);
+            return Optional.empty();
+        }
+        return Optional.of(invite.from());
     }
 
     @Override
@@ -276,6 +285,9 @@ public final class PartyManager implements PartyService {
         if (!g.leader.equals(leader)) {
             return Result.NOT_LEADER;
         }
+        if (leader.equals(target)) return Result.SELF;
+        if (busy.test(leader) || busy.test(target)) return Result.BUSY;
+        clearInvites(g.id);
         g.leader = target;
         touch(g);
         return Result.OK;
@@ -378,6 +390,7 @@ public final class PartyManager implements PartyService {
             }
         }
         g.members.clear();
+        if (!g.leader.equals(s.leader())) clearInvites(g.id);
         g.leader = s.leader();
         for (SharedMember m : s.members()) {
             Group other = byPlayer.get(m.player());
@@ -388,6 +401,7 @@ public final class PartyManager implements PartyService {
             g.members.put(
                     m.player(),
                     role == null ? null : Keyed.fromKey(BossRole.class, role).orElse(null));
+            invites.remove(m.player());
             byPlayer.put(m.player(), g);
         }
         if (!g.members.containsKey(g.leader)) {
@@ -414,6 +428,7 @@ public final class PartyManager implements PartyService {
             for (UUID m : g.members.keySet()) {
                 byPlayer.remove(m);
             }
+            clearInvites(g.id);
             byId.remove(g.id);
         }
         tombs.put(r.id(), new Tomb(r.version(), r.writer(), now));
@@ -422,7 +437,12 @@ public final class PartyManager implements PartyService {
 
     /** Applies an invite sent by another server. */
     public void applyInvite(UUID target, UUID party, UUID from, long expiresAt) {
-        invites.put(target, new Invite(party, from, expiresAt));
+        if (tombs.containsKey(party) || byPlayer.containsKey(target)) return;
+        Group g = byId.get(party);
+        if (g != null && !g.leader.equals(from)) return;
+        Invite existing = invites.get(target);
+        if (existing == null || existing.expiresAt() < System.currentTimeMillis())
+            invites.put(target, new Invite(party, from, expiresAt));
     }
 
     private static boolean newer(long version, String writer, long thanVersion, String thanWriter) {
@@ -442,7 +462,24 @@ public final class PartyManager implements PartyService {
         }
     }
 
+    private void clearInvites(UUID id) {
+        invites.values().removeIf(i -> i.party().equals(id));
+    }
+
+    public long decline(UUID target, UUID leader) {
+        Invite invite = invites.get(target);
+        if (invite == null || !invite.from().equals(leader)) return -1;
+        invites.remove(target);
+        return invite.expiresAt();
+    }
+
+    void declined(UUID target, UUID leader, long expiry) {
+        Invite i = invites.get(target);
+        if (i != null && i.expiresAt() == expiry && i.from().equals(leader)) invites.remove(target);
+    }
+
     private void dissolve(Group g, boolean local) {
+        clearInvites(g.id);
         for (UUID m : List.copyOf(g.members.keySet())) {
             byPlayer.remove(m);
         }
@@ -469,6 +506,7 @@ public final class PartyManager implements PartyService {
             return;
         }
         if (g.leader.equals(player)) {
+            clearInvites(g.id);
             g.leader = g.members.keySet().iterator().next();
         }
         if (g.members.size() == 1) {

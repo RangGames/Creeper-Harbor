@@ -154,6 +154,10 @@ public final class InventorySync implements Listener {
         }
     }
 
+    InventoryProbe probe(wiki.creeper.harbor.common.session.SessionLocks locks) {
+        return new InventoryProbe(server, db, locks, tasks);
+    }
+
     private boolean enabled() {
         return balance().bool("inventory.sync", true);
     }
@@ -245,6 +249,7 @@ public final class InventorySync implements Listener {
         if (leaving) {
             // Return items from the cursor, crafting grid and open window to the inventory before
             // capturing
+            wiki.creeper.harbor.core.api.DockBag.protectWindow(player);
             player.closeInventory();
             charts.capture(player);
         }

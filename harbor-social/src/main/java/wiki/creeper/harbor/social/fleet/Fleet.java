@@ -100,6 +100,27 @@ public final class Fleet implements Listener {
     }
 
     @EventHandler
+    public void onBadgeClick(io.papermc.paper.event.player.PlayerCustomClickEvent event) {
+        var key = event.getIdentifier();
+        if (!key.namespace().equals("harbor")
+                || !key.value().startsWith(FleetBadge.PREFIX)
+                || !(event.getCommonConnection()
+                        instanceof io.papermc.paper.connection.PlayerGameConnection game)) return;
+        String button = key.value().substring(FleetBadge.PREFIX.length());
+        if (!button.matches("[0-9]{1,2}")) return;
+        String operation = FleetBadge.action(Integer.parseInt(button));
+        if (operation.isEmpty()) return;
+        Player p = game.getPlayer();
+        social.main()
+                .execute(
+                        () -> {
+                            if (p.isOnline()
+                                    && p.hasPermission("harbor.social")
+                                    && drafts.containsKey(p.getUniqueId())) run(p, operation);
+                        });
+    }
+
+    @EventHandler
     public void quit(PlayerQuitEvent e) {
         drafts.remove(e.getPlayer().getUniqueId());
         lastChat.remove(e.getPlayer().getUniqueId());

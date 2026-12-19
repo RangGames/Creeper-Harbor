@@ -62,6 +62,7 @@ public interface PartyService {
         NOT_LEADER,
         FULL,
         NO_INVITE,
+        INVITE_PENDING,
         SELF,
         TARGET_IN_PARTY,
         /** The party cannot be changed during a boss fight. */

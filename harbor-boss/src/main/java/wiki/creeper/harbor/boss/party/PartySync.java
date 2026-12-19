@@ -70,6 +70,10 @@ public final class PartySync implements PartyManager.Replicator, Listener {
 
     static final Channel<PartyState> STATES = new Channel<>(CHANNEL, PartyState.class);
     static final Channel<PartyGone> GONE = new Channel<>(CHANNEL, PartyGone.class);
+
+    public record PartyDecline(UUID player, UUID from, long expiry) {}
+
+    static final Channel<PartyDecline> DECLINES = new Channel<>(CHANNEL, PartyDecline.class);
     static final Channel<PartyInvite> INVITES = new Channel<>(CHANNEL, PartyInvite.class);
     static final Channel<PartyNotice> NOTICES = new Channel<>(CHANNEL, PartyNotice.class);
 
@@ -144,6 +148,13 @@ public final class PartySync implements PartyManager.Replicator, Listener {
                                                         env.payload().party(),
                                                         System.currentTimeMillis()));
                             }
+                        });
+        api.bus()
+                .subscribe(
+                        DECLINES,
+                        env -> {
+                            PartyDecline d = env.payload();
+                            tasks.sync(() -> parties.declined(d.player(), d.from(), d.expiry()));
                         });
         api.bus()
                 .subscribe(
@@ -234,6 +245,38 @@ public final class PartySync implements PartyManager.Replicator, Listener {
      * servers, then the players table. Online = their session lock exists. Completes on the main
      * thread.
      */
+    public void decline(UUID player, UUID from) {
+        long expiry = parties.decline(player, from);
+        if (expiry >= 0) api.bus().publish(DECLINES, new PartyDecline(player, from, expiry));
+    }
+
+    /**
+     * Run contact checks off the server thread, then revalidate the invitation on the main thread.
+     */
+    public CompletableFuture<Boolean> contact(UUID a, UUID b) {
+        return api.database()
+                .async(
+                        c -> {
+                            try (var ps =
+                                    c.prepareStatement(
+                                            "SELECT 1 FROM social_block WHERE (owner=? AND target=?) OR (owner=? AND target=?) LIMIT 1")) {
+                                ps.setObject(1, a);
+                                ps.setObject(2, b);
+                                ps.setObject(3, b);
+                                ps.setObject(4, a);
+                                try (var rows = ps.executeQuery()) {
+                                    return !rows.next();
+                                }
+                            }
+                        })
+                .exceptionally(
+                        error -> {
+                            log.warn("Party contact check failed", error);
+                            return false;
+                        })
+                .thenApplyAsync(ok -> ok, tasks.main());
+    }
+
     public CompletableFuture<Optional<UUID>> findOnline(String name) {
         Player local = Bukkit.getPlayerExact(name);
         if (local != null) {

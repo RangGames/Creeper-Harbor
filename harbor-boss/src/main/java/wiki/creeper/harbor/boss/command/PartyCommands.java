@@ -51,6 +51,7 @@ public final class PartyCommands {
                         .then(Commands.literal("만들기").executes(this::create))
                         .then(Commands.literal("초대").then(target().executes(this::invite)))
                         .then(Commands.literal("수락").executes(this::join))
+                        .then(Commands.literal("거절").executes(this::decline))
                         .then(Commands.literal("나가기").executes(this::leave))
                         .then(Commands.literal("추방").then(target().executes(this::kick)))
                         .then(Commands.literal("해산").executes(this::disband))
@@ -150,7 +151,14 @@ public final class PartyCommands {
         Player p = self(ctx);
         Optional<PartyService.Party> party = parties.partyOf(p.getUniqueId());
         if (party.isEmpty()) {
-            api.messages().send(p, "boss.party.none");
+            var from = actions.pendingInvite(p.getUniqueId());
+            if (from.isPresent())
+                api.messages()
+                        .send(
+                                p,
+                                "boss.party.invited",
+                                Placeholder.unparsed("player", name(from.get())));
+            else api.messages().send(p, "boss.party.none");
             return Command.SINGLE_SUCCESS;
         }
         api.messages()
@@ -203,11 +211,25 @@ public final class PartyCommands {
                                         return;
                                     }
                                     UUID t = found.get();
-                                    done(
-                                            p,
-                                            actions.invite(p.getUniqueId(), t),
-                                            "boss.party.invite_sent",
-                                            name(t));
+                                    var _ =
+                                            sync.contact(p.getUniqueId(), t)
+                                                    .thenAccept(
+                                                            ok -> {
+                                                                if (!p.isOnline()) return;
+                                                                if (!ok) {
+                                                                    api.messages()
+                                                                            .send(
+                                                                                    p,
+                                                                                    "boss.party.contact_denied");
+                                                                    return;
+                                                                }
+                                                                done(
+                                                                        p,
+                                                                        actions.invite(
+                                                                                p.getUniqueId(), t),
+                                                                        "boss.party.invite_sent",
+                                                                        name(t));
+                                                            });
                                 });
         return Command.SINGLE_SUCCESS;
     }
@@ -215,8 +237,36 @@ public final class PartyCommands {
     private int join(CommandContext<CommandSourceStack> ctx) {
         Player p = self(ctx);
         Optional<UUID> from = actions.pendingInvite(p.getUniqueId());
-        PartyService.Result r = actions.accept(p.getUniqueId());
-        return done(p, r, "boss.party.joined", from.map(PartyCommands::name).orElse("?"));
+        if (from.isEmpty()) return done(p, PartyService.Result.NO_INVITE, "", "");
+        UUID id = p.getUniqueId(), leader = from.get();
+        var _ =
+                sync.contact(id, leader)
+                        .thenAccept(
+                                ok -> {
+                                    if (!p.isOnline()) return;
+                                    if (!ok) {
+                                        sync.decline(id, leader);
+                                        api.messages().send(p, "boss.party.contact_denied");
+                                        return;
+                                    }
+                                    if (!actions.pendingInvite(id).equals(from)) {
+                                        api.messages().send(p, "boss.party.error.no_invite");
+                                        return;
+                                    }
+                                    done(p, actions.accept(id), "boss.party.joined", name(leader));
+                                });
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int decline(CommandContext<CommandSourceStack> ctx) {
+        Player p = self(ctx);
+        UUID id = p.getUniqueId();
+        var from = actions.pendingInvite(id);
+        if (from.isEmpty()) return done(p, PartyService.Result.NO_INVITE, "", "");
+        sync.decline(id, from.get());
+        api.messages()
+                .send(p, "boss.party.declined", Placeholder.unparsed("player", name(from.get())));
+        return Command.SINGLE_SUCCESS;
     }
 
     private int leave(CommandContext<CommandSourceStack> ctx) {

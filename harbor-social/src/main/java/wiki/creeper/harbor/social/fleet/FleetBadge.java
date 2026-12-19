@@ -10,6 +10,20 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 
 final class FleetBadge {
+    private static final List<String> TOOLS = List.of("추출", "지우개", "되돌리기", "초기화", "저장");
+    static final String PREFIX = "fleet/edit/";
+
+    static String action(int button) {
+        if (button >= 0 && button < 64) return "칸 " + (button + 1);
+        if (button >= 64 && button < 80) return "색 " + PALETTE[button - 64];
+        if (button >= 80 && button < 80 + TOOLS.size()) return TOOLS.get(button - 80);
+        return "";
+    }
+
+    private static ClickEvent<?> click(int id) {
+        return ClickEvent.custom(Key.key("harbor", PREFIX + id));
+    }
+
     static final String EMPTY = "------";
     static final String[] PALETTE = {
         "FFFFFF", "A3B5BA", "5A6778", "111827", "F87171", "F99655", "FFDA62", "BDDB4A", "40BF74",
@@ -77,19 +91,19 @@ final class FleetBadge {
                                 : ClickEvent.runCommand("/선단 " + cmd));
     }
 
-    static Component pixel(String hex, String cmd, int bg) {
+    static Component pixel(String hex, int button, int bg) {
         int rgb = hex.equals(EMPTY) ? bg : Integer.parseInt(hex, 16);
         Component cell =
                 Component.text("\ue711", TextColor.color(rgb)).font(Key.key("harbor:fleet"));
-        if (cmd.isEmpty()) return cell;
-        return cell.clickEvent(ClickEvent.runCommand("/선단 " + cmd))
+        if (button < 0) return cell;
+        return cell.clickEvent(click(button))
                 .hoverEvent(Component.text(hex.equals(EMPTY) ? "빈 칸" : "#" + hex));
     }
 
     void show(Player p, boolean edit, boolean flag, boolean frame) {
         Component out = Component.empty();
         if (edit) {
-            for (String value : PALETTE) out = out.append(pixel(value, "색 " + value, 0));
+            for (int n = 0; n < PALETTE.length; n++) out = out.append(pixel(PALETTE[n], 64 + n, 0));
             out =
                     out.append(link(" RGB ", "색 #", true))
                             .append(
@@ -106,7 +120,7 @@ final class FleetBadge {
                     out.append(
                             pixel(
                                     grid.substring(i * 6, i * 6 + 6),
-                                    edit ? "칸 " + (i + 1) : "",
+                                    edit ? i : -1,
                                     edit && (i / 8 + i % 8) % 2 == 0 ? 0x4b5865 : 0x323b47));
             if (i % 8 == 7) {
                 if (frame) out = out.append(Component.text("▌", TextColor.color(0xffda62)));
@@ -115,8 +129,11 @@ final class FleetBadge {
         }
         if (edit) {
             out = out.appendNewline();
-            for (String label : List.of("추출", "지우개", "되돌리기", "초기화", "저장"))
-                out = out.append(link("[" + label + "] ", label, false));
+            for (int n = 0; n < TOOLS.size(); n++)
+                out =
+                        out.append(
+                                Component.text("[" + TOOLS.get(n) + "] ", TextColor.color(0x85dfdd))
+                                        .clickEvent(click(80 + n)));
         }
         p.sendMessage(out);
     }

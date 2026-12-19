@@ -111,7 +111,19 @@ public final class FriendMenu {
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
                             i, sorted.size() - shown * PER_PAGE, 0, 4, 9),
                     icon(msg, f, where),
-                    e -> choices(player, f));
+                    e -> {
+                        if (where != null
+                                && e.isShiftClick()
+                                && e.isLeftClick()
+                                && social.api().parties().isPresent()) {
+                            menu.afterClick(
+                                    player,
+                                    () -> {
+                                        player.closeInventory();
+                                        player.performCommand("파티 초대 " + f.name());
+                                    });
+                        } else choices(player, f);
+                    });
         }
         menu.button(
                 45,
@@ -183,6 +195,8 @@ public final class FriendMenu {
                         Social.text("date", Icons.date(f.since())),
                         Social.text("points", f.points())));
         lore.add(msg.get("social.friend.click"));
+        if (where != null && social.api().parties().isPresent())
+            lore.add(msg.get("social.friend.party_tip"));
         return Icons.head(
                 f.uuid(),
                 msg.get(
