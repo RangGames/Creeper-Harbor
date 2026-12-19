@@ -23,7 +23,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.db.SqlConsumer;
 import wiki.creeper.harbor.common.id.HarborId;
-import wiki.creeper.harbor.core.api.HandoffBlocker;
+import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.bridge.Payments;
@@ -68,6 +68,21 @@ public final class DecorManager implements Listener {
 
     public void start() {
         Bukkit.getOnlinePlayers().forEach(this::load);
+        var _ =
+                kit.tasks()
+                        .timer(
+                                10,
+                                10,
+                                () -> {
+                                    for (Player player : Bukkit.getOnlinePlayers()) {
+                                        if (kit.api().players().frozen(player.getUniqueId())
+                                                || player.isDead()) continue;
+                                        boolean inside = housing.isHousingWorld(player.getWorld());
+                                        if (inside != DockBag.active(player))
+                                            switchBag(player, inside);
+                                        if (inside) DockBag.sort(player);
+                                    }
+                                });
     }
 
     NamespacedKey tag() {
@@ -106,7 +121,10 @@ public final class DecorManager implements Listener {
     }
 
     private void resume(Player player) {
-        if (canBuild(player)) carry.transfer(player, true);
+        if (canBuild(player)) {
+            switchBag(player, true);
+            carry.transfer(player, true);
+        }
     }
 
     public int count(UUID player, HarborId decor) {
@@ -275,52 +293,61 @@ public final class DecorManager implements Listener {
 
     // ------------------------------------------------------------------ leaving the housing world
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH)
     public void onJoin(PlayerJoinEvent event) {
-        load(event.getPlayer());
+        Player player = event.getPlayer();
+        load(player);
+        switchBag(player, housing.isHousingWorld(player.getWorld()));
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onWorld(PlayerChangedWorldEvent event) {
+        switchBag(event.getPlayer(), housing.isHousingWorld(event.getPlayer().getWorld()));
+    }
+
+    private void switchBag(Player player, boolean inside) {
+        if (inside == DockBag.active(player) || kit.api().players().frozen(player.getUniqueId()))
+            return;
+        player.closeInventory();
+        if (inside) carry.transfer(player, false);
+        DockBag.switchTo(player, inside);
+        if (inside) carry.transfer(player, true);
+        kit.api().players().saveSoon(player.getUniqueId());
+        player.sendActionBar(
+                net.kyori.adventure.text.Component.text(
+                        inside ? "부두 전용 가방 · /부두 장식" : "일반 가방으로 돌아왔습니다."));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEnder(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player player
+                && DockBag.active(player)
+                && event.getInventory().getType()
+                        == org.bukkit.event.inventory.InventoryType.ENDER_CHEST)
+            event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(org.bukkit.event.player.PlayerDropItemEvent event) {
+        if (DockBag.active(event.getPlayer())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPickup(org.bukkit.event.entity.EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player p && DockBag.active(p)) event.setCancelled(true);
     }
 
     @EventHandler
-    public void onWorld(PlayerChangedWorldEvent event) {
-        if (housing.isHousingWorld(event.getFrom())) {
-            stash(event.getPlayer());
-        }
+    public void onDeath(org.bukkit.event.entity.PlayerDeathEvent event) {
+        if (!DockBag.active(event.getEntity())) return;
+        event.setKeepInventory(true);
+        event.getDrops().clear();
     }
 
-    /**
-     * Packs decor before the quit save (MONITOR). On a server move the save snapshot was already
-     * taken (not saved again on quit), so moving it here would leave it in both the snapshot and
-     * storage: moves are handled by {@link #handoffBlocker()} before the save and are skipped here.
-     */
-    @EventHandler(priority = EventPriority.LOWEST)
+    // Leave both bags untouched during handoff, quit or cancellation. Core saves them together.
+    @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        Player player = event.getPlayer();
-        if (housing.isHousingWorld(player.getWorld())
-                && !kit.api().players().frozen(player.getUniqueId())) {
-            stash(player);
-        }
-        owned.remove(player.getUniqueId());
-    }
-
-    /**
-     * Before a server move (before the save snapshot, main thread): when leaving the housing world,
-     * packs decor into the same snapshot. If another hook denies the move, opening the palette
-     * restores the packed items. Register it last among the World hooks.
-     */
-    public HandoffBlocker handoffBlocker() {
-        return (player, destination) -> {
-            if (housing.isHousingWorld(player.getWorld())) {
-                stash(player);
-            }
-            return HandoffBlocker.ALLOW;
-        };
-    }
-
-    /** Pack carried stacks first. Excess goes through the original palette return path. */
-    private void stash(Player player) {
-        carry.transfer(player, false);
-        // Only excess stacks that could not fit alongside an earlier partial restore reach here.
-        deposit(player, true);
+        owned.remove(event.getPlayer().getUniqueId());
     }
 
     void deposit(Player player, boolean includeCrafted) {

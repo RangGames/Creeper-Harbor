@@ -294,7 +294,7 @@ final class HousingMenu extends DockMenuBase {
                         3);
         menu.band(0).band(2);
         menu.button(4, infoIcon(here), null);
-        if (here.info.isMember(player.getUniqueId())) {
+        if (here.info.canBuild(player.getUniqueId())) {
             menu.button(11, icon(Material.CHEST, "palette"), e -> palette.accept(player));
             menu.button(15, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
         }

@@ -1,0 +1,47 @@
+-- Persistent player fleets (proposed). The fleet UUID also owns a separate housing cell.
+CREATE TABLE social_fleet (
+ id UUID NOT NULL PRIMARY KEY, name VARCHAR(16) NOT NULL UNIQUE,
+ intro VARCHAR(120) NOT NULL DEFAULT '', notice VARCHAR(120) NOT NULL DEFAULT '',
+ admission VARCHAR(10) NOT NULL DEFAULT '승인', visitors BOOLEAN NOT NULL DEFAULT FALSE,
+ xp BIGINT NOT NULL DEFAULT 0, supplies BIGINT NOT NULL DEFAULT 0,
+ stock BIGINT NOT NULL DEFAULT 0, badge VARCHAR(384) NOT NULL DEFAULT '',
+ buff VARCHAR(16) NOT NULL DEFAULT '', buff_end BIGINT NOT NULL DEFAULT 0,
+ festival_end BIGINT NOT NULL DEFAULT 0, dissolve_at BIGINT NOT NULL DEFAULT 0,
+ closed BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE social_crew (
+ uuid UUID NOT NULL PRIMARY KEY, fleet UUID NOT NULL, grade TINYINT NOT NULL,
+ credit BIGINT NOT NULL DEFAULT 0, coins BIGINT NOT NULL DEFAULT 0, cargo INT NOT NULL DEFAULT 0,
+ joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, active_day INT NOT NULL DEFAULT 0,
+ INDEX crews(fleet,grade), FOREIGN KEY(fleet) REFERENCES social_fleet(id)
+) ENGINE=InnoDB;
+CREATE TABLE social_fleet_request (
+ fleet UUID NOT NULL, uuid UUID NOT NULL, invite BOOLEAN NOT NULL, expiry BIGINT NOT NULL,
+ PRIMARY KEY(fleet,uuid,invite), INDEX(uuid)
+) ENGINE=InnoDB;
+CREATE TABLE social_fleet_wait (uuid UUID NOT NULL PRIMARY KEY, expiry BIGINT NOT NULL) ENGINE=InnoDB;
+CREATE TABLE social_fleet_log (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, fleet UUID NOT NULL, actor UUID NOT NULL,
+ kind VARCHAR(16) NOT NULL, detail VARCHAR(180) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX history(fleet,kind,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE social_fleet_count (
+ fleet UUID NOT NULL, actor UUID NOT NULL, day_id INT NOT NULL, task VARCHAR(16) NOT NULL,
+ amount INT NOT NULL, PRIMARY KEY(fleet,day_id,task,actor), INDEX(actor,day_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE social_fleet_tank (
+ fleet UUID NOT NULL, species VARCHAR(96) NOT NULL, label VARCHAR(96) NOT NULL,
+ first_owner UUID NOT NULL, best_owner UUID NOT NULL, cm DOUBLE NOT NULL,
+ caught_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(fleet,species)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE social_fleet_unlock (
+ fleet UUID NOT NULL, feature VARCHAR(40) NOT NULL, actor UUID NOT NULL,
+ PRIMARY KEY(fleet,feature)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE social_fleet_trip (
+ fleet UUID NOT NULL PRIMARY KEY, leader UUID NOT NULL, destination VARCHAR(32) NOT NULL,
+ expiry BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE social_fleet_like (
+ fleet UUID NOT NULL, actor UUID NOT NULL, week_id INT NOT NULL, PRIMARY KEY(fleet,actor,week_id)
+) ENGINE=InnoDB;

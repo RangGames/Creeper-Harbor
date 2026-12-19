@@ -29,6 +29,10 @@ dependencies:
       required: false
       join-classpath: true
     # 선택: 친구 목록에 지금 있는 섬(지역), 운세 행운의 장소
+    Harbor-Boss:
+      load: BEFORE
+      required: false
+      join-classpath: true
     Harbor-World:
       load: BEFORE
       required: false

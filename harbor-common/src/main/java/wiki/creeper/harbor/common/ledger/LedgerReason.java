@@ -9,6 +9,7 @@ public enum LedgerReason {
     // Operations (Core, Season)
     ADMIN_GRANT,
     ADMIN_TAKE,
+    FLEET_FOUND,
     SEASON_RESET,
 
     // Harbor-Skript: gold/mulbineul changes from scripts (proposed)

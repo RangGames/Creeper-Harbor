@@ -48,6 +48,7 @@ public final class Gathering implements Listener {
     private final GatherEffects effects = new GatherEffects();
     private final Map<UUID, Harvest> pending = new HashMap<>();
     private final Social social;
+    private final wiki.creeper.harbor.social.fleet.Fleet fleet;
     private final HarborApi api;
     private final FriendService friends;
     private final boolean quests;
@@ -60,7 +61,12 @@ public final class Gathering implements Listener {
     private Tide tide;
     private int step;
 
-    public Gathering(ModuleContext ctx, Social social, FriendService friends) {
+    public Gathering(
+            ModuleContext ctx,
+            Social social,
+            FriendService friends,
+            wiki.creeper.harbor.social.fleet.Fleet fleet) {
+        this.fleet = fleet;
         plugin = ctx.plugin();
         this.social = social;
         this.friends = friends;
@@ -159,6 +165,7 @@ public final class Gathering implements Listener {
     @EventHandler
     public void visit(RegionFirstVisitEvent e) {
         Activity.record(api, e.getPlayer().getUniqueId(), 0, 0, 1, 0);
+        fleet.earn(e.getPlayer().getUniqueId(), "탐험", 1);
     }
 
     private void mark(Player p, String flag) {
@@ -327,6 +334,7 @@ public final class Gathering implements Listener {
         }
         StarterTools.wear(api, p, GatheringDrops.RAKE);
         hp.set(Activity.DATA, a.harvest(key, now, flat ? tide.end() : now + 300000L));
+        fleet.earn(p.getUniqueId(), "채집", 1);
         org.bukkit.Bukkit.getPluginManager()
                 .callEvent(new wiki.creeper.harbor.core.api.event.HarvestCompletedEvent(p));
         if (flat) {

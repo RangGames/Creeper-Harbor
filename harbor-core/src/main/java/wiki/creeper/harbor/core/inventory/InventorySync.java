@@ -123,6 +123,20 @@ public final class InventorySync implements Listener {
     public void register() {
         players.register(component);
         players.addSaveHook(this::beforeSave);
+        var _ =
+                tasks.timer(
+                        20,
+                        20,
+                        () -> {
+                            for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) {
+                                UUID id = p.getUniqueId();
+                                if (synced.contains(id)
+                                        && !players.frozen(id)
+                                        && !p.isDead()
+                                        && wiki.creeper.harbor.core.api.DockBag.restorePending(p))
+                                    players.saveSoon(id);
+                            }
+                        });
         players.setSaveSoonDelay(
                 () -> Math.max(1, balance().integer("inventory.commit_save_delay_ticks", 10)));
     }

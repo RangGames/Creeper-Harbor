@@ -41,15 +41,17 @@ public final class HousingRepository {
             double spawnZ,
             float spawnYaw,
             int redstone,
-            Set<UUID> members) {
+            Set<UUID> members,
+            Set<UUID> builders) {
 
         public PlotRow {
             members = Set.copyOf(members);
+            builders = Set.copyOf(builders);
         }
     }
 
     private static final String SELECT =
-            "SELECT p.plot_id, p.owner, COALESCE(pl.name, ''), p.size, p.theme, p.visit_policy, p.likes, p.grid_x, p.grid_z, "
+            "SELECT p.plot_id, p.owner, COALESCE(pl.name,(SELECT hp.name FROM housing_profile hp WHERE hp.plot_id=p.plot_id),''), p.size, p.theme, p.visit_policy, p.likes, p.grid_x, p.grid_z, "
                     + "p.spawn_x, p.spawn_y, p.spawn_z, p.spawn_yaw, p.redstone FROM housing_plot p "
                     + "LEFT JOIN players pl ON pl.uuid = p.owner ";
 
@@ -93,19 +95,23 @@ public final class HousingRepository {
                                 rs.getDouble(12),
                                 rs.getFloat(13),
                                 rs.getInt(14),
+                                Set.of(),
                                 Set.of());
             }
         }
         if (row == null) {
             return Optional.empty();
         }
+        Set<UUID> builders = new HashSet<>();
         Set<UUID> members = new HashSet<>();
         try (PreparedStatement members2 =
-                c.prepareStatement("SELECT uuid FROM housing_member WHERE plot_id = ?")) {
+                c.prepareStatement("SELECT uuid,role FROM housing_member WHERE plot_id = ?")) {
             members2.setLong(1, row.plotId());
             try (ResultSet rs = members2.executeQuery()) {
                 while (rs.next()) {
-                    members.add(rs.getObject(1, UUID.class));
+                    UUID member = rs.getObject(1, UUID.class);
+                    members.add(member);
+                    if ("CREW".equals(rs.getString(2))) builders.add(member);
                 }
             }
         }
@@ -125,7 +131,8 @@ public final class HousingRepository {
                         row.spawnZ(),
                         row.spawnYaw(),
                         row.redstone(),
-                        members));
+                        members,
+                        builders));
     }
 
     /**
@@ -229,7 +236,7 @@ public final class HousingRepository {
             throws SQLException {
         String sql =
                 add
-                        ? "INSERT IGNORE INTO housing_member (plot_id, uuid, role) VALUES (?, ?, 'BUILDER')"
+                        ? "INSERT IGNORE INTO housing_member (plot_id, uuid, role) VALUES (?, ?, 'VISITOR')"
                         : "DELETE FROM housing_member WHERE plot_id = ? AND uuid = ?";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, plotId);

@@ -1146,3 +1146,13 @@ forge:
   moon: -0.02
   trench: 1
   sea: 0.02
+
+fleet:
+  found_level: 15
+  found_gold: 20000
+  level_step: 250
+  cooldown_hours: 24
+  activity_cap: 40
+  withdraw_limit: 5
+  buff_minutes: 20
+  buff_price: 20

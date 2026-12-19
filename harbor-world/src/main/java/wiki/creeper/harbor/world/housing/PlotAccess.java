@@ -25,7 +25,7 @@ final class PlotAccess {
                         case MEMBERS -> plot.isMember(uuid);
                         case PRIVATE -> plot.owner().equals(uuid);
                     };
-            case BUILD, EDIT_DISPLAY -> plot.isMember(uuid);
+            case BUILD, EDIT_DISPLAY -> plot.canBuild(uuid);
             case MANAGE -> plot.owner().equals(uuid);
         };
     }

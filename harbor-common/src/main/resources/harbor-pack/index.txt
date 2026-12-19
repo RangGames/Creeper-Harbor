@@ -4,6 +4,7 @@ assets/harbor/font/calendar.json
 assets/harbor/font/chest.json
 assets/harbor/font/crab_hp.json
 assets/harbor/font/emote.json
+assets/harbor/font/fleet.json
 assets/harbor/font/harbor_panels.json
 assets/harbor/font/hud.json
 assets/harbor/font/job.json
@@ -268,6 +269,7 @@ assets/harbor/textures/font/emote_large.png
 assets/harbor/textures/font/emote_nap.png
 assets/harbor/textures/font/emote_panel.png
 assets/harbor/textures/font/emote_small.png
+assets/harbor/textures/font/fleet.png
 assets/harbor/textures/font/frame_compass_1.png
 assets/harbor/textures/font/frame_compass_2.png
 assets/harbor/textures/font/frame_deep_1.png

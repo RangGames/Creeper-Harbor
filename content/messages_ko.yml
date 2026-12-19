@@ -3547,14 +3547,14 @@ world:
     policy_set: "<green>방문 정책: <policy>"
     policy:
       public: "공개"
-      members: "공동 건축자만"
+      members: "지정 방문자만"
       private: "비공개"
     policy_tip:
       public: "누구나 방문할 수 있습니다"
-      members: "공동 건축자만 들어올 수 있습니다"
+      members: "지정 방문자만 들어올 수 있습니다"
       private: "나만 들어올 수 있습니다"
-    member_added: "<green><name>을(를) 공동 건축자로 추가했습니다."
-    member_removed: "<gray><name>을(를) 공동 건축자에서 뺐습니다."
+    member_added: "<green><name>을(를) 지정 방문자로 추가했습니다."
+    member_removed: "<gray><name>을(를) 방문 명단에서 뺐습니다."
     spawn_set: "<green>입장 지점을 여기로 정했습니다."
     not_own_plot: "<red>내 부두 안에서만 할 수 있습니다."
     not_in_plot: "<red>부두 안에 있지 않습니다."
@@ -3607,7 +3607,7 @@ world:
     kick_bypass: "<red><name>님은 내보낼 수 없습니다."
     kicked: "<gray><name>님을 길로 내보냈습니다."
     ban_self: "<red>나를 차단할 수는 없습니다."
-    banned: "<red><name>님의 출입을 막았습니다. <gray>(공동 건축자였다면 함께 뺐습니다)"
+    banned: "<red><name>님의 출입을 막았습니다. <gray>(지정 방문자였다면 함께 뺐습니다)"
     unbanned: "<green><name>님의 출입 금지를 풀었습니다."
     border_shown: "<aqua>부두 경계를 <seconds>초 동안 보여 줍니다 <gray>(하늘색 = 지을 수 있는 곳)"
     random_none: "<gray>아직 둘러볼 다른 공개 부두가 없습니다."
@@ -3644,12 +3644,12 @@ world:
       write_hint: "<gray>주인에게 한마디 남기기 (하루 한 번)"
     info: |-
       <dark_aqua>⚓ <white><name></white> <gray>(<owner>)
-      <gray>크기 <white><size>×<size></white> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits></aqua> · 건축자 <white><builders></white>
+      <gray>크기 <white><size>×<size></white> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits></aqua> · 지정 방문자 <white><builders></white>
       <gray>방문 <white><policy></white> · 시간 <white><time></white> · 날씨 <white><weather></white>
     menu:
       hint:
         ban: "<#4AA3F5>▸ <#FFD257>Shift+클릭 <#C9D3E3>차단"
-        add_builder: "<#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>건축자 추가"
+        add_builder: "<#4AA3F5>▸ <#FFD257>우클릭 <#C9D3E3>지정 방문자 추가"
         kick: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>추방"
         toggle: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>켜고 끄기"
         manage: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>관리"
@@ -3673,7 +3673,7 @@ world:
         lore: "<gray>이름 · 인사말 · 입구 · 시간 · 날씨 · 경계"
       access:
         name: "<green>팀과 방문객 관리"
-        lore: "<gray>건축자 <white><builders>명</white> · 방문 중 <white><visitors>명</white> · 출입 설정"
+        lore: "<gray>지정 방문자 <white><builders>명</white> · 방문 중 <white><visitors>명</white> · 출입 설정"
       progress:
         name: "<gold>성장 목표 · Lv.<level>"
         lore: "<aqua><bar> <gray>목표를 선택해 바로 시작하세요"
@@ -3684,8 +3684,8 @@ world:
         name: "<gold>부두 순위"
         lore: "<gray>레벨이 높은 공개 부두부터 둘러보기"
       team:
-        name: "<green>공동 건축"
-        lore: "<gray>내가 건축자로 참여하는 부두"
+        name: "<green>초대받은 부두"
+        lore: "<gray>방문 허가를 받은 부두"
       recent:
         name: "<aqua>최근 방문"
         lore: "<gray>방문객으로 다녀온 부두를 날짜순으로 보기"
@@ -3694,7 +3694,7 @@ world:
         lore: "<gray>마음에 들었던 부두에 다시 방문하기"
       empty_team:
         name: "<gray>참여 중인 부두가 없습니다"
-        lore: "<gray>주인이 나를 건축자로 추가하면 여기에 표시됩니다"
+        lore: "<gray>주인이 나를 지정 방문자로 추가하면 여기에 표시됩니다"
       empty_recent:
         name: "<gray>다시 방문할 부두가 없습니다"
         lore: "<gray>공개 부두에 방문해 보세요"
@@ -3774,14 +3774,14 @@ world:
         name: "<white>부두 날씨"
         lore: "<gray>지금: <white><value>"
       builders:
-        name: "<white>공동 건축자"
+        name: "<white>지정 방문자"
         lore: "<gray><count>명"
       bans:
         name: "<white>출입 금지"
         lore: "<gray><count>명"
       visitors:
         name: "<white>지금 방문객"
-        lore: "<gray><count>명 · 추방·차단·건축자 추가"
+        lore: "<gray><count>명 · 추방·차단·지정 방문자 추가"
       random:
         name: "<light_purple>랜덤 방문"
         lore: "<gray>공개 부두 한 곳으로 무작위로 갑니다"
@@ -3821,7 +3821,7 @@ world:
       sort:
         week: "<gold>최근 7일 인기"
         level: "<gold>성장 순위"
-        team: "<green>공동 건축"
+        team: "<green>초대받은 부두"
         recent: "<aqua>최근 방문"
         liked: "<light_purple>내가 누른 좋아요"
         likes: "<light_purple>인기순"
@@ -3847,26 +3847,26 @@ world:
       back:
         name: "<white>뒤로"
         lore: "<gray>부두 메뉴로"
-      builders_title: "공동 건축자 · <page>/<pages>쪽"
+      builders_title: "지정 방문자 · <page>/<pages>쪽"
       bans_title: "출입 금지 · <page>/<pages>쪽"
       visitors_title: "지금 방문객 · <page>/<pages>쪽"
       person: "<white><name>"
-      builders_remove: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>건축자에서 빼기"
+      builders_remove: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>방문 명단에서 빼기"
       bans_remove: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>출입 금지 풀기"
       builders_empty:
-        name: "<gray>공동 건축자가 없습니다"
+        name: "<gray>지정 방문자가 없습니다"
         lore: "<gray>아래 버튼으로 추가하세요"
       bans_empty:
         name: "<gray>출입 금지한 사람이 없습니다"
         lore: "<gray>아래 버튼이나 방문객 목록에서 막을 수 있습니다"
       builders_add:
-        name: "<green>건축자 추가"
+        name: "<green>지정 방문자 추가"
         lore: "<gray>함께 지을 사람의 이름을 적습니다"
       bans_add:
         name: "<red>출입 금지 추가"
         lore: "<gray>막을 사람의 이름을 적습니다"
-      visitor_member: "<gray>공동 건축자"
-      visitor_actions: "<yellow>클릭 추방 · 우클릭 건축자 추가 · 쉬프트 클릭 차단"
+      visitor_member: "<gray>지정 방문자"
+      visitor_actions: "<yellow>클릭 추방 · 우클릭 지정 방문자 추가 · 쉬프트 클릭 차단"
       visitors_empty:
         name: "<gray>지금 부두에 방문객이 없습니다"
         lore: ""

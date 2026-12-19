@@ -394,6 +394,19 @@ public final class TalkListMenu {
                     null);
         }
         menu.button(
+                40,
+                Icons.of(
+                        Material.WHITE_BANNER,
+                        Component.text("선단 대화"),
+                        List.of(Component.text("선단원과 대화하기"))),
+                e ->
+                        menu.afterClick(
+                                player,
+                                () -> {
+                                    player.closeInventory();
+                                    player.performCommand("선단 대화");
+                                }));
+        menu.button(
                 52,
                 Icons.of(
                         Material.NAUTILUS_SHELL,

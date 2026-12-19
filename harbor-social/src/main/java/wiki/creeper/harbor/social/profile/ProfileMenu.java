@@ -253,6 +253,24 @@ public final class ProfileMenu {
         } else {
             otherButtons(menu, viewer, ref, fan, reopen);
         }
+        menu.button(
+                42,
+                Icons.of(
+                        Material.WHITE_BANNER,
+                        Component.text("선단"),
+                        List.of(Component.text("선단 조회 · 우클릭으로 초대"))),
+                e -> {
+                    boolean invite = !self && e.isRightClick();
+                    menu.afterClick(
+                            viewer,
+                            () -> {
+                                viewer.closeInventory();
+                                viewer.performCommand(
+                                        self
+                                                ? "선단"
+                                                : ("선단 " + (invite ? "초대 " : "조회 ") + ref.name()));
+                            });
+                });
         menu.open(viewer);
     }
 

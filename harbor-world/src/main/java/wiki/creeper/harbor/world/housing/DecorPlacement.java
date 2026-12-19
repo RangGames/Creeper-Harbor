@@ -86,9 +86,7 @@ public final class DecorPlacement implements Listener {
         if (plot.isEmpty()) {
             return;
         }
-        if (housing.can(event.player(), plot.get().info, PlotPermission.BUILD)) {
-            event.setAllowed(true);
-        }
+        event.setAllowed(housing.can(event.player(), plot.get().info, PlotPermission.BUILD));
         Optional<DecorDef> d = def(event.item());
         if (d.isEmpty() || !event.allowed()) {
             return;
@@ -96,7 +94,7 @@ public final class DecorPlacement implements Listener {
         event.setReturnItem(false);
         World world = event.location().getWorld();
         Player remover = event.player();
-        if (world != null && remover.getUniqueId().equals(plot.get().info.owner())) {
+        if (world != null && plot.get().info.canBuild(remover.getUniqueId())) {
             decor.give(remover, event.item().clone(), world);
         } else if (world != null) {
             creditAfterWorldSave(world, plot.get().info.owner(), d.get().id(), 1);
@@ -209,7 +207,9 @@ public final class DecorPlacement implements Listener {
         event.setDropItems(false);
         Optional<HousingManager.PlotState> plot = housing.stateAt(block.getLocation());
         Player breaker = event.getPlayer();
-        UUID owner = plot.map(p -> p.info.owner()).orElse(breaker.getUniqueId());
+        UUID owner =
+                plot.map(p -> p.info.recoveryOwner(breaker.getUniqueId()))
+                        .orElse(breaker.getUniqueId());
         if (owner.equals(breaker.getUniqueId())) {
             // The owner gets the decor item straight into their inventory, in any game mode
             // (proposed); it goes back to storage when leaving the housing world. Anyone else
@@ -380,7 +380,13 @@ public final class DecorPlacement implements Listener {
         World world = box.getWorld();
         box.remove();
         HarborId.tryParse(decorId)
-                .ifPresent(id -> creditAfterWorldSave(world, plot.get().info.owner(), id, 1));
+                .ifPresent(
+                        id ->
+                                creditAfterWorldSave(
+                                        world,
+                                        plot.get().info.recoveryOwner(player.getUniqueId()),
+                                        id,
+                                        1));
         kit.actionBar(player, "world.decor.furniture_removed");
     }
 }

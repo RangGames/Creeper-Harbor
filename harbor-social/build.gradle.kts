@@ -12,6 +12,7 @@ dependencies {
     compileOnly(project(":harbor-collection"))
     compileOnly(project(":harbor-season"))
     compileOnly(project(":harbor-world"))
+    compileOnly(project(":harbor-boss"))
     compileOnly(project(":harbor-fishing"))
     compileOnly(project(":harbor-economy"))
 }

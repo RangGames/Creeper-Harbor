@@ -231,7 +231,7 @@ final class PlotPresence implements Listener {
             return;
         }
         PlotInfo plot = s.get().info;
-        boolean mine = plot.isMember(player.getUniqueId());
+        boolean mine = plot.canBuild(player.getUniqueId());
         org.bukkit.Particle.DustOptions dust =
                 new org.bukkit.Particle.DustOptions(
                         mine

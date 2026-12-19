@@ -174,7 +174,7 @@ final class DecorCrafting implements Listener {
         Player breaker = event.getPlayer();
         UUID owner =
                 housing.stateAt(block.getLocation())
-                        .map(p -> p.info.owner())
+                        .map(p -> p.info.recoveryOwner(breaker.getUniqueId()))
                         .orElse(breaker.getUniqueId());
         if (owner.equals(breaker.getUniqueId())) {
             decor.give(breaker, mark(ItemStack.of(material), share), block.getWorld());

@@ -17,6 +17,22 @@ import org.bukkit.entity.Player;
  */
 public interface HousingService {
 
+    /** Capture on the main thread, then use the writer inside the caller's transaction. */
+    interface FleetWriter {
+        long write(
+                java.sql.Connection c,
+                UUID owner,
+                String name,
+                int size,
+                VisitPolicy policy,
+                java.util.Map<UUID, Boolean> crew)
+                throws java.sql.SQLException;
+    }
+
+    FleetWriter fleetWriter();
+
+    void refreshFleet(long plotId);
+
     boolean isHousingWorld(World world);
 
     /** Plot at the location (loaded plots only). */

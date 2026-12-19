@@ -142,6 +142,7 @@ public final class HousingManager implements HousingService, Listener {
 
     public void start() {
         HousingWorld.ensure(kit);
+        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")) CutsceneGuard.register(this);
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);
         store.subscribe();
         plates.start();
@@ -151,6 +152,63 @@ public final class HousingManager implements HousingService, Listener {
     }
 
     // ------------------------------------------------------------------ loading
+
+    @Override
+    public void refreshFleet(long id) {
+        store.refreshFleet(id);
+    }
+
+    @Override
+    public FleetWriter fleetWriter() {
+        int cell = kit.balance().housingCell();
+        int y = kit.balance().housingFloorY() + 1;
+        return (c, owner, name, size, policy, crew) -> {
+            if (size > cell - 2 || size < 32) throw new java.sql.SQLException("Fleet cell size");
+            long id =
+                    HousingRepository.create(
+                            c,
+                            owner,
+                            size,
+                            n -> {
+                                var bounds = PlotGrid.bounds(PlotGrid.cell(n), cell, size);
+                                return new double[] {
+                                    bounds.centerX() + 0.5, y, bounds.centerZ() + 12.5, 180
+                                };
+                            });
+            try (var ps =
+                    c.prepareStatement(
+                            "UPDATE housing_plot SET theme='fisher', size=GREATEST(size,?) WHERE plot_id=? AND owner=? AND theme IN ('default','fisher')")) {
+                ps.setInt(1, size);
+                ps.setLong(2, id);
+                ps.setObject(3, owner);
+                ps.executeUpdate();
+            }
+            HousingRepository.updatePolicy(c, id, policy);
+            try (var ps =
+                    c.prepareStatement(
+                            "INSERT INTO housing_profile(plot_id,name) VALUES (?,?) ON DUPLICATE KEY UPDATE name=VALUES(name)")) {
+                ps.setLong(1, id);
+                ps.setString(2, name + " 선단 부두");
+                ps.executeUpdate();
+            }
+            try (var ps = c.prepareStatement("DELETE FROM housing_member WHERE plot_id=?")) {
+                ps.setLong(1, id);
+                ps.executeUpdate();
+            }
+            try (var ps =
+                    c.prepareStatement(
+                            "INSERT INTO housing_member(plot_id,uuid,role) VALUES(?,?,?)")) {
+                for (var entry : crew.entrySet()) {
+                    ps.setLong(1, id);
+                    ps.setObject(2, entry.getKey());
+                    ps.setString(3, entry.getValue() ? "CREW" : "GUEST");
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            return id;
+        };
+    }
 
     @Override
     public boolean isHousingWorld(World world) {
@@ -319,8 +377,32 @@ public final class HousingManager implements HousingService, Listener {
         returns.leave(player);
     }
 
+    private static final class CutsceneGuard {
+        static void register(HousingManager housing) {
+            var npcs =
+                    Bukkit.getServicesManager().load(wiki.creeper.harbor.npc.api.NpcService.class);
+            if (npcs != null)
+                npcs.registerBusyCheck(
+                        housing.kit.plugin(),
+                        "housing",
+                        player -> housing.isHousingWorld(player.getWorld()));
+        }
+
+        static boolean playing(Player player) {
+            var scenes =
+                    Bukkit.getServicesManager()
+                            .load(wiki.creeper.harbor.npc.api.CutsceneService.class);
+            return scenes != null && scenes.playing(player).isPresent();
+        }
+    }
+
     void go(Player player, PlotInfo plot) {
         if (!player.isOnline()) return;
+        if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")
+                && CutsceneGuard.playing(player)) {
+            kit.send(player, "core.handoff.blocked.cutscene");
+            return;
+        }
         if (plot.theme().equals("default")) {
             if (plot.owner().equals(player.getUniqueId()))
                 IslandStyle.choose(kit, store, player, plot, this::go);
@@ -555,7 +637,7 @@ public final class HousingManager implements HousingService, Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         GameMode mode = savedMode.remove(player.getUniqueId());
-        if (mode != null) {
+        if (mode != null && player.getGameMode() != GameMode.SPECTATOR) {
             player.setGameMode(mode);
         }
     }
@@ -570,14 +652,13 @@ public final class HousingManager implements HousingService, Listener {
         }
         UUID uuid = player.getUniqueId();
         GameMode current = player.getGameMode();
+        // Leave the camera and the saved mode alone while a cutscene owns spectator mode.
+        if (current != GameMode.SURVIVAL && current != GameMode.ADVENTURE) return;
         if (!housing(player.getWorld())) {
             GameMode saved = savedMode.remove(uuid);
             if (saved != null) {
                 player.setGameMode(saved);
             }
-            return;
-        }
-        if (current != GameMode.SURVIVAL && current != GameMode.ADVENTURE) {
             return;
         }
         savedMode.putIfAbsent(uuid, current);

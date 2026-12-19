@@ -83,6 +83,8 @@ final class InventorySnapshots {
         if (data.heldSlot() >= 0 && data.heldSlot() <= 8) {
             player.getInventory().setHeldItemSlot(data.heldSlot());
         }
+        // A previous shutdown may have captured the active construction inventory.
+        wiki.creeper.harbor.core.api.DockBag.switchTo(player, false);
         player.updateInventory();
     }
 

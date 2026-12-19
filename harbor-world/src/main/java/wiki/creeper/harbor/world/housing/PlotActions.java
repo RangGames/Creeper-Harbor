@@ -21,7 +21,7 @@ import wiki.creeper.harbor.world.api.event.PlotLikedEvent;
 import wiki.creeper.harbor.world.housing.HousingManager.PlotState;
 
 /**
- * Plot settings commands (/부두 설정·건축자·입구·좋아요). Changes the visit policy, co-builders and entry
+ * Plot settings commands (/부두 설정·방문자·입구·좋아요). Changes the visit policy, approved visitors and entry
  * point, and counts likes. Likes are once a day per visitor per plot, and likes from accounts
  * sharing the owner's IP (Common AccountLinkReader) are not counted (proposed). Main thread only.
  */
@@ -115,7 +115,8 @@ final class PlotActions {
                         o.spawnY(),
                         o.spawnZ(),
                         o.spawnYaw(),
-                        o.members());
+                        o.members(),
+                        o.builders());
         long plotId = o.plotId();
         return kit.api()
                 .database()
@@ -137,8 +138,7 @@ final class PlotActions {
 
     /** After the member row committed: sync other servers' caches and this one. */
     private void memberChanged(PlotState s, UUID target, boolean add) {
-        // After commit: sync other servers' caches too (so a removed builder cannot keep
-        // building there)
+        // After commit: sync other servers' caches too (so access changes take effect remotely)
         store.publishChanged(s.info.plotId(), false);
         Set<UUID> members = new HashSet<>(s.info.members());
         if (add) {
@@ -171,7 +171,7 @@ final class PlotActions {
         presence.refresh(s);
     }
 
-    /** /부두 건축자 추가·제거 &lt;name&gt; (add/remove builder). */
+    /** /부두 방문자 추가·제거 &lt;name&gt; (add/remove visitor). */
     void member(Player player, String name, boolean add) {
         PlotState s = store.ofOwner(player.getUniqueId());
         if (s == null) {
@@ -239,7 +239,8 @@ final class PlotActions {
                         at.getY(),
                         at.getZ(),
                         at.getYaw(),
-                        o.members());
+                        o.members(),
+                        o.builders());
         long id = o.plotId();
         var _ =
                 kit.api()
@@ -312,7 +313,8 @@ final class PlotActions {
                                                     o.spawnY(),
                                                     o.spawnZ(),
                                                     o.spawnYaw(),
-                                                    o.members());
+                                                    o.members(),
+                                                    o.builders());
                                     kit.send(
                                             player,
                                             "world.housing.liked",

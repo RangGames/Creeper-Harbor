@@ -184,7 +184,6 @@ public final class HarborWorldPlugin extends HarborModule {
         ctx.handoffBlocker(ship.handoffBlocker());
         ctx.handoffBlocker(ride.handoffBlocker());
         // Decor cleanup right before the save (it has side effects, so last, after the deny checks)
-        ctx.handoffBlocker(decor.handoffBlocker());
 
         fishing.registerRegionResolver(regions);
         fishing.registerTreasureHook(treasure);

@@ -257,7 +257,7 @@ public final class WorldCommands {
                         .then(Commands.literal("상점").executes(ctx -> player(ctx, decor::openShop)))
                         .then(Commands.literal("나가기").executes(ctx -> player(ctx, housing::leave)))
                         .then(
-                                Commands.literal("건축자")
+                                Commands.literal("방문자")
                                         .then(
                                                 Commands.literal("추가")
                                                         .then(

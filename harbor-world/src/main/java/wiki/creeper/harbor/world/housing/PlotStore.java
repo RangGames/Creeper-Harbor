@@ -99,6 +99,11 @@ final class PlotStore {
         kit.tasks().main().execute(touched);
     }
 
+    void refreshFleet(long id) {
+        publishChanged(id, false);
+        onChanged(new PlotChanged(id, false));
+    }
+
     private void onChanged(PlotChanged change) {
         touched.run();
         long plotId = change.plotId();
@@ -110,6 +115,7 @@ final class PlotStore {
             drop(state);
             return;
         }
+        var expected = state.info;
         var _ =
                 kit.api()
                         .database()
@@ -134,6 +140,12 @@ final class PlotStore {
                                     if (row.isEmpty()
                                             || !row.get().owner().equals(state.info.owner())) {
                                         drop(state);
+                                        return;
+                                    }
+                                    if (!state.info.equals(expected)) {
+                                        // A newer local mutation or a concurrent reload won this
+                                        // race.
+                                        onChanged(change);
                                         return;
                                     }
                                     state.info = info(row.get());
@@ -225,7 +237,8 @@ final class PlotStore {
                 row.spawnY(),
                 row.spawnZ(),
                 row.spawnYaw(),
-                row.members());
+                row.members(),
+                row.builders());
     }
 
     /** Loads the plot row (unchanged if already loaded). */
@@ -351,7 +364,8 @@ final class PlotStore {
                                                     old.spawnY(),
                                                     old.spawnZ(),
                                                     old.spawnYaw(),
-                                                    old.members());
+                                                    old.members(),
+                                                    old.builders());
                                     Player owner = Bukkit.getPlayer(old.owner());
                                     if (owner != null) {
                                         kit.send(
@@ -391,7 +405,8 @@ final class PlotStore {
                         old.spawnY(),
                         old.spawnZ(),
                         old.spawnYaw(),
-                        old.members());
+                        old.members(),
+                        old.builders());
     }
 
     /** Every minute: unloads plots whose owner is absent and that have nobody inside. */
