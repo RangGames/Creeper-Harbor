@@ -2,8 +2,11 @@ package wiki.creeper.harbor.quest.logic;
 
 import java.util.LinkedHashMap;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.quest.content.QuestType;
+import wiki.creeper.harbor.quest.content.Repeat;
 
-/** Proposed story-only rescue chances after the normal roll. */
+/** Catch assistance for targeted quest objectives after a natural roll. */
 public final class StoryLuck {
     private StoryLuck() {}
 
@@ -12,6 +15,37 @@ public final class StoryLuck {
         int start = b.integer("quest.preview_start_day", 0);
         if (start <= 0 || day.toEpochDay() < start) return 0;
         return Math.toIntExact(1 + (day.toEpochDay() - start) / 7);
+    }
+
+    public static boolean supports(QuestType type, Repeat repeat, Grade grade) {
+        if (grade.isAtLeast(Grade.LEGENDARY)) return false;
+        return type == QuestType.MAIN
+                || type == QuestType.JOB
+                || (type == QuestType.REGION && repeat == Repeat.NONE && grade == Grade.COMMON);
+    }
+
+    /** The tracked objective wins, then story steps, then catches before deliveries. */
+    public static int priority(boolean tracked, QuestType type, boolean delivery) {
+        if (tracked) return 0;
+        if (type != QuestType.REGION) return 1;
+        return delivery ? 3 : 2;
+    }
+
+    public static int limit(Balance b, Grade grade) {
+        return grade == Grade.COMMON
+                ? Math.clamp(b.integer("quest.story_luck.common_limit", 3), 1, 1000)
+                : limit(b);
+    }
+
+    public static double rescue(Balance b, Grade grade, int bites) {
+        if (grade != Grade.COMMON) return rescue(b, bites);
+        if (bites >= limit(b, grade) - 1) return 1;
+        return Math.clamp(
+                bites == 0
+                        ? b.number("quest.story_luck.common_first", 0.30)
+                        : b.number("quest.story_luck.common_next", 0.55),
+                0,
+                1);
     }
 
     public static int limit(Balance b) {

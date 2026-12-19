@@ -14,14 +14,13 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.fishing.api.event.FishingTargetEvent;
 import wiki.creeper.harbor.fishing.api.event.QualityRolledEvent;
 import wiki.creeper.harbor.quest.api.QuestState;
-import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.ObjectiveMode;
 import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.logic.StoryLuck;
 
-/** Only current story and advancement steps may influence a fresh, eligible natural roll. */
+/** Assist one eligible objective per fresh roll, respecting tracked quests and delivery stock. */
 public final class StoryFishing implements Listener {
     private final QuestEngine engine;
     private final DeliverCheck delivery;
@@ -31,13 +30,16 @@ public final class StoryFishing implements Listener {
         delivery = new DeliverCheck(engine);
     }
 
-    private record Goal(QuestEntry entry, Objective objective, FishDef fish, String key) {}
+    private record Goal(QuestEntry entry, FishDef fish, String key, int priority) {}
 
     private @Nullable Goal goal(Player player, HarborPlayer hp, FishingTargetEvent event) {
         Goal hint = null;
+        Goal best = null;
+        var tracked = hp.get(QuestEngine.COMPONENT).tracked();
         for (var pair : engine.open(hp)) {
             var def = pair.getKey();
-            if (!def.main() && def.type() != QuestType.JOB) continue;
+            if (!def.main() && def.type() != QuestType.JOB && def.type() != QuestType.REGION)
+                continue;
             var entry = pair.getValue();
             var p = entry.progress();
             var current = QuestMachine.current(def, p);
@@ -47,7 +49,7 @@ public final class StoryFishing implements Listener {
                 var candidate = engine.snapshot().get(FishDef.TYPE, id);
                 if (candidate.isEmpty()) continue;
                 var fish = candidate.get();
-                if (fish.grade().isAtLeast(Grade.LEGENDARY)) continue;
+                if (!StoryLuck.supports(def.type(), def.repeat(), fish.grade())) continue;
                 int caught = p.count(o.key());
                 if (o.type().equals("deliver")) {
                     if (def.mode() == ObjectiveMode.SEQUENCE && entry.state() != QuestState.READY)
@@ -57,12 +59,20 @@ public final class StoryFishing implements Listener {
                     caught = Math.max(o.count() - missing, p.count("@landed/" + o.key()));
                     if (caught >= o.count()) continue;
                 } else if (!o.type().equals("catch") || !current.contains(o)) continue;
-                var goal = new Goal(entry, o, fish, StoryLuck.key(o.key(), caught));
-                if (event.accepts(fish)) return goal;
-                if (hint == null || fish.region().equals(event.region())) hint = goal;
+                int priority =
+                        StoryLuck.priority(
+                                def.id().equals(tracked), def.type(), o.type().equals("deliver"));
+                var goal = new Goal(entry, fish, StoryLuck.key(o.key(), caught), priority);
+                if (event.accepts(fish)) {
+                    if (priority == 0) return goal;
+                    if (best == null || priority < best.priority()) best = goal;
+                } else if ((fish.region().equals(event.region()) || priority <= 1)
+                        && (hint == null || priority < hint.priority())) {
+                    hint = goal;
+                }
             }
         }
-        return hint;
+        return best == null ? hint : best;
     }
 
     @EventHandler
@@ -90,13 +100,13 @@ public final class StoryFishing implements Listener {
         if (event.fish().grade().isAtLeast(Grade.LEGENDARY)) return;
         int count = g.entry().progress().count(g.key());
         var b = engine.balance();
-        int limit = StoryLuck.limit(b);
+        int limit = StoryLuck.limit(b, fish.grade());
         boolean fixedWeather =
                 !fish.weather().isEmpty()
                         && Boolean.FALSE.equals(
                                 player.getWorld()
                                         .getGameRuleValue(org.bukkit.GameRules.ADVANCE_WEATHER));
-        double rescue = StoryLuck.rescue(b, count);
+        double rescue = StoryLuck.rescue(b, fish.grade(), count);
         if (fixedWeather)
             rescue = Math.max(rescue, b.number("quest.story_luck.weather_chance", 0.1));
         boolean select = ThreadLocalRandom.current().nextDouble() < rescue;
@@ -123,7 +133,9 @@ public final class StoryFishing implements Listener {
                                         Placeholder.unparsed(
                                                 "limit",
                                                 Integer.toString(
-                                                        StoryLuck.limit(engine.balance())))));
+                                                        StoryLuck.limit(
+                                                                engine.balance(),
+                                                                g.fish().grade())))));
     }
 
     private void bite(UUID uuid, Goal goal, int limit) {
@@ -157,18 +169,18 @@ public final class StoryFishing implements Listener {
         for (var pair : engine.open(hp)) {
             var def = pair.getKey();
             var e = pair.getValue();
-            if (!def.main() && def.type() != QuestType.JOB) continue;
+            if (!StoryLuck.supports(def.type(), def.repeat(), event.fish().grade())) continue;
             if (def.mode() == ObjectiveMode.SEQUENCE && e.state() != QuestState.READY) continue;
             for (var o : def.objectives()) {
                 if (!o.type().equals("deliver") || !event.fish().id().id().equals(o.target().id()))
                     continue;
                 String key = "@landed/" + o.key();
                 var next = StoryLuck.increment(e.progress(), key, o.count());
-                if (next.equals(e.progress())) return;
+                if (next.equals(e.progress())) continue;
                 var updated = e.withProgress(next);
                 engine.put(hp, hp.get(QuestEngine.COMPONENT).with(updated));
                 engine.saveLater(uuid, updated);
-                return;
+                break;
             }
         }
     }
@@ -193,7 +205,8 @@ public final class StoryFishing implements Listener {
                                         .integer("jobs.quality_cap." + hp.jobTier().level(), 3)
                         && event.quality().stars() < min.stars()
                         && p.count(StoryLuck.key(o.key(), p.count(o.key())))
-                                >= StoryLuck.limit(engine.balance())) event.setQuality(min);
+                                >= StoryLuck.limit(engine.balance(), event.fish().grade()))
+                    event.setQuality(min);
             }
         }
     }

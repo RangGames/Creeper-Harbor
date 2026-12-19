@@ -469,7 +469,8 @@ quest:
   # 베타 사전 운영 중 메인·전직 주차 기준일 2026-12-17 (epoch day), 최소 클리어 인원
   preview_start_day: 20804
   preview_min_clears: 3
-  story_luck: {enabled: true, early: 5, early_chance: 0.15, late: 10, late_chance: 0.30, weather_chance: 0.10, limit: 15}
+  # 일반 등급 지정 어종은 첫 입질부터 추가 추첨한다. 메인·전직 및 일회성 지역 의뢰에서만 적용한다.
+  story_luck: {enabled: true, early: 5, early_chance: 0.15, late: 10, late_chance: 0.30, weather_chance: 0.10, limit: 15, common_first: 0.30, common_next: 0.55, common_limit: 3}
   tutorial:                      # 첫 항해 안내 (제안값)
     new_seconds: 600             # 첫 환영 전 자동 시작 대상의 최대 누적 플레이 시간
     arrival_ticks: 100           # 서버 이동 직후 로딩·화면 전환 대기
