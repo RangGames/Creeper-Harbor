@@ -17,20 +17,21 @@ class UsageTagsTest {
         for (String model :
                 List.of("minecraft:potato", "minecraft:brown_mushroom", "harbor:material/tomato")) {
             var badge = Objects.requireNonNull(UsageTags.label(model));
-            var lines = UsageTags.updated(List.of(info, legacy, legacy), badge);
+            var lines =
+                    UsageTags.updated(List.of(info, legacy, Component.text("\uea01#요리")), badge);
             assertEquals(List.of(info, badge), lines);
             assertEquals(lines, UsageTags.updated(lines, badge));
             assertEquals(List.of(badge), UsageTags.updated(List.of(), badge));
             var plain = PlainTextComponentSerializer.plainText().serialize(badge);
-            assertTrue(plain.startsWith("\uea01"));
-            assertTrue(plain.contains("#요리"));
-            assertTrue(
-                    badge.children().stream()
-                            .anyMatch(
-                                    c ->
-                                            c.color() != null
-                                                    && Objects.requireNonNull(c.color()).value()
-                                                            == 0xffdc24));
+            assertTrue(plain.startsWith("\uea02"));
+            var panel = badge.children().getFirst();
+            assertEquals(NamedTextColor.WHITE, panel.color());
+            assertEquals(net.kyori.adventure.key.Key.key("harbor:usage"), panel.font());
+            var text = badge.children().get(2);
+            assertEquals("#요리", PlainTextComponentSerializer.plainText().serialize(text));
+            assertEquals(wiki.creeper.harbor.core.api.GlyphText.SMALL_FONT, text.font());
+            assertEquals(13.5f, wiki.creeper.harbor.core.api.GlyphText.width(text));
+            assertEquals(0xffde00, Objects.requireNonNull(text.color()).value());
         }
     }
 
@@ -41,6 +42,7 @@ class UsageTagsTest {
         var lines = UsageTags.updated(List.of(note, Component.text("#제련  #장비제작  #조선소")), badge);
         assertEquals(List.of(note, badge), lines);
         String plain = PlainTextComponentSerializer.plainText().serialize(badge);
+        assertTrue(plain.contains("\uea03"));
         for (String tag : List.of("#제련", "#장비제작", "#선박")) {
             assertTrue(plain.contains(tag));
             assertEquals(plain.indexOf(tag), plain.lastIndexOf(tag));

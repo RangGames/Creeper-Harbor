@@ -85,7 +85,7 @@ public final class TagPackets implements Listener {
             if (label == null) return stack;
             var old = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
             var lines = new java.util.ArrayList<>(old.lines());
-            if (lines.stream().anyMatch(l -> l.getString().startsWith("\uea01"))) return stack;
+            if (lines.stream().anyMatch(l -> UsageTags.currentBadge(l.getString()))) return stack;
             lines.removeIf(l -> UsageTags.managedText(l.getString()));
             if (lines.size() >= 256) return stack;
             lines.add(io.papermc.paper.adventure.PaperAdventure.asVanilla(label));

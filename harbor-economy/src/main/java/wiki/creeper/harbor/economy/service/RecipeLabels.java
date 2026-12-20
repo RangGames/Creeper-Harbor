@@ -26,7 +26,7 @@ public final class RecipeLabels implements Listener {
                         .filter(wiki.creeper.harbor.core.item.UsageTags::managedText)
                         .toList();
         return text.size() == 1
-                && text.getFirst().startsWith("\uea01")
+                && wiki.creeper.harbor.core.item.UsageTags.currentBadge(text.getFirst())
                 && text.getFirst().contains("#요리");
     }
 
