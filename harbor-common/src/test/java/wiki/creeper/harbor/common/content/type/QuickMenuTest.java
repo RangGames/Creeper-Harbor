@@ -31,6 +31,35 @@ class QuickMenuTest {
     }
 
     @Test
+    void shippedMenusReserveColorsAndUseDistinctIcons() throws Exception {
+        var menu = QuickMenu.load(Path.of("../content/quick_menu.yml"), null).orElseThrow();
+        assertEquals(3, menu.columns());
+        for (String role : List.of("main", "lobby", "instance")) {
+            var buttons = menu.forRole(role).buttons();
+            assertEquals(
+                    buttons.size(),
+                    buttons.stream().map(QuickMenu.Button::icon).distinct().count(),
+                    role);
+            assertEquals(
+                    buttons.size(),
+                    buttons.stream().map(QuickMenu.Button::command).distinct().count(),
+                    role);
+            for (var b : buttons) {
+                String expected =
+                        switch (b.command()) {
+                            case "로비" -> "green";
+                            case "출항" -> "blue";
+                            case "낚시 설정", "설정" -> "slate";
+                            default -> "beige";
+                        };
+                assertEquals(expected, b.skin(), b.command());
+                assertTrue(QuickMenu.ICONS.contains(b.icon()), b.command());
+                assertTrue(!b.command().equals("마작"));
+            }
+        }
+    }
+
+    @Test
     void buttonsForOtherRolesAreLeftOut() throws Exception {
         QuickMenu menu =
                 load(

@@ -147,6 +147,123 @@
       "chars": [
         "\ue31b"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/book.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue31c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/tropical_fish_bucket.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue31d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:item/material/clam.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue31e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:item/food/bori_feast.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue31f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_anvil.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue320"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/bundle.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue321"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/emerald.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue322"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_pier.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue323"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_calendar.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue324"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_social.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue325"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/oak_door.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue326"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_scale.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue327"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/quick_mail.png",
+      "height": 16,
+      "ascent": 12,
+      "chars": [
+        "\ue328"
+      ]
     }
   ]
 }
