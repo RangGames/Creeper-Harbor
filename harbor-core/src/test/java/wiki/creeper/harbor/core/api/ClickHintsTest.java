@@ -39,29 +39,38 @@ class ClickHintsTest {
                 new InputStreamReader(
                         getClass().getResourceAsStream(root + "font/mouse.json"),
                         StandardCharsets.UTF_8)) {
-            String row =
+            var provider =
                     JsonParser.parseReader(reader)
                             .getAsJsonObject()
                             .getAsJsonArray("providers")
                             .get(0)
-                            .getAsJsonObject()
-                            .getAsJsonArray("chars")
-                            .get(0)
-                            .getAsString();
+                            .getAsJsonObject();
+            String row = provider.getAsJsonArray("chars").get(0).getAsString();
+            assertEquals(2, row.length());
+            assertEquals(28, img.getWidth());
+            assertEquals(18, img.getHeight());
+            assertEquals(9, provider.get("height").getAsInt());
+            assertEquals(7, provider.get("ascent").getAsInt());
+            int width = img.getWidth() / row.length();
+            // Two source pixels per UI unit. The last row pads the 17-pixel silhouette.
+            for (int x = 0; x < img.getWidth(); x++) {
+                assertEquals(0, img.getRGB(x, img.getHeight() - 1) >>> 24);
+            }
             for (String side : new String[] {"좌", "우"}) {
                 char glyph = plain(ClickHints.decorate(Component.text(side + "클릭"))).charAt(0);
-                int offset = row.indexOf(glyph) * 12;
+                assertTrue(row.indexOf(glyph) >= 0);
+                int offset = row.indexOf(glyph) * width;
                 int left = 0, right = 0;
-                for (int x = 0; x < 12; x++)
-                    for (int y = 2; y <= 7; y++) {
+                for (int x = 0; x < width; x++)
+                    for (int y = 0; y < img.getHeight(); y++) {
                         int rgb = img.getRGB(offset + x, y);
-                        if (((rgb >> 8) & 255) - (rgb & 255) > 100) {
-                            if (x < 6) left++;
+                        if (rgb == 0xFF36B030 || rgb == 0xFF47D009 || rgb == 0xFF008542) {
+                            if (x < width / 2) left++;
                             else right++;
                         }
                     }
-                assertEquals(side.equals("좌"), left > 0);
-                assertEquals(side.equals("우"), right > 0);
+                assertEquals(side.equals("좌") ? 21 : 0, left);
+                assertEquals(side.equals("우") ? 21 : 0, right);
             }
         }
     }
