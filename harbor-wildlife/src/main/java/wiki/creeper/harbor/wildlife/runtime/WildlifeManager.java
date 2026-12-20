@@ -68,6 +68,7 @@ import wiki.creeper.harbor.world.api.FishingSpot;
  * SpawnBoosts}, and region boundaries by {@link RegionFence}.
  */
 public final class WildlifeManager implements WildlifeService, Listener {
+    final java.util.Map<UUID, UUID> shadowOf = new java.util.HashMap<>();
 
     private final WildlifeKit kit;
     private final SimEngine engine;

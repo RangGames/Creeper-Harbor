@@ -94,6 +94,15 @@ public final class RigShadowPresenter implements ShadowPresenter {
                                 .withPhase(-1)
                                 // Unlit, so it reads as a shadow rather than the fish itself
                                 .withBrightness(0, 0));
+        for (var entity : instance.entities()) {
+            if (entity instanceof org.bukkit.entity.ItemDisplay display) {
+                var stack = display.getItemStack();
+                if (!stack.isEmpty()) {
+                    DisplayShadowPresenter.tint(stack);
+                    display.setItemStack(stack);
+                }
+            }
+        }
         if (gradeGlow) {
             instance.setPartGlow(RigInstance.ALL_PARTS, true);
         }

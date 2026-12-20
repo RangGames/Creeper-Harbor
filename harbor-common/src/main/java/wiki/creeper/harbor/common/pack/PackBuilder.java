@@ -319,7 +319,7 @@ public final class PackBuilder {
                                                     ? made
                                                     : PackMerge.resolve(path, e.getValue(), notes),
                                             notes));
-                    zip.put(path, data, store);
+                    zip.put(path, FishTint.apply(path, data), store);
                     itemModelKey(path).ifPresent(models::add);
                     soundsNamespace(path)
                             .ifPresent(

@@ -143,23 +143,21 @@ struct Px {
 };
 
 /**
- * HUD pixel size: half the vanilla automatic GUI scale (the largest leaving 320x240 GUI pixels),
- * rounded up, but never below 2 (small windows drew it at 1, too small to read). The full
- * automatic scale drew everything twice too large for players on the usual GUI scale (2 at
- * 1080p); the shader cannot read the player's own setting.
+ * Use the viewer's chosen scale within the vanilla 320x240 minimum.
+ * Zero retains the resolution estimate because the post pass has no GUI projection.
  */
-int uiScale(vec2 screen) {
+int uiScale(vec2 screen, int chosen) {
     int s = 1;
     for (int i = 2; i <= 8; i++) {
         if (screen.x < 320.0 * float(i) || screen.y < 240.0 * float(i)) break;
         s = i;
     }
-    return max(2, (s + 1) / 2);
+    return chosen > 0 ? clamp(chosen, 1, s) : min(s, max(2, (s + 1) / 2));
 }
 
 Px uiSetup(Hud u) {
     vec2 screen = floor(vec2(u.aspect, 1.0) / u.px + 0.5);
-    float fs = float(uiScale(screen));
+    float fs = float(uiScale(screen, u.guiScale));
     Px x;
     vec2 gp = u.p / u.px / fs;
     x.g = ivec2(floor(gp));
@@ -173,7 +171,7 @@ Px uiSetup(Hud u) {
 /** Center of a GUI pixel rectangle edge in HUD units (for vector overlays such as the arrows). */
 vec2 uiToHud(Hud u, vec2 gui) {
     vec2 screen = floor(vec2(u.aspect, 1.0) / u.px + 0.5);
-    return gui * float(uiScale(screen)) * u.px;
+    return gui * float(uiScale(screen, u.guiScale)) * u.px;
 }
 
 bool uiIn(ivec2 q, ivec2 size) {

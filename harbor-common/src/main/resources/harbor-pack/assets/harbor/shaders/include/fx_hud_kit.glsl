@@ -60,6 +60,7 @@ const int HUD_LABEL_AT[29] = int[29](0, 5, 9, 13, 17, 24, 34, 41, 46, 56, 66, 72
 
 /** Per pixel HUD context. */
 struct Hud {
+    int guiScale;
     vec2 p;      // HUD space position
     float px;    // one pixel in HUD units
     float aspect;

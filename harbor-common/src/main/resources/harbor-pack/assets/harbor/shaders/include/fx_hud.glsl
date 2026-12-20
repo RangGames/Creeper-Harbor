@@ -17,6 +17,7 @@ const int HUD_H_BOSS_MARK = 34;    // threshold mark on the HP bar (ratio, 0 non
 const int HUD_H_BOSS_TUG = 35;     // tug rounds: won 0-3, lost 4-7, wins needed 8-11, losses 12-15
 const int HUD_H_COMBO_WINDOW = 36; // ticks a combo stays alive after a hit
 const int HUD_H_COMBO_DAMAGE = 37; // damage of the last hit
+const int HUD_H_GUI_SCALE = 39;
 const int HUD_H_COMBO_RANK_AT = 38; // stamp of the last rank change
 
 // Boss state bits (segments 0-7, phase 8-11) and phases
@@ -403,6 +404,7 @@ void hudScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     u.now = s.now;
     u.glow = s.intensity >= 2.0 ? 1.0 : 0.5;
     u.fade = s.fade;
+    u.guiScale = hudU(bus, HUD_H_GUI_SCALE);
     u.k = clamp(aspect / 1.6, 0.65, 1.0);
     if ((widgets & SH_W_BOSS) != 0) hudBoss(bus, u, color);
     if ((widgets & SH_W_PLAYER) != 0) hudPlayer(bus, u, color);

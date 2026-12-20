@@ -129,6 +129,7 @@ void bossPrompt(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     float ticks = float(max(busU(bus, PR_TICKS), 1));
     if (age > ticks + 8.0) return;
     Hud u;
+    u.guiScale = hudU(bus, HUD_H_GUI_SCALE);
     u.p = vec2(s.uv.x * aspect, 1.0 - s.uv.y);
     u.px = px;
     u.aspect = aspect;

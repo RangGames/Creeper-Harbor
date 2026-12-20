@@ -312,19 +312,18 @@ final class CastHandler {
                         player, at, region, bait, roll.fish(), waitTicks, key.get().school());
         Bukkit.getPluginManager().callEvent(castEvent);
         ShadowDriver driver = castEvent.shadow();
-        if (driver != null || presenter.shadows(s.settings.intensity())) {
-            s.shadow =
-                    new ShadowControl(
-                            shadows,
-                            player,
-                            roll.fish(),
-                            ctx.presets().of(roll.fish().grade()),
-                            ctx.stat(uuid, "feature_shadow_grade") > 0,
-                            at,
-                            waitTicks,
-                            driver,
-                            random);
-        }
+
+        s.shadow =
+                new ShadowControl(
+                        shadows,
+                        player,
+                        roll.fish(),
+                        ctx.presets().of(roll.fish().grade()),
+                        ctx.stat(uuid, "feature_shadow_grade") > 0,
+                        at,
+                        waitTicks,
+                        driver,
+                        random);
     }
 
     void bite(Player player, FishingSession s) {

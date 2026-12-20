@@ -31,6 +31,8 @@ public final class FxHud {
     /** Stamp of the last rank change (badge pop). */
     public static final int H_COMBO_RANK_AT = 38;
 
+    public static final int H_GUI_SCALE = 39;
+
     // ------------------------------------------------------------------ Boss state bits
 
     /** H_BOSS_STATE: segment count in bits 0-7, phase in 8-11. */

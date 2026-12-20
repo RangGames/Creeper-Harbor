@@ -164,6 +164,7 @@ final class FishingLink implements Listener {
     }
 
     private void release(UUID angler, boolean lineBroke) {
+        manager.shadowOf.remove(angler);
         Cast c = casts.remove(angler);
         if (c == null) {
             return;
@@ -201,6 +202,7 @@ final class FishingLink implements Listener {
 
         @Override
         public void approach(Location hook, int ticks) {
+            manager.shadowOf.put(angler, fish);
             Vec3 h = new Vec3(hook.getX(), hook.getY(), hook.getZ());
             double seconds = ticks / 20.0;
             manager.engine().submit(world -> world.approach(fish, h, seconds, true, angler));
@@ -228,6 +230,7 @@ final class FishingLink implements Listener {
 
         @Override
         public void release(boolean caught) {
+            manager.shadowOf.remove(angler, fish);
             manager.engine().submit(world -> world.release(fish, caught, null));
         }
     }

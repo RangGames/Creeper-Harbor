@@ -266,64 +266,6 @@ float fiEllipseDist(vec2 v, vec2 c, vec2 r, float ang) {
     return (length(d / r) - 1.0) * min(r.x, r.y);
 }
 
-/**
- * Fish shadow under the surface, grade rim with the skill, V wake. One swimming wave runs from the
- * head to the tail and bends the body. The tail fin is a soft forked fan (stalk, base and two lobes
- * with a notch between) set right behind the body; its pivot rides the body's centre line and it
- * turns with the spine's slope there (a touch behind), so it swings with the body instead of
- * against it. Body and fin are blended as one shadow so the joint does not thin out into a gap.
- */
-void fiShadow(Scene s, FishSt f, float appear, bool wake, inout vec3 color, inout vec3 add) {
-    vec2 q = s.wp.xz - f.fish.xz;
-    float L = f.len;
-    if (dot(q, q) > L * L * 6.0) return;
-    vec2 lc = vec2(dot(q, f.dir), dot(q, vec2(-f.dir.y, f.dir.x)));
-    float W = L * 0.24;
-    // Wave number and time term of the swimming wave (travels toward the tail)
-    float k = 6.0 / L;
-    float t = s.now * 0.4;
-    float behind = smoothstep(0.1 * L, -0.5 * L, lc.x);
-    float wig = sin(lc.x * k + t) * W * 0.35 * behind;
-    float taper = 1.0 - 0.45 * smoothstep(0.0, -0.42 * L, lc.x);
-    float e = length(vec2((lc.x - 0.05 * L) / (L * 0.46), (lc.y + wig) / (W * taper)));
-    float body = 1.0 - smoothstep(0.55, 1.15, e);
-    // Tail fin in its own frame: pivot on the body's centre line, turned along the spine's slope
-    float tail = 0.0;
-    float px = -0.36 * L;
-    if (lc.x < px + 0.25 * L && lc.x > px - 0.5 * L) {
-        float amp = W * 0.35 * smoothstep(0.1 * L, -0.5 * L, px);
-        float phase = px * k + t;
-        float ang = atan(cos(phase - 0.35) * k * amp * 1.1);
-        vec2 v = vec2(lc.x - px, lc.y + sin(phase) * amp);
-        float ca = cos(ang);
-        float sa = sin(ang);
-        v = vec2(v.x * ca - v.y * sa, v.x * sa + v.y * ca);
-        float d = fiEllipseDist(v, vec2(0.04, 0.0) * L, vec2(0.13, 0.065) * L, 0.0);
-        d = min(d, fiEllipseDist(v, vec2(-0.07, 0.0) * L, vec2(0.07, 0.075) * L, 0.0));
-        d = min(d, fiEllipseDist(v, vec2(-0.13, 0.06) * L, vec2(0.13, 0.05) * L, -0.45));
-        d = min(d, fiEllipseDist(v, vec2(-0.13, -0.06) * L, vec2(0.13, 0.05) * L, 0.45));
-        // The body's edge blur (0.6 of its half width) where it narrows into the stalk
-        float blur = 0.6 * W * 0.55;
-        tail = 1.0 - smoothstep(-blur * 0.45, blur * 0.55, d);
-    }
-    // Union of the two soft shapes: where both fade at the joint they add up instead of dipping
-    float dark = (1.0 - (1.0 - body) * (1.0 - tail * 0.9)) * appear;
-    color = mix(color, color * vec3(0.28, 0.36, 0.46), dark * 0.6);
-    if (f.tint) {
-        float pulse = 0.7 + 0.3 * sin(s.now * 0.18);
-        add += f.col * exp(-pow((e - 0.9) / 0.16, 2.0)) * 0.3 * pulse * appear;
-    }
-    if (wake) {
-        float bx = -lc.x - 0.5 * L;
-        if (bx > 0.0 && bx < 4.0) {
-            float v = abs(abs(lc.y) - bx * 0.36);
-            float crest = exp(-v * v / (0.012 + bx * 0.004)) * exp(-bx * 0.6);
-            crest *= 0.55 + 0.45 * sin(bx * 9.0 - s.now * 0.5);
-            add += vec3(0.75, 0.88, 1.0) * crest * 0.12 * appear;
-        }
-    }
-}
-
 /** Fight churn at the fish: foam, broken rings and the pattern's shape (dash wake, dive swirl). */
 void fiChurn(Scene s, FishSt f, float T, inout vec3 color, inout vec3 add) {
     vec2 q = s.wp.xz - f.fish.xz;
@@ -431,7 +373,6 @@ void fishingWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
             float rings = fiRings(db, s.now, 46.0, 2.4, 3, s.px);
             add += vec3(0.75, 0.88, 1.0) * rings * 0.16;
         }
-        fiShadow(s, f, smoothstep(0.0, 50.0, f.age) * 0.85, true, color, add);
     } else if (f.phase == FI_PHASE_BITE) {
         if (f.skin >= 0) {
             add += ctIdleRings(f.skin, qb, s.now, 11.0, 1.8, 4, s.px) * 0.6;
@@ -442,7 +383,6 @@ void fishingWorld(sampler2D bus, Scene s, inout vec3 color, inout vec3 add) {
         // Grade light from below the bobber, pulsing with the tugs
         float pulse = 0.6 + 0.4 * sin(s.now * 0.9);
         add += f.col * exp(-db * db / 1.6) * 0.45 * pulse;
-        fiShadow(s, f, 1.0, false, color, add);
     } else if (f.phase == FI_PHASE_FIGHT) {
         fiChurn(s, f, T, color, add);
     }

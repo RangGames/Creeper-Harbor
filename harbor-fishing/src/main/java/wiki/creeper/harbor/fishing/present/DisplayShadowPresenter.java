@@ -49,7 +49,10 @@ public final class DisplayShadowPresenter implements ShadowPresenter {
             FishingPresets.GradePreset preset,
             boolean gradeGlow) {
         ItemStack model = ItemStack.of(Material.COD);
-        ItemModels.apply(model, preset.shadowModel()); // Falls back to the vanilla cod look
+        if (!ItemModels.apply(model, fish.model())) {
+            ItemModels.apply(model, preset.shadowModel());
+        }
+        tint(model);
         float scale = (float) Math.max(0.1, preset.shadowScale());
         String glow = preset.glowColor();
         ItemDisplay display =
@@ -79,6 +82,14 @@ public final class DisplayShadowPresenter implements ShadowPresenter {
                                 });
         viewer.showEntity(plugin, display);
         return new DisplayShadow(display, viewer);
+    }
+
+    static void tint(ItemStack model) {
+        model.setData(
+                io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA,
+                io.papermc.paper.datacomponent.item.CustomModelData.customModelData()
+                        .addColor(org.bukkit.Color.BLACK)
+                        .build());
     }
 
     private final class DisplayShadow implements Shadow {

@@ -133,6 +133,9 @@ help:
 
 # /설정 그래픽 설정 (Core FxSettingsCommand, 추가 제안)
 fx_settings:
+  scale_auto: "<gold>HUD 배율 <white>해상도 기준"
+  scale: "<gold>HUD 배율 <white><value>"
+  scale_tip: "<gray>게임의 GUI 배율에 맞춰 선택하세요. /설정 배율 2 또는 3 (0은 초기화)"
   click_change: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>바꾸기"
   click_toggle: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>켜기/끄기"
   title: "그래픽 설정"

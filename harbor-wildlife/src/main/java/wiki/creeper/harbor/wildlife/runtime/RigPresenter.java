@@ -242,7 +242,7 @@ final class RigPresenter {
             List<ViewBudget.Candidate> candidates = new ArrayList<>(near.size());
             Map<UUID, Integer> partsOf = new HashMap<>();
             for (FishOut o : near) {
-                if (o.hidden()) {
+                if (o.hidden() || o.id().equals(manager.shadowOf.get(pid))) {
                     continue;
                 }
                 Shown s = shown.get(o.id());

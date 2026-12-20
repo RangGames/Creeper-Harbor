@@ -39,6 +39,7 @@ final class ShadowControl {
     private ShadowPresenter.@Nullable Shadow shadow;
     private @Nullable Location start;
     private int elapsed;
+    private boolean bitten;
 
     // Shader tracking: the current move (from → to over ticks) and the last heading
     private @Nullable Location fxFrom;
@@ -67,6 +68,9 @@ final class ShadowControl {
         this.driver = driver;
         if (driver != null) {
             driver.approach(this.hook, waitTicks);
+            Location at = driver.location();
+            this.shadow = presenter.spawn(viewer, at, fish, preset, glow);
+            track(at, 1);
         } else {
             double angle = random.nextDouble() * Math.PI * 2;
             double distance = 6 + random.nextDouble() * 4;
@@ -172,16 +176,11 @@ final class ShadowControl {
 
     /**
      * Accepts a takeover individual (FishingService.claimShadow, while waiting). If a default
-     * shadow already exists, it is removed and handed over.
+     * shadow already exists, it follows the claimed fish.
      */
     boolean claim(ShadowDriver claimed, int remainingTicks) {
         if (driver != null) {
             return false;
-        }
-        ShadowPresenter.Shadow own = shadow;
-        if (own != null) {
-            own.remove();
-            shadow = null;
         }
         driver = claimed;
         claimed.approach(hook, remainingTicks);
@@ -194,8 +193,9 @@ final class ShadowControl {
 
     /** One tick while waiting. */
     void tickWaiting() {
+        if (bitten) return;
         elapsed++;
-        if (elapsed % STEP_TICKS != 0) {
+        if (elapsed % (driver == null ? STEP_TICKS : 3) != 0) {
             return;
         }
         ShadowDriver d = driver;
@@ -205,8 +205,9 @@ final class ShadowControl {
                 d.release(false);
                 driver = null;
                 start = d.location();
-                shadow = presenter.spawn(viewer, under(hook), fish, preset, glow);
-                track(under(hook), 1);
+                if (shadow != null) move(shadow, under(hook), 3);
+            } else if (shadow != null) {
+                move(shadow, d.location(), 3);
             }
             return;
         }
@@ -223,6 +224,7 @@ final class ShadowControl {
 
     /** Bite: the takeover individual dives and the default shadow takes over at that spot. */
     void bite() {
+        bitten = true;
         ShadowDriver d = driver;
         if (d != null) {
             d.bite();

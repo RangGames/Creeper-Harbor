@@ -32,6 +32,7 @@ import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxPage;
 import wiki.creeper.harbor.common.fx.FxShared;
 import wiki.creeper.harbor.core.api.FlagService;
+import wiki.creeper.harbor.core.api.FxHud;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.FxService;
 
@@ -43,6 +44,8 @@ import wiki.creeper.harbor.core.api.FxService;
  * only.
  */
 public final class FxManager implements FxService, Listener {
+    /** Absolute slot mirrored by PR_KIND in fx_bus.glsl. */
+    private static final int PROMPT_KIND_SLOT = 160;
 
     /** The shared post effect (boss page and shared page). */
     public static final Key POST = Key.key("harbor", "fx");
@@ -255,6 +258,11 @@ public final class FxManager implements FxService, Listener {
     }
 
     @Override
+    public boolean hudSuppressed(Player player) {
+        return suppressed.containsKey(player.getUniqueId());
+    }
+
+    @Override
     public void unsuppress(Player player, String reason) {
         Set<String> reasons = suppressed.get(player.getUniqueId());
         if (reasons != null && reasons.remove(reason) && reasons.isEmpty()) {
@@ -351,6 +359,12 @@ public final class FxManager implements FxService, Listener {
             Location eye = cameraEye(p);
             v.page.anchor(eye.getX(), eye.getY(), eye.getZ());
             v.page.options(v.options);
+            v.page.set(
+                    FxHud.slot(FxHud.H_GUI_SCALE),
+                    v.page.get(FxHud.slot(FxShared.H_WIDGETS)) == 0
+                                    && v.page.get(PROMPT_KIND_SLOT) == 0
+                            ? 0
+                            : FxSettings.guiScale(flags, p.getUniqueId()));
             v.page.header(
                     headerFlags(p, v.intensity),
                     w.getSeaLevel() - 0.11,

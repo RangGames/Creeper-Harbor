@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.core.fx;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -58,7 +59,30 @@ public final class FxSettingsCommand {
     /** Registered in LifecycleEvents.COMMANDS. */
     public void register(Commands commands) {
         commands.register(
-                Commands.literal("설정").executes(this::run).build(), "그래픽(셰이더 연출) 설정", List.of());
+                Commands.literal("설정")
+                        .executes(this::run)
+                        .then(
+                                Commands.literal("배율")
+                                        .then(
+                                                Commands.argument(
+                                                                "값",
+                                                                IntegerArgumentType.integer(0, 8))
+                                                        .executes(
+                                                                ctx -> {
+                                                                    if (ctx.getSource().getSender()
+                                                                            instanceof Player p)
+                                                                        saveScale(
+                                                                                p,
+                                                                                IntegerArgumentType
+                                                                                        .getInteger(
+                                                                                                ctx,
+                                                                                                "값"),
+                                                                                false);
+                                                                    return Command.SINGLE_SUCCESS;
+                                                                })))
+                        .build(),
+                "그래픽(셰이더 연출) 설정",
+                List.of());
     }
 
     private int run(CommandContext<CommandSourceStack> ctx) {
@@ -185,7 +209,44 @@ public final class FxSettingsCommand {
                         player.performCommand("낚시 설정");
                     });
         }
+        int scale = FxSettings.guiScale(flags, player.getUniqueId());
+        menu.button(
+                45,
+                MenuIcons.of(
+                        Material.COMPASS,
+                        scaleTitle(scale),
+                        List.of(
+                                messages.get("fx_settings.scale_tip"),
+                                messages.get("fx_settings.click_change"))),
+                e -> saveScale(player, (scale + 1) % 9, true));
         menu.open(player);
+    }
+
+    private Component scaleTitle(int scale) {
+        return scale == 0
+                ? messages.get("fx_settings.scale_auto")
+                : messages.get(
+                        "fx_settings.scale",
+                        Placeholder.unparsed("value", Integer.toString(scale)));
+    }
+
+    private void saveScale(Player player, int scale, boolean redraw) {
+        var _ =
+                flags.setPlayer(
+                                player.getUniqueId(),
+                                FlagService.Scope.PERM,
+                                FxSettings.SCALE_FLAG,
+                                Integer.toString(scale))
+                        .handle(
+                                (v, error) -> {
+                                    if (player.isOnline()) {
+                                        if (error != null)
+                                            messages.send(player, "fx_settings.save_failed");
+                                        else if (!redraw) player.sendMessage(scaleTitle(scale));
+                                        if (redraw && Menu.anyOpen(player)) open(player);
+                                    }
+                                    return null;
+                                });
     }
 
     private void save(Player player, FxSettings next) {

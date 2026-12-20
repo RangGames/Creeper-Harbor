@@ -87,6 +87,12 @@ public record FxSettings(int intensity, int options) {
                 parseInt(intensity, DEFAULT.intensity()), FxShared.O_ALL & ~parseInt(offBits, 0));
     }
 
+    static final String SCALE_FLAG = "fx/settings/gui_scale";
+
+    static int guiScale(FlagService flags, UUID player) {
+        return Math.clamp(parseInt(flags.playerValue(player, SCALE_FLAG).orElse(null), 0), 0, 8);
+    }
+
     private static int parseInt(@Nullable String s, int fallback) {
         if (s == null) {
             return fallback;
