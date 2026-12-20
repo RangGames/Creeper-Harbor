@@ -280,7 +280,17 @@ public final class Gathering implements Listener {
         if (!StarterTools.ready(api, p, GatheringDrops.RAKE)) return;
         Harvest active =
                 Harvest.begin(
-                        plugin, p, b, kind, GatherRules.duration(setting("duration_ticks", 60)));
+                        plugin,
+                        p,
+                        b,
+                        kind,
+                        GatherRules.duration(
+                                setting("duration_ticks", 60),
+                                api.modifiers()
+                                        .value(
+                                                id,
+                                                wiki.creeper.harbor.core.api.StatKey.of(
+                                                        "harvest_ticks_saved"))));
         pending.put(id, active);
         GatherEffects.stroke(p, active, 0);
     }
@@ -361,6 +371,12 @@ public final class Gathering implements Listener {
         }
         api.players().saveSoon(id);
         if (quests) GatherSignals.picked(api, p, reward);
+        var random = ThreadLocalRandom.current();
+        if (GatherRules.extraVegetable(
+                kind, random.nextInt(100), setting("vegetable_percent", 50))) {
+            var vegetables = GatherRules.VEGETABLES;
+            giveExtra(p, vegetables.get(random.nextInt(vegetables.size())), "gather.got");
+        }
         cooperate(p, kind, now);
         effects.success(plugin, p, active, prize, reward.equals(kind.rare));
     }
@@ -403,7 +419,11 @@ public final class Gathering implements Listener {
         social.send(p, "gather.pair");
         if (ThreadLocalRandom.current().nextInt(100)
                 >= Math.clamp(setting("bonus_percent", 10), 0, 100)) return;
-        ItemStack stack = item(kind.rare);
+        giveExtra(p, kind.rare, "gather.bonus");
+    }
+
+    private void giveExtra(Player p, String reward, String message) {
+        ItemStack stack = item(reward);
         if (!p.getInventory().addItem(stack).isEmpty()) {
             api.mail()
                     .ifPresentOrElse(
@@ -411,36 +431,31 @@ public final class Gathering implements Listener {
                                     social.then(
                                             p,
                                             mail.sendItem(
-                                                    p.getUniqueId(),
-                                                    item(kind.rare),
-                                                    "gather",
-                                                    null),
+                                                    p.getUniqueId(), item(reward), "gather", null),
                                             v ->
                                                     ItemReceipt.show(
                                                             api.messages(),
                                                             p,
                                                             "receipt.mail",
                                                             api.messages()
-                                                                    .get(
-                                                                            "gather.loot."
-                                                                                    + kind.rare),
+                                                                    .get("gather.loot." + reward),
                                                             1)),
                             () -> {
                                 p.getWorld()
-                                        .dropItemNaturally(p.getLocation(), item(kind.rare))
+                                        .dropItemNaturally(p.getLocation(), item(reward))
                                         .setOwner(p.getUniqueId());
                                 ItemReceipt.show(
                                         api.messages(),
                                         p,
                                         "receipt.ground",
-                                        api.messages().get("gather.loot." + kind.rare),
+                                        api.messages().get("gather.loot." + reward),
                                         1);
                             });
         } else
             social.send(
                     p,
-                    "gather.bonus",
+                    message,
                     net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.component(
-                            "name", api.messages().get("gather.loot." + kind.rare)));
+                            "name", api.messages().get("gather.loot." + reward)));
     }
 }

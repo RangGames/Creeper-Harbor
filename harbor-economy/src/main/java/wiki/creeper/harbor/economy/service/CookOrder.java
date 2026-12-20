@@ -13,7 +13,11 @@ import org.bukkit.persistence.PersistentDataType;
 import wiki.creeper.harbor.common.model.Quality;
 
 record CookOrder(String recipe, String chef, int batch, int stars, String main, String effect) {
-    record History(int count, int best) {}
+    record History(int count, int best, String firstDay) {
+        History(int count, int best) {
+            this(count, best, "");
+        }
+    }
 
     record Book(Map<String, History> history, int count) {
         boolean knows(String recipe) {
@@ -49,13 +53,15 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
         int count = 0;
         try (var st =
                 c.prepareStatement(
-                        "SELECT recipe,cooked,best_stars FROM kitchen_recipe WHERE uuid=?")) {
+                        "SELECT recipe,cooked,best_stars,first_day FROM kitchen_recipe WHERE uuid=?")) {
             st.setString(1, id.toString());
             try (var rs = st.executeQuery()) {
                 while (rs.next()) {
                     int n = rs.getInt(2);
                     count += n;
-                    history.put(rs.getString(1), new History(n, rs.getInt(3)));
+                    history.put(
+                            rs.getString(1),
+                            new History(n, rs.getInt(3), Objects.toString(rs.getString(4), "")));
                 }
             }
         }
@@ -76,7 +82,7 @@ record CookOrder(String recipe, String chef, int batch, int stars, String main, 
     void recordMeal(Connection c, UUID id) throws SQLException {
         try (var st =
                 c.prepareStatement(
-                        "UPDATE kitchen_recipe SET cooked=cooked+?, best_stars=GREATEST(best_stars,?) WHERE uuid=? AND recipe=?")) {
+                        "UPDATE kitchen_recipe SET first_day=IF(cooked=0,DATE(UTC_TIMESTAMP()+INTERVAL 9 HOUR),first_day), cooked=cooked+?, best_stars=GREATEST(best_stars,?) WHERE uuid=? AND recipe=?")) {
             st.setInt(1, batch);
             st.setInt(2, stars);
             st.setString(3, id.toString());

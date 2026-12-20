@@ -106,12 +106,19 @@ public final class CraftMath {
      */
     public static Optional<Map<Integer, Integer>> allocate(
             List<Need> needs, List<Slot> slots, Function<FishId, Optional<FishDef>> fishLookup) {
-        return assign(needs, slots, fishLookup, true);
+        return assign(needs, slots, fishLookup, null);
+    }
+
+    static List<Need> missing(
+            List<Need> needs, List<Slot> slots, Function<FishId, Optional<FishDef>> fishLookup) {
+        var missing = new ArrayList<Need>();
+        assign(needs, slots, fishLookup, missing);
+        return List.copyOf(missing);
     }
 
     static boolean fits(
             List<Need> needs, List<Slot> picked, Function<FishId, Optional<FishDef>> fishLookup) {
-        var used = assign(needs, picked, fishLookup, false).orElseThrow();
+        var used = assign(needs, picked, fishLookup, new ArrayList<>()).orElseThrow();
         return picked.stream().allMatch(s -> used.getOrDefault(s.index(), 0) == s.amount());
     }
 
@@ -119,7 +126,7 @@ public final class CraftMath {
             List<Need> needs,
             List<Slot> slots,
             Function<FishId, Optional<FishDef>> fishLookup,
-            boolean requireAll) {
+            @Nullable List<Need> missing) {
         Map<Integer, Integer> left = new LinkedHashMap<>();
         for (Slot slot : slots) {
             left.put(slot.index(), slot.amount());
@@ -142,8 +149,9 @@ public final class CraftMath {
                 taken.merge(slot.index(), use, Integer::sum);
                 remaining -= use;
             }
-            if (requireAll && remaining > 0) {
-                return Optional.empty();
+            if (remaining > 0) {
+                if (missing == null) return Optional.empty();
+                missing.add(new Need(need.ingredient(), remaining));
             }
         }
         return Optional.of(taken);

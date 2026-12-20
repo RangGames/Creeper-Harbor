@@ -170,6 +170,7 @@ public record RecipeDef(
         return station == Station.COOKING
                 && Unlock.NONE.equals(unlock)
                 && cookingLevel(balance, id.name()) <= 3
+                && balance.bool("kitchen.recipes." + id.name() + ".orderable", true)
                 && balance.integer("kitchen.daily_gold", 120) > 0;
     }
 

@@ -85,6 +85,7 @@ public final class Kitchen implements Listener {
                                         note(player, "요리 기록을 읽지 못했습니다. 잠시 후 다시 열어 주세요.");
                                         return;
                                     }
+                                    TastingBook.award(api, player, book);
                                     new KitchenMenu(this, player, book).book(0);
                                 },
                                 tasks.main());
@@ -132,11 +133,19 @@ public final class Kitchen implements Listener {
                                             p,
                                             craft.resultDef(recipe).map(ItemDef::name).orElse("요리")
                                                     + " 레시피를 요리책에 적었어요.");
+                                    if (recipe.id().name().equals("salt_mackerel"))
+                                        api.messages().send(p, "inn_book.intro");
                                     if (p.getOpenInventory().getTopInventory().equals(inventory)
                                             && !active.containsKey(id))
                                         new KitchenMenu(this, p, book).show(recipe, page);
                                 },
                                 tasks.main());
+    }
+
+    static Map<Integer, Integer> reserved(HarborApi api, Player p) {
+        return api.service(DeliveryReserve.class)
+                .map(service -> service.required(p, p.getInventory().getStorageContents()))
+                .orElse(Map.of());
     }
 
     record Selection(
@@ -149,10 +158,14 @@ public final class Kitchen implements Listener {
             int batch,
             double quality,
             String main) {
-        boolean valid(Player p) {
+        boolean valid(Player p, HarborApi api) {
+            var reserved = Kitchen.reserved(api, p);
             for (var entry : samples.entrySet()) {
                 var item = p.getInventory().getItem(entry.getKey());
-                if (item == null || !item.equals(entry.getValue())) return false;
+                if (item == null
+                        || !item.equals(entry.getValue())
+                        || item.getAmount() - reserved.getOrDefault(entry.getKey(), 0)
+                                < plan.getOrDefault(entry.getKey(), 0)) return false;
             }
             return true;
         }
@@ -164,7 +177,7 @@ public final class Kitchen implements Listener {
             note(player, "여관 앞 광장의 요리 화로 가까이에서 시작해 주세요.");
             return;
         }
-        if (!selection.valid(player) || active.containsKey(player.getUniqueId())) {
+        if (!selection.valid(player, api) || active.containsKey(player.getUniqueId())) {
             note(player, "재료가 바뀌었습니다. 다시 선택해 주세요.");
             return;
         }
@@ -182,7 +195,7 @@ public final class Kitchen implements Listener {
     private void finish(Player p, Selection s, double performance) {
         var recipe = s.recipe();
         if (!p.isOnline()
-                || !s.valid(p)
+                || !s.valid(p, api)
                 || stove(p).isEmpty()
                 || craft.lockReason(p, recipe) != null
                 || !api.content()
@@ -195,6 +208,7 @@ public final class Kitchen implements Listener {
             note(p, "재료나 조리 조건이 달라져 취소했습니다.");
             return;
         }
+        UUID chef = p.getUniqueId();
         int stars = CookRules.stars(s.quality(), performance, s.level());
         CookOrder order =
                 new CookOrder(
@@ -210,6 +224,24 @@ public final class Kitchen implements Listener {
                                 r -> {
                                     if (!p.isOnline() || r.status() != TradeResult.Status.OK)
                                         return;
+                                    if (TastingBook.PAGES.stream()
+                                            .anyMatch(
+                                                    page ->
+                                                            page.dishes()
+                                                                    .contains(
+                                                                            recipe.id().name()))) {
+                                        var _ =
+                                                api.database()
+                                                        .async(c -> CookOrder.read(c, chef))
+                                                        .whenCompleteAsync(
+                                                                (book, error) -> {
+                                                                    if (error == null
+                                                                            && p.isOnline())
+                                                                        TastingBook.award(
+                                                                                api, p, book);
+                                                                },
+                                                                tasks.main());
+                                    }
                                     p.playSound(
                                             java.util.Objects.requireNonNull(p.getLocation()),
                                             Sound.ENTITY_PLAYER_LEVELUP,

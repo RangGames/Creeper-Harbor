@@ -51,6 +51,7 @@ class CookbookIT {
                 assertFalse(CookOrder.read(c, UUID.randomUUID()).knows(recipe));
                 assertEquals(4, book.count());
                 assertEquals(5, book.get(recipe).best());
+                assertFalse(book.get(recipe).firstDay().isEmpty());
                 assertEquals(0, CookOrder.read(c, UUID.randomUUID()).count());
                 try (var st =
                         c.prepareStatement(

@@ -7,6 +7,17 @@ final class GatherRules {
         return Math.clamp(ticks, 2, 1200);
     }
 
+    static int duration(int ticks, double saved) {
+        return duration(duration(ticks) - (int) Math.round(Math.clamp(saved, 0, 1200)));
+    }
+
+    static boolean extraVegetable(Kind kind, int roll, int percent) {
+        return kind == Kind.GRASS && roll < Math.clamp(percent, 0, 100);
+    }
+
+    static final java.util.List<String> VEGETABLES =
+            wiki.creeper.harbor.core.api.GatheringDrops.VEGETABLES;
+
     static int timerFrame(int elapsed, int duration) {
         return Math.clamp((elapsed * 36 + duration - 1) / duration, 0, 36);
     }

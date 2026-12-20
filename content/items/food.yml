@@ -394,3 +394,147 @@
   components:
     consumable: {seconds: 1.6, animation: drink}
     food: {nutrition: 5, saturation: 5.2, can_always_eat: true}
+
+- id: item/food/harbor_jerky
+  name: 항구 훈제포
+  lore: "항구에서 건진 생선을 약한 불에 말린 뱃간의 단골 간식."
+  type: food
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:food/harbor_jerky
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/stuffed_fish_potato
+  name: 어부의 통감자
+  lore: "껍질째 구운 감자 사이에 보드라운 생선살을 채웠다."
+  type: food
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:food/stuffed_fish_potato
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/bay_roll
+  name: 잔잔만 해초말이
+  lore: "잔잔만의 생선을 얇게 저며 해초로 돌돌 말았다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:food/bay_roll
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/berry_chill
+  name: 숲열매 냉차
+  lore: "숲 열매를 차갑게 우렸다. 갈퀴질이 한결 가볍다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:food/berry_chill
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 2.0, animation: drink, sound: "minecraft:item.honey_bottle.drink"}
+    food: {nutrition: 2, saturation: 1.2, can_always_eat: true}
+    use_remainder: minecraft:glass_bottle
+
+- id: item/food/river_mushroom
+  name: 강마을 버섯탕
+  lore: "강변 식당 연두의 비법은 버섯과 양파를 먼저 볶는 것."
+  type: food
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:food/river_mushroom
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/tidal_salad
+  name: 갯벌 해초무침
+  lore: "썰물에 캔 조개에 양배추와 해초를 아삭하게 무쳤다."
+  type: food
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:food/tidal_salad
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/coral_kebab
+  name: 산호 군도 꼬치
+  lore: "졸인 열매를 발라 토마토와 함께 구운 생선 꼬치."
+  type: food
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:food/coral_kebab
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/fjord_braise
+  name: 협만 흰살찜
+  lore: "양파 위에 협만의 흰살생선을 올려 향긋하게 쪘다."
+  type: food
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:food/fjord_braise
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/dawn_grill
+  name: 새벽 연어구이
+  lore: "동이 틀 때 건진 연어에 버섯과 새콤한 열매를 곁들였다."
+  type: food
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:food/dawn_grill
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/trench_hotpot
+  name: 해구 낙지전골
+  lore: "깊은 해구와 얕은 갯벌의 맛이 한 냄비에서 만났다."
+  type: food
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:food/trench_hotpot
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
+
+- id: item/food/bori_feast
+  name: 보리의 바다 한 상
+  lore: "보리가 출항하는 손님들을 위해 차린 바다 한 상."
+  type: food
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:food/bori_feast
+  tradeable: true
+  season_reset: true
+  components:
+    consumable: {seconds: 1.6, animation: eat}
+    food: {nutrition: 6, saturation: 7.2, can_always_eat: true}

@@ -124,6 +124,7 @@ public final class FoodManager implements Listener {
             Player other = Bukkit.getPlayer(member);
             if (other == null
                     || api.players().frozen(member)
+                    || active(other) != null
                     || !other.getWorld().equals(eater.getWorld())
                     || Locs.of(other).distanceSquared(at) > radius * radius) {
                 continue;

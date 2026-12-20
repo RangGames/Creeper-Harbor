@@ -9,6 +9,24 @@ import org.junit.jupiter.api.Test;
 
 class GatheringTest {
     @Test
+    void extraVegetablesAreIndependentOfTheNormalRoll() {
+        for (var kind : GatherRules.Kind.values()) {
+            for (int i = 0; i < 100; i++) {
+                assertEquals(
+                        kind == GatherRules.Kind.GRASS && i < 50,
+                        GatherRules.extraVegetable(kind, i, 50));
+                assertFalse(GatherRules.extraVegetable(kind, i, 0));
+                assertFalse(GatherRules.VEGETABLES.contains(kind.roll(i, 15)));
+            }
+        }
+        for (var name : GatherRules.VEGETABLES)
+            assertEquals("item/material/" + name, GatherRules.target(name));
+        assertEquals(52, GatherRules.duration(60, 8));
+        assertEquals(60, GatherRules.duration(60, 0));
+        assertEquals(2, GatherRules.duration(4, 8));
+    }
+
+    @Test
     void everySiteRequiresTheRakeEvenAtLowTide() {
         for (var kind : GatherRules.Kind.values()) {
             assertFalse(GatherRules.allowed(kind, false, true));

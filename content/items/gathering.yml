@@ -139,3 +139,33 @@
     consumable: {seconds: 1.6, animation: eat}
     food: {nutrition: 6, saturation: 7.2, can_always_eat: true}
     use_remainder: minecraft:bowl
+
+- id: item/material/onion
+  name: 양파
+  lore: "풀숲에서 손 갈퀴로 채집한 양파. /사용처에서 요리를 확인하세요."
+  type: material
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:material/onion
+  tradeable: true
+  season_reset: true
+
+- id: item/material/cabbage
+  name: 양배추
+  lore: "풀숲에서 손 갈퀴로 채집한 양배추. /사용처에서 요리를 확인하세요."
+  type: material
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:material/cabbage
+  tradeable: true
+  season_reset: true
+
+- id: item/material/tomato
+  name: 토마토
+  lore: "풀숲에서 손 갈퀴로 채집한 토마토. /사용처에서 요리를 확인하세요."
+  type: material
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:material/tomato
+  tradeable: true
+  season_reset: true

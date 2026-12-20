@@ -106,105 +106,6 @@ def panel(prep):
     r(183,115,1,1,gold)
     return c.img
 
-def food(key,kind,idx):
-    c=Canvas(32,32)
-    b,r,d=c.box,c.rect,c.dot
-    meat=['ec7645','fea447','ffc360','d75c38','a44d50','f49074'][idx%6]
-    rim=['379798','be5734','3d6183','a96032','68824d'][idx%5]
-    if kind in ('boil','brew'):
-        b(5,15,22,14,ink,6);b(6,16,20,11,rim,5)
-        r(9,21,14,2,cream);r(10,26,12,2,ink)
-        if kind=='brew':
-            b(22,12,9,10,ink,3);b(22,13,7,7,gold,2);b(23,15,4,4,CLEAR,1)
-        b(3,10,25,11,ink,4);b(4,11,23,9,cream,4);b(6,12,19,7,meat,3)
-        for x in (10,15,20):
-            d(x,14+(idx+x)%3,2,herb if (x+idx)%2 else eggs)
-            r(x-1,13+(idx+x)%3,2,1,cream)
-        for x in [10,17]:
-            r(x,6,2,4,cream);r(x+2,3,2,4,cream)
-    else:
-        b(1,11,30,17,ink,7);b(2,12,28,14,rim,6);b(3,12,26,12,cream,5)
-        b(5,14,22,8,'d5a766',3)
-        if kind in ('cut','fry','smoke'):
-            for i in range(3):
-                x=6+6*i;y=8+i%2*3
-                b(x,y,8,13,ink,2);b(x+1,y+1,6,11,meat,2)
-                for j in range(3):
-                    r(x+2,y+3+3*j,4,1,eggs if kind=='fry' else cream)
-                    if kind=='fry':d(x+1+j,y+1,1,gold)
-                if kind=='smoke':r(x+1,y+2,1,8,'864630')
-        else:
-            b(5,9,19,13,ink,5);b(6,10,17,11,meat,4)
-            for j in range(3):
-                r(12+j*4,12,2,4,'873a2b');r(11+j*4,16,2,2,'873a2b')
-            for i in range(5):r(22+i,15-i,1,1+2*i,'8f4630')
-            d(9,14,1,ink);r(8,12,1,1,cream);r(10,19,10,1,eggs)
-        d(23,21,3,'f1c634');d(23,21,2,cream)
-        b(19,21,4,3,herb,1);b(17,19,4,3,'44864b',1)
-    # Dish-specific silhouettes and garnishes
-    if key=='salt_mackerel':
-        b(5,9,18,12,ink,5);b(6,10,16,10,'bacacd',4)
-        b(7,10,14,5,'39839e',2);r(9,13,2,2,ink)
-        for x in [12,15,18]:r(x,11,1,5,'19527b')
-        for x in [8,13,18]:d(x,17,1,'ffffff')
-    if key in ['dock_skewer','reef_octopus']:
-        b(3,8,26,15,cream,5)
-        for i in range(2):
-            a=10+9*i
-            r(a,5,2,23,ink);r(a,7,1,20,gold)
-            if key=='dock_skewer':
-                b(a-4,8,10,11,ink,3);b(a-3,9,8,9,'fff9d3',2)
-                for z in [11,14,17]:r(a-3,z,8,1,'b4573e')
-                for z in [-3,0,3]:r(a+z,19,2,4,'ed8a53')
-            else:
-                b(a-3,6,7,14,ink,3);b(a-2,7,5,12,'b94f66',2)
-                for z in range(10,23,4):d(a+2,z,2,'e68777');d(a+2,z,1,cream)
-    if key=='crab_pot':
-        for x in (2,23):
-            d(x+3,9,4,ink);d(x+3,9,3,'f45025')
-            r(x+3,5,2,4,CLEAR)
-            r(x+2,13,3,4,'ec6c38')
-        b(7,8,18,10,ink,4);b(8,9,16,8,'ec5134',4)
-        r(12,10,7,1,'ffbb64')
-        for x in (11,19):r(x,7,2,2,ink)
-    if key=='fried_shrimp':
-        for x in [7,13,19]:
-            b(x,8,7,12,'b84d29',3);b(x+1,10,5,10,'ffbc44',2)
-            r(x,5,3,5,'f85638');r(x+5,4,2,5,'ef4629')
-            r(x+2,12,2,5,eggs)
-    if key in ['ink_fritter','sweet_crisp','cinder_crisp']:
-        for j,(x,y) in enumerate([(9,17),(16,17),(23,16),(13,11),(20,10)]):
-            d(x,y,5,ink);d(x,y,4,{'ink_fritter':'484055','sweet_crisp':'c26228','cinder_crisp':'f3671e'}[key])
-            r(x-2,y-2,3,1,cream);r(x+1,y+2,1,1,gold)
-    if key in ['star_slice','sashimi_platter','island_sashimi','bay_slices','snapper_slices']:
-        a={'star_slice':['bf8bed','7868d3','b0c4ef'],'sashimi_platter':['ed6c47','ffab62','f8ccb1'],
-           'island_sashimi':['5cbab2','6da3c6','2d829e'],'bay_slices':['9ba8b5','77a4b0','9ba8b5'],
-           'snapper_slices':['eb5d61','f07e74','f28b7a']}[key]
-        for i in range(3):
-            x=6+6*i
-            b(x,9+i,8,12,ink,2);b(x+1,10+i,6,8,a[i],2)
-            for j in range(3):r(x+2+j,12+i+j,2,1,'fffacd')
-            r(x+1,18+i,6,2,cream)
-    if key in ['smoked_salmon','salmon_pot','river_soup','abyss_pot','spicy_stew','fjord_soup']:
-        chunks={'smoked_salmon':'f97e50','salmon_pot':'ff884d','river_soup':'95bd64','abyss_pot':'caa4eb','spicy_stew':'ec381c','fjord_soup':'ffefd2'}
-        for x,y in [(8,14),(13,10),(18,13)]:
-            b(x,y,6,5,ink,1);b(x+1,y,5,4,chunks[key],1);r(x+2,y+1,2,1,'fff6c7')
-        r(13,8,2,4,herb);r(16,7,2,4,'89c148')
-    if key in ['lucky_tea','void_stock','eel_tea','anchovy_broth']:
-        tint={'lucky_tea':'9bd961','void_stock':'ae7ae3','eel_tea':'aa5e33','anchovy_broth':'ffc165'}[key]
-        b(5,12,20,7,tint,3);r(9,13,7,1,cream);r(18,16,3,1,cream)
-        if key=='lucky_tea':b(17,9,6,5,'478135',2);r(18,10,3,1,herb)
-    if key in ['basalt_steak','sable_grill','trout_roast']:
-        shade={'basalt_steak':'9b3940','sable_grill':'f0be8e','trout_roast':'d58855'}[key]
-        b(6,9,21,13,ink,4);b(7,10,19,10,shade,4)
-        for x in [12,16,20]:
-            for i in range(6):r(x-i//2,12+i,2,1,'733327')
-        if key=='trout_roast':
-            r(21,8,3,5,cream);b(18,5,9,5,'aa462b',2);r(20,6,2,1,cream)
-    if 'star' in key or 'lucky' in key or 'void' in key:
-        c.diamond(24,6,3,'ffe565');c.diamond(24,6,1,'ffffff')
-    return c.img
-
 recipes=[]
 inside=False
 for row in (ROOT/'content/balance.yml').read_text().splitlines():
@@ -212,8 +113,11 @@ for row in (ROOT/'content/balance.yml').read_text().splitlines():
     elif inside and row and not row.startswith(' '):break
     elif inside and '{method: ' in row:
         recipes.append((row.strip().split(':')[0],row.split('{method: ')[1].split(',')[0]))
-for i,(key,method) in enumerate(recipes):
-    png(PACK/f'textures/item/food/{key}.png',food(key,method,i))
+# Preserve the hand-authored icons, supplied separately in the server pack.
+for key, _ in recipes:
+    icon = PACK / f'textures/item/food/{key}.png'
+    if not icon.is_file():
+        raise FileNotFoundError(f'Place the approved kitchen icon in the pack first: {icon}')
     save(f'items/food/{key}.json',{'model':{'type':'minecraft:model','model':'harbor:item/food/'+key}})
     save(f'models/item/food/{key}.json',{'parent':'minecraft:item/generated','textures':{'layer0':'harbor:item/food/'+key}})
 providers=[{'type':'space','advances':{'\ue000':-16,'\ue003':-177}}]

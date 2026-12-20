@@ -1121,8 +1121,20 @@ kitchen:
     basalt_steak: {method: grill, level: 28, effect: "감기 속도 +7% · 18분"}
     star_slice: {method: cut, level: 30, effect: "희귀 가중치 +5% · 18분"}
     void_stock: {method: brew, level: 32, effect: "입질 대기 -7% · 18분"}
+    harbor_jerky: {method: smoke, level: 1, orderable: false, effect: "미끼 절약 +3% · 9분"}
+    stuffed_fish_potato: {method: grill, level: 2, orderable: false, effect: "장력 안전 구간 +3% · 8분"}
+    bay_roll: {method: cut, level: 3, orderable: false, effect: "미발견 어종 가중치 +4% · 9분"}
+    berry_chill: {method: brew, level: 3, orderable: false, effect: "갈퀴질 3초 → 2.6초 · 10분"}
+    river_mushroom: {method: boil, level: 5, orderable: false, effect: "입질 대기 -4% · 12분"}
+    tidal_salad: {method: cut, level: 6, orderable: false, effect: "통발 추가 수확 +5% · 14분"}
+    coral_kebab: {method: grill, level: 10, orderable: false, effect: "캐스팅 거리 +5% · 크기 행운 +2% · 12분"}
+    fjord_braise: {method: boil, level: 15, orderable: false, effect: "장력 안전 구간 +4% · 감기 속도 +2% · 14분"}
+    dawn_grill: {method: grill, level: 19, orderable: false, effect: "크기 행운 +5% · 미끼 절약 +4% · 15분"}
+    trench_hotpot: {method: boil, level: 24, orderable: false, effect: "미발견 어종 가중치 +6% · 입질 대기 -3% · 15분"}
+    bori_feast: {method: cut, level: 26, orderable: false, effect: "미끼 절약 +5% · 감기 속도 +4% · 16분"}
 
 gathering:
+  vegetable_percent: 50
   duration_ticks: 60  # Proposed value: three seconds per harvest.
   sea_y: 28
   radius: 5

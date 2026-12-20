@@ -44,3 +44,5 @@
 - {id: title/fortune_teller, name: "<#8A7FA8>바다의 점쟁이", style: rare, source_hint: "운세 도장 30개"}
 
 - {id: title/gnome_line, name: "<#9FE4AD>그놈을 잡은", style: rare, source_hint: "늪지의 주인 그놈 포획"}
+
+- {id: title/inn_regular, name: "<gold>막배의 단골", style: rare, source_hint: "보리의 시식 수첩 세 장 완성"}

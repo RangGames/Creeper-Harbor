@@ -96,7 +96,7 @@ public final class QuestCommands {
                                                     && s.getSender().hasPermission(PERM))
                             .executes(c -> run(c, p -> FishUses.open(p, api, services)))
                             .build(),
-                    "손에 든 물고기의 사용처",
+                    "손에 든 물고기나 식재료의 사용처",
                     List.of());
         new DayBook(api, services).register(commands);
         commands.register(questCommand(), "퀘스트 목록·추적·포기", List.of());

@@ -136,3 +136,52 @@ buffs:
     duration_s: 600
     effects:
       - {modifier: rare_weight, value: 0.03}
+  - item: item/food/harbor_jerky
+    duration_s: 540
+    effects:
+      - {modifier: bait_save_chance, value: 0.03}
+  - item: item/food/stuffed_fish_potato
+    duration_s: 480
+    effects:
+      - {modifier: tension_safe_zone, value: 0.03}
+  - item: item/food/bay_roll
+    duration_s: 540
+    effects:
+      - {modifier: uncaught_weight, value: 0.04}
+  - item: item/food/berry_chill
+    duration_s: 600
+    effects:
+      - {modifier: harvest_ticks_saved, value: 8.0}
+  - item: item/food/river_mushroom
+    duration_s: 720
+    effects:
+      - {modifier: bite_wait, value: -0.04}
+  - item: item/food/tidal_salad
+    duration_s: 840
+    effects:
+      - {modifier: trap_extra_chance, value: 0.05}
+  - item: item/food/coral_kebab
+    duration_s: 720
+    effects:
+      - {modifier: cast_distance, value: 0.05}
+      - {modifier: size_luck, value: 0.02}
+  - item: item/food/fjord_braise
+    duration_s: 840
+    effects:
+      - {modifier: tension_safe_zone, value: 0.04}
+      - {modifier: reel_speed, value: 0.02}
+  - item: item/food/dawn_grill
+    duration_s: 900
+    effects:
+      - {modifier: size_luck, value: 0.05}
+      - {modifier: bait_save_chance, value: 0.04}
+  - item: item/food/trench_hotpot
+    duration_s: 900
+    effects:
+      - {modifier: uncaught_weight, value: 0.06}
+      - {modifier: bite_wait, value: -0.03}
+  - item: item/food/bori_feast
+    duration_s: 960
+    effects:
+      - {modifier: bait_save_chance, value: 0.05}
+      - {modifier: reel_speed, value: 0.04}

@@ -379,6 +379,7 @@
   ingredients:
     - {match: {fish_any: [fish/moss_catfish, fish/swamp_loach]}, count: 1}
     - {vanilla: minecraft:brown_mushroom, count: 1}
+    - {item: item/material/cabbage, count: 1}
 
 - id: recipe/trout_roast
   result: item/food/trout_roast
@@ -432,6 +433,7 @@
   ingredients:
     - {match: {fish_any: [fish/dawn_salmon, fish/king_salmon]}, count: 1}
     - {vanilla: minecraft:potato, count: 1}
+    - {item: item/material/onion, count: 1}
 
 - id: recipe/ink_fritter
   result: item/food/ink_fritter
@@ -491,6 +493,7 @@
   category: food
   ingredients:
     - {match: {fish_any: [fish/basalt_carp]}, count: 1}
+    - {item: item/material/tomato, count: 1}
 
 - id: recipe/star_slice
   result: item/food/star_slice
@@ -541,3 +544,104 @@
     - {item: item/material/urchin, count: 1}
     - {item: item/material/seaweed, count: 1}
     - {item: item/material/berry, count: 1}
+
+- id: recipe/harbor_jerky
+  result: item/food/harbor_jerky
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/green_filefish, fish/gull_halfbeak, fish/striped_wrasse]}, count: 1}
+
+- id: recipe/stuffed_fish_potato
+  result: item/food/stuffed_fish_potato
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/green_filefish, fish/gull_halfbeak, fish/striped_wrasse]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+
+- id: recipe/bay_roll
+  result: item/food/bay_roll
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/calm_bay_gizzard_shad, fish/sand_flounder, fish/harbor_mackerel]}, count: 1}
+    - {item: item/material/seaweed, count: 1}
+
+- id: recipe/berry_chill
+  result: item/food/berry_chill
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/berry, count: 1}
+    - {vanilla: minecraft:sugar, count: 1}
+    - {vanilla: minecraft:potion, count: 1}
+
+- id: recipe/river_mushroom
+  result: item/food/river_mushroom
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/river_carp, fish/moss_crucian]}, count: 1}
+    - {vanilla: minecraft:brown_mushroom, count: 1}
+    - {item: item/material/onion, count: 1}
+
+- id: recipe/tidal_salad
+  result: item/food/tidal_salad
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/clam, count: 1}
+    - {item: item/material/seaweed, count: 1}
+    - {item: item/material/herb, count: 1}
+    - {item: item/material/cabbage, count: 1}
+
+- id: recipe/coral_kebab
+  result: item/food/coral_kebab
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/tropical_trevally, fish/island_saury, fish/sandbar_wrasse]}, count: 1}
+    - {item: item/material/berry, count: 1}
+    - {vanilla: minecraft:sugar, count: 1}
+    - {item: item/material/tomato, count: 1}
+
+- id: recipe/fjord_braise
+  result: item/food/fjord_braise
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/fjord_cod, fish/northern_flounder, fish/night_pollock]}, count: 1}
+    - {vanilla: minecraft:potato, count: 1}
+    - {item: item/material/herb, count: 1}
+    - {item: item/material/onion, count: 1}
+
+- id: recipe/dawn_grill
+  result: item/food/dawn_grill
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/dawn_salmon]}, count: 1}
+    - {vanilla: minecraft:brown_mushroom, count: 1}
+    - {item: item/material/berry, count: 1}
+
+- id: recipe/trench_hotpot
+  result: item/food/trench_hotpot
+  station: cooking
+  category: food
+  ingredients:
+    - {match: {fish_any: [fish/ash_rockfish, fish/soft_snailfish, fish/trench_eel]}, count: 1}
+    - {item: item/material/octopus, count: 1}
+    - {item: item/material/seaweed, count: 1}
+    - {item: item/material/cabbage, count: 1}
+
+- id: recipe/bori_feast
+  result: item/food/bori_feast
+  station: cooking
+  category: food
+  ingredients:
+    - {item: item/material/abalone, count: 1}
+    - {item: item/material/urchin, count: 1}
+    - {item: item/material/seaweed, count: 1}
+    - {item: item/material/berry, count: 1}
+    - {item: item/material/tomato, count: 1}

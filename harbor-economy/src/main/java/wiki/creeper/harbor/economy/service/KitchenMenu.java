@@ -30,6 +30,7 @@ final class KitchenMenu {
     private final Map<Integer, Integer> selected = new LinkedHashMap<>();
     private final Map<Integer, ItemStack> seen = new HashMap<>();
     private final List<CraftMath.Slot> slots;
+    private final KitchenShelf shelf;
     private int batch = 1;
     private int page;
 
@@ -45,7 +46,20 @@ final class KitchenMenu {
                                 Comparator.comparingInt((RecipeDef r) -> kitchen.dish(r).required())
                                         .thenComparing(RecipeDef::id))
                         .toList();
-        slots = craft.slots(p).stream().filter(this::safe).toList();
+        var reserved = Kitchen.reserved(kitchen.api, p);
+        slots =
+                craft.slots(p).stream()
+                        .map(
+                                s ->
+                                        new CraftMath.Slot(
+                                                s.index(),
+                                                s.item(),
+                                                s.vanillaKey(),
+                                                s.amount() - reserved.getOrDefault(s.index(), 0)))
+                        .filter(s -> s.amount() > 0)
+                        .filter(this::safe)
+                        .toList();
+        shelf = new KitchenShelf(kitchen, p, book, slots, recipes);
     }
 
     private boolean safe(CraftMath.Slot slot) {
@@ -111,15 +125,7 @@ final class KitchenMenu {
                     line(" · ", NamedTextColor.GRAY)
                             .append(craft.ingredientName(n.ingredient()))
                             .append(Component.text(" × " + n.count())));
-            String source =
-                    switch (n.ingredient()) {
-                        case RecipeDef.Item it -> it.item().id().name();
-                        case RecipeDef.Vanilla v -> v.key().replace("minecraft:", "");
-                        case RecipeDef.FishMatch ignored -> "";
-                    };
-            if (!source.isEmpty() && kitchen.api.messages().has("gather.source." + source)) {
-                lore.add(kitchen.api.messages().get("gather.source." + source));
-            }
+            lore.addAll(shelf.sources(n.ingredient()));
         }
         if (r.gold() > 0) lore.add(line(r.gold() + " G", NamedTextColor.GOLD));
         if (r.unlock().flags().contains("gather/clam_soup")
@@ -143,6 +149,8 @@ final class KitchenMenu {
                                                             : "gather.read"))));
             return hidden;
         }
+        if (!prep && shelf.shortage(r) > 0)
+            lore.add(line(shelf.label("find"), NamedTextColor.GRAY));
         if (!eligible(r)) lore.add(line("숙련도와 해금 조건을 확인하세요.", NamedTextColor.RED));
         else if (!book.knows(r.id().toString()))
             lore.add(line("미등록  ·  클릭해서 레시피 보기", NamedTextColor.YELLOW));
@@ -151,7 +159,7 @@ final class KitchenMenu {
             item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
             return item;
         } else if (prep) lore.add(line(dish.method().hint, NamedTextColor.GREEN));
-        else if (CraftMath.allocate(needs(r), slots, craft::fish).isPresent())
+        else if (shelf.shortage(r) == 0)
             lore.add(line("재료 준비 완료  ·  클릭해서 고르기", NamedTextColor.GREEN));
         else lore.add(line("재료 부족  ·  클릭해서 살펴보기", NamedTextColor.GRAY));
         item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
@@ -167,19 +175,12 @@ final class KitchenMenu {
     }
 
     void book(int number) {
-        this.page = number;
         selected.clear();
         batch = 1;
-        var menu =
-                new Menu(
-                                title(
-                                        "여관의 요리책   "
-                                                + (page + 1)
-                                                + " / "
-                                                + Math.max(1, (recipes.size() + PAGE - 1) / PAGE),
-                                        0xe001),
-                                6)
-                        .detached();
+        var shown = shelf.shown(recipes, this::eligible);
+        int pages = Math.max(1, (shown.size() + PAGE - 1) / PAGE);
+        page = Math.clamp(number, 0, pages - 1);
+        var menu = new Menu(title("여관의 요리책   " + (page + 1) + " / " + pages, 0xe001), 6).detached();
         menu.button(
                 4,
                 button(
@@ -188,8 +189,20 @@ final class KitchenMenu {
                         book.level() == 50 ? "최고 숙련도" : "다음 단계까지 " + book.untilNext() + "접시",
                         "완성 " + book.count() + "접시  ·  배운 레시피 " + book.history().size() + "종",
                         "Lv.10부터 3회 만든 요리는 빠른 조리 가능",
-                        "여관 앞 화로에서 레시피를 배워 보세요."),
-                null);
+                        "여관 앞 화로에서 레시피를 배워 보세요.",
+                        shelf.label("heading")),
+                e -> menu.afterClick(p, () -> shelf.notebook(() -> book(page))));
+        menu.button(
+                47,
+                shelf.filterIcon(),
+                e ->
+                        menu.afterClick(
+                                p,
+                                () -> {
+                                    shelf.next();
+                                    book(0);
+                                }));
+        if (shown.isEmpty()) menu.button(22, button(Material.BARRIER, shelf.label("none")), null);
         InnOrder.today(kitchen, recipes)
                 .ifPresent(
                         order -> {
@@ -216,23 +229,32 @@ final class KitchenMenu {
                                         else menu.afterClick(p, () -> prepare(order.recipe()));
                                     });
                         });
-        for (int i = 0; i < PAGE && page * PAGE + i < recipes.size(); i++) {
-            var recipe = recipes.get(page * PAGE + i);
+        for (int i = 0; i < PAGE && page * PAGE + i < shown.size(); i++) {
+            var recipe = shown.get(page * PAGE + i);
             menu.button(
                     11 + 9 * (i / 5) + i % 5,
                     icon(recipe, false),
-                    e -> menu.afterClick(p, () -> prepare(recipe)));
+                    e -> {
+                        if (e.isRightClick() && !shelf.hidden(recipe))
+                            menu.afterClick(
+                                    p,
+                                    () -> {
+                                        p.closeInventory();
+                                        shelf.explain(recipe);
+                                    });
+                        else menu.afterClick(p, () -> prepare(recipe));
+                    });
         }
-        if (number > 0)
+        if (page > 0)
             menu.button(
                     45,
                     button(Material.ARROW, "앞 장"),
-                    e -> menu.afterClick(p, () -> book(number - 1)));
-        if ((number + 1) * PAGE < recipes.size())
+                    e -> menu.afterClick(p, () -> book(page - 1)));
+        if (page + 1 < pages)
             menu.button(
                     53,
                     button(Material.ARROW, "다음 장"),
-                    e -> menu.afterClick(p, () -> book(number + 1)));
+                    e -> menu.afterClick(p, () -> book(page + 1)));
         menu.button(
                 49,
                 button(
@@ -240,7 +262,8 @@ final class KitchenMenu {
                         "항구 요리 화로",
                         "여관 앞 광장  ·  X 3  Y 52  Z 3",
                         "물병은 유리병에 물을 담아 준비해 주세요.",
-                        "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다."),
+                        "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다.",
+                        shelf.label("reserved")),
                 null);
         menu.open(p);
     }

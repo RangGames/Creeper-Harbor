@@ -13,10 +13,15 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.*;
 import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.common.model.PlayerRef;
+import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.core.api.GatheringDrops;
+import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 import wiki.creeper.harbor.economy.content.ShopDef;
 import wiki.creeper.harbor.economy.content.StationDef;
+import wiki.creeper.harbor.economy.service.CraftMath;
 import wiki.creeper.harbor.fishing.content.FoodBuffs;
 import wiki.creeper.harbor.fishing.content.JunkTable;
 import wiki.creeper.harbor.jobs.content.SkillNode;
@@ -171,6 +176,24 @@ class HarborLifeTest {
             if (!meal.result().equals(ItemId.parse("item/food/grilled_fish")))
                 assertTrue(buffs.of(meal.result()).isPresent(), meal.id().toString());
         }
+        assertEquals(45, outputs.size());
+        assertEquals(14, meals.stream().filter(r -> r.orderable(balance)).count());
+        for (String vegetable : List.of("onion", "cabbage", "tomato")) {
+            var id = ItemId.parse(GatheringDrops.target(vegetable));
+            var dishes =
+                    meals.stream()
+                            .filter(
+                                    r ->
+                                            r.ingredients().stream()
+                                                    .anyMatch(
+                                                            i ->
+                                                                    i instanceof RecipeDef.Item item
+                                                                            && item.item()
+                                                                                    .equals(id)))
+                            .toList();
+            assertEquals(3, dishes.size());
+            assertTrue(dishes.stream().noneMatch(r -> r.orderable(balance)));
+        }
         assertTrue(outputs.containsAll(buffs.buffs().keySet()));
         assertTrue(recipe("clam_soup").unlock().flags().contains("gather/clam_soup"));
         assertEquals(
@@ -178,6 +201,83 @@ class HarborLifeTest {
                         .filter(i -> i.type() == ItemDef.Type.FOOD)
                         .count(),
                 outputs.size());
+    }
+
+    @Test
+    void newMealsAcceptEveryAlternativeAndRequireEveryIngredient() {
+        for (var name : GatheringDrops.VEGETABLES) {
+            assertFalse(
+                    LifeObjective.available(data, "gather")
+                            .test(HarborId.parse(GatheringDrops.target(name))));
+        }
+        for (var key :
+                List.of(
+                        "harbor_jerky",
+                        "stuffed_fish_potato",
+                        "bay_roll",
+                        "berry_chill",
+                        "river_mushroom",
+                        "tidal_salad",
+                        "coral_kebab",
+                        "fjord_braise",
+                        "dawn_grill",
+                        "trench_hotpot",
+                        "bori_feast")) {
+            var meal = recipe(key);
+            assertFalse(meal.orderable(data.single(Balance.TYPE)));
+            var needs = CraftMath.needs(meal, 0, 0);
+            int options =
+                    meal.ingredients().stream()
+                            .filter(RecipeDef.FishMatch.class::isInstance)
+                            .map(RecipeDef.FishMatch.class::cast)
+                            .mapToInt(m -> m.fishAny().size())
+                            .max()
+                            .orElse(1);
+            assertTrue(options > 0);
+            for (int option = 0; option < options; option++) {
+                var slots = new ArrayList<CraftMath.Slot>();
+                for (var ingredient : meal.ingredients()) {
+                    int i = slots.size();
+                    assertEquals(1, ingredient.count());
+                    switch (ingredient) {
+                        case RecipeDef.Item item ->
+                                slots.add(
+                                        new CraftMath.Slot(
+                                                i, new HarborItem.Plain(item.item(), 1), null, 1));
+                        case RecipeDef.Vanilla van ->
+                                slots.add(new CraftMath.Slot(i, null, van.key(), 1));
+                        case RecipeDef.FishMatch fish -> {
+                            var sample =
+                                    new HarborItem.Fish(
+                                            fish.fishAny().get(option),
+                                            12.3,
+                                            Quality.of(2),
+                                            new PlayerRef(UUID.randomUUID(), "tester"),
+                                            new SeasonId(1),
+                                            java.time.Instant.EPOCH,
+                                            null,
+                                            1);
+                            assertTrue(
+                                    CraftMath.usable(
+                                            sample, id -> data.get(FishDef.TYPE, id.id())));
+                            slots.add(new CraftMath.Slot(i, sample, null, 1));
+                        }
+                    }
+                }
+                var plan =
+                        CraftMath.allocate(needs, slots, id -> data.get(FishDef.TYPE, id.id()))
+                                .orElseThrow();
+                assertEquals(slots.size(), plan.size());
+                for (int i = 0; i < slots.size(); i++) {
+                    var partial = new ArrayList<>(slots);
+                    partial.remove(i);
+                    assertTrue(
+                            CraftMath.allocate(
+                                            needs, partial, id -> data.get(FishDef.TYPE, id.id()))
+                                    .isEmpty());
+                }
+            }
+        }
     }
 
     @Test

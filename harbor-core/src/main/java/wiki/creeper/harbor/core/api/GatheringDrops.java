@@ -12,8 +12,14 @@ public final class GatheringDrops {
 
     public static final Set<String> VANILLA =
             Set.of("minecraft:potato", "minecraft:brown_mushroom");
+    // Supplemental drops share the primary harvest event, so never offer them as separate quest
+    // targets.
+    public static final java.util.List<String> VEGETABLES =
+            java.util.List.of("onion", "cabbage", "tomato");
     public static final Set<String> MATERIALS =
-            Set.of("herb", "berry", "clam", "octopus", "seaweed", "abalone", "urchin");
+            Set.of(
+                    "onion", "cabbage", "tomato", "herb", "berry", "clam", "octopus", "seaweed",
+                    "abalone", "urchin");
 
     public static String target(String name) {
         if (VANILLA.contains("minecraft:" + name)) return "minecraft:" + name;
@@ -25,6 +31,7 @@ public final class GatheringDrops {
         return VANILLA.contains(id.toString())
                 || (id.namespace().equals(HarborId.DEFAULT_NAMESPACE)
                         && MATERIALS.contains(id.name())
+                        && !VEGETABLES.contains(id.name())
                         && id.path().equals(target(id.name())));
     }
 }

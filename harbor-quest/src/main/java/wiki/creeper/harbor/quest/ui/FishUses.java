@@ -22,10 +22,19 @@ final class FishUses {
     private FishUses() {}
 
     static void open(Player p, HarborApi api, QuestServices q) {
-        if (!(api.items().read(p.getInventory().getItemInMainHand()).orElse(null)
-                instanceof HarborItem.Fish fish)) {
-            p.sendMessage(
-                    Component.text("이슬 » 알아보고 싶은 물고기를 손에 들고 /사용처 를 눌러 봐요.", NamedTextColor.AQUA));
+        var held = p.getInventory().getItemInMainHand();
+        var item = api.items().read(held);
+        if (!(item.orElse(null) instanceof HarborItem.Fish fish)) {
+            if (!held.isEmpty()
+                    && (held.getType() != Material.POTION
+                            || (held.getItemMeta()
+                                            instanceof org.bukkit.inventory.meta.PotionMeta potion
+                                    && potion.getBasePotionType()
+                                            == org.bukkit.potion.PotionType.WATER
+                                    && !potion.hasCustomEffects()))) {
+                if (ingredientMenu(p, api, item, held.getType().getKey().asString())) return;
+            }
+            api.messages().send(p, "inn_book.uses");
             return;
         }
         var snap = api.content().snapshot();
@@ -35,6 +44,7 @@ final class FishUses {
         var direct = new ArrayList<Component>();
         var other = new ArrayList<Component>();
         for (var recipe : snap.all(RecipeDef.TYPE).values()) {
+            if (hidden(recipe, api, p)) continue;
             for (var ingredient : recipe.ingredients()) {
                 if (!(ingredient instanceof RecipeDef.FishMatch match)) continue;
                 var grade = match.gradeMin();
@@ -92,6 +102,64 @@ final class FishUses {
                         List.of(Component.text("종류와 수량 기준입니다. 해금과 납품 조건은 각 화면에서 확인해요."))),
                 null);
         menu.open(p);
+    }
+
+    private static boolean hidden(RecipeDef recipe, HarborApi api, Player p) {
+        return recipe.unlock().flags().contains("gather/clam_soup")
+                && !api.flags().hasPlayer(p.getUniqueId(), "gather/clam_soup");
+    }
+
+    private static boolean ingredientMenu(
+            Player p, HarborApi api, java.util.Optional<HarborItem> held, String key) {
+        var snap = api.content().snapshot();
+        var lines = new ArrayList<Component>();
+        for (var recipe : snap.all(RecipeDef.TYPE).values()) {
+            if (recipe.station() != RecipeDef.Station.COOKING || hidden(recipe, api, p)) continue;
+            for (var ingredient : recipe.ingredients()) {
+                boolean match =
+                        switch (ingredient) {
+                            case RecipeDef.Item item ->
+                                    held.orElse(null) instanceof HarborItem.Plain plain
+                                            && item.item().equals(plain.id());
+                            case RecipeDef.Vanilla van -> held.isEmpty() && van.key().equals(key);
+                            case RecipeDef.FishMatch ignored -> false;
+                        };
+                if (!match) continue;
+                snap.get(ItemDef.TYPE, recipe.result().id())
+                        .ifPresent(
+                                def ->
+                                        lines.add(
+                                                MiniMessage.miniMessage()
+                                                        .deserialize(def.name())
+                                                        .append(
+                                                                Component.text(
+                                                                        " × "
+                                                                                + ingredient
+                                                                                        .count()))));
+            }
+        }
+        if (lines.isEmpty()) return false;
+        String material =
+                held.orElse(null) instanceof HarborItem.Plain plain
+                        ? plain.id().id().name()
+                        : p.getInventory().getItemInMainHand().getType().getKey().value();
+        String source = "gather.source." + material;
+        if (api.messages().has(source)) lines.add(api.messages().get(source));
+        var name = api.messages().get("inn_book.recipes");
+        var menu = new Menu(name, 3);
+        menu.band(0).band(2);
+        menu.button(
+                13,
+                MenuIcons.of(p.getInventory().getItemInMainHand(), name, lines),
+                ev ->
+                        menu.afterClick(
+                                p,
+                                () -> {
+                                    p.closeInventory();
+                                    p.performCommand("요리");
+                                }));
+        menu.open(p);
+        return true;
     }
 
     private static void card(
