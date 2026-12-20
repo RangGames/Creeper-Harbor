@@ -195,6 +195,15 @@ public final class RollEngine {
             RollModifiers mods,
             Map<FishId, Integer> pity,
             RandomGenerator random) {
+        return roll(ctx, mods, pity, random, -1);
+    }
+
+    public Optional<Outcome> roll(
+            RollContext ctx,
+            RollModifiers mods,
+            Map<FishId, Integer> pity,
+            RandomGenerator random,
+            int bank) {
         Map<Grade, List<FishDef>> candidates = candidates(ctx);
         if (candidates.isEmpty()) {
             return Optional.empty();
@@ -209,7 +218,8 @@ public final class RollEngine {
             }
         }
         if (!legendHits.isEmpty()) {
-            return Optional.of(new Outcome(pickSpecies(legendHits, ctx, mods, random), legends));
+            return Optional.of(
+                    new Outcome(pickSpecies(legendHits, ctx, mods, random, -1), legends));
         }
 
         // Mythic: each open window separately (the first window that hits)
@@ -235,6 +245,11 @@ public final class RollEngine {
                 double share = gradeShare(candidates.getOrDefault(grade, List.of()), ctx, mods);
                 mult = Math.min((1 + bonus) * (1 + share), 1 + balance.rareBonusCap());
             }
+            if ((bank == 1 && grade == Grade.UNCOMMON)
+                    || (bank == 2 && grade == Grade.RARE)
+                    || (bank == 3 && grade == Grade.EPIC)) {
+                mult = Math.min(1 + balance.rareBonusCap(), mult * 1.25);
+            }
             weights.put(grade, base * mult);
         }
         if (weights.isEmpty()) {
@@ -243,7 +258,8 @@ public final class RollEngine {
         Grade grade = weighted(weights, random);
         return Optional.of(
                 new Outcome(
-                        pickSpecies(candidates.getOrDefault(grade, List.of()), ctx, mods, random),
+                        pickSpecies(
+                                candidates.getOrDefault(grade, List.of()), ctx, mods, random, bank),
                         legends));
     }
 
@@ -312,7 +328,19 @@ public final class RollEngine {
     }
 
     private static FishDef pickSpecies(
-            List<FishDef> fish, RollContext ctx, RollModifiers mods, RandomGenerator random) {
+            List<FishDef> fish,
+            RollContext ctx,
+            RollModifiers mods,
+            RandomGenerator random,
+            int bank) {
+        int focus =
+                bank == 4
+                        ? Math.floorMod(
+                                java.util.Objects.hash(ctx.time(), ctx.weather(), ctx.region()),
+                                fish.size())
+                        : -1;
+        double large =
+                bank == 5 ? fish.stream().mapToDouble(FishDef::sizeMax).average().orElse(0) : 0;
         Map<FishDef, Double> weights = new HashMap<>();
         for (FishDef f : fish) {
             double w = f.weight();
@@ -321,6 +349,8 @@ public final class RollEngine {
             }
             w *= mods.speciesMult().getOrDefault(f.id().toString(), 1.0);
             w *= Math.max(0, 1 + weightBonus(f, ctx, mods));
+            if ((focus >= 0 && f.equals(fish.get(focus))) || (bank == 5 && f.sizeMax() > large))
+                w *= 1.5;
             weights.put(f, w);
         }
         return weighted(weights, random);

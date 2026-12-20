@@ -42,14 +42,14 @@ final class EconomyPayments implements Payments {
     }
 
     @Override
-    public long repairQuote(UUID player, long price, boolean broken) {
+    public long repairQuote(UUID player, long price, boolean broken, int damage, int maximum) {
         if (price <= 0) {
             return 0;
         }
         return kit.api()
                 .service(RepairService.class)
-                .map(r -> r.quote(player, price, broken))
-                .orElseGet(() -> fallback.repairQuote(player, price, broken));
+                .map(r -> r.quote(player, price, broken, damage, maximum))
+                .orElseGet(() -> fallback.repairQuote(player, price, broken, damage, maximum));
     }
 
     @Override

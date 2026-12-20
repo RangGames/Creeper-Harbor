@@ -494,6 +494,17 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
             // it again is treated as an already claimed map
             if (result.isOk()) {
                 mailRewards(player.getUniqueId(), data, roll);
+                kit.api()
+                        .mail()
+                        .ifPresent(
+                                mail -> {
+                                    var _ =
+                                            mail.sendItem(
+                                                    player.getUniqueId(),
+                                                    salvage(floating),
+                                                    "treasure",
+                                                    "salvage:" + data.uid());
+                                });
             }
             return;
         }
@@ -506,6 +517,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
             kit.send(player, "world.treasure.already");
             return;
         }
+        kit.give(player, salvage(floating));
         for (Map.Entry<ItemId, Integer> e : roll.items().entrySet()) {
             kit.createItem(e.getKey().id(), e.getValue())
                     .ifPresent(stack -> kit.give(player, stack));
@@ -538,6 +550,11 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
      * Mails treasure item rewards to someone who is not online (the reference ID is the same per
      * map, so calling it again sends only once).
      */
+    private static ItemStack salvage(boolean floating) {
+        return ItemStack.of(
+                floating ? org.bukkit.Material.OAK_PLANKS : org.bukkit.Material.IRON_NUGGET, 3);
+    }
+
     private void mailRewards(UUID uuid, MapData data, TreasureTable.Roll roll) {
         Optional<MailService> mail = kit.api().mail();
         int i = 0;

@@ -36,7 +36,7 @@ public interface Payments {
             @Nullable SqlConsumer extra);
 
     /** Repair cost quote (Economy RepairService: price × ratio × repair_cost modifier). */
-    long repairQuote(UUID player, long price, boolean broken);
+    long repairQuote(UUID player, long price, boolean broken, int damage, int maximum);
 
     /** Repair payment (reason REPAIR). */
     CompletableFuture<Result<Long, LedgerError>> repair(
@@ -90,7 +90,7 @@ public interface Payments {
         }
 
         @Override
-        public long repairQuote(UUID player, long price, boolean broken) {
+        public long repairQuote(UUID player, long price, boolean broken, int damage, int maximum) {
             double stat =
                     kit.api()
                             .modifiers()
@@ -99,7 +99,11 @@ public interface Payments {
                                     wiki.creeper.harbor.core.api.StatKey.of("repair_cost"),
                                     1.0);
             return wiki.creeper.harbor.world.ship.ShipMath.repairCost(
-                    price, kit.balance().repairRate(broken), stat);
+                    price,
+                    kit.balance().repairRate(broken),
+                    stat,
+                    broken ? maximum : damage,
+                    maximum);
         }
 
         @Override

@@ -71,9 +71,20 @@ public final class ShipMath {
 
     /** Repair cost = ship price × ratio × repair_cost stat (at least 1, free if the price is 0). */
     public static long repairCost(long price, double rate, double repairCostStat) {
-        if (price <= 0) {
-            return 0;
-        }
-        return Math.max(1, (long) Math.ceil(price * rate * repairCostStat));
+        return repairCost(price, rate, repairCostStat, 1, 1);
+    }
+
+    public static long repairCost(
+            long price, double rate, double repairCostStat, int damage, int maximum) {
+        if (price <= 0 || damage <= 0 || maximum <= 0) return 0;
+        return Math.max(
+                1,
+                (long)
+                        Math.ceil(
+                                price
+                                        * rate
+                                        * repairCostStat
+                                        * Math.min(damage, maximum)
+                                        / maximum));
     }
 }

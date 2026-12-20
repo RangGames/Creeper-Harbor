@@ -49,11 +49,11 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  *
  * <ul>
  *   <li>Harbor airship (happy ghast): routes between stations of unlocked regions. A route opens
- *       only after visiting that region once by ship (region_visit). Departs every 3 minutes (on
- *       the clock), 4 riders per ghast, another ghast if it overflows. AI is off and the server
- *       moves it along the path (ascend → cruise → descend), blocking dismount in flight. Chunk
- *       tickets 3 chunks ahead on the path. If the server shuts down, riders are moved to the
- *       destination. The control scheme is a Phase 1 verification item
+ *       only after visiting that region once by ship (region_visit). Departs at the configured
+ *       interval (on the clock), 4 riders per ghast, another ghast if it overflows. AI is off and
+ *       the server moves it along the path (ascend → cruise → descend), blocking dismount in
+ *       flight. Chunk tickets 3 chunks ahead on the path. If the server shuts down, riders are
+ *       moved to the destination. The control scheme is a Phase 1 verification item
  *   <li>Deep-sea ride (nautilus): free rental at the Ashen Trench dive station. Recalled 30 seconds
  *       after dismounting or when leaving the trench. With nautilus armor, oxygen drain ×0.5
  *       (EnvironmentManager)
@@ -341,6 +341,15 @@ public final class RideManager implements RideService, Listener {
         return true;
     }
 
+    public void cancelQueue(Player p) {
+        if (queued(p)) {
+            queue.values().forEach(m -> m.values().forEach(l -> l.remove(p.getUniqueId())));
+            kit.send(p, "world.airship.cancelled");
+        } else kit.send(p, "world.airship.not_queued");
+    }
+
+    private long nextDeparture;
+
     private void enqueue(Player player, Stop from, WorldIndex.Entry dest) {
         UUID uuid = player.getUniqueId();
         queue.values().forEach(m -> m.values().forEach(l -> l.remove(uuid)));
@@ -349,7 +358,8 @@ public final class RideManager implements RideService, Listener {
                 .add(uuid);
         long interval = Math.max(10, kit.balance().airshipIntervalSeconds());
         long now = Instant.now().getEpochSecond();
-        long wait = interval - (now % interval);
+        if (nextDeparture == 0) nextDeparture = now + interval - now % interval;
+        long wait = Math.max(0, nextDeparture - now);
         kit.send(
                 player,
                 "world.airship.queued",
@@ -360,9 +370,63 @@ public final class RideManager implements RideService, Listener {
     /** Every second: boards waiting passengers at departure time, recalls nautiluses. */
     private void second() {
         long interval = Math.max(10, kit.balance().airshipIntervalSeconds());
-        if (Instant.now().getEpochSecond() % interval == 0) {
+        long now = Instant.now().getEpochSecond();
+        if (nextDeparture == 0) nextDeparture = now + interval - now % interval;
+        if (now >= nextDeparture) {
+            nextDeparture = now + interval - now % interval;
             depart();
         }
+        long left = nextDeparture - now;
+        int cap = Math.max(1, kit.balance().airshipCapacity());
+        queue.forEach(
+                (key, routes) ->
+                        routes.forEach(
+                                (id, ids) -> {
+                                    ids.removeIf(
+                                            uuid -> {
+                                                Player p = Bukkit.getPlayer(uuid);
+                                                if (p == null) return true;
+                                                if (nearStop(p, RegionExt.DockKind.AIRSHIP)
+                                                        .filter(stop -> stop.key().equals(key))
+                                                        .isEmpty()) {
+                                                    kit.send(p, "world.airship.left");
+                                                    return true;
+                                                }
+                                                return false;
+                                            });
+                                    var dest = kit.index().get(id);
+                                    if (dest.isEmpty()) return;
+                                    int fill = Math.clamp((interval - left) * 10 / interval, 0, 10);
+                                    for (int i = 0; i < ids.size(); i++) {
+                                        Player p = Bukkit.getPlayer(ids.get(i));
+                                        if (p == null) continue;
+                                        kit.actionBar(
+                                                p,
+                                                "world.airship.timer",
+                                                Placeholder.parsed("name", dest.get().def().name()),
+                                                Placeholder.unparsed(
+                                                        "time",
+                                                        String.format(
+                                                                java.util.Locale.ROOT,
+                                                                "%02d:%02d",
+                                                                left / 60,
+                                                                left % 60)),
+                                                Placeholder.unparsed(
+                                                        "bar",
+                                                        "▰".repeat(fill) + "▱".repeat(10 - fill)),
+                                                Placeholder.unparsed(
+                                                        "seats",
+                                                        Math.min(cap, ids.size() - i / cap * cap)
+                                                                + "/"
+                                                                + cap));
+                                        if (left == 30 || left == 10 || left <= 5)
+                                            p.playSound(
+                                                    WorldKit.loc(p),
+                                                    "block.note_block.pling",
+                                                    0.6f,
+                                                    left <= 5 ? 1.6f : 1f);
+                                    }
+                                }));
         rentals();
     }
 
@@ -391,10 +455,11 @@ public final class RideManager implements RideService, Listener {
                             Player p = Bukkit.getPlayer(u);
                             if (p != null
                                     && p.getWorld().equals(world)
-                                    && WorldKit.loc(p).distanceSquared(origin)
-                                            <= radius * radius * 4) {
+                                    && WorldKit.loc(p).distanceSquared(origin) <= radius * radius
+                                    && regions.hasVisited(u, destId)
+                                    && regions.status(p, dest.get().region(), true).allowed()) {
                                 riders.add(p);
-                            }
+                            } else if (p != null) kit.send(p, "world.airship.left");
                         }
                         int capacity = Math.max(1, b.airshipCapacity());
                         for (int i = 0; i < riders.size(); i += capacity) {

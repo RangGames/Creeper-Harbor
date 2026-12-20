@@ -20,6 +20,12 @@ public record FishingSpot(
         boolean hidden,
         Instant movesAt) {
 
+    public int kind() {
+        return hidden
+                ? 0
+                : Math.floorMod(java.util.Objects.hash(id, x, z, movesAt.getEpochSecond()), 6);
+    }
+
     public double distanceSquared(double px, double pz) {
         double dx = px - x;
         double dz = pz - z;

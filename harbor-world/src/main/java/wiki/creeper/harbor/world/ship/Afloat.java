@@ -15,6 +15,7 @@ final class Afloat {
     final CruiseSpeed cruise = new CruiseSpeed();
     double damage;
     int ticks;
+    int straightTicks;
 
     /** Looping sailing sound (only while moving under control, '15. sound' 4.4). */
     HarborSounds.Loop engine = HarborSounds.Loop.NONE;

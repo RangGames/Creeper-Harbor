@@ -251,11 +251,11 @@ public record WorldBalance(Balance b) {
     }
 
     public int spotMoveMinSeconds() {
-        return b.integer("world.spot.move_min_s", 600);
+        return b.integer("world.spot.move_min_s", 900);
     }
 
     public int spotMoveMaxSeconds() {
-        return b.integer("world.spot.move_max_s", 1200);
+        return b.integer("world.spot.move_max_s", 1800);
     }
 
     public double spotParticleRadius() {
@@ -282,7 +282,7 @@ public record WorldBalance(Balance b) {
 
     // ---------------------------------------------------------------- rides
     public int airshipIntervalSeconds() {
-        return b.integer("world.airship.interval_s", 180);
+        return b.integer("world.airship.interval_s", 60);
     }
 
     public int airshipCapacity() {

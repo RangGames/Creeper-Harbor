@@ -7,7 +7,64 @@ import org.bukkit.inventory.ItemStack;
 import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.core.api.GatheringDrops;
 
-final class UsageTags {
+public final class UsageTags {
+    private static volatile java.util.Map<String, Component> labels = java.util.Map.of();
+
+    public static @org.jspecify.annotations.Nullable Component label(String model) {
+        return labels.get(model);
+    }
+
+    public static void publish(java.util.Map<String, java.util.Set<String>> input) {
+        var out = new java.util.HashMap<String, Component>();
+        input.forEach(
+                (key, tags) -> {
+                    var label = Component.text();
+                    for (String tag : tags) {
+                        var text =
+                                Component.text(
+                                        "#" + tag,
+                                        net.kyori.adventure.text.format.TextColor.color(0xffdc24));
+                        int w =
+                                (int) Math.ceil(wiki.creeper.harbor.core.api.GlyphText.width(text))
+                                        + 6;
+                        int bars = (w + 6) / 7;
+                        for (int i = 0; i < bars; i++) {
+                            label.append(
+                                    Component.text(
+                                                    "\uea01",
+                                                    net.kyori.adventure.text.format.TextColor.color(
+                                                            0x211620))
+                                            .font(net.kyori.adventure.key.Key.key("harbor:usage")));
+                            label.append(space(-1));
+                        }
+                        label.append(space(3 - bars * 7))
+                                .append(text)
+                                .append(
+                                        space(
+                                                bars * 7
+                                                        - 3
+                                                        - (int)
+                                                                Math.ceil(
+                                                                        wiki.creeper.harbor.core.api
+                                                                                .GlyphText.width(
+                                                                                text))
+                                                        + 3));
+                    }
+                    out.put(
+                            key,
+                            label.build()
+                                    .decoration(
+                                            net.kyori.adventure.text.format.TextDecoration.ITALIC,
+                                            false));
+                });
+        labels = java.util.Map.copyOf(out);
+    }
+
+    private static Component space(int n) {
+        return Component.text(wiki.creeper.harbor.core.api.GlyphText.space(n))
+                .font(wiki.creeper.harbor.core.api.GlyphText.SPACE_FONT);
+    }
+
     private UsageTags() {}
 
     static boolean apply(ItemStack stack, ItemId id) {

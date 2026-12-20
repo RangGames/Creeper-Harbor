@@ -206,6 +206,13 @@ final class KitchenMenu {
                                     book(0);
                                 }));
         if (shown.isEmpty()) menu.button(22, button(Material.BARRIER, shelf.label("none")), null);
+        menu.button(
+                52,
+                wiki.creeper.harbor.core.gui.MenuIcons.of(
+                        Material.CHEST,
+                        kitchen.api.messages().get("economy.inn.title"),
+                        List.of(kitchen.api.messages().get("economy.inn.link"))),
+                e -> menu.afterClick(p, () -> p.performCommand("요리납품")));
         InnOrder.today(kitchen, recipes)
                 .ifPresent(
                         order -> {

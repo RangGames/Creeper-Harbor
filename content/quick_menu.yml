@@ -35,6 +35,7 @@ buttons:
   # Main and instance servers.
   - {label: "탈출", tooltip: "<yellow>끼었을 때 현재 해역의 안전 지점으로 이동", command: "탈출", roles: [main], skin: slate, icon: map}
   - {label: "개인 가방", tooltip: "<aqua>엔더 상자 27칸 · 서버 이동 후에도 보관", command: "가방", roles: [main], skin: beige, icon: chest}
+  - {label: "항해 지도", tooltip: "<aqua>발견한 정류장으로 이동 · 어장 찾기", command: "항해지도", roles: [main], skin: beige, icon: map}
   - {label: "나의 항구", tooltip: "<aqua>개인 섬 · 초대받은 부두 · 수조 전시<newline><gray>섬 선택과 이동, 방문, 귀환", command: "부두", roles: [main], skin: blue, icon: nautilus}
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [main, instance], skin: green, icon: creeper}
   - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", roles: [instance], skin: blue, icon: squid}

@@ -38,7 +38,16 @@ public interface RegionKeyResolver {
             String biomeKey,
             List<String> areas,
             boolean school,
-            @Nullable String spotSource) {
+            @Nullable String spotSource,
+            int bank) {
+        public RegionKey(
+                RegionId region,
+                String biomeKey,
+                List<String> areas,
+                boolean school,
+                @Nullable String spotSource) {
+            this(region, biomeKey, areas, school, spotSource, -1);
+        }
 
         public RegionKey {
             areas = List.copyOf(areas);

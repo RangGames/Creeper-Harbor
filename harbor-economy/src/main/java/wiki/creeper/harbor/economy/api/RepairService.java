@@ -16,7 +16,11 @@ import wiki.creeper.harbor.common.util.Result;
 public interface RepairService {
 
     /** Repair cost quote (modifiers included, minimum 1G). */
-    long quote(UUID player, long equipmentPrice, boolean broken);
+    default long quote(UUID player, long equipmentPrice, boolean broken) {
+        return quote(player, equipmentPrice, broken, 1, 1);
+    }
+
+    long quote(UUID player, long equipmentPrice, boolean broken, int damage, int maximum);
 
     /**
      * Charges the repair cost (reason REPAIR). extra is SQL to run in the same transaction

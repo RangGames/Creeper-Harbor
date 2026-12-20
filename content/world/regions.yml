@@ -83,7 +83,7 @@
     - {id: wreck, bounds: [[400, 2300], [650, 2300], [650, 2550], [400, 2550]]}
     - {id: open_sea, bounds: [[-700, 1400], [700, 1400], [700, 1500], [-700, 1500]]}
   docks:
-    - {id: coral_airship, kind: airship, x: 0.5, y: 41, z: 2000.5, yaw: 0}
+    - {id: coral_airship, kind: airship, x: 0.5, y: 29, z: 2000.5, yaw: 0}
   treasure_sites:
     - {id: palm_island, x: -420, y: 30, z: 1700, type: beach}
     - {id: lagoon_floor, x: 120, y: 40, z: 2050, type: shoal}
@@ -161,7 +161,7 @@
     - {id: ruin, bounds: [[-3250, 350], [-3050, 350], [-3050, 550], [-3250, 550]], y_range: [-64, 30]}
     - {id: open_sea, bounds: [[-2300, -600], [-2100, -600], [-2100, 600], [-2300, 600]]}
   docks:
-    - {id: trench_airship, kind: airship, x: -2700.5, y: 48, z: 0.5, yaw: 90}
+    - {id: trench_airship, kind: airship, x: -2700.5, y: 29, z: 0.5, yaw: 90}
     - {id: trench_dive, kind: dive, x: -2690.5, y: 29, z: 20.5, yaw: 90}
   treasure_sites:
     - {id: ash_wreck, x: -2500, y: 10, z: -420, type: ruin}

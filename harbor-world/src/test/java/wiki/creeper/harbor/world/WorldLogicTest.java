@@ -365,6 +365,12 @@ class WorldLogicTest {
         assertEquals(1800, ShipMath.repairCost(60000, 0.03, 1.0));
         assertEquals(4200, ShipMath.repairCost(60000, 0.10, 0.7));
         assertEquals(0, ShipMath.repairCost(0, 0.10, 1.0));
+        assertEquals(0, ShipMath.repairCost(8000, .03, 1, 0, 100));
+        assertEquals(3, ShipMath.repairCost(10000, .03, 1, 1, 100));
+        assertEquals(150, ShipMath.repairCost(10000, .03, 1, 50, 100));
+        assertEquals(105, ShipMath.repairCost(10000, .03, .7, 50, 100));
+        assertEquals(1, ShipMath.repairCost(50, .03, 1, 1, 100));
+        assertEquals(1000, ShipMath.repairCost(10000, .10, 1, 100, 100));
     }
 
     // ------------------------------------------------------------------ treasure

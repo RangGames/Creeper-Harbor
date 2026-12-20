@@ -53,6 +53,7 @@ public final class HarborJobsPlugin extends HarborModule {
             jobs.lobby();
         }
         ctx.listen(jobs);
+        ctx.listen(new wiki.creeper.harbor.jobs.service.TagPackets());
         ctx.listen(jobs.selectScreenListener());
         ctx.listen(catchUp);
         if (!lobby) {
@@ -90,6 +91,7 @@ public final class HarborJobsPlugin extends HarborModule {
         JobHud jobHud = hud;
         if (jobHud != null) {
             jobHud.stop();
+            wiki.creeper.harbor.jobs.service.TagPackets.stop();
         }
         getServer().getServicesManager().unregisterAll(this);
     }

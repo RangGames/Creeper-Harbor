@@ -105,6 +105,8 @@ final class ShipyardMenu {
                 }
                 lore.add(Component.empty());
                 lore.add(msg.get("world.yard.lore.buy"));
+                if (def.id().name().equals("harbor_trawler"))
+                    lore.add(msg.get("world.yard.materials"));
             }
             ItemStack icon = Icons.of(base(def), Component.text(def.name()), lore, null);
             menu.button(
@@ -115,7 +117,10 @@ final class ShipyardMenu {
                         if (row.isPresent()) {
                             manage(player, def, row.get());
                         } else {
-                            confirmBuy(player, def);
+                            confirmBuy(
+                                    player,
+                                    def,
+                                    e.isRightClick() && def.id().name().equals("harbor_trawler"));
                         }
                     });
         }
@@ -138,7 +143,7 @@ final class ShipyardMenu {
                 .orElse(ItemStack.of(Material.OAK_BOAT));
     }
 
-    private void confirmBuy(Player player, ShipDef def) {
+    private void confirmBuy(Player player, ShipDef def, boolean materials) {
         player.closeInventory();
         MessageService msg = kit.api().messages();
         kit.api()
@@ -148,7 +153,9 @@ final class ShipyardMenu {
                         msg.get("world.yard.buy_title"),
                         List.of(
                                 msg.get(
-                                        "world.yard.buy_body",
+                                        materials
+                                                ? "world.yard.material_confirm"
+                                                : "world.yard.buy_body",
                                         Placeholder.unparsed("name", def.name()),
                                         Placeholder.unparsed(
                                                 "price", String.valueOf(def.price())))),
@@ -156,7 +163,7 @@ final class ShipyardMenu {
                         msg.get("world.yard.no"),
                         ok -> {
                             if (ok) {
-                                ships.buy(player, def);
+                                ships.buy(player, def, materials);
                             }
                         });
     }
@@ -180,6 +187,33 @@ final class ShipyardMenu {
                             "world.yard.lore.level",
                             Placeholder.unparsed("level", String.valueOf(level)),
                             Placeholder.unparsed("max", String.valueOf(max))));
+            if (path == UpgradePath.SPEED) {
+                lore.add(
+                        msg.get(
+                                "world.yard.comparison",
+                                Placeholder.unparsed(
+                                        "before",
+                                        Long.toString(
+                                                Math.round(
+                                                        100
+                                                                * (1
+                                                                        + def.speed()
+                                                                        + def.upgradeValue(
+                                                                                path, level))))),
+                                Placeholder.unparsed(
+                                        "after",
+                                        Long.toString(
+                                                Math.round(
+                                                        100
+                                                                * (1
+                                                                        + def.speed()
+                                                                        + def.upgradeValue(
+                                                                                path,
+                                                                                Math.min(
+                                                                                        max,
+                                                                                        level
+                                                                                                + 1))))))));
+            }
             if (level < max && def.price() > 0) {
                 long cost = ShipMath.upgradeCost(def, kit.balance().upgradeCost(level + 1));
                 lore.add(
@@ -211,10 +245,20 @@ final class ShipyardMenu {
                         Material.ANVIL,
                         msg.get("world.yard.repair"),
                         List.of(
-                                msg.get(
-                                        "world.yard.lore.price",
-                                        Placeholder.unparsed("price", String.valueOf(quote))),
                                 Component.empty(),
+                                msg.get(
+                                        "economy.repair.body",
+                                        Placeholder.unparsed(
+                                                "used",
+                                                String.valueOf(
+                                                        ShipMath.maxDurability(def, row.upgrades())
+                                                                - row.durability())),
+                                        Placeholder.unparsed(
+                                                "maximum",
+                                                String.valueOf(
+                                                        ShipMath.maxDurability(
+                                                                def, row.upgrades()))),
+                                        Placeholder.unparsed("cost", String.valueOf(quote))),
                                 msg.get("world.yard.lore.repair"))),
                 e -> {
                     player.closeInventory();

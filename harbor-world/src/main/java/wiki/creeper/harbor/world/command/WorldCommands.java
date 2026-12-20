@@ -56,6 +56,7 @@ public final class WorldCommands {
     private final HousingManager housing;
     private final DecorManager decor;
     private final RideManager rides;
+    private final SailingMap sailing;
     private final CommandSupport support;
     private final WorldAdminCommands admin;
 
@@ -78,6 +79,7 @@ public final class WorldCommands {
         this.housing = housing;
         this.decor = decor;
         this.rides = rides;
+        sailing = new SailingMap(kit, regions, guide, rides, spots);
         this.support = new CommandSupport(kit);
         this.admin =
                 new WorldAdminCommands(
@@ -88,6 +90,27 @@ public final class WorldCommands {
 
     public void registerPlayerCommands(Commands commands) {
         var help = new FieldHelp(kit, regions, housing);
+        commands.register(
+                Commands.literal("철제련")
+                        .requires(src -> src.getSender().hasPermission("harbor.world.travel"))
+                        .executes(ctx -> player(ctx, sailing::smelt))
+                        .build(),
+                "철 조각 9개를 철괴로",
+                List.of());
+        commands.register(
+                Commands.literal("벌목")
+                        .requires(src -> src.getSender().hasPermission("harbor.world.travel"))
+                        .executes(ctx -> player(ctx, sailing::timber))
+                        .build(),
+                "선착장에서 선박 목재 수집",
+                List.of("유목"));
+        commands.register(
+                Commands.literal("항해지도")
+                        .requires(src -> src.getSender().hasPermission("harbor.world.travel"))
+                        .executes(ctx -> player(ctx, sailing::open))
+                        .build(),
+                "발견한 정류장과 어장",
+                List.of("지도"));
         commands.register(
                 Commands.literal("탈출").executes(ctx -> player(ctx, help::escape)).build(),
                 "현재 해역 안전 지점으로 이동",
@@ -347,6 +370,9 @@ public final class WorldCommands {
                 Commands.literal("비행선")
                         .requires(src -> src.getSender().hasPermission("harbor.world.travel"))
                         .executes(ctx -> player(ctx, p -> rides.boardOrChoose(p, null)))
+                        .then(
+                                Commands.literal("취소")
+                                        .executes(ctx -> player(ctx, rides::cancelQueue)))
                         .then(
                                 regionArg()
                                         .executes(

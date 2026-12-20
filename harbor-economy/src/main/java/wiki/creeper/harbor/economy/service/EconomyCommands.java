@@ -35,6 +35,7 @@ public final class EconomyCommands {
     private static final StatKey FORECAST = StatKey.of("feature_market_forecast");
 
     private final HarborApi api;
+    private final MealOrders meals;
     private final MarketEngine market;
     private final SellService sell;
     private final RepairManager repair;
@@ -59,6 +60,7 @@ public final class EconomyCommands {
             SellMenu sellMenu) {
         this.api = api;
         this.sellMenu = sellMenu;
+        meals = new MealOrders(api, sell, mail);
         this.board = new MarketBoard(api, market, stations);
         this.history =
                 new LedgerHistoryMenu(api, org.slf4j.LoggerFactory.getLogger("Harbor-Economy"));
@@ -116,6 +118,10 @@ public final class EconomyCommands {
     }
 
     public void registerPlayerCommands(Commands commands) {
+        commands.register(
+                player("요리납품", "harbor.economy.sell", meals::open),
+                "여관 요리 주문과 판매",
+                List.of("요리판매"));
         commands.register(
                 player("요리", "harbor.economy.craft", craft.kitchen::open),
                 "항구 요리책",

@@ -820,15 +820,15 @@ world:
     heat: {boots_mult: 0.5}
   spot:
     radius: 6
-    move_min_s: 600
-    move_max_s: 1200
+    move_min_s: 900
+    move_max_s: 1800
     particle_radius: 32
     radar_radius: 64
     bite_wait: 0.8            # 물고기 떼 캐스팅 입질 대기 −20%
     rare_weight: 0.10         # 희귀 가중치 +10% (상한 +60% 안에서)
     modifier_s: 45
   airship:
-    interval_s: 180
+    interval_s: 60
     capacity: 4
     speed: 1.2                # 블록/틱
     altitude: 110

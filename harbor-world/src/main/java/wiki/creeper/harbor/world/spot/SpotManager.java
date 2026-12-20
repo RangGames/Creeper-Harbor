@@ -17,8 +17,6 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
-import wiki.creeper.harbor.core.api.Modifier;
-import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.FishingSpot;
 import wiki.creeper.harbor.world.api.FishingSpotService;
@@ -30,7 +28,7 @@ import wiki.creeper.harbor.world.treasure.TreasureFx;
 
 /**
  * Fish school points (docs 20 8.4 'fish school points'). Picks fishing_spots spots per region from
- * spot_candidates and moves them to another candidate every 10–20 minutes. A cast within a radius
+ * spot_candidates and moves them to another candidate every 15–30 minutes. A cast within a radius
  * of 6 blocks puts a fish school marker in the RegionKeyResolver result and gives the caster
  * bite_wait ×0.8 · rare_weight +0.10 modifiers (source spot:…, 45 seconds) (the +60% cap on rare
  * and above is applied by Fishing). The bite wait is fixed at cast time, so it applies from the
@@ -39,9 +37,6 @@ import wiki.creeper.harbor.world.treasure.TreasureFx;
  * (feature_hidden_spot). Only regions whose world is on this server are handled. Main thread only.
  */
 public final class SpotManager implements FishingSpotService {
-
-    private static final StatKey RARE = StatKey.of("rare_weight");
-    private static final StatKey BITE = StatKey.of("bite_wait");
 
     private final WorldKit kit;
     private final Map<RegionId, List<FishingSpot>> spots = new HashMap<>();
@@ -260,26 +255,7 @@ public final class SpotManager implements FishingSpotService {
         double radius = kit.balance().spotRadius();
         Optional<FishingSpot> spot =
                 shooter == null ? spotNear(bobber, radius) : spotNear(shooter, bobber, radius);
-        if (spot.isPresent() && shooter != null) {
-            applyBonus(shooter, spot.get());
-        }
         return spot;
-    }
-
-    private void applyBonus(Player shooter, FishingSpot spot) {
-        UUID uuid = shooter.getUniqueId();
-        WorldBalance b = kit.balance();
-        String previous = appliedSource.put(uuid, spot.id());
-        if (previous != null) {
-            kit.api().modifiers().removeSource(uuid, previous);
-        }
-        Instant until = Instant.now().plusSeconds(b.spotModifierSeconds());
-        kit.api()
-                .modifiers()
-                .add(uuid, Modifier.add(RARE, b.spotRareWeight(), spot.id()).until(until));
-        kit.api()
-                .modifiers()
-                .add(uuid, Modifier.multiply(BITE, b.spotBiteWait(), spot.id()).until(until));
     }
 
     public void forget(UUID player) {

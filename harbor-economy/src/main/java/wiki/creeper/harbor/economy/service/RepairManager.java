@@ -49,13 +49,17 @@ public final class RepairManager implements RepairService {
     }
 
     @Override
-    public long quote(UUID player, long equipmentPrice, boolean broken) {
+    public long quote(UUID player, long equipmentPrice, boolean broken, int damage, int maximum) {
         EconomyBalance b = new EconomyBalance(api.content().snapshot().single(Balance.TYPE));
         double rate = broken ? b.repairBrokenRate() : b.repairRate();
         long cost =
                 (long)
                         Math.ceil(
-                                equipmentPrice * rate * api.modifiers().value(player, REPAIR_COST));
+                                equipmentPrice
+                                        * rate
+                                        * api.modifiers().value(player, REPAIR_COST)
+                                        * (broken ? 1 : Math.clamp(damage, 0, maximum))
+                                        / (broken ? 1 : Math.max(1, maximum)));
         return Math.max(1, cost);
     }
 
@@ -101,7 +105,8 @@ public final class RepairManager implements RepairService {
         if (price.isEmpty()) {
             return OptionalLong.empty();
         }
-        return OptionalLong.of(quote(player.getUniqueId(), price.getAsLong(), damage >= max));
+        return OptionalLong.of(
+                quote(player.getUniqueId(), price.getAsLong(), damage >= max, damage, max));
     }
 
     public void open(Player player) {
@@ -119,6 +124,18 @@ public final class RepairManager implements RepairService {
                                 api.messages()
                                         .get(
                                                 "economy.repair.body",
+                                                Placeholder.unparsed(
+                                                        "used",
+                                                        String.valueOf(
+                                                                held.getData(
+                                                                        DataComponentTypes
+                                                                                .DAMAGE))),
+                                                Placeholder.unparsed(
+                                                        "maximum",
+                                                        String.valueOf(
+                                                                held.getData(
+                                                                        DataComponentTypes
+                                                                                .MAX_DAMAGE))),
                                                 Placeholder.unparsed(
                                                         "cost", String.valueOf(cost.getAsLong())))),
                         api.messages().get("economy.repair.yes"),

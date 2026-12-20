@@ -172,6 +172,46 @@ public final class Kitchen implements Listener {
     }
 
     void start(Player player, Selection selection, boolean quick) {
+        boolean precious =
+                selection.samples().values().stream()
+                        .anyMatch(
+                                stack ->
+                                        api.items().read(stack).orElse(null)
+                                                        instanceof HarborItem.Fish fish
+                                                && (fish.quality().stars() >= 4
+                                                        || api.content()
+                                                                .snapshot()
+                                                                .get(
+                                                                        FishDef.TYPE,
+                                                                        fish.species().id())
+                                                                .map(
+                                                                        d ->
+                                                                                d.grade()
+                                                                                        .isAtLeast(
+                                                                                                wiki
+                                                                                                        .creeper
+                                                                                                        .harbor
+                                                                                                        .common
+                                                                                                        .model
+                                                                                                        .Grade
+                                                                                                        .RARE))
+                                                                .orElse(false)));
+        if (precious) {
+            player.closeInventory();
+            api.dialogs()
+                    .confirm(
+                            player,
+                            api.messages().get("economy.inn.warning"),
+                            List.of(api.messages().get("economy.inn.caution")),
+                            api.messages().get("economy.inn.cook"),
+                            api.messages().get("economy.inn.no"),
+                            ok -> {
+                                if (ok && player.isOnline()) startChecked(player, selection, quick);
+                            });
+        } else startChecked(player, selection, quick);
+    }
+
+    private void startChecked(Player player, Selection selection, boolean quick) {
         Location at = stove(player).orElse(null);
         if (at == null) {
             note(player, "항구 또는 늪지 요리 화로 가까이에서 시작해 주세요.");

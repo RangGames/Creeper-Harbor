@@ -158,6 +158,7 @@ final class ShipNavigator {
                                     .map(d -> ShipMath.baseSpeed(d, a.row.upgrades()))
                                     .orElse(1.0);
             if (driver == null) {
+                a.straightTicks = 0;
                 a.cruise.reset();
                 engineSound(a, false);
             } else {
@@ -175,6 +176,23 @@ final class ShipNavigator {
                 double dx = -Math.sin(yaw), dz = Math.cos(yaw);
                 double along = dx * a.vx + dz * a.vz;
                 double across = dz * a.vx - dx * a.vz;
+                a.straightTicks =
+                        straight && Math.abs(across) < accel && a.lastStep > 0 && !inStorm
+                                ? Math.min(a.straightTicks + 1, 100)
+                                : 0;
+                if (a.straightTicks > 60) mult *= 1 + (a.straightTicks - 60) * 0.0025;
+                if (a.ticks % 20 == 0 && straight && a.ticks >= 15 && a.passage.effect == 0) {
+                    kit.actionBar(
+                            driver,
+                            "world.yard.knots",
+                            net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed(
+                                    "speed",
+                                    String.format(
+                                            java.util.Locale.ROOT, "%.1f", ShipFx.speed(a) * 20)),
+                            net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed(
+                                    "boost",
+                                    Integer.toString(Math.max(0, a.straightTicks - 60) / 4)));
+                }
                 double cruise =
                         a.cruise.next(
                                 straight && Math.abs(across) < accel,

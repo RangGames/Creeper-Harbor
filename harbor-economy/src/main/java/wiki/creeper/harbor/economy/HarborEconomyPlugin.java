@@ -94,6 +94,9 @@ public final class HarborEconomyPlugin extends HarborModule {
             LobbyStores.register(ctx, shops);
         } else {
             ctx.listen(stations);
+            var labels = new wiki.creeper.harbor.economy.service.RecipeLabels();
+            ctx.listen(labels);
+            var _ = ctx.tasks().later(1, () -> labels.publish(api.content().snapshot()));
             this.kitchen = craft.kitchen();
             ctx.listen(craft.kitchen());
             // Rebuilt again after content reloads (ContentReloadedEvent), but built once on the

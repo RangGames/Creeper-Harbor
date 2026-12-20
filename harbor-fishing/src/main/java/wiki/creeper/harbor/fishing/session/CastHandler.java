@@ -253,7 +253,8 @@ final class CastHandler {
                                     context,
                                     ctx.modifiers(uuid, forgeGear, region),
                                     api.players().get(player).get(COMPONENT).pity(),
-                                    random);
+                                    random,
+                                    key.get().bank());
             if (outcome.isEmpty()) {
                 hook.remove();
                 s.clearCast();
@@ -294,6 +295,13 @@ final class CastHandler {
         }
         if (mythicWindow != null && roll.fish().id().equals(mythicWindow.fish().id())) {
             hold = mythic.reserveMythic(player, s, mythicWindow, key.get(), bait);
+        }
+        if (key.get().bank() >= 0) {
+            s.waitTicks =
+                    Math.max(
+                            20,
+                            (int) Math.round(s.waitTicks * (key.get().bank() == 0 ? 0.85 : 0.8)));
+            hook.setWaitTime(s.waitTicks, s.waitTicks);
         }
         int waitTicks = s.waitTicks;
         if (!roll.fish().id().equals(fish.id())) s.targetBite = null;

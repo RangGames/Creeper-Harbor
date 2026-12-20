@@ -184,7 +184,8 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
                         biome,
                         e.areasAt(bobber.getX(), bobber.getY(), bobber.getZ()),
                         spot.isPresent(),
-                        spot.map(FishingSpot::id).orElse(null)));
+                        spot.map(FishingSpot::id).orElse(null),
+                        spot.map(FishingSpot::kind).orElse(-1)));
     }
 
     private static @Nullable Player hookOwner(Location bobber) {

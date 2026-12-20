@@ -477,8 +477,8 @@ public final class ShipManager implements ShipService, Listener {
         return shipyard.requirement(player, def);
     }
 
-    void buy(Player player, ShipDef def) {
-        shipyard.buy(player, def);
+    void buy(Player player, ShipDef def, boolean materials) {
+        shipyard.buy(player, def, materials);
     }
 
     void upgrade(Player player, ShipRepository.Row row, UpgradePath path) {
