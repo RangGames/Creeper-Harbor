@@ -109,11 +109,24 @@ void main(){
     int setting=rd(2);
     bool shop=rd(0)==82&&setting!=255;
     if(shop){
+        bool wide=setting>=16;
+        setting=setting&15;
         float maxScale=max(1.0,floor(min(OutSize.x/320.0,OutSize.y/240.0)));
-        float unit=setting==0?maxScale:min(maxScale,float(setting));
+        // Same default as uiScale in fx_hud_pixel. Mode 9 explicitly follows vanilla Auto.
+        float limit=min(8.0,maxScale);
+        float preferred=min(limit,max(2.0,floor((limit+1.0)*0.5)));
+        float unit=setting==0?preferred:(setting==9?maxScale:min(maxScale,float(setting)));
         vec2 gui=ceil(OutSize/unit);
-        vec2 origin=vec2(floor(gui.x*0.5)-153.0,min(63.0,gui.y-203.0)+4.0);
+        vec2 origin=wide?vec2(floor((gui.x-467.0)*0.5)+4.0,min(63.0,gui.y-284.0)+4.0)
+                        :vec2(floor(gui.x*0.5)-153.0,min(63.0,gui.y-203.0)+4.0);
         vec2 q=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit-origin;
+        // Wide dialog uses 27 text lines. Match each of the three bands independently.
+        if(wide){
+            q.x/=1.5;
+            q.y=q.y<198.0?63.0+(q.y-90.0)/1.5:
+                q.y<216.0?135.0+(q.y-198.0)*0.5:
+                144.0+(q.y-216.0)/1.5;
+        }
         p.x=q.x*(1600.0/306.0);
         // Rows 7..14 are four 18px floor lanes. Row 15 is the threshold.
         // Rows 16 and 17 cover the entire toolbar.

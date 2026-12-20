@@ -22,13 +22,16 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.*;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.FlagService;
 
 final class Bakery implements Listener {
     private static final List<Material> BREADS =
@@ -71,13 +74,18 @@ final class Bakery implements Listener {
     private final Map<Integer, BakeryGame> games = new LinkedHashMap<>();
     private final Plugin plugin;
 
+    private final FlagService flags;
+    private final NamespacedKey scaleKey, wideKey;
     private final Board board;
     private final Tables tables;
     private final Seating seating;
     private final Map<UUID, Camera> cameras = new HashMap<>();
     private int serial, ticks, generation;
 
-    Bakery(Plugin plugin, Board board, Tables tables, Seating seating) {
+    Bakery(Plugin plugin, Board board, Tables tables, Seating seating, FlagService flags) {
+        this.flags = flags;
+        scaleKey = new NamespacedKey(plugin, "boutique_scale");
+        wideKey = new NamespacedKey(plugin, "boutique_wide");
         this.plugin = plugin;
         this.board = board;
         this.tables = tables;
@@ -112,6 +120,7 @@ final class Bakery implements Listener {
     private static final class View {
         final UUID owner;
         int scale, token;
+        boolean wide;
         boolean menu = true;
         final Map<Integer, Entry> items = new TreeMap<>();
         final Set<Integer> actions = new HashSet<>();
@@ -238,6 +247,10 @@ final class Bakery implements Listener {
             return;
         }
         View v = views.computeIfAbsent(id, View::new);
+        v.scale =
+                p.getPersistentDataContainer()
+                        .getOrDefault(scaleKey, PersistentDataType.INTEGER, 0);
+        v.wide = p.getPersistentDataContainer().has(wideKey, PersistentDataType.BYTE);
         Camera cam = new Camera(slot);
         cameras.put(id, cam);
         tables.puzzleSeat(id, true);
@@ -269,7 +282,14 @@ final class Bakery implements Listener {
     }
 
     private void render(View v, Camera cam) {
-        byte[] data = cam.frame.encode(games.get(v.room), v.owner, v.scale, v.menu);
+        int scale = v.scale;
+        if (!v.menu && scale == 0) {
+            scale =
+                    BoutiqueMouse.sharedScale(
+                            flags.playerValue(v.owner, "fx/settings/gui_scale").orElse("0"));
+        }
+        byte[] data =
+                cam.frame.encode(games.get(v.room), v.owner, scale + (v.wide ? 16 : 0), v.menu);
         if (!Arrays.equals(cam.shown, data)) {
             board.write(cam.slot, cam.shown, data);
             cam.shown = data;
@@ -309,9 +329,23 @@ final class Bakery implements Listener {
     }
 
     private void choose(Player p, View v, int k, boolean right) {
-        if (k >= 80 && k <= 88) {
-            v.scale = k - 80;
-            show(p, v);
+        if (k == 95) {
+            v.wide = !v.wide;
+            if (v.wide)
+                p.getPersistentDataContainer().set(wideKey, PersistentDataType.BYTE, (byte) 1);
+            else p.getPersistentDataContainer().remove(wideKey);
+            BakeryGame game = games.get(v.room);
+            if (game != null && active(game, v)) floorMode(p, v);
+            else show(p, v);
+            return;
+        }
+        if ((k >= 80 && k <= 88) || k == 94) {
+            v.scale = k == 94 ? 9 : k - 80;
+            if (v.scale == 0) p.getPersistentDataContainer().remove(scaleKey);
+            else p.getPersistentDataContainer().set(scaleKey, PersistentDataType.INTEGER, v.scale);
+            BakeryGame game = games.get(v.room);
+            if (game != null && active(game, v)) floorMode(p, v);
+            else show(p, v);
             return;
         }
         if (k == 89) {
@@ -1037,7 +1071,7 @@ final class Bakery implements Listener {
         v.confirmWaste = false;
         draw(v);
         render(v, cam);
-        p.showDialog(BoutiqueMouse.dialog(k -> key(v, k)));
+        p.showDialog(BoutiqueMouse.dialog(v.wide, k -> key(v, k)));
     }
 
     private static Key key(View v, int id) {
@@ -1087,23 +1121,27 @@ final class Bakery implements Listener {
         return button(v, code, Component.text(label, GOLD), Component.text(label));
     }
 
+    private static String scaleName(int value) {
+        return switch (value) {
+            case 0 -> "항구 설정";
+            case 9 -> "게임 자동";
+            default -> Integer.toString(value);
+        };
+    }
+
     private void settings(Player p, View v) {
         v.token = ++generation;
         v.actions.clear();
         List<ActionButton> buttons = new ArrayList<>();
-        for (int i = 0; i <= 8; i++)
-            buttons.add(
-                    simple(
-                            v,
-                            80 + i,
-                            (v.scale == i ? "✓ " : "") + (i == 0 ? "자동" : String.valueOf(i))));
+        for (int i = 0; i <= 9; i++)
+            buttons.add(simple(v, i == 9 ? 94 : 80 + i, (v.scale == i ? "✓ " : "") + scaleName(i)));
         var base =
                 DialogBase.builder(Component.text("크리퍼 부띠끄 · GUI 크기", GOLD))
                         .body(
                                 List.of(
                                         DialogBody.plainMessage(
                                                 Component.text(
-                                                        "마인크래프트 비디오 설정의 GUI 크기와 같은 값을 선택하세요. 기본값은 자동입니다."))))
+                                                        "기본은 /설정 배율을 따릅니다. 클릭이 어긋나면 마인크래프트 GUI 크기와 같은 숫자나 게임 자동을 선택하세요. 이 매장 설정은 다음 접속에도 유지됩니다."))))
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)
@@ -1204,7 +1242,13 @@ final class Bakery implements Listener {
                 buttons.add(simple(v, k + 100, List.of("1만원", "10만원", "30만원").get(k - 27) + " 상환"));
         }
         if (v.tab != Tab.EXIT) {
-            buttons.add(simple(v, 89, "GUI 크기 · " + (v.scale == 0 ? "자동" : v.scale)));
+            buttons.add(
+                    button(
+                            v,
+                            95,
+                            Component.text(v.wide ? "매장 크기 · 150%" : "매장 크기 · 100%", GOLD),
+                            Component.text("클릭하면 화면과 클릭 영역을 함께 확대하거나 축소합니다. 화면이 잘리면 ESC로 돌아오세요.")));
+            buttons.add(simple(v, 89, "GUI 크기 · " + scaleName(v.scale)));
             buttons.add(simple(v, 90, "새로고침"));
             if (play) buttons.add(simple(v, 91, "화면만 닫기"));
         }

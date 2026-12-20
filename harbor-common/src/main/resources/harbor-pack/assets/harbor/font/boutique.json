@@ -8,10 +8,18 @@
       "chars": ["\ue000\ue001\ue002"]
     },
     {
+      "type": "bitmap",
+      "file": "harbor:font/boutique_wide.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": ["\ue005\ue006"]
+    },
+    {
       "type": "space",
       "advances": {
         "\ue003": 12,
-        "\ue004": 153
+        "\ue004": 153,
+        "\ue007": 18
       }
     }
   ]

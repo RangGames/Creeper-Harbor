@@ -43,7 +43,7 @@ public final class HarborMahjongPlugin extends HarborModule {
         tables = t;
         TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
         puzzle = tide;
-        Bakery shops = new Bakery(this, board, t, seating);
+        Bakery shops = new Bakery(this, board, t, seating, api.flags());
         bakery = shops;
         ctx.listen(shops);
         ctx.listen(tide);

@@ -16,7 +16,18 @@ import net.kyori.adventure.text.event.ClickEvent;
 final class BoutiqueMouse {
     private static final Key FONT = Key.key("harbor", "boutique");
 
-    static int action(int row, int col) {
+    static int sharedScale(String value) {
+        return value.length() == 1 && value.charAt(0) >= '1' && value.charAt(0) <= '8'
+                ? value.charAt(0) - '0'
+                : 0;
+    }
+
+    static int action(int row, int col, boolean wide) {
+        if (wide) {
+            if (row >= 24) return 45 + col;
+            if (row >= 10 && row < 22) return 9 + 9 * ((row - 10) / 3) + col;
+            return 0;
+        }
         if (row >= 16) return 45 + col;
         if (row >= 7 && row < 15) return 9 + 9 * ((row - 7) / 2) + col;
         return 0;
@@ -31,6 +42,9 @@ final class BoutiqueMouse {
     private static Component gap(int width) {
         String glyph =
                 switch (width) {
+                    case 47 -> "\ue005";
+                    case 51 -> "\ue006";
+                    case 18 -> "\ue007";
                     case 31 -> "\ue000";
                     case 32 -> "\ue001";
                     case 34 -> "\ue002";
@@ -42,28 +56,31 @@ final class BoutiqueMouse {
         return Component.text(glyph).font(FONT);
     }
 
-    static Dialog dialog(IntFunction<Key> key) {
+    static Dialog dialog(boolean wide, IntFunction<Key> key) {
         var art = Component.text().shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
-        for (int row = 0; row < 18; row++) {
+        for (int row = 0; row < (wide ? 27 : 18); row++) {
             if (row != 0) art.appendNewline();
-            if (action(row, 0) == 0) {
+            if (action(row, 0, wide) == 0) {
                 art.append(gap(153)).append(gap(153));
+                if (wide) art.append(gap(153));
                 continue;
             }
-            boolean floor = row < 15;
-            if (floor) art.append(gap(edge(0, true)));
+            boolean floor = row < (wide ? 22 : 15);
+            if (floor) art.append(gap(wide ? 18 : 12));
             for (int col = 0; col < 9; col++) {
-                int width = edge(col + 1, floor) - edge(col, floor);
-                art.append(gap(width).clickEvent(ClickEvent.custom(key.apply(action(row, col)))));
+                int width = wide ? (floor ? 47 : 51) : edge(col + 1, floor) - edge(col, floor);
+                art.append(
+                        gap(width)
+                                .clickEvent(ClickEvent.custom(key.apply(action(row, col, wide)))));
             }
-            if (floor) art.append(gap(306 - edge(9, true)));
+            if (floor) art.append(gap(wide ? 18 : 12));
         }
         var base =
                 DialogBase.builder(Component.empty())
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)
-                        .body(List.of(DialogBody.plainMessage(art.build(), 314)))
+                        .body(List.of(DialogBody.plainMessage(art.build(), wide ? 467 : 314)))
                         .build();
         var exit =
                 ActionButton.builder(Component.empty())

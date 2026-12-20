@@ -11,14 +11,43 @@ class BoutiqueFrameTest {
     @Test
     void mouseRowsMatchFloorAndToolbar() {
         for (int k = 9; k <= 53; k++) {
+            int start = k >= 45 ? 24 : 10 + 3 * ((k - 9) / 9);
+            for (int i = 0; i < 3; i++)
+                assertEquals(k, BoutiqueMouse.action(start + i, k % 9, true));
             int line = k >= 45 ? 16 : 7 + 2 * ((k - 9) / 9);
-            assertEquals(k, BoutiqueMouse.action(line, k % 9));
-            assertEquals(k, BoutiqueMouse.action(line + 1, k % 9));
+            assertEquals(k, BoutiqueMouse.action(line, k % 9, false));
+            assertEquals(k, BoutiqueMouse.action(line + 1, k % 9, false));
         }
-        assertEquals(0, BoutiqueMouse.action(15, 4));
+        assertEquals(0, BoutiqueMouse.action(15, 4, false));
         assertEquals(306, BoutiqueMouse.edge(9, false));
         assertEquals(294, BoutiqueMouse.edge(9, true));
         assertEquals(12, BoutiqueMouse.edge(0, true));
+    }
+
+    @Test
+    void sharedScaleAndMeasuredDialog() {
+        assertEquals(0, BoutiqueMouse.sharedScale("0"));
+        assertEquals(2, BoutiqueMouse.sharedScale("2"));
+        assertEquals(0, BoutiqueMouse.sharedScale("9"));
+        assertEquals(0, BoutiqueMouse.sharedScale(""));
+        // The observed 1410x781 client dialog occupied [390,1018) x [126,466).
+        int unit = (1018 - 390) / 314;
+        assertEquals(2, unit);
+        assertEquals(170 * unit, 466 - 126);
+        for (int k = 9; k <= 53; k++) {
+            boolean floor = k < 45;
+            int x =
+                    390
+                            + 4 * unit
+                            + (BoutiqueMouse.edge(k % 9, floor)
+                                            + BoutiqueMouse.edge(k % 9 + 1, floor))
+                                    * unit
+                                    / 2;
+            int line = floor ? 8 + 2 * ((k - 9) / 9) : 17;
+            int y = 126 + 4 * unit + 9 * line * unit;
+            assertTrue(x >= 398 && x < 1010);
+            assertEquals(k, BoutiqueMouse.action((y - 134) / 18, k % 9, false));
+        }
     }
 
     @Test
