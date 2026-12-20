@@ -57,7 +57,7 @@ void sprite(int index, vec2 center,vec2 size,bool mirror){
     over(texture(SpritesSampler,(uv+0.5+vec2(index%4,index/4))*0.25));
 }
 vec2 cell(int i){return vec2(144+164*(i%9),430+99*(i/9));}
-void floorCell(int i,int cursor){
+void floorCell(int i){
     if(i<0||i>=36)return;
     vec2 c=cell(i);
     vec2 d=abs(p-c);
@@ -78,11 +78,6 @@ void floorCell(int i,int cursor){
             label(bread==0?35:22+bread,c+vec2(-22,24),bread==7||bread==8?0.425:0.5);
             number(qty,c+vec2(54,24),0.51);
         }
-    }
-    if(i==cursor){
-        vec2 q=vec2(81,49)-d;
-        if(min(q.x,q.y)>0.0&&max(q.x,q.y)<21.0&&min(q.x,q.y)<7.0)
-            ink=min(q.x,q.y)<2.0?dark:vec3(1.0,0.96,0.68);
     }
 }
 void guests(float t){
@@ -109,13 +104,35 @@ void guests(float t){
 void main(){
     vec2 uv=gl_FragCoord.xy/OutSize;
     p=(gl_FragCoord.xy-0.5*OutSize)*vec2(1,-1)/min(OutSize.x/1600.0,OutSize.y/900.0)+vec2(800,450);
+    // BoutiqueMouse: 306x162 text, four pixels of padding, 33px header/footer.
+    // Dialog content starts 30px after the header unless pushed up by the footer.
+    int setting=rd(2);
+    bool shop=rd(0)==82&&setting!=255;
+    if(shop){
+        float maxScale=max(1.0,floor(min(OutSize.x/320.0,OutSize.y/240.0)));
+        float unit=setting==0?maxScale:min(maxScale,float(setting));
+        vec2 gui=ceil(OutSize/unit);
+        vec2 origin=vec2(floor(gui.x*0.5)-153.0,min(63.0,gui.y-203.0)+4.0);
+        vec2 q=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit-origin;
+        p.x=q.x*(1600.0/306.0);
+        // Rows 7..14 are four 18px floor lanes. Row 15 is the threshold.
+        // Rows 16 and 17 cover the entire toolbar.
+        p.y=q.y<135.0?380.5+(q.y-63.0)*5.5:
+            q.y<144.0?776.5+(q.y-135.0)*(45.5/9.0):
+            822.0+(q.y-144.0)*(78.0/18.0);
+    }
     float t=GameTime*1200.0;
     vec2 bg=(p-vec2(0,68))/vec2(1600,756);
     if(bg.x>0.32&&bg.x<0.7&&bg.y>0.26&&bg.y<0.323)bg.x+=0.001*sin(bg.y*430.0+t*3.0);
     ink=texture(ShopSampler,clamp(bg,0.001,0.999)).rgb;
     if(rd(0)!=82)ink=mix(ink,texture(MainSampler,uv).rgb,0.01);
-    int cursor=rd(2);
-    if(p.x<0.0||p.x>1600.0||p.y<0.0||p.y>900.0)ink=dark*0.55;
+
+    if(p.x<0.0||p.x>1600.0||p.y<0.0||p.y>900.0){
+        vec2 edge=max(-p,p-vec2(1600,900));
+        float gap=max(edge.x,edge.y);
+        vec2 back=vec2(uv.x,1.0-uv.y);
+        ink=gap<4.0?gold*0.8:mix(dark*0.52,texture(ShopSampler,back).rgb,0.19);
+    }
     else if(p.y<72.0){
         panel(vec2(800,36),vec2(1600,72),false);
         label(0,vec2(147,36),1.0);
@@ -133,7 +150,7 @@ void main(){
     }else if(p.y>=822.0){
         int j=clamp(int(p.x/177.778),0,8);
         vec2 c=vec2((float(j)+0.5)*177.778,861);
-        panel(c,vec2(178,78),cursor==36+j);
+        panel(c,vec2(178,78),j==7&&rd(15)>0);
         const int icons[9]=int[9](4,11,13,7,1,12,8,14,9);
         sprite(icons[j],c-vec2(49,0),vec2(66),false);
         label(j==7?(rd(15)>0?18:16):9+j,c+vec2(26,0),j==8?0.83:0.92);
@@ -149,9 +166,9 @@ void main(){
             int x=int(floor((p.x-62.0)/164.0));
             int y=int(floor((p.y-380.5)/99.0));
             if(x>=0&&x<9){
-                floorCell((y-1)*9+x,cursor);
-                floorCell(y*9+x,cursor);
-                floorCell((y+1)*9+x,cursor);
+                floorCell((y-1)*9+x);
+                floorCell(y*9+x);
+                floorCell((y+1)*9+x);
             }
         }
         if(p.y>280.0)guests(t);

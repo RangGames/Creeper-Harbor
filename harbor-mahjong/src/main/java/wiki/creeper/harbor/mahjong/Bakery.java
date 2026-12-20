@@ -19,10 +19,8 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.Input;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -88,7 +86,6 @@ final class Bakery implements Listener {
 
     private static final class Camera extends CameraSeat {
         final TideCamera link = new TideCamera();
-        final TideKeys keys = new TideKeys();
         final BoutiqueFrame frame = new BoutiqueFrame();
         byte @Nullable [] shown;
         boolean ready, attaching;
@@ -114,7 +111,7 @@ final class Bakery implements Listener {
 
     private static final class View {
         final UUID owner;
-        int cursor = 19, token;
+        int scale, token;
         boolean menu = true;
         final Map<Integer, Entry> items = new TreeMap<>();
         final Set<Integer> actions = new HashSet<>();
@@ -272,7 +269,7 @@ final class Bakery implements Listener {
     }
 
     private void render(View v, Camera cam) {
-        byte[] data = cam.frame.encode(games.get(v.room), v.owner, v.cursor, v.menu);
+        byte[] data = cam.frame.encode(games.get(v.room), v.owner, v.scale, v.menu);
         if (!Arrays.equals(cam.shown, data)) {
             board.write(cam.slot, cam.shown, data);
             cam.shown = data;
@@ -312,6 +309,15 @@ final class Bakery implements Listener {
     }
 
     private void choose(Player p, View v, int k, boolean right) {
+        if (k >= 80 && k <= 88) {
+            v.scale = k - 80;
+            show(p, v);
+            return;
+        }
+        if (k == 89) {
+            settings(p, v);
+            return;
+        }
         if (k != 35) v.confirmWaste = false;
         if (k == 53 && v.tab == Tab.EXIT) {
             leave(p);
@@ -357,9 +363,28 @@ final class Bakery implements Listener {
                 if (g != null && g.add(v.owner, p.getName())) v.room = id;
                 else g = null;
             }
-        } else if (v.drawn == g.phase) act(v, g, k, right);
+        } else if (v.drawn == g.phase) {
+            if (!v.menu && (k == 45 || k == 9 + DOOR)) {
+                show(p, v);
+                return;
+            }
+            Shop current = shop(g, v);
+            if (!v.menu && k >= 9 && k < 45 && (!g.canEdit() || current.ready)) {
+                if (current.racks.containsKey(k - 9)) {
+                    v.rack = k - 9;
+                    v.slot = 0;
+                    v.tab = Tab.RACK;
+                    show(p, v);
+                }
+                return;
+            }
+            act(v, g, k, right);
+        }
 
-        if (g != null && active(g, v) && v.tab == Tab.SHOP && (k == 45 || k == 52 || !v.menu)) {
+        if (g != null
+                && active(g, v)
+                && v.tab == Tab.SHOP
+                && (k == 45 || k == 52 || !v.menu || (k >= 9 && k < 45))) {
             floorMode(p, v);
             return;
         }
@@ -671,7 +696,30 @@ final class Bakery implements Listener {
                             "선택 후 매장 바닥 클릭");
                 v.item(22, IRON_PICKAXE, "철거 도구", RED, "진열대와 벽은 회수됩니다", "장식은 환불되지 않습니다");
             }
-            case RACK, RESEARCH, OVEN -> breads(v, s);
+            case RACK -> {
+                if (g.canEdit() && !s.ready) breads(v, s);
+                else {
+                    Rack rack = Objects.requireNonNull(s.racks.get(v.rack));
+                    for (int i = 0; i < s.slots; i++) {
+                        Tray t = rack.trays.get(i);
+                        v.item(
+                                27 + i,
+                                PAPER,
+                                (i + 1)
+                                        + "번 · "
+                                        + (t.type < 0
+                                                ? "빈 칸"
+                                                : MENU.get(t.type).name()
+                                                        + " "
+                                                        + t.stock
+                                                        + "/"
+                                                        + s.capacity),
+                                WHITE,
+                                "정비 중에 변경할 수 있습니다");
+                    }
+                }
+            }
+            case RESEARCH, OVEN -> breads(v, s);
             case OFFICE -> office(v, s);
             case RANK -> rank(v, g);
             case REPORT -> reports(v, s);
@@ -841,6 +889,7 @@ final class Bakery implements Listener {
                         String summary = s.news;
                         if (game.phase == Phase.END && !s.out)
                             summary = (game.ranking().indexOf(s) + 1) + "위 · " + won(s.money);
+                        if (playing(p)) continue;
                         p.sendMessage(
                                 Component.text(
                                         "[크리퍼 부띠끄 #"
@@ -869,20 +918,17 @@ final class Bakery implements Listener {
             if (!attach(p, cam)) continue;
             BakeryGame g = games.get(v.room);
             if (!was) {
-                show(p, v);
+                v.actions.clear();
+                if (g != null && active(g, v) && v.tab == Tab.SHOP) floorMode(p, v);
+                else show(p, v);
             } else if (g != null && g.phase != v.drawn) {
                 draw(v);
                 if (active(g, v)
                         && (g.phase == Phase.FIT
+                                || g.phase == Phase.PREP
                                 || g.phase == Phase.OPEN
                                 || g.phase == Phase.COUNT)) floorMode(p, v);
                 else show(p, v);
-            } else if (!v.menu && g != null) {
-                String dir = cam.keys.poll();
-                if (dir != null) {
-                    v.cursor = BoutiqueFrame.move(v.cursor, dir);
-                    hint(p, v, g);
-                } else if (ticks % 20 == 0) hint(p, v, g);
             }
             if (ticks % 2 == 0) render(v, cam);
         }
@@ -894,14 +940,6 @@ final class Bakery implements Listener {
                     if (g != null) release(v.room, g);
                 }
             }
-    }
-
-    private static int mask(Input in) {
-        return (in.isForward() ? TideKeys.UP : 0)
-                | (in.isLeft() ? TideKeys.LEFT : 0)
-                | (in.isBackward() ? TideKeys.DOWN : 0)
-                | (in.isRight() ? TideKeys.RIGHT : 0)
-                | (in.isJump() ? TideKeys.MENU : 0);
     }
 
     private boolean attach(Player p, Camera v) {
@@ -933,7 +971,6 @@ final class Bakery implements Listener {
                 } finally {
                     v.attaching = false;
                 }
-                v.keys.reset(mask(p.getCurrentInput()));
             }
         }
         return false;
@@ -981,27 +1018,6 @@ final class Bakery implements Listener {
         games.clear();
     }
 
-    private static void hint(Player p, View v, BakeryGame g) {
-        Shop s = shop(g, v);
-        String detail = s.news;
-        if (v.cursor < 36) {
-            Build b = s.floor.get(v.cursor);
-            if (v.cursor == DOOR) detail = "입구 · 관리 메뉴";
-            else if (b == Build.SHELF) {
-                StringJoiner list = new StringJoiner(" / ");
-                for (Tray t : Objects.requireNonNull(s.racks.get(v.cursor)).trays)
-                    if (t.type >= 0)
-                        list.add(MENU.get(t.type).name() + " " + t.stock + "/" + s.capacity);
-                detail = list.length() == 0 ? "진열대 · 판매할 빵 선택" : list.toString();
-            } else if (g.canEdit())
-                detail = v.erase ? "철거" : b == null ? v.brush.title + " 설치" : b.title;
-            for (Visitor visitor : s.visitors)
-                if (visitor.cell == v.cursor)
-                    detail = visitor.kind + " · 예산 " + won(visitor.budget);
-        }
-        p.sendActionBar(Component.text(detail + "   ·   WASD 이동   SPACE 선택   /부띠끄 메뉴", GOLD));
-    }
-
     private void floorMode(Player p, View v) {
         BakeryGame g = games.get(v.room);
         Camera cam = cameras.get(v.owner);
@@ -1011,33 +1027,17 @@ final class Bakery implements Listener {
             return;
         }
         v.tab = Tab.SHOP;
+        if (!v.menu && v.actions.contains(45)) {
+            render(v, cam);
+            return;
+        }
         v.menu = false;
+        v.token = ++generation;
         v.actions.clear();
-        p.closeDialog();
-        cam.keys.reset(mask(p.getCurrentInput()));
+        v.confirmWaste = false;
+        draw(v);
         render(v, cam);
-        hint(p, v, g);
-    }
-
-    @EventHandler
-    public void onInput(PlayerInputEvent event) {
-        Player p = event.getPlayer();
-        Camera cam = cameras.get(p.getUniqueId());
-        View v = views.get(p.getUniqueId());
-        if (cam == null || !cam.ready || v == null || v.menu) return;
-        if (!cam.keys.press(mask(event.getInput()))) return;
-        Bukkit.getScheduler()
-                .runTask(
-                        plugin,
-                        () -> {
-                            if (cameras.get(v.owner) != cam || v.menu || !cam.ready) return;
-                            BakeryGame g = games.get(v.room);
-                            if (g == null || g.phase != v.drawn) return;
-                            if (v.cursor == DOOR
-                                    || v.cursor == 36
-                                    || (v.cursor < 36 && !g.canEdit())) show(p, v);
-                            else choose(p, v, v.cursor + 9, false);
-                        });
+        p.showDialog(BoutiqueMouse.dialog(k -> key(v, k)));
     }
 
     private static Key key(View v, int id) {
@@ -1069,7 +1069,6 @@ final class Bakery implements Listener {
                             if (!p.isOnline()
                                     || v == null
                                     || !playing(p)
-                                    || !v.menu
                                     || v.token != token
                                     || !v.actions.contains(code)) return;
                             choose(p, v, code % 100, code >= 100);
@@ -1086,6 +1085,40 @@ final class Bakery implements Listener {
 
     private static ActionButton simple(View v, int code, String label) {
         return button(v, code, Component.text(label, GOLD), Component.text(label));
+    }
+
+    private void settings(Player p, View v) {
+        v.token = ++generation;
+        v.actions.clear();
+        List<ActionButton> buttons = new ArrayList<>();
+        for (int i = 0; i <= 8; i++)
+            buttons.add(
+                    simple(
+                            v,
+                            80 + i,
+                            (v.scale == i ? "✓ " : "") + (i == 0 ? "자동" : String.valueOf(i))));
+        var base =
+                DialogBase.builder(Component.text("크리퍼 부띠끄 · GUI 크기", GOLD))
+                        .body(
+                                List.of(
+                                        DialogBody.plainMessage(
+                                                Component.text(
+                                                        "마인크래프트 비디오 설정의 GUI 크기와 같은 값을 선택하세요. 기본값은 자동입니다."))))
+                        .canCloseWithEscape(true)
+                        .pause(false)
+                        .afterAction(DialogBase.DialogAfterAction.NONE)
+                        .build();
+        var back = simple(v, 90, "돌아가기");
+        p.showDialog(
+                Dialog.create(
+                        f ->
+                                f.empty()
+                                        .base(base)
+                                        .type(
+                                                DialogType.multiAction(buttons)
+                                                        .columns(2)
+                                                        .exitAction(back)
+                                                        .build())));
     }
 
     private void show(Player p, View v) {
@@ -1146,36 +1179,8 @@ final class Bakery implements Listener {
             body.add(DialogBody.plainMessage(info));
         }
         if (map) {
-            body.add(
-                    DialogBody.plainMessage(
-                            Component.text(
-                                    "배치도  ·  "
-                                            + (v.erase ? "철거" : v.brush.title)
-                                            + "   |   위치 클릭으로 선택",
-                                    YELLOW)));
-            Component rows = Component.empty();
-            for (int i = 0; i < 36; i++) {
-                int k = 9 + i;
-                Entry e = Objects.requireNonNull(v.items.get(k));
-                String symbol =
-                        switch (i == DOOR ? OAK_DOOR : e.icon()) {
-                            case BROWN_STAINED_GLASS_PANE, GRAY_STAINED_GLASS_PANE -> "·";
-                            case BARREL, CHEST -> "빵";
-                            case PLAYER_HEAD -> "손";
-                            case OAK_DOOR -> "문";
-                            default -> "◆";
-                        };
-                if (i > 0 && i % 9 == 0) rows = rows.appendNewline();
-                rows =
-                        rows.append(
-                                Component.text(
-                                                "  " + symbol + "  ",
-                                                symbol.equals("·") ? GRAY : GOLD)
-                                        .hoverEvent(e.tooltip())
-                                        .clickEvent(ClickEvent.custom(key(v, k))));
-            }
-            body.add(DialogBody.plainMessage(rows, 290));
-            buttons.add(simple(v, 92, "전체 화면"));
+            buttons.add(simple(v, 92, "매장으로"));
+            body.add(DialogBody.plainMessage(Component.text("매장에서 진열대와 하단 메뉴를 직접 클릭하세요", YELLOW)));
         }
         for (var pair : v.items.entrySet()) {
             int k = pair.getKey();
@@ -1199,6 +1204,7 @@ final class Bakery implements Listener {
                 buttons.add(simple(v, k + 100, List.of("1만원", "10만원", "30만원").get(k - 27) + " 상환"));
         }
         if (v.tab != Tab.EXIT) {
+            buttons.add(simple(v, 89, "GUI 크기 · " + (v.scale == 0 ? "자동" : v.scale)));
             buttons.add(simple(v, 90, "새로고침"));
             if (play) buttons.add(simple(v, 91, "화면만 닫기"));
         }

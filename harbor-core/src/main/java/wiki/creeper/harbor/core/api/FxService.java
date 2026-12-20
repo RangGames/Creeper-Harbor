@@ -155,6 +155,11 @@ public interface FxService {
      */
     default void suppress(Player player, String reason) {}
 
+    /** True while a dedicated camera owns the screen. Main thread only. */
+    default boolean hudSuppressed(Player player) {
+        return false;
+    }
+
     /** Lifts a {@link #suppress}. */
     default void unsuppress(Player player, String reason) {}
 

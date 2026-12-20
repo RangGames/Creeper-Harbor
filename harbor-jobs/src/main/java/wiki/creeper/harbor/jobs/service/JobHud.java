@@ -156,8 +156,15 @@ public final class JobHud implements Listener {
             if (hud == null || hud.line == null) {
                 continue;
             }
+            if (api.fx().hudSuppressed(player)) {
+                if (hud.added) {
+                    hud.added = false;
+                    send(player, ClientboundBossEventPacket.createRemovePacket(hud.bar.getId()));
+                }
+                continue;
+            }
             int frame = airFrame(player);
-            if (frame != hud.air) {
+            if (!hud.added || frame != hud.air) {
                 hud.air = frame;
                 sendTitle(player, hud);
             }
@@ -177,6 +184,7 @@ public final class JobHud implements Listener {
     }
 
     private void sendTitle(Player player, Hud hud) {
+        if (api.fx().hudSuppressed(player)) return;
         Component line = hud.line;
         if (line == null) {
             return;

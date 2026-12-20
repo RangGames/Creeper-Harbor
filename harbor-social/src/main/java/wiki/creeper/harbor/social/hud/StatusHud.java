@@ -236,7 +236,16 @@ public final class StatusHud implements Listener {
             if (hud == null) {
                 continue;
             }
-            boolean refresh = phase == hud.titlePhase;
+            if (social.api().fx().hudSuppressed(player)) {
+                if (hud.added) {
+                    hud.added = false;
+                    hud.sent = null;
+                    packet(player, ClientboundBossEventPacket.createRemovePacket(hud.bar.getId()));
+                }
+                hud.notices.advance(tick, life);
+                continue;
+            }
+            boolean refresh = !hud.added || phase == hud.titlePhase;
             if (refresh) {
                 refresh(player, hud);
             }
@@ -249,6 +258,7 @@ public final class StatusHud implements Listener {
 
     /** Sends the title if it changed (main thread). */
     private void send(Player player, Hud hud) {
+        if (social.api().fx().hudSuppressed(player)) return;
         Component title = hud.title;
         if (title == null) {
             return;

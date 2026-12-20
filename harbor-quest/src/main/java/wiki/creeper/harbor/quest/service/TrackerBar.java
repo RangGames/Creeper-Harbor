@@ -74,7 +74,8 @@ public final class TrackerBar {
     }
 
     private boolean hidden(Player player) {
-        return engine.tracker().guides.fighting(player.getUniqueId())
+        return engine.api.fx().hudSuppressed(player)
+                || engine.tracker().guides.fighting(player.getUniqueId())
                 || engine.api.flags().hasPlayer(player.getUniqueId(), OFF_FLAG)
                 || engine.deps.cutscenes().isPlaying(player);
     }

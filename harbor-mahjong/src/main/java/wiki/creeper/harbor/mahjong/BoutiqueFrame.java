@@ -11,25 +11,14 @@ final class BoutiqueFrame {
     private final Map<Visitor, Integer> starts = new HashMap<>();
     private int serial;
 
-    static int move(int cursor, String direction) {
-        int col = cursor % 9;
-        return switch (direction) {
-            case "up" -> cursor < 9 ? 36 + col : cursor - 9;
-            case "down" -> (cursor + 9) % 45;
-            case "left" -> cursor + (col == 0 ? 8 : -1);
-            case "right" -> cursor + (col == 8 ? -8 : 1);
-            default -> cursor;
-        };
-    }
-
     private static void number(byte[] data, int start, long n) {
         for (int j = 0; j < 4; j++) data[start + j] = (byte) (n >>> (8 * j));
     }
 
-    byte[] encode(@Nullable BakeryGame game, UUID id, int cursor, boolean menu) {
+    byte[] encode(@Nullable BakeryGame game, UUID id, int scale, boolean menu) {
         byte[] data = new byte[340];
         data[0] = 82;
-        data[2] = (byte) (menu ? 255 : cursor);
+        data[2] = (byte) (menu ? 255 : scale);
         if (game != null) {
             Shop s = Objects.requireNonNull(game.shops.get(id));
             data[3] =
