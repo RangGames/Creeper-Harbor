@@ -6,6 +6,11 @@ import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxShared;
@@ -127,5 +132,29 @@ public final class TreasureFx {
         v.effect(new FxService.Effect(FxShared.K_SPARK, 0, mid, 2.2, 0, 0, 40, c));
         v.effect(new FxService.Effect(FxShared.K_GLOW, 0, mid, 6, 0, 0, 40, c));
         return true;
+    }
+
+    /** Personal treasure chest (BlockDisplay visible only to that player, 3 seconds). */
+    void showChest(Player player, Location site) {
+        World world = site.getWorld();
+        if (world == null) {
+            return;
+        }
+        BlockDisplay chest =
+                world.spawn(
+                        site.clone().add(-0.5, 0, -0.5),
+                        BlockDisplay.class,
+                        d -> {
+                            d.setBlock(Material.CHEST.createBlockData());
+                            d.setPersistent(false);
+                            d.setVisibleByDefault(false);
+                        });
+        player.showEntity(kit.plugin(), chest);
+        player.playSound(site, Sound.BLOCK_CHEST_OPEN, 1f, 1f);
+        if (!claim(player, site)) {
+            player.spawnParticle(
+                    Particle.HAPPY_VILLAGER, site.clone().add(0, 1, 0), 20, 0.4, 0.4, 0.4, 0);
+        }
+        var _ = kit.tasks().later(60, chest::remove);
     }
 }

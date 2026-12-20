@@ -323,11 +323,8 @@ public final class QuestBook {
                     player.closeInventory();
                     dialogs.offer(player, def);
                 } else {
-                    msg().send(
-                                    player,
-                                    "quest.book.go_to_npc",
-                                    Placeholder.unparsed("name", def.name()),
-                                    Placeholder.component("npc", q.npcName(player, start)));
+                    player.closeInventory();
+                    engine().guideOffer(player, def);
                 }
             }
             case COMPLETED -> {}

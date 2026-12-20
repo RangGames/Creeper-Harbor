@@ -48,6 +48,17 @@ public final class StoryLuck {
                 1);
     }
 
+    public static double regionalChance(Balance b, boolean perch, int bites, int limit) {
+        if (bites >= limit - 1) return 1;
+        if (perch) return Math.clamp(b.number("quest.story_luck.perch_chance", 0.30), 0, 1);
+        return Math.clamp(
+                bites == 0
+                        ? b.number("quest.story_luck.goby_first", 0.4)
+                        : b.number("quest.story_luck.goby_next", 0.65),
+                0,
+                1);
+    }
+
     public static int limit(Balance b) {
         return Math.clamp(b.integer("quest.story_luck.limit", 15), 1, 1000);
     }

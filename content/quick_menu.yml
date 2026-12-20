@@ -33,6 +33,8 @@ buttons:
   - {label: "친구와 교류", tooltip: "<green>프로필 · 칭호 · 소라톡<newline><gray>친구 · 오픈 채팅 · 병편지", command: "항구수첩 친구와교류", roles: [lobby], skin: green, icon: squid}
   - {label: "화면 설정", tooltip: "<gray>셰이더 연출 강도를 조절해요.", command: "설정", roles: [lobby], skin: slate, icon: spyglass}
   # Main and instance servers.
+  - {label: "탈출", tooltip: "<yellow>끼었을 때 현재 해역의 안전 지점으로 이동", command: "탈출", roles: [main], skin: slate, icon: map}
+  - {label: "개인 가방", tooltip: "<aqua>엔더 상자 27칸 · 서버 이동 후에도 보관", command: "가방", roles: [main], skin: beige, icon: chest}
   - {label: "나의 항구", tooltip: "<aqua>개인 섬 · 초대받은 부두 · 수조 전시<newline><gray>섬 선택과 이동, 방문, 귀환", command: "부두", roles: [main], skin: blue, icon: nautilus}
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [main, instance], skin: green, icon: creeper}
   - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", roles: [instance], skin: blue, icon: squid}
@@ -45,7 +47,7 @@ buttons:
   - {label: "해도", tooltip: "<gray>해도 · 우클릭으로 항로 설정, 미탐사 해역 찾기", command: "해도", roles: [main], skin: beige, icon: map}
   - {label: "보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", roles: [main, instance], skin: beige, icon: chest}
   - {label: "채집과 물때", tooltip: "<aqua>풀숲 · 나뭇잎 · 물속 · 갯벌<newline><gray>다음 물때와 손 갈퀴 사용법", command: "채집", roles: [main], skin: green, icon: nautilus}
-  - {label: "여관 요리책", tooltip: "<gold>재료와 조리법 · 오늘의 주문<newline><gray>여관 앞 화로에서 레시피 배우기", command: "요리", roles: [main], skin: beige, icon: book}
+  - {label: "여관 요리책", tooltip: "<gold>재료와 조리법 · 오늘의 주문<newline><gray>항구 (3,52,3) · 늪지 (973,48,-898) 화로 우클릭", command: "요리", roles: [main], skin: beige, icon: book}
   - {label: "근처 작업대", tooltip: "<gray>길드 작업대 · 여관 화로 · 조선소", command: "제작", roles: [main], skin: beige, icon: chest}
   - {label: "어획과 수집", tooltip: "<aqua>도감 · 최대어 · 수족관<newline><gray>퀘스트 · 연대기 · 스킬", command: "항구수첩 어획과수집", roles: [main], skin: blue, icon: fish}
   - {label: "이벤트 달력", tooltip: "<gold>주간 낚시 대회 · 해상 이벤트<newline><gray>날짜별 시간과 장소를 확인해요.", command: "달력", roles: [main], skin: blue, icon: paper}

@@ -52,7 +52,11 @@ public final class FishingCommands {
         this.subcommands = new FishingAdminSubcommands(api, fishing, food);
         this.playerCommands =
                 new FishingPlayerCommands(
-                        api, tasks, subcommands, new BaitMenu(api, fishing.baits()), rodMenu);
+                        api,
+                        tasks,
+                        subcommands,
+                        new BaitMenu(api, fishing.baits(), fishing),
+                        rodMenu);
     }
 
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {

@@ -34,7 +34,7 @@
   start_npc: npc/tackle_keeper
   end_npc: npc/tackle_keeper
   objectives:
-    - {key: goby, type: deliver, target: fish/dock_goby, count: 5}
+    - {key: goby, type: deliver, target: fish/dock_goby, count: 5, text: "부두 망둥어 5마리 납품 · 항구 낮 07~18시 낚시 후 소이에게 전달"}
   rewards:
     gold: 300
     exp: 100
@@ -53,8 +53,8 @@
   end_npc: npc/hermit
   objectives_mode: sequence
   objectives:
-    - {key: trace, type: catch, target: fish/moss_crucian, text: "늪지에서 이끼 붕어 낚기"}
-    - {key: find, type: catch, target: fish/rock_mandarin_perch, text: "번진 물감 위에 바위 쏘가리의 무늬 그리기 · 바위 쏘가리 1마리 낚기"}
+    - {key: trace, type: catch, target: fish/moss_crucian, text: "이끼 붕어 1마리 낚기 · 이끼 강/버섯 늪지 · 언제든지"}
+    - {key: find, type: catch, target: fish/rock_mandarin_perch, text: "바위 쏘가리 1마리 낚기 · 이끼 강/버섯 늪지 · 새벽 05~07시"}
   rewards:
     gold: 350
     exp: 120

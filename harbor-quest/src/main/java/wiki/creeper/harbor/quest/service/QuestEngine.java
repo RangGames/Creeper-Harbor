@@ -494,7 +494,37 @@ public final class QuestEngine
         if (refuse(player, quest)) {
             return false;
         }
+        tracker().offers.remove(player.getUniqueId());
         return lifecycle.track(player, quest);
+    }
+
+    public void guideOffer(Player p, QuestDef d) {
+        var id = p.getUniqueId();
+        if (tracker().offers.remove(id, d.id())) {
+            p.sendMessage("시작 NPC 길찾기를 종료했어요.");
+            return;
+        }
+        var npc = d.startNpc();
+        if (npc == null
+                || !runsHere(d)
+                || avail(api.players().get(p), d).state() != QuestState.AVAILABLE) return;
+        var dest = deps.npcs().location(npc).orElse(null);
+        if (dest == null || !p.getWorld().equals(dest.getWorld())) {
+            p.sendMessage("현재 월드에서는 시작 NPC를 찾을 수 없어요.");
+            return;
+        }
+        tracker().offers.put(id, d.id());
+        p.sendMessage(
+                net.kyori.adventure.text.Component.text("길찾기 · ")
+                        .append(deps.npcs().displayName(p, npc))
+                        .append(
+                                net.kyori.adventure.text.Component.text(
+                                        "  X "
+                                                + dest.getBlockX()
+                                                + " Y "
+                                                + dest.getBlockY()
+                                                + " Z "
+                                                + dest.getBlockZ())));
     }
 
     private static Map<String, Integer> goals(QuestDef def) {
@@ -514,6 +544,7 @@ public final class QuestEngine
 
     @Override
     public boolean untrack(Player player) {
+        if (tracker().offers.remove(player.getUniqueId()) != null) return true;
         HarborPlayer hp = api.players().get(player);
         QuestData data = hp.get(COMPONENT);
         if (data.tracked() == null) {

@@ -44,12 +44,19 @@ final class BaitMenu {
     private final HarborApi api;
     private final BaitStacks baits;
 
-    BaitMenu(HarborApi api, BaitStacks baits) {
+    private final FishingManager fishing;
+
+    BaitMenu(HarborApi api, BaitStacks baits, FishingManager fishing) {
+        this.fishing = fishing;
         this.api = api;
         this.baits = baits;
     }
 
     void open(Player player) {
+        if (fishing.busy(player)) {
+            player.sendMessage("찌를 회수한 뒤 미끼를 바꿔 주세요. 지금 낚시는 계속됩니다.");
+            return;
+        }
         MessageService msg = api.messages();
         UUID uuid = player.getUniqueId();
         Map<ItemId, Entry> carried = new LinkedHashMap<>();
@@ -148,6 +155,7 @@ final class BaitMenu {
     }
 
     private void save(Player player, @Nullable ItemId bait, String key, Component name) {
+        if (fishing.busy(player)) return;
         var _ =
                 baits.choose(player.getUniqueId(), bait)
                         .handle(

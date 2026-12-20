@@ -22,8 +22,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.World;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -109,12 +107,25 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
         var barrel = barrels.find(event.getRightClicked());
         if (barrel == null) return;
         event.setCancelled(true);
-        Player player = event.getPlayer();
+        if (event.getHand() == EquipmentSlot.HAND) collect(event.getPlayer(), barrel, false);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void reel(org.bukkit.event.player.PlayerFishEvent e) {
+        switch (e.getState()) {
+            case REEL_IN, CAUGHT_ENTITY -> {
+                var b = barrels.hooked(e.getPlayer(), e.getHook());
+                if (b != null) collect(e.getPlayer(), b, true);
+            }
+            default -> {}
+        }
+    }
+
+    private void collect(Player player, FloatingBarrels.Barrel barrel, boolean rod) {
         UUID id = player.getUniqueId();
-        if (event.getHand() != EquipmentSlot.HAND
-                || digging.contains(id)
+        if (digging.contains(id)
                 || kit.api().players().frozen(id)
-                || !barrels.reserve(player, barrel)) return;
+                || !barrels.reserve(player, barrel, rod)) return;
         digging.add(id);
         claim(
                 player,
@@ -241,25 +252,19 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
     }
 
     private Optional<Location> siteLocation(MapData data) {
-        return kit.index()
-                .get(data.region())
-                .flatMap(
-                        e ->
-                                e.ext().treasureSites().stream()
-                                        .filter(s -> s.id().equals(data.site()))
-                                        .findFirst()
-                                        .flatMap(
-                                                s -> {
-                                                    World w = kit.bukkitWorld(e.def().world());
-                                                    return w == null
-                                                            ? Optional.empty()
-                                                            : Optional.of(
-                                                                    new Location(
-                                                                            w,
-                                                                            s.at().x() + 0.5,
-                                                                            s.at().y(),
-                                                                            s.at().z() + 0.5));
-                                                }));
+        var region = kit.index().get(data.region()).orElse(null);
+        if (region == null) return Optional.empty();
+        var w = kit.bukkitWorld(region.def().world());
+        if (w == null) return Optional.empty();
+        for (var site : region.ext().treasureSites()) {
+            if (site.id().equals(data.site())) {
+                var point = site.at();
+                return Optional.of(
+                        TreasurePoint.resolve(
+                                new Location(w, point.x() + 0.5, point.y(), point.z() + 0.5)));
+            }
+        }
+        return Optional.empty();
     }
 
     // ------------------------------------------------------------------ guidance
@@ -288,12 +293,18 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
             double tz = precise ? site.get().getZ() : data.get().fz();
             double dx = tx - at.getX();
             double dz = tz - at.getZ();
-            int distance = (int) Math.round(Math.hypot(dx, dz));
+            int distance = TreasurePoint.distance(precise, exact, dx, dz);
+            String depth =
+                    TreasurePoint.hint(
+                            at.distanceSquared(site.get()),
+                            b.treasureClaimRadius(),
+                            site.get().getY() - at.getY());
             waypoint(player, new Location(at.getWorld(), tx, site.get().getY(), tz));
             kit.actionBar(
                     player,
                     precise ? "world.treasure.near" : "world.treasure.far",
                     Placeholder.unparsed("distance", String.valueOf(distance)),
+                    Placeholder.unparsed("depth", depth),
                     Placeholder.unparsed("arrow", arrow(at.getYaw(), dx, dz)));
             if (precise && !fx.mark(player, "treasure", site.get(), TreasureFx.TREASURE, 20)) {
                 player.spawnParticle(
@@ -342,13 +353,13 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND
+        if (event.getHand() == null
                 || (event.getAction() != Action.RIGHT_CLICK_AIR
                         && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {
             return;
         }
         Player player = event.getPlayer();
-        Optional<MapData> data = read(player.getInventory().getItemInMainHand());
+        Optional<MapData> data = read(event.getItem());
         if (data.isEmpty()) {
             return;
         }
@@ -358,7 +369,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
         double radius = kit.balance().treasureClaimRadius();
         if (site.isEmpty()
                 || !java.util.Objects.equals(site.get().getWorld(), at.getWorld())
-                || at.distanceSquared(site.get()) > radius * radius + 9) {
+                || !TreasurePoint.inReach(at.distanceSquared(site.get()), radius)) {
             kit.send(player, "world.treasure.not_here");
             return;
         }
@@ -371,7 +382,9 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
     /** Digging animation (1-second steps instead of a Sequence; cancelled on movement). */
     private void dig(
             Player player, MapData data, Location site, Location start, int total, int done) {
-        if (!player.isOnline() || WorldKit.loc(player).distanceSquared(start) > 2.25) {
+        if (!player.isOnline()
+                || !player.getWorld().equals(start.getWorld())
+                || WorldKit.loc(player).distanceSquared(start) > 2.25) {
             digging.remove(player.getUniqueId());
             if (player.isOnline()) {
                 kit.send(player, "world.treasure.dig_cancel");
@@ -505,7 +518,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
             player.playSound(site, Sound.BLOCK_BARREL_OPEN, 1f, 1f);
             player.spawnParticle(Particle.SPLASH, site, 24, 0.4, 0.2, 0.4, 0.12);
             fx.claim(player, site);
-        } else showChest(player, site);
+        } else fx.showChest(player, site);
         kit.send(
                 player,
                 floating ? "world.treasure.barrel" : "world.treasure.claimed",
@@ -567,29 +580,5 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
                 return;
             }
         }
-    }
-
-    /** Personal treasure chest (BlockDisplay visible only to that player, 3 seconds). */
-    private void showChest(Player player, Location site) {
-        World world = site.getWorld();
-        if (world == null) {
-            return;
-        }
-        BlockDisplay chest =
-                world.spawn(
-                        site.clone().add(-0.5, 0, -0.5),
-                        BlockDisplay.class,
-                        d -> {
-                            d.setBlock(Material.CHEST.createBlockData());
-                            d.setPersistent(false);
-                            d.setVisibleByDefault(false);
-                        });
-        player.showEntity(kit.plugin(), chest);
-        player.playSound(site, Sound.BLOCK_CHEST_OPEN, 1f, 1f);
-        if (!fx.claim(player, site)) {
-            player.spawnParticle(
-                    Particle.HAPPY_VILLAGER, site.clone().add(0, 1, 0), 20, 0.4, 0.4, 0.4, 0);
-        }
-        var _ = kit.tasks().later(60, chest::remove);
     }
 }

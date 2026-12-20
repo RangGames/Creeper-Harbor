@@ -87,6 +87,15 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ player commands
 
     public void registerPlayerCommands(Commands commands) {
+        var help = new FieldHelp(kit, regions, housing);
+        commands.register(
+                Commands.literal("탈출").executes(ctx -> player(ctx, help::escape)).build(),
+                "현재 해역 안전 지점으로 이동",
+                List.of());
+        commands.register(
+                Commands.literal("가방").executes(ctx -> player(ctx, help::bag)).build(),
+                "개인 엔더 상자 열기",
+                List.of());
         EventCalendarMenu calendar = new EventCalendarMenu(kit);
         commands.register(
                 Commands.literal("달력").executes(ctx -> player(ctx, calendar::open)).build(),

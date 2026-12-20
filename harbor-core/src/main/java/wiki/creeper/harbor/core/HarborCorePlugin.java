@@ -521,6 +521,14 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         PackManager packManager =
                 new PackManager(infra, harborDir, content::snapshot, r, messageBus, tasks, log);
         command.addModuleCommand(new PackCommand(packManager, msg, adminLog).build());
+        packManager.onChange(
+                pack -> {
+                    for (var player : getServer().getOnlinePlayers()) {
+                        if (api.players().frozen(player.getUniqueId())) continue;
+                        items.syncModels(player.getInventory());
+                        items.syncModels(player.getEnderChest());
+                    }
+                });
         if (infra.role() == ServerRole.LOBBY) {
             pm.registerEvents(
                     new ResourcePacks(infra, packManager, messageBus, msg, dialogs, r, tasks),

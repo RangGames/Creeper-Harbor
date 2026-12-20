@@ -189,7 +189,10 @@ final class KitchenMenu {
                         book.level() == 50 ? "최고 숙련도" : "다음 단계까지 " + book.untilNext() + "접시",
                         "완성 " + book.count() + "접시  ·  배운 레시피 " + book.history().size() + "종",
                         "Lv.10부터 3회 만든 요리는 빠른 조리 가능",
-                        "여관 앞 화로에서 레시피를 배워 보세요.",
+                        "① 화로 우클릭 → 요리 선택 → 레시피 배우기",
+                        "② 재료 준비 → 요리 선택 → 조리 시작",
+                        "③ 안내에 맞춰 웅크리기 키를 사용하세요.",
+                        "항구 (3, 52, 3) · 늪지 (973, 48, -898)",
                         shelf.label("heading")),
                 e -> menu.afterClick(p, () -> shelf.notebook(() -> book(page))));
         menu.button(
@@ -259,7 +262,7 @@ final class KitchenMenu {
                 49,
                 button(
                         Material.CAMPFIRE,
-                        "항구 요리 화로",
+                        "요리 화로",
                         "여관 앞 광장  ·  X 3  Y 52  Z 3",
                         "물병은 유리병에 물을 담아 준비해 주세요.",
                         "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다.",
@@ -286,8 +289,8 @@ final class KitchenMenu {
                             available ? Material.WRITABLE_BOOK : Material.BARRIER,
                             available ? "레시피 배우기" : "아직 배울 수 없어요",
                             "필요 숙련 Lv." + kitchen.dish(r).required(),
-                            "여관 앞 화로에서 무료로 한 번만 배우면 돼요.",
-                            "화로 위치  ·  X 3  Y 52  Z 3"),
+                            "항구나 늪지 화로에서 한 번만 무료로 배우세요.",
+                            "항구 (3, 52, 3) · 늪지 (973, 48, -898)"),
                     e -> {
                         if (available && e.isLeftClick())
                             lesson.afterClick(p, () -> kitchen.learn(p, r, page));

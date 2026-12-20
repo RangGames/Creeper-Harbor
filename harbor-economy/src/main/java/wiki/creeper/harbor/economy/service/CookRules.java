@@ -8,12 +8,12 @@ final class CookRules {
     private CookRules() {}
 
     enum Method {
-        GRILL("굽기", "금색 구간에서 Shift로 뒤집기", 3, 42),
-        CUT("손질", "칼이 가운데 올 때 Shift로 썰기", 5, 24),
-        BOIL("끓이기", "Shift로 가열 · 초록 온도 유지", 1, 160),
-        FRY("튀기기", "거품이 차면 Shift로 건지기", 4, 32),
-        BREW("우리기", "진한 색이 되면 Shift로 거르기", 1, 120),
-        SMOKE("훈제", "Shift로 불 지피기 · 약불 유지", 1, 220);
+        GRILL("굽기", "금색 구간에서 웅크리기로 뒤집기", 3, 42),
+        CUT("손질", "칼이 가운데 올 때 웅크리기로 썰기", 5, 24),
+        BOIL("끓이기", "웅크리기로 가열 · 초록 온도 유지", 1, 160),
+        FRY("튀기기", "거품이 차면 웅크리기로 건지기", 4, 32),
+        BREW("우리기", "진한 색이 되면 웅크리기로 거르기", 1, 120),
+        SMOKE("훈제", "웅크리기로 불 지피기 · 약불 유지", 1, 220);
         final String label;
         final String hint;
         final int rounds;

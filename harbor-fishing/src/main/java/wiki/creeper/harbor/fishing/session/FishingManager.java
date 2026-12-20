@@ -61,7 +61,6 @@ import wiki.creeper.harbor.fishing.food.FoodManager;
 import wiki.creeper.harbor.fishing.present.CatchPresenter;
 import wiki.creeper.harbor.fishing.present.DisplayShadowPresenter;
 import wiki.creeper.harbor.fishing.present.RigShadowPresenter;
-import wiki.creeper.harbor.fishing.present.ShaderShadowPresenter;
 import wiki.creeper.harbor.fishing.present.ShadowPresenter;
 import wiki.creeper.harbor.fishing.rod.RodParts;
 import wiki.creeper.harbor.fishing.roll.RollContext;
@@ -129,13 +128,10 @@ public final class FishingManager implements FishingService, Listener {
         this.ctx = new CastContext(api, baits, seaEvents, new RodParts(plugin, api), log);
         this.engine = new RollEngine(api.content().snapshot(), balance());
         this.mythicCounter = new MythicCounter(api.database());
-        // Shadow: Core rig (species rig → grade default rig); a single ItemDisplay if there is no
-        // rig. Shader viewers see only the shader's shadow (no model)
+        // Keep a caster-only silhouette even if the client skips the post-processing pass.
         this.shadows =
-                new ShaderShadowPresenter(
-                        api.fx(),
-                        new RigShadowPresenter(
-                                api.rigs(), new DisplayShadowPresenter(plugin, tasks), tasks));
+                new RigShadowPresenter(
+                        api.rigs(), new DisplayShadowPresenter(plugin, tasks), tasks);
         this.presenter = new CatchPresenter(plugin, api, tasks);
         this.traps = new TrapManager(plugin, api, tasks, jobs, this, log);
         this.gear = new FishingGear(api, tasks, baits);
@@ -486,6 +482,7 @@ public final class FishingManager implements FishingService, Listener {
     private void tick() {
         presenter.tickPickups();
         ticks++;
+        if (ticks % 20 == 0) food.refreshTimers();
         for (Map.Entry<UUID, FishingSession> entry : sessions.entrySet()) {
             FishingSession s = entry.getValue();
             Player player = Bukkit.getPlayer(entry.getKey());
@@ -529,6 +526,7 @@ public final class FishingManager implements FishingService, Listener {
 
     /** Server shutdown: aborts running minigames (bait returned) and removes shadows. */
     public void shutdown() {
+        food.clearTimers();
         for (Map.Entry<UUID, FishingSession> e : sessions.entrySet()) {
             Player player = Bukkit.getPlayer(e.getKey());
             if (player != null) {

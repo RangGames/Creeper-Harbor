@@ -46,6 +46,8 @@ public final class FoodManager implements Listener {
     private final HarborApi api;
     private final PlayerComponent<FishingData> component;
     private final Logger log;
+    private final java.util.Map<UUID, net.kyori.adventure.bossbar.BossBar> bars =
+            new java.util.HashMap<>();
     private final FoodWrites writes = new FoodWrites();
 
     public FoodManager(HarborApi api, PlayerComponent<FishingData> component, Logger log) {
@@ -199,6 +201,7 @@ public final class FoodManager implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        removeTimer(event.getPlayer());
         Optional<HarborPlayer> hp = api.players().get(event.getPlayer().getUniqueId());
         hp.map(h -> h.get(component).food())
                 .ifPresent(
@@ -255,6 +258,50 @@ public final class FoodManager implements Listener {
                             log.warn("요리 버프 저장 실패 ({}): {}", uuid, String.valueOf(error));
                             return null;
                         });
+    }
+
+    private void removeTimer(Player p) {
+        var bar = bars.remove(p.getUniqueId());
+        if (bar != null) api.ui().hideBossBar(p, bar);
+    }
+
+    public void clearTimers() {
+        for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) removeTimer(p);
+        bars.clear();
+    }
+
+    public void refreshTimers() {
+        var now = Instant.now();
+        for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) {
+            var id = p.getUniqueId();
+            var f = api.players().get(id).map(h -> h.get(component).food()).orElse(null);
+            if (f == null || !f.isActive(now)) {
+                removeTimer(p);
+                continue;
+            }
+            long left = (Duration.between(now, f.expiresAt()).toMillis() + 999) / 1000;
+            var title =
+                    net.kyori.adventure.text.Component.text(
+                            "요리 · "
+                                    + itemName(f.item())
+                                    + "  "
+                                    + String.format(
+                                            java.util.Locale.ROOT,
+                                            "%02d:%02d",
+                                            left / 60,
+                                            left % 60));
+            var bar = bars.get(id);
+            if (bar == null)
+                bars.put(
+                        id,
+                        api.ui()
+                                .showBossBar(
+                                        p,
+                                        title,
+                                        1f,
+                                        net.kyori.adventure.bossbar.BossBar.Color.GREEN));
+            else bar.name(title);
+        }
     }
 
     private String itemName(ItemId item) {

@@ -187,8 +187,23 @@ public final class Gathering implements Listener {
     }
 
     private ItemStack item(String name) {
-        if (name.equals("potato")) return ItemStack.of(Material.POTATO);
-        if (name.equals("brown_mushroom")) return ItemStack.of(Material.BROWN_MUSHROOM);
+        if (name.equals("potato") || name.equals("brown_mushroom")) {
+            var ingredient =
+                    ItemStack.of(name.equals("potato") ? Material.POTATO : Material.BROWN_MUSHROOM);
+            ingredient.setData(
+                    io.papermc.paper.datacomponent.DataComponentTypes.LORE,
+                    io.papermc.paper.datacomponent.item.ItemLore.lore(
+                            java.util.List.of(
+                                    net.kyori.adventure.text.Component.text(
+                                                    "#요리",
+                                                    net.kyori.adventure.text.format.NamedTextColor
+                                                            .AQUA)
+                                            .decoration(
+                                                    net.kyori.adventure.text.format.TextDecoration
+                                                            .ITALIC,
+                                                    false))));
+            return ingredient;
+        }
         String path = name.equals(RAKE) ? RAKE : GatherRules.target(name);
         return api.items()
                 .create(

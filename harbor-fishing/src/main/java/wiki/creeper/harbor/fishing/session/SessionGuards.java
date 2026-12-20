@@ -86,16 +86,42 @@ final class SessionGuards implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
-        if (locked(event.getPlayer())) {
+        if (fishing.busy(event.getPlayer())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        if (locked(event.getPlayer())) {
+        if (fishing.busy(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void guardBait(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (e.getWhoClicked() instanceof Player p
+                && fishing.isFishing(p.getUniqueId())
+                && (fishing.baits().bait(e.getCurrentItem()).isPresent()
+                        || fishing.baits().bait(e.getCursor()).isPresent()
+                        || e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
+                        || (e.getHotbarButton() >= 0
+                                && fishing.baits()
+                                        .bait(p.getInventory().getItem(e.getHotbarButton()))
+                                        .isPresent()))) {
+            e.setCancelled(true);
+            p.sendMessage("찌를 회수한 뒤 미끼를 바꿔 주세요.");
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void guardDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
+        if (e.getWhoClicked() instanceof Player p
+                && fishing.isFishing(p.getUniqueId())
+                && fishing.baits().bait(e.getOldCursor()).isPresent()
+                && e.getRawSlots().stream()
+                        .anyMatch(slot -> slot >= e.getView().getTopInventory().getSize()))
+            e.setCancelled(true);
     }
 
     @EventHandler

@@ -48,6 +48,7 @@ public final class Tracker {
     private record ProgressBar(QuestId quest, Component text) {}
 
     private final QuestEngine engine;
+    final Map<UUID, QuestId> offers = new HashMap<>();
     final TrackerBar trackerBar;
     final QuestLocator locator;
     final VoyageGuides guides = new VoyageGuides();
@@ -83,6 +84,7 @@ public final class Tracker {
     }
 
     void forget(UUID uuid) {
+        offers.remove(uuid);
         pendingBar.remove(uuid);
         lastPos.remove(uuid);
         lastRegion.remove(uuid);
@@ -188,6 +190,25 @@ public final class Tracker {
 
     Optional<TrackedTarget> target(Player player, HarborPlayer hp) {
         QuestData data = hp.get(QuestEngine.COMPONENT);
+        QuestId offer = offers.get(hp.uuid());
+        if (offer != null && !guides.fighting(hp.uuid())) {
+            var def = engine.def(offer).orElse(null);
+            if (def != null && engine.avail(hp, def).state() == QuestState.AVAILABLE) {
+                var npc = def.startNpc();
+                if (npc != null) {
+                    var dest = engine.deps.npcs().location(npc).orElse(null);
+                    if (dest != null && player.getWorld().equals(dest.getWorld()))
+                        return Optional.of(
+                                new TrackedTarget(
+                                        dest,
+                                        QuestEngine.plain(
+                                                engine.deps.npcs().displayName(player, npc)),
+                                        false,
+                                        def.main()));
+                }
+            }
+            offers.remove(hp.uuid());
+        }
         var tracked = data.tracked();
         if (tracked == null || guides.fighting(hp.uuid()) || guides.covers(hp.uuid(), tracked)) {
             return Optional.empty();

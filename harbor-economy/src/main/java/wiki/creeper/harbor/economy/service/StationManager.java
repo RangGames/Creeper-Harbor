@@ -44,9 +44,10 @@ public final class StationManager implements Listener {
         void open(Player player, StationDef station);
     }
 
+    private final Plugin plugin;
     private final HarborApi api;
     private final NamespacedKey key;
-    private final List<Interaction> spawned = new ArrayList<>();
+    private final List<Entity> spawned = new ArrayList<>();
 
     /** Price boards (market_board stations) shown above their Interaction. */
     private final List<TextDisplay> boards = new ArrayList<>();
@@ -55,6 +56,7 @@ public final class StationManager implements Listener {
     private Supplier<Component> boardText = Component::empty;
 
     public StationManager(Plugin plugin, HarborApi api) {
+        this.plugin = plugin;
         this.api = api;
         this.key = new NamespacedKey(plugin, "station");
     }
@@ -184,6 +186,39 @@ public final class StationManager implements Listener {
                                     .set(key, PersistentDataType.STRING, station.id().toString());
                         });
         spawned.add(entity);
+        if (station.kind() == StationDef.Kind.COOKING) {
+            spawned.add(
+                    world.spawn(
+                            loc.clone().subtract(0.5, 0, 0.5),
+                            org.bukkit.entity.BlockDisplay.class,
+                            d -> {
+                                d.setPersistent(false);
+                                var stove =
+                                        (org.bukkit.block.data.type.Furnace)
+                                                org.bukkit.Material.SMOKER.createBlockData();
+                                stove.setLit(true);
+                                d.setBlock(stove);
+                                d.getPersistentDataContainer()
+                                        .set(
+                                                key,
+                                                PersistentDataType.STRING,
+                                                station.id().toString());
+                            }));
+            spawned.add(
+                    world.spawn(
+                            loc.clone().add(0, 1.28, 0),
+                            TextDisplay.class,
+                            d -> {
+                                d.setPersistent(false);
+                                d.setBillboard(Display.Billboard.VERTICAL);
+                                d.text(Component.text(station.name() + " · 우클릭 /요리"));
+                                d.getPersistentDataContainer()
+                                        .set(
+                                                key,
+                                                PersistentDataType.STRING,
+                                                station.id().toString());
+                            }));
+        }
         if (station.kind() == StationDef.Kind.MARKET_BOARD) {
             Component text = boardText.get();
             TextDisplay board =
@@ -212,6 +247,10 @@ public final class StationManager implements Listener {
                 entity.remove();
             }
         }
+        for (Entity entity : world.getEntitiesByClass(org.bukkit.entity.BlockDisplay.class)) {
+            if (entity.getPersistentDataContainer().has(key, PersistentDataType.STRING))
+                entity.remove();
+        }
         for (Entity entity : world.getEntitiesByClass(TextDisplay.class)) {
             if (entity.getPersistentDataContainer().has(key, PersistentDataType.STRING)) {
                 entity.remove();
@@ -224,6 +263,33 @@ public final class StationManager implements Listener {
         spawned.clear();
         boards.forEach(Entity::remove);
         boards.clear();
+    }
+
+    @EventHandler
+    public void onEntities(org.bukkit.event.world.EntitiesLoadEvent event) {
+        var c = event.getChunk();
+        for (var station : all()) {
+            if (station.kind() != StationDef.Kind.COOKING
+                    || (((int) Math.floor(station.x())) >> 4) != c.getX()
+                    || (((int) Math.floor(station.z())) >> 4) != c.getZ()) continue;
+            var at = location(station).orElse(null);
+            if (at == null || !event.getWorld().equals(at.getWorld())) continue;
+            var _ = Bukkit.getScheduler().runTask(plugin, () -> restoreStove(station, at));
+        }
+    }
+
+    private void restoreStove(StationDef station, Location at) {
+        var w = at.getWorld();
+        if (w == null || !w.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) return;
+        spawned.removeIf(e -> !e.isValid());
+        for (var e : spawned)
+            if (e instanceof Interaction
+                    && station.id()
+                            .toString()
+                            .equals(
+                                    e.getPersistentDataContainer()
+                                            .get(key, PersistentDataType.STRING))) return;
+        spawn(station, at);
     }
 
     @EventHandler

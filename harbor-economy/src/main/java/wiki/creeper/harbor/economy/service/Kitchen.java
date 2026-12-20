@@ -94,7 +94,7 @@ public final class Kitchen implements Listener {
     void learn(Player p, RecipeDef recipe, int page) {
         UUID id = p.getUniqueId();
         if (stove(p).isEmpty()) {
-            note(p, "여관 앞 화로 근처에서 레시피를 배울 수 있어요. (X 3, Y 52, Z 3)");
+            note(p, "화로 근처에서 배워요. 항구 (3, 52, 3) · 늪지 (973, 48, -898)");
             return;
         }
         if (active.containsKey(id)
@@ -174,7 +174,7 @@ public final class Kitchen implements Listener {
     void start(Player player, Selection selection, boolean quick) {
         Location at = stove(player).orElse(null);
         if (at == null) {
-            note(player, "여관 앞 광장의 요리 화로 가까이에서 시작해 주세요.");
+            note(player, "항구 또는 늪지 요리 화로 가까이에서 시작해 주세요.");
             return;
         }
         if (!selection.valid(player, api) || active.containsKey(player.getUniqueId())) {

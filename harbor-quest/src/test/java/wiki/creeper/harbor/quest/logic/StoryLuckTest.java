@@ -16,6 +16,15 @@ class StoryLuckTest {
     private final Balance defaults = Balance.of(Map.of());
 
     @Test
+    void regionalBitesStayProbabilisticUntilTheCap() {
+        assertEquals(0.40, StoryLuck.regionalChance(defaults, false, 0, 3));
+        assertEquals(0.65, StoryLuck.regionalChance(defaults, false, 1, 3));
+        assertEquals(1, StoryLuck.regionalChance(defaults, false, 2, 3));
+        assertEquals(0.30, StoryLuck.regionalChance(defaults, true, 3, 5));
+        assertEquals(1, StoryLuck.regionalChance(defaults, true, 4, 5));
+    }
+
+    @Test
     void commonTargetAssistanceStartsImmediately() {
         assertEquals(0.30, StoryLuck.rescue(defaults, Grade.COMMON, 0));
         assertEquals(0.55, StoryLuck.rescue(defaults, Grade.COMMON, 1));

@@ -97,6 +97,7 @@ public final class ItemManager implements ItemService {
         decorate(stack, def.name(), def.grade(), def.model(), itemLines(def, lore(def.lore())));
         ItemComponentApplier.apply(stack, def, content.get());
         StarterTools.prepare(stack, def.id());
+        UsageTags.apply(stack, def.id());
         stack.editPersistentDataContainer(
                 pdc -> {
                     pdc.set(ItemKeys.ID, PersistentDataType.STRING, def.id().toString());
@@ -276,7 +277,15 @@ public final class ItemManager implements ItemService {
             }
             if (item.get() instanceof HarborItem.Plain plain) {
                 if (StarterTools.prepare(stack, plain.id())) fixed = true;
+                fixed |= UsageTags.apply(stack, plain.id());
                 var def = snapshot.get(ItemDef.TYPE, plain.id().id());
+                if (def.isPresent() && plain.id().id().hasPrefix("item/food/")) {
+                    var expected = def.get().model();
+                    if (ItemModels.available(snapshot, expected)
+                            && !Key.key(expected)
+                                    .equals(stack.getData(DataComponentTypes.ITEM_MODEL)))
+                        fixed |= ItemModels.apply(stack, expected, snapshot);
+                }
                 if (def.isPresent() && plain.id().equals(GatheringDrops.RAKE)) {
                     ItemDef rake = def.get();
                     ItemStack copy = stack.clone();

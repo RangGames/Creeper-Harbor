@@ -228,8 +228,18 @@ final class FloatingBarrels {
         return null;
     }
 
-    boolean reserve(Player p, Barrel b) {
-        double radius = kit.balance().treasureClaimRadius();
+    @Nullable Barrel hooked(Player p, org.bukkit.entity.FishHook hook) {
+        for (var b : active.values()) {
+            if (!b.at().getWorld().equals(p.getWorld())) continue;
+            if (b.hit().equals(hook.getHookedEntity())
+                    || (hook.getHookedEntity() == null
+                            && hook.getLocation().distanceSquared(b.at()) <= 2.25)) return b;
+        }
+        return null;
+    }
+
+    boolean reserve(Player p, Barrel b, boolean rod) {
+        double radius = rod ? 32 : kit.balance().treasureClaimRadius();
         return !p.isDead()
                 && p.getGameMode() != GameMode.SPECTATOR
                 && p.getWorld().equals(b.at().getWorld())

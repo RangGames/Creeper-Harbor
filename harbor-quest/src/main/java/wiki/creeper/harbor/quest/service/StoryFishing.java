@@ -49,7 +49,11 @@ public final class StoryFishing implements Listener {
                 var candidate = engine.snapshot().get(FishDef.TYPE, id);
                 if (candidate.isEmpty()) continue;
                 var fish = candidate.get();
-                if (!StoryLuck.supports(def.type(), def.repeat(), fish.grade())) continue;
+                if (!StoryLuck.supports(def.type(), def.repeat(), fish.grade())
+                        && !(def.type() == QuestType.REGION
+                                && fish.id().toString().equals("harbor:fish/rock_mandarin_perch")
+                                && def.id().toString().equals("harbor:quest/region/swamp_journal")))
+                    continue;
                 int caught = p.count(o.key());
                 if (o.type().equals("deliver")) {
                     if (def.mode() == ObjectiveMode.SEQUENCE && entry.state() != QuestState.READY)
@@ -100,18 +104,33 @@ public final class StoryFishing implements Listener {
         if (event.fish().grade().isAtLeast(Grade.LEGENDARY)) return;
         int count = g.entry().progress().count(g.key());
         var b = engine.balance();
-        int limit = StoryLuck.limit(b, fish.grade());
+        boolean perch =
+                fish.id().toString().equals("harbor:fish/rock_mandarin_perch")
+                        && g.entry().quest().toString().equals("harbor:quest/region/swamp_journal");
+        int limit =
+                perch
+                        ? Math.clamp(b.integer("quest.story_luck.perch_limit", 5), 1, 100)
+                        : StoryLuck.limit(b, fish.grade());
         boolean fixedWeather =
                 !fish.weather().isEmpty()
                         && Boolean.FALSE.equals(
                                 player.getWorld()
                                         .getGameRuleValue(org.bukkit.GameRules.ADVANCE_WEATHER));
         double rescue = StoryLuck.rescue(b, fish.grade(), count);
+        boolean goby =
+                fish.id().toString().equals("harbor:fish/dock_goby")
+                        && g.entry()
+                                .quest()
+                                .toString()
+                                .equals("harbor:quest/region/harbor_tackle_errand");
+        if (perch || goby)
+            rescue = Math.max(rescue, StoryLuck.regionalChance(b, perch, count, limit));
         if (fixedWeather)
             rescue = Math.max(rescue, b.number("quest.story_luck.weather_chance", 0.1));
         boolean select = ThreadLocalRandom.current().nextDouble() < rescue;
         UUID uuid = player.getUniqueId();
         event.assist(fish, select, () -> bite(uuid, g, limit));
+        if (goby || perch) return;
         hint(
                 player,
                 g,

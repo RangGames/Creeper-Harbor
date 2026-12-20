@@ -55,6 +55,16 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  */
 public final class EnvironmentManager implements Listener {
 
+    @org.bukkit.event.EventHandler(ignoreCancelled = true)
+    public void blockTrader(org.bukkit.event.entity.CreatureSpawnEvent e) {
+        if (e.getEntityType() == org.bukkit.entity.EntityType.WANDERING_TRADER
+                && e.getSpawnReason()
+                        != org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM
+                && e.getSpawnReason()
+                        != org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.COMMAND)
+            e.setCancelled(true);
+    }
+
     private static final Set<Material> HEAT =
             Set.of(
                     Material.CAMPFIRE,

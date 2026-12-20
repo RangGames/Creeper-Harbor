@@ -220,12 +220,10 @@ final class MinigameRunner {
         display.warnBorder(player, game.tension(), s.borderWarn, w -> s.borderWarn = w);
         s.rod.update(player, game.tension(), presenter.rodBendSteps(s.settings.intensity()));
         s.reel = display.reelSound(player, s.inputSneak, s.reel);
-        // Shader viewers get the HUD gauge instead of the action bar one
-        boolean hud = fx.tick(player, s, input);
+        // The client can suppress shader overlays without notifying the server.
+        fx.tick(player, s, input);
         if (game.ticks() % 2 == 0) {
-            if (!hud) {
-                api.ui().actionBar(player, MinigameDisplay.gauge(game, input));
-            }
+            api.ui().actionBar(player, MinigameDisplay.gauge(game, input));
             BossBar bar = s.bar;
             if (bar != null) {
                 bar.progress((float) game.hpRatio());

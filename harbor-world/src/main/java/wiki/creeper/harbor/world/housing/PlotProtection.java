@@ -145,6 +145,25 @@ public final class PlotProtection implements Listener {
             kit.actionBar(event.getPlayer(), "world.housing.no_build");
             return;
         }
+        var placed =
+                kit.key(
+                        "d_"
+                                + (block.getX() & 15)
+                                + "_"
+                                + block.getY()
+                                + "_"
+                                + (block.getZ() & 15));
+        if (!block.getChunk().getPersistentDataContainer().has(placed)
+                && event.getPlayer().getGameMode() == org.bukkit.GameMode.SURVIVAL
+                && (!event.isDropItems()
+                        || block.getDrops(
+                                        event.getPlayer().getInventory().getItemInMainHand(),
+                                        event.getPlayer())
+                                .isEmpty())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage("이 도구로는 블록을 회수할 수 없어요. 알맞은 도구로 다시 시도하세요.");
+            return;
+        }
         if (REDSTONE.contains(block.getType())) {
             store.stateAt(block.getLocation())
                     .ifPresent(

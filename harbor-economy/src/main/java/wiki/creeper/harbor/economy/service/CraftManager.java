@@ -212,7 +212,7 @@ public final class CraftManager implements CraftService {
                     api.messages()
                             .get(
                                     "economy.craft.lore.gold",
-                                    Placeholder.unparsed("gold", String.valueOf(recipe.gold()))));
+                                    Placeholder.unparsed("cost", String.valueOf(recipe.gold()))));
         }
         if (recipe.weeklyLimit() > 0) {
             lore.add(
@@ -371,7 +371,7 @@ public final class CraftManager implements CraftService {
                                                 Placeholder.unparsed(
                                                         "amount", String.valueOf(amount)),
                                                 Placeholder.unparsed(
-                                                        "gold", String.valueOf(recipe.gold())))),
+                                                        "cost", String.valueOf(recipe.gold())))),
                         api.messages().get("economy.craft.yes"),
                         api.messages().get("economy.craft.no"),
                         ok -> {
