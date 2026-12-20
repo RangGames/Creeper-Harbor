@@ -10,6 +10,9 @@ dependencies:
       required: true
       join-classpath: true
 permissions:
+  harbor.bakery:
+    description: "/빵집"
+    default: true
   harbor.tide:
     description: '/2048'
     default: true

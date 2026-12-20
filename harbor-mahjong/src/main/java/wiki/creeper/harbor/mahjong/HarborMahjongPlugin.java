@@ -17,6 +17,7 @@ public final class HarborMahjongPlugin extends HarborModule {
 
     private @Nullable Tables tables;
     private @Nullable TidePuzzle puzzle;
+    private @Nullable Bakery bakery;
 
     @Override
     public String moduleId() {
@@ -42,6 +43,9 @@ public final class HarborMahjongPlugin extends HarborModule {
         tables = t;
         TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
         puzzle = tide;
+        Bakery shops = new Bakery(this, p -> tide.playing(p) || t.session(p.getUniqueId()) != null);
+        bakery = shops;
+        ctx.listen(shops);
         ctx.listen(tide);
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(
@@ -60,6 +64,7 @@ public final class HarborMahjongPlugin extends HarborModule {
                         event -> {
                             commands.register(event.registrar());
                             tide.register(event.registrar());
+                            shops.register(event.registrar());
                         });
         var _ =
                 ctx.tasks()
@@ -69,11 +74,14 @@ public final class HarborMahjongPlugin extends HarborModule {
                                 () -> {
                                     t.tick();
                                     tide.tick();
+                                    shops.tick();
                                 });
     }
 
     @Override
     protected void disable() {
+        if (bakery != null) bakery.shutdown();
+        bakery = null;
         TidePuzzle tide = puzzle;
         if (tide != null) tide.shutdown();
         puzzle = null;
