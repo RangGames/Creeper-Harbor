@@ -13,6 +13,23 @@ public final class RecipeLabels implements Listener {
         publish(e.snapshot());
     }
 
+    public boolean hasCookingBadge(org.bukkit.inventory.ItemStack item) {
+        var lore = item.getData(io.papermc.paper.datacomponent.DataComponentTypes.LORE);
+        if (lore == null) return false;
+        var text =
+                lore.lines().stream()
+                        .map(
+                                line ->
+                                        net.kyori.adventure.text.serializer.plain
+                                                .PlainTextComponentSerializer.plainText()
+                                                .serialize(line))
+                        .filter(wiki.creeper.harbor.core.item.UsageTags::managedText)
+                        .toList();
+        return text.size() == 1
+                && text.getFirst().startsWith("\uea01")
+                && text.getFirst().contains("#요리");
+    }
+
     public void publish(ContentSnapshot snapshot) {
         Map<String, Set<String>> tags = new HashMap<>();
         for (var recipe : snapshot.all(RecipeDef.TYPE).values()) {

@@ -257,6 +257,10 @@ public final class ItemManager implements ItemService {
             }
             Optional<HarborItem> item = read(stack);
             if (item.isEmpty()) {
+                if (UsageTags.ingredient(stack)) {
+                    inventory.setItem(slot, stack);
+                    changed++;
+                }
                 continue;
             }
             boolean fixed = false;

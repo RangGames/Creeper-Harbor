@@ -143,7 +143,13 @@ public final class ShopManager implements ShopService {
         if (def.isPresent()) {
             return Optional.of(api.items().create(def.get(), amount));
         }
-        return vanilla(entry).map(m -> ItemStack.of(m, amount));
+        return vanilla(entry)
+                .map(
+                        m -> {
+                            var stack = ItemStack.of(m, amount);
+                            wiki.creeper.harbor.core.item.UsageTags.ingredient(stack);
+                            return stack;
+                        });
     }
 
     /**

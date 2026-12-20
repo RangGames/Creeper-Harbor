@@ -89,14 +89,44 @@ public final class HarborEconomyPlugin extends HarborModule {
         market.start();
         auction.start();
         SellMenu sellMenu = new SellMenu(api, ctx.tasks(), sell, mail);
+        var labels = new wiki.creeper.harbor.economy.service.RecipeLabels();
+        ctx.listen(labels);
+        var _ =
+                ctx.tasks()
+                        .later(
+                                1,
+                                () -> {
+                                    labels.publish(api.content().snapshot());
+                                    var potato =
+                                            org.bukkit.inventory.ItemStack.of(
+                                                    org.bukkit.Material.POTATO);
+                                    var mushroom =
+                                            org.bukkit.inventory.ItemStack.of(
+                                                    org.bukkit.Material.BROWN_MUSHROOM);
+                                    var tomato =
+                                            api.content()
+                                                    .snapshot()
+                                                    .get(
+                                                            wiki.creeper.harbor.common.content.type
+                                                                    .ItemDef.TYPE,
+                                                            wiki.creeper.harbor.common.id.HarborId
+                                                                    .parse("item/material/tomato"))
+                                                    .map(item -> api.items().create(item, 1));
+                                    wiki.creeper.harbor.core.item.UsageTags.ingredient(potato);
+                                    wiki.creeper.harbor.core.item.UsageTags.ingredient(mushroom);
+                                    getSLF4JLogger()
+                                            .info(
+                                                    "Ingredient badge checks potato={} mushroom={} tomato={}",
+                                                    labels.hasCookingBadge(potato),
+                                                    labels.hasCookingBadge(mushroom),
+                                                    tomato.map(labels::hasCookingBadge)
+                                                            .orElse(false));
+                                });
         if (lobby) {
             auction.viewOnly();
             LobbyStores.register(ctx, shops);
         } else {
             ctx.listen(stations);
-            var labels = new wiki.creeper.harbor.economy.service.RecipeLabels();
-            ctx.listen(labels);
-            var _ = ctx.tasks().later(1, () -> labels.publish(api.content().snapshot()));
             this.kitchen = craft.kitchen();
             ctx.listen(craft.kitchen());
             // Rebuilt again after content reloads (ContentReloadedEvent), but built once on the

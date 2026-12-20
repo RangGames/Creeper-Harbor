@@ -75,12 +75,18 @@ public final class TagPackets implements Listener {
         private static ItemStack tag(ItemStack stack) {
             if (stack.isEmpty()) return stack;
             var model = stack.get(DataComponents.ITEM_MODEL);
-            if (model == null) return stack;
-            var label = UsageTags.label(model.toString());
+            var label =
+                    UsageTags.label(
+                            model == null
+                                    ? net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                            .getKey(stack.getItem())
+                                            .toString()
+                                    : model.toString());
             if (label == null) return stack;
             var old = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
             var lines = new java.util.ArrayList<>(old.lines());
-            lines.removeIf(l -> l.getString().matches("#[가-힣]+( +#[가-힣]+)*"));
+            if (lines.stream().anyMatch(l -> l.getString().startsWith("\uea01"))) return stack;
+            lines.removeIf(l -> UsageTags.managedText(l.getString()));
             if (lines.size() >= 256) return stack;
             lines.add(io.papermc.paper.adventure.PaperAdventure.asVanilla(label));
             var copy = stack.copy();

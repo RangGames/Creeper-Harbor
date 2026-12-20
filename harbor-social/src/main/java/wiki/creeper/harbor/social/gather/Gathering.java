@@ -190,18 +190,7 @@ public final class Gathering implements Listener {
         if (name.equals("potato") || name.equals("brown_mushroom")) {
             var ingredient =
                     ItemStack.of(name.equals("potato") ? Material.POTATO : Material.BROWN_MUSHROOM);
-            ingredient.setData(
-                    io.papermc.paper.datacomponent.DataComponentTypes.LORE,
-                    io.papermc.paper.datacomponent.item.ItemLore.lore(
-                            java.util.List.of(
-                                    net.kyori.adventure.text.Component.text(
-                                                    "#요리",
-                                                    net.kyori.adventure.text.format.NamedTextColor
-                                                            .AQUA)
-                                            .decoration(
-                                                    net.kyori.adventure.text.format.TextDecoration
-                                                            .ITALIC,
-                                                    false))));
+            wiki.creeper.harbor.core.item.UsageTags.ingredient(ingredient);
             return ingredient;
         }
         String path = name.equals(RAKE) ? RAKE : GatherRules.target(name);
