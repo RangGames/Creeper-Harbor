@@ -3,7 +3,7 @@ package wiki.creeper.harbor.mahjong;
 import java.util.*;
 import java.util.random.RandomGenerator;
 
-/** NewT 0.7. One step is 100 ms. All balances are local to this room. */
+/** Creeper Boutique. One step is 100 ms. All balances are local to this room. */
 final class BakeryGame {
     static final int DOOR = 31;
 

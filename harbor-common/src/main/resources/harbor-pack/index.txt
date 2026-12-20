@@ -215,6 +215,7 @@ assets/harbor/models/item/ui/reef_shell.json
 assets/harbor/models/item/ui/toggle_off.json
 assets/harbor/models/item/ui/toggle_on.json
 assets/harbor/models/item/ui/undiscovered.json
+assets/harbor/post_effect/boutique.json
 assets/harbor/post_effect/fx.json
 assets/harbor/post_effect/fx_lite.json
 assets/harbor/post_effect/tide.json
@@ -241,6 +242,7 @@ assets/harbor/shaders/include/fx_shared.glsl
 assets/harbor/shaders/include/fx_story.glsl
 assets/harbor/shaders/include/fx_volume.glsl
 assets/harbor/shaders/include/fx_wake.glsl
+assets/harbor/shaders/post/boutique.fsh
 assets/harbor/shaders/post/fx_blur.fsh
 assets/harbor/shaders/post/fx_bright.fsh
 assets/harbor/shaders/post/fx_cache.fsh
@@ -250,6 +252,9 @@ assets/harbor/shaders/post/fx_scene.vsh
 assets/harbor/shaders/post/fx_screen.fsh
 assets/harbor/shaders/post/fx_world.fsh
 assets/harbor/shaders/post/tide.fsh
+assets/harbor/textures/effect/boutique.png
+assets/harbor/textures/effect/boutique_labels.png
+assets/harbor/textures/effect/boutique_sprites.png
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png

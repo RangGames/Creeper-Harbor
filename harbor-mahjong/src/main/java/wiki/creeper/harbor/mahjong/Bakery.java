@@ -4,28 +4,34 @@ import static net.kyori.adventure.text.format.NamedTextColor.*;
 import static org.bukkit.Material.*;
 import static wiki.creeper.harbor.mahjong.BakeryGame.*;
 
+import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.connection.PlayerGameConnection;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.event.player.PlayerCustomClickEvent;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Input;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
+import org.bukkit.event.player.*;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
-/** A private shop board per player. Nothing on the board is a transferable item. */
 final class Bakery implements Listener {
     private static final List<Material> BREADS =
             List.of(
@@ -66,13 +72,30 @@ final class Bakery implements Listener {
     private final Map<UUID, View> views = new HashMap<>();
     private final Map<Integer, BakeryGame> games = new LinkedHashMap<>();
     private final Plugin plugin;
-    private final Predicate<Player> busy;
-    private int serial;
-    private int ticks;
 
-    Bakery(Plugin plugin, Predicate<Player> busy) {
+    private final Board board;
+    private final Tables tables;
+    private final Seating seating;
+    private final Map<UUID, Camera> cameras = new HashMap<>();
+    private int serial, ticks, generation;
+
+    Bakery(Plugin plugin, Board board, Tables tables, Seating seating) {
         this.plugin = plugin;
-        this.busy = busy;
+        this.board = board;
+        this.tables = tables;
+        this.seating = seating;
+    }
+
+    private static final class Camera extends CameraSeat {
+        final TideCamera link = new TideCamera();
+        final TideKeys keys = new TideKeys();
+        final BoutiqueFrame frame = new BoutiqueFrame();
+        byte @Nullable [] shown;
+        boolean ready, attaching;
+
+        Camera(int slot) {
+            super(slot, Key.key("harbor", "boutique"));
+        }
     }
 
     enum Tab {
@@ -87,70 +110,36 @@ final class Bakery implements Listener {
         EXIT
     }
 
-    private static final class View implements InventoryHolder {
+    private record Entry(Material icon, Component label, Component tooltip) {}
+
+    private static final class View {
         final UUID owner;
-        final Inventory board;
+        int cursor = 19, token;
+        boolean menu = true;
+        final Map<Integer, Entry> items = new TreeMap<>();
+        final Set<Integer> actions = new HashSet<>();
         int room;
         Tab tab = Tab.SHOP;
         int rack, slot;
         Build brush = Build.SHELF;
-        boolean erase;
+        boolean erase, confirmWaste;
         Phase drawn = Phase.WAIT;
         final Map<Integer, Integer> invites = new HashMap<>();
-        final String[] labels = new String[54];
-        final boolean[] used = new boolean[54];
 
-        View(UUID id) {
-            owner = id;
-            board =
-                    Bukkit.createInventory(
-                            this, 54, Component.text("빵집 게임   ✦   NewT 0.7", DARK_GRAY));
+        View(UUID owner) {
+            this.owner = owner;
         }
 
-        @Override
-        public Inventory getInventory() {
-            return board;
-        }
-
-        void item(int k, Material mat, String name, NamedTextColor color, String... lines) {
-            used[k] = true;
-            String key = mat.name() + color + name + Arrays.toString(lines);
-            if (key.equals(labels[k])) return;
-            labels[k] = key;
-            ItemStack item = new ItemStack(mat);
-            item.editMeta(
-                    meta -> {
-                        meta.displayName(
-                                Component.text(name, color)
-                                        .decoration(TextDecoration.ITALIC, false));
-                        meta.lore(
-                                Arrays.stream(lines)
-                                        .map(
-                                                t ->
-                                                        (Component)
-                                                                Component.text(t, GRAY)
-                                                                        .decoration(
-                                                                                TextDecoration
-                                                                                        .ITALIC,
-                                                                                false))
-                                        .toList());
-                    });
-            board.setItem(k, item);
-        }
-
-        void refresh() {
-            for (int i = 0; i < 54; i++)
-                if (!used[i] && labels[i] != null) {
-                    board.clear(i);
-                    labels[i] = null;
-                }
-            Arrays.fill(used, false);
+        void item(int k, Material icon, String name, NamedTextColor color, String... lines) {
+            Component tip = Component.text(name, color);
+            for (String line : lines) tip = tip.appendNewline().append(Component.text(line, GRAY));
+            items.put(k, new Entry(icon, Component.text(name, color), tip));
         }
     }
 
     void register(Commands commands) {
         var root =
-                Commands.literal("빵집")
+                Commands.literal("부띠끄")
                         .requires(
                                 src ->
                                         src.getExecutor() instanceof Player
@@ -217,7 +206,7 @@ final class Bakery implements Listener {
                                                                     }
                                                                     return 1;
                                                                 })));
-        commands.register(root.build(), "빵집 경영 미니게임", List.of("bakery", "빵집게임"));
+        commands.register(root.build(), "크리퍼 부띠끄", List.of("bakery", "빵집", "부티크"));
     }
 
     private static Shop shop(BakeryGame game, View v) {
@@ -232,26 +221,74 @@ final class Bakery implements Listener {
         return String.format(Locale.ROOT, "%,d원", n);
     }
 
+    boolean playing(Player p) {
+        return cameras.containsKey(p.getUniqueId());
+    }
+
     private void open(Player p) {
-        if (busy.test(p)) {
+        UUID id = p.getUniqueId();
+        if (playing(p)) {
+            show(p, Objects.requireNonNull(views.get(id)));
+            return;
+        }
+        if (tables.seated(id) || seating.pending(p)) {
             p.sendMessage(Component.text("기존 미니게임을 먼저 끝내 주세요.", YELLOW));
             return;
         }
-        View v = views.computeIfAbsent(p.getUniqueId(), View::new);
-        draw(v);
-        p.openInventory(v.board);
+        int slot = cameras.size() >= 16 ? -1 : board.claim();
+        if (slot < 0) {
+            p.sendMessage(Component.text("지금은 매장에 들어갈 수 없습니다.", RED));
+            return;
+        }
+        View v = views.computeIfAbsent(id, View::new);
+        Camera cam = new Camera(slot);
+        cameras.put(id, cam);
+        tables.puzzleSeat(id, true);
+        try {
+            seating.enter(p, cam);
+            if (cam.camera == null) {
+                detach(p, true);
+                return;
+            }
+            v.menu = true;
+            draw(v);
+            render(v, cam);
+        } catch (RuntimeException ex) {
+            detach(p, true);
+            throw ex;
+        }
+    }
+
+    private void detach(Player p, boolean teleport) {
+        UUID id = p.getUniqueId();
+        Camera cam = cameras.remove(id);
+        if (cam == null) return;
+        tables.puzzleSeat(id, false);
+        try {
+            seating.exit(p, cam, teleport);
+        } finally {
+            board.release(cam.slot);
+        }
+    }
+
+    private void render(View v, Camera cam) {
+        byte[] data = cam.frame.encode(games.get(v.room), v.owner, v.cursor, v.menu);
+        if (!Arrays.equals(cam.shown, data)) {
+            board.write(cam.slot, cam.shown, data);
+            cam.shown = data;
+        }
     }
 
     private void leave(Player p) {
         View v = views.remove(p.getUniqueId());
         if (v == null) return;
-        if (p.getOpenInventory().getTopInventory().getHolder() == v) p.closeInventory();
+        detach(p, true);
         BakeryGame g = games.get(v.room);
         if (g != null) {
             if (g.phase != Phase.END) g.shops.remove(v.owner);
             release(v.room, g);
         }
-        p.sendMessage(Component.text("빵집에서 나왔습니다.", GRAY));
+        p.sendMessage(Component.text("크리퍼 부띠끄에서 나왔습니다.", GRAY));
     }
 
     private void release(int room, BakeryGame g) {
@@ -263,9 +300,10 @@ final class Bakery implements Listener {
                         })) games.remove(room);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void quit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
+        detach(p, true);
         View v = views.get(p.getUniqueId());
         if (v != null) {
             BakeryGame g = games.get(v.room);
@@ -273,43 +311,40 @@ final class Bakery implements Listener {
         }
     }
 
-    @EventHandler
-    public void drag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof View) e.setCancelled(true);
-    }
-
-    @EventHandler
-    public void click(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof View v)) return;
-        e.setCancelled(true);
-        int k = e.getRawSlot();
-        if (!(e.getWhoClicked() instanceof Player p)
-                || !v.owner.equals(p.getUniqueId())
-                || views.get(v.owner) != v
-                || k < 0
-                || k >= 54
-                || (!e.isLeftClick() && !e.isRightClick())) return;
+    private void choose(Player p, View v, int k, boolean right) {
+        if (k != 35) v.confirmWaste = false;
         if (k == 53 && v.tab == Tab.EXIT) {
-            var _ =
-                    Bukkit.getScheduler()
-                            .runTask(
-                                    plugin,
-                                    () -> {
-                                        if (views.get(v.owner) == v && v.tab == Tab.EXIT) leave(p);
-                                    });
+            leave(p);
             return;
         }
         if (k == 53) {
             v.tab = Tab.EXIT;
-            draw(v);
+            show(p, v);
             return;
         }
         if (v.tab == Tab.EXIT) {
             v.tab = Tab.SHOP;
-            draw(v);
+            show(p, v);
+            return;
+        }
+        if (k == 90) {
+            show(p, v);
+            return;
+        }
+        if (k == 91) {
+            detach(p, true);
+            if (v.room == 0) views.remove(v.owner);
+            return;
+        }
+        if (k == 92) {
+            floorMode(p, v);
             return;
         }
         BakeryGame g = games.get(v.room);
+        if (g != null && g.phase != v.drawn) {
+            show(p, v);
+            return;
+        }
         if (g == null) {
             if (k == 22) {
                 g = new BakeryGame(ThreadLocalRandom.current());
@@ -320,9 +355,22 @@ final class Bakery implements Listener {
                 int id = v.invites.getOrDefault(k, 0);
                 g = games.get(id);
                 if (g != null && g.add(v.owner, p.getName())) v.room = id;
+                else g = null;
             }
-        } else if (v.drawn == g.phase) act(v, g, k, e.isRightClick());
-        draw(v);
+        } else if (v.drawn == g.phase) act(v, g, k, right);
+
+        if (g != null && active(g, v) && v.tab == Tab.SHOP && (k == 45 || k == 52 || !v.menu)) {
+            floorMode(p, v);
+            return;
+        }
+        show(p, v);
+    }
+
+    private static boolean active(BakeryGame g, View v) {
+        return g.phase != Phase.WAIT
+                && g.phase != Phase.SITE
+                && g.phase != Phase.END
+                && !shop(g, v).out;
     }
 
     private static void act(View v, BakeryGame g, int k, boolean right) {
@@ -393,6 +441,11 @@ final class Bakery implements Listener {
                     return;
                 }
                 if (k == 35 && right) {
+                    if (!v.confirmWaste) {
+                        v.confirmWaste = true;
+                        return;
+                    }
+                    v.confirmWaste = false;
                     Tray t = Objects.requireNonNull(s.racks.get(v.rack)).trays.get(v.slot);
                     s.waste += t.stock;
                     t.stock = 0;
@@ -435,6 +488,7 @@ final class Bakery implements Listener {
     }
 
     private void draw(View v) {
+        v.items.clear();
         BakeryGame g = games.get(v.room);
         if (g != null && g.phase != v.drawn) {
             v.drawn = g.phase;
@@ -442,13 +496,13 @@ final class Bakery implements Listener {
             v.erase = false;
         }
         if (v.tab == Tab.EXIT) {
-            v.item(22, OAK_DOOR, "돌아가기", GREEN, "ESC로 창만 닫아도 영업은 진행됩니다", "/빵집 으로 다시 열 수 있습니다");
+            v.item(22, OAK_DOOR, "돌아가기", GREEN, "화면을 닫아도 영업은 진행됩니다", "/부띠끄 명령으로 다시 열 수 있습니다");
             v.item(53, BARRIER, "정말 나가기", RED, "내 가게와 이번 판 기록이 사라집니다");
         } else if (g == null) {
             v.item(
                     4,
                     WRITABLE_BOOK,
-                    "빵집 게임  NewT 0.7",
+                    "크리퍼 부띠끄",
                     GOLD,
                     "1~12인 · 각자 매장 운영",
                     "마지막 날 보유 금액으로 순위 결정",
@@ -478,13 +532,13 @@ final class Bakery implements Listener {
                             PLAYER_HEAD,
                             other.name,
                             other == s ? GREEN : WHITE,
-                            "가게 이름 변경  /빵집 이름 가게명");
+                            "가게 이름 변경  /부띠끄 이름 가게명");
                 v.item(
                         22,
                         BELL,
                         "#" + v.room + " · " + (host(g, v) ? "영업 시작" : "방장 대기 중"),
                         GOLD,
-                        "친구가 /빵집 에서 이 방에 참가할 수 있습니다",
+                        "친구가 /부띠끄 에서 이 방에 참가할 수 있습니다",
                         "부지 → 진열대 → 빵 등록 → 오븐",
                         "영업과 정비 각 90초 · 최종 보유액 경쟁",
                         "게임 속 자금은 서버 재화와 분리됩니다");
@@ -531,7 +585,7 @@ final class Bakery implements Listener {
                         GREEN,
                         "방문 " + s.guests + "명 · 구매 " + s.buyers + "명",
                         "디자인 " + s.design() + "점 · 생산 " + s.inspection + "배");
-                v.item(4, NAME_TAG, s.news, AQUA, "ESC로 닫기 · /빵집 으로 복귀", "창을 닫아도 시간은 흐릅니다");
+                v.item(4, NAME_TAG, s.news, AQUA, "화면 복귀 · /부띠끄 명령으로 복귀", "창을 닫아도 시간은 흐릅니다");
                 if (g.phase == Phase.END) {
                     if (v.tab == Tab.REPORT) reports(v, s);
                     else rank(v, g);
@@ -559,7 +613,6 @@ final class Bakery implements Listener {
             }
         }
         if (v.tab != Tab.EXIT) v.item(53, BARRIER, "나가기", RED, "한 번 더 눌러 퇴장", "ESC로 닫으면 계속 진행됩니다");
-        v.refresh();
     }
 
     private static void main(View v, BakeryGame g, Shop s) {
@@ -740,7 +793,12 @@ final class Bakery implements Listener {
                         WHITE,
                         "칸을 먼저 고르고 위에서 빵 선택");
             }
-            v.item(35, LAVA_BUCKET, "우클릭 · 선택한 칸 폐기", RED, "판매하지 않은 빵이 사라집니다");
+            v.item(
+                    35,
+                    LAVA_BUCKET,
+                    v.confirmWaste ? "다시 눌러 폐기 확정" : "선택한 칸 폐기",
+                    RED,
+                    "판매하지 않은 빵이 사라집니다");
         }
     }
 
@@ -755,13 +813,13 @@ final class Bakery implements Listener {
                 "70만원 · 매출 20%",
                 "영업 중 자동으로 굽습니다");
         v.item(12, BELL, s.tout ? "호객 직원 근무 중" : "호객 직원 고용", GREEN, "70만원 · 매출 10%", "방문 확률 증가");
-        if (s.chef) v.item(18, RED_DYE, "우클릭 · 요리사 해고", RED);
-        if (s.tout) v.item(19, RED_DYE, "우클릭 · 호객 직원 해고", RED);
+        if (s.chef) v.item(18, RED_DYE, "요리사 해고", RED);
+        if (s.tout) v.item(19, RED_DYE, "호객 직원 해고", RED);
         for (int i = 0; i < 3; i++)
             v.item(
                     27 + i,
                     GOLD_NUGGET,
-                    List.of("1만", "10만", "30만").get(i) + "원 · 좌클릭 대출 / 우클릭 상환",
+                    List.of("1만", "10만", "30만").get(i) + "원 · 대출",
                     YELLOW,
                     "현재 부채 " + won(s.debt),
                     "하루 한도 30만원 · 총 100만원",
@@ -770,58 +828,397 @@ final class Bakery implements Listener {
 
     void tick() {
         ticks++;
-        if (ticks % 2 != 0) return;
-        for (var entry : games.entrySet()) {
-            BakeryGame game = entry.getValue();
-            Phase prev = game.phase;
-            game.step();
-            if (prev != game.phase) {
-                for (var member : game.shops.entrySet()) {
-                    Player p = Bukkit.getPlayer(member.getKey());
-                    if (p == null) continue;
-                    Shop s = member.getValue();
-                    String summary = s.news;
-                    if (game.phase == Phase.END && !s.out)
-                        summary = (game.ranking().indexOf(s) + 1) + "위 · " + won(s.money);
-                    p.sendMessage(
-                            Component.text(
-                                    "[빵집 #"
-                                            + entry.getKey()
-                                            + "] "
-                                            + game.phase.title
-                                            + " · "
-                                            + summary
-                                            + "   /빵집",
-                                    AQUA));
+        if (ticks % 2 == 0)
+            for (var entry : games.entrySet()) {
+                BakeryGame game = entry.getValue();
+                Phase prev = game.phase;
+                game.step();
+                if (prev != game.phase) {
+                    for (var member : game.shops.entrySet()) {
+                        Player p = Bukkit.getPlayer(member.getKey());
+                        if (p == null) continue;
+                        Shop s = member.getValue();
+                        String summary = s.news;
+                        if (game.phase == Phase.END && !s.out)
+                            summary = (game.ranking().indexOf(s) + 1) + "위 · " + won(s.money);
+                        p.sendMessage(
+                                Component.text(
+                                        "[크리퍼 부띠끄 #"
+                                                + entry.getKey()
+                                                + "] "
+                                                + game.phase.title
+                                                + " · "
+                                                + summary
+                                                + "   /부띠끄",
+                                        AQUA));
+                    }
                 }
             }
-        }
-        if (ticks % 4 != 0) return;
-        for (View v : List.copyOf(views.values())) {
-            Player p = Bukkit.getPlayer(v.owner);
+
+        for (var entry : List.copyOf(cameras.entrySet())) {
+            UUID id = entry.getKey();
+            Player p = Bukkit.getPlayer(id);
+            Camera cam = entry.getValue();
+            View v = views.get(id);
+            if (p == null || v == null) continue;
+            if (cam.camera == null || !cam.camera.isValid()) {
+                detach(p, true);
+                continue;
+            }
+            boolean was = cam.ready;
+            if (!attach(p, cam)) continue;
             BakeryGame g = games.get(v.room);
-            if (p == null) {
-                if (g == null || g.phase == Phase.END) {
+            if (!was) {
+                show(p, v);
+            } else if (g != null && g.phase != v.drawn) {
+                draw(v);
+                if (active(g, v)
+                        && (g.phase == Phase.FIT
+                                || g.phase == Phase.OPEN
+                                || g.phase == Phase.COUNT)) floorMode(p, v);
+                else show(p, v);
+            } else if (!v.menu && g != null) {
+                String dir = cam.keys.poll();
+                if (dir != null) {
+                    v.cursor = BoutiqueFrame.move(v.cursor, dir);
+                    hint(p, v, g);
+                } else if (ticks % 20 == 0) hint(p, v, g);
+            }
+            if (ticks % 2 == 0) render(v, cam);
+        }
+        if (ticks % 20 == 0)
+            for (View v : List.copyOf(views.values())) {
+                BakeryGame g = games.get(v.room);
+                if (Bukkit.getPlayer(v.owner) == null && (g == null || g.phase == Phase.END)) {
                     views.remove(v.owner);
                     if (g != null) release(v.room, g);
                 }
-            } else if (p.getOpenInventory().getTopInventory().getHolder() == v) {
-                if (g == null
-                        || g.phase != v.drawn
-                        || g.phase == Phase.OPEN
-                        || ticks % 20 == 0
-                        || shop(g, v).oven >= 0) draw(v);
             }
+    }
+
+    private static int mask(Input in) {
+        return (in.isForward() ? TideKeys.UP : 0)
+                | (in.isLeft() ? TideKeys.LEFT : 0)
+                | (in.isBackward() ? TideKeys.DOWN : 0)
+                | (in.isRight() ? TideKeys.RIGHT : 0)
+                | (in.isJump() ? TideKeys.MENU : 0);
+    }
+
+    private boolean attach(Player p, Camera v) {
+        var camera = v.camera;
+        if (camera == null) return false;
+        var step =
+                v.link.step(
+                        camera.getTrackedBy().contains(p), camera.equals(p.getSpectatorTarget()));
+        v.ready = step == TideCamera.Step.READY;
+        switch (step) {
+            case READY -> {
+                return true;
+            }
+            case WAIT -> {
+                return false;
+            }
+            case EXIT -> {
+                plugin.getSLF4JLogger()
+                        .warn("Boutique camera tracking timed out for {}", p.getName());
+                detach(p, true);
+                p.sendMessage(Component.text("카메라 연결 지연 · /부띠끄 로 다시 열어 주세요", YELLOW));
+            }
+            case ATTACH -> {
+                // The server can retain a target that the client has already discarded.
+                v.attaching = true;
+                try {
+                    if (p.getSpectatorTarget() != null) p.setSpectatorTarget(null);
+                    p.setSpectatorTarget(camera);
+                } finally {
+                    v.attaching = false;
+                }
+                v.keys.reset(mask(p.getCurrentInput()));
+            }
+        }
+        return false;
+    }
+
+    @EventHandler
+    public void join(PlayerJoinEvent e) {
+        for (UUID id : cameras.keySet()) {
+            Player viewer = Bukkit.getPlayer(id);
+            if (viewer != null) seating.hideFrom(e.getPlayer(), viewer);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void stop(PlayerStopSpectatingEntityEvent e) {
+        Camera v = cameras.get(e.getPlayer().getUniqueId());
+        if (v != null && !v.attaching) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void teleport(PlayerTeleportEvent e) {
+        Camera v = cameras.get(e.getPlayer().getUniqueId());
+        if (v == null || v.attaching) return;
+        if (e.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE) e.setCancelled(true);
+        else if (!Board.WORLD.equals(e.getTo().getWorld().getName())) detach(e.getPlayer(), false);
+    }
+
+    // A player controlling the camera sends key changes, not free-flight movement.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void drift(PlayerMoveEvent e) {
+        if (e instanceof PlayerTeleportEvent) return;
+        Camera v = cameras.get(e.getPlayer().getUniqueId());
+        if (v == null || v.attaching || !v.ready) return;
+        var camera = v.camera;
+        if (camera == null || !camera.getWorld().equals(e.getTo().getWorld())) return;
+        if (camera.getLocation().distanceSquared(e.getTo()) > 0.25 || e.getTo().getPitch() > -89f) {
+            v.link.refresh();
+            v.ready = false;
         }
     }
 
     void shutdown() {
-        for (View v : views.values()) {
-            Player p = Bukkit.getPlayer(v.owner);
-            if (p != null && p.getOpenInventory().getTopInventory().getHolder() == v)
-                p.closeInventory();
-        }
+        for (Player p : Bukkit.getOnlinePlayers()) detach(p, true);
         views.clear();
         games.clear();
+    }
+
+    private static void hint(Player p, View v, BakeryGame g) {
+        Shop s = shop(g, v);
+        String detail = s.news;
+        if (v.cursor < 36) {
+            Build b = s.floor.get(v.cursor);
+            if (v.cursor == DOOR) detail = "입구 · 관리 메뉴";
+            else if (b == Build.SHELF) {
+                StringJoiner list = new StringJoiner(" / ");
+                for (Tray t : Objects.requireNonNull(s.racks.get(v.cursor)).trays)
+                    if (t.type >= 0)
+                        list.add(MENU.get(t.type).name() + " " + t.stock + "/" + s.capacity);
+                detail = list.length() == 0 ? "진열대 · 판매할 빵 선택" : list.toString();
+            } else if (g.canEdit())
+                detail = v.erase ? "철거" : b == null ? v.brush.title + " 설치" : b.title;
+            for (Visitor visitor : s.visitors)
+                if (visitor.cell == v.cursor)
+                    detail = visitor.kind + " · 예산 " + won(visitor.budget);
+        }
+        p.sendActionBar(Component.text(detail + "   ·   WASD 이동   SPACE 선택   /부띠끄 메뉴", GOLD));
+    }
+
+    private void floorMode(Player p, View v) {
+        BakeryGame g = games.get(v.room);
+        Camera cam = cameras.get(v.owner);
+        if (cam == null) return;
+        if (g == null || !active(g, v)) {
+            show(p, v);
+            return;
+        }
+        v.tab = Tab.SHOP;
+        v.menu = false;
+        v.actions.clear();
+        p.closeDialog();
+        cam.keys.reset(mask(p.getCurrentInput()));
+        render(v, cam);
+        hint(p, v, g);
+    }
+
+    @EventHandler
+    public void onInput(PlayerInputEvent event) {
+        Player p = event.getPlayer();
+        Camera cam = cameras.get(p.getUniqueId());
+        View v = views.get(p.getUniqueId());
+        if (cam == null || !cam.ready || v == null || v.menu) return;
+        if (!cam.keys.press(mask(event.getInput()))) return;
+        Bukkit.getScheduler()
+                .runTask(
+                        plugin,
+                        () -> {
+                            if (cameras.get(v.owner) != cam || v.menu || !cam.ready) return;
+                            BakeryGame g = games.get(v.room);
+                            if (g == null || g.phase != v.drawn) return;
+                            if (v.cursor == DOOR
+                                    || v.cursor == 36
+                                    || (v.cursor < 36 && !g.canEdit())) show(p, v);
+                            else choose(p, v, v.cursor + 9, false);
+                        });
+    }
+
+    private static Key key(View v, int id) {
+        v.actions.add(id);
+        return Key.key("boutique", v.token + "/" + id);
+    }
+
+    @EventHandler
+    public void click(PlayerCustomClickEvent event) {
+        Key id = event.getIdentifier();
+        if (!id.namespace().equals("boutique")
+                || !(event.getCommonConnection() instanceof PlayerGameConnection connection))
+            return;
+        Player p = connection.getPlayer();
+        String[] parts = id.value().split("/", -1);
+        if (parts.length != 2) return;
+        final int token, code;
+        try {
+            token = Integer.parseInt(parts[0]);
+            code = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        Bukkit.getScheduler()
+                .runTask(
+                        plugin,
+                        () -> {
+                            View v = views.get(p.getUniqueId());
+                            if (!p.isOnline()
+                                    || v == null
+                                    || !playing(p)
+                                    || !v.menu
+                                    || v.token != token
+                                    || !v.actions.contains(code)) return;
+                            choose(p, v, code % 100, code >= 100);
+                        });
+    }
+
+    private static ActionButton button(View v, int code, Component label, Component tooltip) {
+        return ActionButton.builder(label)
+                .tooltip(tooltip)
+                .width(136)
+                .action(DialogAction.customClick(key(v, code), null))
+                .build();
+    }
+
+    private static ActionButton simple(View v, int code, String label) {
+        return button(v, code, Component.text(label, GOLD), Component.text(label));
+    }
+
+    private void show(Player p, View v) {
+        Camera cam = cameras.get(v.owner);
+        if (cam == null) return;
+        v.menu = true;
+        v.token = ++generation;
+        v.actions.clear();
+        draw(v);
+        render(v, cam);
+        if (!cam.ready) return;
+        BakeryGame g = games.get(v.room);
+        boolean play = g != null && active(g, v);
+        boolean map = play && v.tab == Tab.SHOP;
+        List<DialogBody> body = new ArrayList<>();
+        List<ActionButton> buttons = new ArrayList<>();
+        if (g == null || g.phase == Phase.WAIT)
+            body.add(
+                    DialogBody.plainMessage(
+                            Component.text(
+                                    "항구에서 나만의 매장을 운영하세요\n부지 선택  ›  진열대 배치  ›  빵 등록  ›  오븐", GOLD)));
+        else {
+            Shop s = shop(g, v);
+            body.add(
+                    DialogBody.plainMessage(
+                            Component.text(
+                                            g.day
+                                                    + "/"
+                                                    + g.last
+                                                    + "일 · "
+                                                    + g.phase.title
+                                                    + "   "
+                                                    + won(s.money)
+                                                    + "   판매 "
+                                                    + s.sold
+                                                    + "개",
+                                            GOLD)
+                                    .appendNewline()
+                                    .append(Component.text(s.news, AQUA))));
+        }
+        if (play && g != null && v.tab != Tab.EXIT) {
+            Shop current = shop(g, v);
+            Component info =
+                    Component.text(
+                            g.headline()
+                                    + " · "
+                                    + (current.oven < 0
+                                            ? "오븐 대기"
+                                            : MENU.get(current.oven).name() + " 굽는 중"),
+                            YELLOW);
+            Entry balance = v.items.get(1), sales = v.items.get(2);
+            if (balance != null && sales != null)
+                info =
+                        info.appendNewline()
+                                .append(balance.label().hoverEvent(balance.tooltip()))
+                                .append(Component.text("    "))
+                                .append(sales.label().hoverEvent(sales.tooltip()));
+            body.add(DialogBody.plainMessage(info));
+        }
+        if (map) {
+            body.add(
+                    DialogBody.plainMessage(
+                            Component.text(
+                                    "배치도  ·  "
+                                            + (v.erase ? "철거" : v.brush.title)
+                                            + "   |   위치 클릭으로 선택",
+                                    YELLOW)));
+            Component rows = Component.empty();
+            for (int i = 0; i < 36; i++) {
+                int k = 9 + i;
+                Entry e = Objects.requireNonNull(v.items.get(k));
+                String symbol =
+                        switch (i == DOOR ? OAK_DOOR : e.icon()) {
+                            case BROWN_STAINED_GLASS_PANE, GRAY_STAINED_GLASS_PANE -> "·";
+                            case BARREL, CHEST -> "빵";
+                            case PLAYER_HEAD -> "손";
+                            case OAK_DOOR -> "문";
+                            default -> "◆";
+                        };
+                if (i > 0 && i % 9 == 0) rows = rows.appendNewline();
+                rows =
+                        rows.append(
+                                Component.text(
+                                                "  " + symbol + "  ",
+                                                symbol.equals("·") ? GRAY : GOLD)
+                                        .hoverEvent(e.tooltip())
+                                        .clickEvent(ClickEvent.custom(key(v, k))));
+            }
+            body.add(DialogBody.plainMessage(rows, 290));
+            buttons.add(simple(v, 92, "전체 화면"));
+        }
+        for (var pair : v.items.entrySet()) {
+            int k = pair.getKey();
+            Entry e = pair.getValue();
+            if (v.tab != Tab.EXIT && g != null && g.phase != Phase.WAIT && k < 9) continue;
+            if (map && k >= 9 && k < 45) continue;
+            if (g == null && k == 4) continue;
+            if (k == 53 && g == null && v.tab != Tab.EXIT) continue;
+            if (k == 53 && v.tab != Tab.EXIT) {
+                buttons.add(simple(v, 53, "판 나가기"));
+                continue;
+            }
+            if (k == 45 && play) {
+                if (!map) buttons.add(simple(v, 45, "매장으로"));
+                continue;
+            }
+            boolean alternate =
+                    (v.tab == Tab.OFFICE && (k == 18 || k == 19)) || (v.tab == Tab.RACK && k == 35);
+            buttons.add(button(v, alternate ? k + 100 : k, e.label(), e.tooltip()));
+            if (v.tab == Tab.OFFICE && k >= 27 && k <= 29)
+                buttons.add(simple(v, k + 100, List.of("1만원", "10만원", "30만원").get(k - 27) + " 상환"));
+        }
+        if (v.tab != Tab.EXIT) {
+            buttons.add(simple(v, 90, "새로고침"));
+            if (play) buttons.add(simple(v, 91, "화면만 닫기"));
+        }
+        var exit = simple(v, play ? 92 : 91, play ? "매장 보기" : "화면 닫기");
+        var base =
+                DialogBase.builder(Component.text("크리퍼 부띠끄", GOLD))
+                        .canCloseWithEscape(true)
+                        .pause(false)
+                        .afterAction(DialogBase.DialogAfterAction.NONE)
+                        .body(body)
+                        .build();
+        p.showDialog(
+                Dialog.create(
+                        f ->
+                                f.empty()
+                                        .base(base)
+                                        .type(
+                                                DialogType.multiAction(buttons)
+                                                        .columns(2)
+                                                        .exitAction(exit)
+                                                        .build())));
     }
 }

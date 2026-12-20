@@ -11,7 +11,7 @@ dependencies:
       join-classpath: true
 permissions:
   harbor.bakery:
-    description: "/빵집"
+    description: "/부띠끄"
     default: true
   harbor.tide:
     description: '/2048'

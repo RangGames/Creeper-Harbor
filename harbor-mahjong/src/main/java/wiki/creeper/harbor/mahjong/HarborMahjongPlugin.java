@@ -43,14 +43,14 @@ public final class HarborMahjongPlugin extends HarborModule {
         tables = t;
         TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
         puzzle = tide;
-        Bakery shops = new Bakery(this, p -> tide.playing(p) || t.session(p.getUniqueId()) != null);
+        Bakery shops = new Bakery(this, board, t, seating);
         bakery = shops;
         ctx.listen(shops);
         ctx.listen(tide);
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(
                 (Player p, String destination) ->
-                        tide.playing(p)
+                        tide.playing(p) || shops.playing(p)
                                 ? new HandoffBlocker.Deny("busy")
                                 : t.session(p.getUniqueId()) != null
                                         ? new HandoffBlocker.Deny("mahjong")
