@@ -59,6 +59,7 @@ import wiki.creeper.harbor.core.furniture.FurnitureManager;
 import wiki.creeper.harbor.core.furniture.GlitchedNoteBlocks;
 import wiki.creeper.harbor.core.fx.FxManager;
 import wiki.creeper.harbor.core.fx.FxSettingsCommand;
+import wiki.creeper.harbor.core.fx.HarborMinimap;
 import wiki.creeper.harbor.core.fx.LobbyAmbience;
 import wiki.creeper.harbor.core.gui.ChestPanel;
 import wiki.creeper.harbor.core.gui.MenuListener;
@@ -551,6 +552,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             AfkWatcher afk = new AfkWatcher(content::snapshot, proxy, msg, tasks);
             pm.registerEvents(afk, this);
             afk.start();
+        }
+
+        if (infra.serverId().equals("play")) {
+            HarborMinimap.start(this, tasks, fxManager, msg, flags);
         }
 
         JumpZones jumpZones = new JumpZones(this, msg, playerManager::frozen);

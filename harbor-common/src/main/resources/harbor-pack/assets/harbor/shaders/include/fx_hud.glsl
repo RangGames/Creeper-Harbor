@@ -390,6 +390,7 @@ void hudFishing(sampler2D bus, Hud u, inout vec3 color) {
 // Result card and sailing gauge (need the slot readers above)
 #include <harbor:fx_hud_card.glsl>
 #include <harbor:fx_hud_ship.glsl>
+#include <harbor:fx_minimap.glsl>
 
 /** Draws the HUD over the finished frame. */
 void hudScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
@@ -406,6 +407,7 @@ void hudScreen(sampler2D bus, Scene s, float aspect, inout vec3 color) {
     u.fade = s.fade;
     u.guiScale = hudU(bus, HUD_H_GUI_SCALE);
     u.k = clamp(aspect / 1.6, 0.65, 1.0);
+    if ((widgets & SH_W_MAP) != 0) hudMinimap(bus, s, u, widgets, color);
     if ((widgets & SH_W_BOSS) != 0) hudBoss(bus, u, color);
     if ((widgets & SH_W_PLAYER) != 0) hudPlayer(bus, u, color);
     if ((widgets & SH_W_FISHING) != 0) hudFishing(bus, u, color);

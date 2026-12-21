@@ -322,6 +322,16 @@ public final class FxManager implements FxService, Listener {
         }
     }
 
+    /** Do not create idle viewers on other worlds or when the map is off. */
+    void minimap(Player p, int bits) {
+        Viewer v = bits == 0 ? viewers.get(p.getUniqueId()) : viewer(p);
+        if (v == null) return;
+        int slot = FxHud.slot(FxShared.H_WIDGETS);
+        int old = v.page.get(slot);
+        int next = (old & ~FxShared.W_MAP_MASK) | bits;
+        if (old != next) v.page.set(slot, next);
+    }
+
     // ------------------------------------------------------------------ Tick
 
     private void tick() {

@@ -154,6 +154,16 @@ public final class FxShared {
     /** Sailing gauge (Harbor-World ships, proposed): speed, compass and hull. */
     public static final int W_SHIP = 1 << 5;
 
+    /** Coastal minimap, scale and destination share the widget mask. */
+    public static final int W_MAP = 1 << 6;
+
+    public static final int W_MAP_SMALL = 1 << 7;
+    public static final int W_MAP_LARGE = 1 << 8;
+    public static final int W_MAP_TACKLE = 1 << 9;
+    public static final int W_MAP_SHIPYARD = 1 << 10;
+    public static final int W_MAP_MASK =
+            W_MAP | W_MAP_SMALL | W_MAP_LARGE | W_MAP_TACKLE | W_MAP_SHIPYARD;
+
     /** Boss bar (Harbor-Boss): HP ratio, HP a moment ago (damage trail), shield ratio. */
     public static final int H_BOSS_HP = 1;
 

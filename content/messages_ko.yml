@@ -133,6 +133,19 @@ help:
     - "<gray>명령어가 궁금하면 <click:run_command:'/도움말'><hover:show_text:'<gray>클릭하면 /도움말 실행'><yellow><u>/도움말</u></yellow></hover></click>을 눌러 보세요."
 
 # /설정 그래픽 설정 (Core FxSettingsCommand, 추가 제안)
+minimap:
+  help: "<gold>항구 미니맵 <gray>· 북쪽 고정<newline><white>/미니맵 <aqua>켜기 · 끄기 · 작게 · 기본 · 크게<newline><white>/미니맵 <yellow>낚시용품점 · 조선공 · 안내종료<newline><gray>점선은 목적지 방향을, 숫자는 수평 직선거리를 표시해요."
+  "on": "<aqua>크리퍼 항구와 잔잔한 만에서 미니맵을 표시해요."
+  "off": "<gray>미니맵을 숨겼어요. <white>/미니맵 켜기"
+  small: "<aqua>미니맵을 작게 표시해요."
+  normal: "<aqua>미니맵을 기본 크기로 표시해요."
+  large: "<aqua>미니맵을 크게 표시해요."
+  tackle: "<gold>낚시용품점 소이 <gray>방향과 직선거리를 표시해요. <white>/미니맵 안내종료"
+  shipyard: "<gold>조선공 태석 <gray>방향과 직선거리를 표시해요. <white>/미니맵 안내종료"
+  clear: "<gray>목적지 안내를 종료했어요."
+  outside: "<gray>크리퍼 항구와 잔잔한 만에서 목적지를 선택할 수 있어요."
+  disabled: "<yellow>/설정 쉐이더<gray>에서 연출 강도와 HUD를 켜면 미니맵이 보여요."
+
 fx_settings:
   scale_auto: "<gold>HUD 배율 <white>해상도 기준"
   scale: "<gold>HUD 배율 <white><value>"

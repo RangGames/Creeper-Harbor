@@ -287,6 +287,13 @@
           "bilinear": true
         },
         {
+          "sampler_name": "Minimap",
+          "location": "harbor:fx_minimap",
+          "width": 1312,
+          "height": 1600,
+          "bilinear": true
+        },
+        {
           "sampler_name": "Ui",
           "location": "harbor:fx_ui",
           "width": 512,

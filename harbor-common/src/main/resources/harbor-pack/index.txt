@@ -302,6 +302,7 @@ assets/harbor/shaders/include/fx_hud_card.glsl
 assets/harbor/shaders/include/fx_hud_kit.glsl
 assets/harbor/shaders/include/fx_hud_pixel.glsl
 assets/harbor/shaders/include/fx_hud_ship.glsl
+assets/harbor/shaders/include/fx_minimap.glsl
 assets/harbor/shaders/include/fx_scene.glsl
 assets/harbor/shaders/include/fx_sea.glsl
 assets/harbor/shaders/include/fx_sea_draw.glsl
@@ -327,6 +328,7 @@ assets/harbor/textures/effect/boutique_sprites.png
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
 assets/harbor/textures/effect/fx_ui.png
+assets/harbor/textures/effect/fx_minimap.png
 assets/harbor/textures/font/auction/active.png
 assets/harbor/textures/font/auction/stall.png
 assets/harbor/textures/font/boutique_hit.png
