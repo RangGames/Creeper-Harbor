@@ -1,4 +1,5 @@
-// Run from the repo root with Node and @napi-rs/canvas. Pass the pack Pretendard TTF as argument.
+// Run from the repo root. Gradle invokes this when the title catalog changes.
+// npm ci --prefix models-src/ui && node models-src/ui/title_frames.cjs /path/to/pretendard.ttf
 // Each atlas row keeps the approved half-pixel grid and bakes in the original title colour.
 const {createCanvas,GlobalFonts}=require('@napi-rs/canvas'),fs=require('fs')
 if (!GlobalFonts.registerFromPath(process.argv[2],'pack')) throw Error('Missing pack font')
@@ -95,40 +96,89 @@ function render(t,i,col){
  if(i===2){pixel(c,19,2,'ad5635',w-38);pixel(c,19,14,'d19944',w-38)}
  gem(c,i,0,0,w)
  return cv}
-function plaque(c,t,i,col,x,y,s){let img=render(t,i,col);c.drawImage(img,x,y,img.width*s,18*s);let mid=x+img.width*s/2;txt(c,t,mid+s*.5,y+13.7*s,12.5*s,"#060c1b","pack","center");txt(c,t,mid,y+13*s,12.5*s,col,"pack","center");return img.width*s}
-
+const {parse} = require('yaml')
+const {createHash} = require('node:crypto')
 const root='harbor-common/src/main/resources/harbor-pack', assets=root+'/assets/harbor'
-const names=[...fs.readFileSync('content/titles.yml','utf8').matchAll(/^- .*?name: "([^"]+)"/gm)].map(m=>m[1])
-const palette={white:'ffffff',green:'55ff55',aqua:'55ffff',gold:'ffb446',yellow:'ffff55',gray:'aaaaaa',red:'ff5555',dark_green:'00aa00',light_purple:'ff55ff'}
-const font={providers:[]},index=new Set(fs.readFileSync(root+'/index.txt','utf8').trimEnd().split('\n'))
-function write(file,data){
- fs.writeFileSync(assets+'/'+file,data)
- index.add('assets/harbor/'+file)
+const catalog=fs.readFileSync('content/titles.yml','utf8').replace(/\r\n/g,'\n')
+const digest=createHash('sha256').update(catalog).digest('hex')
+const names=[...new Set(parse(catalog).map(row=>row.name))]
+const palette={white:'ffffff',green:'55ff55',aqua:'55ffff',gold:'ffb446',yellow:'ffff55',gray:'aaaaaa',red:'ff5555',dark_green:'00aa00',light_purple:'ff55ff',black:'000000',dark_blue:'0000aa',dark_aqua:'00aaaa',dark_red:'aa0000',dark_purple:'aa00aa',dark_gray:'555555',blue:'5555ff'}
+
+// Use the complete string for shaping and the same advances for the colour boundaries.
+function title(name) {
+  if(typeof name!=='string'||!name.trim()) throw Error('Missing title name')
+  let col='#ffffff', text=''
+  const runs=[]
+  for(const part of name.split(/(<[^>]+>)/)) {
+    if(!part) continue
+    if(part.startsWith('<') && part.endsWith('>')) {
+      const tag=part.slice(1,-1).toLowerCase()
+      col=tag.startsWith('#')?tag:'#'+palette[tag]
+      if(!/^#[a-f0-9]{6}$/i.test(col)) throw Error('Unsupported colour in '+name)
+    } else {
+      if(/[<>\r\n]/.test(part)) throw Error('Invalid title: '+name)
+      runs.push({col,prefix:text})
+      text+=part
+    }
+  }
+  if(!text.trim()) throw Error('Empty title: '+name)
+  return {text,runs}
 }
-if(names.length!==new Set(names).size||names.length>256)throw Error('Expected unique titles')
-for(const [i,id] of ['compass','tide','laurel','deep'].entries()){
- const rows=names.map((name,j)=>{
-   const [,tag,t]=name.match(/^<([^>]+)>([^<>]+)$/)
-   const col=tag.startsWith('#')?tag:'#'+palette[tag]
-   if(!/^#[a-f0-9]{6}$/i.test(col))throw Error(tag)
-   const w=render(t,i,col).width
-   if(w>250)throw Error(t)
-   return {t,col,w,scale:w<=125?2:1,ch:String.fromCharCode(0xe000+i*256+j)}
- })
- for(const scale of [1,2]){
-  const batch=rows.filter(r=>r.scale===scale)
-  if(!batch.length)continue
-  const h=18*scale,canvas=createCanvas(Math.max(...batch.map(r=>r.w))*scale,h*batch.length),c=canvas.getContext('2d')
-  c.imageSmoothingEnabled=false
-  batch.forEach(({t,col},j)=>plaque(c,t,i,col,0,j*h,scale))
-  const file='font/frame_'+id+'_'+scale+'.png'
-  write('textures/'+file,canvas.toBuffer('image/png'))
-  font.providers.push({type:'bitmap',file:'harbor:'+file,height:9,ascent:7,chars:batch.map(r=>r.ch)})
- }
+
+function plaque(c,row,i,y,s) {
+  const {text,runs,w}=row
+  c.drawImage(render(text,i),0,y,w*s,18*s)
+  const mid=w*s/2
+  txt(c,text,mid+s*.5,y+13.7*s,12.5*s,"#060c1b","pack","center")
+  let ink=runs[0].col
+  if(runs.length>1) {
+    const size=c.measureText(text).width
+    ink=c.createLinearGradient(mid-size/2,0,mid+size/2,0)
+    runs.forEach(({prefix,col},j)=>{
+      const x=Math.min(1,c.measureText(prefix).width/size)
+      if(j) ink.addColorStop(x,runs[j-1].col)
+      ink.addColorStop(x,col)
+    })
+    ink.addColorStop(1,runs.at(-1).col)
+  }
+  txt(c,text,mid,y+13*s,12.5*s,ink,"pack","center")
 }
-write('font/title_frames.json',JSON.stringify(font,null,2)+'\n')
-fs.writeFileSync(root+'/index.txt',[...index].sort().join('\n')+'\n')
+
+const font={providers:[]}
+const index=new Set(fs.readFileSync(root+'/index.txt','utf8').trimEnd().split(/\r?\n/))
+const output=new Map()
+function asset(file,data) {
+  output.set(assets+'/'+file,data)
+  index.add('assets/harbor/'+file)
+}
+if(!names.length||names.length>256) throw Error('Expected 1 to 256 distinct title labels')
+const titles=names.map(title)
+for(const [i,id] of ['compass','tide','laurel','deep'].entries()) {
+  const rows=titles.map(({text,runs},j)=>{
+    const w=render(text,i).width
+    if(w>250) throw Error('Title too wide: '+text)
+    return {text,runs,w,scale:w<=125?2:1,ch:String.fromCharCode(0xe000+i*256+j)}
+  })
+  for(const scale of [1,2]) {
+    const batch=rows.filter(r=>r.scale===scale)
+    if(!batch.length) continue
+    const h=18*scale,canvas=createCanvas(Math.max(...batch.map(r=>r.w))*scale,h*batch.length),c=canvas.getContext('2d')
+    c.imageSmoothingEnabled=false
+    batch.forEach((row,j)=>plaque(c,row,i,j*h,scale))
+    const file='font/frame_'+id+'_'+scale+'.png'
+    asset('textures/'+file,canvas.toBuffer('image/png'))
+    font.providers.push({type:'bitmap',file:'harbor:'+file,height:9,ascent:7,chars:batch.map(r=>r.ch)})
+  }
+}
+asset('font/title_frames.json',JSON.stringify(font,null,2)+'\n')
+output.set(root+'/index.txt',[...index].sort().join('\n')+'\n')
 const source='harbor-shop/src/main/java/wiki/creeper/harbor/shop/cosmetic/TitleFrames.java'
 const marker='// Generated by models-src/ui/title_frames.cjs'
 const prefix=fs.readFileSync(source,'utf8').split(marker)[0]
-fs.writeFileSync(source,(prefix+marker+'\n    private static final List<String> ROWS=List.of(\n'+names.map(n=>JSON.stringify(n)).join(',\n')+');\n}\n').replace(/\r?\n/g,'\r\n'))
+if(!prefix.endsWith('    ')) throw Error('Missing title frame marker')
+const labels=names.map(n=>'                    '+JSON.stringify(n)).join(',\n')
+output.set(source,(prefix+marker+'\n    // Catalog '+digest+'\n    private static final List<String> ROWS =\n            List.of(\n'+labels+');\n}\n').replace(/\r?\n/g,'\r\n'))
+for(const [file,data] of output) {
+  if(!fs.existsSync(file)||!fs.readFileSync(file).equals(Buffer.from(data))) fs.writeFileSync(file,data)
+}
+console.log('Title frames: '+names.length+' titles, '+font.providers.flatMap(p=>p.chars).length+' glyphs')

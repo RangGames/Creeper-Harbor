@@ -1,0 +1,8 @@
+{
+  "name": "harbor-ui-tools",
+  "private": true,
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "yaml": "2.8.2"
+  }
+}

@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 // Collects only the jars that go on the servers into one folder.
 //   ./gradlew dist [-Ppack=<resource pack zip>]   (./gradlew shadowJar and ./gradlew build also run dist at the end)
 // Output:
@@ -88,6 +90,43 @@ val packFormat = providers.gradleProperty("packFormat").orElse("97.1")
 fun assetsOf(dir: File): File? =
     dir.resolve("assets").takeIf { it.isDirectory }
         ?: dir.listFiles()?.sortedBy { it.name }?.map { it.resolve("assets") }?.firstOrNull { it.isDirectory }
+
+// Keep checked-in badges usable on CI without Node or an external pack. A changed catalog
+// must be rendered before either the pack resources or the shop mapping are consumed.
+val frameCatalog = file("content/titles.yml")
+val frameMapping = file("harbor-shop/src/main/java/wiki/creeper/harbor/shop/cosmetic/TitleFrames.java")
+val frameTools = file("models-src/ui")
+val frameAssets = file("harbor-common/src/main/resources/harbor-pack/assets/harbor")
+val frameDigest = MessageDigest.getInstance("SHA-256")
+    .digest(frameCatalog.readText().replace("\r\n", "\n").toByteArray())
+    .joinToString("") { "%02x".format(it) }
+val updateFrames = !frameMapping.readText().contains("// Catalog $frameDigest") ||
+    !frameAssets.resolve("font/title_frames.json").isFile
+val installFrameTools = tasks.register<Exec>("installFrameTools") {
+    onlyIf { updateFrames && !frameTools.resolve("node_modules/.package-lock.json").exists() }
+    workingDir(frameTools)
+    val npm = if (System.getProperty("os.name").startsWith("Windows")) listOf("cmd", "/c", "npm") else listOf("npm")
+    commandLine(npm + listOf("ci", "--ignore-scripts", "--no-fund", "--no-audit"))
+}
+val generateTitleFrames = tasks.register<Exec>("generateTitleFrames") {
+    dependsOn(installFrameTools)
+    onlyIf { updateFrames }
+    val pack = packDir.orNull ?: file("../../lobby/plugins/Harbor/pack")
+    val font = (assetsOf(pack) ?: pack.resolve("assets")).resolve("minecraft/font/pretendard.ttf")
+    commandLine("node", frameTools.resolve("title_frames.cjs"), font)
+    doFirst {
+        if (!font.isFile) throw GradleException("칭호 테두리 생성에 필요한 pretendard.ttf가 없습니다. -PpackDir로 원본 팩을 지정하세요.")
+    }
+}
+project(":harbor-common").tasks.matching { it.name == "processResources" }.configureEach {
+    dependsOn(generateTitleFrames)
+}
+project(":harbor-shop").tasks.matching { it.name == "compileJava" || it.name == "spotlessJava" }.configureEach {
+    dependsOn(generateTitleFrames)
+}
+project(":harbor-shop").tasks.withType<Test>().configureEach {
+    inputs.files(frameCatalog, rootProject.file("content/cosmetics.yml"))
+}
 
 val packMetaDefault = tasks.register("packMetaDefault") {
     description = "기본 pack.mcmeta를 만든다 (resourcePack에 pack.mcmeta가 없을 때)"
