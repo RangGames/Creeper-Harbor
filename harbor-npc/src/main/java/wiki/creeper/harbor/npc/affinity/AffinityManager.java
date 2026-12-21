@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -229,10 +228,8 @@ public final class AffinityManager implements AffinityService {
     }
 
     /** Affinity base points this NPC gives for the item (gifts table, else gift_default). */
-    int baseFor(NpcDef def, @Nullable HarborId id) {
-        return id == null
-                ? balance().giftDefault()
-                : def.gifts().getOrDefault(id, balance().giftDefault());
+    int baseFor(NpcDef def, HarborItem item) {
+        return def.gifts().getOrDefault(idOf(item), balance().giftDefault());
     }
 
     GiftReaction reactionFor(int base) {
@@ -240,29 +237,22 @@ public final class AffinityManager implements AffinityService {
         return AffinityMath.reaction(base, b.reactionLove(), b.reactionLike());
     }
 
-    Optional<HarborItem> read(ItemStack stack) {
-        return api.items().read(stack);
+    Optional<HarborItem> giftItem(NpcDef def, ItemStack stack) {
+        return api.items()
+                .read(stack)
+                .filter(
+                        item ->
+                                GiftPolicy.allows(
+                                        item, api.content().snapshot(), def.gifts().keySet()));
     }
 
-    /** Gift chest click: one of the item in inventory slot {@code slot}. */
-    void giftFromSlot(Player player, NpcDef def, int slot) {
+    void giftFromSlot(Player player, NpcDef def, int slot, HarborItem item) {
         ItemStack stack = player.getInventory().getItem(slot);
-        if (stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
+        if (stack == null || giftItem(def, stack).filter(item::equals).isEmpty()) {
             api.messages().send(player, "npc.gift.changed");
             return;
         }
-        Optional<HarborItem> item = api.items().read(stack);
-        HarborId id = item.map(AffinityManager::idOf).orElse(null);
-        int stars =
-                item.filter(HarborItem.Fish.class::isInstance)
-                        .map(i -> ((HarborItem.Fish) i).quality().stars())
-                        .orElse(0);
-        int base = baseFor(def, id);
-        UUID uid =
-                item.filter(HarborItem.Fish.class::isInstance)
-                        .map(i -> ((HarborItem.Fish) i).uid())
-                        .orElse(null);
-        if (uid != null) {
+        if (item instanceof HarborItem.Fish fish && fish.uid() != null) {
             // Items with a unique ID go through a confirmation Dialog
             player.closeInventory();
             api.dialogs()
@@ -279,16 +269,16 @@ public final class AffinityManager implements AffinityService {
                             api.messages().get("npc.gift.confirm_no"),
                             yes -> {
                                 if (yes) {
-                                    give(player, def, id, stars, base, uid, slot);
+                                    give(player, def, item, slot);
                                 }
                             });
             return;
         }
         player.closeInventory();
-        give(player, def, id, stars, base, null, slot);
+        give(player, def, item, slot);
     }
 
-    private static @Nullable HarborId idOf(HarborItem item) {
+    private static HarborId idOf(HarborItem item) {
         return switch (item) {
             case HarborItem.Plain p -> p.id().id();
             case HarborItem.Fish f -> f.species().id();
@@ -299,14 +289,7 @@ public final class AffinityManager implements AffinityService {
      * Step 4: on the main thread, remove the item immediately, apply affinity in memory, then show
      * the reaction line.
      */
-    private void give(
-            Player player,
-            NpcDef def,
-            @Nullable HarborId id,
-            int stars,
-            int base,
-            @Nullable UUID uid,
-            int slot) {
+    private void give(Player player, NpcDef def, HarborItem item, int slot) {
         if (!player.isOnline()) {
             return;
         }
@@ -320,23 +303,18 @@ public final class AffinityManager implements AffinityService {
             return;
         }
         ItemStack held = player.getInventory().getItem(slot);
-        if (held == null) {
+        // Confirmation can outlive the menu, its slot contents and the NPC configuration.
+        NpcDef current = npcs.def(def.id()).orElse(null);
+        if (current == null
+                || held == null
+                || giftItem(current, held).filter(item::equals).isEmpty()) {
             api.messages().send(player, "npc.gift.changed");
             return;
         }
-        Optional<HarborItem> now = api.items().read(held);
-        HarborId nowId = now.map(AffinityManager::idOf).orElse(null);
-        boolean same =
-                held.getType() != Material.AIR
-                        && java.util.Objects.equals(id, nowId)
-                        && (uid == null
-                                || now.filter(HarborItem.Fish.class::isInstance)
-                                        .map(i -> uid.equals(((HarborItem.Fish) i).uid()))
-                                        .orElse(false));
-        if (!same) {
-            api.messages().send(player, "npc.gift.changed");
-            return;
-        }
+        HarborId id = idOf(item);
+        int base = baseFor(current, item);
+        int stars = item instanceof HarborItem.Fish fish ? fish.quality().stars() : 0;
+        UUID uid = item instanceof HarborItem.Fish fish ? fish.uid() : null;
         held.setAmount(held.getAmount() - 1);
         player.getInventory().setItem(slot, held.getAmount() <= 0 ? null : held);
         if (uid != null) {
@@ -370,14 +348,14 @@ public final class AffinityManager implements AffinityService {
                                                 api.messages().send(player, "npc.gift.invalid");
                                             }
                                         } else if (player.isOnline()) {
-                                            reward(player, def, id, stars, base);
+                                            reward(player, current, id, stars, base);
                                         }
                                         return null;
                                     },
                                     tasks.main());
             return;
         }
-        reward(player, def, id, stars, base);
+        reward(player, current, id, stars, base);
     }
 
     /**

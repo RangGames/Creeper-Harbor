@@ -12,7 +12,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -52,7 +51,7 @@ final class GiftMenu {
         this.affinity = affinity;
     }
 
-    private record Entry(int slot, ItemStack stack, GiftReaction reaction) {}
+    private record Entry(int slot, ItemStack stack, HarborItem item, GiftReaction reaction) {}
 
     void open(Player player, NpcDef def) {
         var msg = api.messages();
@@ -67,9 +66,14 @@ final class GiftMenu {
             if (stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
                 continue;
             }
-            Optional<HarborItem> item = affinity.read(stack);
-            HarborId id = item.map(GiftMenu::idOf).orElse(null);
-            entries.add(new Entry(slot, stack, affinity.reactionFor(affinity.baseFor(def, id))));
+            Optional<HarborItem> item = affinity.giftItem(def, stack);
+            if (item.isEmpty()) continue;
+            entries.add(
+                    new Entry(
+                            slot,
+                            stack,
+                            item.get(),
+                            affinity.reactionFor(affinity.baseFor(def, item.get()))));
         }
         if (preview) {
             entries.sort(java.util.Comparator.comparingInt(e -> ORDER.indexOf(e.reaction())));
@@ -124,7 +128,7 @@ final class GiftMenu {
             lore.add(plain(msg.get("npc.gift.menu.click")));
             shown.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
             int slot = e.slot();
-            menu.button(9 + i, shown, click -> affinity.giftFromSlot(player, def, slot));
+            menu.button(9 + i, shown, click -> affinity.giftFromSlot(player, def, slot, e.item()));
         }
         if (entries.isEmpty()) {
             menu.button(
@@ -144,12 +148,5 @@ final class GiftMenu {
         lore.forEach(c -> lines.add(plain(c)));
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
         return stack;
-    }
-
-    private static @org.jspecify.annotations.Nullable HarborId idOf(HarborItem item) {
-        return switch (item) {
-            case HarborItem.Plain p -> p.id().id();
-            case HarborItem.Fish f -> f.species().id();
-        };
     }
 }
