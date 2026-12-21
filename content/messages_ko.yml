@@ -2594,6 +2594,11 @@ shop:
     "yes": "<green>구매"
     "no": "<gray>취소"
   wardrobe:
+    preview: "<#A6EADF>채팅 미리보기"
+    sample: "<#A6EADF>채팅 예시 · 칭호 미장착"
+    chat_example: "<white><player>  ›  안녕!"
+    preview_hint: "<#E2C7BD>지금 장착한 칭호로 미리 보고 있어요."
+    sample_hint: "<#E2C7BD>칭호를 장착하면 테두리가 보여요."
     hide_mode_click: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>바꾸기"
     click_unequip: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>해제"
     list_title: "보관함 · <category> · <page>/<pages>쪽"

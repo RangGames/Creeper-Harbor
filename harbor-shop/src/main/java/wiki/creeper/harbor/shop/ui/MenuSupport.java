@@ -123,7 +123,13 @@ final class MenuSupport {
         TagResolver name = Placeholder.unparsed("name", def.name());
         Component title = msg().get("item.name." + def.grade().key(), name);
         List<Component> lore = new ArrayList<>();
-        lore.add(msg().get("shop.category." + def.category().key()));
+        Component category = msg().get("shop.category." + def.category().key());
+        if (def.category() == CosmeticDef.Category.TITLE_FRAME) {
+            category =
+                    category.append(Component.text(" · "))
+                            .append(msg().get("collection.grade." + def.grade().key()));
+        }
+        lore.add(category);
         lore.addAll(lines(def.lore(), null, null));
         lore.addAll(info);
         if (!hints.isEmpty()) {
@@ -146,7 +152,17 @@ final class MenuSupport {
 
     /** Icon standing for a whole cosmetic type (wardrobe hub, proposed). */
     ItemStack categoryIcon(CosmeticDef.Category category, Component name, List<Component> lore) {
-        return icon(defaultIcon(category), null, name, lore);
+        return icon(
+                switch (category) {
+                    case PET -> "minecraft:pufferfish";
+                    case OUTFIT -> "minecraft:golden_chestplate";
+                    case AQUARIUM_THEME -> "minecraft:tropical_fish";
+                    case NAME_COLOR -> "minecraft:feather";
+                    default -> defaultIcon(category);
+                },
+                category == CosmeticDef.Category.TITLE_FRAME ? "harbor:ui/wardrobe_laurel" : null,
+                name,
+                lore);
     }
 
     private static String defaultIcon(CosmeticDef.Category category) {

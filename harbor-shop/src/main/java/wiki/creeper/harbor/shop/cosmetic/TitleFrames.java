@@ -13,6 +13,10 @@ final class TitleFrames {
 
     private TitleFrames() {}
 
+    static String sample() {
+        return ROWS.getFirst();
+    }
+
     static @Nullable Component badge(String frame, String name) {
         int offset =
                 switch (frame) {

@@ -32,6 +32,7 @@ import wiki.creeper.harbor.shop.api.PearlService;
 import wiki.creeper.harbor.shop.chest.ChestManager;
 import wiki.creeper.harbor.shop.content.BundleDef;
 import wiki.creeper.harbor.shop.content.CosmeticDef;
+import wiki.creeper.harbor.shop.cosmetic.ChatDecor;
 import wiki.creeper.harbor.shop.cosmetic.CosmeticManager;
 import wiki.creeper.harbor.shop.cosmetic.DyeManager;
 import wiki.creeper.harbor.shop.cosmetic.HideCommand;
@@ -350,7 +351,7 @@ public final class ShopMenus {
             byType.computeIfAbsent(def.category(), k -> new ArrayList<>()).add(def);
         }
         int typeRows = Math.clamp((byType.size() + HUB_COLUMNS - 1) / HUB_COLUMNS, 1, 5);
-        Menu menu = new Menu(msg().get("shop.wardrobe.hub_title"), typeRows + 1);
+        Menu menu = new Menu(WardrobeArt.hub(typeRows + 1), typeRows + 1);
         menu.band(typeRows);
         int index = 0;
         int total = 0;
@@ -391,7 +392,7 @@ public final class ShopMenus {
                 nav + 2,
                 MenuSupport.icon(
                         "minecraft:chest",
-                        null,
+                        "harbor:ui/reef_chest",
                         msg().get("shop.wardrobe.all"),
                         List.of(
                                 msg().get(
@@ -440,70 +441,53 @@ public final class ShopMenus {
                         .filter(c -> filter == null || c.category() == filter)
                         .toList();
         int pages = Math.max(1, (owned.size() + PER_PAGE - 1) / PER_PAGE);
-        Component title =
-                msg().get(
-                                "shop.wardrobe.list_title",
-                                Placeholder.unparsed(
-                                        "category",
-                                        ui.plain(
-                                                filter == null
-                                                        ? "shop.wardrobe.all"
-                                                        : "shop.category." + filter.key())),
-                                Placeholder.unparsed(
-                                        "page", String.valueOf(Math.clamp(page, 0, pages - 1) + 1)),
-                                Placeholder.unparsed("pages", String.valueOf(pages)));
-        PagedMenu<CosmeticDef> menu =
-                new PagedMenu<>(
-                        title,
-                        6,
-                        owned,
-                        def -> {
-                            boolean equipped =
-                                    def.id().equals(profile.equipped().get(def.category()));
-                            List<Component> info = new ArrayList<>();
-                            if (equipped) {
-                                info.add(msg().get("shop.wardrobe.equipped"));
-                            }
-                            List<Component> hints = new ArrayList<>();
-                            hints.add(
-                                    msg().get(
-                                                    equipped
-                                                            ? "shop.wardrobe.click_unequip"
-                                                            : "shop.wardrobe.click_equip"));
-                            if (def.dyeable() && dyeMenu != null) {
-                                hints.add(msg().get("shop.wardrobe.dye_hint"));
-                            }
-                            ui.addPreviewHint(hints, def);
-                            ItemStack icon = ui.cosmeticIcon(def, info, hints);
-                            if (equipped) {
-                                icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-                            }
-                            return new PagedMenu.Entry(
-                                    icon,
-                                    e -> {
-                                        if (tryDye(
-                                                player,
-                                                def,
-                                                e,
-                                                () -> openWardrobeList(player, filter, page))) {
-                                            return;
-                                        }
-                                        if (tryPreview(player, def, e)) {
-                                            return;
-                                        }
-                                        if (equipped) {
-                                            cosmetics.unequip(player, def.category());
-                                        } else {
-                                            cosmetics.equip(player, def.id());
-                                        }
-                                        openWardrobeList(player, filter, page);
-                                    });
-                        },
-                        named(Material.ARROW, msg().get("shop.menu.previous")),
-                        named(Material.ARROW, msg().get("shop.menu.next")));
-        menu.show(player, page);
-        // Page buttons reopen through here so the extra buttons survive a page turn
-        int shown = menu.page();
+        int shown = Math.clamp(page, 0, pages - 1);
+        int start = shown * PER_PAGE;
+        var visible = owned.subList(start, Math.min(owned.size(), start + PER_PAGE));
+        Menu menu = new Menu(WardrobeArt.list(filter, visible, profile, shown, pages), 6);
+        ChatDecor chat = new ChatDecor(rt);
+        for (int slot = 0; slot < visible.size(); slot++) {
+            CosmeticDef def = visible.get(slot);
+            boolean equipped = def.id().equals(profile.equipped().get(def.category()));
+            List<Component> info = new ArrayList<>();
+            if (equipped) {
+                info.add(msg().get("shop.wardrobe.equipped"));
+            }
+            if (def.category() == CosmeticDef.Category.TITLE_FRAME) chat.preview(player, def, info);
+            List<Component> hints = new ArrayList<>();
+            hints.add(
+                    msg().get(
+                                    equipped
+                                            ? "shop.wardrobe.click_unequip"
+                                            : "shop.wardrobe.click_equip"));
+            if (def.dyeable() && dyeMenu != null) {
+                hints.add(msg().get("shop.wardrobe.dye_hint"));
+            }
+            ui.addPreviewHint(hints, def);
+            ItemStack icon = ui.cosmeticIcon(def, info, hints);
+            if (def.category() == CosmeticDef.Category.TITLE_FRAME)
+                WardrobeArt.frame(icon, def, equipped);
+            else if (equipped) {
+                icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            }
+            menu.button(
+                    slot,
+                    icon,
+                    e -> {
+                        if (tryDye(player, def, e, () -> openWardrobeList(player, filter, page))) {
+                            return;
+                        }
+                        if (tryPreview(player, def, e)) {
+                            return;
+                        }
+                        if (equipped) {
+                            cosmetics.unequip(player, def.category());
+                        } else {
+                            cosmetics.equip(player, def.id());
+                        }
+                        openWardrobeList(player, filter, page);
+                    });
+        }
         int nav = menu.size() - 9;
         if (shown > 0) {
             menu.button(
@@ -511,7 +495,7 @@ public final class ShopMenus {
                     named(Material.ARROW, msg().get("shop.menu.previous")),
                     e -> openWardrobeList(player, filter, shown - 1));
         }
-        if (shown < menu.pageCount() - 1) {
+        if (shown < pages - 1) {
             menu.button(
                     nav + 8,
                     named(Material.ARROW, msg().get("shop.menu.next")),
@@ -519,8 +503,13 @@ public final class ShopMenus {
         }
         menu.button(
                 nav + 4,
-                named(Material.OAK_DOOR, msg().get("shop.wardrobe.back")),
+                MenuSupport.icon(
+                        "minecraft:arrow",
+                        "harbor:ui/arrow_left",
+                        msg().get("shop.wardrobe.back"),
+                        List.of()),
                 e -> openWardrobeHub(player));
+        menu.open(player);
     }
 
     /** Title slot (same equipped value as the Season TitleService, docs 20 11.5). */

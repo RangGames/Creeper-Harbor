@@ -56,23 +56,54 @@ public final class ChatDecor {
             return Component.empty();
         }
         var equipped = equippedDef(rt.profile(uuid), CosmeticDef.Category.TITLE_FRAME);
+        var service = SeasonServices.titles();
+        String name =
+                service.equipped(uuid).flatMap(service::definition).map(d -> d.name()).orElse("");
+        return framed(equipped, name, title.get());
+    }
+
+    /** Use the same badge and fallback as chat without changing either equipped slot. */
+    public void preview(Player player, CosmeticDef frame, java.util.List<Component> lore) {
+        var service = SeasonServices.titles();
+        var uuid = player.getUniqueId();
+        var selected = service.equipped(uuid).flatMap(service::definition);
+        var messages = rt.api().messages();
+        String name = selected.map(d -> d.name()).orElse(TitleFrames.sample());
+        Component title = service.equippedDisplay(uuid).orElseGet(() -> render(name));
+        lore.add(Component.empty());
+        lore.add(
+                messages.get(
+                        selected.isPresent() ? "shop.wardrobe.preview" : "shop.wardrobe.sample"));
+        lore.add(
+                Component.empty()
+                        .append(framed(frame, name, title))
+                        .append(
+                                messages.get(
+                                        "shop.wardrobe.chat_example",
+                                        net.kyori.adventure.text.minimessage.tag.resolver
+                                                .Placeholder.unparsed(
+                                                "player", player.getName()))));
+        lore.add(
+                messages.get(
+                        selected.isPresent()
+                                ? "shop.wardrobe.preview_hint"
+                                : "shop.wardrobe.sample_hint"));
+    }
+
+    private Component framed(@Nullable CosmeticDef equipped, String name, Component title) {
         if (equipped != null) {
-            var service = SeasonServices.titles();
-            var def = service.equipped(uuid).flatMap(service::definition);
-            if (def.isPresent()) {
-                var badge = TitleFrames.badge(equipped.id().path(), def.get().name());
-                if (badge != null) return Component.empty().append(badge).append(Component.space());
-            }
+            var badge = TitleFrames.badge(equipped.id().path(), name);
+            if (badge != null) return Component.empty().append(badge).append(Component.space());
         }
         String frame = styled(equipped);
         if (frame == null) {
             return Component.text("[", NamedTextColor.GRAY)
-                    .append(title.get())
+                    .append(title)
                     .append(Component.text("] ", NamedTextColor.GRAY));
         }
         Component f = render(frame);
         return f.append(Component.space())
-                .append(title.get())
+                .append(title)
                 .append(Component.space())
                 .append(f)
                 .append(Component.space());

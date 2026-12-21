@@ -1,0 +1,33 @@
+package wiki.creeper.harbor.shop.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.List;
+import net.kyori.adventure.text.TextComponent;
+import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.shop.content.CosmeticDef;
+import wiki.creeper.harbor.shop.data.ShopProfile;
+
+class WardrobeArtTest {
+    @Test
+    void everyHubHeightAndCategoryHasItsOwnPanelOrLabel() {
+        for (int rows = 2; rows <= 6; rows++) {
+            var title = (TextComponent) WardrobeArt.hub(rows);
+            assertEquals(0xe010 + rows, title.content().charAt(1));
+        }
+        var labels = new HashSet<Character>();
+        for (var category : CosmeticDef.Category.values()) {
+            var text =
+                    (TextComponent) WardrobeArt.list(category, List.of(), ShopProfile.EMPTY, 0, 1);
+            char label = text.content().charAt(3);
+            assertTrue(label >= 0xe102 && label <= 0xe112 && labels.add(label));
+            if (category == CosmeticDef.Category.TITLE_FRAME) assertEquals(0xe108, label);
+            assertTrue(text.content().endsWith("1/1"));
+        }
+        var all = (TextComponent) WardrobeArt.list(null, List.of(), ShopProfile.EMPTY, 9, 12);
+        assertEquals(0xe101, all.content().charAt(3));
+        assertTrue(all.content().endsWith("10/12"));
+    }
+}

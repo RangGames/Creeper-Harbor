@@ -90,6 +90,9 @@ final class MenuArt {
                 holder instanceof Menu m
                         ? m.artworkKey()
                         : name.substring(name.lastIndexOf('.') + 1);
+        // The wardrobe font already includes the chest and the player inventory.
+        if ((key.equals("ShopMenus#openWardrobeHub") || key.equals("ShopMenus#openWardrobeList"))
+                && Key.key("harbor", "wardrobe").equals(title.font())) return title;
         Integer index = SCREENS.get(key);
         if (index == null) return Component.empty().append(vanilla).append(title);
         // Maps and the calendar carry additional glyphs anchored to their illustrated frames.
