@@ -102,6 +102,9 @@ assets/harbor/items/forge/stone.json
 assets/harbor/items/forge/workshop.json
 assets/harbor/items/forge/workshop_flash.json
 assets/harbor/items/forge/workshop_win.json
+assets/harbor/items/jumpzone/base.json
+assets/harbor/items/jumpzone/halo.json
+assets/harbor/items/jumpzone/shaft.json
 assets/harbor/items/material/rpg_red_crab.json
 assets/harbor/items/tool/bugnet.json
 assets/harbor/items/tool/bugnet_abyss.json
@@ -203,6 +206,9 @@ assets/harbor/models/item/forge/stone.json
 assets/harbor/models/item/forge/workshop.json
 assets/harbor/models/item/forge/workshop_flash.json
 assets/harbor/models/item/forge/workshop_win.json
+assets/harbor/models/item/jumpzone/base.json
+assets/harbor/models/item/jumpzone/halo.json
+assets/harbor/models/item/jumpzone/shaft.json
 assets/harbor/models/item/material/rpg_red_crab.json
 assets/harbor/models/item/tool/bugnet.json
 assets/harbor/models/item/tool/bugnet_abyss.json
@@ -605,6 +611,10 @@ assets/harbor/textures/item/forge/stone.png
 assets/harbor/textures/item/forge/workshop.png
 assets/harbor/textures/item/forge/workshop_flash.png
 assets/harbor/textures/item/forge/workshop_win.png
+assets/harbor/textures/item/jumpzone/base.png
+assets/harbor/textures/item/jumpzone/halo.png
+assets/harbor/textures/item/jumpzone/shaft.png
+assets/harbor/textures/item/jumpzone/shaft.png.mcmeta
 assets/harbor/textures/item/material/rpg_red_crab.png
 assets/harbor/textures/item/tool/bugnet.png
 assets/harbor/textures/item/tool/bugnet_abyss.png

@@ -82,4 +82,11 @@ class JumpZoneTest {
                 assertTrue(rise >= depth + height - 1e-6);
             }
     }
+
+    @Test
+    void beamRespectsCeilings() {
+        assertEquals(4, JumpEffects.clearance(64.09, 72), 1e-5);
+        assertEquals(1.88, JumpEffects.clearance(64.09, 66), 1e-5);
+        assertEquals(2.38, JumpEffects.clearance(64.59, 67), 1e-5);
+    }
 }

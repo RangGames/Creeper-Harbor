@@ -23,6 +23,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -36,9 +37,12 @@ public final class JumpZones implements Listener {
     private final Map<UUID, List<JumpZone>> worlds = new HashMap<>();
     private final Map<UUID, JumpZone> occupied = new HashMap<>();
     private final Map<UUID, Integer> flights = new HashMap<>();
+    private final JumpEffects effects = new JumpEffects();
+    private final Plugin plugin;
     private int tick;
 
     public JumpZones(Plugin plugin, MessageService messages, Predicate<UUID> frozen) {
+        this.plugin = plugin;
         key = new NamespacedKey(plugin, "jumpzones_v1");
         this.messages = messages;
         this.frozen = frozen;
@@ -120,6 +124,7 @@ public final class JumpZones implements Listener {
                 messages.send(p, "jumpzone.missing");
                 return 0;
             }
+            effects.remove(old);
             list.remove(old);
             occupied.values().removeIf(value -> value.equals(old));
             messages.send(p, "jumpzone.deleted");
@@ -140,6 +145,7 @@ public final class JumpZones implements Listener {
                 messages.send(p, "jumpzone.overlap");
                 return 0;
             }
+            if (old != null) effects.remove(old);
             list.remove(old);
             list.add(zone);
             occupied.put(p.getUniqueId(), zone);
@@ -176,6 +182,7 @@ public final class JumpZones implements Listener {
 
     public void tick() {
         tick++;
+        effects.tick(tick);
         for (Player p : Bukkit.getOnlinePlayers()) {
             var list = zones(p.getWorld());
             if (!list.isEmpty() || flights.containsKey(p.getUniqueId())) update(p, list);
@@ -203,11 +210,11 @@ public final class JumpZones implements Listener {
         double x = pos.getX(), y = pos.getY(), z = pos.getZ();
         JumpZone last = occupied.get(id);
         if (last != null && last.hasLeft(x, y, z, ground, water)) occupied.remove(id);
-        if (tick % 4 == 0) {
+        if (tick % 20 == 0) {
             int drawn = 0;
             for (JumpZone pad : zones) {
                 if (pad.distance2(x, z) + Math.pow(y - pad.y(), 2) <= 24 * 24) {
-                    JumpEffects.show(p, pad, tick);
+                    effects.show(p.getWorld(), pad, tick);
                     if (++drawn == 4) break;
                 }
             }
@@ -222,9 +229,12 @@ public final class JumpZones implements Listener {
         p.setFallDistance(0);
         p.setVelocity(new org.bukkit.util.Vector(v.x(), v.y(), v.z()));
         flights.put(id, tick);
-        for (Player viewer : p.getWorld().getPlayers())
-            if (pad.distance2(viewer.getX(), viewer.getZ()) + Math.pow(viewer.getY() - pad.y(), 2)
-                    <= 24 * 24) JumpEffects.burst(viewer, pad);
+        effects.pulse(pad);
+    }
+
+    @EventHandler
+    public void disable(PluginDisableEvent e) {
+        if (e.getPlugin().equals(plugin)) effects.clear();
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -256,6 +266,7 @@ public final class JumpZones implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void unload(WorldUnloadEvent e) {
-        worlds.remove(e.getWorld().getUID());
+        var removed = worlds.remove(e.getWorld().getUID());
+        if (removed != null) removed.forEach(effects::remove);
     }
 }
