@@ -1,8 +1,8 @@
 {
   "animation": {
-    "width": 128,
-    "height": 256,
-    "frametime": 2,
+    "width": 512,
+    "height": 1024,
+    "frametime": 4,
     "interpolate": true
   }
 }
