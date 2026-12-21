@@ -197,15 +197,30 @@ final class Furnace {
         return true;
     }
 
-    boolean improve(int next, Balance b) {
-        if (next < 1 || next > 10) return false;
+    // Preview and settlement must use the same allocation, including partial practice credit.
+    record Cost(int practice, int normal, int upper, int gemLevel) {
+        boolean available(Furnace f) {
+            return f.gift >= practice
+                    && f.stones >= normal
+                    && f.high >= upper
+                    && (gemLevel == 0 || f.gems[gemLevel] > 0 || f.recycled[gemLevel] > 0);
+        }
+    }
+
+    Cost costFor(int next, Balance b) {
         int price = price(b, next);
         int use = next == 1 ? Math.min(gift, price) : 0;
-        if (stones < price - use || (next == 10 && high < 1)) return false;
-        if (requiresGem(next) && !consume(next)) return false;
-        if (next == 10) high--;
-        gift -= use;
-        stones -= price - use;
+        return new Cost(use, price - use, next == 10 ? 1 : 0, requiresGem(next) ? next : 0);
+    }
+
+    boolean improve(int next, Balance b) {
+        if (next < 1 || next > 10) return false;
+        Cost cost = costFor(next, b);
+        if (!cost.available(this)) return false;
+        if (cost.gemLevel() > 0 && !consume(cost.gemLevel())) return false;
+        high -= cost.upper();
+        gift -= cost.practice();
+        stones -= cost.normal();
         return true;
     }
 

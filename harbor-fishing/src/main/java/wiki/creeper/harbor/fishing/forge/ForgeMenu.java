@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.fishing.forge;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -156,7 +157,8 @@ final class ForgeMenu {
                 49,
                 Material.FISHING_ROD,
                 Component.text("낚싯대 · 뜰채 강화", NamedTextColor.YELLOW),
-                () -> next().rod(false));
+                () -> next().rod(false),
+                upgradeHint());
         button(51, Material.FLINT, m("exchange"), () -> next().exchange());
         button(53, Material.WRITABLE_BOOK, m("book"), () -> next().book());
         menu.open(p);
@@ -209,11 +211,7 @@ final class ForgeMenu {
                     && sameTool()
                     && ForgeRod.level(held) + 1 == i
                     && cap() >= i) {
-                info(
-                        22,
-                        Material.SMITHING_TABLE,
-                        m("hint", i),
-                        m("cost", Furnace.price(b, i), i == 10 ? 1 : 0));
+                info(22, Material.SMITHING_TABLE, m("hint", i), requirements(i, f.costFor(i, b)));
             }
             if (i < (f.practice() ? 4 : 15)) {
                 button(
@@ -489,12 +487,72 @@ final class ForgeMenu {
                                 ItemService.statColor(stats.hitTicks(), base.hitTicks())));
     }
 
+    private Component upgradeHint() {
+        if (!sameTool()) return Component.text("강화할 항구 낚싯대나 뜰채를 주 손에 들어 주세요.", NamedTextColor.GRAY);
+        int target = ForgeRod.level(held) + 1;
+        if (target > cap()) return m("max");
+        return requirements(target, f.costFor(target, b));
+    }
+
+    private static Component quantity(Component name, int need, int owned) {
+        int missing = need - owned;
+        return name.append(
+                        Component.text(" " + need + "개 · 보유 " + owned + "개", NamedTextColor.WHITE))
+                .append(
+                        missing > 0
+                                ? Component.text(" · " + missing + "개 부족", NamedTextColor.RED)
+                                : Component.text(" · 충족", NamedTextColor.GREEN));
+    }
+
+    private Component requirements(int target, Furnace.Cost cost) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.text("+" + target + " 강화 재료", NamedTextColor.GOLD));
+        if (cost.practice() > 0)
+            lines.add(
+                    quantity(Component.text("연습석", NamedTextColor.GREEN), cost.practice(), f.gift));
+        if (cost.normal() > 0)
+            lines.add(
+                    quantity(Component.text("강화석", NamedTextColor.AQUA), cost.normal(), f.stones));
+        if (cost.upper() > 0)
+            lines.add(
+                    quantity(
+                            Component.text("상급 강화석", NamedTextColor.LIGHT_PURPLE),
+                            cost.upper(),
+                            f.high));
+        int i = cost.gemLevel();
+        if (i > 0) lines.add(quantity(gem(i), 1, f.gems[i] + f.recycled[i]));
+        if (f.stones < cost.normal() || f.high < cost.upper()) {
+            lines.add(Component.text("돌멩이 제련 → 담금질 → 분해하기", NamedTextColor.YELLOW));
+            if (f.stones < cost.normal()) {
+                lines.add(
+                        gem(5).append(
+                                        Component.text(
+                                                " 분해 → 강화석 " + Furnace.normal(b, 5) + "개",
+                                                NamedTextColor.GRAY)));
+                if (target == 2)
+                    lines.add(
+                            Component.text(
+                                    "+1~3 광물은 가루를 줘요. 가루 5개가 강화석 1개예요.", NamedTextColor.GRAY));
+            }
+            if (f.high < cost.upper())
+                lines.add(
+                        gem(10).append(
+                                        Component.text(
+                                                " 분해 → 상급 강화석 " + Furnace.upper(b, 10) + "개",
+                                                NamedTextColor.GRAY)));
+        }
+        if (i > 0 && f.gems[i] + f.recycled[i] == 0) {
+            lines.add(gem(i).append(Component.text(" 1개는 담금질에서 보관하세요.", NamedTextColor.YELLOW)));
+        }
+        return Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), lines);
+    }
+
     private void rod(boolean confirm) {
         if (!sameTool()) {
             info(
                     22,
                     Material.BARRIER,
-                    Component.text("잠금 해제한 낚싯대나 뜰채 한 개를 주 손에 들어 주세요.", NamedTextColor.YELLOW));
+                    Component.text("잠금 해제한 항구 낚싯대나 뜰채를 주 손에 들어 주세요.", NamedTextColor.YELLOW));
             end();
             return;
         }
@@ -512,6 +570,8 @@ final class ForgeMenu {
             ForgeRod.stats(level, before, b);
             before.forEach((key, value) -> total.merge(key, -value, Double::sum));
             ForgeRod.stats(target, total, b);
+            var cost = f.costFor(target, b);
+            var materials = requirements(target, cost);
             button(
                     20,
                     Material.SMITHING_TABLE,
@@ -519,6 +579,11 @@ final class ForgeMenu {
                     () -> {
                         if (!sameTool()) {
                             reject();
+                            return;
+                        }
+                        if (!cost.available(f)) {
+                            p.sendMessage(materials);
+                            next().rod(false);
                             return;
                         }
                         if (!confirm) {
@@ -531,10 +596,8 @@ final class ForgeMenu {
                         }
                         apply(target, socket);
                     },
-                    m("cost", Furnace.price(b, target), target == 10 ? 1 : 0),
-                    Furnace.requiresGem(target)
-                            ? m("need", gem(target), f.gems[target] + f.recycled[target])
-                            : m("safe"),
+                    materials,
+                    m("safe"),
                     net ? ForgeGlow.label(target) : m("boost" + target),
                     net ? netPreview(target) : preview(total),
                     net

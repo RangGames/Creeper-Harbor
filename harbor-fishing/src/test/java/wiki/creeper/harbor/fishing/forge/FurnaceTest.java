@@ -113,4 +113,44 @@ class FurnaceTest {
         assertEquals(.02, ForgeRod.seaBonus(-10, "ash_trench", B), 1e-6);
         assertEquals(0.0, ForgeRod.seaBonus(10, "swamp", B), 1e-6);
     }
+
+    @Test
+    void displayedCostMatchesConsumptionAtEveryTier() {
+        for (int tier = 1; tier <= 10; tier++) {
+            Furnace f = new Furnace();
+            f.gift = 2;
+            var cost = f.costFor(tier, B);
+            assertEquals(tier == 1 ? 2 : 0, cost.practice());
+            assertEquals(Furnace.price(B, tier) - cost.practice(), cost.normal());
+            assertEquals(tier == 10 ? 1 : 0, cost.upper());
+            assertEquals(tier == 5 || tier == 8 || tier == 10 ? tier : 0, cost.gemLevel());
+            f.stones = cost.normal() - 1;
+            f.high = cost.upper();
+            f.recycled[tier] = 1;
+            assertFalse(cost.available(f));
+            assertFalse(f.improve(tier, B));
+            assertEquals(1, f.recycled[tier]);
+            f.stones++;
+            assertTrue(cost.available(f));
+            assertTrue(f.improve(tier, B));
+            assertEquals(0, f.stones);
+            assertEquals(0, f.high);
+            assertEquals(2 - cost.practice(), f.gift);
+            assertEquals(cost.gemLevel() == 0 ? 1 : 0, f.recycled[tier]);
+        }
+    }
+
+    @Test
+    void secondUpgradeUsesTheConfiguredStoneCostWithoutPracticeCredit() {
+        Furnace f = new Furnace();
+        f.gift = 3;
+        assertEquals(5, f.costFor(2, B).normal());
+        f.crush(5, B);
+        assertTrue(f.costFor(2, B).available(f));
+        var settings = Balance.of(Map.of("forge.price.s2", "7"));
+        assertEquals(7, f.costFor(2, settings).normal());
+        assertFalse(f.improve(2, settings));
+        assertTrue(f.improve(2, B));
+        assertEquals(3, f.gift);
+    }
 }
