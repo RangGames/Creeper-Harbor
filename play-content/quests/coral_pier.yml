@@ -1,0 +1,161 @@
+- id: quest/region/coral_cook_intro
+  name: 칼끝에 남은 바다
+  type: region
+  description:
+  - 첫 접시는 손님이 아니라 칼을 쥔 사람이 맛봐야 해. 선착장 앞에서 열대 전갱이를 한 마리 낚아 와. 다른 재료는 필요 없어.
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+  - key: fresh
+    type: catch
+    target: fish/tropical_trevally
+    count: 1
+    text: 산호 군도에서 열대 전갱이 1마리 낚아 남겨 두기
+  - key: plate
+    type: cook
+    target: item/food/island_sashimi
+    count: 1
+    text: 소라의 화로에서 군도식 전갱이회 만들기
+    waypoint: npc/coral_cook
+  rewards:
+    gold: 180
+    exp: 55
+- id: quest/region/coral_trade_intro
+  name: 비늘 한 장의 값
+  type: region
+  description:
+  - 이 섬에서 잡은 첫 손님은 얼마에 팔릴까? 두 마리만 낚아서 그중 한 마리를 내 판매 상자에 올려 봐.
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+  - key: fish
+    type: catch
+    target: region:region/coral_isles
+    count: 2
+    text: 산호 군도에서 물고기 2마리 낚기
+  - key: sale
+    type: sell
+    target: any
+    count: 1
+    text: 해빈의 어획물 판매에서 물고기 한 번 팔기
+    waypoint: npc/coral_trade
+  rewards:
+    gold: 150
+    exp: 45
+- id: quest/region/coral_auction_intro
+  name: 빈 경매 도록
+  type: region
+  description:
+  - 도록에 모래톱 놀래기 자리가 비었어. 색을 기록할 수 있게 한 마리만 낚아 봐. 경매에 내놓지 않아도 돼.
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+  - key: sample
+    type: catch
+    target: fish/sandbar_wrasse
+    count: 1
+    text: 산호 군도에서 모래톱 놀래기 1마리 낚기
+  rewards:
+    gold: 120
+    exp: 35
+- id: quest/region/coral_pilot_intro
+  name: 착륙장 인수인계
+  type: region
+  description:
+  - 비행선에서 내린 손님들이 늘 같은 걸 물어봐. 낚시용품은 어디서 사고, 저녁은 어디서 먹느냐고. 두 사람에게 인사하고 와 줄래?
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+  - key: tackle
+    type: talk
+    target: npc/coral_tackle
+    count: 1
+    text: 낚시용품상 단비와 대화하기
+    waypoint: npc/coral_tackle
+  - key: table
+    type: talk
+    target: npc/coral_cook
+    count: 1
+    text: 산호 식당 소라와 대화하기
+    waypoint: npc/coral_cook
+  rewards:
+    gold: 60
+    exp: 15
+- id: quest/region/coral_tackle_intro
+  name: 물속의 주황 줄무늬
+  type: region
+  description:
+  - 광대 산호어는 말미잘 근처를 좀처럼 떠나지 않아. 선착장 끝에서 찌를 띄워 녀석이 줄을 어떻게 당기는지 느껴 봐.
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+  - key: clown
+    type: catch
+    target: fish/clown_coralfish
+    count: 1
+    text: 산호 군도에서 광대 산호어 1마리 낚기
+  rewards:
+    gold: 120
+    exp: 35
+- id: quest/region/coral_artisan_intro
+  name: 산호에 쓸린 낚싯줄
+  type: region
+  description:
+  - 산호에 쓸리면 멀쩡한 줄도 금방 끊어져. 해빈에게서 실 6개와 슬라임볼 1개를 구해 와. 내 작업대에서 200골드로 줄 보강 테이프를 만들 수 있어.
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+  - key: tape
+    type: craft
+    target: item/tool/line_tape
+    count: 1
+    text: 태오의 작업대에서 줄 보강 테이프 제작하기
+    waypoint: npc/coral_artisan
+  rewards:
+    gold: 250
+    exp: 50
+- id: quest/region/coral_smith_intro
+  name: 모루를 식히는 시간
+  type: region
+  description:
+  - 담금질할 물이 끓는 동안 태오한테 수리할 도구가 있는지 물어봐 줘. 돌아오면 어떤 광물을 분해해야 할지 알려 줄게.
+  requires:
+    flags:
+    - visited/coral_isles
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+  - key: tools
+    type: talk
+    target: npc/coral_artisan
+    count: 1
+    text: 선박 수리공 태오와 대화하기
+    waypoint: npc/coral_artisan
+  rewards:
+    gold: 60
+    exp: 15

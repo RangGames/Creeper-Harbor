@@ -66,7 +66,6 @@
     model: slim
   dialog: dialog/coral_tackle
   shop: shop/tackle
-  click: shop:open
 - id: npc/coral_artisan
   name: 태오
   title: <aqua>선박 수리공

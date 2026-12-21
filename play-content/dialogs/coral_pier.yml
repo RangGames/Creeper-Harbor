@@ -6,6 +6,9 @@
       pages:
       - pier_staff.coral_cook.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
       - label: pier_staff.coral_cook.service0
         actions:
         - type: craft:open
@@ -21,6 +24,9 @@
       pages:
       - pier_staff.coral_trade.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
       - label: pier_staff.coral_trade.service0
         actions:
         - sell:open
@@ -42,9 +48,18 @@
       pages:
       - pier_staff.coral_auction.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
       - label: pier_staff.coral_auction.service0
         actions:
         - auction:open
+      - label: pier_quests.board
+        actions:
+        - quest:board
+      - label: pier_quests.collect
+        actions:
+        - quest:collect_board
       - label: npc.dialog.option.bye
         actions:
         - close
@@ -56,6 +71,30 @@
       pages:
       - pier_staff.coral_pilot.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: pier_quests.promise
+        conditions:
+        - type: quest:available
+          value: quest/main/ch3_kept_promise
+        actions:
+        - type: quest:offer
+          value: quest/main/ch3_kept_promise
+      - label: pier_quests.rite
+        conditions:
+        - type: quest:available
+          value: quest/main/ch3_first_fish_rite
+        actions:
+        - type: quest:offer
+          value: quest/main/ch3_first_fish_rite
+      - label: pier_quests.invite
+        conditions:
+        - type: quest:available
+          value: quest/main/ch3_coral_invite
+        actions:
+        - type: quest:offer
+          value: quest/main/ch3_coral_invite
       - label: pier_staff.coral_pilot.service0
         actions:
         - world:airship
@@ -73,6 +112,16 @@
       pages:
       - pier_staff.coral_tackle.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: pier_quests.map
+        conditions:
+        - type: quest:available
+          value: quest/region/coral_isles_journal
+        actions:
+        - type: quest:offer
+          value: quest/region/coral_isles_journal
       - label: pier_staff.coral_tackle.service0
         actions:
         - type: shop:open
@@ -88,6 +137,9 @@
       pages:
       - pier_staff.coral_artisan.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
       - label: pier_staff.coral_artisan.service0
         actions:
         - type: craft:open
@@ -111,6 +163,9 @@
       pages:
       - pier_staff.coral_smith.hello
       options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
       - label: pier_staff.coral_smith.service0
         actions:
         - fishing:forge

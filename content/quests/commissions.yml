@@ -227,7 +227,7 @@
   objectives_mode: sequence
   objectives:
     - {key: fresh, type: catch, target: fish/tropical_trevally, text: "산호에서 열대 전갱이 1마리 낚아 남겨두기"}
-    - {key: serving, type: cook, target: item/food/island_sashimi, waypoint: "harbor_main,3.5,52,3.5", text: "여관 화로에서 군도식 전갱이회 한 접시 만들기"}
+    - {key: serving, type: cook, target: item/food/island_sashimi, waypoint: "harbor_main,9.5,30,2006.5", text: "산호 군도 소라의 화로나 항구 여관에서 군도식 전갱이회 만들기"}
 
 - id: quest/collect/coral_isles_exhibit
   name: "[산호] 특별전 · 모래톱의 잠"

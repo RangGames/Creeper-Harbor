@@ -53,6 +53,21 @@ public final class NpcLink {
     public void register(Plugin plugin) {
         var d = engine.deps.dialogs();
         d.registerAction(plugin, "quest:list", (ctx, args) -> list(ctx));
+        // Use the normal boards so all NPCs share the same rolls and remaining picks.
+        d.registerAction(
+                plugin,
+                "quest:board",
+                (ctx, args) -> {
+                    dialogs.boardRoot(ctx.player());
+                    return ActionResult.HANDOFF;
+                });
+        d.registerAction(
+                plugin,
+                "quest:collect_board",
+                (ctx, args) -> {
+                    dialogs.board(ctx.player(), QuestType.COLLECT);
+                    return ActionResult.HANDOFF;
+                });
         d.registerAction(
                 plugin,
                 "quest:offer",

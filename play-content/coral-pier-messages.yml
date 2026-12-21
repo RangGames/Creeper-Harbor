@@ -25,3 +25,10 @@ pier_staff:
   coral_smith:
     hello: 강화석이 필요하면 파도의 결정을 담금질하고 분해해 봐.
     service0: 제련과 장비 강화
+pier_quests:
+  board: 일일·주간 의뢰 게시판
+  collect: 수집 의뢰 게시판
+  map: 해란의 부탁 · 사라진 산호 지도
+  invite: 3장 · 산호섬의 초대
+  rite: 3장 · 첫 물고기 방류 의식
+  promise: 3장 · 지켜진 약속
