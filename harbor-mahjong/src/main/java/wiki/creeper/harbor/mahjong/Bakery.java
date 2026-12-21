@@ -291,7 +291,11 @@ final class Bakery implements Listener {
                             flags.playerValue(v.owner, "fx/settings/gui_scale").orElse("0"));
         }
         byte[] data =
-                cam.frame.encode(games.get(v.room), v.owner, scale + (v.wide ? 16 : 0), v.menu);
+                cam.frame.encode(
+                        games.get(v.room),
+                        v.owner,
+                        BoutiqueMouse.frameScale(scale, v.wide),
+                        v.menu);
         if (!Arrays.equals(cam.shown, data)) {
             board.write(cam.slot, cam.shown, data);
             cam.shown = data;
@@ -1112,12 +1116,13 @@ final class Bakery implements Listener {
     }
 
     private static ActionButton button(View v, int code, Component label, Component tooltip) {
+        // The pack suppresses non-black glyphs with all RGB channels <= 63 as shadows.
         TextColor ink =
                 GREEN.equals(label.color())
                         ? TextColor.color(0x06483e)
                         : RED.equals(label.color())
                                 ? TextColor.color(0x791c13)
-                                : TextColor.color(0x35190f);
+                                : TextColor.color(0x42190f);
         return ActionButton.builder(label.color(ink).shadowColor(ShadowColor.none()))
                 .tooltip(tooltip)
                 .width(136)
@@ -1132,7 +1137,7 @@ final class Bakery implements Listener {
     private static String scaleName(int value) {
         return switch (value) {
             case 0 -> "항구 설정";
-            case 9 -> "게임 자동";
+            case 9 -> "자동 추정";
             default -> Integer.toString(value);
         };
     }
@@ -1164,7 +1169,7 @@ final class Bakery implements Listener {
                                 List.of(
                                         DialogBody.plainMessage(
                                                 Component.text(
-                                                        "기본값은 /설정 배율을 따릅니다.\n클릭이 어긋나면 게임의 GUI 크기와 맞춰 주세요.\n선택한 배율은 다음 접속에도 유지됩니다.",
+                                                        "항구 설정은 /설정 배율을 따릅니다.\n클릭이 어긋나면 게임의 GUI 크기와 맞춰 주세요.\n선택한 배율은 다음 접속에도 유지됩니다.",
                                                         CREAM))))
                         .canCloseWithEscape(true)
                         .pause(false)

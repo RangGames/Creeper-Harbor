@@ -51,6 +51,23 @@ class BoutiqueFrameTest {
     }
 
     @Test
+    void automaticScaleUsesTheSameEstimateForMenusAndShop() {
+        var frame = new BoutiqueFrame();
+        frame.dialog(1, 3, 10);
+        for (boolean wide : new boolean[] {false, true}) {
+            for (int choice = 0; choice <= 9; choice++) {
+                int scale = BoutiqueMouse.frameScale(choice, wide);
+                int expected = choice == 9 ? 0 : choice;
+                UUID id = new UUID(0, 1);
+                var menu = frame.encode(null, id, scale, true);
+                assertEquals(expected, menu[18]);
+                assertEquals(153, menu[19] & 255);
+                assertEquals(expected + (wide ? 16 : 0), frame.encode(null, id, scale, false)[2]);
+            }
+        }
+    }
+
+    @Test
     void menuGeometryIsSeparateFromShopScale() {
         var frame = new BoutiqueFrame();
         UUID id = new UUID(0, 1);

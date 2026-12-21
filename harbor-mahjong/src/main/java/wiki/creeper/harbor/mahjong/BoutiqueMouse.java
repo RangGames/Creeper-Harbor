@@ -16,6 +16,12 @@ import net.kyori.adventure.text.event.ClickEvent;
 final class BoutiqueMouse {
     private static final Key FONT = Key.key("harbor", "boutique");
 
+    // Persisted option 9 uses the pack's resolution estimate (0), not the
+    // maximum possible GUI scale. Explicit choices remain independent of it.
+    static int frameScale(int scale, boolean wide) {
+        return (scale == 9 ? 0 : scale) + (wide ? 16 : 0);
+    }
+
     static int sharedScale(String value) {
         return value.length() == 1 && value.charAt(0) >= '1' && value.charAt(0) <= '8'
                 ? value.charAt(0) - '0'
