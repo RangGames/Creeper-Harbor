@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.furniture.FurnitureManager.BlockUse;
 
 class FurnitureSnapTest {
 
@@ -73,5 +75,30 @@ class FurnitureSnapTest {
         assertEquals(45f, FurnitureManager.snap(40f, 8));
         assertEquals(0f, FurnitureManager.snap(359f, 8));
         assertEquals(22.5f, FurnitureManager.snap(20f, 16));
+    }
+
+    @Test
+    void sneakClickNeverPlacesFurniture() {
+        assertEquals(BlockUse.CANCEL, FurnitureManager.blockUse(true, true, false));
+        assertEquals(BlockUse.USE, FurnitureManager.blockUse(true, true, true));
+        assertEquals(BlockUse.USE, FurnitureManager.blockUse(false, true, true));
+        assertEquals(BlockUse.PASS, FurnitureManager.blockUse(false, true, false));
+        assertEquals(BlockUse.PASS, FurnitureManager.blockUse(false, false, false));
+        assertEquals(BlockUse.USE, FurnitureManager.blockUse(false, false, true));
+        assertEquals(BlockUse.PLACE, FurnitureManager.blockUse(true, false, true));
+        assertEquals(BlockUse.PLACE, FurnitureManager.blockUse(true, false, false));
+    }
+
+    @Test
+    void onlyCreeperPlushiesHiss() {
+        assertEquals(
+                true, FurnitureManager.isCreeperPlush(HarborId.parse("furniture/creeper_plushie")));
+        assertEquals(
+                true,
+                FurnitureManager.isCreeperPlush(HarborId.parse("furniture/large_creeper_plushie")));
+        assertEquals(
+                false, FurnitureManager.isCreeperPlush(HarborId.parse("furniture/other_plushie")));
+        assertEquals(
+                false, FurnitureManager.isCreeperPlush(HarborId.parse("decor/creeper_plushie")));
     }
 }

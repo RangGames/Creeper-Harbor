@@ -153,6 +153,8 @@ public final class FurnitureManager implements Listener {
     /** Loaded models of furniture that moves or sparkles (proposed); dropped once unloaded. */
     private final Set<ItemDisplay> lively = new HashSet<>();
 
+    private final Tasks tasks;
+    private final Set<UUID> hissing = new HashSet<>();
     private final BukkitTask livelyTask;
 
     private int livelyTicks;
@@ -162,6 +164,7 @@ public final class FurnitureManager implements Listener {
 
     public FurnitureManager(
             Supplier<ContentSnapshot> content, MessageService messages, Ui ui, Tasks tasks) {
+        this.tasks = tasks;
         this.content = content;
         this.messages = messages;
         this.ui = ui;
@@ -221,6 +224,20 @@ public final class FurnitureManager implements Listener {
 
     // ------------------------------------------------------------------ Placement
 
+    enum BlockUse {
+        PASS,
+        USE,
+        CANCEL,
+        PLACE
+    }
+
+    static BlockUse blockUse(boolean holding, boolean sneaking, boolean barrier) {
+        if (barrier && (sneaking || !holding)) return BlockUse.USE;
+        if (!holding) return BlockUse.PASS;
+        // A held sneak-click must never place a piece and immediately recover it.
+        return sneaking ? BlockUse.CANCEL : BlockUse.PLACE;
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND
@@ -236,15 +253,14 @@ public final class FurnitureManager implements Listener {
         // still places on top.
         Optional<Interaction> barrierOf =
                 clicked == null ? Optional.empty() : boxOfBarrier(clicked);
-        if (barrierOf.isPresent() && (player.isSneaking() || def.isEmpty())) {
-            event.setCancelled(true);
-            use(player, barrierOf.get());
-            return;
-        }
-        if (def.isEmpty() || clicked == null) {
-            return;
-        }
+        BlockUse action = blockUse(def.isPresent(), player.isSneaking(), barrierOf.isPresent());
+        if (action == BlockUse.PASS || clicked == null) return;
         event.setCancelled(true);
+        if (action == BlockUse.USE) {
+            use(player, barrierOf.orElseThrow());
+            return;
+        }
+        if (action == BlockUse.CANCEL) return;
         int now = Bukkit.getCurrentTick();
         Integer last = lastPlaced.get(player.getUniqueId());
         if (last != null && now - last < PLACE_COOLDOWN) {
@@ -538,6 +554,7 @@ public final class FurnitureManager implements Listener {
 
     /** A player's right-click on furniture (its hitbox or its barrier): sneak picks it up. */
     void use(Player player, Interaction box) {
+        if (!box.isValid()) return;
         HarborId id = furnitureOf(box).orElse(null);
         if (id == null
                 || !new FurnitureInteractEvent(player, box, placedAt(box), id, player.isSneaking())
@@ -549,11 +566,63 @@ public final class FurnitureManager implements Listener {
             remove(player, box);
         } else if (def.isPresent() && def.get().seat() != null) {
             seats.sit(player, box, def.get());
+        } else if (isCreeperPlush(id)) {
+            hiss(box);
+        }
+    }
+
+    static boolean isCreeperPlush(HarborId id) {
+        return switch (id.toString()) {
+            case "harbor:furniture/creeper_plushie", "harbor:furniture/large_creeper_plushie" ->
+                    true;
+            default -> false;
+        };
+    }
+
+    private void hiss(Interaction box) {
+        UUID key = box.getUniqueId();
+        if (!hissing.add(key)) return;
+        tasks.later(24, () -> hissing.remove(key));
+        double height = box.getInteractionHeight();
+        Location head = feet(box).add(0, height * .81, 0);
+        box.getWorld().playSound(head, Sound.ENTITY_CREEPER_PRIMED, .65f, height > 1 ? 1f : 1.25f);
+        for (int i = 0; i < 3; i++) {
+            int burst = i;
+            tasks.later(
+                    1 + i * 3,
+                    () -> {
+                        if (!box.isValid()) return;
+                        double radius = box.getInteractionWidth() * .62;
+                        double phase = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
+                        for (int j = 0; j < 7; j++) {
+                            double angle = phase + j * Math.PI * 2 / 7;
+                            Location at =
+                                    head.clone()
+                                            .add(
+                                                    radius * Math.cos(angle),
+                                                    height
+                                                            * (burst * .085
+                                                                    + ThreadLocalRandom.current()
+                                                                            .nextDouble(-.1, .11)),
+                                                    radius * Math.sin(angle));
+                            boolean smoke = (j + burst) % 3 == 0;
+                            box.getWorld()
+                                    .spawnParticle(
+                                            smoke ? Particle.SMOKE : Particle.HAPPY_VILLAGER,
+                                            at,
+                                            1,
+                                            0,
+                                            0,
+                                            0,
+                                            smoke ? .012 : 0);
+                        }
+                    });
         }
     }
 
     /** Picks the furniture up for a player (protection, owner and remove events apply). */
     void remove(Player player, Interaction box) {
+        if (!box.isValid()) return;
         Location base = placedAt(box);
         Block block = base.getBlock();
         BlockBreakEvent check = new BlockBreakEvent(block, player);
@@ -566,6 +635,7 @@ public final class FurnitureManager implements Listener {
         } finally {
             checking = false;
         }
+        if (!box.isValid()) return;
         if (!allowed) {
             bar(player, "furniture.no_remove");
             return;
@@ -581,7 +651,7 @@ public final class FurnitureManager implements Listener {
         FurnitureRemoveEvent removing =
                 new FurnitureRemoveEvent(
                         player, base, id, item, mine || player.hasPermission(MANAGE));
-        if (!removing.callEvent()) {
+        if (!removing.callEvent() || !box.isValid()) {
             return;
         }
         if (!removing.allowed()) {
