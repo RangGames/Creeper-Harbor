@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.fishing.forge.ForgeScene.Frame;
 
@@ -155,10 +156,11 @@ final class ForgeAnimation {
                 if (stage == null) burst(Particle.FIREWORK, 16);
             }
             case BREAK_HIT -> {
-                sound("block.anvil.land", .48f, .84f);
-                sound("block.gravel.break", 1f, 1.25f);
-                sound("block.glass.break", .63f, 1.58f);
-                sound("entity.item.break", .55f, 1.1f);
+                // A single dry fracture at the listener, with no competing anvil transient.
+                HarborSounds.play(
+                        player,
+                        "harbor:forge.fracture",
+                        HarborSounds.Options.fallback("minecraft:entity.item.break"));
                 burst(Particle.SMOKE, 9);
             }
             case POUR -> sound("item.bucket.empty", .8f, 1.1f);
