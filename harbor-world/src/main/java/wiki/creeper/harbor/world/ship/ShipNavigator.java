@@ -8,11 +8,14 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Boat;
 import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.Entity;
@@ -113,6 +116,12 @@ final class ShipNavigator {
                 .map(SeaEventDef::storm);
     }
 
+    static ClientboundSetEntityMotionPacket cruisePacket(
+            int boatId, double dx, double dz, double speed, double vertical) {
+        return new ClientboundSetEntityMotionPacket(
+                boatId, new Vec3(dx * speed, vertical, dz * speed));
+    }
+
     // ------------------------------------------------------------------ tick
 
     void tick() {
@@ -196,7 +205,17 @@ final class ShipNavigator {
                                     "boost", Integer.toString(a.cruise.boostPercent())));
                 }
                 if (cruise > 0) {
-                    a.boat.setVelocity(a.boat.getVelocity().setX(dx * cruise).setZ(dz * cruise));
+                    // The server clears client-driven boat motion during its entity tick.
+                    // Bukkit setVelocity marks that later zero for sync, repeatedly braking the
+                    // driver. Send an immutable snapshot without marking the boat for sync.
+                    var packet =
+                            cruisePacket(
+                                    a.boat.getEntityId(),
+                                    dx,
+                                    dz,
+                                    cruise,
+                                    a.boat.getVelocity().getY());
+                    ((CraftPlayer) driver).getHandle().connection.send(packet);
                 }
                 if (a.ticks % 2 == 0) {
                     breakIce(a);

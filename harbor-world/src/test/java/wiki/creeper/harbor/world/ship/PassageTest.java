@@ -149,4 +149,26 @@ class PassageTest {
         assertTrue(cruise.update(true, true, true, .4, .04, .88) < .44);
         assertEquals(0, cruise.boostPercent());
     }
+
+    @Test
+    void cruisePacketsKeepTheRequestedMotionThroughTheClientPhysicsStep() {
+        var cruise = new CruiseSpeed();
+        double speed = .4;
+        for (int tick = 0; tick < 600; tick++) {
+            double command = cruise.update(true, true, false, speed, .04, 1);
+            if (tick < 60) assertEquals(0, command);
+            else {
+                assertTrue(command > 0);
+                var packet = ShipNavigator.cruisePacket(73, -.6, .8, command, .01);
+                assertEquals(73, packet.id());
+                assertEquals(.01, packet.movement().y, 1e-8);
+                assertEquals(-.6 * command, packet.movement().x, 1e-8);
+                assertEquals(.8 * command, packet.movement().z, 1e-8);
+                speed = packet.movement().horizontalDistance();
+            }
+            speed = speed * .9 + .04;
+            assertTrue(speed >= .4 - 1e-8);
+        }
+        assertEquals(.436, speed, 1e-8);
+    }
 }

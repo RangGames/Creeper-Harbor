@@ -1,6 +1,7 @@
 // Harbor-World: regions, sea charts, ships, housing, sea events
 plugins {
-    id("harbor.paper-module")
+    // Send cruise velocity only to the client driving the boat.
+    id("harbor.paper-nms")
 }
 
 dependencies {
