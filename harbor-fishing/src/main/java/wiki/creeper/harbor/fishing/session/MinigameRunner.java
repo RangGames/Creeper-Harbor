@@ -360,7 +360,7 @@ final class MinigameRunner {
         RegionId region = s.region;
         ItemId bait = s.bait;
         boolean legendBait = s.legendBait;
-        boolean baitConsumed = s.baitConsumed;
+        Runnable baitRefund = s.baitRefund;
         Location hookLoc = s.hookLoc;
         FishingSession.MythicHold hold = s.mythic;
         CastHandler.closeShadow(s, result == MinigameResult.CAUGHT);
@@ -382,8 +382,8 @@ final class MinigameRunner {
             if (BaitRule.consumeOnResult(legendBait, result, fish.grade())) {
                 gear.consumeBait(player, bait);
             }
-            if (BaitRule.refund(result, baitConsumed)) {
-                gear.refundBait(player, bait);
+            if (baitRefund != null && BaitRule.refund(result, true)) {
+                baitRefund.run();
             }
         }
         switch (result) {

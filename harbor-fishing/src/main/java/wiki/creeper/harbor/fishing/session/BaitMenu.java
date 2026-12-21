@@ -126,6 +126,7 @@ final class BaitMenu {
                                     Placeholder.component("name", name(e.def())),
                                     Placeholder.unparsed("count", String.valueOf(e.count()))),
                             lore);
+            icon.resetData(DataComponentTypes.MAX_STACK_SIZE);
             icon.setAmount(Math.max(1, Math.min(64, e.count())));
             if (selected) {
                 icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
@@ -181,7 +182,12 @@ final class BaitMenu {
                                         (a, b) ->
                                                 new Entry(
                                                         a.def(),
-                                                        a.sample(),
+                                                        baits.prefer(
+                                                                        b.sample(),
+                                                                        a.sample(),
+                                                                        a.def())
+                                                                ? b.sample()
+                                                                : a.sample(),
                                                         a.count() + b.count())));
     }
 

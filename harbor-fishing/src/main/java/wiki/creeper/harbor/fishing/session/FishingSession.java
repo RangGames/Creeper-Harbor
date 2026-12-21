@@ -76,10 +76,8 @@ final class FishingSession {
     // Minigame
     boolean legendBait;
 
-    /**
-     * Whether a bait was deducted at hooking (not legendary bait, not saved by bait_save_chance).
-     */
-    boolean baitConsumed;
+    /** Reverses the exact hook charge if the minigame is forcibly aborted. */
+    @Nullable Runnable baitRefund;
 
     float baseYaw;
     int lastPhase = 1;
@@ -125,7 +123,7 @@ final class FishingSession {
         mythic = null;
         shadow = null;
         legendBait = false;
-        baitConsumed = false;
+        baitRefund = null;
         lastPhase = 1;
         borderWarn = false;
         lastActive = null;

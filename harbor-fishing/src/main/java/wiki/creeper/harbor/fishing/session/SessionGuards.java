@@ -9,9 +9,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -59,6 +61,16 @@ final class SessionGuards implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        fishing.refreshLuresLater(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClose(InventoryCloseEvent event) {
+        if (event.getPlayer() instanceof Player player) fishing.refreshLuresLater(player);
+    }
+
     @EventHandler
     public void onInput(PlayerInputEvent event) {
         FishingSession s = fishing.sessionOf(event.getPlayer());
@@ -100,6 +112,19 @@ final class SessionGuards implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void guardBait(org.bukkit.event.inventory.InventoryClickEvent e) {
+        // Vanilla half-stack and single-item moves would copy a legacy counter to both halves.
+        if (e.getWhoClicked() instanceof Player player
+                && switch (e.getAction()) {
+                    case PICKUP_HALF, PICKUP_ONE, PICKUP_SOME, DROP_ONE_SLOT ->
+                            fishing.baits().lures.legacyBundle(e.getCurrentItem());
+                    case PLACE_ONE, PLACE_SOME, DROP_ONE_CURSOR ->
+                            fishing.baits().lures.legacyBundle(e.getCursor());
+                    default -> false;
+                }) {
+            e.setCancelled(true);
+            fishing.refreshLuresLater(player);
+            return;
+        }
         if (e.getWhoClicked() instanceof Player p
                 && fishing.isFishing(p.getUniqueId())
                 && (fishing.baits().bait(e.getCurrentItem()).isPresent()
@@ -116,6 +141,10 @@ final class SessionGuards implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void guardDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
+        if (fishing.baits().lures.legacyBundle(e.getOldCursor())) {
+            e.setCancelled(true);
+            return;
+        }
         if (e.getWhoClicked() instanceof Player p
                 && fishing.isFishing(p.getUniqueId())
                 && fishing.baits().bait(e.getOldCursor()).isPresent()

@@ -161,6 +161,15 @@ public final class FishingManager implements FishingService, Listener {
         this.guards = new SessionGuards(this, sessions, tensions, mythic, presenter, macro);
     }
 
+    void refreshLuresLater(Player player) {
+        var _ =
+                tasks.later(
+                        1,
+                        () -> {
+                            if (player.isOnline() && !busy(player)) baits().lures.refresh(player);
+                        });
+    }
+
     /** Input lock, abort and quit handling plus macro activity (listener registered by plugin). */
     public Listener guards() {
         return guards;

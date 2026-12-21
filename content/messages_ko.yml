@@ -469,6 +469,8 @@ fishing:
   rod_broken: "<red>낚싯대 내구도가 1이라 낚시할 수 없어요. <gray>/수리로 고치거나 낚시용품점 소이에게서 새 낚싯대를 구매하세요."
   bait_changed: "<gray>미끼가 바뀌어 물고기가 달아났습니다."
   bait_uses: "<gray>루어 남은 사용 횟수 <white><left>"
+  lure_remaining: "<gray>남은 사용 횟수 <white><left>/<max>회"
+  lure_space: "<yellow>사용할 루어를 한 개 분리하려면 가방 한 칸을 비워 주세요."
   bait_saved: "<green>미끼 절약! <gray>이번 챔질은 미끼를 쓰지 않았습니다"
   bait:
     cast: "<gray>미끼 <white><name></white><uses>"

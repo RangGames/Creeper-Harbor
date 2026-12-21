@@ -116,7 +116,12 @@ final class CastHandler {
             api.ui().actionBar(player, api.messages().get("fishing.no_region"));
             return;
         }
-        ItemId bait = ctx.equippedBait(player);
+        var selected = ctx.baits().current(player);
+        if (!ctx.baits().lures.ready(player, selected)) {
+            event.setCancelled(true);
+            return;
+        }
+        ItemId bait = selected == null ? null : selected.def().id();
         Map<String, Double> gear = ctx.gearStats(player);
         int gem =
                 Math.abs(
@@ -411,14 +416,18 @@ final class CastHandler {
         s.legendBait = gear.isLegendBait(s.bait);
         // bait_save_chance is judged here: when it triggers nothing is deducted, whatever the
         // result (docs 20 17-1 3.4)
-        s.baitConsumed =
+        boolean consume =
                 s.bait != null
                         && BaitRule.consumeOnHook(
                                 s.legendBait,
                                 random.nextDouble(),
                                 ctx.stat(player.getUniqueId(), "bait_save_chance"));
-        if (s.baitConsumed) {
-            gear.consumeBait(player, s.bait);
+        if (consume) {
+            s.baitRefund = gear.consumeBait(player, s.bait);
+            if (s.baitRefund == null) {
+                endEarly(player, s, FishingSessionEndEvent.Reason.INTERRUPTED);
+                return;
+            }
         } else if (s.bait != null && !s.legendBait) {
             api.ui().actionBar(player, api.messages().get("fishing.bait_saved"));
         }

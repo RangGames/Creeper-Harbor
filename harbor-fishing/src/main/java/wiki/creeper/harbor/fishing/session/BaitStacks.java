@@ -40,9 +40,11 @@ final class BaitStacks {
 
     private final HarborApi api;
     private final NamespacedKey uses;
+    final LureStacks lures;
 
     BaitStacks(Plugin plugin, HarborApi api) {
         this.api = api;
+        this.lures = new LureStacks(api, this);
         this.uses = new NamespacedKey(plugin, "bait_uses");
     }
 
@@ -55,30 +57,25 @@ final class BaitStacks {
     @Nullable Stack current(Player player) {
         ItemStack off = player.getInventory().getItemInOffHand();
         Optional<ItemDef> offDef = bait(off);
-        if (offDef.isPresent()) {
-            return new Stack(OFF_HAND, off, offDef.get());
-        }
-        Optional<ItemId> chosen = chosen(player.getUniqueId());
-        if (chosen.isEmpty()) {
-            return null;
-        }
+        @Nullable Stack best = offDef.map(d -> new Stack(OFF_HAND, off, d)).orElse(null);
+        if (best != null && usesPerItem(best.def()) <= 1) return best;
+        Optional<ItemId> chosen = offDef.map(ItemDef::id).or(() -> chosen(player.getUniqueId()));
+        if (chosen.isEmpty()) return null;
         ItemStack[] contents = player.getInventory().getStorageContents();
-        @Nullable Stack first = null;
         for (int i = 0; i < contents.length; i++) {
             ItemStack item = contents[i];
             Optional<ItemDef> def = bait(item).filter(d -> d.id().equals(chosen.get()));
-            if (def.isEmpty()) {
-                continue;
-            }
-            Stack stack = new Stack(i, item, def.get());
-            if (item.getPersistentDataContainer().has(uses, PersistentDataType.INTEGER)) {
-                return stack;
-            }
-            if (first == null) {
-                first = stack;
-            }
+            if (def.isEmpty()) continue;
+            Stack candidate = new Stack(i, item, def.get());
+            if (best == null || prefer(candidate.item(), best.item(), candidate.def()))
+                best = candidate;
         }
-        return first;
+        return best;
+    }
+
+    boolean prefer(ItemStack candidate, ItemStack current, ItemDef def) {
+        return LurePortion.prefer(
+                usesLeft(new Stack(0, candidate, def)), usesLeft(new Stack(0, current, def)));
     }
 
     /** Bait type chosen with /미끼 (whether or not any is left). */
@@ -128,7 +125,7 @@ final class BaitStacks {
         }
         Integer stored =
                 stack.item().getPersistentDataContainer().get(uses, PersistentDataType.INTEGER);
-        return stored == null ? perItem : stored;
+        return stored == null ? perItem : Math.clamp(stored, 1, perItem);
     }
 
     /**

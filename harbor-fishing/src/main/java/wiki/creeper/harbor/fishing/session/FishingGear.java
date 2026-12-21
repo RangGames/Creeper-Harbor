@@ -3,13 +3,10 @@ package wiki.creeper.harbor.fishing.session;
 import static wiki.creeper.harbor.fishing.session.FishingManager.loc;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
@@ -46,47 +43,19 @@ final class FishingGear {
                 .orElse(false);
     }
 
-    /**
-     * Deducts 1 bait (off hand or the stack chosen with /미끼). For bait with uses (shiny lure uses),
-     * decrements the remaining uses by 1 and removes 1 item when it reaches 0.
-     */
-    void consumeBait(Player player, @Nullable ItemId bait) {
-        if (bait == null) {
-            return;
-        }
+    /** Returns an undo action for a forced abort, or null when nothing was charged. */
+    @Nullable Runnable consumeBait(Player player, @Nullable ItemId bait) {
+        if (bait == null) return null;
         BaitStacks.Stack stack = baits.current(player);
-        if (stack == null || !stack.def().id().equals(bait)) {
-            return;
+        if (stack == null || !stack.def().id().equals(bait)) return null;
+        if (BaitStacks.usesPerItem(stack.def()) > 1) {
+            return baits.lures.consume(player, stack, this);
         }
         ItemStack item = stack.item();
-        NamespacedKey key = baits.usesKey();
-        if (BaitStacks.usesPerItem(stack.def()) > 1) {
-            int left = baits.usesLeft(stack) - 1;
-            if (left > 0) {
-                item.editPersistentDataContainer(
-                        pdc -> pdc.set(key, PersistentDataType.INTEGER, left));
-                baits.write(player, stack);
-                api.ui()
-                        .actionBar(
-                                player,
-                                api.messages()
-                                        .get(
-                                                "fishing.bait_uses",
-                                                Placeholder.unparsed(
-                                                        "left", String.valueOf(left))));
-                return;
-            }
-            item.editPersistentDataContainer(pdc -> pdc.remove(key));
-        }
+        ItemStack refund = item.asQuantity(1);
         item.setAmount(item.getAmount() - 1);
         baits.write(player, stack);
-    }
-
-    void refundBait(Player player, ItemId bait) {
-        api.content()
-                .snapshot()
-                .get(ItemDef.TYPE, bait.id())
-                .ifPresent(def -> give(player, api.items().create(def, 1)));
+        return () -> give(player, refund);
     }
 
     /** Fishing is not allowed when durability is 1 or less (repair notice). */
