@@ -2,7 +2,9 @@ package wiki.creeper.harbor.fishing.forge;
 
 import io.papermc.paper.entity.LookAnchor;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
@@ -21,14 +23,21 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.fishing.Locs;
 import wiki.creeper.harbor.fishing.forge.ForgeScene.Cue;
 import wiki.creeper.harbor.fishing.forge.ForgeScene.Frame;
 
 /**
- * A private, short-lived smithy. The anvil never modifies the world or opens a vanilla container.
+ * A short-lived smithy with private scenery and shared tools. The anvil never modifies the world or
+ * opens a vanilla container.
  */
 final class ForgeStage {
+    private static final int RANGE = 12;
+    private final Forge forge;
+    private final Set<Player> nearby = new HashSet<>();
+    private final @Nullable ForgeWorkshop workshop;
     private final Player player;
     private final Plugin plugin;
     private final Location focus;
@@ -73,14 +82,15 @@ final class ForgeStage {
 
     ForgeStage(
             Player player,
-            Plugin plugin,
+            Forge forge,
             Location focus,
             ItemStack before,
             ItemStack result,
             Component label,
             boolean particles) {
         this.player = player;
-        this.plugin = plugin;
+        this.forge = forge;
+        this.plugin = forge.plugin;
         this.focus = focus;
         this.result = result;
         this.label = label;
@@ -93,10 +103,61 @@ final class ForgeStage {
             customHammer =
                     wiki.creeper.harbor.core.api.ItemModels.apply(tool, "harbor:forge/hammer");
             hammer = item(tool, swingPose(customHammer, 10));
+            workshop = scenery();
         } catch (RuntimeException failure) {
             remove();
             throw failure;
         }
+    }
+
+    private @Nullable ForgeWorkshop scenery() {
+        var stack = ForgeWorkshop.texture("");
+        if (stack == null) return null;
+        var at = focus.clone().add(focus.getDirection().multiply(.65));
+        if (!at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)
+                || !at.getBlock().isPassable()) return null;
+        var wall =
+                spawn(
+                        ItemDisplay.class,
+                        at,
+                        d -> {
+                            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                            d.setItemStack(stack);
+                        });
+        return new ForgeWorkshop(wall, (float) (at.distance(player.getEyeLocation()) * 2.65));
+    }
+
+    private void audience() {
+        nearby.removeIf(
+                viewer -> {
+                    if (!viewer.isOnline()) return true;
+                    if (viewer.getWorld().equals(focus.getWorld())
+                            && viewer.canSee(player)
+                            && Locs.of(viewer).distanceSquared(focus) <= RANGE * RANGE)
+                        return false;
+                    viewer.hideEntity(plugin, anvil);
+                    viewer.hideEntity(plugin, hammer);
+                    viewer.hideEntity(plugin, work);
+                    return true;
+                });
+        for (var viewer : focus.getWorld().getNearbyPlayers(focus, RANGE)) {
+            if (viewer.equals(player)
+                    || nearby.contains(viewer)
+                    || !viewer.canSee(player)
+                    || Locs.of(viewer).distanceSquared(focus) > RANGE * RANGE) continue;
+            viewer.showEntity(plugin, anvil);
+            viewer.showEntity(plugin, hammer);
+            viewer.showEntity(plugin, work);
+            nearby.add(viewer);
+        }
+    }
+
+    private boolean effects(Player viewer) {
+        return (forge.api.fx().options(viewer) & FxOption.PARTICLES.bit()) != 0;
+    }
+
+    void fracture(String key, HarborSounds.Options options) {
+        for (var viewer : nearby) HarborSounds.playAt(viewer, focus, key, options.withVolume(.8f));
     }
 
     void face() {
@@ -146,6 +207,7 @@ final class ForgeStage {
     void remove() {
         props.forEach(Display::remove);
         props.clear();
+        nearby.clear();
     }
 
     // Interpolate in local anvil space so the hammer contacts the same item at every yaw.
@@ -178,6 +240,22 @@ final class ForgeStage {
 
     // Player-local sparks only: no firework entity, damage, or world lighting changes.
     private void impact(Cue cue) {
+        for (var viewer : nearby) {
+            if (!effects(viewer)) continue;
+            if (cue == Cue.WIN_HIT) {
+                viewer.spawnParticle(Particle.FIREWORK, focus, 24, .08, .05, .08, .14);
+                viewer.spawnParticle(Particle.SMALL_FLAME, focus, 12, .08, .05, .08, .08);
+            } else {
+                viewer.spawnParticle(
+                        cue == Cue.BREAK_HIT ? Particle.CRIT : Particle.ELECTRIC_SPARK,
+                        focus,
+                        10,
+                        .08,
+                        .04,
+                        .08,
+                        .09);
+            }
+        }
         if (!particles) return;
         boolean won = cue == Cue.WIN_HIT;
         boolean last = won || cue == Cue.BREAK_HIT;
@@ -215,6 +293,8 @@ final class ForgeStage {
     }
 
     void draw(Frame frame) {
+        audience();
+        if (workshop != null) workshop.draw(player, frame.cue(), particles);
         switch (frame.cue()) {
             case HEAT -> {
                 sound("block.anvil.place", .65f, .85f);
@@ -278,10 +358,14 @@ final class ForgeStage {
     }
 
     void burst(Particle type, int count) {
+        for (var viewer : nearby) {
+            if (effects(viewer)) viewer.spawnParticle(type, focus, count, .12, .13, .12, .055);
+        }
         if (particles) player.spawnParticle(type, focus, count, .12, .13, .12, .055);
     }
 
     void sound(String name, float volume, float pitch) {
+        for (var viewer : nearby) viewer.playSound(focus, "minecraft:" + name, volume * .8f, pitch);
         player.playSound(focus, "minecraft:" + name, volume, pitch);
     }
 }

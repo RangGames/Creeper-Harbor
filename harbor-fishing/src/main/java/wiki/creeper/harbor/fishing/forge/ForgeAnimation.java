@@ -17,7 +17,7 @@ import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.fishing.forge.ForgeScene.Frame;
 
-/** Plays settled actions on a private anvil or, in tight spaces, in the existing protected menu. */
+/** Plays settled actions on a shared anvil or, in tight spaces, in the existing protected menu. */
 final class ForgeAnimation {
     private final Forge forge;
     private final Player player;
@@ -45,8 +45,7 @@ final class ForgeAnimation {
                 var focus = ForgeStage.find(player, camera);
                 if (focus != null) {
                     var scene =
-                            new ForgeStage(
-                                    player, forge.plugin, focus, before, result, label, particles);
+                            new ForgeStage(player, forge, focus, before, result, label, particles);
                     stage = scene;
                     forge.stages.put(player.getUniqueId(), scene);
                     player.closeInventory();
@@ -157,10 +156,10 @@ final class ForgeAnimation {
             }
             case BREAK_HIT -> {
                 // A single dry fracture at the listener, with no competing anvil transient.
-                HarborSounds.play(
-                        player,
-                        "harbor:forge.fracture",
-                        HarborSounds.Options.fallback("minecraft:entity.item.break"));
+                String key = "harbor:forge.fracture";
+                var options = HarborSounds.Options.fallback("minecraft:entity.item.break");
+                HarborSounds.play(player, key, options);
+                if (stage != null) stage.fracture(key, options);
                 burst(Particle.SMOKE, 9);
             }
             case POUR -> sound("item.bucket.empty", .8f, 1.1f);
@@ -187,11 +186,11 @@ final class ForgeAnimation {
     }
 
     private void burst(Particle type, int count) {
-        if (!particles) return;
         if (stage != null) {
             stage.burst(type, count);
             return;
         }
+        if (!particles) return;
         // Offset both plumes from the menu center even when looking straight up or down.
         var eye = player.getEyeLocation();
         double yaw = Math.toRadians(eye.getYaw());
