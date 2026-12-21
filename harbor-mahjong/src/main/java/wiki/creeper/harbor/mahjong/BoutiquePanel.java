@@ -17,6 +17,9 @@ final class BoutiquePanel {
     static final int PLAIN = 0, BUTTON = 1, ACCENT = 2, DANGER = 3, MUTED = 4, PAPER = 5;
     private static final Key FONT = Key.key("harbor", "boutique_menu");
 
+    // Shift one-line labels down by five GUI pixels within an 18px cell.
+    private static final Key CENTERED = Key.key("harbor", "boutique_centered");
+
     record Cell(
             int x,
             int row,
@@ -112,7 +115,7 @@ final class BoutiquePanel {
         str = fit(str, c.width);
         int gap = c.width - str.chars().map(BoutiquePanel::advance).sum();
         return Component.text(fill(gap / 2) + str + fill(gap - gap / 2), TextColor.color(rgb))
-                .font(FONT);
+                .font(c.rows == 2 && words.length == 1 ? CENTERED : FONT);
     }
 
     Dialog dialog(IntFunction<Key> key) {

@@ -37,6 +37,7 @@ final class BoutiqueControls {
         final UUID owner;
         int scale, token;
         boolean wide;
+        boolean tutorial = true;
         boolean menu = true;
         final Set<Integer> actions = new HashSet<>();
         int room;
@@ -54,6 +55,12 @@ final class BoutiqueControls {
 
     static Shop shop(BakeryGame game, View v) {
         return Objects.requireNonNull(game.shops.get(v.owner));
+    }
+
+    static int members(BakeryGame g) {
+        int hash = g.last;
+        for (Shop s : g.shops.values()) hash = 31 * hash + Objects.hash(s.name, s.site);
+        return hash;
     }
 
     static boolean host(BakeryGame g, View v) {

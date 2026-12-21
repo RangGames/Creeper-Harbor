@@ -38,7 +38,7 @@ final class BoutiqueMenus {
             return p;
         }
         if (g.phase == Phase.WAIT) return waiting(v, g);
-        if (g.phase == Phase.SITE) return sites(g, s);
+        if (g.phase == Phase.SITE) return sites(g, s, v.tutorial);
         if (v.tab == Tab.REPORT) return report(v, s);
         if (v.tab == Tab.RANK || s.out || g.phase == Phase.END) return rank(v, g);
         return switch (v.tab) {
@@ -65,7 +65,15 @@ final class BoutiqueMenus {
     private static BoutiquePanel settings(View v) {
         var p = new BoutiquePanel(false, 18, 55, false);
         p.title(1, "환경 설정");
-        p.row(3, 3, 0, 1, BUTTON, 95, "매장 크기  " + (v.wide ? "150%" : "100%") + "   ·   클릭해서 변경");
+        p.row(3, 3, 0, 2, BUTTON, 95, "매장 크기   " + (v.wide ? "150%" : "100%"));
+        p.row(
+                3,
+                3,
+                1,
+                2,
+                v.tutorial ? ACCENT : BUTTON,
+                96,
+                "튜토리얼   " + (v.tutorial ? "ON" : "OFF"));
         p.title(7, "클릭이 어긋나면 게임의 GUI 크기와 맞춰 주세요");
         for (int i = 0; i < 10; i++)
             p.row(
@@ -156,13 +164,13 @@ final class BoutiqueMenus {
         return p;
     }
 
-    private static BoutiquePanel sites(BakeryGame g, Shop s) {
+    private static BoutiquePanel sites(BakeryGame g, Shop s, boolean tutorial) {
         var p = new BoutiquePanel(false, 18, 91, false);
-        p.title(0, "1단계    매장 부지 선택");
+        p.title(0, tutorial ? "1단계    매장 부지 선택" : "매장 부지 선택");
         p.title(
                 2,
                 s.site < 0
-                        ? "시간 안에 빈 부지를 하나 선택하세요. 조건은 모두 같아요"
+                        ? tutorial ? "시간 안에 빈 부지를 하나 선택하세요. 조건은 모두 같아요" : "90초 이내 선택 필수"
                         : (s.site + 1) + "번 부지 선택 완료   ·   다른 참가자를 기다리는 중");
         for (int i = 0; i < 12; i++) {
             int site = i;
@@ -396,18 +404,20 @@ final class BoutiqueMenus {
     private static BoutiquePanel rank(View v, BakeryGame g) {
         var p = new BoutiquePanel(false, 18, 55, false);
         var all = g.ranking();
-        v.page = Math.min(v.page, (all.size() - 1) / 5);
+        // Three lines center player names rendered by the native Unicode font.
+        int perPage = 4;
+        v.page = Math.min(v.page, (all.size() - 1) / perPage);
         p.row(0, 3, 0, 3, PLAIN, 90, "순위 갱신");
         p.row(0, 3, 1, 3, PLAIN, 50, "일별 결산");
         p.row(0, 3, 2, 3, PLAIN, 53, "판 나가기");
-        for (int i = 0; i < 5 && v.page * 5 + i < all.size(); i++) {
-            int j = v.page * 5 + i;
+        for (int i = 0; i < perPage && v.page * perPage + i < all.size(); i++) {
+            int j = v.page * perPage + i;
             Shop s = all.get(j);
             p.add(
                     0,
-                    3 + i * 2,
+                    3 + i * 3,
                     p.width,
-                    2,
+                    3,
                     s == g.shops.get(v.owner) ? ACCENT : PAPER,
                     -1,
                     0,
@@ -419,7 +429,7 @@ final class BoutiqueMenus {
                             + money(s.money),
                     "부채 " + money(s.debt) + " · 디자인 " + s.design() + "점");
         }
-        pages(p, v, (all.size() + 4) / 5, 55);
+        pages(p, v, (all.size() + perPage - 1) / perPage, 55);
         return p;
     }
 

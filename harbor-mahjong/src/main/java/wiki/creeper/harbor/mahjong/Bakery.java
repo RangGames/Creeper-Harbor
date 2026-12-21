@@ -31,7 +31,7 @@ final class Bakery implements Listener {
     private final Plugin plugin;
 
     private final FlagService flags;
-    private final NamespacedKey scaleKey, wideKey;
+    private final NamespacedKey scaleKey, wideKey, tutorialKey;
     private final Board board;
     private final Tables tables;
     private final Seating seating;
@@ -41,6 +41,7 @@ final class Bakery implements Listener {
     Bakery(Plugin plugin, Board board, Tables tables, Seating seating, FlagService flags) {
         this.flags = flags;
         scaleKey = new NamespacedKey(plugin, "boutique_scale");
+        tutorialKey = new NamespacedKey(plugin, "boutique_tutorial");
         wideKey = new NamespacedKey(plugin, "boutique_wide");
         this.plugin = plugin;
         this.board = board;
@@ -151,10 +152,10 @@ final class Bakery implements Listener {
             return;
         }
         View v = views.computeIfAbsent(id, View::new);
-        v.scale =
-                p.getPersistentDataContainer()
-                        .getOrDefault(scaleKey, PersistentDataType.INTEGER, 0);
-        v.wide = p.getPersistentDataContainer().has(wideKey, PersistentDataType.BYTE);
+        var settings = p.getPersistentDataContainer();
+        v.scale = settings.getOrDefault(scaleKey, PersistentDataType.INTEGER, 0);
+        v.tutorial = settings.getOrDefault(tutorialKey, PersistentDataType.BOOLEAN, true);
+        v.wide = settings.has(wideKey, PersistentDataType.BYTE);
         Camera cam = new Camera(slot);
         cameras.put(id, cam);
         tables.puzzleSeat(id, true);
@@ -190,6 +191,7 @@ final class Bakery implements Listener {
                     BoutiqueMouse.sharedScale(
                             flags.playerValue(v.owner, "fx/settings/gui_scale").orElse("0"));
         }
+        cam.frame.tutorial = v.tutorial;
         cam.frame.tool = v.erase ? 10 : CATALOG.indexOf(v.brush) + 1;
         byte[] data =
                 cam.frame.encode(
@@ -261,6 +263,12 @@ final class Bakery implements Listener {
                 v.tab = cancel ? Tab.RANK : Tab.EXIT;
                 show(p, v);
             } else show(p, v);
+            return;
+        }
+        if (k == 96) {
+            v.tutorial = !v.tutorial;
+            p.getPersistentDataContainer().set(tutorialKey, PersistentDataType.BOOLEAN, v.tutorial);
+            show(p, v);
             return;
         }
         if (k == 95) {
@@ -570,12 +578,6 @@ final class Bakery implements Listener {
                                     || !v.actions.contains(code)) return;
                             choose(p, v, code % 100, code >= 100);
                         });
-    }
-
-    private static int members(BakeryGame g) {
-        int hash = g.last;
-        for (Shop s : g.shops.values()) hash = 31 * hash + Objects.hash(s.name, s.site);
-        return hash;
     }
 
     private void show(Player p, View v) {

@@ -1,6 +1,7 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
 assets/harbor/font/auction.json
 assets/harbor/font/boutique.json
+assets/harbor/font/boutique_centered.json
 assets/harbor/font/boutique_menu.json
 assets/harbor/font/calendar.json
 assets/harbor/font/chest.json

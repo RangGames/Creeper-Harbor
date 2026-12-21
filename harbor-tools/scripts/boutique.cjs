@@ -71,4 +71,5 @@ chars.forEach((v,i)=>{let w=v.charCodeAt(0)<128?12:24; png.data[4*(i%32*28+w-1+M
 fs.writeFileSync(root+'/textures/font/boutique_type.png',PNG.sync.write(png))
 const bitmap=(id,chars)=>({type:'bitmap',file:'harbor:font/boutique_'+id+'.png',height:9,ascent:7,chars})
 fs.writeFileSync(root+'/font/boutique_menu.json',JSON.stringify({providers:[bitmap('type',letters),bitmap('space',gaps),{type:'space',advances:{' ':3,'\ue100':1}}]},null,2)+'\n')
+fs.writeFileSync(root+'/font/boutique_centered.json',JSON.stringify({providers:[{...bitmap('type',letters),ascent:2},bitmap('space',gaps),{type:'space',advances:{' ':3,'\ue100':1}}]},null,2)+'\n')
 })()

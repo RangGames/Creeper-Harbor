@@ -12,6 +12,7 @@ final class BoutiqueFrame {
     private int serial;
     BoutiquePanel panel = new BoutiquePanel(false, 18, 91, true);
     int members, tool = 1;
+    boolean tutorial = true;
 
     // Matches the instruction strips in boutique_menu.png.
     static int guide(BakeryGame game, Shop s, int tool) {
@@ -61,7 +62,9 @@ final class BoutiqueFrame {
             data[15] = (byte) (s.ready ? 1 : 0);
             data[16] = (byte) game.last;
             if (!menu) {
-                data[22] = (byte) guide(game, s, tool);
+                int strip = guide(game, s, tool);
+                // Tool selection and placement errors are operational feedback.
+                if (tutorial || (strip >= 8 && strip <= 11) || strip >= 13) data[22] = (byte) strip;
                 for (var entry : s.floor.entrySet()) {
                     int offset = 24 + 4 * entry.getKey();
                     data[offset] =

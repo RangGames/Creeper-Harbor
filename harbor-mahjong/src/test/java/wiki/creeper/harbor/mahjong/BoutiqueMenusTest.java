@@ -35,6 +35,60 @@ class BoutiqueMenusTest {
         return p;
     }
 
+    @Test
+    void tutorialIsPersonalAndKeepsFeedback() {
+        start();
+        var on =
+                page(Tab.SETTINGS).cells.stream()
+                        .filter(c -> c.action() == 96)
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals("튜토리얼   ON", on.label());
+        assertEquals(BoutiquePanel.ACCENT, on.style());
+        v.tutorial = false;
+        var off =
+                page(Tab.SETTINGS).cells.stream()
+                        .filter(c -> c.action() == 96)
+                        .findFirst()
+                        .orElseThrow();
+        assertEquals("튜토리얼   OFF", off.label());
+        assertEquals(BoutiquePanel.BUTTON, off.style());
+        assertTrue(new View(new UUID(0, 2)).tutorial);
+        assertTrue(page(Tab.SHOP).cells.stream().anyMatch(c -> c.action() == 58));
+        g.phase = Phase.SITE;
+        assertTrue(page(Tab.SHOP).cells.stream().noneMatch(c -> c.label().contains("1단계")));
+        var f = new BoutiqueFrame();
+        f.tutorial = false;
+        for (Phase phase : List.of(Phase.FIT, Phase.PREP, Phase.COUNT, Phase.OPEN, Phase.REST)) {
+            g.phase = phase;
+            assertEquals(0, f.encode(g, v.owner, 0, false)[22]);
+        }
+        f.tool = 2;
+        assertEquals(13, f.encode(g, v.owner, 0, false)[22]);
+        f.tool = 1;
+        shop(g, v).news = "자금이 부족합니다";
+        assertEquals(9, f.encode(g, v.owner, 0, false)[22]);
+        shop(g, v).news = "";
+        f.tutorial = true;
+        assertEquals(1, f.encode(g, v.owner, 0, false)[22]);
+    }
+
+    @Test
+    void rankingKeepsAllTwelveNamesCentered() {
+        start();
+        for (int i = 2; i <= 12; i++) g.add(new UUID(0, i), "매장" + i);
+        g.phase = Phase.END;
+        Set<String> labels = new HashSet<>();
+        for (v.page = 0; v.page < 3; v.page++) {
+            for (var c : page(Tab.RANK).cells)
+                if (c.label().startsWith("@")) {
+                    assertEquals(3, c.rows());
+                    labels.add(c.label());
+                }
+        }
+        assertEquals(12, labels.size());
+    }
+
     private void start() {
         games.put(1, g);
         v.room = 1;
