@@ -362,150 +362,206 @@ def flag(h, pack, x, y0, y1, f0, f1, field, mark):
 # ---------------------------------------------------------------------- ships
 
 
-def rowboat(pack):
-    s = shipgen.Ship("rowboat")
-    B = Boat(pack, "oak")
-    L, W = 28, 20
+HULL_SIZES = [(32, 20), (46, 24), (52, 26), (62, 30)]
+
+
+def rectangular_ship(pack, i):
+    wood = ["oak", "spruce", "dark_oak", "mangrove"][i]
+    B = Boat(pack, wood)
+    s = shipgen.Ship(["rowboat", "harbor_trawler", "icebreaker", "ocean_explorer"][i])
+    L, W = HULL_SIZES[i]
+    l = L // 2
+    w = W // 2
     h = Hull(s, "hull", (0, 0, 0))
+
+    def mat(k):
+        return opaque(pack.block(k))
+
+    plank = mat(wood + "_planks")
+    dark = mat("dark_oak_planks")
+    light = mat("oak_planks")
+    iron = mat("iron_block")
+    glass = windowed(pack.block("glass"))
+    blue, red, white, cyan, black, yellow = [
+        mat(k + "_wool") for k in ("blue", "red", "white", "cyan", "black", "yellow")
+    ]
+    brass = [row[3:10] for row in mat("gold_block")[7:13]]
+
+    def box(n, x, X, y, Y, f, F, c, b=h):
+        walled(b, x, X, y, Y, f, F, c, name=n)
+
+    def pair(n, x, X, y, Y, f, F, c, b=h):
+        box(n + "_r", x, X, y, Y, f, F, c, b)
+        box(n + "_l", -X, -x, y, Y, f, F, c, b)
+
+    # Full-width bow and straight rails.
     vanilla_hull(h, B, L, W)
-    planks = opaque(pack.block("oak_planks"))
-    # Thwarts (seats) across the boat
-    walled(h, -8, 8, -2, 0, -3, 1, planks, name="thwart_aft", skip=("east", "west"))
-    walled(h, -8, 8, -2, 0, 5, 9, planks, name="thwart_mid", skip=("east", "west"))
-    # The vanilla paddles shipped inside, resting on the thwarts, blades aft over the floor
-    paddle(h, B, "oar_l", -5, -4, y=1.0)
-    paddle(h, B, "oar_r", 5, -4, y=1.0)
-    # Stern pole with the pennant streaming aft
-    h.pole("pole", 0, 0, 17, -13, 2, B)
-    f = Hull(s, "flag", (0, 16, -13), parent="hull")
-    flag(f, pack, 0, 12, 17, -21, -14, "red", "white")
-    s.length, s.beam = L * TEXEL, W * TEXEL
+    rail = [light, light, iron, dark][i]
+    pair("gunwale", w - 2, w, 0, 1, -l, l, rail)
+    box("foredeck", 2 - w, w - 2, -3, 0, l - [5, 5, 8, 9][i], l - 2, plank)
+    box("bowrail", 2 - w, w - 2, 0, 1, l - 2, l, rail)
+    box("sternrail", 2 - w, w - 2, 0, 1, -l, 2 - l, plank)
+
+    def lamp(x, y, f):
+        box("lamp_base" + str(x), x - 3, x + 3, y, y + 1, f - 3, f + 3, iron)
+        box(
+            "lamp_body" + str(x),
+            x - 2,
+            x + 2,
+            y + 1,
+            y + 5,
+            f - 2,
+            f + 2,
+            pack.crop("block/lantern", 2, 26, 4, 4),
+        )
+        box("lamp_cap" + str(x), x - 3, x + 3, y + 5, y + 6, f - 3, f + 3, iron)
+        box("lamp_top" + str(x), x - 1, x + 1, y + 6, y + 7, f - 1, f + 1, brass)
+
+    if i == 0:
+        for j, f in enumerate([-10, 0, 8]):
+            box("seat" + str(j), -8, 8, -2, 0, f - 2, f + 2, light)
+        for x in [-11, 11]:
+            paddle(h, B, "oar" + str(x), x, -5, 2)
+        pair("rowlock", 9, 12, 0, 1, 2, 5, iron)
+        pair("grip", 10, 12, 1, 3, 13, 15, cyan)
+        box("bowtrim", -5, 5, 1, 2, 14, 16, cyan)
+        box("seatpad", -5, 5, 0, 1, -2, 2, cyan)
+        h.pole("pole", -6, 1, 16, -15, 2, B)
+        fl = Hull(s, "flag", (-6, 16, -15), parent="hull")
+        flag(fl, pack, -6, 11, 16, -24, -16, "red", "white")
+        box("finial", -7, -5, 16, 17, -16, -14, brass)
+        lamp(4, 0, -10)
+    if i == 1:
+        # Keep the blue wheelhouse and its life ring together at the stern.
+        walled(h, -7, 7, -3, 9, -21, -12, plank, top=blue, name="cabin")
+        box("cabin_roof", -8, 8, 9, 10, -22, -11, blue)
+        h.box("cabin_window", -5, 5, 4, 7, -12, -11, {"north": tile(glass, 10, 3, keep=0)})
+        h.box("cabin_window_l", -8, -7, 4, 7, -19, -14, {"west": tile(glass, 5, 3, keep=0)})
+        h.box("cabin_window_r", 7, 8, 4, 7, -19, -14, {"east": tile(glass, 5, 3, keep=0)})
+        ring = mat("orange_wool")
+        box("ring_top", -3, 3, 7, 8, -22, -21, ring)
+        box("ring_bot", -3, 3, 2, 3, -22, -21, ring)
+        box("ring_l", -3, -2, 3, 7, -22, -21, ring)
+        box("ring_r", 2, 3, 3, 7, -22, -21, ring)
+        chest(h, B, 0, -3, 11)
+        pair("stripe", 12, 13, -3, -1, -23, 23, blue)
+        pair("trim", 12, 13, -1, 0, -23, 23, white)
+        box("bluefront", -13, 13, -3, -1, 23, 24, blue)
+        box("whitefront", -13, 13, -1, 0, 23, 24, white)
+        pair("buoy", 13, 14, -2, 3, -17, -14, red)
+        pair("float", 13, 14, 3, 5, -17, -14, white)
+        pair("brace", 8, 10, -3, 1, 11, 15, dark)
+        pair("cleat", 7, 11, 1, 2, 12, 14, iron)
+        m = Hull(s, "mast", (0, -3, -8), parent="hull")
+        m.pole("mast", 0, -3, 37, -8, 2, B)
+        masthead(m, pack, 0, 37, -8)
+        m.pole("yard", 24, -7, 7, -8, 1, B, along="x")
+        sail = Hull(s, "sail", (0, 29, -8), parent="mast")
+        box("sail", -0.5, 0.5, 13, 29, -21, -9, white, sail)
+        box("hem", -0.5, 0.5, 12, 13, -21, -9, blue, sail)
+        sail.pole("boom", 0, -22, -8, 11.5, 1, B, along="f")
+        fl = Hull(s, "flag", (0, 37, -8), parent="mast")
+        flag(fl, pack, 0, 32, 37, -18, -9, "blue", "white")
+    if i == 2:
+        pair("icebelt", 13, 14, -6, -1, -26, 26, iron)
+        pair("stripe", 13, 14, -1, 1, -26, 26, red)
+        box("plate", -14, 14, -6, -1, 26, 27, iron)
+        box("redline", -14, 14, -1, 1, 26, 27, red)
+        pair("bumper", 8, 11, 1, 2, 23, 27, iron)
+        chest(h, B, 0, -3, 11)
+        pair("bollard", 8, 10, -3, 3, 13, 16, iron)
+        pair("bollardtop", 7, 11, 3, 4, 13, 16, yellow)
+        box("bridge", -9, 9, -3, 11, -24, -10, plank)
+        box("band", -10, 10, 3, 5, -25, -9, red)
+        pair("window", 9, 10, 6, 10, -22, -12, glass)
+        for j in [-6, 0, 6]:
+            box("glass" + str(j), j - 2, j + 2, 6, 10, -10, -9, glass)
+        box("roof", -11, 11, 11, 13, -25, -8, red)
+        pair("stack", 4, 8, 13, 21, -23, -18, yellow)
+        pair("stackrim", 3, 9, 21, 23, -24, -17, black)
+        m = Hull(s, "mast", (0, 13, -13), parent="hull")
+        box("tower", -1, 1, 13, 32, -14, -12, iron, m)
+        box("radar", -7, 7, 25, 27, -14, -12, white, m)
+        masthead(m, pack, 0, 32, -13)
+        fl = Hull(s, "flag", (0, 32, -13), parent="mast")
+        flag(fl, pack, 0, 27, 32, -23, -14, "red", "white")
+    if i == 3:
+        pair("bluebelt", 15, 16, -4, -1, -31, 31, blue)
+        pair("brass", 15, 16, -1, 0, -31, 31, brass)
+        box("quarterdeck", -13, 13, -3, 6, -29, -15, plank)
+        pair("aftwall", 13, 15, 1, 8, -31, -15, plank)
+        pair("rail", 13, 15, 8, 9, -31, -15, brass)
+        box("back", -13, 13, 1, 8, -31, -29, plank)
+        box("rearband", -13, 13, 8, 9, -31, -29, brass)
+        for j in [-8, 0, 8]:
+            box("aftglass" + str(j), j - 3, j + 3, 3, 6, -32, -31, glass)
+        for x in [-9, 9]:
+            lamp(x, 6, -24)
+        for x in [-7, 7]:
+            chest(h, B, x, -3, 14, "chest" + str(x))
+            body, lid = h.part.boxes[-2:]
+            body["to"][1] -= 1.5
+            for k in ("north", "south", "east", "west"):
+                body["faces"][k] = body["faces"][k][:5]
+            for key in ("from", "to"):
+                lid[key][1] -= 1.5
+        box("bluefront", -16, 16, -4, -1, 31, 32, blue)
+        box("brassfront", -16, 16, -1, 0, 31, 32, brass)
+        pair("cap", 12, 15, 1, 2, 28, 31, brass)
+        m = Hull(s, "mast", (0, -3, -11), parent="hull")
+        m.pole("mast", 0, -3, 43, -11, 3, B)
+        box("nest", -4, 4, 35, 37, -15, -7, dark, m)
+        box("nestcap", -4, 4, 37, 38, -15, -7, brass, m)
+        m.pole("yard_top", 32, -15, 15, -9, 2, B, along="x")
+        m.pole("yard_low", 14, -17, 17, -9, 2, B, along="x")
+        sail = Hull(s, "sail", (0, 32, -11), parent="mast")
+        px = tile(white, 30, 16, keep=0)
+        for y in range(16):
+            for x in range(30):
+                a = abs(x - 14.5)
+                b = abs(y - 7.5)
+                if y in [1, 14] or x in [0, 29]:
+                    px[y][x] = red[y][x % 16]
+                if min(a, b) * 3 + max(a, b) <= 6:
+                    px[y][x] = blue[y][x % 16]
+                if a + b <= 2:
+                    px[y][x] = brass[y % 6][x % 7]
+        sail.box(
+            "canvas",
+            -15,
+            15,
+            15,
+            31,
+            -8,
+            -7,
+            {
+                "north": px,
+                "south": flip(px),
+                "east": tile(white, 1, 16, 0),
+                "west": tile(white, 1, 16, 0),
+            },
+        )
+        fl = Hull(s, "flag", (0, 43, -11), parent="mast")
+        flag(fl, pack, 0, 38, 43, -23, -12, "blue", "yellow")
+    s.length = L * TEXEL
+    s.beam = W * TEXEL
     return s
+
+
+def rowboat(pack):
+    return rectangular_ship(pack, 0)
 
 
 def trawler(pack):
-    s = shipgen.Ship("harbor_trawler")
-    B = Boat(pack, "spruce")
-    L, W = 38, 22
-    h = Hull(s, "hull", (0, 0, 0))
-    vanilla_hull(h, B, L, W)
-    planks = opaque(pack.block("spruce_planks"))
-    roof = opaque(pack.block("blue_wool"))
-    glass = windowed(pack.block("glass"))
-    # Wheelhouse aft: spruce planks, blue wool roof, glass windows
-    walled(h, -7, 7, -3, 9, -17, -8, planks, top=roof, name="cabin")
-    walled(h, -8, 8, 9, 10, -18, -7, roof, name="cabin_roof")
-    # Windows stand one texel proud of the walls (no shared planes)
-    h.box("cabin_window", -5, 5, 4, 7, -8, -7, {"north": tile(glass, 10, 3, keep=0)})
-    h.box("cabin_window_l", -8, -7, 4, 7, -15, -10, {"west": tile(glass, 5, 3, keep=0)})
-    h.box("cabin_window_r", 7, 8, 4, 7, -15, -10, {"east": tile(glass, 5, 3, keep=0)})
-    # Catch crate between the wheelhouse and the mast: the chest boat's chest
-    chest(h, B, 0, -3, -1)
-    # Life ring on the cabin back (orange wool), above the stern board
-    ring = opaque(pack.block("orange_wool"))
-    walled(h, -3, 3, 7, 8, -18, -17, ring, name="ring_top")
-    walled(h, -3, 3, 2, 3, -18, -17, ring, name="ring_bot")
-    walled(h, -3, -2, 3, 7, -18, -17, ring, name="ring_l")
-    walled(h, 2, 3, 3, 7, -18, -17, ring, name="ring_r")
-    m = Hull(s, "mast", (0, -3, 6), parent="hull")
-    # The mast runs up past the flag so the flag flies from it, the light on top
-    m.pole("mast", 0, -3, 37, 6, 2, B)
-    m.pole("yard", 22, -7, 7, 6, 1, B, along="x")
-    masthead(m, pack, 0, 37, 6)
-    sail = Hull(s, "sail", (0, 27, 6), parent="mast")
-    # Fore-and-aft sail behind the mast, above the crate, boom under it
-    cloth = opaque(pack.block("white_wool"))
-    sail.box("sail", -0.5, 0.5, 11, 27, -7, 5,
-             {"east": tile(cloth, 12, 16, keep=0), "west": tile(cloth, 12, 16, keep=0),
-              "north": tile(cloth, 1, 16, keep=0), "south": tile(cloth, 1, 16, keep=0)})
-    sail.pole("boom", 0, -8, 6, 10, 1, B, along="f")
-    f = Hull(s, "flag", (0, 37, 6), parent="mast")
-    flag(f, pack, 0, 33, 37, -1, 5, "blue", "white")
-    s.length, s.beam = L * TEXEL, W * TEXEL
-    return s
+    return rectangular_ship(pack, 1)
 
 
 def icebreaker(pack):
-    s = shipgen.Ship("icebreaker")
-    B = Boat(pack, "dark_oak")
-    L, W = 42, 24
-    h = Hull(s, "hull", (0, 0, 0))
-    vanilla_hull(h, B, L, W)
-    iron = opaque(pack.block("iron_block"))
-    planks = opaque(pack.block("dark_oak_planks"))
-    red = opaque(pack.block("red_wool"))
-    black = opaque(pack.block("black_wool"))
-    yellow = opaque(pack.block("yellow_wool"))
-    glass = windowed(pack.block("glass"))
-    # Ice belt: iron plates over the lower half of the sides and across the bow
-    walled(h, -13, -12, -6, -3, -21, 21, iron, name="belt_l", skip=("east",))
-    walled(h, 12, 13, -6, -3, -21, 21, iron, name="belt_r", skip=("west",))
-    walled(h, -13, 13, -6, -2, 21, 22, iron, name="belt_bow", skip=("south",))
-    walled(h, -1, 1, -8, -2, 22, 24, iron, name="ice_knife")
-    # Bridge aft: dark oak planks, red wool roof, glass front, funnel behind it
-    walled(h, -8, 8, -3, 9, -19, -9, planks, top=red, name="bridge")
-    walled(h, -9, 9, 9, 10, -20, -8, red, name="bridge_roof")
-    h.box("bridge_window", -6, 6, 4, 7, -9, -8, {"north": tile(glass, 12, 3, keep=0)})
-    walled(h, -2, 2, 10, 16, -17, -13, yellow, top=black, name="funnel")
-    walled(h, -2, 2, 16, 18, -17, -13, black, name="funnel_top")
-    # Mooring bollards forward (iron)
-    walled(h, -8, -6, -3, 0, 12, 14, iron, name="bollard_l")
-    walled(h, 6, 8, -3, 0, 12, 14, iron, name="bollard_r")
-    chest(h, B, 0, -3, 4)
-    m = Hull(s, "mast", (0, 10, -11), parent="hull")
-    m.pole("mast", 0, 10, 36, -11, 2, B)
-    walled(m, -5, 5, 24, 25, -11.5, -10.5, iron, name="radar")
-    m.pole("crosstree", 20, -5, 5, -11, 1, B, along="x")
-    masthead(m, pack, 0, 36, -11)
-    f = Hull(s, "flag", (0, 36, -11), parent="mast")
-    flag(f, pack, 0, 32, 36, -17, -12, "red", "white")
-    s.length, s.beam = L * TEXEL, W * TEXEL
-    return s
+    return rectangular_ship(pack, 2)
 
 
 def explorer(pack):
-    s = shipgen.Ship("ocean_explorer")
-    B = Boat(pack, "mangrove")
-    L, W = 52, 26
-    h = Hull(s, "hull", (0, 0, 0))
-    vanilla_hull(h, B, L, W)
-    planks = opaque(pack.block("mangrove_planks"))
-    glass = windowed(pack.block("glass"))
-    cloth = opaque(pack.block("white_wool"))
-    red = opaque(pack.block("red_wool"))
-    # Raised aftcastle: mangrove planks with a rail of boat sides on top, stern windows, lantern
-    walled(h, -10, 10, -3, 6, -23, -14, planks, name="aftcastle")
-    rail = tile(B.side, 12, 6)
-    h.box("aft_rail_l", -13, -11, 0, 6, -26, -14, {"west": rail, "east": flip(tile(B.side_in, 12, 6)),
-                                                    "up": rot(tile(B.side_top, 12, 2, keep=1)), "north": B.side_end})
-    h.box("aft_rail_r", 11, 13, 0, 6, -26, -14, {"east": rail, "west": flip(tile(B.side_in, 12, 6)),
-                                                  "up": rot(tile(B.side_top, 12, 2, keep=1)), "north": B.side_end})
-    h.box("aft_rail_back", -11, 11, 0, 6, -26, -24, {"south": tile(B.stern, 22, 6), "north": tile(B.stern_in, 22, 6),
-                                                       "up": tile(B.stern_top, 22, 2, keep=1)})
-    h.box("aft_window", -6, 6, -4, 0, -27, -26, {"south": tile(glass, 12, 4, keep=0)})
-    lantern(h, pack, 0, 6, -21)
-    # Bowsprit (paddle shaft) out over the bow
-    h.pole("bowsprit", 0, 22, 34, 1, 2, B, along="f")
-    chest(h, B, -4, -3, 12)
-    chest(h, B, 0, -3, -8, name="chest_b")
-    m = Hull(s, "mast", (0, -3, 2), parent="hull")
-    m.pole("mast", 0, -3, 40, 2, 3, B)
-    walled(m, -4, 4, 33, 35, -2, 6, planks, name="nest")
-    m.pole("yard_low", 14, -14, 14, 3.5, 2, B, along="x")
-    m.pole("yard_top", 30, -11, 11, 3.5, 2, B, along="x")
-    sail = Hull(s, "sail", (0, 30, 2), parent="mast")
-    # Square sail in front of the mast between the yards, a red band across
-    sw, sh = 26, 15
-    face = tile(cloth, sw, sh, keep=0)
-    for y in range(6, 9):
-        face[y] = tile(red, sw, 1, keep=0)[0]
-    sail.box("sail", -13, 13, 15, 30, 4.5, 5.5,
-             {"north": face, "south": flip(face), "east": tile(cloth, 1, sh, keep=0),
-              "west": tile(cloth, 1, sh, keep=0)})
-    f = Hull(s, "flag", (0, 40, 2), parent="mast")
-    flag(f, pack, 0, 35, 40, -6, 1, "blue", "yellow")
-    s.length, s.beam = L * TEXEL, W * TEXEL
-    return s
+    return rectangular_ship(pack, 3)
 
 
 SHIPS = [rowboat, trawler, icebreaker, explorer]

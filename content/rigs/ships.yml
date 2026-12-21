@@ -5,13 +5,13 @@
 # 동작: sail (깃발·돛 펄럭임, 기본), storm (폭풍 해역: 선체가 크게 구르고 깃발이 거세게 펄럭임, ShipFx가 바꿈)
 
 - id: rig/ship/rowboat
-  length: 2.1875
+  length: 2.5
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
     - {name: hull, part: {item_model: "harbor:rig/ship/rowboat/hull", scale: 2.5}}
-    - {name: flag, parent: hull, pivot: [0, 1.25, 1.0156], part: {item_model: "harbor:rig/ship/rowboat/flag", scale: 2.5}}
+    - {name: flag, parent: hull, pivot: [-0.4688, 1.25, 1.1719], part: {item_model: "harbor:rig/ship/rowboat/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
@@ -40,14 +40,14 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/harbor_trawler
-  length: 2.9688
+  length: 3.5938
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
     - {name: hull, part: {item_model: "harbor:rig/ship/harbor_trawler/hull", scale: 2.5}}
-    - {name: mast, parent: hull, pivot: [0, -0.2344, -0.4688], part: {item_model: "harbor:rig/ship/harbor_trawler/mast", scale: 2.5}}
-    - {name: sail, parent: mast, pivot: [0, 2.3438, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 2.5}}
+    - {name: mast, parent: hull, pivot: [0, -0.2344, 0.625], part: {item_model: "harbor:rig/ship/harbor_trawler/mast", scale: 2.5}}
+    - {name: sail, parent: mast, pivot: [0, 2.5, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 2.5}}
     - {name: flag, parent: mast, pivot: [0, 3.125, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 2.5}}
   animations:
     sail:
@@ -87,14 +87,14 @@
             - {t: 20, v: [6, 0, 0]}
 
 - id: rig/ship/icebreaker
-  length: 3.2812
+  length: 4.0625
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
     - {name: hull, part: {item_model: "harbor:rig/ship/icebreaker/hull", scale: 2.5}}
-    - {name: mast, parent: hull, pivot: [0, 0.7812, 0.8594], part: {item_model: "harbor:rig/ship/icebreaker/mast", scale: 2.5}}
-    - {name: flag, parent: mast, pivot: [0, 2.0312, 0], part: {item_model: "harbor:rig/ship/icebreaker/flag", scale: 2.5}}
+    - {name: mast, parent: hull, pivot: [0, 1.0156, 1.0156], part: {item_model: "harbor:rig/ship/icebreaker/mast", scale: 2.5}}
+    - {name: flag, parent: mast, pivot: [0, 1.4844, 0], part: {item_model: "harbor:rig/ship/icebreaker/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
@@ -123,15 +123,15 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/ocean_explorer
-  length: 4.0625
+  length: 4.8438
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
     - {name: hull, part: {item_model: "harbor:rig/ship/ocean_explorer/hull", scale: 2.5}}
-    - {name: mast, parent: hull, pivot: [0, -0.2344, -0.1562], part: {item_model: "harbor:rig/ship/ocean_explorer/mast", scale: 2.5}}
-    - {name: sail, parent: mast, pivot: [0, 2.5781, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/sail", scale: 2.5}}
-    - {name: flag, parent: mast, pivot: [0, 3.3594, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/flag", scale: 2.5}}
+    - {name: mast, parent: hull, pivot: [0, -0.2344, 0.8594], part: {item_model: "harbor:rig/ship/ocean_explorer/mast", scale: 2.5}}
+    - {name: sail, parent: mast, pivot: [0, 2.7344, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/sail", scale: 2.5}}
+    - {name: flag, parent: mast, pivot: [0, 3.5938, 0], part: {item_model: "harbor:rig/ship/ocean_explorer/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
