@@ -1,0 +1,125 @@
+package wiki.creeper.harbor.mahjong;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static wiki.creeper.harbor.mahjong.BakeryGame.*;
+import static wiki.creeper.harbor.mahjong.BoutiqueControls.*;
+
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class BoutiqueMenusTest {
+    private final View v = new View(new UUID(0, 1));
+    private final BakeryGame g = new BakeryGame(new Random(13));
+    private final Map<Integer, BakeryGame> games = new LinkedHashMap<>();
+
+    private BoutiquePanel page(Tab tab) {
+        v.tab = tab;
+        BoutiquePanel p = BoutiqueMenus.build(v, games);
+        assertTrue(p.cells.size() <= 52);
+        boolean[][] used = new boolean[p.lines][p.width];
+        for (var c : p.cells) {
+            for (int y = c.row(); y < c.row() + c.rows(); y++)
+                for (int x = c.x(); x < c.x() + c.width(); x++) {
+                    assertFalse(used[y][x]);
+                    used[y][x] = true;
+                }
+            if (!c.label().startsWith("@"))
+                for (String line : c.label().split("\\n", -1)) {
+                    assertEquals(line, BoutiquePanel.fit(line, c.width()), tab + " " + c);
+                }
+        }
+        var frame = new BoutiqueFrame();
+        frame.panel = p;
+        byte[] bytes = frame.encode(games.get(v.room), v.owner, v.wide ? 16 : 0, true);
+        assertEquals(p.home ? 0 : p.cells.size(), bytes[19]);
+        return p;
+    }
+
+    private void start() {
+        games.put(1, g);
+        v.room = 1;
+        g.add(v.owner, "테스트");
+    }
+
+    @Test
+    void firstDayUsingTheVisibleActions() {
+        assertTrue(page(Tab.SHOP).home);
+        assertTrue(page(Tab.ROOMS).cells.stream().anyMatch(c -> c.action() == 22));
+        start();
+        Shop s = shop(g, v);
+        page(Tab.SHOP);
+        act(v, g, 22, false);
+        assertEquals(Phase.SITE, g.phase);
+        page(Tab.SHOP);
+        act(v, g, 18, false);
+        g.step();
+        assertEquals(1, BoutiqueFrame.guide(g, s, 1));
+        act(v, g, 46, false);
+        assertEquals(Tab.BUILD, v.tab);
+        page(v.tab);
+        act(v, g, 9, false);
+        act(v, g, 19, false);
+        assertEquals(2, BoutiqueFrame.guide(g, s, 1));
+        act(v, g, 19, false);
+        assertEquals(Tab.RACK, v.tab);
+        page(v.tab);
+        act(v, g, 10, false);
+        g.step();
+        assertEquals(Phase.PREP, g.phase);
+        assertEquals(3, BoutiqueFrame.guide(g, s, 1));
+        act(v, g, 47, false);
+        assertEquals(Tab.OVEN, v.tab);
+        assertEquals(
+                10,
+                page(v.tab).cells.stream()
+                        .filter(c -> c.icon() >= 0)
+                        .findFirst()
+                        .orElseThrow()
+                        .action());
+        act(v, g, 10, false);
+        assertEquals(Tab.SHOP, v.tab);
+        assertEquals(4, BoutiqueFrame.guide(g, s, 1));
+        for (int i = 0; i < 60 && g.phase == Phase.PREP; i++) g.step();
+        assertEquals(Phase.COUNT, g.phase);
+        assertTrue(s.stocked(true));
+        assertEquals(6, BoutiqueFrame.guide(g, s, 1));
+        for (int i = 0; i < 100; i++) g.step();
+        assertEquals(Phase.OPEN, g.phase);
+        assertEquals(7, BoutiqueFrame.guide(g, s, 1));
+    }
+
+    @Test
+    void pagesAndExpandedShop() {
+        for (int i = 1; i <= 9; i++) {
+            BakeryGame room = new BakeryGame(new Random(i));
+            room.add(new UUID(1, i), "방장");
+            games.put(i, room);
+        }
+        v.page = 2;
+        page(Tab.ROOMS);
+        assertEquals(Map.of(27, 9), v.invites);
+        v.page = 0;
+        start();
+        Shop s = shop(g, v);
+        g.phase = Phase.REST;
+        s.build(0, Build.SHELF);
+        Arrays.fill(s.known, true);
+        s.slots = 4;
+        s.capacity = 500;
+        s.register(0, 0, 6);
+        s.racks.get(0).trays.get(0).stock = 500;
+        s.reports.add(new Report(1, 12, 8, 6, 2, 12000, 5000, 500, 6500, "좋음"));
+        for (boolean wide : new boolean[] {false, true}) {
+            v.wide = wide;
+            for (Tab tab : Tab.values()) if (tab != Tab.ROOMS) page(tab);
+            for (int i = 0; i < 3; i++) {
+                v.office = i;
+                page(Tab.OFFICE);
+            }
+            g.phase = Phase.END;
+            page(Tab.RANK);
+            page(Tab.REPORT);
+            g.phase = Phase.REST;
+        }
+    }
+}

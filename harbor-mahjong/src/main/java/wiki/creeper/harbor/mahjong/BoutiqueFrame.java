@@ -10,12 +10,25 @@ final class BoutiqueFrame {
     private final Map<Visitor, Integer> positions = new HashMap<>();
     private final Map<Visitor, Integer> starts = new HashMap<>();
     private int serial;
-    private int dialogHeight = 78;
+    BoutiquePanel panel = new BoutiquePanel(false, 18, 91, true);
+    int members, tool = 1;
 
-    // DialogScreen adds 4px on each side of plain text, 10px between
-    // sections, and 2px between the 20px rows of a two-column button grid.
-    void dialog(int sections, int lines, int buttons) {
-        dialogHeight = sections * 18 + lines * 9 + ((buttons + 1) / 2) * 22 - 2;
+    // Matches the instruction strips in boutique_menu.png.
+    static int guide(BakeryGame game, Shop s, int tool) {
+        if (game.phase == Phase.COUNT) return 6;
+        if (game.phase == Phase.OPEN) return 7;
+        if (s.ready) return 5;
+        if (!game.canEdit()) return 0;
+        if (tool == 10) return 8;
+        if (s.news.equals("자금이 부족합니다")) return 9;
+        if (s.news.contains("통로를")) return 10;
+        if (s.news.contains("재고가 있는")) return 11;
+        if (tool != 1) return 11 + tool;
+        if (s.racks.isEmpty()) return 1;
+        if (!s.stocked(false)) return 2;
+        if (game.phase == Phase.FIT) return 5;
+        if (s.oven >= 0) return 4;
+        return s.stocked(true) ? 12 : 3;
     }
 
     private static void number(byte[] data, int start, long n) {
@@ -26,11 +39,6 @@ final class BoutiqueFrame {
         byte[] data = new byte[340];
         data[0] = 82;
         data[2] = (byte) (menu ? 255 : scale);
-        if (menu) {
-            data[18] = (byte) (scale & 15);
-            data[19] = (byte) dialogHeight;
-            data[20] = (byte) (dialogHeight >>> 8);
-        }
         if (game != null) {
             Shop s = Objects.requireNonNull(game.shops.get(id));
             data[3] =
@@ -52,63 +60,71 @@ final class BoutiqueFrame {
             data[14] = (byte) (s.oven + 1);
             data[15] = (byte) (s.ready ? 1 : 0);
             data[16] = (byte) game.last;
-            for (var entry : s.floor.entrySet()) {
-                int offset = 24 + 4 * entry.getKey();
-                data[offset] =
-                        (byte)
-                                switch (entry.getValue()) {
-                                    case SHELF -> 1;
-                                    case WALL -> 2;
-                                    case POT -> 3;
-                                    case BOOK -> 4;
-                                    case TREE -> 5;
-                                    case LAMP -> 6;
-                                    case LOTUS -> 7;
-                                    case CHAIR -> 8;
-                                    case PAPER -> 9;
-                                };
-                Rack rack = s.racks.get(entry.getKey());
-                if (rack == null) continue;
-                int stock = 0;
-                for (Tray tray : rack.trays) {
-                    if (tray.type < 0) continue;
-                    if (data[offset + 1] == 0 || (stock == 0 && tray.stock > 0))
-                        data[offset + 1] = (byte) (1 + tray.type);
-                    stock += tray.stock;
+            if (!menu) {
+                data[22] = (byte) guide(game, s, tool);
+                for (var entry : s.floor.entrySet()) {
+                    int offset = 24 + 4 * entry.getKey();
+                    data[offset] =
+                            (byte)
+                                    switch (entry.getValue()) {
+                                        case SHELF -> 1;
+                                        case WALL -> 2;
+                                        case POT -> 3;
+                                        case BOOK -> 4;
+                                        case TREE -> 5;
+                                        case LAMP -> 6;
+                                        case LOTUS -> 7;
+                                        case CHAIR -> 8;
+                                        case PAPER -> 9;
+                                    };
+                    Rack rack = s.racks.get(entry.getKey());
+                    if (rack == null) continue;
+                    int stock = 0;
+                    for (Tray tray : rack.trays) {
+                        if (tray.type < 0) continue;
+                        if (data[offset + 1] == 0 || (stock == 0 && tray.stock > 0))
+                            data[offset + 1] = (byte) (1 + tray.type);
+                        stock += tray.stock;
+                    }
+                    data[offset + 2] = (byte) stock;
+                    data[offset + 3] = (byte) (stock >>> 8);
                 }
-                data[offset + 2] = (byte) stock;
-                data[offset + 3] = (byte) (stock >>> 8);
-            }
-            positions.keySet().retainAll(s.visitors);
-            int n = 0;
-            boolean moved =
-                    s.visitors.stream()
-                            .anyMatch(guest -> positions.getOrDefault(guest, DOOR) != guest.cell);
-            starts.keySet().retainAll(s.visitors);
-            if (moved) {
-                starts.clear();
-                starts.putAll(positions);
-            }
-            for (Visitor guest : s.visitors) {
-                if (n >= 42) break;
-                int offset = 168 + 4 * n++;
-                int old = starts.getOrDefault(guest, DOOR);
+                positions.keySet().retainAll(s.visitors);
+                int n = 0;
+                boolean moved =
+                        s.visitors.stream()
+                                .anyMatch(
+                                        guest -> positions.getOrDefault(guest, DOOR) != guest.cell);
+                starts.keySet().retainAll(s.visitors);
+                if (moved) {
+                    starts.clear();
+                    starts.putAll(positions);
+                }
+                for (Visitor guest : s.visitors) {
+                    if (n >= 42) break;
+                    int offset = 168 + 4 * n++;
+                    int old = starts.getOrDefault(guest, DOOR);
 
-                positions.put(guest, guest.cell);
-                data[offset] = (byte) old;
-                data[offset + 1] = (byte) guest.cell;
-                data[offset + 2] =
-                        (byte)
-                                (guest.kind.equals("어린이")
-                                        ? 0
-                                        : guest.kind.contains("여성") || guest.kind.equals("주부")
-                                                ? 2
-                                                : guest.kind.equals("남성") ? 1 : 3);
-                data[offset + 3] = (byte) (guest.purchased ? 1 : 0);
+                    positions.put(guest, guest.cell);
+                    data[offset] = (byte) old;
+                    data[offset + 1] = (byte) guest.cell;
+                    data[offset + 2] =
+                            (byte)
+                                    (guest.kind.equals("어린이")
+                                            ? 0
+                                            : guest.kind.contains("여성") || guest.kind.equals("주부")
+                                                    ? 2
+                                                    : guest.kind.equals("남성") ? 1 : 3);
+                    data[offset + 3] = (byte) (guest.purchased ? 1 : 0);
+                }
+                data[17] = (byte) n;
+                if (moved) serial++;
             }
-            data[17] = (byte) n;
-            if (moved) serial++;
         } else positions.clear();
+        if (menu) {
+            data[18] = (byte) (scale & 15);
+            panel.encode(data);
+        }
         data[1] = (byte) serial;
         int sum = 0;
         for (int i = 0; i < 338; i++) sum += data[i] & 255;

@@ -154,6 +154,13 @@
           "width": 256,
           "height": 2048,
           "bilinear": true
+        },
+        {
+          "sampler_name": "Menu",
+          "location": "harbor:boutique_menu",
+          "width": 768,
+          "height": 1536,
+          "bilinear": true
         }
       ],
       "output": "swap"

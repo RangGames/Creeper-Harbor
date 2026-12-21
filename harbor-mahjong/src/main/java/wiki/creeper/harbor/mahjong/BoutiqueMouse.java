@@ -81,17 +81,21 @@ final class BoutiqueMouse {
             }
             if (floor) art.append(gap(wide ? 18 : 12));
         }
+        return surface(art.build(), wide ? 459 : 306, key.apply(90));
+    }
+
+    static Dialog surface(Component art, int width, Key back) {
         var base =
                 DialogBase.builder(Component.empty())
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)
-                        .body(List.of(DialogBody.plainMessage(art.build(), wide ? 467 : 314)))
+                        .body(List.of(DialogBody.plainMessage(art, width + 8)))
                         .build();
         var exit =
                 ActionButton.builder(Component.empty())
                         .width(1)
-                        .action(DialogAction.customClick(key.apply(90), null))
+                        .action(DialogAction.customClick(back, null))
                         .build();
         return Dialog.create(f -> f.empty().base(base).type(DialogType.notice(exit)));
     }

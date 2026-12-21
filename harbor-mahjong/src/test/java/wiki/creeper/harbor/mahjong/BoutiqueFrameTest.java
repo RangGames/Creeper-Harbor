@@ -53,7 +53,8 @@ class BoutiqueFrameTest {
     @Test
     void automaticScaleUsesTheSameEstimateForMenusAndShop() {
         var frame = new BoutiqueFrame();
-        frame.dialog(1, 3, 10);
+        frame.panel =
+                BoutiqueMenus.build(new BoutiqueControls.View(new UUID(0, 1)), java.util.Map.of());
         for (boolean wide : new boolean[] {false, true}) {
             for (int choice = 0; choice <= 9; choice++) {
                 int scale = BoutiqueMouse.frameScale(choice, wide);
@@ -61,7 +62,7 @@ class BoutiqueFrameTest {
                 UUID id = new UUID(0, 1);
                 var menu = frame.encode(null, id, scale, true);
                 assertEquals(expected, menu[18]);
-                assertEquals(153, menu[19] & 255);
+                assertEquals(0, menu[19]);
                 assertEquals(expected + (wide ? 16 : 0), frame.encode(null, id, scale, false)[2]);
             }
         }
@@ -71,14 +72,16 @@ class BoutiqueFrameTest {
     void menuGeometryIsSeparateFromShopScale() {
         var frame = new BoutiqueFrame();
         UUID id = new UUID(0, 1);
-        frame.dialog(1, 2, 4);
+        frame.panel = new BoutiquePanel(true, 11, 92, false);
+        frame.panel.add(408, 3, 51, 8, 1, 12, 17, "가판대", "");
         var menu = frame.encode(null, id, 18, true);
         assertEquals(255, menu[2] & 255);
         assertEquals(2, menu[18]);
-        assertEquals(78, menu[19]);
-        frame.dialog(1, 2, 29);
-        menu = frame.encode(null, id, 9, true);
-        assertEquals(364, (menu[19] & 255) + 256 * menu[20]);
+        assertEquals(1, menu[19]);
+        assertEquals(25, menu[20]);
+        assertEquals(408, (menu[24] & 255) + 256 * (menu[26] / 32));
+        assertEquals(17, menu[26] % 32);
+        assertEquals(13, menu[29]);
         var shop = frame.encode(null, id, 18, false);
         assertEquals(18, shop[2]);
         assertEquals(0, shop[18] | shop[19] | shop[20]);

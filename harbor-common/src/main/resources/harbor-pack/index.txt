@@ -1,6 +1,7 @@
 # Files FxPack copies into the resource pack (paths below harbor-pack/). Keep sorted.
 assets/harbor/font/auction.json
 assets/harbor/font/boutique.json
+assets/harbor/font/boutique_menu.json
 assets/harbor/font/calendar.json
 assets/harbor/font/chest.json
 assets/harbor/font/crab_hp.json
@@ -256,6 +257,7 @@ assets/harbor/shaders/post/fx_world.fsh
 assets/harbor/shaders/post/tide.fsh
 assets/harbor/textures/effect/boutique.png
 assets/harbor/textures/effect/boutique_labels.png
+assets/harbor/textures/effect/boutique_menu.png
 assets/harbor/textures/effect/boutique_sprites.png
 assets/harbor/textures/effect/fx_hud.png
 assets/harbor/textures/effect/fx_noise.png
@@ -263,6 +265,8 @@ assets/harbor/textures/effect/fx_ui.png
 assets/harbor/textures/font/auction/active.png
 assets/harbor/textures/font/auction/stall.png
 assets/harbor/textures/font/boutique_hit.png
+assets/harbor/textures/font/boutique_space.png
+assets/harbor/textures/font/boutique_type.png
 assets/harbor/textures/font/boutique_wide.png
 assets/harbor/textures/font/calendar.png
 assets/harbor/textures/font/chest_1.png

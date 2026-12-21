@@ -6,8 +6,9 @@ uniform sampler2D MdsSampler;
 uniform sampler2D ShopSampler;
 uniform sampler2D SpritesSampler;
 uniform sampler2D LabelsSampler;
+uniform sampler2D MenuSampler;
 layout(std140) uniform SamplerInfo {
-    vec2 OutSize; vec2 MdsSize; vec2 ShopSize; vec2 SpritesSize; vec2 LabelsSize;
+    vec2 OutSize; vec2 MdsSize; vec2 ShopSize; vec2 SpritesSize; vec2 LabelsSize; vec2 MenuSize;
 };
 layout(location=0) out vec4 fragColor;
 
@@ -111,12 +112,73 @@ void dialogSign(vec2 pos, vec2 size){
     if(min(d.x,d.y)>=7.0&&max(d.x,d.y)<9.0)trim=vec3(217,164,83);
     ink=trim/255.0;
 }
+// Full-width, 9-pixel text rows are shared with BoutiquePanel. The menu
+// borrows the board's otherwise unused floor and visitor records.
+void cards(vec2 q,int count){
+    for(int j=0;j<count;j++){
+        int k=24+j*6;
+        int row=rd(k+2), rows=rd(k+3);
+        float y=float(row%32)*9.0,h=float(rows%32)*9.0;
+        if(q.y<y||q.y>=y+h)continue;
+        float x=float(rd(k)+256*(row/32)),w=float(rd(k+1)+256*(rows/32));
+        if(q.x<x||q.x>=x+w)continue;
+        int style=rd(k+4),icon=rd(k+5)-1;
+        if(style==0)return;
+        vec2 local=q-vec2(x,y);
+        vec2 d=min(local,vec2(w,h)-local);
+        float rim=min(min(d.x,d.y),d.x+d.y-2.5);
+        if(rim<1.0)return;
+        bool selected=style==2;
+        vec3 base=selected?vec3(21,104,97):style==3?vec3(255,203,170):
+            style==4?vec3(207,183,149):vec3(255,235,200);
+        vec3 edge=selected?vec3(131,215,183):vec3(199,139,75);
+        ink=(rim<2.0?edge:base)/255.0;
+        if(icon>=0){
+            float size=min(w-3.0,h<=45.0?18.0:h-28.0);
+            p=local;
+            sprite(icon,vec2(w*0.5,(h-27.0)*0.5+1.0),vec2(size,icon==4?size*0.68:size),false);
+        }
+        return;
+    }
+}
+void menuView(vec2 uv,vec2 gui,float unit,bool ready){
+    int count=ready?min(rd(19),52):0;
+    float lines=count==0?18.0:float(rd(20));
+    float width=lines>18.0?459.0:306.0;
+    vec2 origin=vec2(floor((gui.x-width)*0.5),min(63.0,gui.y-41.0-lines*9.0)+4.0);
+    vec2 q=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit-origin;
+    ink=mix(texture(ShopSampler,vec2(uv.x,1.0-uv.y)).rgb,vec3(29,12,6)/255.0,count==0?0.36:0.24);
+    if(count==0){
+        vec2 px=(q-vec2(153,-26))*2.0+vec2(240,0);
+        if(px.x>0.0&&px.x<480.0&&px.y>0.0&&px.y<425.0)over(texture(MenuSampler,px/MenuSize));
+        return;
+    }
+    float top=float(rd(21))*9.0;
+    float end=lines*9.0;
+    if(rd(16)>0 && rd(3)>0 && (origin.y+top)>42.0){
+        p=vec2(uv.x,1.0-uv.y)*vec2(1600,OutSize.y*1600.0/OutSize.x);
+        p.y=(OutSize.y-gl_FragCoord.y)*72.0/min(32.0*unit,OutSize.x*0.044);
+        if(p.y<72.0){
+            ink=vec3(55,24,16)/255.0;
+            if(p.y>69.0)ink=gold;
+            label(0,vec2(148,36),1.0);
+            number(rd(4),vec2(532,36),1.0);
+            label(19,vec2(582,36),0.92);
+            label(1+rd(3),vec2(756,36),0.9);
+            int s=rd(5);
+            for(int j=0;j<5;j++)digit(j==2?10:j==0?s/600:j==1?s/60%10:j==3?s%60/10:s%10,vec2(941+j*23,36),1.0);
+            number(num(6),vec2(1490,36),0.95);
+            label(21,vec2(1530,36),0.93);
+        }
+    }
+    dialogSign(q-vec2(width*0.5,(top+end)*0.5),vec2(width+14.0,end-top+14.0));
+    if(q.x>=0.0&&q.x<width&&q.y>=top&&q.y<end)cards(q,count);
+}
 void main(){
     vec2 uv=gl_FragCoord.xy/OutSize;
     // BoutiqueMouse: 306x162 text, four pixels of padding, 33px header/footer.
     // Dialog content starts 30px after the header unless pushed up by the footer.
-    // Before mj_keep receives a valid board, show the four-button entry dialog.
-    // Match BoutiqueFrame.dialog(1, 2, 4) without reading uninitialized game data.
+    // The first frame uses the same entry artwork as the decoded home screen.
     bool ready=rd(0)==82;
     int setting=ready?rd(2):255;
     bool menu=setting==255;
@@ -130,16 +192,7 @@ void main(){
     float unit=setting==0?preferred:(setting==9?maxScale:min(maxScale,float(setting)));
     vec2 gui=ceil(OutSize/unit);
     if(menu){
-        ink=mix(texture(ShopSampler,vec2(uv.x,1.0-uv.y)).rgb,vec3(23,13,10)/255.0,2.0/3.0);
-        vec2 pos=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit;
-        pos.x-=gui.x*0.5;
-        dialogSign(pos-vec2(0,16.5),vec2(202,28));
-        float height=ready?float(rd(19)+256*rd(20)):78.0;
-        float content=min(height,gui.y-66.0);
-        float start=min(63.0,gui.y-33.0-content);
-        float top=max(31.0,start-10.5);
-        float bottom=min(gui.y-29.0,start+content+12.5);
-        dialogSign(pos-vec2(0,(top+bottom)*0.5),vec2(314,bottom-top));
+        menuView(uv,gui,unit,ready);
         fragColor=vec4(ink,1.0);
         return;
     }
@@ -209,6 +262,13 @@ void main(){
             }
         }
         if(p.y>280.0)guests(t);
+    }
+    int guide=rd(22);
+    if(guide>0 && guide<=20 && abs(p.x-800.0)<650.0 && abs(p.y-139.0)<53.0){
+        panel(vec2(800,139),vec2(1290,98),false);
+        vec2 local=(p-vec2(800,139))/1.63;
+        if(abs(local.y)<24.5&&abs(local.x)<383.5)
+            over(texture(MenuSampler,(local+vec2(384,457+guide*50))/MenuSize));
     }
     fragColor=vec4(ink,1.0);
 }
