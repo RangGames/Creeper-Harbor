@@ -31,7 +31,7 @@ buttons:
   - {label: "경매 둘러보기", tooltip: "<gray>매물을 검색하고 가격순으로 정렬해요.<newline><gray>구매와 출품 취소는 항구 경매장에서 처리해요.", command: "경매", roles: [lobby], skin: beige, icon: scale}
   - {label: "우편함", tooltip: "<gray>편지를 읽고 아이템과 골드를 받아요.<newline><gray>하나씩 받기 · 모두 받기", command: "우편함", roles: [lobby], skin: beige, icon: mail}
   - {label: "항구로 이동", tooltip: "<gray>항구 입장 대기열에 참여합니다.<newline><gray>낚시 · 항해 · 판매 · 장비 수리", command: "출항", roles: [lobby], skin: blue, icon: squid}
-  - {label: "쉐이더 설정", tooltip: "<gray>셰이더 연출 강도를 조절해요.", command: "설정", roles: [lobby], skin: slate, icon: spyglass}
+  - {label: "환경 설정", tooltip: "<gray>쉐이더와 전체·선박·낚시 신기록 소리를 설정해요.", command: "설정", roles: [lobby], skin: slate, icon: spyglass}
   # 항구
   - {label: "오늘의 수첩", tooltip: "<gray>오늘 할 일 · 동행 · 보스 연습<newline><gray>출항 준비 · 물고기 사용처 · 보상", command: "오늘", roles: [main], skin: beige, icon: daily}
   - {label: "퀘스트", tooltip: "<gray>진행 중인 퀘스트", command: "퀘스트", roles: [main], skin: beige, icon: quill}
@@ -53,12 +53,12 @@ buttons:
   - {label: "탈출", tooltip: "<gray>끼었을 때 현재 해역의 안전 지점으로 이동", command: "탈출", roles: [main], skin: beige, icon: exit}
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [main], skin: green, icon: creeper}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", roles: [main], skin: slate, icon: rod}
-  - {label: "쉐이더 설정", tooltip: "<gray>그래픽(쉐이더 연출) 설정", command: "설정", roles: [main], skin: slate, icon: spyglass}
+  - {label: "환경 설정", tooltip: "<gray>쉐이더와 전체·선박·낚시 신기록 소리를 설정해요.", command: "설정", roles: [main], skin: slate, icon: spyglass}
   # 인스턴스
   - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", roles: [instance], skin: beige, icon: fish}
   - {label: "치장 보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", roles: [instance], skin: beige, icon: chest}
   - {label: "우편함", tooltip: "<gray>편지를 읽고 아이템과 골드를 받아요.<newline><gray>하나씩 받기 · 모두 받기", command: "우편함", roles: [instance], skin: beige, icon: mail}
   - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", roles: [instance], skin: blue, icon: squid}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", roles: [instance], skin: slate, icon: rod}
-  - {label: "쉐이더 설정", tooltip: "<gray>그래픽(쉐이더 연출) 설정", command: "설정", roles: [instance], skin: slate, icon: spyglass}
+  - {label: "환경 설정", tooltip: "<gray>쉐이더와 전체·선박·낚시 신기록 소리를 설정해요.", command: "설정", roles: [instance], skin: slate, icon: spyglass}
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [instance], skin: green, icon: creeper}

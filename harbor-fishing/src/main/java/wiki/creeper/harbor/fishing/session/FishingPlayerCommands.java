@@ -309,7 +309,7 @@ final class FishingPlayerCommands {
                         List.of(msg.get("fishing.settings.graphics_link_tip"))),
                 e -> {
                     player.closeInventory();
-                    player.performCommand("설정");
+                    player.performCommand("설정 쉐이더");
                 });
         menu.open(player);
     }

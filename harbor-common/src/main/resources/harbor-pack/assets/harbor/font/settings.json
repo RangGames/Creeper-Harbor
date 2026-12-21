@@ -1,0 +1,470 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "": -8,
+        "": -1,
+        "": -177,
+        "": 8,
+        "": 44,
+        "": 98,
+        "": 134,
+        "": -43,
+        "": -79,
+        "": -133,
+        "": -169
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/home0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/home1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/shader0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/shader1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_0_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_0_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_1_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_1_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_2_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_2_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_3_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_3_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_4_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_4_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_5_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_5_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_6_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_6_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_7_0.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/audio_7_1.png",
+      "height": 127,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_0.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_1.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_2.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_3.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_4.png",
+      "height": 16,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_5.png",
+      "height": 16,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_6.png",
+      "height": 16,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_7.png",
+      "height": 16,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_8.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_9.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_10.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_11.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_12.png",
+      "height": 16,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_13.png",
+      "height": 16,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_14.png",
+      "height": 16,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_15.png",
+      "height": 16,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_16.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/button_17.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/intensity_0.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/intensity_1.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/intensity_2.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_0.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_1.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_2.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_3.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_4.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_5.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_6.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_7.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/settings/scale_8.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

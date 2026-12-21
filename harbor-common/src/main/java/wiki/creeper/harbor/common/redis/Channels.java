@@ -15,7 +15,20 @@ public final class Channels {
      * Server-wide announcements (rare catches, new records, bosses). message is a MiniMessage
      * string.
      */
-    public record Announcement(String message) {}
+    public record Announcement(
+            String message,
+            boolean firstPlace,
+            @org.jspecify.annotations.Nullable String fishingRecord) {
+        public Announcement(String message) {
+            this(message, false, null);
+        }
+
+        public static Announcement fish(
+                String message, java.util.UUID player, String subject, java.time.Instant caughtAt) {
+            return new Announcement(
+                    message, true, player + "/" + subject + "/" + caughtAt.toEpochMilli());
+        }
+    }
 
     /**
      * External integration events (Harbor-Web webhooks/REST, subscribed by external services,

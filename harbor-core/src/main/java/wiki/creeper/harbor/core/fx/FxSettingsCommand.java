@@ -5,11 +5,11 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -20,21 +20,12 @@ import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.FxOption;
 import wiki.creeper.harbor.core.api.MessageService;
+import wiki.creeper.harbor.core.api.SoundPreferences;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
+import wiki.creeper.harbor.core.gui.SettingsMenu;
 
-/**
- * Player /설정 (proposed): graphics settings for weak PCs. A chest menu with the presets (High,
- * Medium, Low, off), the presentation intensity and one on/off icon per {@link FxOption} with its
- * GPU cost. Clicking saves, applies at once ({@link FxManager#refresh}) and redraws the menu.
- *
- * <ul>
- *   <li>top row (information only): the current preset and the explanation
- *   <li>row 1: the four presets, the current one glinting
- *   <li>rows 2-3, 7 columns with a margin on both sides: the option toggles
- *   <li>bottom row (controls): the intensity and the link to the fishing settings
- * </ul>
- */
+/** Graphics and audio preferences shared by every backend. */
 public final class FxSettingsCommand {
 
     private static final FxSettings.Preset[] PRESETS = FxSettings.Preset.values();
@@ -60,7 +51,9 @@ public final class FxSettingsCommand {
     public void register(Commands commands) {
         commands.register(
                 Commands.literal("설정")
-                        .executes(this::run)
+                        .executes(ctx -> run(ctx, this::home))
+                        .then(Commands.literal("쉐이더").executes(ctx -> run(ctx, this::open)))
+                        .then(Commands.literal("소리").executes(ctx -> run(ctx, this::audio)))
                         .then(
                                 Commands.literal("배율")
                                         .then(
@@ -77,66 +70,137 @@ public final class FxSettingsCommand {
                                                                                         .getInteger(
                                                                                                 ctx,
                                                                                                 "값"),
-                                                                                false);
+                                                                                null);
                                                                     return Command.SINGLE_SUCCESS;
                                                                 })))
                         .build(),
-                "그래픽(셰이더 연출) 설정",
+                "쉐이더 · 소리 설정",
                 List.of());
     }
 
-    private int run(CommandContext<CommandSourceStack> ctx) {
+    private int run(CommandContext<CommandSourceStack> ctx, Consumer<Player> action) {
         if (!(ctx.getSource().getSender() instanceof Player player)) {
             messages.send(ctx.getSource().getSender(), "fx_settings.players_only");
             return Command.SINGLE_SUCCESS;
         }
-        open(player);
+        action.accept(player);
         return Command.SINGLE_SUCCESS;
     }
 
-    /** Option slots: two rows of seven in the middle of the chest. */
-    private static final int[] OPTION_SLOTS = {
-        19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34
-    };
+    private final java.util.Set<java.util.UUID> pending = new java.util.HashSet<>();
 
-    private static final int[] PRESET_SLOTS = {10, 12, 14, 16};
+    private void home(Player player) {
+        var menu = new SettingsMenu(SettingsMenu.panel(0xe100));
+        menu.link(0, 4, 5, Material.SPYGLASS, "쉐이더 설정", "화질과 화면 연출을 조절합니다.", () -> open(player));
+        menu.link(
+                5,
+                4,
+                5,
+                Material.NAUTILUS_SHELL,
+                "소리 설정",
+                "전체 소리와 선박·낚시 알림을 조절합니다.",
+                () -> audio(player));
+        menu.open(player);
+    }
 
-    /**
-     * Shows the settings chest (proposed, was a Dialog): presets on the first row, one on/off icon
-     * per {@link FxOption} below, intensity and a link to the fishing settings at the bottom.
-     */
+    private void audio(Player player) {
+        var state = SoundPreferences.current(player.getUniqueId());
+        var menu = new SettingsMenu(SettingsMenu.panel(0xe104 + 2 * state.muted()));
+        menu.onBack(() -> audio(player));
+        soundRow(
+                player,
+                menu,
+                state,
+                SoundPreferences.ALL,
+                0,
+                "전체 소리",
+                "서버에서 보내는 소리를 모두 켜거나 끕니다. 개별 설정은 유지됩니다.");
+        soundRow(
+                player,
+                menu,
+                state,
+                SoundPreferences.SHIP,
+                9,
+                "선박 소리",
+                "내 배와 근처 배의 엔진, 출항, 충돌, 수리 소리입니다.");
+        soundRow(
+                player,
+                menu,
+                state,
+                SoundPreferences.RECORD,
+                27,
+                "낚시 신기록",
+                "개인 신기록, 서버 최대어, 낚시 1위 알림음입니다. 기록과 채팅은 유지됩니다.");
+        menu.link(45, 3, 1, Material.COMPASS, "환경 설정", "설정 목록으로 돌아갑니다.", () -> home(player));
+        menu.link(
+                48,
+                3,
+                1,
+                Material.BELL,
+                "모두 켜기",
+                "세 항목을 모두 켭니다.",
+                () -> saveAudio(player, menu, SoundPreferences.DEFAULT));
+        menu.link(51, 3, 1, Material.SPYGLASS, "쉐이더 설정", "화질과 화면 연출을 조절합니다.", () -> open(player));
+        menu.open(player);
+    }
+
+    private void soundRow(
+            Player player,
+            SettingsMenu menu,
+            SoundPreferences state,
+            int bit,
+            int slot,
+            String name,
+            String tip) {
+        boolean on = state.selected(bit);
+        var lore = new java.util.ArrayList<Component>();
+        lore.add(Component.text(tip, NamedTextColor.GRAY));
+        if (bit != SoundPreferences.ALL && !state.selected(SoundPreferences.ALL))
+            lore.add(Component.text("전체 소리가 꺼져 있어요. 다시 켜면 이 설정이 적용돼요.", NamedTextColor.YELLOW));
+        lore.add(messages.get("fx_settings.click_toggle"));
+        menu.area(
+                slot,
+                9,
+                bit == SoundPreferences.ALL ? 1 : 2,
+                MenuIcons.of(
+                        on ? Material.LIME_DYE : Material.GRAY_DYE,
+                        Component.text(
+                                name + (on ? " · 켜짐" : " · 꺼짐"),
+                                on ? NamedTextColor.GREEN : NamedTextColor.GRAY),
+                        lore),
+                e -> menu.afterClick(player, () -> saveAudio(player, menu, state.toggle(bit))));
+    }
+
+    private void saveAudio(Player player, SettingsMenu menu, SoundPreferences next) {
+        var id = player.getUniqueId();
+        if (!pending.add(id)) return;
+        var _ =
+                flags.setPlayer(
+                                id,
+                                FlagService.Scope.PERM,
+                                SoundPreferences.FLAG,
+                                Integer.toString(next.muted()))
+                        .handle(
+                                (v, error) -> {
+                                    pending.remove(id);
+                                    if (error != null && player.isOnline())
+                                        messages.send(player, "fx_settings.save_failed");
+                                    if (menu.showing(player)) audio(player);
+                                    return null;
+                                });
+    }
+
     public void open(Player player) {
         Balance balance = content.snapshot().single(Balance.TYPE);
         FxSettings s = fx.settings(player.getUniqueId());
         FxSettings.@Nullable Preset current = s.matching(balance);
-        Menu menu = new Menu(messages.get("fx_settings.title"), 6);
-        menu.band(0).band(5);
-        // Info icon: current preset and the explanation
-        List<Component> info = new ArrayList<>();
-        info.add(messages.get("fx_settings.body"));
-        if (s.intensity() == 0) {
-            info.add(messages.get("fx_settings.off_note"));
-        }
-        menu.button(
-                4,
-                MenuIcons.of(
-                        Material.SPYGLASS,
-                        messages.get(
-                                "fx_settings.current",
-                                Placeholder.component(
-                                        "preset",
-                                        current == null
-                                                ? messages.get("fx_settings.custom")
-                                                : messages.get(
-                                                        "fx_settings.presets."
-                                                                + current.key()
-                                                                + ".name"))),
-                        info),
-                null);
+        int scale = FxSettings.guiScale(flags, player.getUniqueId());
+        var menu = new SettingsMenu(SettingsMenu.shader(s, current, scale));
+        menu.onBack(() -> open(player));
         Material[] presetIcons = {
             Material.DIAMOND, Material.GOLD_INGOT, Material.IRON_INGOT, Material.COAL
         };
-        for (int i = 0; i < PRESETS.length && i < PRESET_SLOTS.length; i++) {
+        for (int i = 0; i < PRESETS.length; i++) {
             FxSettings.Preset p = PRESETS[i];
             Component name =
                     messages.get(
@@ -152,20 +216,21 @@ public final class FxSettingsCommand {
                                     messages.get("fx_settings.presets." + p.key() + ".tip"),
                                     Component.empty(),
                                     messages.get("fx_settings.click_preset")));
-            if (p == current) {
-                icon.setData(
-                        io.papermc.paper.datacomponent.DataComponentTypes
-                                .ENCHANTMENT_GLINT_OVERRIDE,
-                        true);
-            }
-            menu.button(PRESET_SLOTS[i], icon, e -> save(player, s.preset(p, balance)));
+            menu.area(
+                    SettingsMenu.slot(i),
+                    2,
+                    1,
+                    icon,
+                    e -> save(player, menu, s.preset(p, balance)));
         }
         FxOption[] options = FxOption.values();
-        for (int i = 0; i < options.length && i < OPTION_SLOTS.length; i++) {
+        for (int i = 0; i < options.length; i++) {
             FxOption o = options[i];
             Component cost = messages.get(o.cost().messageKey());
-            menu.button(
-                    OPTION_SLOTS[i],
+            menu.area(
+                    SettingsMenu.slot(i + 4),
+                    2,
+                    1,
                     MenuIcons.toggle(
                             s.on(o),
                             messages.get(
@@ -179,46 +244,47 @@ public final class FxSettingsCommand {
                                             Placeholder.component("cost", cost)),
                                     Component.empty(),
                                     messages.get("fx_settings.click_toggle"))),
-                    e -> save(player, s.toggle(o)));
+                    e -> save(player, menu, s.toggle(o)));
         }
-        // Bottom row: intensity and the fishing link either side of the centre; intensity alone
-        // (no Harbor-Fishing on this server) sits in the centre
-        boolean fishing = Bukkit.getCommandMap().getCommand("낚시") != null;
-        menu.button(
-                fishing ? 47 : 49,
+        menu.area(
+                SettingsMenu.slot(18),
+                2,
+                1,
                 MenuIcons.of(
-                        s.intensity() == 0
-                                ? Material.REDSTONE_TORCH
-                                : s.intensity() == 1 ? Material.TORCH : Material.GLOWSTONE,
+                        Material.GLOWSTONE,
                         messages.get("fx_settings.intensity." + s.intensity()),
                         List.of(
                                 messages.get("fx_settings.intensity_tip"),
-                                Component.empty(),
                                 messages.get("fx_settings.click_change"))),
-                // Same cycle as /낚시 설정: full → off → reduced → full
-                e -> save(player, s.withIntensity((s.intensity() + 2) % 3)));
-        if (fishing) {
-            menu.button(
-                    51,
-                    MenuIcons.of(
-                            Material.FISHING_ROD,
-                            messages.get("fx_settings.fishing_link"),
-                            List.of(messages.get("fx_settings.fishing_link_tip"))),
-                    e -> {
-                        player.closeInventory();
-                        player.performCommand("낚시 설정");
-                    });
-        }
-        int scale = FxSettings.guiScale(flags, player.getUniqueId());
-        menu.button(
-                45,
+                e -> save(player, menu, s.withIntensity((s.intensity() + 2) % 3)));
+        menu.area(
+                SettingsMenu.slot(19),
+                2,
+                1,
                 MenuIcons.of(
                         Material.COMPASS,
                         scaleTitle(scale),
                         List.of(
                                 messages.get("fx_settings.scale_tip"),
                                 messages.get("fx_settings.click_change"))),
-                e -> saveScale(player, (scale + 1) % 9, true));
+                e -> saveScale(player, (scale + 1) % 9, menu));
+        menu.link(45, 3, 1, Material.COMPASS, "환경 설정", "설정 목록으로 돌아갑니다.", () -> home(player));
+        menu.link(
+                48,
+                3,
+                1,
+                Material.FISHING_ROD,
+                "낚시 설정",
+                "조작과 낚시 연출을 설정합니다.",
+                () -> player.performCommand("낚시 설정"));
+        menu.link(
+                51,
+                3,
+                1,
+                Material.NAUTILUS_SHELL,
+                "소리 설정",
+                "전체 소리와 선박·낚시 알림을 조절합니다.",
+                () -> audio(player));
         menu.open(player);
     }
 
@@ -230,7 +296,7 @@ public final class FxSettingsCommand {
                         Placeholder.unparsed("value", Integer.toString(scale)));
     }
 
-    private void saveScale(Player player, int scale, boolean redraw) {
+    private void saveScale(Player player, int scale, @Nullable Menu menu) {
         var _ =
                 flags.setPlayer(
                                 player.getUniqueId(),
@@ -242,14 +308,15 @@ public final class FxSettingsCommand {
                                     if (player.isOnline()) {
                                         if (error != null)
                                             messages.send(player, "fx_settings.save_failed");
-                                        else if (!redraw) player.sendMessage(scaleTitle(scale));
-                                        if (redraw && Menu.anyOpen(player)) open(player);
+                                        else if (menu == null)
+                                            player.sendMessage(scaleTitle(scale));
+                                        if (menu != null && menu.showing(player)) open(player);
                                     }
                                     return null;
                                 });
     }
 
-    private void save(Player player, FxSettings next) {
+    private void save(Player player, Menu menu, FxSettings next) {
         var _ =
                 next.save(flags, player.getUniqueId())
                         .handle(
@@ -262,7 +329,7 @@ public final class FxSettingsCommand {
                                         messages.send(player, "fx_settings.save_failed");
                                     }
                                     // Only redraw for a player who is still in the menu
-                                    if (Menu.anyOpen(player)) {
+                                    if (menu.showing(player)) {
                                         open(player);
                                     }
                                     return null;

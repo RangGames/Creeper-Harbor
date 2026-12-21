@@ -186,7 +186,16 @@ public final class HallOfFameManager implements HallOfFameService {
         api.bus()
                 .publish(
                         Channels.ANNOUNCEMENTS,
-                        new Channels.Announcement(MiniMessage.miniMessage().serialize(msg)));
+                        cat.category().equals("biggest_fish") && entry.rank() == 1
+                                ? Channels.Announcement.fish(
+                                        MiniMessage.miniMessage().serialize(msg),
+                                        entry.player(),
+                                        entry.subject(),
+                                        entry.recordedAt())
+                                : new Channels.Announcement(
+                                        MiniMessage.miniMessage().serialize(msg),
+                                        entry.rank() == 1,
+                                        null));
     }
 
     /** Subject display name: the species name for fish, otherwise the last segment of the ID. */

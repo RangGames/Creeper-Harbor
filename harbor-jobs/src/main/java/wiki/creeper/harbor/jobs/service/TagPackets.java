@@ -3,6 +3,7 @@ package wiki.creeper.harbor.jobs.service;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
+import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.item.ItemStack;
@@ -12,9 +13,10 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
+import wiki.creeper.harbor.core.api.SoundPreferences;
 import wiki.creeper.harbor.core.item.UsageTags;
 
-/** Add usage badges to outgoing inventory copies only. */
+/** Filter individual sound packets and add usage badges to outgoing inventory copies only. */
 public final class TagPackets implements Listener {
     private static final String KEY = "harbor_ingredient_hints";
 
@@ -33,6 +35,7 @@ public final class TagPackets implements Listener {
     }
 
     private static void install(Player p, boolean attach) {
+        UUID id = p.getUniqueId();
         var channel = ((CraftPlayer) p).getHandle().connection.connection.channel;
         channel.eventLoop()
                 .execute(
@@ -40,14 +43,45 @@ public final class TagPackets implements Listener {
                             var pipe = channel.pipeline();
                             if (pipe.get(KEY) != null) pipe.remove(KEY);
                             if (attach && pipe.get("packet_handler") != null)
-                                pipe.addBefore("packet_handler", KEY, new Filter());
+                                pipe.addBefore("packet_handler", KEY, new Filter(id));
                         });
     }
 
     private static final class Filter extends ChannelDuplexHandler {
+        private final UUID id;
+
+        Filter(UUID id) {
+            this.id = id;
+        }
+
         @Override
         public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise)
                 throws Exception {
+            if (msg instanceof ClientboundSoundPacket
+                    || msg instanceof ClientboundSoundEntityPacket) {
+                if (muted(msg, SoundPreferences.current(id))) {
+                    promise.trySuccess();
+                    return;
+                }
+            } else if (msg instanceof ClientboundBundlePacket bundle) {
+                var prefs = SoundPreferences.current(id);
+                if (prefs.muted() != 0) {
+                    var kept =
+                            new java.util.ArrayList<
+                                    net.minecraft.network.protocol.Packet<
+                                            ? super ClientGamePacketListener>>();
+                    boolean changed = false;
+                    for (var child : bundle.subPackets()) {
+                        if (muted(child, prefs)) changed = true;
+                        else kept.add(child);
+                    }
+                    if (changed) {
+                        if (kept.isEmpty()) promise.trySuccess();
+                        else super.write(ctx, new ClientboundBundlePacket(kept), promise);
+                        return;
+                    }
+                }
+            }
             Object view =
                     switch (msg) {
                         case ClientboundContainerSetContentPacket p ->
@@ -70,6 +104,17 @@ public final class TagPackets implements Listener {
                         default -> msg;
                     };
             super.write(ctx, view, promise);
+        }
+
+        private static boolean muted(Object msg, SoundPreferences prefs) {
+            if (prefs.muted() == 0) return false;
+            return switch (msg) {
+                case ClientboundSoundPacket p ->
+                        !prefs.accepts(p.getSound().value().location().toString());
+                case ClientboundSoundEntityPacket p ->
+                        !prefs.accepts(p.getSound().value().location().toString());
+                default -> false;
+            };
         }
 
         private static ItemStack tag(ItemStack stack) {

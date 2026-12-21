@@ -474,7 +474,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                 new FxSettingsCommand(flags, msg, dialogs, api.content(), fxManager);
         pm.registerEvents(new MenuListener(), this);
         pm.registerEvents(new ChestPanel(), this);
-        SoundCues soundCues = new SoundCues(api.content());
+        SoundCues soundCues = new SoundCues(api.content(), flags);
         pm.registerEvents(soundCues, this);
         soundCues.subscribe(messageBus, tasks);
         NetworkEvents.subscribe(messageBus, tasks);

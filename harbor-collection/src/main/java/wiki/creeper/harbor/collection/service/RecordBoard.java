@@ -189,7 +189,11 @@ final class RecordBoard {
             api.bus()
                     .publish(
                             Channels.ANNOUNCEMENTS,
-                            new Channels.Announcement(MiniMessage.miniMessage().serialize(msg)));
+                            Channels.Announcement.fish(
+                                    MiniMessage.miniMessage().serialize(msg),
+                                    entry.player(),
+                                    fish.id().id().toString(),
+                                    entry.caughtAt()));
         }
     }
 

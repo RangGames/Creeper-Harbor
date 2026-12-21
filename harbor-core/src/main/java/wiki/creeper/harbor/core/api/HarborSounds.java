@@ -187,6 +187,7 @@ public final class HarborSounds {
     }
 
     public static void play(Player player, @Nullable String key, Options options) {
+        if (key != null && !SoundPreferences.current(player.getUniqueId()).accepts(key)) return;
         resolve(key, options).ifPresent(s -> player.playSound(s, Sound.Emitter.self()));
     }
 
@@ -235,9 +236,22 @@ public final class HarborSounds {
         resolve(key, options)
                 .ifPresent(
                         s -> {
-                            world.playSound(s, at.getX(), at.getY(), at.getZ());
                             double range = RANGE * Math.max(1f, s.volume());
+                            if (key != null && key.startsWith("harbor:ship.")) {
+                                for (Player viewer : world.getPlayers()) {
+                                    if (loc(viewer).distanceSquared(at) <= range * range
+                                            && SoundPreferences.current(viewer.getUniqueId())
+                                                    .accepts(key)) {
+                                        viewer.playSound(s, at.getX(), at.getY(), at.getZ());
+                                    }
+                                }
+                            } else {
+                                world.playSound(s, at.getX(), at.getY(), at.getZ());
+                            }
                             for (Player p : extra) {
+                                if (key != null
+                                        && !SoundPreferences.current(p.getUniqueId()).accepts(key))
+                                    continue;
                                 if (!p.getWorld().equals(world)
                                         || loc(p).distanceSquared(at) > range * range) {
                                     p.playSound(s, Sound.Emitter.self());
@@ -333,7 +347,10 @@ public final class HarborSounds {
                     Location at = loc(emitter);
                     Set<Player> heard = new HashSet<>();
                     for (Player p : emitter.getWorld().getPlayers()) {
-                        if (loc(p).distanceSquared(at) <= range * range) {
+                        if (loc(p).distanceSquared(at) <= range * range
+                                && (key == null
+                                        || SoundPreferences.current(p.getUniqueId())
+                                                .accepts(key))) {
                             p.playSound(s, emitter);
                             heard.add(p);
                         }
