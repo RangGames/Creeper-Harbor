@@ -10,6 +10,13 @@ final class BoutiqueFrame {
     private final Map<Visitor, Integer> positions = new HashMap<>();
     private final Map<Visitor, Integer> starts = new HashMap<>();
     private int serial;
+    private int dialogHeight = 78;
+
+    // DialogScreen adds 4px on each side of plain text, 10px between
+    // sections, and 2px between the 20px rows of a two-column button grid.
+    void dialog(int sections, int lines, int buttons) {
+        dialogHeight = sections * 18 + lines * 9 + ((buttons + 1) / 2) * 22 - 2;
+    }
 
     private static void number(byte[] data, int start, long n) {
         for (int j = 0; j < 4; j++) data[start + j] = (byte) (n >>> (8 * j));
@@ -19,6 +26,11 @@ final class BoutiqueFrame {
         byte[] data = new byte[340];
         data[0] = 82;
         data[2] = (byte) (menu ? 255 : scale);
+        if (menu) {
+            data[18] = (byte) (scale & 15);
+            data[19] = (byte) dialogHeight;
+            data[20] = (byte) (dialogHeight >>> 8);
+        }
         if (game != null) {
             Shop s = Objects.requireNonNull(game.shops.get(id));
             data[3] =

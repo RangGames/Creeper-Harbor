@@ -51,6 +51,23 @@ class BoutiqueFrameTest {
     }
 
     @Test
+    void menuGeometryIsSeparateFromShopScale() {
+        var frame = new BoutiqueFrame();
+        UUID id = new UUID(0, 1);
+        frame.dialog(1, 2, 4);
+        var menu = frame.encode(null, id, 18, true);
+        assertEquals(255, menu[2] & 255);
+        assertEquals(2, menu[18]);
+        assertEquals(78, menu[19]);
+        frame.dialog(1, 2, 29);
+        menu = frame.encode(null, id, 9, true);
+        assertEquals(364, (menu[19] & 255) + 256 * menu[20]);
+        var shop = frame.encode(null, id, 18, false);
+        assertEquals(18, shop[2]);
+        assertEquals(0, shop[18] | shop[19] | shop[20]);
+    }
+
+    @Test
     void wireFormatAndAnimation() {
         var id = new UUID(0, 1);
         BakeryGame game = new BakeryGame(new Random(42));

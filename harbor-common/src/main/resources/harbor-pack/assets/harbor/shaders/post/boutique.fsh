@@ -101,15 +101,27 @@ void guests(float t){
         }
     }
 }
+// Only menu frames carry dialog geometry. The transparent floor uses its own layout.
+void dialogSign(vec2 pos, vec2 size){
+    vec2 d=size*0.5-abs(pos);
+    float edge=min(d.x,d.y);
+    if(edge<0.0)return;
+    vec3 wood=vec3(48,26,20);
+    vec3 trim=edge<1.5?vec3(27,13,8):edge<2.5?vec3(203,144,74):
+        edge<4.0?vec3(99,54,34):wood;
+    if(min(d.x,d.y)>=7.0&&max(d.x,d.y)<9.0)trim=vec3(217,164,83);
+    ink=trim/255.0;
+}
 void main(){
     vec2 uv=gl_FragCoord.xy/OutSize;
     p=(gl_FragCoord.xy-0.5*OutSize)*vec2(1,-1)/min(OutSize.x/1600.0,OutSize.y/900.0)+vec2(800,450);
     // BoutiqueMouse: 306x162 text, four pixels of padding, 33px header/footer.
     // Dialog content starts 30px after the header unless pushed up by the footer.
     int setting=rd(2);
-    bool shop=rd(0)==82&&setting!=255;
-    if(shop){
+    if(rd(0)==82){
+        bool menu=setting==255;
         bool wide=setting>=16;
+        if(menu)setting=rd(18);
         setting=setting&15;
         float maxScale=max(1.0,floor(min(OutSize.x/320.0,OutSize.y/240.0)));
         // Same default as uiScale in fx_hud_pixel. Mode 9 explicitly follows vanilla Auto.
@@ -117,6 +129,19 @@ void main(){
         float preferred=min(limit,max(2.0,floor((limit+1.0)*0.5)));
         float unit=setting==0?preferred:(setting==9?maxScale:min(maxScale,float(setting)));
         vec2 gui=ceil(OutSize/unit);
+        if(menu){
+            ink=mix(texture(ShopSampler,vec2(uv.x,1.0-uv.y)).rgb,vec3(23,13,10)/255.0,2.0/3.0);
+            vec2 pos=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit;
+            pos.x-=gui.x*0.5;
+            dialogSign(pos-vec2(0,16.5),vec2(202,28));
+            float content=min(float(rd(19)+256*rd(20)),gui.y-66.0);
+            float start=min(63.0,gui.y-33.0-content);
+            float top=max(31.0,start-10.5);
+            float bottom=min(gui.y-29.0,start+content+12.5);
+            dialogSign(pos-vec2(0,(top+bottom)*0.5),vec2(314,bottom-top));
+            fragColor=vec4(ink,1.0);
+            return;
+        }
         vec2 origin=wide?vec2(floor((gui.x-467.0)*0.5)+4.0,min(63.0,gui.y-284.0)+4.0)
                         :vec2(floor(gui.x*0.5)-153.0,min(63.0,gui.y-203.0)+4.0);
         vec2 q=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit-origin;

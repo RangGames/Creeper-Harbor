@@ -20,6 +20,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -283,7 +285,7 @@ final class Bakery implements Listener {
 
     private void render(View v, Camera cam) {
         int scale = v.scale;
-        if (!v.menu && scale == 0) {
+        if (scale == 0) {
             scale =
                     BoutiqueMouse.sharedScale(
                             flags.playerValue(v.owner, "fx/settings/gui_scale").orElse("0"));
@@ -1110,7 +1112,13 @@ final class Bakery implements Listener {
     }
 
     private static ActionButton button(View v, int code, Component label, Component tooltip) {
-        return ActionButton.builder(label)
+        TextColor ink =
+                GREEN.equals(label.color())
+                        ? TextColor.color(0x06483e)
+                        : RED.equals(label.color())
+                                ? TextColor.color(0x791c13)
+                                : TextColor.color(0x35190f);
+        return ActionButton.builder(label.color(ink).shadowColor(ShadowColor.none()))
                 .tooltip(tooltip)
                 .width(136)
                 .action(DialogAction.customClick(key(v, code), null))
@@ -1129,19 +1137,35 @@ final class Bakery implements Listener {
         };
     }
 
+    private static final TextColor CREAM = TextColor.color(0xfff5da);
+    private static final TextColor HONEY = TextColor.color(0xffda91);
+
     private void settings(Player p, View v) {
+        Camera cam = cameras.get(v.owner);
+        if (cam == null) return;
+        v.menu = true;
         v.token = ++generation;
         v.actions.clear();
         List<ActionButton> buttons = new ArrayList<>();
         for (int i = 0; i <= 9; i++)
-            buttons.add(simple(v, i == 9 ? 94 : 80 + i, (v.scale == i ? "✓ " : "") + scaleName(i)));
+            buttons.add(
+                    button(
+                            v,
+                            i == 9 ? 94 : 80 + i,
+                            Component.text(
+                                    (v.scale == i ? "✓ " : "") + scaleName(i),
+                                    v.scale == i ? GREEN : GOLD),
+                            Component.text(scaleName(i))));
+        cam.frame.dialog(1, 3, buttons.size());
+        render(v, cam);
         var base =
-                DialogBase.builder(Component.text("크리퍼 부띠끄 · GUI 크기", GOLD))
+                DialogBase.builder(Component.text("크리퍼 부띠끄 · GUI 크기", HONEY))
                         .body(
                                 List.of(
                                         DialogBody.plainMessage(
                                                 Component.text(
-                                                        "기본은 /설정 배율을 따릅니다. 클릭이 어긋나면 마인크래프트 GUI 크기와 같은 숫자나 게임 자동을 선택하세요. 이 매장 설정은 다음 접속에도 유지됩니다."))))
+                                                        "기본값은 /설정 배율을 따릅니다.\n클릭이 어긋나면 게임의 GUI 크기와 맞춰 주세요.\n선택한 배율은 다음 접속에도 유지됩니다.",
+                                                        CREAM))))
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)
@@ -1166,8 +1190,10 @@ final class Bakery implements Listener {
         v.token = ++generation;
         v.actions.clear();
         draw(v);
-        render(v, cam);
-        if (!cam.ready) return;
+        if (!cam.ready) {
+            render(v, cam);
+            return;
+        }
         BakeryGame g = games.get(v.room);
         boolean play = g != null && active(g, v);
         boolean map = play && v.tab == Tab.SHOP;
@@ -1176,8 +1202,11 @@ final class Bakery implements Listener {
         if (g == null || g.phase == Phase.WAIT)
             body.add(
                     DialogBody.plainMessage(
-                            Component.text(
-                                    "항구에서 나만의 매장을 운영하세요\n부지 선택  ›  진열대 배치  ›  빵 등록  ›  오븐", GOLD)));
+                            Component.text("항구에서 나만의 매장을 운영하세요", CREAM)
+                                    .appendNewline()
+                                    .append(
+                                            Component.text(
+                                                    "부지 선택  ›  진열대 배치  ›  빵 등록  ›  오븐", HONEY))));
         else {
             Shop s = shop(g, v);
             body.add(
@@ -1193,9 +1222,9 @@ final class Bakery implements Listener {
                                                     + "   판매 "
                                                     + s.sold
                                                     + "개",
-                                            GOLD)
+                                            HONEY)
                                     .appendNewline()
-                                    .append(Component.text(s.news, AQUA))));
+                                    .append(Component.text(s.news, CREAM))));
         }
         if (play && g != null && v.tab != Tab.EXIT) {
             Shop current = shop(g, v);
@@ -1206,19 +1235,19 @@ final class Bakery implements Listener {
                                     + (current.oven < 0
                                             ? "오븐 대기"
                                             : MENU.get(current.oven).name() + " 굽는 중"),
-                            YELLOW);
+                            CREAM);
             Entry balance = v.items.get(1), sales = v.items.get(2);
             if (balance != null && sales != null)
                 info =
                         info.appendNewline()
-                                .append(balance.label().hoverEvent(balance.tooltip()))
+                                .append(balance.label().color(HONEY).hoverEvent(balance.tooltip()))
                                 .append(Component.text("    "))
-                                .append(sales.label().hoverEvent(sales.tooltip()));
+                                .append(sales.label().color(HONEY).hoverEvent(sales.tooltip()));
             body.add(DialogBody.plainMessage(info));
         }
         if (map) {
             buttons.add(simple(v, 92, "매장으로"));
-            body.add(DialogBody.plainMessage(Component.text("매장에서 진열대와 하단 메뉴를 직접 클릭하세요", YELLOW)));
+            body.add(DialogBody.plainMessage(Component.text("매장에서 진열대와 하단 메뉴를 직접 클릭하세요", CREAM)));
         }
         for (var pair : v.items.entrySet()) {
             int k = pair.getKey();
@@ -1253,8 +1282,11 @@ final class Bakery implements Listener {
             if (play) buttons.add(simple(v, 91, "화면만 닫기"));
         }
         var exit = simple(v, play ? 92 : 91, play ? "매장 보기" : "화면 닫기");
+        // Reserve an extra line for wrapping status messages during play.
+        cam.frame.dialog(body.size(), play ? (map ? 6 : 5) : 2, buttons.size());
+        render(v, cam);
         var base =
-                DialogBase.builder(Component.text("크리퍼 부띠끄", GOLD))
+                DialogBase.builder(Component.text("크리퍼 부띠끄", HONEY))
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)
