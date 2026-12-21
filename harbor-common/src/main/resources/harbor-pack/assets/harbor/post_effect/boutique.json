@@ -131,10 +131,6 @@
       "fragment_shader": "harbor:post/boutique",
       "inputs": [
         {
-          "sampler_name": "Main",
-          "target": "minecraft:main"
-        },
-        {
           "sampler_name": "Mds",
           "target": "mds"
         },

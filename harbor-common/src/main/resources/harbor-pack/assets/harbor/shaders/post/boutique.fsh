@@ -2,13 +2,12 @@
 #extension GL_ARB_separate_shader_objects : require
 #include <minecraft:globals.glsl>
 
-uniform sampler2D MainSampler;
 uniform sampler2D MdsSampler;
 uniform sampler2D ShopSampler;
 uniform sampler2D SpritesSampler;
 uniform sampler2D LabelsSampler;
 layout(std140) uniform SamplerInfo {
-    vec2 OutSize; vec2 MainSize; vec2 MdsSize; vec2 ShopSize; vec2 SpritesSize; vec2 LabelsSize;
+    vec2 OutSize; vec2 MdsSize; vec2 ShopSize; vec2 SpritesSize; vec2 LabelsSize;
 };
 layout(location=0) out vec4 fragColor;
 
@@ -114,56 +113,56 @@ void dialogSign(vec2 pos, vec2 size){
 }
 void main(){
     vec2 uv=gl_FragCoord.xy/OutSize;
-    p=(gl_FragCoord.xy-0.5*OutSize)*vec2(1,-1)/min(OutSize.x/1600.0,OutSize.y/900.0)+vec2(800,450);
     // BoutiqueMouse: 306x162 text, four pixels of padding, 33px header/footer.
     // Dialog content starts 30px after the header unless pushed up by the footer.
-    int setting=rd(2);
-    if(rd(0)==82){
-        bool menu=setting==255;
-        bool wide=setting>=16;
-        if(menu)setting=rd(18);
-        setting=setting&15;
-        float maxScale=max(1.0,floor(min(OutSize.x/320.0,OutSize.y/240.0)));
-        // Same default as uiScale in fx_hud_pixel. Mode 9 explicitly follows vanilla Auto.
-        float limit=min(8.0,maxScale);
-        float preferred=min(limit,max(2.0,floor((limit+1.0)*0.5)));
-        float unit=setting==0?preferred:(setting==9?maxScale:min(maxScale,float(setting)));
-        vec2 gui=ceil(OutSize/unit);
-        if(menu){
-            ink=mix(texture(ShopSampler,vec2(uv.x,1.0-uv.y)).rgb,vec3(23,13,10)/255.0,2.0/3.0);
-            vec2 pos=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit;
-            pos.x-=gui.x*0.5;
-            dialogSign(pos-vec2(0,16.5),vec2(202,28));
-            float content=min(float(rd(19)+256*rd(20)),gui.y-66.0);
-            float start=min(63.0,gui.y-33.0-content);
-            float top=max(31.0,start-10.5);
-            float bottom=min(gui.y-29.0,start+content+12.5);
-            dialogSign(pos-vec2(0,(top+bottom)*0.5),vec2(314,bottom-top));
-            fragColor=vec4(ink,1.0);
-            return;
-        }
-        vec2 origin=wide?vec2(floor((gui.x-467.0)*0.5)+4.0,min(63.0,gui.y-284.0)+4.0)
-                        :vec2(floor(gui.x*0.5)-153.0,min(63.0,gui.y-203.0)+4.0);
-        vec2 q=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit-origin;
-        // Wide dialog uses 27 text lines. Match each of the three bands independently.
-        if(wide){
-            q.x/=1.5;
-            q.y=q.y<198.0?63.0+(q.y-90.0)/1.5:
-                q.y<216.0?135.0+(q.y-198.0)*0.5:
-                144.0+(q.y-216.0)/1.5;
-        }
-        p.x=q.x*(1600.0/306.0);
-        // Rows 7..14 are four 18px floor lanes. Row 15 is the threshold.
-        // Rows 16 and 17 cover the entire toolbar.
-        p.y=q.y<135.0?380.5+(q.y-63.0)*5.5:
-            q.y<144.0?776.5+(q.y-135.0)*(45.5/9.0):
-            822.0+(q.y-144.0)*(78.0/18.0);
+    // Before mj_keep receives a valid board, show the four-button entry dialog.
+    // Match BoutiqueFrame.dialog(1, 2, 4) without reading uninitialized game data.
+    bool ready=rd(0)==82;
+    int setting=ready?rd(2):255;
+    bool menu=setting==255;
+    bool wide=setting>=16;
+    if(menu)setting=ready?rd(18):0;
+    setting=setting&15;
+    float maxScale=max(1.0,floor(min(OutSize.x/320.0,OutSize.y/240.0)));
+    // Same default as uiScale in fx_hud_pixel. Mode 9 explicitly follows vanilla Auto.
+    float limit=min(8.0,maxScale);
+    float preferred=min(limit,max(2.0,floor((limit+1.0)*0.5)));
+    float unit=setting==0?preferred:(setting==9?maxScale:min(maxScale,float(setting)));
+    vec2 gui=ceil(OutSize/unit);
+    if(menu){
+        ink=mix(texture(ShopSampler,vec2(uv.x,1.0-uv.y)).rgb,vec3(23,13,10)/255.0,2.0/3.0);
+        vec2 pos=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit;
+        pos.x-=gui.x*0.5;
+        dialogSign(pos-vec2(0,16.5),vec2(202,28));
+        float height=ready?float(rd(19)+256*rd(20)):78.0;
+        float content=min(height,gui.y-66.0);
+        float start=min(63.0,gui.y-33.0-content);
+        float top=max(31.0,start-10.5);
+        float bottom=min(gui.y-29.0,start+content+12.5);
+        dialogSign(pos-vec2(0,(top+bottom)*0.5),vec2(314,bottom-top));
+        fragColor=vec4(ink,1.0);
+        return;
     }
+    vec2 origin=wide?vec2(floor((gui.x-467.0)*0.5)+4.0,min(63.0,gui.y-284.0)+4.0)
+                    :vec2(floor(gui.x*0.5)-153.0,min(63.0,gui.y-203.0)+4.0);
+    vec2 q=vec2(gl_FragCoord.x,OutSize.y-gl_FragCoord.y)/unit-origin;
+    // Wide dialog uses 27 text lines. Match each of the three bands independently.
+    if(wide){
+        q.x/=1.5;
+        q.y=q.y<198.0?63.0+(q.y-90.0)/1.5:
+            q.y<216.0?135.0+(q.y-198.0)*0.5:
+            144.0+(q.y-216.0)/1.5;
+    }
+    p.x=q.x*(1600.0/306.0);
+    // Rows 7..14 are four 18px floor lanes. Row 15 is the threshold.
+    // Rows 16 and 17 cover the entire toolbar.
+    p.y=q.y<135.0?380.5+(q.y-63.0)*5.5:
+        q.y<144.0?776.5+(q.y-135.0)*(45.5/9.0):
+        822.0+(q.y-144.0)*(78.0/18.0);
     float t=GameTime*1200.0;
     vec2 bg=(p-vec2(0,68))/vec2(1600,756);
     if(bg.x>0.32&&bg.x<0.7&&bg.y>0.26&&bg.y<0.323)bg.x+=0.001*sin(bg.y*430.0+t*3.0);
     ink=texture(ShopSampler,clamp(bg,0.001,0.999)).rgb;
-    if(rd(0)!=82)ink=mix(ink,texture(MainSampler,uv).rgb,0.01);
 
     if(p.x<0.0||p.x>1600.0||p.y<0.0||p.y>900.0){
         vec2 edge=max(-p,p-vec2(1600,900));
