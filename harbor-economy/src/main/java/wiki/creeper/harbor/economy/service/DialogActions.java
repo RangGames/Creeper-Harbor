@@ -33,7 +33,8 @@ public final class DialogActions {
             ShopManager shops,
             CraftManager craft,
             AuctionHouse auction,
-            MailManager mail) {
+            MailManager mail,
+            SellMenu sellMenu) {
         dialogs.registerAction(
                 plugin,
                 "shop:open",
@@ -106,6 +107,15 @@ public final class DialogActions {
                                             }
                                         });
                     }
+                });
+        dialogs.registerAction(
+                plugin,
+                "sell:open",
+                (ctx, args) -> {
+                    if (!ctx.player().hasPermission("harbor.economy.sell"))
+                        return ActionResult.fail(null);
+                    sellMenu.open(ctx.player());
+                    return ActionResult.HANDOFF;
                 });
         dialogs.registerAction(
                 plugin,

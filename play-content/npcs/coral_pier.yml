@@ -1,0 +1,96 @@
+- id: npc/coral_cook
+  name: 소라
+  title: <aqua>산호 식당
+  role: region
+  location:
+    world: harbor_main
+    x: 9.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/coral_cook
+    model: slim
+  dialog: dialog/coral_cook
+- id: npc/coral_trade
+  name: 해빈
+  title: <aqua>어시장 상인
+  role: region
+  location:
+    world: harbor_main
+    x: 6.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin: harbor:entity/npc/coral_trade
+  dialog: dialog/coral_trade
+  shop: shop/fish_market
+- id: npc/coral_auction
+  name: 채운
+  title: <aqua>경매 중개인
+  role: region
+  location:
+    world: harbor_main
+    x: 3.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/coral_auction
+    model: slim
+  dialog: dialog/coral_auction
+- id: npc/coral_pilot
+  name: 나루
+  title: <aqua>비행선 승무원
+  role: region
+  location:
+    world: harbor_main
+    x: 0.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin: harbor:entity/npc/coral_pilot
+  dialog: dialog/coral_pilot
+- id: npc/coral_tackle
+  name: 단비
+  title: <aqua>낚시용품상
+  role: region
+  location:
+    world: harbor_main
+    x: -2.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/coral_tackle
+    model: slim
+  dialog: dialog/coral_tackle
+  shop: shop/tackle
+  click: shop:open
+- id: npc/coral_artisan
+  name: 태오
+  title: <aqua>선박 수리공
+  role: region
+  location:
+    world: harbor_main
+    x: -5.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin: harbor:entity/npc/coral_artisan
+  dialog: dialog/coral_artisan
+- id: npc/coral_smith
+  name: 유라
+  title: <aqua>제련사
+  role: region
+  location:
+    world: harbor_main
+    x: -8.5
+    y: 30
+    z: 2005.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/coral_smith
+    model: slim
+  dialog: dialog/coral_smith
+  click: fishing:forge

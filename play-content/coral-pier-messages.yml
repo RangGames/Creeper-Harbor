@@ -1,0 +1,27 @@
+pier_staff:
+  coral_cook:
+    hello: 갓 잡은 생선이 있으면 이쪽으로 와. 불은 내가 봐 줄게.
+    service0: 요리하기
+  coral_trade:
+    hello: 잡은 물고기를 골라 팔아 봐. 먼바다로 간다면 귀환용 소라도 챙겨.
+    service0: 어획물 판매
+    service1: 잡화 구매
+    service2: 우편함
+  coral_auction:
+    hello: 경매에 올릴 물건이 있니? 여기서 등록하고 취소할 수 있어.
+    service0: 경매장 열기
+  coral_pilot:
+    hello: 산호 군도에 온 걸 환영해! 돌아갈 땐 이 앞에서 비행선을 타면 돼.
+    service0: 비행선 탑승
+    service1: 해도 보기
+  coral_tackle:
+    hello: 바늘 끝을 살펴봐. 산호에 스치면 금방 무뎌지거든.
+    service0: 미끼와 낚시용품 구매
+  coral_artisan:
+    hello: 산호초에 배 밑이 긁혔어? 수리 도구도 있고 작업대도 비었어.
+    service0: 작업대
+    service1: 조선소 제작
+    service2: 선박 용품 구매
+  coral_smith:
+    hello: 강화석이 필요하면 파도의 결정을 담금질하고 분해해 봐.
+    service0: 제련과 장비 강화

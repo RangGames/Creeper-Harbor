@@ -1,0 +1,119 @@
+- id: dialog/coral_cook
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_cook.hello
+      options:
+      - label: pier_staff.coral_cook.service0
+        actions:
+        - type: craft:open
+          value: cooking
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/coral_trade
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_trade.hello
+      options:
+      - label: pier_staff.coral_trade.service0
+        actions:
+        - sell:open
+      - label: pier_staff.coral_trade.service1
+        actions:
+        - type: shop:open
+          value: shop/fish_market
+      - label: pier_staff.coral_trade.service2
+        actions:
+        - mail:open
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/coral_auction
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_auction.hello
+      options:
+      - label: pier_staff.coral_auction.service0
+        actions:
+        - auction:open
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/coral_pilot
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_pilot.hello
+      options:
+      - label: pier_staff.coral_pilot.service0
+        actions:
+        - world:airship
+      - label: pier_staff.coral_pilot.service1
+        actions:
+        - world:chart
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/coral_tackle
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_tackle.hello
+      options:
+      - label: pier_staff.coral_tackle.service0
+        actions:
+        - type: shop:open
+          value: shop/tackle
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/coral_artisan
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_artisan.hello
+      options:
+      - label: pier_staff.coral_artisan.service0
+        actions:
+        - type: craft:open
+          value: workshop
+      - label: pier_staff.coral_artisan.service1
+        actions:
+        - type: craft:open
+          value: shipyard
+      - label: pier_staff.coral_artisan.service2
+        actions:
+        - type: shop:open
+          value: shop/shipyard
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/coral_smith
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - pier_staff.coral_smith.hello
+      options:
+      - label: pier_staff.coral_smith.service0
+        actions:
+        - fishing:forge
+      - label: npc.dialog.option.bye
+        actions:
+        - close

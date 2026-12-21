@@ -136,7 +136,7 @@ public final class HarborEconomyPlugin extends HarborModule {
                     .ifPresent(
                             dialogs ->
                                     DialogActions.register(
-                                            this, dialogs, shops, craft, auction, mail));
+                                            this, dialogs, shops, craft, auction, mail, sellMenu));
             ctx.itemCustody(sellMenu::held);
             ctx.listen(sellMenu);
         }

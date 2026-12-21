@@ -1,0 +1,32 @@
+- id: station/coral_cooking
+  type: cooking
+  name: 산호 군도 요리 화로
+  location:
+    world: harbor_main
+    x: 9.5
+    y: 30
+    z: 2006.5
+- id: station/coral_auction
+  type: auction
+  name: 산호 군도 경매 게시판
+  location:
+    world: harbor_main
+    x: 3.5
+    y: 30
+    z: 2006.5
+- id: station/coral_workshop
+  type: workshop
+  name: 산호 군도 작업대
+  location:
+    world: harbor_main
+    x: -5.5
+    y: 30
+    z: 2006.5
+- id: station/coral_shipyard
+  type: shipyard
+  name: 산호 군도 조선소
+  location:
+    world: harbor_main
+    x: -7.5
+    y: 30
+    z: 2006.5

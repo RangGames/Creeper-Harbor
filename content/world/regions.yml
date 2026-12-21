@@ -83,7 +83,7 @@
     - {id: wreck, bounds: [[400, 2300], [650, 2300], [650, 2550], [400, 2550]]}
     - {id: open_sea, bounds: [[-700, 1400], [700, 1400], [700, 1500], [-700, 1500]]}
   docks:
-    - {id: coral_airship, kind: airship, x: 0.5, y: 29, z: 2000.5, yaw: 0}
+    - {id: coral_airship, kind: airship, x: 0.5, y: 30, z: 2000.5, yaw: 0}
   treasure_sites:
     - {id: palm_island, x: -420, y: 30, z: 1700, type: beach}
     - {id: lagoon_floor, x: 120, y: 40, z: 2050, type: shoal}
