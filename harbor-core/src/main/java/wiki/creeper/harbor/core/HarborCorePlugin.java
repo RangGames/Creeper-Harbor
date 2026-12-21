@@ -554,7 +554,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             afk.start();
         }
 
-        if (infra.serverId().equals("play")) {
+        if (infra.serverId().equals("play")
+                && content.snapshot().single(Balance.TYPE).bool("fx_settings.minimap", false)) {
             HarborMinimap.start(this, tasks, fxManager, msg, flags);
         }
 

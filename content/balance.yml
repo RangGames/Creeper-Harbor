@@ -342,6 +342,7 @@ afk:
 #   항목 키: bloom sky fog water particles light_shafts distortion camera impact weather fishing boss story hud
 #   "끄기" 프리셋은 intensity 0만 바꾸고 항목 설정은 그대로 둔다
 fx_settings:
+  minimap: false  # Play 시작 시 항구 미니맵과 명령어를 등록할지 결정한다
   # 접속하고 이 틱 동안은 후처리를 걸지 않는다 (추가 제안, 팩·지형 로딩과 겹치지 않게). 0이면 바로
   join_delay: 100
   presets:
