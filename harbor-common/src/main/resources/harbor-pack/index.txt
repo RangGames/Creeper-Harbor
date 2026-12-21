@@ -512,6 +512,7 @@ assets/harbor/textures/font/settings/scale_8.png
 assets/harbor/textures/font/settings/shader0.png
 assets/harbor/textures/font/settings/shader1.png
 assets/harbor/textures/font/stars.png
+assets/harbor/textures/font/status_clock.png
 assets/harbor/textures/font/status_panel_bottom.png
 assets/harbor/textures/font/status_panel_top.png
 assets/harbor/textures/font/status_quest_mark.png

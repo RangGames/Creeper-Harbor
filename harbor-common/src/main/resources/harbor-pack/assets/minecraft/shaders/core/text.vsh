@@ -104,6 +104,20 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
     // Wallet starts just beyond the profile. Quest rows share the same half-scale artwork.
     // The spare two lanes encode a vertical offset instead of notice opacity and slide.
+    // Codes 32..88 are the independent right-hand clock rows. Keep the
+    // existing wallet, notice and quest lanes untouched.
+    if (e == 14 && lane / 16 >= 32) {
+        int clockCode = lane / 16 - 32;
+        int chart = clockCode / 16;
+        int part = clockCode % 16;
+        float w = ceil(2.0 / ProjMat[0][0] - 0.01);
+        float fraction = chart == 1 ? 0.16 : (chart == 3 ? 0.27 : 0.21);
+        float gap = chart == 0 ? 0.0 : ceil(min(w * fraction, guiH * 0.46) * 1.16 + guiH * 0.018);
+        float base = 7.0 + gap + float(part / 3) * 25.0;
+        float y = part % 3 == 0 ? 0.0 : (part % 3 == 1 ? 10.0 : 5.5);
+        dest = vec2(w - 110.0, base + y) + q;
+        return true;
+    }
     if (e == 14) {
         dest = vec2(112.0, 7.0 + float(lane / 16)) + q;
         return true;

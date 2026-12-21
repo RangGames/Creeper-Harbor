@@ -170,6 +170,16 @@
         "\ue35e",
         "\ue35f"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/status_clock.png",
+      "height": 10,
+      "ascent": 7,
+      "chars": [
+        "\ue360",
+        "\ue361"
+      ]
     }
   ]
 }

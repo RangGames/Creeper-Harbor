@@ -66,6 +66,7 @@ public final class StatusHud implements Listener {
         @Nullable Component gold;
         @Nullable Component pearl;
         List<Journal.Card> cards = List.of();
+        @Nullable WorldStatus worldStatus;
         @Nullable Component sent;
 
         Hud(UUID id) {
@@ -88,6 +89,7 @@ public final class StatusHud implements Listener {
     private final Map<UUID, Set<UUID>> mateSets = new ConcurrentHashMap<>();
     private final Function<Player, List<Journal.Card>> quests;
     private final ToLongFunction<UUID> pearls;
+    private final boolean worldEnabled = Bukkit.getPluginManager().isPluginEnabled("Harbor-World");
     private long tick;
 
     public StatusHud(Social social, FriendService friends) {
@@ -249,8 +251,15 @@ public final class StatusHud implements Listener {
             if (refresh) {
                 refresh(player, hud);
             }
+            // A game minute lasts about 16.7 ticks. Poll unevenly across viewers.
+            boolean worldChanged = false;
+            if (refresh || (phase - hud.titlePhase) % 5 == 0) {
+                WorldStatus current = WorldStatus.read(social.api(), player, worldEnabled);
+                worldChanged = !current.equals(hud.worldStatus);
+                hud.worldStatus = current;
+            }
             // Advance even on refresh ticks. Recheck the face and name with the title.
-            if (hud.notices.advance(tick, life) || refresh) {
+            if (hud.notices.advance(tick, life) || refresh || worldChanged) {
                 send(player, hud);
             }
         }
@@ -275,6 +284,8 @@ public final class StatusHud implements Listener {
         Component pearl = hud.pearl;
         if (gold != null && pearl != null) Journal.wallet(line, gold, pearl);
         Journal.draw(line, hud.cards, hud.notices.occupied() + (pass == null ? 0 : 1));
+        WorldStatus right = hud.worldStatus;
+        if (right != null) right.draw(line, social.api().messages());
         Component built =
                 line.face(
                                 Component.object(ObjectContents.playerHead(player))

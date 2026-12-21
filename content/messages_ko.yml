@@ -133,6 +133,38 @@ help:
     - "<gray>명령어가 궁금하면 <click:run_command:'/도움말'><hover:show_text:'<gray>클릭하면 /도움말 실행'><yellow><u>/도움말</u></yellow></hover></click>을 눌러 보세요."
 
 # /설정 그래픽 설정 (Core FxSettingsCommand, 추가 제안)
+world_hud:
+  phase: "<#e5eaf1>시간대"
+  clock: "<#e5eaf1>게임 시간"
+  location: "<#e5eaf1>현재 위치"
+  dawn: "<#ffd1b4>새벽"
+  day: "<#ffdf7a>낮"
+  dusk: "<#ffad7c>해질녘"
+  night: "<#cfceff>밤"
+  places:
+    lobby: "로비"
+    island_port: "섬 항구"
+    harbor_islands: "개인 섬"
+    harbor: "크리퍼 항구"
+    swamp: "이끼 강"
+    lighthouse: "항구 등대"
+    calm_bay: "잔잔한 만"
+    open_sea: "먼바다"
+    moss_river: "이끼 강"
+    mushroom_bog: "버섯 늪지"
+    reef: "산호초"
+    wreck: "난파선"
+    basalt_shore: "현무암 해안"
+    ice_field: "빙원"
+    hunter_camp: "사냥꾼 야영지"
+    deep_rift: "심해 균열"
+    ruin: "해저 유적"
+    floating_isles: "부유섬"
+    harbor_main: "외해"
+    harbor_nether: "네더"
+    harbor_end: "엔드"
+    unknown: "미확인 지역"
+
 minimap:
   help: "<gold>항구 미니맵 <gray>· 북쪽 고정<newline><white>/미니맵 <aqua>켜기 · 끄기 · 작게 · 기본 · 크게<newline><white>/미니맵 <yellow>낚시용품점 · 조선공 · 안내종료<newline><gray>점선은 목적지 방향을, 숫자는 수평 직선거리를 표시해요."
   "on": "<aqua>크리퍼 항구와 잔잔한 만에서 미니맵을 표시해요."
