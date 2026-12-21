@@ -89,4 +89,27 @@ class JumpZoneTest {
         assertEquals(1.88, JumpEffects.clearance(64.09, 66), 1e-5);
         assertEquals(2.38, JumpEffects.clearance(64.59, 67), 1e-5);
     }
+
+    @Test
+    void rippleExpandsAndFadesWhileHalosOnlyRise() {
+        for (boolean floor : new boolean[] {true, false}) {
+            var prev = JumpEffects.frame(floor, 0);
+            assertEquals(0, prev.opacity());
+            assertEquals(12, JumpEffects.frame(floor, .12).opacity());
+            for (int i = 1; i <= 100; i++) {
+                var next = JumpEffects.frame(floor, i / 100.0);
+                if (floor) {
+                    assertEquals(0, next.y());
+                    assertTrue(next.width() > prev.width());
+                } else {
+                    assertEquals(prev.width(), next.width());
+                    assertTrue(next.y() > prev.y());
+                }
+                if (i > 12) assertTrue(next.opacity() <= prev.opacity());
+                prev = next;
+            }
+            assertEquals(0, prev.opacity());
+            assertEquals(floor ? JumpZone.RADIUS : 1, prev.width() * 60 / 128, 1e-5);
+        }
+    }
 }

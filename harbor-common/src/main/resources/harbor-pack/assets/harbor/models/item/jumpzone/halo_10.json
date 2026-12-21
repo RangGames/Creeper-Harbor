@@ -1,0 +1,6 @@
+{
+  "parent": "harbor:item/jumpzone/halo",
+  "textures": {
+    "light": "harbor:item/jumpzone/halo_10"
+  }
+}

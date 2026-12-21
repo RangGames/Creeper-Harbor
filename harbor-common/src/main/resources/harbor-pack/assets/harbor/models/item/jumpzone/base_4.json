@@ -1,0 +1,6 @@
+{
+  "parent": "harbor:item/jumpzone/base",
+  "textures": {
+    "light": "harbor:item/jumpzone/base_4"
+  }
+}

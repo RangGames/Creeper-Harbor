@@ -17,10 +17,58 @@ import wiki.creeper.harbor.core.api.ItemModels;
 /** One shared, non-persistent set per loaded pad, independent of the viewer's particle settings. */
 final class JumpEffects {
     private static final float BEAM_WIDTH = 1.7f;
-    private static final int PERIOD = 48;
+    private static final int STEP = 2;
+    private static final int LEVELS = 12;
+    private static final Frame[] FLOOR = cycle(32, true);
+    private static final Frame[] RISE = cycle(48, false);
+
+    record Frame(float y, float width, int opacity) {}
+
+    private static double smooth(double v) {
+        double x = Math.clamp(v, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    static Frame frame(boolean floor, double phase) {
+        double radius = floor ? JumpZone.RADIUS * (1 - Math.pow(1 - phase, 1.55)) : 1;
+        double y = floor ? 0 : .03 + .89 * (1 - Math.pow(1 - phase, 1.28));
+        double alpha =
+                floor
+                        ? smooth(phase / .11) * smooth((1 - phase) / .34)
+                        : smooth(phase / .09) * smooth((.98 - phase) / .89);
+        // The visible ring occupies 120 of the 128 model units.
+        return new Frame(
+                (float) y, (float) (radius * 2 * 128 / 120), (int) Math.round(alpha * LEVELS));
+    }
+
+    private static Frame[] cycle(int ticks, boolean floor) {
+        Frame[] frames = new Frame[ticks / STEP];
+        for (int i = 0; i < frames.length; i++)
+            frames[i] = frame(floor, i / (double) frames.length);
+        return frames;
+    }
+
+    private final ItemStack[] base = new ItemStack[LEVELS + 1];
+    private final ItemStack[] halo = new ItemStack[LEVELS + 1];
+
+    private static boolean load(ItemStack[] models, String name, Frame[] frames) {
+        models[0] = ItemStack.empty();
+        for (Frame frame : frames) {
+            int level = frame.opacity();
+            if (models[level] != null) continue;
+            ItemStack item = ItemStack.of(Material.PAPER);
+            if (!ItemModels.apply(
+                    item, "harbor:jumpzone/" + name + (level == LEVELS ? "" : "_" + level)))
+                return false;
+            models[level] = item;
+        }
+        return true;
+    }
+
     private final IdentityHashMap<JumpZone, Visual> active = new IdentityHashMap<>();
 
-    private static final class Visual {
+    private final class Visual {
+        final int[] levels = {-1, -1, -1, -1};
         final List<ItemDisplay> parts = new ArrayList<>(4);
         float height;
         int seen;
@@ -30,20 +78,29 @@ final class JumpEffects {
             parts.forEach(ItemDisplay::remove);
         }
 
-        void animate(int tick) {
-            for (int i = 0; i < 2; i++) {
-                int age = Math.floorMod(tick + i * (PERIOD / 2), PERIOD);
-                float phase = age / (float) (PERIOD - 4);
-                float diameter = BEAM_WIDTH * (1.09f - .13f * phase);
-                pose(
-                        parts.get(i + 2),
-                        height * (.05f + .83f * phase),
-                        diameter,
-                        1,
-                        diameter,
-                        age == 0 ? 0 : 4);
+        void ring(int part, int time, Frame[] cycle, ItemStack[] models) {
+            int index = Math.floorMod(time, cycle.length);
+            Frame f = cycle[index];
+            boolean reset = index == 0 || levels[part] < 0;
+            if (levels[part] != f.opacity()) {
+                parts.get(part).setItemStack(models[f.opacity()]);
+                levels[part] = f.opacity();
             }
-            if (pulse > 0) {
+            pose(
+                    parts.get(part),
+                    height * f.y(),
+                    Math.max(.001f, f.width()),
+                    1,
+                    Math.max(.001f, f.width()),
+                    reset ? 0 : STEP);
+        }
+
+        void animate(int tick) {
+            int time = tick / STEP;
+            ring(0, time, FLOOR, base);
+            ring(2, time, RISE, halo);
+            ring(3, time + RISE.length / 2, RISE, halo);
+            if (pulse > 0 && tick % 4 == 0) {
                 float width = BEAM_WIDTH * (pulse == 12 ? 1.12f : 1);
                 pose(parts.get(1), height / 2, width, height, 1, 4);
                 pulse -= 4;
@@ -105,22 +162,18 @@ final class JumpEffects {
                 return;
             }
         }
-        ItemStack base = ItemStack.of(Material.PAPER),
-                shaft = ItemStack.of(Material.PAPER),
-                halo = ItemStack.of(Material.PAPER);
-        if (!ItemModels.apply(base, "harbor:jumpzone/base")
-                || !ItemModels.apply(shaft, "harbor:jumpzone/shaft")
-                || !ItemModels.apply(halo, "harbor:jumpzone/halo")) return;
+        ItemStack shaft = ItemStack.of(Material.PAPER);
+        if (!ItemModels.apply(shaft, "harbor:jumpzone/shaft")
+                || !load(base, "base", FLOOR)
+                || !load(halo, "halo", RISE)) return;
         Visual created = new Visual();
         try {
             created.seen = tick;
             created.height = height(world, origin);
-            created.parts.add(spawn(world, origin, base, false));
+            created.parts.add(spawn(world, origin, base[0], false));
             created.parts.add(spawn(world, origin, shaft, true));
-            created.parts.add(spawn(world, origin, halo, false));
-            created.parts.add(spawn(world, origin, halo, false));
-            float width = (float) (2 * JumpZone.RADIUS * 64 / 60);
-            pose(created.parts.getFirst(), 0, width, 1, width, 0);
+            created.parts.add(spawn(world, origin, halo[0], false));
+            created.parts.add(spawn(world, origin, halo[0], false));
             pose(created.parts.get(1), created.height / 2, BEAM_WIDTH, created.height, 1, 0);
             created.animate(tick);
             active.put(zone, created);
@@ -136,7 +189,7 @@ final class JumpEffects {
     }
 
     void tick(int tick) {
-        if (tick % 4 != 0) return;
+        if (tick % STEP != 0) return;
         active.values()
                 .removeIf(
                         v -> {
