@@ -92,7 +92,7 @@ final class ShipyardMenu {
                 lore.add(
                         msg.get(
                                 "world.yard.lore.price",
-                                Placeholder.unparsed("price", String.valueOf(def.price()))));
+                                Placeholder.unparsed("price", ShipMaterials.gold(def.price()))));
                 String req = ships.requirement(player, def);
                 if (req != null) {
                     lore.add(
@@ -105,8 +105,15 @@ final class ShipyardMenu {
                 }
                 lore.add(Component.empty());
                 lore.add(msg.get("world.yard.lore.buy"));
-                if (def.id().name().equals("harbor_trawler"))
-                    lore.add(msg.get("world.yard.materials"));
+                var recipe = def.craft();
+                if (recipe != null) {
+                    lore.add(
+                            msg.get(
+                                    "world.yard.craft.action",
+                                    Placeholder.unparsed(
+                                            "price", ShipMaterials.gold(recipe.gold()))));
+                    lore.addAll(ShipMaterials.lines(kit, player, recipe));
+                }
             }
             ItemStack icon = Icons.of(base(def), Component.text(def.name()), lore, null);
             menu.button(
@@ -116,11 +123,10 @@ final class ShipyardMenu {
                     e -> {
                         if (row.isPresent()) {
                             manage(player, def, row.get());
-                        } else {
-                            confirmBuy(
-                                    player,
-                                    def,
-                                    e.isRightClick() && def.id().name().equals("harbor_trawler"));
+                        } else if (e.isRightClick() && def.craft() != null) {
+                            confirmBuy(player, def, true);
+                        } else if (e.isLeftClick()) {
+                            confirmBuy(player, def, false);
                         }
                     });
         }
@@ -146,20 +152,23 @@ final class ShipyardMenu {
     private void confirmBuy(Player player, ShipDef def, boolean materials) {
         player.closeInventory();
         MessageService msg = kit.api().messages();
+        var recipe = materials ? def.craft() : null;
+        if (materials && recipe == null) return;
+        long price = recipe == null ? def.price() : recipe.gold();
+        List<Component> body = new ArrayList<>();
+        body.add(
+                msg.get(
+                        materials ? "world.yard.craft.body" : "world.yard.buy_body",
+                        Placeholder.unparsed("name", def.name()),
+                        Placeholder.unparsed("price", ShipMaterials.gold(price))));
+        if (recipe != null) body.addAll(ShipMaterials.lines(kit, player, recipe));
         kit.api()
                 .dialogs()
                 .confirm(
                         player,
-                        msg.get("world.yard.buy_title"),
-                        List.of(
-                                msg.get(
-                                        materials
-                                                ? "world.yard.material_confirm"
-                                                : "world.yard.buy_body",
-                                        Placeholder.unparsed("name", def.name()),
-                                        Placeholder.unparsed(
-                                                "price", String.valueOf(def.price())))),
-                        msg.get("world.yard.yes"),
+                        msg.get(materials ? "world.yard.craft.title" : "world.yard.buy_title"),
+                        body,
+                        msg.get(materials ? "world.yard.craft.yes" : "world.yard.yes"),
                         msg.get("world.yard.no"),
                         ok -> {
                             if (ok) {

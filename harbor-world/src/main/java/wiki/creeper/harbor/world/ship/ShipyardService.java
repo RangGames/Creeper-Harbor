@@ -2,6 +2,7 @@ package wiki.creeper.harbor.world.ship;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -70,6 +71,12 @@ final class ShipyardService {
 
     void buy(Player player, ShipDef def, boolean materials) {
         UUID uuid = player.getUniqueId();
+        if (!player.isOnline()
+                || def.price() <= 0
+                || fleet.def(def.id()).filter(def::equals).isEmpty()) {
+            kit.send(player, "world.pay.rejected");
+            return;
+        }
         if (fleet.rows(uuid).stream().anyMatch(r -> r.type().equals(def.id()))) {
             kit.send(player, "world.yard.owned");
             return;
@@ -83,88 +90,79 @@ final class ShipyardService {
                     Placeholder.unparsed("tier", String.valueOf(def.requires().jobTier())));
             return;
         }
+        var recipe = materials ? def.craft() : null;
+        var mail = kit.api().mail();
+        if (materials && (recipe == null || mail.isEmpty())) {
+            kit.send(player, "world.pay.rejected");
+            return;
+        }
+        long price = recipe == null ? def.price() : recipe.gold();
         if (!buying.add(uuid)) return;
         int season = kit.season();
         long[] newId = {-1};
-        var parts =
-                java.util.List.of(
-                        ItemStack.of(org.bukkit.Material.OAK_PLANKS, 30),
-                        ItemStack.of(org.bukkit.Material.IRON_INGOT, 5),
-                        ItemStack.of(org.bukkit.Material.STRING, 3));
-        if (materials) {
-            var inv = player.getInventory();
-            if (!def.id().name().equals("harbor_trawler")
-                    || kit.api().mail().isEmpty()
-                    || parts.stream()
-                            .anyMatch(part -> !inv.containsAtLeast(part, part.getAmount()))) {
-                buying.remove(uuid);
-                kit.send(player, "world.yard.shortage");
-                return;
-            }
-            for (var part : parts) inv.removeItem(part.clone());
+        List<ItemStack> parts =
+                recipe == null ? List.of() : ShipMaterials.take(kit, player, recipe);
+        if (materials && parts.isEmpty()) {
+            buying.remove(uuid);
+            return;
         }
-        long price = materials ? def.price() / 2 : def.price();
-        var _ =
-                payments.charge(
-                                player,
-                                price,
-                                LedgerReason.SHIP_PURCHASE,
-                                "ship:s" + season + ":" + def.id().name(),
-                                c ->
-                                        newId[0] =
-                                                ShipRepository.insert(
-                                                        c,
-                                                        uuid,
-                                                        season,
-                                                        def.id(),
-                                                        def.durability()))
-                        .whenComplete(
-                                (result, error) -> {
-                                    buying.remove(uuid);
-                                    if (error != null || !result.isOk()) {
-                                        if (materials)
-                                            for (var part : parts) {
-                                                if (player.isOnline()) kit.give(player, part);
-                                                else {
-                                                    var _ =
-                                                            kit.api()
-                                                                    .mail()
-                                                                    .orElseThrow()
-                                                                    .sendItem(
-                                                                            uuid,
-                                                                            part,
-                                                                            "ship_return",
-                                                                            "materials:"
-                                                                                    + UUID
-                                                                                            .randomUUID());
-                                                }
+        try {
+            var _ =
+                    payments.charge(
+                                    player,
+                                    price,
+                                    LedgerReason.SHIP_PURCHASE,
+                                    "ship:s" + season + ":" + def.id().name(),
+                                    c ->
+                                            newId[0] =
+                                                    ShipRepository.insert(
+                                                            c,
+                                                            uuid,
+                                                            season,
+                                                            def.id(),
+                                                            def.durability()))
+                            .whenComplete(
+                                    (result, error) -> {
+                                        buying.remove(uuid);
+                                        if (error != null || !result.isOk()) {
+                                            if (materials)
+                                                ShipMaterials.refund(
+                                                        kit, player, parts, mail.orElseThrow());
+                                            if (error != null) {
+                                                kit.send(player, "world.yard.refund");
+                                                return;
                                             }
-                                        if (error != null) {
-                                            kit.send(player, "world.yard.refund");
+                                            kit.send(player, Payments.failKey(result));
                                             return;
                                         }
-                                        kit.send(player, Payments.failKey(result));
-                                        return;
-                                    }
-                                    fleet.addRow(
-                                            uuid,
-                                            new ShipRepository.Row(
-                                                    newId[0],
-                                                    uuid,
-                                                    def.id(),
-                                                    Map.of(),
-                                                    def.durability(),
-                                                    ShipState.STORED,
-                                                    null));
-                                    if (player.isOnline()) {
-                                        giveDeed(player, def, newId[0]);
-                                    }
-                                    kit.send(
-                                            player,
-                                            "world.yard.bought",
-                                            Placeholder.unparsed("name", def.name()),
-                                            Placeholder.unparsed("price", String.valueOf(price)));
-                                });
+                                        fleet.addRow(
+                                                uuid,
+                                                new ShipRepository.Row(
+                                                        newId[0],
+                                                        uuid,
+                                                        def.id(),
+                                                        Map.of(),
+                                                        def.durability(),
+                                                        ShipState.STORED,
+                                                        null));
+                                        if (player.isOnline()) {
+                                            giveDeed(player, def, newId[0]);
+                                        }
+                                        kit.send(
+                                                player,
+                                                materials
+                                                        ? "world.yard.craft.done"
+                                                        : "world.yard.bought",
+                                                Placeholder.unparsed("name", def.name()),
+                                                Placeholder.unparsed(
+                                                        "price", String.valueOf(price)));
+                                    });
+        } catch (RuntimeException failure) {
+            buying.remove(uuid);
+            if (materials) ShipMaterials.refund(kit, player, parts, mail.orElseThrow());
+            kit.log().error("선박 결제 요청 실패 {}", uuid, failure);
+            kit.send(player, "world.pay.failed");
+        }
     }
 
     void upgrade(Player player, ShipRepository.Row row, UpgradePath path) {

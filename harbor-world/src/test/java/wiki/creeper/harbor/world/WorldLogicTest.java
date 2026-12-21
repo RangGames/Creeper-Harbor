@@ -327,6 +327,7 @@ class WorldLogicTest {
                         true,
                         "mangrove",
                         60000,
+                        null,
                         0.60,
                         18,
                         200,

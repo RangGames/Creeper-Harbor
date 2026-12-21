@@ -2,6 +2,7 @@
 #   item       선박 증서 아이템 (items/world.yml)
 #   base       바닐라 보트 종류 boat · chest_boat, wood: oak · spruce · birch · jungle · acacia · dark_oak · mangrove · cherry · pale_oak
 #   price      조선소 가격 (0 = 팔지 않음, 튜토리얼 지급)
+#   craft      우클릭 제작비와 재료 수량. 구매 조건은 그대로 적용한다 (제안값).
 #   speed      속도 보정 (+0.30 = +30%, boat_speed 스탯에 곱함)
 #   cargo      화물 칸 (9의 배수, 최대 54)
 #   flags      ice_break (쇄빙) · storm (폭풍 해역 진입) · ocean (원양)
@@ -33,6 +34,7 @@
   base: chest_boat
   wood: spruce
   price: 8000
+  craft: {gold: 4000, oak_planks: 30, iron_ingot: 5, string: 3}
   speed: 0.30
   cargo: 9
   durability: 100
@@ -50,6 +52,7 @@
   base: chest_boat
   wood: dark_oak
   price: 25000
+  craft: {gold: 15000, oak_planks: 35, iron_ingot: 12, coral_fragment: 1}
   speed: 0.15
   cargo: 9
   durability: 150
@@ -69,6 +72,7 @@
   base: chest_boat
   wood: mangrove
   price: 60000
+  craft: {gold: 36000, oak_planks: 45, iron_ingot: 16, gold_ingot: 8, coral_fragment: 2}
   speed: 0.60
   cargo: 18
   durability: 200          # 선체 내구도 +50% 반영

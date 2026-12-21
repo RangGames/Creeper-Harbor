@@ -40,6 +40,7 @@ public record ShipDef(
         boolean chest,
         String wood,
         long price,
+        @Nullable ShipRecipe craft,
         double speed,
         int cargo,
         int durability,
@@ -91,6 +92,7 @@ public record ShipDef(
                     "base",
                     "wood",
                     "price",
+                    "craft",
                     "speed",
                     "cargo",
                     "durability",
@@ -194,13 +196,15 @@ public record ShipDef(
                             }
                         });
 
+        long price = node.longValue("price", 0);
         return new ShipDef(
                 id,
                 node.string("name"),
                 new ItemId(item),
                 base.equals("chest_boat"),
                 wood,
-                node.longValue("price", 0),
+                price,
+                node.get("craft").map(n -> ShipRecipe.parse(n, ctx, price)).orElse(null),
                 node.number("speed", 0),
                 cargo,
                 node.integer("durability", 100, 1, 100_000),
