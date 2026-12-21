@@ -118,7 +118,6 @@ final class ShipFx {
      */
     void tick(Afloat a, @Nullable Player driver, boolean forward, double speedMult, boolean storm) {
         Location at = WorldKit.loc(a.boat);
-        motion(a, at);
         Optional<ShipDef> def = fleet.def(a.row.type());
         WorldBalance.ShipFx cfg = kit.balance().shipFx();
         double top = Math.max(cfg.topSpeed() * speedMult, 0.05);
@@ -157,7 +156,7 @@ final class ShipFx {
         gauges.clear();
     }
 
-    private void motion(Afloat a, Location at) {
+    static void motion(Afloat a, Location at) {
         double x = at.getX();
         double z = at.getZ();
         if (Double.isNaN(a.lastX)) {
@@ -171,6 +170,7 @@ final class ShipFx {
         a.lastZ = z;
         if (dx * dx + dz * dz > 9) {
             // Teleported: start over
+            a.cruise.reset();
             a.vx = 0;
             a.vz = 0;
             a.lastStep = 0;
@@ -179,8 +179,11 @@ final class ShipFx {
         }
         double before = speed(a);
         double step = Math.hypot(dx, dz);
-        a.vx += (dx - a.vx) * SMOOTH;
-        a.vz += (dz - a.vz) * SMOOTH;
+        double scale = sampleScale(step, a.lastStep, before);
+        if (scale > 0) {
+            a.vx += (dx * scale - a.vx) * SMOOTH;
+            a.vz += (dz * scale - a.vz) * SMOOTH;
+        }
         // A bump (block, entity, another boat): the boat stops or bounces. Hold the wake for a
         // moment so no piece starts backward or sideways off the bounce. The driver's client moves
         // the boat, so a tick often gets no update and the next one two: one still tick is not a
@@ -190,6 +193,13 @@ final class ShipFx {
             a.wakeAge = -1;
         }
         a.lastStep = step;
+    }
+
+    // Hold one absent sample, then average a batched pair over both ticks.
+    static double sampleScale(double step, double previous, double speed) {
+        if (step == 0 && previous > 0) return 0;
+        if (previous == 0 && speed > 0.08 && step > speed * 1.5) return 0.5;
+        return 1;
     }
 
     static double speed(Afloat a) {

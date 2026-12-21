@@ -117,7 +117,6 @@ final class ShipNavigator {
 
     void tick() {
         double accel = kit.balance().boatAcceleration();
-        double topSpeed = kit.balance().b().number("world.ship.fx.top_speed", 0.36);
         for (Afloat a : fleet.afloatList()) {
             if (!a.boat.isValid()) {
                 var _ =
@@ -136,6 +135,7 @@ final class ShipNavigator {
                 rig.setHeading(at.getYaw(), 0);
             }
             Location pos = WorldKit.loc(a.boat);
+            ShipFx.motion(a, pos);
             var weather = storm(pos);
             boolean inStorm = weather.isPresent();
             Player driver = helm(a);
@@ -158,7 +158,6 @@ final class ShipNavigator {
                                     .map(d -> ShipMath.baseSpeed(d, a.row.upgrades()))
                                     .orElse(1.0);
             if (driver == null) {
-                a.straightTicks = 0;
                 a.cruise.reset();
                 engineSound(a, false);
             } else {
@@ -176,11 +175,15 @@ final class ShipNavigator {
                 double dx = -Math.sin(yaw), dz = Math.cos(yaw);
                 double along = dx * a.vx + dz * a.vz;
                 double across = dz * a.vx - dx * a.vz;
-                a.straightTicks =
-                        straight && Math.abs(across) < accel && a.lastStep > 0 && !inStorm
-                                ? Math.min(a.straightTicks + 1, 100)
-                                : 0;
-                if (a.straightTicks > 60) mult *= 1 + (a.straightTicks - 60) * 0.0025;
+                double cruise =
+                        a.cruise.update(
+                                straight && Math.abs(across) < accel,
+                                a.lastStep > 0,
+                                inStorm,
+                                along,
+                                accel,
+                                mult);
+                mult *= a.cruise.bonus();
                 if (a.ticks % 20 == 0 && straight && a.ticks >= 15 && a.passage.effect == 0) {
                     kit.actionBar(
                             driver,
@@ -190,17 +193,8 @@ final class ShipNavigator {
                                     String.format(
                                             java.util.Locale.ROOT, "%.1f", ShipFx.speed(a) * 20)),
                             net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed(
-                                    "boost",
-                                    Integer.toString(Math.max(0, a.straightTicks - 60) / 4)));
+                                    "boost", Integer.toString(a.cruise.boostPercent())));
                 }
-                double cruise =
-                        a.cruise.next(
-                                straight && Math.abs(across) < accel,
-                                a.lastStep > 0,
-                                along,
-                                topSpeed,
-                                accel,
-                                mult);
                 if (cruise > 0) {
                     a.boat.setVelocity(a.boat.getVelocity().setX(dx * cruise).setZ(dz * cruise));
                 }

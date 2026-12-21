@@ -106,4 +106,47 @@ class PassageTest {
             assertEquals(Math.round(price * 1.15), Consignment.price(i, "seal_rock", 100, 0.15));
         }
     }
+
+    @Test
+    void openWaterRunSurvivesRepeatedLatePacketsOnEveryHull() {
+        assertEquals(.4, CruiseSpeed.waterSpeed(.04), 1e-8);
+        for (double hull : new double[] {1, 1.15, 1.30, 1.60}) {
+            var cruise = new CruiseSpeed();
+            double last = .4;
+            for (int tick = 1; tick <= 600; tick++) {
+                boolean moved = tick % 10 != 0;
+                double speed = cruise.update(true, moved, false, last, .04, hull);
+                if (!moved) assertEquals(0, speed);
+                if (speed > 0) {
+                    assertTrue(speed >= last - 1e-8);
+                    last = speed;
+                }
+                if (tick > 130) assertEquals(.4 * hull * 1.1, last, 1e-8);
+            }
+            assertEquals(10, cruise.boostPercent());
+            assertEquals(0, cruise.update(true, false, false, 0, .04, hull));
+            assertEquals(0, cruise.boostPercent());
+            assertEquals(0, cruise.update(true, true, false, .1, .04, hull));
+        }
+    }
+
+    @Test
+    void delayedPairDoesNotDistortSpeedOrHideStops() {
+        assertEquals(0, ShipFx.sampleScale(0, .4, .4));
+        assertEquals(.4, .8 * ShipFx.sampleScale(.8, 0, .4));
+        assertEquals(1, ShipFx.sampleScale(.4, 0, .4));
+        assertEquals(1, ShipFx.sampleScale(0, 0, .4));
+    }
+
+    @Test
+    void turnsAndStormsImmediatelyEndTheStraightBonus() {
+        var cruise = new CruiseSpeed();
+        for (int i = 0; i < 100; i++) cruise.update(true, true, false, .4, .04, 1);
+        assertEquals(10, cruise.boostPercent());
+        assertEquals(0, cruise.update(false, false, false, .4, .04, 1));
+        assertEquals(0, cruise.boostPercent());
+        for (int i = 0; i < 100; i++) cruise.update(true, true, false, .4, .04, 1);
+        assertTrue(cruise.update(true, true, true, .4, .04, .88) < .44);
+        assertEquals(0, cruise.boostPercent());
+    }
 }
