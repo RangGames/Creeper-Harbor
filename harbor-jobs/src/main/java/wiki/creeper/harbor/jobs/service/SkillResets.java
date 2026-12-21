@@ -62,6 +62,7 @@ final class SkillResets {
                                                 && Objects.requireNonNull(nodes.get(id)).kind()
                                                         == SkillNode.Kind.COMMON)
                         .toList();
+        if (common.isEmpty()) return CompletableFuture.completedFuture(false);
         long invested = m.pointsIn(data, n -> n.kind() == SkillNode.Kind.COMMON);
         boolean free = !data.freeResetUsed();
         long cost = charge && !free ? m.balance().commonResetCost() : 0;
@@ -75,22 +76,25 @@ final class SkillResets {
                     new LedgerEntry(
                             uuid, Currency.MULBINEUL, invested, LedgerReason.SKILL_REFUND, ref));
         }
-        JobsData next = (charge && free ? data.withFreeResetUsed() : data);
+
         Map<SkillId, Integer> kept = new HashMap<>(data.skills());
         common.forEach(kept::remove);
-        JobsData after = next.withSkills(kept);
+
         SeasonId season = hp.season();
         SqlConsumer extra =
                 c -> {
                     JobsRepository.deleteNodes(c, uuid, season, common);
-                    JobsRepository.saveState(c, uuid, season, after);
+                    if (charge && free) JobsRepository.useFreeReset(c, uuid, season);
                 };
         long refunded = refund ? invested : 0;
         return runChange(uuid, entries, extra)
                 .thenApply(
                         ok -> {
-                            if (ok) {
-                                hp.set(JobsManager.COMPONENT, after);
+                            if (ok && hp.equals(m.api().players().get(uuid).orElse(null))) {
+                                JobsData current = m.data(hp).withSkills(kept);
+                                hp.set(
+                                        JobsManager.COMPONENT,
+                                        charge && free ? current.withFreeResetUsed() : current);
                                 m.rebuildModifiers(hp);
                                 Bukkit.getPluginManager()
                                         .callEvent(new SkillResetEvent(uuid, "common", refunded));
@@ -125,8 +129,8 @@ final class SkillResets {
                 data.skills().keySet().stream()
                         .filter(
                                 id ->
-                                        !nodes.containsKey(id)
-                                                || Objects.requireNonNull(nodes.get(id)).kind()
+                                        nodes.containsKey(id)
+                                                && Objects.requireNonNull(nodes.get(id)).kind()
                                                         != SkillNode.Kind.COMMON)
                         .toList();
         long invested = m.pointsIn(data, n -> n.kind() != SkillNode.Kind.COMMON);
@@ -146,19 +150,24 @@ final class SkillResets {
         lineNodes.forEach(kept::remove);
         SeasonId season = hp.season();
         JobTier tier = hp.jobTier();
-        JobsData after = data.withSkills(kept).withCapstoneCleared().withLineChangedAt(changedAt);
+
         SqlConsumer extra =
                 c -> {
                     JobsRepository.deleteNodes(c, uuid, season, lineNodes);
                     JobsRepository.updateJob(c, uuid, season, newLine, tier);
-                    JobsRepository.saveState(c, uuid, season, after);
+                    JobsRepository.changeLine(c, uuid, season, changedAt);
                 };
         return runChange(uuid, entries, extra)
                 .thenApply(
                         ok -> {
-                            if (ok) {
+                            if (ok && hp.equals(m.api().players().get(uuid).orElse(null))) {
                                 hp.setJob(newLine, tier, hp.level(), hp.exp());
-                                hp.set(JobsManager.COMPONENT, after);
+                                hp.set(
+                                        JobsManager.COMPONENT,
+                                        m.data(hp)
+                                                .withSkills(kept)
+                                                .withCapstoneCleared()
+                                                .withLineChangedAt(changedAt));
                                 m.rebuildModifiers(hp);
                                 Bukkit.getPluginManager()
                                         .callEvent(new JobLineChangedEvent(uuid, oldLine, newLine));
@@ -195,13 +204,14 @@ final class SkillResets {
      */
     private CompletableFuture<Boolean> runChange(
             UUID uuid, List<LedgerEntry> entries, SqlConsumer extra) {
-        if (!m.busy().add(uuid)) {
+        if (m.api().players().frozen(uuid) || !m.busy().add(uuid)) {
             return CompletableFuture.completedFuture(false);
         }
         CompletableFuture<Boolean> done =
                 entries.isEmpty()
                         ? m.api().database().asyncVoid(extra).thenApply(_ -> true)
                         : m.api().currency().atomic(entries, extra).thenApply(Result::isOk);
+        m.api().players().holdSession(uuid, done);
         return done.exceptionally(
                         e -> {
                             m.log().error("직업 데이터 변경 실패: {}", uuid, e);
@@ -251,8 +261,8 @@ final class SkillResets {
         return runChange(uuid, entries, c -> JobsRepository.deleteNodes(c, uuid, season, removed))
                 .thenApply(
                         ok -> {
-                            if (ok) {
-                                hp.set(JobsManager.COMPONENT, data.withSkills(kept));
+                            if (ok && hp.equals(m.api().players().get(uuid).orElse(null))) {
+                                hp.set(JobsManager.COMPONENT, m.data(hp).withSkills(kept));
                                 m.rebuildModifiers(hp);
                                 Bukkit.getPluginManager()
                                         .callEvent(new SkillResetEvent(uuid, scope, refunded));
@@ -275,7 +285,11 @@ final class SkillResets {
                         c -> JobsRepository.updateJob(c, uuid, season, nextLine, tier))
                 .thenApply(
                         ok -> {
-                            if (ok) {
+                            if (ok && hp.equals(m.api().players().get(uuid).orElse(null))) {
+                                if (hp.level() > m.levelCap(tier)) {
+                                    hp.setJob(nextLine, tier, m.levelCap(tier), 0);
+                                    hp.set(JobsManager.COMPONENT, m.data(hp).withOverflow(0));
+                                }
                                 if (nextLine == null) {
                                     hp.setJob(
                                             null,

@@ -23,8 +23,10 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.JobLine;
+import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -33,6 +35,7 @@ import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.jobs.api.CapstoneState;
 import wiki.creeper.harbor.jobs.api.event.CapstoneUsedEvent;
+import wiki.creeper.harbor.jobs.api.event.SkillAllocatedEvent;
 import wiki.creeper.harbor.jobs.content.JobLineDef;
 import wiki.creeper.harbor.jobs.content.SkillNode;
 import wiki.creeper.harbor.jobs.data.JobsData;
@@ -77,6 +80,7 @@ public final class CapstoneService implements Listener {
 
     /** Capstone of the player's line (only if invested). */
     private Optional<JobLineDef.Capstone> owned(HarborPlayer hp) {
+        if (hp.jobTier() != JobTier.THIRD) return Optional.empty();
         JobLine line = hp.jobLine().orElse(null);
         return jobs.lineDef(line)
                 .map(JobLineDef::capstone)
@@ -96,29 +100,29 @@ public final class CapstoneService implements Listener {
         JobsData data = jobs.data(hp);
         return new CapstoneState(
                 Optional.of(cap.get().node()),
-                cooldownLeft(data, cap.get()),
-                weeklyLeft(data, cap.get()));
+                cooldownLeft(data, cap.get(), Instant.now()),
+                weeklyLeft(data, cap.get(), api.time().seasonWeek()));
     }
 
-    private static Duration cooldownLeft(JobsData data, JobLineDef.Capstone cap) {
+    static Duration cooldownLeft(JobsData data, JobLineDef.Capstone cap, Instant now) {
         Instant used = data.capstoneUsedAt();
         if (used == null || cap.cooldownSeconds() <= 0) {
             return Duration.ZERO;
         }
-        Duration left = Duration.between(Instant.now(), used.plusSeconds(cap.cooldownSeconds()));
+        Duration left = Duration.between(now, used.plusSeconds(cap.cooldownSeconds()));
         return left.isNegative() ? Duration.ZERO : left;
     }
 
-    private int weeklyLeft(JobsData data, JobLineDef.Capstone cap) {
+    static int weeklyLeft(JobsData data, JobLineDef.Capstone cap, int week) {
         if (cap.weeklyUses() <= 0) {
             return -1;
         }
-        int used = data.capstoneWeek() == api.time().seasonWeek() ? data.capstoneWeekUses() : 0;
+        int used = data.capstoneWeek() == week ? data.capstoneWeekUses() : 0;
         return Math.max(0, cap.weeklyUses() - used);
     }
 
     /**
-     * Weekly capstone (big spender deal): Economy calls it before processing a sale. The use record
+     * Weekly capstone (big spender deal): Economy calls it after committing a sale. The use record
      * is saved immediately.
      */
     public CompletableFuture<Boolean> consumeWeeklyUse(UUID uuid) {
@@ -128,29 +132,139 @@ public final class CapstoneService implements Listener {
         }
         HarborPlayer hp = found.get();
         Optional<JobLineDef.Capstone> cap = owned(hp);
-        if (cap.isEmpty() || weeklyLeft(jobs.data(hp), cap.get()) <= 0) {
+        if (cap.isEmpty() || weeklyLeft(jobs.data(hp), cap.get(), api.time().seasonWeek()) <= 0) {
             return CompletableFuture.completedFuture(false);
         }
-        return recordUse(hp)
-                .thenApply(
-                        _ -> {
-                            Bukkit.getPluginManager()
-                                    .callEvent(new CapstoneUsedEvent(uuid, cap.get().node()));
-                            return true;
-                        });
+        return persistUse(hp, cap.get(), false);
     }
 
-    private CompletableFuture<Void> recordUse(HarborPlayer hp) {
-        JobsData data = jobs.data(hp);
-        int week = api.time().seasonWeek();
-        int uses = (data.capstoneWeek() == week ? data.capstoneWeekUses() : 0) + 1;
-        JobsData next = data.withCapstoneUse(Instant.now(), week, uses);
-        hp.set(JobsManager.COMPONENT, next);
+    private CompletableFuture<Boolean> persistUse(
+            HarborPlayer hp, JobLineDef.Capstone cap, boolean clear) {
         UUID uuid = hp.uuid();
+        if (api.players().frozen(uuid) || !jobs.busy().add(uuid)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        int week = api.time().seasonWeek();
+        Instant now = Instant.now();
+        JobsData next = nextUse(jobs.data(hp), now, week, cap.weeklyUses() > 0, clear);
         SeasonId season = hp.season();
-        return api.database()
-                .asyncVoid(c -> JobsRepository.saveState(c, uuid, season, next))
-                .thenRunAsync(() -> {}, tasks.main());
+        var write = api.database().asyncVoid(c -> JobsRepository.saveUse(c, uuid, season, next));
+        api.players().holdSession(uuid, write);
+        return write.handleAsync(
+                (ignored, error) -> {
+                    jobs.busy().remove(uuid);
+                    if (error != null) {
+                        jobs.log().error("궁극기 기록 저장 실패: {}", uuid, error);
+                        return false;
+                    }
+                    if (!hp.equals(api.players().get(uuid).orElse(null))) return true;
+                    hp.set(
+                            JobsManager.COMPONENT,
+                            nextUse(jobs.data(hp), now, week, cap.weeklyUses() > 0, clear));
+                    if (!clear)
+                        Bukkit.getPluginManager()
+                                .callEvent(new CapstoneUsedEvent(uuid, cap.node()));
+                    return true;
+                },
+                tasks.main());
+    }
+
+    static JobsData nextUse(JobsData data, Instant now, int week, boolean weekly, boolean clear) {
+        if (clear) return data.withCapstoneCleared();
+        if (!weekly) return data.withCapstoneUse(now, data.capstoneWeek(), data.capstoneWeekUses());
+        int uses = data.capstoneWeek() == week ? data.capstoneWeekUses() : 0;
+        return data.withCapstoneUse(now, week, uses + 1);
+    }
+
+    @EventHandler
+    public void learned(SkillAllocatedEvent event) {
+        Player player = Bukkit.getPlayer(event.player());
+        if (player == null || event.rank() != 1) return;
+        var cap =
+                owned(api.players().get(player))
+                        .filter(c -> c.node().equals(event.node()))
+                        .orElse(null);
+        if (cap == null) return;
+        if (cap.item() != null
+                && player.getInventory().firstEmpty() >= 0
+                && !hasItem(player, cap)) {
+            jobs.content()
+                    .get(ItemDef.TYPE, cap.item().id())
+                    .ifPresent(
+                            def -> {
+                                player.getInventory().addItem(api.items().create(def, 1));
+                                api.players().saveSoon(event.player());
+                            });
+        }
+        describe(player);
+    }
+
+    private boolean hasItem(Player player, JobLineDef.Capstone cap) {
+        for (ItemStack stack : player.getInventory().getContents()) {
+            if (stack != null
+                    && api.items().read(stack).orElse(null) instanceof HarborItem.Plain plain
+                    && plain.id().equals(cap.item())) return true;
+        }
+        return false;
+    }
+
+    public void describe(Player player) {
+        HarborPlayer hp = api.players().get(player);
+        var cap = owned(hp).orElse(null);
+        if (cap == null) {
+            long invested =
+                    jobs.pointsIn(
+                            jobs.data(hp),
+                            n ->
+                                    n.kind() == SkillNode.Kind.LINE_THIRD
+                                            && n.line() == hp.jobLine().orElse(null));
+            api.messages()
+                    .send(
+                            player,
+                            "jobs.capstone.requirements",
+                            Placeholder.unparsed("paid", String.valueOf(invested)),
+                            Placeholder.unparsed(
+                                    "required", String.valueOf(jobs.balance().capstoneRequires())));
+            return;
+        }
+        if (cap.weeklyUses() > 0) {
+            api.messages()
+                    .send(
+                            player,
+                            "jobs.capstone.weekly",
+                            Placeholder.unparsed(
+                                    "left", String.valueOf(state(hp.uuid()).weeklyUsesLeft())));
+        } else if (cap.item() == null) {
+            api.messages().send(player, "jobs.capstone.passive");
+        } else {
+            var node = jobs.nodes().get(cap.node());
+            if (node == null) return;
+            api.messages()
+                    .send(
+                            player,
+                            "jobs.capstone.status",
+                            Placeholder.unparsed("name", node.name()),
+                            Placeholder.unparsed(
+                                    "duration", String.valueOf(cap.durationSeconds() / 60)),
+                            Placeholder.unparsed(
+                                    "cooldown", String.valueOf(cap.cooldownSeconds() / 60)),
+                            Placeholder.unparsed(
+                                    "left",
+                                    String.valueOf(minutes(state(hp.uuid()).cooldownLeft()))));
+        }
+    }
+
+    static long minutes(Duration left) {
+        return (left.toMillis() + 59999) / 60000;
+    }
+
+    public void use(Player player) {
+        var cap = owned(api.players().get(player)).orElse(null);
+        if (cap == null || cap.item() == null) {
+            describe(player);
+            return;
+        }
+        activate(player, cap);
     }
 
     @EventHandler
@@ -185,57 +299,107 @@ public final class CapstoneService implements Listener {
         if (cap == null) {
             return;
         }
-        // After a line change, old capstone items cannot be used; tell the player to exchange them
-        // at the guild
         if (hp.jobLine().orElse(null) != def.get().line()) {
             api.messages().send(player, "jobs.capstone.wrong_line");
             return;
         }
-        if (jobs.data(hp).rank(cap.node()) <= 0) {
+        activate(player, cap);
+    }
+
+    private void activate(Player player, JobLineDef.Capstone cap) {
+        HarborPlayer hp = api.players().get(player);
+        if (api.infra().role() == ServerRole.LOBBY) {
+            api.messages().send(player, "jobs.capstone.lobby");
+            return;
+        }
+        if (owned(hp).filter(cap::equals).isEmpty()) {
             api.messages().send(player, "jobs.capstone.locked");
             return;
         }
-        Duration left = cooldownLeft(jobs.data(hp), cap);
-        if (!left.isZero()) {
+        if (player.isDead()
+                || player.getGameMode() == org.bukkit.GameMode.SPECTATOR
+                || jobs.busy().contains(hp.uuid())
+                || api.players().frozen(hp.uuid())) {
+            api.messages().send(player, "jobs.invest.busy");
+            return;
+        }
+        Duration left = cooldownLeft(jobs.data(hp), cap, Instant.now());
+        if (left.isPositive()) {
             api.messages()
                     .send(
                             player,
                             "jobs.capstone.cooldown",
-                            Placeholder.unparsed("minutes", String.valueOf(left.toMinutes() + 1)));
+                            Placeholder.unparsed("minutes", String.valueOf(minutes(left))));
             return;
         }
         SkillNode node = jobs.nodes().get(cap.node());
-        if (node == null) {
-            return;
-        }
-        var _ = recordUse(hp);
-        Instant until = Instant.now().plusSeconds(cap.durationSeconds());
-        String source = "capstone:" + cap.node().id().path();
-        if (cap.radius() > 0) {
-            areas.add(
-                    new Area(
-                            hp.uuid(),
-                            source + ":" + UUID.randomUUID(),
-                            Objects.requireNonNull(player.getLocation()),
-                            cap.radius(),
-                            until,
-                            node.effects()));
-        } else {
-            for (SkillNode.Effect effect : node.effects()) {
+        if (node == null || !node.isActive()) return;
+        Location center = Objects.requireNonNull(player.getLocation());
+        var _ =
+                persistUse(hp, cap, false)
+                        .thenAccept(
+                                ok -> {
+                                    if (!ok) {
+                                        api.messages().send(player, "jobs.capstone.failed");
+                                        return;
+                                    }
+                                    if (cap.radius() > 0) {
+                                        areas.add(
+                                                new Area(
+                                                        hp.uuid(),
+                                                        source(cap) + ":" + UUID.randomUUID(),
+                                                        center,
+                                                        cap.radius(),
+                                                        Instant.now()
+                                                                .plusSeconds(cap.durationSeconds()),
+                                                        node.effects()));
+                                        tickAreas();
+                                    } else if (player.isOnline()) {
+                                        sync(hp);
+                                    }
+                                    if (player.isOnline()) {
+                                        applyCooldown(
+                                                player,
+                                                cap,
+                                                Duration.ofSeconds(cap.cooldownSeconds()));
+                                        api.messages().send(player, "jobs.capstone.used");
+                                    }
+                                });
+    }
+
+    private static String source(JobLineDef.Capstone cap) {
+        return "capstone:" + cap.node().id().path();
+    }
+
+    /** Restore a personal buff only for its remaining lifetime, never restart the timer. */
+    void sync(HarborPlayer hp) {
+        var current = owned(hp).orElse(null);
+        UUID uuid = hp.uuid();
+        if (areas.removeIf(
+                a -> a.owner().equals(uuid) && (current == null || current.radius() == 0)))
+            tickAreas();
+        for (var def : jobs.content().all(JobLineDef.TYPE).values()) {
+            var cap = def.capstone();
+            if (cap == null || cap.item() == null || cap.radius() > 0) continue;
+            String id = source(cap);
+            api.modifiers().removeSource(uuid, id);
+            Instant used = jobs.data(hp).capstoneUsedAt();
+            if (!cap.equals(current) || used == null) continue;
+            Instant until = used.plusSeconds(cap.durationSeconds());
+            var node = jobs.nodes().get(cap.node());
+            if (node == null || !until.isAfter(Instant.now())) continue;
+            for (var effect : node.effects()) {
                 api.modifiers()
                         .add(
-                                hp.uuid(),
+                                uuid,
                                 new Modifier(
                                         effect.stat(),
                                         effect.op(),
                                         effect.valuePerRank(),
-                                        source,
+                                        id,
                                         until));
             }
         }
-        applyCooldown(player, cap, Duration.ofSeconds(cap.cooldownSeconds()));
-        api.messages().send(player, "jobs.capstone.used");
-        Bukkit.getPluginManager().callEvent(new CapstoneUsedEvent(hp.uuid(), cap.node()));
     }
 
     /** Reapplies the remaining cooldown to items on join or server move. */
@@ -244,39 +408,35 @@ public final class CapstoneService implements Listener {
         owned(hp)
                 .ifPresent(
                         cap -> {
-                            Duration left = cooldownLeft(jobs.data(hp), cap);
+                            Duration left = cooldownLeft(jobs.data(hp), cap, Instant.now());
                             if (!left.isZero()) {
                                 applyCooldown(player, cap, left);
                             }
                         });
     }
 
-    public void clearCooldown(UUID uuid) {
-        api.players()
-                .get(uuid)
-                .ifPresent(
-                        hp -> {
-                            JobsData next = jobs.data(hp).withCapstoneCleared();
-                            hp.set(JobsManager.COMPONENT, next);
-                            SeasonId season = hp.season();
-                            var _ =
-                                    api.database()
-                                            .asyncVoid(
-                                                    c ->
-                                                            JobsRepository.saveState(
-                                                                    c, uuid, season, next));
-                            Player player = Bukkit.getPlayer(uuid);
-                            if (player != null) {
-                                owned(hp)
-                                        .ifPresent(
-                                                cap -> applyCooldown(player, cap, Duration.ZERO));
+    public CompletableFuture<Boolean> clearCooldown(UUID uuid) {
+        var hp = api.players().get(uuid).orElse(null);
+        if (hp == null) return CompletableFuture.completedFuture(false);
+        var cap = owned(hp).orElse(null);
+        if (cap == null || cap.cooldownSeconds() == 0)
+            return CompletableFuture.completedFuture(false);
+        return persistUse(hp, cap, true)
+                .thenApply(
+                        ok -> {
+                            if (ok && hp.equals(api.players().get(uuid).orElse(null))) {
+                                sync(hp);
+                                if (areas.removeIf(a -> a.owner().equals(uuid))) tickAreas();
+                                Player player = Bukkit.getPlayer(uuid);
+                                if (player != null) applyCooldown(player, cap, Duration.ZERO);
                             }
+                            return ok;
                         });
     }
 
     private void applyCooldown(Player player, JobLineDef.Capstone cap, Duration left) {
         Material material = material(cap);
-        if (material != null) {
+        if (material != null && (left.isZero() || hasItem(player, cap))) {
             player.setCooldown(material, (int) Math.min(Integer.MAX_VALUE, left.toSeconds() * 20));
         }
     }

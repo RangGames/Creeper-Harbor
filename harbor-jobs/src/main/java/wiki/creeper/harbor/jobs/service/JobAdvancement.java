@@ -1,7 +1,9 @@
 package wiki.creeper.harbor.jobs.service;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -25,6 +27,7 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.task.Sequence;
 import wiki.creeper.harbor.jobs.api.AdvanceResult;
+import wiki.creeper.harbor.jobs.api.event.JobAdvanceCheckEvent;
 import wiki.creeper.harbor.jobs.api.event.JobAdvancedEvent;
 import wiki.creeper.harbor.jobs.content.JobsBalance;
 import wiki.creeper.harbor.jobs.data.JobsData;
@@ -48,6 +51,16 @@ final class JobAdvancement {
     private static final Duration DIALOG_TIMEOUT = Duration.ofMinutes(5);
 
     private final JobsManager m;
+    private final Map<UUID, CompletableFuture<AdvanceResult>> pending = new HashMap<>();
+
+    void cancel(UUID uuid) {
+        var request = pending.remove(uuid);
+        if (request != null) request.complete(AdvanceResult.CANCELLED);
+    }
+
+    void stop() {
+        List.copyOf(pending.keySet()).forEach(this::cancel);
+    }
 
     JobAdvancement(JobsManager m) {
         this.m = m;
@@ -56,7 +69,7 @@ final class JobAdvancement {
     CompletableFuture<AdvanceResult> request(Player player, JobTier target) {
         HarborPlayer hp = m.api().players().get(player);
         JobsBalance b = m.balance();
-        if (m.busy().contains(hp.uuid())) {
+        if (m.busy().contains(hp.uuid()) || m.api().players().frozen(hp.uuid())) {
             return CompletableFuture.completedFuture(AdvanceResult.BUSY);
         }
         if (target.level() != hp.jobTier().level() + 1) {
@@ -70,11 +83,21 @@ final class JobAdvancement {
             return CompletableFuture.completedFuture(AdvanceResult.NOT_ENOUGH_GOLD);
         }
         CompletableFuture<AdvanceResult> result = new CompletableFuture<>();
+        UUID uuid = hp.uuid();
+        cancel(uuid);
+        pending.put(uuid, result);
+        var _ = result.whenComplete((v, e) -> pending.remove(uuid, result));
         var _ =
                 m.tasks()
                         .later(
                                 DIALOG_TIMEOUT.toSeconds() * 20,
-                                () -> result.complete(AdvanceResult.CANCELLED));
+                                () -> {
+                                    if (pending.remove(uuid, result)) {
+                                        result.complete(AdvanceResult.CANCELLED);
+                                        if (target == JobTier.SECOND && player.isOnline())
+                                            m.selectScreen().closeOpen(player);
+                                    }
+                                });
         if (target == JobTier.SECOND) {
             // The line is picked on the job selection screen (character preview, previous / next
             // / confirm); the cost confirmation dialog still follows
@@ -99,6 +122,7 @@ final class JobAdvancement {
             JobLine line,
             long cost,
             CompletableFuture<AdvanceResult> result) {
+        if (result.isDone()) return;
         String name = m.lineDef(line).map(d -> d.name(target.level())).orElse(line.key());
         m.api()
                 .dialogs()
@@ -130,21 +154,36 @@ final class JobAdvancement {
             JobLine line,
             long cost,
             CompletableFuture<AdvanceResult> result) {
-        HarborPlayer hp = m.api().players().get(player);
-        UUID uuid = hp.uuid();
-        SeasonId season = hp.season();
+        UUID uuid = player.getUniqueId();
+        if (result.isDone() || !pending.remove(uuid, result)) return;
+        HarborPlayer hp = m.api().players().get(uuid).orElse(null);
+        if (!player.isOnline() || hp == null || m.api().players().frozen(uuid)) {
+            result.complete(AdvanceResult.CANCELLED);
+            return;
+        }
+        JobsBalance balance = m.balance();
+        if (target.level() != hp.jobTier().level() + 1
+                || (target == JobTier.THIRD && hp.jobLine().orElse(null) != line)
+                || m.lineDef(line).isEmpty()) {
+            result.complete(AdvanceResult.WRONG_TIER);
+            return;
+        }
+        if (hp.level() < balance.advanceLevel(target)) {
+            result.complete(AdvanceResult.LEVEL_TOO_LOW);
+            return;
+        }
+        if (cost != balance.advanceCost(target)
+                || !new JobAdvanceCheckEvent(uuid, target, line).callEvent()) {
+            result.complete(AdvanceResult.CANCELLED);
+            return;
+        }
         if (!m.busy().add(uuid)) {
             result.complete(AdvanceResult.BUSY);
             return;
         }
+        SeasonId season = hp.season();
         String ref = "adv:" + season.value() + ":" + uuid + ":" + target.level();
-        // Update the cache first: if changed after commit, a quit or auto-save (saveBase) in
-        // between would overwrite the committed job_tier with the old tier in memory. Reverted on
-        // failure
-        JobLine prevLine = hp.jobLine().orElse(null);
-        JobTier prevTier = hp.jobTier();
-        hp.setJob(line, target, hp.level(), hp.exp());
-        var _ =
+        var payment =
                 m.api()
                         .currency()
                         .atomic(
@@ -155,34 +194,33 @@ final class JobAdvancement {
                                                 -cost,
                                                 LedgerReason.JOB_ADVANCE,
                                                 ref)),
-                                c -> JobsRepository.updateJob(c, uuid, season, line, target))
-                        .thenAccept(
-                                r -> {
-                                    m.busy().remove(uuid);
-                                    switch (r) {
-                                        case Result.Ok<List<Long>, LedgerError> _ -> {
-                                            afterAdvance(hp, target, line);
-                                            result.complete(AdvanceResult.OK);
-                                        }
-                                        case Result.Err<List<Long>, LedgerError>(
-                                                        LedgerError error) -> {
-                                            if (error == LedgerError.DUPLICATE) {
-                                                // A payment and advancement with the same reference
-                                                // ID was already committed (the tier had been
-                                                // overwritten by a save race). Do not charge again;
-                                                // only sync the tier
-                                                afterAdvance(hp, target, line);
-                                                result.complete(AdvanceResult.OK);
-                                                return;
-                                            }
-                                            hp.setJob(prevLine, prevTier, hp.level(), hp.exp());
-                                            result.complete(
-                                                    error == LedgerError.INSUFFICIENT_FUNDS
-                                                            ? AdvanceResult.NOT_ENOUGH_GOLD
-                                                            : AdvanceResult.FAILED);
-                                        }
+                                c -> JobsRepository.updateJob(c, uuid, season, line, target));
+        m.api().players().holdSession(uuid, payment);
+        var _ =
+                payment.whenComplete(
+                        (r, error) -> {
+                            m.busy().remove(uuid);
+                            if (error != null) {
+                                m.log().error("전직 처리 실패: {}", uuid, error);
+                                result.complete(AdvanceResult.FAILED);
+                            } else if (r
+                                    instanceof
+                                    Result.Err<List<Long>, LedgerError>(LedgerError reason)) {
+                                result.complete(
+                                        reason == LedgerError.INSUFFICIENT_FUNDS
+                                                ? AdvanceResult.NOT_ENOUGH_GOLD
+                                                : AdvanceResult.FAILED);
+                            } else {
+                                try {
+                                    if (hp.equals(m.api().players().get(uuid).orElse(null))
+                                            && !m.api().players().frozen(uuid)) {
+                                        afterAdvance(hp, target, line);
                                     }
-                                });
+                                } finally {
+                                    result.complete(AdvanceResult.OK);
+                                }
+                            }
+                        });
     }
 
     /** Main thread after commit: cache → automatic passives → apply overflow → event → cutscene. */

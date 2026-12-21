@@ -46,10 +46,20 @@ public final class JobsContent {
                 if (capstone == null) {
                     return;
                 }
+                if ((capstone.item() != null) != (capstone.cooldownSeconds() > 0)
+                        || (capstone.item() != null
+                                && (capstone.durationSeconds() < 1
+                                        || capstone.durationSeconds() > capstone.cooldownSeconds()
+                                        || capstone.weeklyUses() > 0))) {
+                    check.error("사용형 궁극기의 아이템, 지속 시간, 재사용 시간과 주간 제한을 확인하세요: " + capstone.node());
+                }
                 check.snapshot()
                         .get(SkillNode.TYPE, capstone.node().id())
                         .ifPresent(
                                 node -> {
+                                    if (node.cooldown() != capstone.cooldownSeconds()) {
+                                        check.error("궁극기의 재사용 시간이 스킬 트리와 다릅니다: " + capstone.node());
+                                    }
                                     if (node.kind() != SkillNode.Kind.CAPSTONE
                                             || node.line() != def.line()) {
                                         check.error(

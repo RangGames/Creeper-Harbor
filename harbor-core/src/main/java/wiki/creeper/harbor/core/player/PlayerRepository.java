@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -92,22 +91,17 @@ final class PlayerRepository {
             ps.setString(3, s.uuid().toString());
             ps.executeUpdate();
         }
+        // Jobs owns line and tier in the advancement/payment transaction. A stale snapshot
+        // from a quit or handoff must never undo a committed promotion or line change.
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "UPDATE player_season SET job_line = ?, job_tier = ?, level = ?, exp = ?, reputation = ?"
+                        "UPDATE player_season SET level = ?, exp = ?, reputation = ?"
                                 + " WHERE uuid = ? AND season = ?")) {
-            JobLine line = s.jobLine();
-            if (line == null) {
-                ps.setNull(1, Types.VARCHAR);
-            } else {
-                ps.setString(1, line.key());
-            }
-            ps.setInt(2, s.jobTier().level());
-            ps.setInt(3, s.level());
-            ps.setLong(4, s.exp());
-            ps.setInt(5, s.reputation());
-            ps.setString(6, s.uuid().toString());
-            ps.setInt(7, s.season().value());
+            ps.setInt(1, s.level());
+            ps.setLong(2, s.exp());
+            ps.setInt(3, s.reputation());
+            ps.setString(4, s.uuid().toString());
+            ps.setInt(5, s.season().value());
             ps.executeUpdate();
         }
     }

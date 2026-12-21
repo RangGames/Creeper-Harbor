@@ -211,7 +211,29 @@ public final class SkillMenu {
     private void confirm(Player player, SkillNode node, int page) {
         InvestResult check = jobs.checkInvest(api.players().get(player), node.id());
         if (check != InvestResult.OK) {
-            api.messages().send(player, check.messageKey());
+            if (node.kind() == SkillNode.Kind.CAPSTONE
+                    && (check == InvestResult.JOB_LOCKED || check == InvestResult.MAX_RANK)) {
+                player.performCommand("궁극기 확인");
+            } else if (check == InvestResult.TIER_LOCKED) {
+                var hp = api.players().get(player);
+                long paid =
+                        jobs.pointsIn(
+                                jobs.data(hp),
+                                n -> n.tree().equals(node.tree()) && n.line() == node.line());
+                api.messages()
+                        .send(
+                                player,
+                                "jobs.invest.tree_points",
+                                Placeholder.unparsed("paid", String.valueOf(paid)),
+                                Placeholder.unparsed(
+                                        "required",
+                                        String.valueOf(
+                                                Math.max(
+                                                        jobs.balance().tierPoints(node.tier()),
+                                                        node.pointsInTree()))));
+            } else {
+                api.messages().send(player, check.messageKey());
+            }
             return;
         }
         MessageService msg = api.messages();
@@ -228,6 +250,12 @@ public final class SkillMenu {
                         msg.get("jobs.skill.no"),
                         ok -> {
                             if (!ok) {
+                                open(player, page);
+                                return;
+                            }
+                            if (!player.isOnline()) return;
+                            if (!node.equals(jobs.nodes().get(node.id()))) {
+                                msg.send(player, "jobs.invest.changed");
                                 open(player, page);
                                 return;
                             }

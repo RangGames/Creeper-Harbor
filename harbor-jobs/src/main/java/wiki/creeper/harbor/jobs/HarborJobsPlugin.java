@@ -24,6 +24,7 @@ import wiki.creeper.harbor.jobs.ui.SkillMenu;
  */
 public final class HarborJobsPlugin extends HarborModule {
 
+    private @org.jspecify.annotations.Nullable JobsManager manager;
     private @org.jspecify.annotations.Nullable JobHud hud;
 
     @Override
@@ -41,6 +42,7 @@ public final class HarborJobsPlugin extends HarborModule {
         ctx.playerComponent(JobsManager.COMPONENT);
 
         JobsManager jobs = new JobsManager(this, api, ctx.tasks(), getSLF4JLogger());
+        manager = jobs;
         CapstoneService capstones = new CapstoneService(api, jobs, ctx.tasks());
         CatchUpService catchUp = new CatchUpService(api, ctx.tasks(), getSLF4JLogger());
         jobs.attach(capstones, catchUp);
@@ -56,8 +58,8 @@ public final class HarborJobsPlugin extends HarborModule {
         ctx.listen(new wiki.creeper.harbor.jobs.service.TagPackets());
         ctx.listen(jobs.selectScreenListener());
         ctx.listen(catchUp);
+        ctx.listen(capstones);
         if (!lobby) {
-            ctx.listen(capstones);
             capstones.start();
         }
         catchUp.start();
@@ -88,6 +90,7 @@ public final class HarborJobsPlugin extends HarborModule {
 
     @Override
     protected void disable() {
+        if (manager != null) manager.stop();
         JobHud jobHud = hud;
         if (jobHud != null) {
             jobHud.stop();

@@ -24,15 +24,18 @@ public final class JobsRepository {
 
     public static JobsData load(Connection c, UUID uuid, SeasonId season) throws SQLException {
         Map<SkillId, Integer> skills = new HashMap<>();
+        Map<SkillId, Long> paid = new HashMap<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT node_id, `rank` FROM skill_alloc WHERE uuid = ? AND season = ?")) {
+                        "SELECT node_id, `rank`, invested FROM skill_alloc WHERE uuid = ? AND season = ?")) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     try {
-                        skills.put(SkillId.parse(rs.getString(1)), rs.getInt(2));
+                        SkillId node = SkillId.parse(rs.getString(1));
+                        skills.put(node, rs.getInt(2));
+                        paid.put(node, rs.getLong(3));
                     } catch (IllegalArgumentException e) {
                         // Ignore malformed rows (nodes removed from content are refunded after
                         // join)
@@ -49,12 +52,13 @@ public final class JobsRepository {
             ps.setInt(2, season.value());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return JobsData.EMPTY.withSkills(skills);
+                    return JobsData.EMPTY.withSkills(skills, paid);
                 }
                 Timestamp used = rs.getTimestamp(3);
                 Timestamp lineChanged = rs.getTimestamp(8);
                 return new JobsData(
                         skills,
+                        paid,
                         rs.getLong(1),
                         rs.getBoolean(2),
                         used == null ? null : used.toInstant(),
@@ -68,43 +72,63 @@ public final class JobsRepository {
         }
     }
 
-    /**
-     * Saves jobs_state (write-behind or inside a transaction). skill_alloc is written directly by
-     * the investment transaction.
-     */
+    /** Never overwrite transactional fields from an older quit or auto-save snapshot. */
     public static void saveState(Connection c, UUID uuid, SeasonId season, JobsData data)
             throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO jobs_state (uuid, season, overflow_exp, free_reset_used, capstone_used_at, capstone_week,"
-                                + " capstone_week_uses, tier_first_q4, tier_first_q5, line_changed_at, join_bonus_given)"
-                                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-                                + " ON DUPLICATE KEY UPDATE overflow_exp = VALUES(overflow_exp), free_reset_used = VALUES(free_reset_used),"
-                                + " capstone_used_at = VALUES(capstone_used_at), capstone_week = VALUES(capstone_week),"
-                                + " capstone_week_uses = VALUES(capstone_week_uses), tier_first_q4 = VALUES(tier_first_q4),"
-                                + " tier_first_q5 = VALUES(tier_first_q5), line_changed_at = VALUES(line_changed_at),"
+                        "INSERT INTO jobs_state (uuid, season, overflow_exp, tier_first_q4, tier_first_q5, join_bonus_given)"
+                                + " VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE overflow_exp = VALUES(overflow_exp),"
+                                + " tier_first_q4 = VALUES(tier_first_q4), tier_first_q5 = VALUES(tier_first_q5),"
                                 + " join_bonus_given = VALUES(join_bonus_given)")) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, season.value());
             ps.setLong(3, data.overflowExp());
-            ps.setBoolean(4, data.freeResetUsed());
+            ps.setBoolean(4, data.tierFirstQ4());
+            ps.setBoolean(5, data.tierFirstQ5());
+            ps.setBoolean(6, data.joinBonusGiven());
+            ps.executeUpdate();
+        }
+    }
+
+    public static void useFreeReset(Connection c, UUID uuid, SeasonId season) throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO jobs_state (uuid, season, free_reset_used) VALUES (?, ?, TRUE)"
+                                + " ON DUPLICATE KEY UPDATE free_reset_used = TRUE")) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, season.value());
+            ps.executeUpdate();
+        }
+    }
+
+    public static void changeLine(Connection c, UUID uuid, SeasonId season, Instant at)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO jobs_state (uuid, season, line_changed_at) VALUES (?, ?, ?)"
+                                + " ON DUPLICATE KEY UPDATE line_changed_at = VALUES(line_changed_at), capstone_used_at = NULL")) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, season.value());
+            ps.setTimestamp(3, Timestamp.from(at));
+            ps.executeUpdate();
+        }
+    }
+
+    public static void saveUse(Connection c, UUID uuid, SeasonId season, JobsData data)
+            throws SQLException {
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO jobs_state (uuid, season, capstone_used_at, capstone_week, capstone_week_uses)"
+                                + " VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE capstone_used_at = VALUES(capstone_used_at),"
+                                + " capstone_week = VALUES(capstone_week), capstone_week_uses = VALUES(capstone_week_uses)")) {
+            ps.setString(1, uuid.toString());
+            ps.setInt(2, season.value());
             Instant used = data.capstoneUsedAt();
-            if (used == null) {
-                ps.setNull(5, Types.TIMESTAMP);
-            } else {
-                ps.setTimestamp(5, Timestamp.from(used));
-            }
-            ps.setInt(6, data.capstoneWeek());
-            ps.setInt(7, data.capstoneWeekUses());
-            ps.setBoolean(8, data.tierFirstQ4());
-            ps.setBoolean(9, data.tierFirstQ5());
-            Instant lineChanged = data.lineChangedAt();
-            if (lineChanged == null) {
-                ps.setNull(10, Types.TIMESTAMP);
-            } else {
-                ps.setTimestamp(10, Timestamp.from(lineChanged));
-            }
-            ps.setBoolean(11, data.joinBonusGiven());
+            if (used == null) ps.setNull(3, Types.TIMESTAMP);
+            else ps.setTimestamp(3, Timestamp.from(used));
+            ps.setInt(4, data.capstoneWeek());
+            ps.setInt(5, data.capstoneWeekUses());
             ps.executeUpdate();
         }
     }
@@ -116,16 +140,30 @@ public final class JobsRepository {
     public static void setRank(
             Connection c, UUID uuid, SeasonId season, SkillId node, int rank, long cost)
             throws SQLException {
+        if (rank == 1) {
+            try (PreparedStatement ps =
+                    c.prepareStatement(
+                            "INSERT INTO skill_alloc (uuid, season, node_id, `rank`, invested) VALUES (?, ?, ?, 1, ?)")) {
+                ps.setString(1, uuid.toString());
+                ps.setInt(2, season.value());
+                ps.setString(3, node.toString());
+                ps.setLong(4, cost);
+                ps.executeUpdate();
+            }
+            return;
+        }
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO skill_alloc (uuid, season, node_id, `rank`, invested) VALUES (?, ?, ?, ?, ?)"
-                                + " ON DUPLICATE KEY UPDATE `rank` = VALUES(`rank`), invested = invested + VALUES(invested)")) {
-            ps.setString(1, uuid.toString());
-            ps.setInt(2, season.value());
-            ps.setString(3, node.toString());
-            ps.setInt(4, rank);
-            ps.setLong(5, Math.max(0, cost));
-            ps.executeUpdate();
+                        "UPDATE skill_alloc SET invested = IF(invested = 0, `rank` * ?, invested) + ?, `rank` = ?"
+                                + " WHERE uuid = ? AND season = ? AND node_id = ? AND `rank` = ?")) {
+            ps.setLong(1, cost);
+            ps.setLong(2, cost);
+            ps.setInt(3, rank);
+            ps.setString(4, uuid.toString());
+            ps.setInt(5, season.value());
+            ps.setString(6, node.toString());
+            ps.setInt(7, rank - 1);
+            if (ps.executeUpdate() != 1) throw new SQLException("투자 전 스킬 등급이 변경되었습니다: " + node);
         }
     }
 
@@ -161,7 +199,9 @@ public final class JobsRepository {
                 ps.setString(3, node.toString());
                 ps.addBatch();
             }
-            ps.executeBatch();
+            for (int affected : ps.executeBatch()) {
+                if (affected == 0) throw new SQLException("이미 초기화된 스킬입니다.");
+            }
         }
     }
 

@@ -527,7 +527,7 @@ final class JobSelectScreen implements Listener {
     }
 
     /** Closes this player's screen if one is open (its close handler cleans up and cancels). */
-    private void closeOpen(Player player) {
+    void closeOpen(Player player) {
         if (player.getOpenInventory().getTopInventory().getHolder() instanceof Session) {
             player.closeInventory();
         }

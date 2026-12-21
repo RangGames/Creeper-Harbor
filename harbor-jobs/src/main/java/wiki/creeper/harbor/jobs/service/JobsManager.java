@@ -1,7 +1,6 @@
 package wiki.creeper.harbor.jobs.service;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -12,7 +11,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -24,16 +22,13 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
-import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.SkillId;
-import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
-import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.api.StatKey;
@@ -42,13 +37,10 @@ import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.jobs.api.AdvanceResult;
 import wiki.creeper.harbor.jobs.api.CapstoneState;
 import wiki.creeper.harbor.jobs.api.ExpGrant;
-import wiki.creeper.harbor.jobs.api.ExpSource;
 import wiki.creeper.harbor.jobs.api.InvestResult;
 import wiki.creeper.harbor.jobs.api.JobState;
 import wiki.creeper.harbor.jobs.api.JobsService;
 import wiki.creeper.harbor.jobs.api.SkillNodeInfo;
-import wiki.creeper.harbor.jobs.api.event.JobExpGainEvent;
-import wiki.creeper.harbor.jobs.api.event.JobLevelUpEvent;
 import wiki.creeper.harbor.jobs.content.JobLineDef;
 import wiki.creeper.harbor.jobs.content.JobsBalance;
 import wiki.creeper.harbor.jobs.content.SkillNode;
@@ -84,6 +76,7 @@ public final class JobsManager implements JobsService, Listener {
     private final JobAdvancement advancement = new JobAdvancement(this);
     private final SkillResets resets = new SkillResets(this);
     private final SkillAllocator allocator = new SkillAllocator(this);
+    private final JobProgression progression;
     private final JoinRewards joinRewards = new JoinRewards(this);
 
     public JobsManager(Plugin plugin, HarborApi api, Tasks tasks, Logger log) {
@@ -92,6 +85,7 @@ public final class JobsManager implements JobsService, Listener {
         this.tasks = tasks;
         this.log = log;
         this.curve = LevelCurve.of(balance());
+        this.progression = new JobProgression(this, api, advancement);
     }
 
     /**
@@ -227,132 +221,22 @@ public final class JobsManager implements JobsService, Listener {
         return Math.min(balance().levelCap(tier), curve.maxLevel());
     }
 
-    // ------------------------------------------------------------------ Experience
-
     @Override
     public long grantExp(UUID player, ExpGrant grant) {
-        Optional<HarborPlayer> found = api.players().get(player);
-        if (found.isEmpty() || grant.base() <= 0) {
-            return 0;
-        }
-        HarborPlayer hp = found.get();
-        JobsBalance b = balance();
-        double amount = grant.base();
-        // Region decay: ×mult at recommended level + gap or above (gold and quality untouched)
-        if (grant.source() == ExpSource.FISHING && grant.region() != null) {
-            Optional<RegionDef> region = content().get(RegionDef.TYPE, grant.region().id());
-            if (region.isPresent()
-                    && region.get().recLevel() > 0
-                    && hp.level() >= region.get().recLevel() + b.regionDecayGap()) {
-                amount *= b.regionDecayMult();
-            }
-        }
-        amount *= api.modifiers().value(player, EXP_GAIN);
-        JobExpGainEvent event = new JobExpGainEvent(player, grant.source(), amount);
-        Bukkit.getPluginManager().callEvent(event);
-        if (event.isCancelled()) {
-            return 0;
-        }
-        long granted = (long) Math.floor(event.amount());
-        addExp(hp, granted, grant.source() == ExpSource.QUEST);
-        return granted;
+        return progression.grantExp(player, grant);
     }
 
-    /**
-     * Adds EXP and levels up to the per-tier level cap. EXP beyond the cap is kept in overflow, up
-     * to one more level's worth.
-     */
     public void addExp(HarborPlayer hp, long amount) {
-        addExp(hp, amount, false);
-    }
-
-    private void addExp(HarborPlayer hp, long amount, boolean questReward) {
-        if (amount <= 0) {
-            return;
-        }
-        int level = hp.level();
-        long exp = hp.exp() + amount;
-        int cap = levelCap(hp.jobTier());
-        List<Integer> reached = new ArrayList<>();
-        while (level < cap && exp >= curve.need(level)) {
-            exp -= curve.need(level);
-            level++;
-            reached.add(level);
-        }
-        if (level >= cap) {
-            JobsData data = data(hp);
-            long keep = Math.min(data.overflowExp() + exp, curve.need(level));
-            hp.set(COMPONENT, data.withOverflow(keep));
-            exp = 0;
-        }
-        hp.setJob(hp.jobLine().orElse(null), hp.jobTier(), level, exp);
-        for (int reachedLevel : reached) {
-            onLevelUp(hp, reachedLevel, questReward);
-        }
-    }
-
-    private void onLevelUp(HarborPlayer hp, int level, boolean questReward) {
-        Bukkit.getPluginManager().callEvent(new JobLevelUpEvent(hp.uuid(), level));
-        // The reference ID is unique, so even if the level is rewound the same level reward is not
-        // granted again
-        String ref = "lvl:" + hp.season().value() + ":" + hp.uuid() + ":" + level;
-        var _ = api.currency().give(hp.uuid(), Currency.MULBINEUL, 1, LedgerReason.LEVEL_UP, ref);
-        Player player = Bukkit.getPlayer(hp.uuid());
-        if (player != null) {
-            var title =
-                    api.messages()
-                            .get(
-                                    "jobs.level_up.title",
-                                    Placeholder.unparsed("level", String.valueOf(level)));
-            var subtitle = api.messages().get("jobs.level_up.subtitle");
-            if (questReward) {
-                // Keep each reward visible in chat without stacking pillars over the quest notice.
-                player.sendMessage(title.appendSpace().append(subtitle));
-            } else {
-                api.ui()
-                        .title(
-                                player,
-                                title,
-                                subtitle,
-                                Duration.ofMillis(250),
-                                Duration.ofSeconds(2),
-                                Duration.ofMillis(500));
-                HarborSounds.play(player, "harbor:ui.level_up"); // '15. Sound' 4.5 level up
-                advancement.levelUpBurst(player);
-            }
-        }
-        if (catchUp != null) {
-            catchUp.apply(hp.uuid());
-        }
+        progression.addExp(hp, amount);
     }
 
     @Override
     public boolean claimTierFirstQuality(UUID player, Quality quality) {
-        Optional<HarborPlayer> found = api.players().get(player);
-        if (found.isEmpty()) {
-            return false;
-        }
-        HarborPlayer hp = found.get();
-        JobsData data = data(hp);
-        boolean eligible =
-                (hp.jobTier() == JobTier.SECOND && quality.stars() == 4 && !data.tierFirstQ4())
-                        || (hp.jobTier() == JobTier.THIRD
-                                && quality.stars() == 5
-                                && !data.tierFirstQ5());
-        if (!eligible) {
-            return false;
-        }
-        hp.set(COMPONENT, data.withTierFirst(quality.stars()));
-        String ref = "tfq:" + hp.season().value() + ":" + player + ":" + quality.stars();
-        var _ =
-                api.currency()
-                        .give(
-                                player,
-                                Currency.MULBINEUL,
-                                balance().tierFirstQualityBonus(),
-                                LedgerReason.TIER_FIRST_QUALITY,
-                                ref);
-        return true;
+        return progression.claimTierFirstQuality(player, quality);
+    }
+
+    void updateCatchup(UUID uuid) {
+        if (catchUp != null) catchUp.apply(uuid);
     }
 
     // ------------------------------------------------------------------ Job advancement
@@ -377,15 +261,7 @@ public final class JobsManager implements JobsService, Listener {
 
     /** Total mulbineul invested in a tree. */
     public long pointsIn(JobsData data, Predicate<SkillNode> filter) {
-        Map<SkillId, SkillNode> nodes = nodes();
-        long sum = 0;
-        for (Map.Entry<SkillId, Integer> e : data.skills().entrySet()) {
-            SkillNode node = nodes.get(e.getKey());
-            if (node != null && filter.test(node)) {
-                sum += node.invested(e.getValue());
-            }
-        }
-        return sum;
+        return SkillAllocator.pointsIn(nodes(), data, filter);
     }
 
     /** Whether investment is possible (docs 20 2.4 check order). OK means it is. */
@@ -468,7 +344,10 @@ public final class JobsManager implements JobsService, Listener {
         Map<SkillId, SkillNode> nodes = nodes();
         for (Map.Entry<SkillId, Integer> e : data(hp).skills().entrySet()) {
             SkillNode node = nodes.get(e.getKey());
-            if (node == null || node.isActive()) {
+            if (node == null
+                    || node.isActive()
+                    || !SkillAllocator.allowed(
+                            node, hp.jobTier().level(), hp.jobLine().orElse(null))) {
                 continue;
             }
             String source = "skill:" + node.id().id().path();
@@ -495,6 +374,7 @@ public final class JobsManager implements JobsService, Listener {
             }
         }
         sources.put(uuid, added);
+        if (capstones != null && !lobby) capstones.sync(hp);
     }
 
     // ------------------------------------------------------------------ Capstones
@@ -603,6 +483,8 @@ public final class JobsManager implements JobsService, Listener {
         long need = curve.need(lv);
         long e = need <= 0 ? 0 : Math.clamp(exp, 0, need - 1);
         hp.setJob(hp.jobLine().orElse(null), hp.jobTier(), lv, e);
+        hp.set(COMPONENT, data(hp).withOverflow(0));
+        updateCatchup(player);
         return true;
     }
 
@@ -622,7 +504,12 @@ public final class JobsManager implements JobsService, Listener {
                             if (catchUp != null) {
                                 catchUp.apply(hp.uuid());
                             }
-                            if (capstones != null) {
+                            if (data(hp).overflowExp() > 0 && hp.level() < levelCap(hp.jobTier())) {
+                                long stored = data(hp).overflowExp();
+                                hp.set(COMPONENT, data(hp).withOverflow(0));
+                                addExp(hp, stored);
+                            }
+                            if (!lobby && capstones != null) {
                                 capstones.restoreCooldown(event.getPlayer());
                             }
                         });
@@ -631,13 +518,24 @@ public final class JobsManager implements JobsService, Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         sources.remove(event.getPlayer().getUniqueId());
-        busy.remove(event.getPlayer().getUniqueId());
+        advancement.cancel(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onReload(ContentReloadedEvent event) {
         curve = LevelCurve.of(balance());
-        api.players().online().forEach(this::rebuildModifiers);
+        api.players()
+                .online()
+                .forEach(
+                        hp -> {
+                            rebuildModifiers(hp);
+                            updateCatchup(hp.uuid());
+                        });
+    }
+
+    public void stop() {
+        selectScreen.stop();
+        advancement.stop();
     }
 
     public static String signed(double value) {

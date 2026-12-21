@@ -32,6 +32,7 @@ import wiki.creeper.harbor.fishing.api.CatchSource;
 import wiki.creeper.harbor.fishing.api.event.FishCaughtEvent;
 import wiki.creeper.harbor.fishing.api.event.RedCrabDefeatedEvent;
 import wiki.creeper.harbor.fishing.api.event.TrapHarvestEvent;
+import wiki.creeper.harbor.jobs.api.event.JobAdvanceCheckEvent;
 import wiki.creeper.harbor.jobs.api.event.JobAdvancedEvent;
 import wiki.creeper.harbor.jobs.api.event.JobLevelUpEvent;
 import wiki.creeper.harbor.npc.api.event.AffinityLevelUpEvent;
@@ -284,6 +285,14 @@ public final class QuestListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLevel(JobLevelUpEvent event) {
         refresh(event.player());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void verifyAdvancement(JobAdvanceCheckEvent event) {
+        Player player = Bukkit.getPlayer(event.player());
+        if (player == null || !engine.payer().readyToAdvance(player, event.tier().level())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

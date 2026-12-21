@@ -115,6 +115,15 @@ public final class JobsNpcHooks {
                                         if (!ok) {
                                             return;
                                         }
+                                        if (!player.isOnline()
+                                                || !hp.equals(api.players().get(player))
+                                                || hp.jobTier().level() != tier
+                                                || hp.jobLine().orElse(null) != current
+                                                || jobs.balance().lineChangeCost(hp.jobTier())
+                                                        != cost) {
+                                            api.messages().send(player, "jobs.npc.failed");
+                                            return;
+                                        }
                                         var _ =
                                                 jobs.changeLine(player.getUniqueId(), next, true)
                                                         .thenAccept(
@@ -137,6 +146,12 @@ public final class JobsNpcHooks {
     /** Common tree reset: free once per season, then gold (JobsManager.resetCommon). */
     static ActionResult resetSkill(HarborApi api, JobsManager jobs, Player player) {
         HarborPlayer hp = api.players().get(player);
+        if (jobs.pointsIn(
+                        jobs.data(hp),
+                        n -> n.kind() == wiki.creeper.harbor.jobs.content.SkillNode.Kind.COMMON)
+                == 0) {
+            return ActionResult.failMessage("jobs.npc.reset_empty");
+        }
         boolean free = !jobs.data(hp).freeResetUsed();
         long cost = free ? 0 : jobs.balance().commonResetCost();
         api.dialogs()
@@ -155,6 +170,13 @@ public final class JobsNpcHooks {
                         api.messages().get("jobs.advance.no"),
                         ok -> {
                             if (!ok) {
+                                return;
+                            }
+                            if (!player.isOnline()
+                                    || !hp.equals(api.players().get(player))
+                                    || free == jobs.data(hp).freeResetUsed()
+                                    || (!free && cost != jobs.balance().commonResetCost())) {
+                                api.messages().send(player, "jobs.npc.failed");
                                 return;
                             }
                             var _ =

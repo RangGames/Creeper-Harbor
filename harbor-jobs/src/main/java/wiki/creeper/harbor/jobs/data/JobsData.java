@@ -17,6 +17,7 @@ import wiki.creeper.harbor.common.id.SkillId;
  */
 public record JobsData(
         Map<SkillId, Integer> skills,
+        Map<SkillId, Long> invested,
         long overflowExp,
         boolean freeResetUsed,
         @Nullable Instant capstoneUsedAt,
@@ -28,10 +29,11 @@ public record JobsData(
         boolean joinBonusGiven) {
 
     public static final JobsData EMPTY =
-            new JobsData(Map.of(), 0, false, null, 0, 0, false, false, null, false);
+            new JobsData(Map.of(), Map.of(), 0, false, null, 0, 0, false, false, null, false);
 
     public JobsData {
         skills = Map.copyOf(skills);
+        invested = Map.copyOf(invested);
     }
 
     public int rank(SkillId node) {
@@ -49,8 +51,25 @@ public record JobsData(
     }
 
     public JobsData withSkills(Map<SkillId, Integer> nextSkills) {
+        Map<SkillId, Long> paid = new HashMap<>(invested);
+        paid.keySet().retainAll(nextSkills.keySet());
+        return withSkills(nextSkills, paid);
+    }
+
+    public JobsData invest(SkillId node, long cost) {
+        Map<SkillId, Integer> ranks = new HashMap<>(skills);
+        ranks.merge(node, 1, Integer::sum);
+        Map<SkillId, Long> paid = new HashMap<>(invested);
+        // Preserve the legacy refund basis on the first upgrade of a pre-invested row.
+        long prior = paid.getOrDefault(node, 0L);
+        paid.put(node, (prior > 0 ? prior : rank(node) * cost) + cost);
+        return withSkills(ranks, paid);
+    }
+
+    JobsData withSkills(Map<SkillId, Integer> nextSkills, Map<SkillId, Long> paid) {
         return new JobsData(
                 nextSkills,
+                paid,
                 overflowExp,
                 freeResetUsed,
                 capstoneUsedAt,
@@ -65,6 +84,7 @@ public record JobsData(
     public JobsData withOverflow(long value) {
         return new JobsData(
                 skills,
+                invested,
                 value,
                 freeResetUsed,
                 capstoneUsedAt,
@@ -79,6 +99,7 @@ public record JobsData(
     public JobsData withFreeResetUsed() {
         return new JobsData(
                 skills,
+                invested,
                 overflowExp,
                 true,
                 capstoneUsedAt,
@@ -93,6 +114,7 @@ public record JobsData(
     public JobsData withCapstoneUse(Instant at, int week, int weekUses) {
         return new JobsData(
                 skills,
+                invested,
                 overflowExp,
                 freeResetUsed,
                 at,
@@ -107,6 +129,7 @@ public record JobsData(
     public JobsData withCapstoneCleared() {
         return new JobsData(
                 skills,
+                invested,
                 overflowExp,
                 freeResetUsed,
                 null,
@@ -121,6 +144,7 @@ public record JobsData(
     public JobsData withTierFirst(int quality) {
         return new JobsData(
                 skills,
+                invested,
                 overflowExp,
                 freeResetUsed,
                 capstoneUsedAt,
@@ -135,6 +159,7 @@ public record JobsData(
     public JobsData withLineChangedAt(@Nullable Instant at) {
         return new JobsData(
                 skills,
+                invested,
                 overflowExp,
                 freeResetUsed,
                 capstoneUsedAt,
@@ -149,6 +174,7 @@ public record JobsData(
     public JobsData withJoinBonusGiven() {
         return new JobsData(
                 skills,
+                invested,
                 overflowExp,
                 freeResetUsed,
                 capstoneUsedAt,

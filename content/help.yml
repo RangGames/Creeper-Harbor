@@ -34,7 +34,10 @@ sections:
   - title: "<green>성장"
     commands:
       - {command: "직업", text: "직업 계열·차수·레벨"}
+      - {command: "직업 효과", text: "계열 기본 효과와 투자한 물비늘 · 전직 대기 경험치"}
+      - {command: "전직", text: "전직 시험 조건과 진행도 · /전직 길찾기로 안내 시작"}
       - {command: "스킬", text: "스킬 트리"}
+      - {command: "궁극기 확인", text: "궁극기 조건과 재사용 시간 · /궁극기로 발동"}
       - {command: "퀘스트", text: "진행 중인 퀘스트 · 추적 · 포기"}
       - {command: "의뢰", text: "어부 길드 게시판 · 낚시, 채집, 요리, 판매 일일·주간 의뢰"}
       - {command: "연대기", text: "지금까지의 이야기"}

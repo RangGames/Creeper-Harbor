@@ -109,6 +109,38 @@ class StoryProgressionTest {
     }
 
     @Test
+    void bothPromotionTestsLeadToTheirStoryChapters() {
+        var snapshot = shipped();
+        assertFalse(check(snapshot, "main/ch4_fire_ship_rumor", new Veteran(1, 1, false)).met());
+        assertTrue(check(snapshot, "main/ch4_fire_ship_rumor", new Veteran(1, 2, false)).met());
+        for (int tier : List.of(2, 3)) {
+            String name = tier == 2 ? "second" : "third";
+            var quest =
+                    snapshot.get(QuestDef.TYPE, HarborId.parse("quest/job/" + name + "_advance"))
+                            .orElseThrow();
+            assertEquals(tier - 1, quest.requires().jobTier());
+            assertEquals(tier == 2 ? 30 : 60, quest.requires().level());
+            assertEquals(NpcId.parse("npc/bawi"), quest.startNpc());
+            assertEquals(quest.startNpc(), quest.endNpc());
+            assertEquals(tier, quest.rewards().jobAdvance());
+            var progress = Progress.start(quest.hash(), "", Progress.Snapshot.NONE, 0);
+            assertFalse(QuestMachine.ready(quest, progress));
+            for (var o : quest.objectives()) {
+                if (o.qualityMin() != null) assertTrue(o.qualityMin().stars() <= tier + 1);
+                if (o.tracked())
+                    progress = QuestMachine.add(quest, progress, o.key(), o.count()).progress();
+                else {
+                    assertEquals("deliver", o.type());
+                    assertEquals(2, o.count());
+                    assertEquals(1, QuestMachine.visibleCount(o, 0, 0, Map.of(o.key(), 1)));
+                    assertEquals(2, QuestMachine.visibleCount(o, 0, 0, Map.of()));
+                }
+            }
+            assertTrue(QuestMachine.ready(quest, progress));
+        }
+    }
+
+    @Test
     void evaluatesShippedWeekAndPromotionBoundaries() {
         var snapshot = shipped();
         for (int week : List.of(0, 1, 2, 3, 4, 5, 6)) {

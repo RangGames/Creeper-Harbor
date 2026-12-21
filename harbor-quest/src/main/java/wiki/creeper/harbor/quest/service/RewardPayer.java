@@ -162,6 +162,21 @@ public final class RewardPayer {
         return !QuestEngine.hasDeliver(def) || deliverCheck.plan(player, def).ok();
     }
 
+    boolean readyToAdvance(Player player, int tier) {
+        HarborPlayer hp = engine.api.players().get(player);
+        for (var pair : engine.open(hp)) {
+            QuestDef def = pair.getKey();
+            if (def.rewards().jobAdvance() != tier
+                    || pair.getValue().state() != QuestState.READY
+                    || !engine.runsHere(def)
+                    || completing(hp.uuid(), def.id())) continue;
+            DeliverPlan.Result plan = deliverCheck.plan(player, def);
+            if (!plan.ok()) deliverCheck.explainMissing(player, def, plan);
+            return plan.ok();
+        }
+        return false;
+    }
+
     CompletableFuture<Boolean> turnIn(Player player, QuestId quest) {
         HarborPlayer hp = engine.api.players().get(player);
         Optional<QuestDef> found = engine.def(quest);

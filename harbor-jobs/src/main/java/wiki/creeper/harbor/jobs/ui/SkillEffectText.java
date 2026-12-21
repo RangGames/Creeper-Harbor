@@ -11,6 +11,7 @@ record SkillEffectText(String label, String value) {
         String label =
                 switch (key) {
                     case "anchor_tension_limit" -> "앵커 장력 한도";
+                    case "auction_fee" -> "경매 판매 수수료";
                     case "auction_list_fee" -> "경매 등록 수수료";
                     case "auction_slots" -> "경매 등록 칸";
                     case "bait_craft_bonus" -> "미끼 제작 수량";
@@ -22,6 +23,9 @@ record SkillEffectText(String label, String value) {
                     case "cast_distance" -> "캐스팅 거리";
                     case "chart_reward_gold" -> "해도 보상 골드";
                     case "craft_material_save" -> "제작 재료 절약";
+                    case "debuff_duration" -> "환경 약화 지속 시간";
+                    case "epic_weight" -> "영웅 어종 출현 가중치";
+                    case "trap_count" -> "통발 설치 수";
                     case "debuff_damage" -> "환경 피해";
                     case "event_forewarn_s" -> "이벤트 사전 알림 시간";
                     case "event_spawn_bonus" -> "이벤트 해역 희귀 이상 출현";
@@ -52,7 +56,7 @@ record SkillEffectText(String label, String value) {
                     case "tension_safe_zone_long_cast" -> "원거리 장력 안전 구간";
                     case "trap_cycle_hours" -> "통발 수확 주기";
                     case "trap_extra_chance" -> "통발 추가 어획 확률";
-                    case "trap_slots" -> "통발 설치 수";
+                    case "trap_slots" -> "통발당 수확 칸";
                     case "treasure_map_chance" -> "보물지도 획득 확률";
                     case "uncaught_weight" -> "미획득 어종 출현 가중치";
                     case "waypoint_range" -> "탐지 거리";
@@ -70,7 +74,8 @@ record SkillEffectText(String label, String value) {
                     case "pattern_warn", "event_forewarn_s" -> "초";
                     case "trap_cycle_hours" -> "시간";
                     case "auction_slots" -> "칸";
-                    case "trap_slots", "bait_craft_bonus" -> "개";
+                    case "trap_slots" -> "칸";
+                    case "trap_count", "bait_craft_bonus" -> "개";
                     case "legend_pity_start" -> "회";
                     case "market_info", "feast_share" -> "단계";
                     case "first_catch_exp_bonus" -> "배";

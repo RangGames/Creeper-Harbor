@@ -31,7 +31,20 @@
 | 명령 | 권한 | 설명 |
 |---|---|---|
 | `/직업` | (없음) | 계열·단계·레벨·경험치·품질 상한·다음 전직 조건·캐치업 중앙값 |
+| `/직업 효과` | (없음) | 현재 차수까지의 자동 패시브 합계, 보유·투자 물비늘, 전직 대기 경험치 |
 | `/스킬` | (없음) | 스킬 트리 GUI (투자) |
+| `/전직` · `/전직 길찾기` | harbor.quest | 전직 시험 조건·보유 골드·목표·납품 가능 수량 확인, 시작 NPC 길찾기 또는 진행 중인 시험 추적 |
+| `/궁극기 확인` | (없음) | 투자 조건과 진행도, 재사용 시간 또는 주간 잔여 횟수 |
+| `/궁극기` | (없음) | 탐험·수집 궁극기 발동, 생산·경제 사용법 안내 |
+
+### 전직과 궁극기 사용
+
+- 직업 정보의 나침반을 누르면 전직 시험을 안내한다. 3차에서는 궁극기 상태를 보여 준다. 수락과 보고는 플레이 서버의 길드 마스터 석주에게 한다. 보고 확인은 5분간 유효하며, 확정 직전에 퀘스트와 납품 물품을 다시 검사한다. 이미 전직 비용을 낸 뒤 보고만 남았다면 같은 시험을 다시 보고할 수 있다.
+- 전직을 기다리는 동안 다음 레벨 1회분까지 경험치를 보관한다. 차수가 오르면 적용하고 전직 직후 연결이 끊긴 경우 다음 접속 때 적용한다. 마지막 차수의 최대 레벨에서는 추가 경험치를 쌓지 않는다.
+- 3차 전직 이후 자기 계열의 3차 트리에 물비늘 60개를 투자하면 궁극기에 40개를 투자할 수 있다. 다른 계열은 2차 트리에만 합계 40개까지 투자할 수 있다.
+- 탐험·수집 궁극기를 배우면 빈칸이 있고 같은 아이템이 없을 때 전용 아이템 하나를 받는다. 아이템 우클릭과 명령은 같은 재사용 시간을 쓴다. 아이템을 잃어버렸거나 빈칸이 없던 경우에도 명령으로 사용할 수 있다. 로비에서는 발동하지 않는다.
+- 탐험은 사용 위치 반경 64블록 안의 본인과 파티원에게 10분 동안 적용된다. 수집은 본인의 전설 출현 확률을 15분 동안 2배로 올리고 재접속 시 남은 시간만 적용한다. 생산은 심해 통발 제작·설치가 해금된다. 경제는 판매할 어종을 손에 들고 `/큰손`으로 주 1회 거래한다.
+- 공통 트리가 비어 있으면 초기화 횟수와 골드가 차감되지 않는다. 환급액은 스킬별 실납부 누계로 계산한다. 이전 버전에서 누계가 0인 기존 노드는 기존의 랭크와 현재 단가를 적용한다. 계열과 차수는 전직·계열 변경 트랜잭션에서 저장하며 자동 저장이 덮어쓰지 않는다.
 
 ## 관리자 명령
 
@@ -72,7 +85,7 @@
 | `line_change_cooldown_days` | 7 | 계열 변경 쿨타임 (제안값) |
 | `region_decay` | `{gap: 15, mult: 0.5}` | 지역 감쇠 |
 | `catchup` | 5주차 +0.5, 9주차 +1.0 (중앙값 −10) | 캐치업 |
-| `tier_first_quality_bonus` | 2 | 전직 후 첫 상한 품질 물비늘 (제안값) |
+| `tier_first_quality_bonus` | 3 | 전직 후 첫 상한 품질 물비늘 |
 | `tier_points` · `capstone_requires` · `other_line_limit` | `{2: 8, 3: 30}` · 60 · 40 | 트리 잠금 |
 | `curve_check` | 레벨별 누적 경험치 표 | 곡선 검사 |
 
@@ -82,7 +95,7 @@
 
 - **제공 서비스:** `JobsService`: `state`, `qualityCap`, `grantExp`(감쇠·캐치업·`exp_gain` 적용), `requestAdvance`(Quest의 전직 보고), `claimTierFirstQuality`(Fishing이 포획 때), `capstone`, `consumeWeeklyUse`(Economy 큰손 거래). 스킬: `skillNodes`·`skillNode`(`SkillNodeInfo`), `skills`(보유 등급), `skillPoints`(물비늘), `checkInvest`·`invest`(스킬 GUI와 같은 검사·원장, `InvestResult`), `resetCommonSkills`·`changeLine`(NPC 대화와 같은 비용). 관리: `adminResetSkills`·`adminSetTier`·`adminSetLevel`(`/harbor jobs reset|tier|level`과 같은 경로)
 
-- **이벤트:** `JobExpGainEvent`, `JobLevelUpEvent`, `JobAdvancedEvent`, `JobLineChangedEvent`, `SkillAllocatedEvent`, `SkillResetEvent`, `CapstoneUsedEvent`
+- **이벤트:** `JobAdvanceCheckEvent`(결제 직전 취소 가능), `JobExpGainEvent`, `JobLevelUpEvent`, `JobAdvancedEvent`, `JobLineChangedEvent`, `SkillAllocatedEvent`, `SkillResetEvent`, `CapstoneUsedEvent`
 - **원장 사유:** `LEVEL_UP`, `JOB_ADVANCE`, `LINE_CHANGE`, `SKILL_INVEST`, `SKILL_REFUND`, `SKILL_RESET`, `TIER_FIRST_QUALITY`
 - **NPC (선택):** 대화 액션 `job:change_line`(계열 변경), `job:reset_skill`(공통 트리 초기화), 전직 컷씬(`cutscene/job_advance`). Harbor-Npc가 없으면 이 연결만 빠진다.
 

@@ -63,6 +63,7 @@ public final class QuestCommands {
     /** Lobby (proposed): the quest book and the chronicle, nothing that changes a quest. */
     public void registerLobbyCommands(Commands commands) {
         new DayBook(api, services).register(commands);
+        new AdvancementGuide(api, services).register(commands);
         commands.register(
                 Commands.literal("퀘스트")
                         .requires(
@@ -99,6 +100,7 @@ public final class QuestCommands {
                     "손에 든 물고기나 식재료의 사용처",
                     List.of());
         new DayBook(api, services).register(commands);
+        new AdvancementGuide(api, services).register(commands);
         commands.register(questCommand(), "퀘스트 목록·추적·포기", List.of());
         commands.register(
                 Commands.literal("의뢰")

@@ -5,6 +5,11 @@ plugins {
 }
 
 dependencies {
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
+    testRuntimeOnly(libs.mariadb)
+    testRuntimeOnly(libs.flyway.mysql)
     // Optional dependency (docs 20 0.3): NPC dialog actions job:change_line and job:reset_skill, advancement cutscene (CutsceneService)
     compileOnly(project(":harbor-npc"))
     // Optional: the job selection screen shows a Model Engine model in the player's skin when Model Engine is installed (a plain mannequin otherwise)

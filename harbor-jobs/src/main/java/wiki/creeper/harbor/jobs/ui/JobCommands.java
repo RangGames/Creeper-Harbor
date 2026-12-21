@@ -71,7 +71,48 @@ public final class JobCommands {
 
     /** Player commands (registered in the Paper COMMANDS event). */
     public void registerPlayerCommands(Commands commands) {
-        commands.register(playerCommand("직업", this::info), "직업 정보", List.of());
+        commands.register(
+                Commands.literal("궁극기")
+                        .requires(src -> src.getExecutor() instanceof Player)
+                        .executes(
+                                ctx -> {
+                                    if (ctx.getSource().getExecutor() instanceof Player player)
+                                        capstones.use(player);
+                                    return Command.SINGLE_SUCCESS;
+                                })
+                        .then(
+                                Commands.literal("확인")
+                                        .executes(
+                                                ctx -> {
+                                                    if (ctx.getSource().getExecutor()
+                                                            instanceof Player player)
+                                                        capstones.describe(player);
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))
+                        .build(),
+                "직업 궁극기 사용 및 확인",
+                List.of());
+        commands.register(
+                Commands.literal("직업")
+                        .requires(src -> src.getExecutor() instanceof Player)
+                        .executes(
+                                ctx -> {
+                                    if (ctx.getSource().getExecutor() instanceof Player player)
+                                        info(player);
+                                    return Command.SINGLE_SUCCESS;
+                                })
+                        .then(
+                                Commands.literal("효과")
+                                        .executes(
+                                                ctx -> {
+                                                    if (ctx.getSource().getExecutor()
+                                                            instanceof Player player)
+                                                        effects(player);
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))
+                        .build(),
+                "직업 정보",
+                List.of());
         commands.register(playerCommand("스킬", p -> menu.open(p, 0)), "스킬 트리", List.of());
     }
 
@@ -87,6 +128,46 @@ public final class JobCommands {
                             return Command.SINGLE_SUCCESS;
                         })
                 .build();
+    }
+
+    private void effects(Player player) {
+        HarborPlayer hp = api.players().get(player);
+        var msg = api.messages();
+        var data = jobs.data(hp);
+        var def = jobs.lineDef(hp.jobLine().orElse(null)).orElse(null);
+        msg.send(
+                player,
+                "jobs.info.investment",
+                Placeholder.unparsed("balance", String.valueOf(jobs.skillPoints(hp.uuid()))),
+                Placeholder.unparsed("paid", String.valueOf(jobs.pointsIn(data, n -> true))),
+                Placeholder.unparsed("stored", String.valueOf(data.overflowExp())));
+        if (def == null) {
+            msg.send(player, "jobs.info.no_line");
+            return;
+        }
+        var totals = new java.util.LinkedHashMap<wiki.creeper.harbor.core.api.StatKey, Double>();
+        for (var passive : def.passives()) {
+            if (passive.tier() <= hp.jobTier().level())
+                totals.merge(passive.stat(), passive.value(), Double::sum);
+        }
+        totals.forEach(
+                (stat, value) -> {
+                    var display =
+                            SkillEffectText.of(
+                                    new wiki.creeper.harbor.jobs.content.SkillNode.Effect(
+                                            stat,
+                                            wiki.creeper.harbor.core.api.Modifier.Op.ADD,
+                                            value),
+                                    stat.key());
+                    msg.send(
+                            player,
+                            "jobs.info.passive",
+                            Placeholder.unparsed("job", def.name(hp.jobTier().level())),
+                            Placeholder.unparsed("stat", display.label()),
+                            Placeholder.unparsed("amount", display.value()));
+                });
+        msg.send(player, "jobs.info.manage");
+        if (hp.jobTier() == JobTier.THIRD) capstones.describe(player);
     }
 
     private void info(Player player) {
@@ -161,7 +242,14 @@ public final class JobCommands {
                         Material.COMPASS,
                         Component.text(max ? "최종 전직 완료" : "다음 전직", NamedTextColor.YELLOW),
                         max ? List.of() : List.of(body.get(3))),
-                null);
+                e ->
+                        sheet.afterClick(
+                                player,
+                                () -> {
+                                    player.closeInventory();
+                                    if (max) capstones.describe(player);
+                                    else player.performCommand("전직");
+                                }));
         int medianIndex = max ? 3 : 4;
         sheet.button(
                 42,
@@ -279,8 +367,18 @@ public final class JobCommands {
     private int clearCooldown(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {
         Player p = player(ctx);
-        capstones.clearCooldown(p.getUniqueId());
-        done(ctx, "cooldown.clear", p, "");
+        var _ =
+                capstones
+                        .clearCooldown(p.getUniqueId())
+                        .thenAccept(
+                                ok -> {
+                                    if (ok) done(ctx, "cooldown.clear", p, "");
+                                    else
+                                        api.messages()
+                                                .send(
+                                                        ctx.getSource().getSender(),
+                                                        "jobs.admin.failed");
+                                });
         return Command.SINGLE_SUCCESS;
     }
 
