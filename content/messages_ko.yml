@@ -360,7 +360,7 @@ jobs:
     job: "<yellow><job></yellow> <gray>(<tier>차)"
     level: "<gray>레벨 <white><level></white>/<cap> · 경험치 <white><exp></white>/<need>"
     quality_cap: "<gray>최대 품질 <yellow><stars>"
-    next: "<gray>다음 전직: Lv.<level> · <gold><gold>G</gold> · 전직 퀘스트"
+    next: "<gray>Lv.<level> · <color:gold><gold>G</color> · 전직 퀘스트"
     catchup: "<gray>서버 레벨 중앙값 <white><median>"
   advance:
     choose_title: "계열 선택"
@@ -513,7 +513,7 @@ fishing:
     count: "<gray>낚은 물고기 <white><count>마리"
     best: "<gray>최고 등급 <grade>"
     biggest: "<gray>오늘의 최대어 <white><name></white> <yellow><size>cm"
-    earnings: "<gray>물고기 판매 수익 <gold><gold>G"
+    earnings: "<gray>물고기 판매 수익 <color:gold><gold>G"
     none: "<gray>오늘은 아직 낚은 물고기가 없습니다."
   food:
     applied: "<green><name></green><gray>의 효과가 <white><minutes>분</white> 동안 이어집니다."
@@ -1105,7 +1105,7 @@ economy:
     title: "우편함 · <page>/<pages>쪽"
     previous: "이전"
     next: "다음"
-    gold: "<gold><gold>G"
+    gold: "<color:gold><gold>G"
     empty: "<gray>받을 우편이 없습니다."
     full: "<red>가방에 빈칸이 없습니다."
     claimed: "<green>우편을 받았습니다."
@@ -3235,7 +3235,7 @@ boss:
     aborted: "<gray>보스전이 중단되었습니다."
     line: "<gray><rank>. <white><player></white> <role> <yellow><score>점</yellow> <dark_gray>피해 <damage> · 텐션 <tension>초 · 수리 <repair> · 회피 <evasion></dark_gray> <gold><top>"
   reward:
-    gold: "<gold>보스 보상 골드 +<gold>"
+    gold: "<color:gold>보스 보상 골드 +<gold>"
     weekly: "<gray>이번 주 남은 보상 횟수 <left>/<limit>"
     over_limit: "<yellow>이번 주 보상 횟수(<limit>회)를 모두 써서 골드만 조금 받습니다."
     fail_limit: "<gray>이번 주 실패 참여 보상은 모두 받았습니다."
@@ -4186,7 +4186,7 @@ dungeon:
     today: "<aqua>오늘의 왕궁 변수"
     line: "<gray> • <name></gray> <dark_gray>—</dark_gray> <gray><tip></gray> <gold>(보상 +<reward>%)"
   reward:
-    summary: "<gold>던전 보상: <white><gold></white>G · 아이템 <white><count></white>개 (가방이 가득 차면 /보스 보상)"
+    summary: "<color:gold>던전 보상: <white><gold></white>G · 아이템 <white><count></white>개 (가방이 가득 차면 /보스 보상)"
   leave:
     left: "<gray>던전에서 나왔습니다."
     other: "<gray><player>님이 던전에서 나갔습니다."

@@ -148,7 +148,7 @@ public final class SkillMenu {
             case CAPSTONE -> "궁극기";
             case LINE_SECOND, LINE_THIRD -> {
                 int tier = node.kind() == SkillNode.Kind.LINE_SECOND ? 2 : 3;
-                yield jobs.lineDef(node.line()).map(def -> def.name(tier)).orElse(node.tree());
+                yield jobs.lineDef(node.line()).map(def -> def.name(tier)).orElse("직업 기술");
             }
         };
     }
@@ -171,15 +171,15 @@ public final class SkillMenu {
                         Placeholder.unparsed("rank", String.valueOf(rank)),
                         Placeholder.unparsed("max", String.valueOf(node.maxRank())),
                         Placeholder.unparsed("cost", String.valueOf(node.cost())),
-                        Placeholder.unparsed("tree", node.tree()),
+                        Placeholder.unparsed("tree", branchName(node)),
                         Placeholder.unparsed("tier", String.valueOf(node.tier()))));
         for (SkillNode.Effect effect : node.effects()) {
+            SkillEffectText text = SkillEffectText.of(effect, node.name());
             lore.add(
                     msg.get(
                             "jobs.skill.lore.effect",
-                            Placeholder.unparsed("stat", effect.stat().key()),
-                            Placeholder.unparsed(
-                                    "value", JobsManager.signed(effect.valuePerRank()))));
+                            Placeholder.unparsed("stat", text.label()),
+                            Placeholder.unparsed("value", text.value())));
         }
         if (node.isActive()) {
             lore.add(

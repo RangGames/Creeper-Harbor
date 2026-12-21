@@ -123,7 +123,11 @@ public final class JobCommands {
                             Placeholder.unparsed(
                                     "level", String.valueOf(jobs.balance().advanceLevel(next))),
                             Placeholder.unparsed(
-                                    "gold", String.valueOf(jobs.balance().advanceCost(next)))));
+                                    "gold",
+                                    String.format(
+                                            Locale.ROOT,
+                                            "%,d",
+                                            jobs.balance().advanceCost(next)))));
         }
         catchUp.median()
                 .ifPresent(
