@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.PortMenu;
+import wiki.creeper.harbor.core.gui.PortMenu.Frame;
 import wiki.creeper.harbor.world.Icons;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
@@ -111,45 +114,71 @@ final class HousingMenu extends DockMenuBase {
         if (!player.isOnline()) {
             return;
         }
-        Menu menu = new Menu(t("hub_title"), 6);
-        // Going back to the hub draws it again: its buttons cycle from the values shown
-        menu.onBack(() -> hub(player));
-        menu.band(0).band(5);
         if (own == null || own.info.theme().equals("default")) {
-            menu.button(13, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
+            PortMenu menu = new PortMenu(Frame.DOCK_START, "", "");
+            menu.onBack(() -> hub(player));
+            menu.area(
+                    9, 6, 2, icon(Material.OAK_SAPLING, "none"), e -> close(player, housing::home));
             shortcuts(menu, player);
-            menu.button(
-                    22, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장"));
-            menu.button(52, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
-            menu.button(
-                    49,
+            menu.area(
+                    15,
+                    3,
+                    2,
+                    icon(Material.NETHER_STAR, "ranking"),
+                    e -> housing.browse(player, "성장"));
+            menu.area(
+                    51,
+                    3,
+                    1,
+                    icon(Material.IRON_DOOR, "leave"),
+                    e -> close(player, housing::leave));
+            menu.area(
+                    45,
+                    6,
+                    1,
                     icon(Material.COMPASS, "browse"),
                     e -> browse(player, ProfileRepository.Sort.WEEK, 0));
             menu.open(player);
             return;
         }
 
-        menu.button(4, infoIcon(own), e -> showProgress(player, own));
+        int level = progressOf(own).level();
+        String badge = PlainTextComponentSerializer.plainText().serialize(t("badge.l" + level));
+        PortMenu menu =
+                new PortMenu(
+                        Frame.DOCK_OWNER,
+                        PortMenu.heading(presence.displayName(own), "Lv." + level + "  " + badge),
+                        "");
+        menu.onBack(() -> hub(player));
+        menu.area(0, 9, 1, infoIcon(own), e -> showProgress(player, own));
         shortcuts(menu, player);
-        menu.button(
-                11,
+        menu.area(
+                9,
+                3,
+                1,
                 icon(Material.NETHER_STAR, "progress", levelTags(progressOf(own))),
                 e -> showProgress(player, own));
-        menu.button(15, icon(Material.FILLED_MAP, "activity"), e -> activity(player));
+        menu.area(15, 3, 1, icon(Material.FILLED_MAP, "activity"), e -> activity(player));
         // Bottom row: travel
-        menu.button(46, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
-        menu.button(
+        menu.area(46, 2, 1, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
+        menu.area(
                 48,
+                2,
+                1,
                 icon(Material.COMPASS, "browse"),
                 e -> browse(player, ProfileRepository.Sort.WEEK, 0));
-        menu.button(
+        menu.area(
                 50,
+                2,
+                1,
                 icon(Material.HEART_OF_THE_SEA, "random"),
                 e -> close(player, this::randomVisit));
-        menu.button(52, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
+        menu.area(52, 2, 1, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
         int next = expansion.nextSize(own.info.size());
-        menu.button(
-                13,
+        menu.area(
+                12,
+                3,
+                1,
                 next < 0
                         ? icon(
                                 Material.GOLD_BLOCK,
@@ -164,20 +193,27 @@ final class HousingMenu extends DockMenuBase {
                                         "price", String.valueOf(expansion.price(next)))),
                 next < 0 ? null : e -> close(player, expansion::ask));
         // Row 2: decor and guestbook
-        menu.button(20, icon(Material.CHEST, "palette"), e -> palette.accept(player));
-        menu.button(22, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
-        menu.button(24, icon(Material.FEATHER, "guestbook"), e -> guestbook.open(player));
+        menu.area(18, 3, 1, icon(Material.CHEST, "palette"), e -> palette.accept(player));
+        menu.area(21, 3, 1, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
+        menu.area(24, 3, 1, icon(Material.FEATHER, "guestbook"), e -> guestbook.open(player));
 
-        menu.button(29, icon(Material.NAME_TAG, "appearance"), e -> appearance(player, own));
-        menu.button(
-                31,
+        menu.area(27, 3, 1, icon(Material.NAME_TAG, "appearance"), e -> appearance(player, own));
+        menu.area(
+                30,
+                3,
+                1,
                 icon(
                         Material.OAK_FENCE_GATE,
                         "access",
                         Placeholder.unparsed("builders", "" + own.info.members().size()),
                         Placeholder.unparsed("visitors", "" + people.visitors(own).size())),
                 e -> access(player, own));
-        menu.button(33, icon(Material.GOLDEN_HELMET, "ranking"), e -> housing.browse(player, "성장"));
+        menu.area(
+                33,
+                3,
+                1,
+                icon(Material.GOLDEN_HELMET, "ranking"),
+                e -> housing.browse(player, "성장"));
         menu.open(player);
     }
 
@@ -288,36 +324,44 @@ final class HousingMenu extends DockMenuBase {
 
     /** Menu inside someone else's plot: like, guestbook, info, border, leave. */
     private void visitorHub(Player player, PlotState here) {
-        Menu menu =
-                new Menu(
-                        t("visit_title", Placeholder.unparsed("name", presence.displayName(here))),
-                        3);
-        menu.band(0).band(2);
-        menu.button(4, infoIcon(here), null);
-        if (here.info.canBuild(player.getUniqueId())) {
-            menu.button(11, icon(Material.CHEST, "palette"), e -> palette.accept(player));
-            menu.button(15, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
+        boolean builder = here.info.canBuild(player.getUniqueId());
+        PortMenu menu =
+                new PortMenu(
+                        builder ? Frame.DOCK_BUILDER : Frame.DOCK_GUEST,
+                        PortMenu.heading(presence.displayName(here), builder ? "공동 건축" : "방문 중"),
+                        "");
+        menu.area(0, 9, 1, infoIcon(here), null);
+        if (builder) {
+            menu.area(36, 3, 1, icon(Material.CHEST, "palette"), e -> palette.accept(player));
+            menu.area(39, 6, 1, icon(Material.EMERALD, "shop"), e -> shop.accept(player));
         }
-        menu.button(13, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장"));
+        menu.area(
+                27, 3, 1, icon(Material.NETHER_STAR, "ranking"), e -> housing.browse(player, "성장"));
         // Middle row: what a visitor can do here
-        menu.button(10, icon(Material.PINK_TULIP, "like"), e -> close(player, actions::like));
-        menu.button(12, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
-        menu.button(14, icon(Material.BOOK, "read"), e -> guestbook.open(player));
-        menu.button(
-                16,
+        menu.area(9, 3, 2, icon(Material.PINK_TULIP, "like"), e -> close(player, actions::like));
+        menu.area(12, 3, 2, icon(Material.FEATHER, "write"), e -> close(player, guestbook::ask));
+        menu.area(15, 3, 2, icon(Material.BOOK, "read"), e -> guestbook.open(player));
+        menu.area(
+                30,
+                6,
+                1,
                 icon(Material.GLOWSTONE_DUST, "border"),
                 e -> close(player, presence::showBorder));
         // Bottom row: travel, in the same order as the owner hub
-        menu.button(19, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
-        menu.button(
-                21,
+        menu.area(46, 2, 1, icon(Material.OAK_DOOR, "home"), e -> close(player, housing::home));
+        menu.area(
+                48,
+                2,
+                1,
                 icon(Material.COMPASS, "browse"),
                 e -> browse(player, ProfileRepository.Sort.WEEK, 0));
-        menu.button(
-                23,
+        menu.area(
+                50,
+                2,
+                1,
                 icon(Material.HEART_OF_THE_SEA, "random"),
                 e -> close(player, this::randomVisit));
-        menu.button(25, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
+        menu.area(52, 2, 1, icon(Material.IRON_DOOR, "leave"), e -> close(player, housing::leave));
         menu.open(player);
     }
 
@@ -363,10 +407,10 @@ final class HousingMenu extends DockMenuBase {
         directory.browse(player, sort, page);
     }
 
-    private void shortcuts(Menu menu, Player player) {
-        menu.button(38, icon(Material.BRICKS, "team"), e -> housing.browse(player, "협업"));
-        menu.button(40, icon(Material.CLOCK, "recent"), e -> housing.browse(player, "최근"));
-        menu.button(42, icon(Material.PINK_TULIP, "liked"), e -> housing.browse(player, "추천"));
+    private void shortcuts(PortMenu menu, Player player) {
+        menu.area(36, 3, 1, icon(Material.BRICKS, "team"), e -> housing.browse(player, "협업"));
+        menu.area(39, 3, 1, icon(Material.CLOCK, "recent"), e -> housing.browse(player, "최근"));
+        menu.area(42, 3, 1, icon(Material.PINK_TULIP, "liked"), e -> housing.browse(player, "추천"));
     }
 
     private DockProgress progressOf(PlotState own) {

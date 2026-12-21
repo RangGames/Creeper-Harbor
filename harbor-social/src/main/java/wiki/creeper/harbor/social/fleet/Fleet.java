@@ -324,7 +324,7 @@ public final class Fleet implements Listener {
                 return;
             }
             if (api.players().get(p).level() < min) {
-                p.sendMessage("Lv." + min + "부터 창설할 수 있습니다.");
+                p.sendMessage("직업 Lv." + min + "부터 창설할 수 있습니다. /직업 명령어로 확인하세요.");
                 return;
             }
             if (!d.equals("확인")) {

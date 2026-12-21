@@ -262,6 +262,12 @@ void main() {
         } else if (hbTalk(p, UV0, cx, guiW, guiH, hbDest)) {
             move = hbDest - p;
             harborHud = 1.0;
+        } else if (c.rgb == ivec3(255, 241, 202) || c.rgb == ivec3(72, 39, 30) || c.rgb == ivec3(72, 39, 31)) {
+            // Fleet and dock status lines at frame y=56, 110 and 128 (title center y=40).
+            vec2 center = floor((vec2(guiW, guiH) - vec2(176.0, 222.0)) * 0.5) + vec2(88.0, 10.0);
+            if (abs(p.y - center.y) < 9.0 && abs(p.x - center.x) < 80.0) {
+                move.y = c.r == 255 ? 16.0 : (c.b == 30 ? 70.0 : 88.0);
+            }
         } else if (c.rgb == ivec3(84, 40, 17) || c.rgb == ivec3(255, 237, 195)) {
             // Auction labels use the same default font and scales as status name and title.
             vec2 center = floor((vec2(guiW, guiH) - vec2(176.0, 222.0)) * 0.5) + vec2(88.0, 10.0);
