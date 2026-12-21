@@ -63,6 +63,8 @@ tables:
   - {table: boss_records, policy: keep}       # 이월 (시즌별 1~10위)
   - {table: dungeon_record, policy: keep}     # 해저 유적 던전 시즌별 기록 이월 (추가 제안)
   - {table: season_meta, policy: keep}
+  - {table: fishing_cleanup, policy: keep}
+  - {table: rank_level_history, policy: keep}
   # ---- keep, season 열 없음 (이월)
   - {table: housing_display, scope: full, policy: keep}   # Collection 개인 어항 전시 (플롯과 함께 이월)
 

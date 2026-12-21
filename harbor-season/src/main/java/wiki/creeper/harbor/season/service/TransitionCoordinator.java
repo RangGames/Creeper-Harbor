@@ -505,6 +505,8 @@ public final class TransitionCoordinator implements TransitionEnvironment, Liste
     @Override
     public int snapshotRankings(Connection c, int season, String archiveSchema)
             throws SQLException {
+        wiki.creeper.harbor.season.ranking.HarborRanks.finish(
+                c, season, clock.startsAt(), content, archiveSchema);
         return rankings.snapshot(c, season, RankingManager.FINAL_WEEK, archiveSchema);
     }
 

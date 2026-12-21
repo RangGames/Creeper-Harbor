@@ -85,11 +85,11 @@ voyage:
     sell: "<tutorial_band><#E8D070>덕수  <white>첫 손맛이 어땠나? <click:run_command:'/판매'><yellow><u>판매 상자 열기</u></yellow></click>로 팔 물고기를 고르고 판매를 확정해 보게."
   page:
     name1: "<gold>01 · 출항 준비"
-    tip1: "<gray>레오에게 인사하고 치장을 장착해요. 도구를 받으면 /출항으로 항구에 가요."
+    tip1: "<gray>레오에게 인사하고 치장을 장착해요. 도구를 받으면 /출항해요.<newline><yellow>/설정</yellow>에서 화면 연출을 조절해요.<newline>화면이 끊기면 <green>Low</green>를, 연출을 모두 끄려면 <white>끄기</white>를 눌러요."
     name2: "<gold>02 · 표류"
     tip2: "<gray>항구에서 창을 닫고 기다려요. 웅크리기를 빠르게 두 번 누르면 건너뛸 수 있어요."
     name3: "<gold>03 · 어부 길드"
-    tip3: "<gray>방향 표식을 따라가서 석주를 우클릭해요."
+    tip3: "<gray>방향 표식을 따라가서 석주를 우클릭해요.<newline>뜰채는 낚시용품점 소이를 우클릭한 뒤 <yellow>거래하기</yellow>에서 사요."
     name4: "<gold>04 · 한솔에게 보고"
     tip4: "<gray>광장의 한솔에게 보고하고 첫 낚시에 쓸 미끼를 받아요."
     name5: "<gold>05 · 첫 손맛"
@@ -129,6 +129,7 @@ help:
   welcome:
     - "<gold>크리퍼 항구에 오신 것을 환영합니다, <player>님!"
     - "<gray>첫 항해를 준비했어요. <click:run_command:'/튜토리얼'><aqua><u>항해 수첩 열기</u></aqua></click> <dark_gray>· <click:run_command:'/튜토리얼 끄기'><gray>안내 끄기</gray></click>"
+    - "<gray>화면이 끊기면 <click:run_command:'/설정'><yellow><u>/설정</u></yellow></click>을 열어 보세요.<newline><gray>화면 연출을 <green>Low</green>로 낮추거나 원하는 효과를 눌러 켜고 끌 수 있어요."
     - "<gray>명령어가 궁금하면 <click:run_command:'/도움말'><hover:show_text:'<gray>클릭하면 /도움말 실행'><yellow><u>/도움말</u></yellow></hover></click>을 눌러 보세요."
 
 # /설정 그래픽 설정 (Core FxSettingsCommand, 추가 제안)
@@ -440,6 +441,7 @@ rpg:
   position: "<gray>• <coords> <dark_gray>· <distance>블록"
 
 fishing:
+  cleanup: "<aqua>바다 청소</aqua> <gray>쓰레기 1개를 건져 수거했습니다."
   no_region: "<gray>여기서는 낚시를 할 수 없습니다."
   no_fish: "<gray>지금 이곳에는 물고기가 없는 것 같습니다."
   bite: "<yellow>! 입질 ! <gray>지금 챔질하세요"
@@ -1462,6 +1464,35 @@ furniture:
     menu_next: "<white>다음 페이지"
 
 season:
+  harbor_rank:
+    season: "시즌 랭킹"
+    lifetime: "역대 랭킹"
+    back: "종목 목록"
+    mine: "내 순위"
+    empty: "아직 기록이 없습니다"
+    none: "내 기록 없음"
+    first: "내 순위 1위"
+    gap: "내 순위 <rank>위 · <prev>위까지 <gap>"
+    tie: "내 순위 <rank>위 · 동점"
+    failure: "<red>순위 집계에 실패했습니다. 잠시 후 다시 시도하세요."
+    board: "<aqua><name> <gray>· <white><period>"
+    level: "캐릭터 레벨"
+    codex: "도감 완성률"
+    aquarium: "수족관 기여도"
+    income: "누적 획득 골드"
+    likes: "부두 좋아요"
+    visits: "부두 방문자"
+    hearts: "인기도"
+    cleanup: "쓰레기 포획 수"
+    rules:
+      level: "같은 레벨은 경험치가 높은 순서입니다."
+      codex: "현재 등록 가능한 어종 중 발견한 비율입니다."
+      aquarium: "항구 수족관에 기부해 얻은 점수입니다."
+      income: "판매·사냥·의뢰 등으로 획득한 골드입니다. 경매·우편·환불·운영자 지급은 제외합니다."
+      likes: "내 부두에서 받은 좋아요 수입니다."
+      visits: "부두를 방문한 사람을 한 명당 한 번만 셉니다."
+      hearts: "다른 사람에게 받은 하트 수입니다."
+      cleanup: "낚시 성공 시 별도로 건져 자동 수거한 쓰레기 수입니다."
   info:
     header: "<gold><name></gold> <gray>(시즌 <season>)"
     week: "<gray><white><week></white>/<weeks>주차 · 시작 <white><start></white> · 종료 예정 <white><end>"
@@ -1955,7 +1986,7 @@ quest:
     weather: "<green><fish> · 날씨 고정 중에는 비와 맑음 조건 면제! 이번 입질 <step>/<limit>"
     valid: "<green><fish> · 조건 충족! 이번 입질 <step>/<limit>"
     guaranteed: "<aqua><fish> · 이번에는 반드시 물어요! 놓쳐도 다음 기회가 있어요."
-  bawi_crab: "<tutorial_band><#FFAD5C>석주  <white>뜰채를 들고 빨간 꽃게를 좌클릭해 봐.<newline><tutorial_band><white>계속 피하기만 하면 몬스터가 <yellow>무적</yellow>이 돼서 잡을 수 없어."
+  bawi_crab: "<tutorial_band><#FFAD5C>석주  <white>뜰채가 없으면 <yellow>낚시용품점 소이</yellow>를 찾아가.<newline><tutorial_band><white>소이를 우클릭하고 <yellow>거래하기</yellow>를 눌러 뜰채를 사면 돼.<newline><tutorial_band><white>주 손에 뜰채를 들고 빨간 꽃게를 좌클릭해 봐.<newline><tutorial_band><white>계속 피하기만 하면 꽃게가 <yellow>무적</yellow>이 돼."
   bawi_gather: "<tutorial_band><#FFAD5C>석주  <white>손 갈퀴로 반짝이는 곳을 우클릭해 봐.<newline><tutorial_band><white>채집 중에 멀리 움직이면 <yellow>채집이 취소</yellow>돼. 다 찰 때까지 기다려."
   main_only: "<gray>이 기능은 출항한 뒤에 쓸 수 있습니다. <white>/출항"
   accepted: "<gold>[퀘스트]</gold> <yellow><name></yellow> 수락"

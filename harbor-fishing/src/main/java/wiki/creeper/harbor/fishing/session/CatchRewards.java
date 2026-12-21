@@ -257,6 +257,28 @@ final class CatchRewards {
         }
         gear.damageRod(player);
         junk(player, region, hookLoc);
+        // Proposed: litter is a separate bonus roll, never a relic or a treasure map.
+        if (random.nextDouble() < b.balance().number("fishing.cleanup_chance", 0.03)) {
+            int season = hp.season().value();
+            var _ =
+                    api.database()
+                            .asyncVoid(
+                                    c -> {
+                                        try (var ps =
+                                                c.prepareStatement(
+                                                        "INSERT INTO fishing_cleanup (season,uuid,recovered) VALUES (?,?,1) ON DUPLICATE KEY UPDATE recovered=recovered+1")) {
+                                            ps.setInt(1, season);
+                                            ps.setString(2, uuid.toString());
+                                            ps.executeUpdate();
+                                        }
+                                    })
+                            .exceptionally(
+                                    error -> {
+                                        log.error("쓰레기 수거 기록 저장 실패", error);
+                                        return null;
+                                    });
+            api.messages().send(player, "fishing.cleanup");
+        }
         // Today's catch summary (/낚시 요약, quick actions menu)
         FishingData data = hp.get(COMPONENT);
         DailyCatch daily = data.daily();

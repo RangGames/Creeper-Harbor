@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "harbor:item/ui/rank_head",
+    "model": {"type": "minecraft:player_head"}
+  }
+}

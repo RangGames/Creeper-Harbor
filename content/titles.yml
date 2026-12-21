@@ -46,3 +46,29 @@
 - {id: title/gnome_line, name: "<#9FE4AD>그놈을 잡은", style: rare, source_hint: "늪지의 주인 그놈 포획"}
 
 - {id: title/inn_regular, name: "<gold>막배의 단골", style: rare, source_hint: "보리의 시식 수첩 세 장 완성"}
+
+# 항구 랭킹 종목별 현 1위 및 시즌 우승 칭호
+- {id: title/rank/level, name: "<gold>정점에 선 자", style: legendary, source_hint: "캐릭터 레벨 현재 1위", permanent: false}
+- {id: title/winner/s1/level, name: "<aqua>CBT <gold>정점에 선 자", style: special, source_hint: "CBT 캐릭터 레벨 최종 1위"}
+- {id: title/winner/s2/level, name: "<aqua>시즌 1 <gold>정점에 선 자", style: special, source_hint: "시즌 1 캐릭터 레벨 최종 1위"}
+- {id: title/rank/codex, name: "<gold>바다의 백과사전", style: legendary, source_hint: "도감 완성률 현재 1위", permanent: false}
+- {id: title/winner/s1/codex, name: "<aqua>CBT <gold>바다의 백과사전", style: special, source_hint: "CBT 도감 완성률 최종 1위"}
+- {id: title/winner/s2/codex, name: "<aqua>시즌 1 <gold>바다의 백과사전", style: special, source_hint: "시즌 1 도감 완성률 최종 1위"}
+- {id: title/rank/aquarium, name: "<gold>수족관의 수호자", style: legendary, source_hint: "수족관 기여도 현재 1위", permanent: false}
+- {id: title/winner/s1/aquarium, name: "<aqua>CBT <gold>수족관의 수호자", style: special, source_hint: "CBT 수족관 기여도 최종 1위"}
+- {id: title/winner/s2/aquarium, name: "<aqua>시즌 1 <gold>수족관의 수호자", style: special, source_hint: "시즌 1 수족관 기여도 최종 1위"}
+- {id: title/rank/income, name: "<gold>항구의 대부호", style: legendary, source_hint: "누적 획득 골드 현재 1위", permanent: false}
+- {id: title/winner/s1/income, name: "<aqua>CBT <gold>항구의 대부호", style: special, source_hint: "CBT 누적 획득 골드 최종 1위"}
+- {id: title/winner/s2/income, name: "<aqua>시즌 1 <gold>항구의 대부호", style: special, source_hint: "시즌 1 누적 획득 골드 최종 1위"}
+- {id: title/rank/likes, name: "<gold>꿈의 건축가", style: legendary, source_hint: "부두 좋아요 현재 1위", permanent: false}
+- {id: title/winner/s1/likes, name: "<aqua>CBT <gold>꿈의 건축가", style: special, source_hint: "CBT 부두 좋아요 최종 1위"}
+- {id: title/winner/s2/likes, name: "<aqua>시즌 1 <gold>꿈의 건축가", style: special, source_hint: "시즌 1 부두 좋아요 최종 1위"}
+- {id: title/rank/visits, name: "<gold>항구의 명소", style: legendary, source_hint: "부두 방문자 현재 1위", permanent: false}
+- {id: title/winner/s1/visits, name: "<aqua>CBT <gold>항구의 명소", style: special, source_hint: "CBT 부두 방문자 최종 1위"}
+- {id: title/winner/s2/visits, name: "<aqua>시즌 1 <gold>항구의 명소", style: special, source_hint: "시즌 1 부두 방문자 최종 1위"}
+- {id: title/rank/hearts, name: "<gold>항구의 슈퍼스타", style: legendary, source_hint: "인기도 현재 1위", permanent: false}
+- {id: title/winner/s1/hearts, name: "<aqua>CBT <gold>항구의 슈퍼스타", style: special, source_hint: "CBT 인기도 최종 1위"}
+- {id: title/winner/s2/hearts, name: "<aqua>시즌 1 <gold>항구의 슈퍼스타", style: special, source_hint: "시즌 1 인기도 최종 1위"}
+- {id: title/rank/cleanup, name: "<gold>바다의 환경미화원", style: legendary, source_hint: "쓰레기 포획 현재 1위", permanent: false}
+- {id: title/winner/s1/cleanup, name: "<aqua>CBT <gold>바다의 환경미화원", style: special, source_hint: "CBT 쓰레기 포획 최종 1위"}
+- {id: title/winner/s2/cleanup, name: "<aqua>시즌 1 <gold>바다의 환경미화원", style: special, source_hint: "시즌 1 쓰레기 포획 최종 1위"}

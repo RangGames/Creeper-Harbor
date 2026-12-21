@@ -27,6 +27,7 @@ import wiki.creeper.harbor.season.data.SeasonRepository;
 import wiki.creeper.harbor.season.gate.SeasonGate;
 import wiki.creeper.harbor.season.hof.HallOfFameManager;
 import wiki.creeper.harbor.season.limit.WeeklyLimitManager;
+import wiki.creeper.harbor.season.ranking.HarborRanks;
 import wiki.creeper.harbor.season.ranking.RankingManager;
 import wiki.creeper.harbor.season.service.HookRegistry;
 import wiki.creeper.harbor.season.service.TransitionCoordinator;
@@ -35,6 +36,7 @@ import wiki.creeper.harbor.season.transition.PlanCoverage;
 import wiki.creeper.harbor.season.transition.SchemaInspector;
 import wiki.creeper.harbor.season.transition.TransitionEngine;
 import wiki.creeper.harbor.season.ui.HallOfFameMenu;
+import wiki.creeper.harbor.season.ui.HarborRankMenu;
 import wiki.creeper.harbor.season.ui.RankingMenu;
 import wiki.creeper.harbor.season.ui.TitleMenu;
 
@@ -101,6 +103,8 @@ public final class HarborSeasonPlugin extends HarborModule {
         ctx.listen(coordinator);
         clock.onWeeklyReset(rankings::weeklySnapshot);
         rankings.onLeaderTick(hof::refreshDerived);
+        HarborRanks harborRanks = new HarborRanks(api, clock, content, titles, log);
+        rankings.onLeaderTick(harborRanks::refreshLeaders);
 
         ServicesManager services = getServer().getServicesManager();
         services.register(SeasonClock.class, clock, this, ServicePriority.Normal);
@@ -119,7 +123,7 @@ public final class HarborSeasonPlugin extends HarborModule {
                         titles,
                         limits,
                         engine,
-                        new RankingMenu(api, rankings),
+                        new RankingMenu(api, rankings, new HarborRankMenu(api, harborRanks, tasks)),
                         new HallOfFameMenu(api, hof, tasks),
                         new TitleMenu(api, content, titles),
                         tasks);

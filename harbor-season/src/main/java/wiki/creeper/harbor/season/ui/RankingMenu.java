@@ -36,10 +36,17 @@ public final class RankingMenu {
     /** League tabs in the top row by number of leagues (1-3), centred. */
     private static final int[][] LEAGUE_SLOTS = {{4}, {3, 5}, {3, 4, 5}};
 
+    private final HarborRankMenu harbor;
+
+    public void home(Player player) {
+        harbor.home(player, false);
+    }
+
     private final HarborApi api;
     private final RankingService rankings;
 
-    public RankingMenu(HarborApi api, RankingService rankings) {
+    public RankingMenu(HarborApi api, RankingService rankings, HarborRankMenu harbor) {
+        this.harbor = harbor;
         this.api = api;
         this.rankings = rankings;
     }

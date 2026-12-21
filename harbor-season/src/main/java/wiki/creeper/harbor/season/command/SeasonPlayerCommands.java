@@ -220,13 +220,16 @@ final class SeasonPlayerCommands {
         if (!(ctx.getSource().getExecutor() instanceof Player p)) {
             return 0;
         }
+        if (board == null) {
+            rankingMenu.home(p);
+            return Command.SINGLE_SUCCESS;
+        }
         List<RankingBoardDef> boards = rankings.boards();
         if (boards.isEmpty()) {
             api.messages().send(p, "season.ranking.no_boards");
             return 0;
         }
-        RankingBoardDef def =
-                board == null ? boards.getFirst() : rankings.boardDef(board).orElse(null);
+        RankingBoardDef def = rankings.boardDef(board).orElse(null);
         if (def == null) {
             api.messages().send(p, "season.ranking.unknown_board");
             return 0;
