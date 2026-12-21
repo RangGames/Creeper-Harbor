@@ -4,12 +4,13 @@
   type: region
   description:
     - '석주가 뜰채에 난 구멍을 보여 준다. "서쪽 해변에 빨간 꽃게 보이지? 저 녀석이 어제 내 뜰채를 이 꼴로 만들어 놨지."'
+    - "뜰채가 없다면 항구 낚시용품점의 소이를 우클릭하고 ‘거래하기’에서 구매하세요."
     - "뜰채를 들고 빨간 꽃게를 좌클릭해 잡으세요. 계속 공격을 피하기만 하면 꽃게가 무적 상태가 돼서 잡을 수 없어요."
   requires: {quests: [quest/main/ch0_drift]}
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: crab, type: red_crab, count: 1, waypoint: "harbor_main,-148.1,29,114.1", text: 빨간 꽃게 1마리 잡기}
+    - {key: crab, type: red_crab, count: 1, waypoint: "harbor_main,-148.1,29,114.1", text: 뜰채로 빨간 꽃게 1마리 잡기 (구매처 · 낚시용품점 소이)}
   rewards: {gold: 100, exp: 20}
 
 - id: quest/region/bawi_gather
