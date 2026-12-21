@@ -131,26 +131,35 @@ final class ForgeAnimation {
                 burst(Particle.FLAME, 6);
             }
             case LIFT -> sound("item.armor.equip_iron", .5f, .85f);
-            case HOLD, CONTACT, RETREAT, WAIT -> {}
+            case HOLD, CONTACT, WIN, BREAK -> {}
             case SWING ->
                     sound("entity.player.attack.sweep", heavy ? .85f : .65f, heavy ? .83f : 1.02f);
             case STRIKE -> {
-                sound("entity.generic.explode", heavy ? .48f : .30f, heavy ? .68f : .82f);
-                sound("block.anvil.land", heavy ? .88f : .66f, heavy ? .79f : .96f);
-                sound("block.smithing_table.use", .76f, 1.15f);
-                burst(Particle.CRIT, heavy ? 18 : 12);
+                sound("block.anvil.land", .66f, .96f);
+                sound("block.smithing_table.use", .65f, 1.15f);
+                burst(Particle.CRIT, 8);
             }
-            case REBOUND -> sound("block.chain.hit", .36f, heavy ? .94f : 1.24f);
-            case SPARKS -> burst(Particle.SMALL_FLAME, heavy ? 8 : 4);
-            case WIN -> {
-                sound("block.amethyst_block.chime", 1, 1.3f);
-                sound("entity.experience_orb.pickup", .7f, 1.5f);
-                burst(Particle.END_ROD, 10);
+            case THUD -> {
+                sound("block.anvil.land", .58f, .55f);
+                sound("block.note_block.basedrum", 1f, .55f);
+                sound("entity.generic.explode", .38f, .55f);
             }
-            case BREAK -> {
-                sound("block.glass.break", .85f, .75f);
-                sound("block.anvil.break", .45f, .8f);
-                burst(Particle.SMOKE, 12);
+            case REBOUND -> {
+                if (!heavy) sound("block.chain.hit", .36f, 1.24f);
+            }
+            case SPARKS -> burst(Particle.SMALL_FLAME, 4);
+            case WIN_HIT -> {
+                sound("block.anvil.land", .68f, .85f);
+                sound("entity.firework_rocket.blast", .82f, 1.2f);
+                sound("block.amethyst_block.chime", .8f, 1.3f);
+                if (stage == null) burst(Particle.FIREWORK, 16);
+            }
+            case BREAK_HIT -> {
+                sound("block.anvil.land", .48f, .84f);
+                sound("block.gravel.break", 1f, 1.25f);
+                sound("block.glass.break", .63f, 1.58f);
+                sound("entity.item.break", .55f, 1.1f);
+                burst(Particle.SMOKE, 9);
             }
             case POUR -> sound("item.bucket.empty", .8f, 1.1f);
             case SPLASH -> {

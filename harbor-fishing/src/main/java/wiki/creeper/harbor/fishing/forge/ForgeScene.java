@@ -20,8 +20,9 @@ final class ForgeScene {
         STRIKE,
         REBOUND,
         SPARKS,
-        RETREAT,
-        WAIT,
+        THUD,
+        WIN_HIT,
+        BREAK_HIT,
         WIN,
         BREAK,
         POUR,
@@ -32,7 +33,8 @@ final class ForgeScene {
         POWDER
     }
 
-    // Both displays use the same timing. Only the last blow gets the heavier windup.
+    // Both displays use the same timing. The final blow and the preceding high-tier thud get a
+    // heavier windup.
     record Frame(Cue cue, int ticks, Material center, int amount, boolean heavy) {
         Frame(Cue cue, int ticks, Material center) {
             this(cue, ticks, center, 1, false);
@@ -43,7 +45,11 @@ final class ForgeScene {
         }
 
         boolean glint() {
-            return cue == Cue.WIN || cue == Cue.KEEP || cue == Cue.POWDER;
+            return cue == Cue.WIN_HIT
+                    || cue == Cue.BREAK_HIT
+                    || cue == Cue.WIN
+                    || cue == Cue.KEEP
+                    || cue == Cue.POWDER;
         }
 
         Map<Integer, Material> slots() {
@@ -71,7 +77,7 @@ final class ForgeScene {
                             (cue == Cue.LIFT || cue == Cue.HOLD) ? 20 : 21,
                             Material.FIRE_CHARGE);
                 }
-                case STRIKE -> {
+                case STRIKE, THUD -> {
                     pair(cells, 21, Material.GLOWSTONE);
                     pair(cells, 12, Material.GLOWSTONE_DUST);
                     pair(cells, 30, Material.SHROOMLIGHT);
@@ -84,8 +90,12 @@ final class ForgeScene {
                     pair(cells, 29, Material.GOLD_NUGGET);
                     pair(cells, 3, Material.GLOWSTONE_DUST);
                 }
-                case RETREAT -> cells.put(3, Material.MACE);
-                case WAIT -> {}
+                case WIN_HIT, BREAK_HIT -> {
+                    pair(cells, 21, Material.GLOWSTONE);
+                    pair(cells, 12, Material.FIRE_CHARGE);
+                    pair(cells, 30, Material.SHROOMLIGHT);
+                    cells.put(13, Material.NETHER_STAR);
+                }
                 case WIN, KEEP -> {
                     Material light =
                             cue == Cue.WIN
@@ -152,26 +162,28 @@ final class ForgeScene {
 
     static List<Frame> hammer(int step, Material ore, Material result, boolean won) {
         List<Frame> frames = new ArrayList<>();
-        // At 20 TPS: strike on ticks 19/37 or 17/31/51, reveal on 49 or 67.
+        // Impact ticks 17, 31, 51. High tiers hold the third beat and resolve at 73.
         boolean high = step >= 10;
         frames.add(new Frame(Cue.HEAT, 4, ore));
-        int[] lifts = high ? new int[] {7, 3, 9} : new int[] {9, 7};
+        int[] lifts = high ? new int[] {7, 3, 9, 11} : new int[] {7, 3, 9};
         for (int i = 0; i < lifts.length; i++) {
             boolean last = i == lifts.length - 1;
-            frames.add(new Frame(Cue.LIFT, lifts[i], ore, last));
-            frames.add(new Frame(Cue.HOLD, 3, ore, last));
-            frames.add(new Frame(Cue.SWING, 2, ore, last));
-            frames.add(new Frame(Cue.CONTACT, 1, ore, last));
-            frames.add(new Frame(Cue.STRIKE, 1, Material.MACE, last));
-            frames.add(new Frame(Cue.REBOUND, 2, ore, last));
-            frames.add(new Frame(Cue.SPARKS, 2, ore, last));
+            boolean heavy = i >= 2;
+            frames.add(new Frame(Cue.LIFT, lifts[i], ore, heavy));
+            frames.add(new Frame(Cue.HOLD, 3, ore, heavy));
+            frames.add(new Frame(Cue.SWING, 2, ore, heavy));
+            frames.add(new Frame(Cue.CONTACT, 1, ore, heavy));
+            if (last) {
+                Material settled = won ? result : Material.FLINT;
+                int amount = won ? 1 : step + 1;
+                frames.add(new Frame(won ? Cue.WIN_HIT : Cue.BREAK_HIT, 2, settled, amount, true));
+                frames.add(new Frame(won ? Cue.WIN : Cue.BREAK, 22, settled, amount, false));
+                break;
+            }
+            frames.add(new Frame(heavy ? Cue.THUD : Cue.STRIKE, 1, Material.MACE, heavy));
+            frames.add(new Frame(Cue.REBOUND, 2, ore, heavy));
+            frames.add(new Frame(Cue.SPARKS, 2, ore, heavy));
         }
-        frames.add(new Frame(Cue.RETREAT, 5, ore));
-        frames.add(new Frame(Cue.WAIT, high ? 6 : 2, ore));
-        frames.add(
-                won
-                        ? new Frame(Cue.WIN, 22, result)
-                        : new Frame(Cue.BREAK, 22, Material.FLINT, step + 1, false));
         return frames;
     }
 

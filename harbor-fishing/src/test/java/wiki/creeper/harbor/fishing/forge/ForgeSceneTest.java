@@ -19,25 +19,36 @@ class ForgeSceneTest {
             var loss = ForgeScene.hammer(step, ore, target, false);
             checkFrames(win);
             checkFrames(loss);
-            assertEquals(win.subList(0, win.size() - 1), loss.subList(0, loss.size() - 1));
+            int impact = win.size() - 2;
+            assertEquals(win.subList(0, impact), loss.subList(0, impact));
             var hits = new java.util.ArrayList<Integer>();
             int tick = 0;
-            for (int i = 0; i < win.size() - 1; i++) {
+            for (int i = 0; i <= impact; i++) {
                 var frame = win.get(i);
-                if (frame.cue() == Cue.STRIKE) {
+                if (frame.cue() == Cue.STRIKE
+                        || frame.cue() == Cue.THUD
+                        || frame.cue() == Cue.WIN_HIT) {
                     hits.add(tick);
                     assertEquals(Cue.CONTACT, win.get(i - 1).cue());
                     assertEquals(Material.MACE, win.get(i - 1).slots().get(13));
-                    assertEquals(Material.MACE, frame.slots().get(22));
-                    assertEquals(Cue.REBOUND, win.get(i + 1).cue());
-                    assertEquals(ore, win.get(i + 1).slots().get(22));
-                    assertEquals(hits.size() == (step >= 10 ? 3 : 2), frame.heavy());
+                    if (i < impact) {
+                        assertEquals(Material.MACE, frame.slots().get(22));
+                        assertEquals(Cue.REBOUND, win.get(i + 1).cue());
+                        assertEquals(ore, win.get(i + 1).slots().get(22));
+                        assertEquals(hits.size() == 3 ? Cue.THUD : Cue.STRIKE, frame.cue());
+                        assertFalse(frame.glint());
+                    }
                 }
                 tick += frame.ticks();
             }
-            assertEquals(step >= 10 ? List.of(17, 31, 51) : List.of(19, 37), hits);
-            assertEquals(step >= 10 ? 67 : 49, tick);
-            assertEquals(Cue.WAIT, win.get(win.size() - 2).cue());
+            assertEquals(step >= 10 ? List.of(17, 31, 51, 73) : List.of(17, 31, 51), hits);
+            assertEquals(Cue.WIN_HIT, win.get(impact).cue());
+            assertEquals(Cue.BREAK_HIT, loss.get(impact).cue());
+            assertTrue(win.get(impact).glint());
+            assertTrue(loss.get(impact).glint());
+            assertEquals(target, win.get(impact).center());
+            assertEquals(Material.FLINT, loss.get(impact).center());
+            assertEquals(2, win.get(impact).ticks());
             assertEquals(Cue.WIN, win.getLast().cue());
             assertEquals(target, win.getLast().center());
             assertTrue(win.getLast().glint());
@@ -67,7 +78,7 @@ class ForgeSceneTest {
                 var frames = ForgeScene.hammer(level, tool, tool, true);
                 assertEquals(tool, frames.getFirst().center());
                 assertEquals(tool, frames.getLast().center());
-                assertEquals(level >= 10 ? 89 : 71, frames.stream().mapToInt(Frame::ticks).sum());
+                assertEquals(level >= 10 ? 97 : 75, frames.stream().mapToInt(Frame::ticks).sum());
                 assertTrue(frames.getLast().ticks() >= 12);
             }
         }

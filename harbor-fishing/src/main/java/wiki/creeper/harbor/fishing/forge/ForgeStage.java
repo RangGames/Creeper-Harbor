@@ -22,6 +22,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.fishing.Locs;
+import wiki.creeper.harbor.fishing.forge.ForgeScene.Cue;
 import wiki.creeper.harbor.fishing.forge.ForgeScene.Frame;
 
 /**
@@ -114,7 +115,7 @@ final class ForgeStage {
                                 d -> {
                                     d.setPersistent(false);
                                     d.setVisibleByDefault(false);
-                                    d.setBrightness(new Display.Brightness(15, 15));
+                                    d.setBrightness(new Display.Brightness(10, 8));
                                     setup.accept(d);
                                 });
         props.add(display);
@@ -175,32 +176,36 @@ final class ForgeStage {
         return custom ? hammerPose(x, y, degrees) : pose(x + .1275f, y - .41f, .8f, degrees - 82);
     }
 
-    private void impact(boolean heavy) {
+    // Player-local sparks only: no firework entity, damage, or world lighting changes.
+    private void impact(Cue cue) {
         if (!particles) return;
-        var contact = focus.clone().add(0, .17, 0);
-        player.spawnParticle(Particle.FIREWORK, contact, heavy ? 11 : 6, .06, .02, .06, .065);
-        int rays = heavy ? 26 : 18;
-        for (int i = 0; i < rays; i++) {
-            double a = 2 * Math.PI * i / rays;
-            double speed = (heavy ? .24 : .17) * (1 - .11 * (i % 3));
-            player.spawnParticle(
-                    Particle.ELECTRIC_SPARK,
-                    contact,
-                    0,
-                    Math.cos(a),
-                    .1 + .17 * (i % 4),
-                    Math.sin(a),
-                    speed);
-            if (i % 2 == 0)
-                player.spawnParticle(
-                        Particle.SMALL_FLAME,
-                        contact,
-                        0,
-                        Math.cos(a),
-                        .2 + .14 * (i % 3),
-                        Math.sin(a),
-                        speed * .7);
+        boolean won = cue == Cue.WIN_HIT;
+        boolean last = won || cue == Cue.BREAK_HIT;
+        var contact = focus.clone().add(0, last ? .02 : .17, 0);
+        if (last) player.spawnParticle(Particle.END_ROD, contact, 7, .045, .04, .045, .025);
+        if (cue == Cue.BREAK_HIT) {
+            player.spawnParticle(Particle.CRIT, contact, 14, .09, .04, .09, .095);
+            return;
         }
+        int rays = won ? 24 : 10;
+        for (int i = 0; i < rays; i++) {
+            double angle = 2 * Math.PI * i / rays;
+            double speed = (won ? .24 : .105) * (1 - .1 * (i % 4));
+            double x = Math.cos(angle), z = Math.sin(angle), y = .26 + .18 * (i % 5);
+            player.spawnParticle(
+                    won ? Particle.FIREWORK : Particle.ELECTRIC_SPARK, contact, 0, x, y, z, speed);
+            if (won) {
+                player.spawnParticle(Particle.SMALL_FLAME, contact, 0, x, y, z, speed * .75);
+                if (i % 2 == 0)
+                    player.spawnParticle(
+                            Particle.DUST,
+                            contact.clone().add(.21 * x, .1 * y, .21 * z),
+                            1,
+                            new Particle.DustOptions(
+                                    i % 4 == 0 ? Color.ORANGE : Color.YELLOW, .85f));
+            }
+        }
+        if (won) player.spawnParticle(Particle.LAVA, contact, 7, .085, .055, .085, 0);
     }
 
     private static void move(Display d, int ticks, Transformation pose) {
@@ -223,14 +228,21 @@ final class ForgeStage {
             // Cover the last two thirds of the arc in one tick, then hold contact for one tick.
             case SWING -> move(hammer, 2, swingPose(customHammer, frame.heavy() ? 44 : 36));
             case CONTACT -> move(hammer, 1, swingPose(customHammer, 0));
-            case STRIKE -> {
+            case STRIKE, THUD, WIN_HIT, BREAK_HIT -> {
                 move(
                         hammer,
                         0,
                         customHammer ? hammerPose(-.2775f, .41f, 0) : pose(-.15f, .03f, .8f, -82));
                 move(work, 0, pose(0, -.065f, .46f, 0));
                 move(anvil, 0, pose(0, frame.heavy() ? -.88f : -.86f, 16f / 13.6f, 0));
-                impact(frame.heavy());
+                if (frame.cue() == Cue.WIN_HIT || frame.cue() == Cue.BREAK_HIT) {
+                    work.setItemStack(result.clone());
+                    work.setGlowColorOverride(Color.WHITE);
+                    work.setGlowing(true);
+                    work.setBrightness(new Display.Brightness(15, 15));
+                    anvil.setBrightness(new Display.Brightness(15, 15));
+                }
+                impact(frame.cue());
             }
             case REBOUND -> {
                 move(hammer, 2, swingPose(customHammer, frame.heavy() ? 26 : 20));
@@ -241,20 +253,17 @@ final class ForgeStage {
                 move(hammer, 2, swingPose(customHammer, 10));
                 move(work, 2, pose(0, 0, .56f, 0));
             }
-            case RETREAT ->
-                    move(
-                            hammer,
-                            frame.ticks(),
-                            customHammer
-                                    ? hammerPose(-1.12f, .76f, 36)
-                                    : pose(-1.05f, .54f, .78f, -46));
-            case WAIT -> hammer.remove();
             case WIN, BREAK -> {
-                boolean won = frame.glint();
-                work.setItemStack(result.clone());
-                work.setGlowColorOverride(won ? Color.YELLOW : Color.RED);
-                work.setGlowing(true);
-                move(work, 6, pose(0, .22f, .72f, 0));
+                hammer.remove();
+                boolean won = frame.cue() == Cue.WIN;
+                work.setGlowing(won);
+                if (won) work.setGlowColorOverride(Color.YELLOW);
+                else {
+                    work.setBrightness(new Display.Brightness(2, 0));
+                    anvil.setBrightness(new Display.Brightness(3, 1));
+                }
+                move(anvil, 2, pose(0, -.82f, 16f / 13.6f, 0));
+                move(work, 6, won ? pose(0, .22f, .72f, 0) : pose(0, -.04f, .46f, -12));
                 spawn(
                         TextDisplay.class,
                         focus.clone().add(0, .7, 0),
@@ -263,7 +272,6 @@ final class ForgeStage {
                             d.setShadowed(true);
                             d.text(label);
                         });
-                burst(won ? Particle.TOTEM_OF_UNDYING : Particle.CRIT, 20);
             }
             default -> throw new IllegalArgumentException("Only hammer strikes have a world stage");
         }
