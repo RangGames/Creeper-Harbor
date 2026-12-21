@@ -38,9 +38,10 @@ vec4 calculateFinalColor(vec4 color) {
     color *= lightMapColor;
 
     #ifdef GLINT
-    vec4 glintColor = GlintAlpha * texture(GlintSampler, texCoordGlint);// Glint color modulator?
-    // Matches BlendFuntion.GLINT
-    color.rgb += glintColor.rgb * glintColor.rgb;
+    // A glint is reflected light. It must not turn a cutout or a translucent layer solid.
+    vec3 glint = texture(GlintSampler, texCoordGlint).rgb * clamp(GlintAlpha, 0.0, 1.0);
+    vec3 shine = min(glint * glint, vec3(0.28));
+    color.rgb += shine * max(vec3(0.0), vec3(1.0) - color.rgb);
     #endif
 
     color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
@@ -76,10 +77,6 @@ void main() {
     }
 
     color *= vertexColor * ColorModulator;
-
-    #ifdef GLINT
-    color.a = max(color.a, GlintAlpha);
-    #endif
 
     #ifdef OIT_ALPHA_ONLY
     executeAlphaOnlyPhase(gl_FragCoord.z, color.a);

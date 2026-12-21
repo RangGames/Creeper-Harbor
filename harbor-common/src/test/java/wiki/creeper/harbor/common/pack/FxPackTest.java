@@ -41,6 +41,18 @@ class FxPackTest {
     }
 
     @Test
+    void itemGlintKeepsTextureCoverageInBothTransparencyPasses() {
+        String item = text(FxPack.files(), "assets/minecraft/shaders/core/item.fsh");
+        assertTrue(item.contains("executeAlphaOnlyPhase(gl_FragCoord.z, color.a)"));
+        assertTrue(item.contains("sampleColorForAccumulation(color)"));
+        assertTrue(item.contains("texture(GlintSampler, texCoordGlint)"));
+        assertTrue(
+                item.lines()
+                        .noneMatch(
+                                line -> line.contains("color.a") && line.contains("GlintAlpha")));
+    }
+
+    @Test
     void bloomNeverUsesTheTintedMenuBlur() {
         Map<String, byte[]> files = FxPack.files();
         String full = text(files, "assets/harbor/post_effect/fx.json");
