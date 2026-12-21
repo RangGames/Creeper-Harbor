@@ -26,10 +26,12 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.economy.api.event.MarketUpdatedEvent;
 import wiki.creeper.harbor.economy.content.StationDef;
+import wiki.creeper.harbor.npc.api.NpcService;
 
 /**
  * Crafting stations, auction boards and fish market price boards (docs 20 7.4 "Stations: place an
@@ -126,6 +128,20 @@ public final class StationManager implements Listener {
     public Optional<StationDef> nearest(
             Player player, StationDef.@Nullable Kind kind, double radius) {
         return nearestMatching(player, s -> kind == null || s.kind() == kind, radius);
+    }
+
+    /** Staff can also serve players at their current position, without spawning another hitbox. */
+    Optional<Location> nearbyStaff(Player player, double radius, String... ids) {
+        var service = api.service(NpcService.class);
+        if (service.isEmpty()) return Optional.empty();
+        Location at = Objects.requireNonNull(player.getLocation());
+        for (String id : ids) {
+            var location = service.get().location(NpcId.parse(id));
+            if (location.isPresent()
+                    && player.getWorld().equals(location.get().getWorld())
+                    && at.distanceSquared(location.get()) <= radius * radius) return location;
+        }
+        return Optional.empty();
     }
 
     Optional<StationDef> nearestCraft(Player player, double radius) {

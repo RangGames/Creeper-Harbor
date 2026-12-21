@@ -94,7 +94,7 @@ public final class HarborWorldPlugin extends HarborModule {
         Objects.requireNonNull(sm.load(JobsService.class), "Harbor-Jobs가 켜져 있어야 합니다");
         FishingService fishing =
                 Objects.requireNonNull(sm.load(FishingService.class), "Harbor-Fishing이 켜져 있어야 합니다");
-        boolean npc = getServer().getPluginManager().getPlugin("Harbor-NPC") != null;
+        boolean npc = getServer().getPluginManager().getPlugin("Harbor-Npc") != null;
         Function<UUID, CompletableFuture<Integer>> bestTier =
                 npc ? NpcBridge::bestTier : uuid -> CompletableFuture.completedFuture(0);
 
@@ -119,7 +119,8 @@ public final class HarborWorldPlugin extends HarborModule {
         this.decorManager = decor;
         housing.useDecor(decor::openPalette, decor::openShop);
         housing.usePayments(payments);
-        RideManager ride = new RideManager(kit, regions);
+        RideManager ride =
+                new RideManager(kit, regions, npc ? NpcBridge::location : id -> Optional.empty());
         this.ships = ship;
         this.rides = ride;
         this.events = sea;

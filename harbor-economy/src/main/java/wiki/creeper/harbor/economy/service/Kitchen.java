@@ -53,9 +53,10 @@ public final class Kitchen implements Listener {
     }
 
     Optional<Location> stove(Player player) {
-        return stations.nearest(
-                        player, StationDef.Kind.COOKING, craft.balance().craftStationRadius())
-                .flatMap(stations::location);
+        double radius = craft.balance().craftStationRadius();
+        return stations.nearest(player, StationDef.Kind.COOKING, radius)
+                .flatMap(stations::location)
+                .or(() -> stations.nearbyStaff(player, radius, "npc/cook", "npc/moss_cook"));
     }
 
     CookRules.Dish dish(RecipeDef r) {

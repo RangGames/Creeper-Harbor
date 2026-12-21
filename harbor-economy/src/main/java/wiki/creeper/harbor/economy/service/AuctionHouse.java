@@ -203,8 +203,9 @@ public final class AuctionHouse implements AuctionService {
         if (!stations.anyOf(StationDef.Kind.AUCTION)) {
             return true;
         }
-        return stations.nearest(player, StationDef.Kind.AUCTION, balance().auctionBoardRadius())
-                .isPresent();
+        double radius = balance().auctionBoardRadius();
+        return stations.nearest(player, StationDef.Kind.AUCTION, radius).isPresent()
+                || stations.nearbyStaff(player, radius, "npc/auctioneer").isPresent();
     }
 
     private boolean viewOnly;

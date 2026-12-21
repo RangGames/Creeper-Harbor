@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -32,6 +33,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.Dialogs;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
@@ -117,7 +119,13 @@ public final class RideManager implements RideService, Listener {
      */
     private final Set<UUID> leaving = new java.util.HashSet<>();
 
-    public RideManager(WorldKit kit, RegionManager regions) {
+    private final Function<NpcId, Optional<Location>> staffLocation;
+
+    public RideManager(
+            WorldKit kit,
+            RegionManager regions,
+            Function<NpcId, Optional<Location>> staffLocation) {
+        this.staffLocation = staffLocation;
         this.kit = kit;
         this.regions = regions;
     }
@@ -160,11 +168,34 @@ public final class RideManager implements RideService, Listener {
         return result;
     }
 
+    /** Staff are additional departure points only. Keep one canonical arrival per region. */
+    private List<Stop> boardingStops(RegionExt.DockKind kind) {
+        List<Stop> result = stops(kind);
+        if (kind != RegionExt.DockKind.AIRSHIP) return result;
+        for (String id : List.of("npc/aircrew", "npc/moss_guide")) {
+            var at = staffLocation.apply(NpcId.parse(id)).orElse(null);
+            if (at == null) continue;
+            var region = regions.entryAt(at).orElse(null);
+            if (region == null || region.ext().docks().stream().noneMatch(d -> d.kind() == kind))
+                continue;
+            var point = new RegionExt.Point(at.getX(), at.getY(), at.getZ(), at.getYaw());
+            result.add(new Stop(region, new RegionExt.Dock(id, kind, point)));
+        }
+        return result;
+    }
+
     private Optional<Stop> nearStop(Player player, RegionExt.DockKind kind) {
+        return nearStop(player, kind, null);
+    }
+
+    private Optional<Stop> nearStop(
+            Player player, RegionExt.DockKind kind, @Nullable String queuedKey) {
         Location at = WorldKit.loc(player);
         String world = kit.worldId(at);
         double r = kit.balance().airshipBoardRadius();
-        for (Stop s : stops(kind)) {
+        for (Stop s : boardingStops(kind)) {
+            // Overlapping boarding radii must not invalidate the original reservation.
+            if (queuedKey != null && !queuedKey.equals(s.key())) continue;
             RegionExt.Point p = s.dock().at();
             if (s.region().def().world().equals(world)
                     && at.distanceSquared(new Location(at.getWorld(), p.x(), p.y(), p.z()))
@@ -386,8 +417,7 @@ public final class RideManager implements RideService, Listener {
                                             uuid -> {
                                                 Player p = Bukkit.getPlayer(uuid);
                                                 if (p == null) return true;
-                                                if (nearStop(p, RegionExt.DockKind.AIRSHIP)
-                                                        .filter(stop -> stop.key().equals(key))
+                                                if (nearStop(p, RegionExt.DockKind.AIRSHIP, key)
                                                         .isEmpty()) {
                                                     kit.send(p, "world.airship.left");
                                                     return true;
@@ -433,7 +463,7 @@ public final class RideManager implements RideService, Listener {
     private void depart() {
         WorldBalance b = kit.balance();
         double radius = b.airshipBoardRadius();
-        for (Stop from : stops(RegionExt.DockKind.AIRSHIP)) {
+        for (Stop from : boardingStops(RegionExt.DockKind.AIRSHIP)) {
             Map<RegionId, List<UUID>> routes = queue.remove(from.key());
             World world = kit.bukkitWorld(from.region().def().world());
             if (routes == null || world == null) {

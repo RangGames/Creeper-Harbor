@@ -5,10 +5,13 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.npc.api.ActionResult;
 import wiki.creeper.harbor.npc.api.DialogService;
+import wiki.creeper.harbor.npc.api.NpcService;
 import wiki.creeper.harbor.npc.api.ReputationService;
 
 /**
@@ -22,6 +25,11 @@ import wiki.creeper.harbor.npc.api.ReputationService;
 public final class NpcBridge {
 
     private NpcBridge() {}
+
+    public static Optional<Location> location(NpcId id) {
+        return Optional.ofNullable(Bukkit.getServicesManager().load(NpcService.class))
+                .flatMap(service -> service.location(id));
+    }
 
     /**
      * Best reputation tier (cached while online, otherwise from the DB). 0 if the service is
