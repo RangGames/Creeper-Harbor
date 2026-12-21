@@ -66,6 +66,7 @@ import wiki.creeper.harbor.core.inventory.InventoryCommand;
 import wiki.creeper.harbor.core.inventory.InventorySync;
 import wiki.creeper.harbor.core.item.ItemManager;
 import wiki.creeper.harbor.core.item.ItemModelSync;
+import wiki.creeper.harbor.core.jump.JumpZones;
 import wiki.creeper.harbor.core.ledger.LedgerAuditJob;
 import wiki.creeper.harbor.core.message.DialogManager;
 import wiki.creeper.harbor.core.message.MessageManager;
@@ -552,6 +553,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             afk.start();
         }
 
+        JumpZones jumpZones = new JumpZones(this, msg, playerManager::frozen);
+        pm.registerEvents(jumpZones, this);
+        tasks.timer(1, 1, jumpZones::tick);
+
         // 6. Commands (fired after all modules are enabled, so module subcommands are included)
         getLifecycleManager()
                 .registerEventHandler(
@@ -564,6 +569,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             mail.registerCommands(event.registrar());
                             fxSettings.register(event.registrar());
                             teleport.register(event.registrar());
+                            jumpZones.register(event.registrar());
                         });
 
         playerManager.start();

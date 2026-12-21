@@ -40,3 +40,6 @@ permissions:
   harbor.admin.gold:
     description: /골드 <플레이어> · 지급 · 회수 · 설정
     default: op
+  harbor.admin.jumpzone:
+    description: /jumpzone 점프존 설치·수정·삭제
+    default: op
