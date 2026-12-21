@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -112,11 +113,8 @@ public final class JumpZones implements Listener {
         if (loc == null) return 0;
         World w = p.getWorld();
         var list = zones(w);
-        JumpZone old =
-                list.stream()
-                        .filter(z -> z.contains(loc.getX(), loc.getY(), loc.getZ()))
-                        .findFirst()
-                        .orElse(null);
+        boolean water = p.isInWater();
+        JumpZone old = JumpZone.nearest(list, loc.getX(), loc.getY(), loc.getZ(), water);
         if (height == 0) {
             if (old == null) {
                 messages.send(p, "jumpzone.missing");
@@ -126,19 +124,19 @@ public final class JumpZones implements Listener {
             occupied.values().removeIf(value -> value.equals(old));
             messages.send(p, "jumpzone.deleted");
         } else {
-            if (!p.isOnGround() || p.isFlying() || p.isInsideVehicle()) {
+            if ((!p.isOnGround() && !water) || p.isFlying() || p.isInsideVehicle()) {
                 messages.send(p, "jumpzone.ground");
                 return 0;
             }
             JumpZone zone =
                     new JumpZone(
                             old == null ? loc.getX() : old.x(),
-                            old == null ? loc.getY() : old.y(),
+                            old == null ? placementY(w, loc, water) : old.y(),
                             old == null ? loc.getZ() : old.z(),
                             loc.getYaw(),
                             height,
                             forward);
-            if (list.stream().anyMatch(z -> !z.equals(old) && z.overlaps(zone))) {
+            if (old == null && list.stream().anyMatch(z -> z.overlaps(zone))) {
                 messages.send(p, "jumpzone.overlap");
                 return 0;
             }
@@ -159,6 +157,23 @@ public final class JumpZones implements Listener {
         return 1;
     }
 
+    // Place the ring at the local waterline for swimmers and at feet level for deep dives.
+    private static double placementY(World world, Location loc, boolean water) {
+        if (!water) return loc.getY();
+        int top = loc.getBlockY();
+        while (top < world.getMaxHeight() && top - loc.getY() <= JumpZone.WATER_REACH) {
+            Material type = world.getBlockAt(loc.getBlockX(), top, loc.getBlockZ()).getType();
+            if (type != Material.WATER
+                    && type != Material.BUBBLE_COLUMN
+                    && type != Material.KELP
+                    && type != Material.KELP_PLANT
+                    && type != Material.SEAGRASS
+                    && type != Material.TALL_SEAGRASS) break;
+            top++;
+        }
+        return top - loc.getY() <= JumpZone.WATER_REACH ? Math.max(top, loc.getY()) : loc.getY();
+    }
+
     public void tick() {
         tick++;
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -171,49 +186,45 @@ public final class JumpZones implements Listener {
     private void update(Player p, List<JumpZone> zones) {
         UUID id = p.getUniqueId();
         boolean ground = p.isOnGround();
+        boolean water = p.isInWater();
         boolean skip =
                 p.isFlying()
                         || p.isGliding()
                         || p.isInsideVehicle()
-                        || p.isInWater()
                         || p.isDead()
                         || p.getGameMode() == GameMode.SPECTATOR
                         || frozen.test(id);
         Integer launched = flights.get(id);
-        if (launched != null && (skip || tick - launched > 160 || (ground && tick - launched > 3)))
+        if (launched != null
+                && (skip || tick - launched > 160 || ((ground || water) && tick - launched > 5)))
             flights.remove(id);
         Location pos = p.getLocation();
         if (pos == null) return;
         double x = pos.getX(), y = pos.getY(), z = pos.getZ();
         JumpZone last = occupied.get(id);
-        if (last != null
-                && (last.distance2(x, z) > 1.21 || (ground && Math.abs(y - last.y()) > .5)))
-            occupied.remove(id);
-        boolean paint = tick % 5 == 0;
-        if (!paint && (!ground || skip)) return;
-        int drawn = 0;
-        for (JumpZone pad : zones) {
-            double dist = pad.distance2(x, z);
-            if (paint && drawn < 4 && dist + Math.pow(y - pad.y(), 2) <= 24 * 24) {
-                JumpEffects.show(p, pad, tick);
-                drawn++;
+        if (last != null && last.hasLeft(x, y, z, ground, water)) occupied.remove(id);
+        if (tick % 4 == 0) {
+            int drawn = 0;
+            for (JumpZone pad : zones) {
+                if (pad.distance2(x, z) + Math.pow(y - pad.y(), 2) <= 24 * 24) {
+                    JumpEffects.show(p, pad, tick);
+                    if (++drawn == 4) break;
+                }
             }
-            if (skip
-                    || !ground
-                    || !pad.contains(x, y, z)
-                    || pad.equals(occupied.get(id))
-                    || flights.containsKey(id)) continue;
-            occupied.put(id, pad);
-            if (p.isSneaking() && p.hasPermission(PERMISSION)) continue;
-            JumpZone.Launch v = pad.launch();
-            p.setFallDistance(0);
-            p.setVelocity(new org.bukkit.util.Vector(v.x(), v.y(), v.z()));
-            flights.put(id, tick);
-            for (Player viewer : p.getWorld().getPlayers())
-                if (pad.distance2(viewer.getX(), viewer.getZ())
-                                + Math.pow(viewer.getY() - pad.y(), 2)
-                        <= 24 * 24) JumpEffects.burst(viewer, pad);
         }
+        if (skip || (!ground && !water) || flights.containsKey(id) || occupied.containsKey(id))
+            return;
+        JumpZone pad = JumpZone.nearest(zones, x, y, z, water);
+        if (pad == null) return;
+        occupied.put(id, pad);
+        if (p.isSneaking() && p.hasPermission(PERMISSION)) return;
+        JumpZone.Launch v = pad.launch(water, y);
+        p.setFallDistance(0);
+        p.setVelocity(new org.bukkit.util.Vector(v.x(), v.y(), v.z()));
+        flights.put(id, tick);
+        for (Player viewer : p.getWorld().getPlayers())
+            if (pad.distance2(viewer.getX(), viewer.getZ()) + Math.pow(viewer.getY() - pad.y(), 2)
+                    <= 24 * 24) JumpEffects.burst(viewer, pad);
     }
 
     @EventHandler(priority = EventPriority.HIGH)

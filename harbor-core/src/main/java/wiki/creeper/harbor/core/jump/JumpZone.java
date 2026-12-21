@@ -2,6 +2,7 @@ package wiki.creeper.harbor.core.jump;
 
 record JumpZone(double x, double y, double z, float yaw, double height, double forward) {
     static final double MAX_HEIGHT = 24, MAX_FORWARD = 18;
+    static final double RADIUS = 2, WATER_REACH = 2.2;
 
     JumpZone {
         if (!Double.isFinite(x)
@@ -24,12 +25,34 @@ record JumpZone(double x, double y, double z, float yaw, double height, double f
         return (x - px) * (x - px) + (z - pz) * (z - pz);
     }
 
-    boolean contains(double px, double py, double pz) {
-        return Math.abs(y - py) <= 0.32 && distance2(px, pz) <= 1;
+    boolean contains(double px, double py, double pz, boolean water) {
+        return py <= y + .32
+                && py >= y - (water ? WATER_REACH : .32)
+                && distance2(px, pz) <= RADIUS * RADIUS;
+    }
+
+    boolean hasLeft(double px, double py, double pz, boolean ground, boolean water) {
+        return distance2(px, pz) > (RADIUS + .1) * (RADIUS + .1)
+                || ((ground || water) && (py > y + .5 || py < y - (water ? WATER_REACH + .2 : .5)));
     }
 
     boolean overlaps(JumpZone other) {
-        return Math.abs(y - other.y) <= 0.64 && distance2(other.x, other.z) < 4;
+        return Math.abs(y - other.y) <= .64 && distance2(other.x, other.z) < 4 * RADIUS * RADIUS;
+    }
+
+    static @org.jspecify.annotations.Nullable JumpZone nearest(
+            java.util.List<JumpZone> zones, double x, double y, double z, boolean water) {
+        JumpZone best = null;
+        double min = Double.POSITIVE_INFINITY;
+        for (JumpZone pad : zones) {
+            if (!pad.contains(x, y, z, water)) continue;
+            double distance = pad.distance2(x, z) + (pad.y - y) * (pad.y - y);
+            if (distance < min) {
+                min = distance;
+                best = pad;
+            }
+        }
+        return best;
     }
 
     String encode() {
@@ -50,22 +73,30 @@ record JumpZone(double x, double y, double z, float yaw, double height, double f
 
     record Launch(double x, double y, double z) {}
 
-    // Vanilla displacement before gravity and drag, assuming ordinary ground and no steering.
-    Launch launch() {
-        double lo = 0, hi = 3;
+    // Estimate level-ground travel without steering. Water slows the first part of the ascent.
+    Launch launch(boolean water, double feet) {
+        double depth = water ? Math.clamp(y - feet, 0, WATER_REACH) : 0;
+        double lo = 0, hi = 3.8;
         for (int i = 0; i < 32; i++) {
-            double mid = (lo + hi) / 2, rise = 0;
-            for (double v = mid; v > 0; v = (v - 0.08) * 0.98) rise += v;
-            if (rise < height) lo = mid;
+            double mid = (lo + hi) / 2, rise = 0, v = mid;
+            while (v > 0) {
+                boolean wet = water && (rise == 0 || rise < depth);
+                rise += v;
+                v = wet ? v * .8 - .005 : (v - .08) * .98;
+            }
+            if (rise < height + depth) lo = mid;
             else hi = mid;
         }
         double h = 0, travel = 0, speed = 1, v = hi;
         do {
+            boolean wet = water && (h == 0 || h < depth);
+            double drag = wet ? .8 : (travel == 0 ? .546 : .91);
             h += v;
-            v = (v - 0.08) * 0.98;
+            v = wet ? v * .8 - .005 : (v - .08) * .98;
             travel += speed;
-            speed *= travel == 1 ? 0.546 : 0.91;
-        } while (h > 0);
-        return new Launch(dx() * forward / travel, hi, dz() * forward / travel);
+            speed *= drag;
+        } while (v > 0 || h > depth);
+        double horizontal = Math.min(3.89, forward / travel);
+        return new Launch(dx() * horizontal, hi, dz() * horizontal);
     }
 }

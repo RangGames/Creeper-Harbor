@@ -9,7 +9,7 @@ class JumpZoneTest {
     void physics() {
         for (double height : new double[] {1, 2.5, 5, 12, 24})
             for (double distance : new double[] {0, 5, 12, 18}) {
-                var v = new JumpZone(0, 0, 0, 90, height, distance).launch();
+                var v = new JumpZone(0, 0, 0, 90, height, distance).launch(false, 0);
                 double dx = v.x(), dy = v.y(), y = 0, x = 0, peak = 0;
                 assertEquals(0, v.z(), 1e-8);
                 assertTrue(Math.abs(dx) < 3.9 && dy < 3.9);
@@ -30,11 +30,11 @@ class JumpZoneTest {
     void roundTrip() {
         var z = new JumpZone(-12.3, 64.5, 1.05, -35, 2.5, 8);
         assertEquals(z, JumpZone.decode(z.encode()));
-        assertTrue(z.contains(-12, 64.5, 1));
-        assertFalse(z.contains(-12, 65.5, 1));
-        assertFalse(z.contains(-11, 64.5, 1));
+        assertTrue(z.contains(-12, 64.5, 1, false));
+        assertFalse(z.contains(-12, 65.5, 1, false));
+        assertFalse(z.contains(-10, 64.5, 1, false));
         assertTrue(z.overlaps(new JumpZone(-11, 64.5, 1, 0, 1, 0)));
-        assertFalse(z.overlaps(new JumpZone(-10, 64.5, 1, 0, 1, 0)));
+        assertFalse(z.overlaps(new JumpZone(-8, 64.5, 1, 0, 1, 0)));
     }
 
     @Test
@@ -48,5 +48,38 @@ class JumpZoneTest {
                     "0 0 0 0 1 19",
                     "0 0 0 0 25 0"
                 }) assertThrows(IllegalArgumentException.class, () -> JumpZone.decode(row));
+    }
+
+    @Test
+    void waterAndBoundary() {
+        var pad = JumpZone.decode("0 64 0 0 5 12");
+        assertTrue(pad.contains(2, 64, 0, false));
+        assertFalse(pad.contains(2.01, 64, 0, true));
+        assertFalse(pad.contains(1, 62.5, 0, false));
+        assertTrue(pad.contains(1, 62.5, 0, true));
+        assertFalse(pad.contains(1, 61.5, 0, true));
+        assertFalse(pad.hasLeft(1.9, 62.5, 0, false, true));
+        assertFalse(pad.hasLeft(0, 70, 0, false, false));
+        assertTrue(pad.hasLeft(2.2, 64, 0, false, true));
+        var next = new JumpZone(3, 64, 0, 0, 5, 12);
+        assertEquals(next, JumpZone.nearest(java.util.List.of(pad, next), 1.9, 63, 0, true));
+        assertTrue(pad.overlaps(next));
+        assertFalse(pad.overlaps(new JumpZone(4, 64, 0, 0, 5, 12)));
+    }
+
+    @Test
+    void waterLaunchClearsSurface() {
+        for (double depth : new double[] {0, .4, 1.4, 2.2})
+            for (double height : new double[] {1, 5, 24}) {
+                var v = new JumpZone(0, 64, 0, 0, height, 18).launch(true, 64 - depth);
+                assertTrue(v.y() > 0 && v.y() < 3.9 && v.z() > 0 && v.z() < 3.9);
+                double rise = 0, dy = v.y();
+                while (dy > 0) {
+                    boolean wet = rise == 0 || rise < depth;
+                    rise += dy;
+                    dy = wet ? dy * .8 - .005 : (dy - .08) * .98;
+                }
+                assertTrue(rise >= depth + height - 1e-6);
+            }
     }
 }
