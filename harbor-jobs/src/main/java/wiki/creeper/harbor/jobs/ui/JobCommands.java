@@ -9,7 +9,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
@@ -18,7 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -71,63 +69,8 @@ public final class JobCommands {
 
     /** Player commands (registered in the Paper COMMANDS event). */
     public void registerPlayerCommands(Commands commands) {
-        commands.register(
-                Commands.literal("궁극기")
-                        .requires(src -> src.getExecutor() instanceof Player)
-                        .executes(
-                                ctx -> {
-                                    if (ctx.getSource().getExecutor() instanceof Player player)
-                                        capstones.use(player);
-                                    return Command.SINGLE_SUCCESS;
-                                })
-                        .then(
-                                Commands.literal("확인")
-                                        .executes(
-                                                ctx -> {
-                                                    if (ctx.getSource().getExecutor()
-                                                            instanceof Player player)
-                                                        capstones.describe(player);
-                                                    return Command.SINGLE_SUCCESS;
-                                                }))
-                        .build(),
-                "직업 궁극기 사용 및 확인",
-                List.of());
-        commands.register(
-                Commands.literal("직업")
-                        .requires(src -> src.getExecutor() instanceof Player)
-                        .executes(
-                                ctx -> {
-                                    if (ctx.getSource().getExecutor() instanceof Player player)
-                                        info(player);
-                                    return Command.SINGLE_SUCCESS;
-                                })
-                        .then(
-                                Commands.literal("효과")
-                                        .executes(
-                                                ctx -> {
-                                                    if (ctx.getSource().getExecutor()
-                                                            instanceof Player player)
-                                                        effects(player);
-                                                    return Command.SINGLE_SUCCESS;
-                                                }))
-                        .build(),
-                "직업 정보",
-                List.of());
-        commands.register(playerCommand("스킬", p -> menu.open(p, 0)), "스킬 트리", List.of());
-    }
-
-    private static LiteralCommandNode<CommandSourceStack> playerCommand(
-            String name, Consumer<Player> action) {
-        return Commands.literal(name)
-                .requires(src -> src.getExecutor() instanceof Player)
-                .executes(
-                        ctx -> {
-                            if (ctx.getSource().getExecutor() instanceof Player player) {
-                                action.accept(player);
-                            }
-                            return Command.SINGLE_SUCCESS;
-                        })
-                .build();
+        new JobPlayerCommands(api, jobs, menu, capstones)
+                .register(commands, this::info, this::effects);
     }
 
     private void effects(Player player) {
@@ -145,27 +88,7 @@ public final class JobCommands {
             msg.send(player, "jobs.info.no_line");
             return;
         }
-        var totals = new java.util.LinkedHashMap<wiki.creeper.harbor.core.api.StatKey, Double>();
-        for (var passive : def.passives()) {
-            if (passive.tier() <= hp.jobTier().level())
-                totals.merge(passive.stat(), passive.value(), Double::sum);
-        }
-        totals.forEach(
-                (stat, value) -> {
-                    var display =
-                            SkillEffectText.of(
-                                    new wiki.creeper.harbor.jobs.content.SkillNode.Effect(
-                                            stat,
-                                            wiki.creeper.harbor.core.api.Modifier.Op.ADD,
-                                            value),
-                                    stat.key());
-                    msg.send(
-                            player,
-                            "jobs.info.passive",
-                            Placeholder.unparsed("job", def.name(hp.jobTier().level())),
-                            Placeholder.unparsed("stat", display.label()),
-                            Placeholder.unparsed("amount", display.value()));
-                });
+        JobPlayerCommands.passives(api, player, def, hp.jobTier().level());
         msg.send(player, "jobs.info.manage");
         if (hp.jobTier() == JobTier.THIRD) capstones.describe(player);
     }

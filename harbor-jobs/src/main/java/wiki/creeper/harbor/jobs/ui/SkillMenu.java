@@ -44,8 +44,7 @@ public final class SkillMenu {
         this.jobs = jobs;
     }
 
-    public void open(Player player, int page) {
-        HarborPlayer hp = api.players().get(player);
+    private List<Branch> branches(HarborPlayer hp) {
         JobLine line = hp.jobLine().orElse(null);
         List<SkillNode> visible =
                 jobs.nodes().values().stream()
@@ -61,7 +60,6 @@ public final class SkillMenu {
                                         .thenComparingInt(SkillNode::tier)
                                         .thenComparing(n -> n.id().toString()))
                         .toList();
-        MessageService msg = api.messages();
         var groups =
                 visible.stream()
                         .collect(
@@ -76,6 +74,26 @@ public final class SkillMenu {
                         branches.add(new Branch(branchName(nodes.getFirst()), levels, offset));
                     }
                 });
+        return branches;
+    }
+
+    void confirmByName(Player player, SkillNode node) {
+        List<Branch> branches = branches(api.players().get(player));
+        for (int i = 0; i < branches.size(); i++) {
+            Branch branch = branches.get(i);
+            int index = branch.levels().getOrDefault(node.tier(), List.of()).indexOf(node);
+            if (index >= branch.offset() && index < branch.offset() + 7) {
+                confirm(player, node, i);
+                return;
+            }
+        }
+        api.messages().send(player, InvestResult.JOB_LOCKED.messageKey());
+    }
+
+    public void open(Player player, int page) {
+        HarborPlayer hp = api.players().get(player);
+        MessageService msg = api.messages();
+        List<Branch> branches = branches(hp);
         if (branches.isEmpty()) {
             player.sendMessage(Component.text("배울 수 있는 기술이 없습니다."));
             return;
@@ -142,7 +160,7 @@ public final class SkillMenu {
     private record Branch(
             String title, java.util.Map<Integer, List<SkillNode>> levels, int offset) {}
 
-    private String branchName(SkillNode node) {
+    String branchName(SkillNode node) {
         return switch (node.kind()) {
             case COMMON -> "공통 기술";
             case CAPSTONE -> "궁극기";

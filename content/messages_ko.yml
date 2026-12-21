@@ -387,6 +387,26 @@ command:
       shop: "상점·결제 관리"
 
 jobs:
+  commands:
+    help: "<gold>직업 명령어<newline><aqua>/직업 <white>정보 [계열] · 목록 · 경험치 · 효과 · 관리<newline><aqua>/스킬 <white>보유 · 포인트 · 검색 [이름] · 투자 [이름]<newline><aqua>/물비늘 <gray>투자 현황  <aqua>/전직 <gray>시험 안내  <aqua>/궁극기 확인 <gray>상태 확인"
+    line: "<aqua><line> <gray>· <white><second> <gold>→ <white><third>"
+    line_hint: "<gray>계열을 클릭하면 전직 조건과 기본 효과를 볼 수 있습니다."
+    missing: "<yellow>이 계열의 정보를 불러올 수 없습니다."
+    requirements: "<gold><job> <gray>· Lv.<level> · <yellow><cost>G <gray>· 전직 퀘스트 완료"
+    ultimate: "<light_purple>궁극기 <name> <gray>· 3차 스킬에 물비늘 <required>개 투자 후 <aqua><cost>개로 습득"
+    max: "<gold>Lv.<level> <gray>최고 레벨에 도달했습니다."
+    waiting: "<gold>Lv.<level> <gray>전직 후 반영될 경험치 <aqua><stored>/<limit> <gray>· /전직"
+    exp: "<gold>Lv.<level> <gray>경험치 <white><exp>/<need> <gray>· 다음 레벨까지 <aqua><left>"
+    first: "<gold>Lv.1 <gray>첫 경험치를 얻으면 레벨이 오릅니다."
+    points: "<aqua>물비늘 <white>보유 <balance>개<newline><gray>투자 내역 <white>공통 <common>개 · 내 계열 <own>개 · 다른 계열 <other>/<limit>개"
+    reset: "<gold>공통 스킬 초기화 <yellow><cost>G <gray>· 물비늘 <aqua><amount>개 <gray>환급 예정"
+    change: "<gold>계열 변경 <yellow><cost>G <gray>· 물비늘 <aqua><amount>개 <gray>환급 예정 · 변경 후 <days>일 대기"
+    ready: "<green>계열 변경 대기 시간이 없습니다."
+    empty: "<gray>아직 배운 스킬이 없습니다. /스킬에서 배울 수 있는 기술을 확인하세요."
+    usage: "<yellow>/스킬 검색 [이름] <gray>또는 <yellow>/스킬 투자 [정확한 이름]"
+    refine: "<gray>검색 결과 <count>개 중 최대 8개를 표시합니다. 이름을 클릭해 자세히 보거나 정확한 이름을 입력하세요."
+    skill: "<aqua><name> <gray>· <tree> · 랭크 <white><rank>/<max> <gray>· 비용 <aqua><cost>개"
+    invest: "<yellow>/스킬 투자 <name> <gray>· 클릭하면 명령어를 입력합니다. 확인 후 물비늘이 차감됩니다."
   # 2차 전직 계열 선택 화면 (캐릭터 양옆 패널). <newline>으로 줄을 나눈다
   select:
     left: "<#f8d05c><name><newline><#a8a8a8><index> / <count><newline><newline><#f3e5c2><description>"
