@@ -30,7 +30,15 @@ class BakeryGameTest {
         assertEquals(Phase.SITE, g.phase);
         g.step();
         assertEquals(Phase.FIT, g.phase);
-        assertEquals(11, g.shops.values().stream().filter(s -> s.out).count());
+        assertEquals(
+                12,
+                g.shops.values().stream()
+                        .filter(s -> !s.out && s.site >= 0)
+                        .map(s -> s.site)
+                        .distinct()
+                        .count());
+        assertEquals(0, first.site);
+        g.shops.values().removeIf(o -> o != first);
         first.build(4, Build.SHELF);
         assertTrue(first.register(4, 0, 0));
         g.step();

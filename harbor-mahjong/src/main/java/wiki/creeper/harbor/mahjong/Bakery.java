@@ -362,18 +362,6 @@ final class Bakery implements Listener {
         show(p, v);
     }
 
-    private void draw(View v) {
-        BakeryGame g = games.get(v.room);
-        if (g != null && g.phase != v.drawn) {
-            v.drawn = g.phase;
-            v.brush = Build.SHELF;
-            v.tab = g.phase == Phase.END ? Tab.RANK : g.phase == Phase.REST ? Tab.REPORT : Tab.SHOP;
-            v.page = 0;
-            v.erase = false;
-            v.confirmWaste = false;
-        }
-    }
-
     void tick() {
         ticks++;
         if (ticks % 2 == 0)
@@ -422,8 +410,9 @@ final class Bakery implements Listener {
                 if (g != null && active(g, v) && v.tab == Tab.SHOP) floorMode(p, v);
                 else show(p, v);
             } else if (g != null && g.phase != v.drawn) {
-                draw(v);
+                draw(v, games);
                 if (active(g, v)
+                        && v.tab == Tab.SHOP
                         && (g.phase == Phase.FIT
                                 || g.phase == Phase.PREP
                                 || g.phase == Phase.OPEN
@@ -432,8 +421,8 @@ final class Bakery implements Listener {
             }
             if (g != null
                     && v.menu
-                    && v.tab == Tab.SHOP
-                    && (g.phase == Phase.SITE || g.phase == Phase.WAIT)
+                    && ((v.tab == Tab.SHOP && (g.phase == Phase.SITE || g.phase == Phase.WAIT))
+                            || v.tab == Tab.PLOTS)
                     && cam.frame.members != members(g)) show(p, v);
             if (ticks % 2 == 0) render(v, cam);
         }
@@ -532,7 +521,13 @@ final class Bakery implements Listener {
             return;
         }
         v.tab = Tab.SHOP;
-        if (!v.menu && v.actions.contains(45)) {
+        if (!v.menu
+                && v.actions.contains(
+                        switch (g.phase) {
+                            case FIT -> 63;
+                            case COUNT, OPEN -> 50;
+                            default -> 52;
+                        })) {
             render(v, cam);
             return;
         }
@@ -540,9 +535,9 @@ final class Bakery implements Listener {
         v.token = ++generation;
         v.actions.clear();
         v.confirmWaste = false;
-        draw(v);
+        draw(v, games);
         render(v, cam);
-        p.showDialog(BoutiqueMouse.dialog(v.wide, k -> key(v, k)));
+        p.showDialog(BoutiqueMouse.dialog(v.wide, g.phase, k -> key(v, k)));
     }
 
     private static Key key(View v, int id) {
@@ -586,7 +581,7 @@ final class Bakery implements Listener {
         v.menu = true;
         v.token = ++generation;
         v.actions.clear();
-        draw(v);
+        draw(v, games);
         var panel = BoutiqueMenus.build(v, games);
         cam.frame.panel = panel;
         BakeryGame game = games.get(v.room);

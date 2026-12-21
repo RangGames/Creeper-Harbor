@@ -30,17 +30,23 @@ final class BoutiqueMouse {
 
     static int action(int row, int col, boolean wide) {
         if (wide) {
-            if (row >= 24) return 45 + col;
             if (row >= 10 && row < 22) return 9 + 9 * ((row - 10) / 3) + col;
             return 0;
         }
-        if (row >= 16) return 45 + col;
         if (row >= 7 && row < 15) return 9 + 9 * ((row - 7) / 2) + col;
         return 0;
     }
 
-    static int edge(int col, boolean floor) {
-        return floor ? Math.round(306f * (62 + 164 * col) / 1600) : 34 * col;
+    static int edge(int col) {
+        return Math.round(306f * (62 + 164 * col) / 1600);
+    }
+
+    static int[] toolbar(BakeryGame.Phase phase) {
+        return switch (phase) {
+            case OPEN, COUNT -> new int[] {45, 50, 51, 89};
+            case FIT -> new int[] {63, 46, 47, 89};
+            default -> new int[] {45, 46, 47, 52};
+        };
     }
 
     // Alpha 1 survives font loading but is discarded by the text shader. A real
@@ -62,24 +68,32 @@ final class BoutiqueMouse {
         return Component.text(glyph).font(FONT);
     }
 
-    static Dialog dialog(boolean wide, IntFunction<Key> key) {
+    static Dialog dialog(boolean wide, BakeryGame.Phase phase, IntFunction<Key> key) {
         var art = Component.text().shadowColor(net.kyori.adventure.text.format.ShadowColor.none());
+        int[] commands = toolbar(phase);
         for (int row = 0; row < (wide ? 27 : 18); row++) {
             if (row != 0) art.appendNewline();
+            if (row >= (wide ? 24 : 16)) {
+                int width = wide ? 459 : 306;
+                for (int j = 0; j < 4; j++)
+                    art.append(
+                            BoutiquePanel.hit((j + 1) * width / 4 - j * width / 4)
+                                    .clickEvent(ClickEvent.custom(key.apply(commands[j]))));
+                continue;
+            }
             if (action(row, 0, wide) == 0) {
                 art.append(gap(153)).append(gap(153));
                 if (wide) art.append(gap(153));
                 continue;
             }
-            boolean floor = row < (wide ? 22 : 15);
-            if (floor) art.append(gap(wide ? 18 : 12));
+            art.append(gap(wide ? 18 : 12));
             for (int col = 0; col < 9; col++) {
-                int width = wide ? (floor ? 47 : 51) : edge(col + 1, floor) - edge(col, floor);
+                int width = wide ? 47 : edge(col + 1) - edge(col);
                 art.append(
                         gap(width)
                                 .clickEvent(ClickEvent.custom(key.apply(action(row, col, wide)))));
             }
-            if (floor) art.append(gap(wide ? 18 : 12));
+            art.append(gap(wide ? 18 : 12));
         }
         return surface(art.build(), wide ? 459 : 306, key.apply(90));
     }

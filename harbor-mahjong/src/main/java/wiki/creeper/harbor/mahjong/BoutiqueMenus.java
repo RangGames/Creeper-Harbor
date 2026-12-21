@@ -38,10 +38,12 @@ final class BoutiqueMenus {
             return p;
         }
         if (g.phase == Phase.WAIT) return waiting(v, g);
-        if (g.phase == Phase.SITE) return sites(g, s, v.tutorial);
+        if (g.phase == Phase.SITE || (v.tab == Tab.PLOTS && g.phase == Phase.FIT))
+            return sites(g, s, v);
         if (v.tab == Tab.REPORT) return report(v, s);
         if (v.tab == Tab.RANK || s.out || g.phase == Phase.END) return rank(v, g);
         return switch (v.tab) {
+            case FIRST -> first(v, s);
             case BUILD -> furniture(v, g, s);
             case RACK, OVEN, RESEARCH -> breads(v, g, s);
             case OFFICE -> office(v, g, s);
@@ -52,10 +54,10 @@ final class BoutiqueMenus {
     private static BoutiquePanel help() {
         var p = new BoutiquePanel(false, 18, 55, false);
         p.title(0, "플레이 방법    ·    마지막 날 보유 금액으로 순위를 정해요");
-        p.title(2, "1    영업 시작 후 90초 안에 빈 부지를 선택하세요");
+        p.title(2, "1    부지를 고르고 확정하세요. 90초 후에는 자동 배정돼요");
         p.title(4, "2    매장 바닥을 클릭하세요. 진열대 2개는 무료예요");
         p.title(6, "3    설치한 진열대를 하나씩 클릭해 판매할 빵을 등록하세요");
-        p.title(8, "4    오븐에서 같은 빵을 골라 재고를 채우세요");
+        p.title(8, "4    첫 제빵을 누르거나 오븐에서 재고를 채우세요");
         p.title(10, "5    영업 중에는 손님이 자동으로 빵을 사 갑니다");
         p.title(12, "정비 때 빵을 다시 굽고 준비를 누르면 다음 영업을 시작해요");
         p.row(14, 3, 0, 1, ACCENT, 55, "돌아가기");
@@ -164,38 +166,123 @@ final class BoutiqueMenus {
         return p;
     }
 
-    private static BoutiquePanel sites(BakeryGame g, Shop s, boolean tutorial) {
-        var p = new BoutiquePanel(false, 18, 91, false);
-        p.title(0, tutorial ? "1단계    매장 부지 선택" : "매장 부지 선택");
-        p.title(
-                2,
-                s.site < 0
-                        ? tutorial ? "시간 안에 빈 부지를 하나 선택하세요. 조건은 모두 같아요" : "90초 이내 선택 필수"
-                        : (s.site + 1) + "번 부지 선택 완료   ·   다른 참가자를 기다리는 중");
+    static String district(int site) {
+        return site < 4 ? "등대 부두" : site < 8 ? "중앙 시장" : "꽃길 공원";
+    }
+
+    private static BoutiquePanel sites(BakeryGame g, Shop s, View v) {
+        var p = new BoutiquePanel(v.wide, v.wide ? 25 : 18, 91, false);
+        int rowHeight = v.wide ? 6 : 4;
+        int top = v.wide ? 6 : 4;
+        if (g.phase == Phase.FIT) p.row(0, 2, 0, 3, BUTTON, 92, "매장으로");
+        else p.row(0, 2, 0, 3, PLAIN, 53, "판 나가기");
+        p.row(0, 2, 1, 3, PLAIN, 0, "매장 부지 선택");
+        boolean confirmed = g.phase == Phase.SITE && s.site >= 0;
+        int selected = confirmed ? s.site : v.plot;
+        boolean taken =
+                g.shops.values().stream()
+                        .anyMatch(o -> o != s && o.site >= 0 && o.site == selected);
         for (int i = 0; i < 12; i++) {
             int site = i;
-            var occupant = g.shops.values().stream().filter(a -> a.site == site).findFirst();
+            var occupant = g.shops.values().stream().filter(o -> o.site == site).findFirst();
+            int center = Math.round((152 + 404 * (i / 4) + 168 * (i % 2)) * p.width / 1280f);
+            int half = p.width * 79 / 1280;
+            String name = occupant.map(o -> o.name).orElse("");
+            String title =
+                    i == s.site
+                            ? "내 매장"
+                            : occupant.isPresent()
+                                    ? BoutiquePanel.fit(name, 2 * half)
+                                    : (i + 1) + "번";
             p.add(
-                    i % 4 * 76,
-                    4 + i / 4 * 3,
-                    76,
-                    3,
-                    i == s.site ? ACCENT : occupant.isPresent() ? MUTED : BUTTON,
-                    -1,
-                    occupant.isPresent() ? 0 : 18 + i,
-                    (i + 1)
-                            + "번 "
-                            + (i == s.site ? "내 매장" : occupant.isPresent() ? "사용 중" : "빈 부지"),
-                    occupant.map(a -> a.name).orElse(""));
+                    center - half,
+                    top + (i % 4 / 2) * rowHeight,
+                    half * 2,
+                    rowHeight,
+                    i == selected && !taken ? ACCENT : occupant.isPresent() ? MUTED : BUTTON,
+                    PLOT,
+                    confirmed || occupant.isPresent() ? 0 : 18 + i,
+                    title,
+                    name);
         }
-        p.row(14, 3, 0, 2, PLAIN, 90, "새로고침");
-        p.row(14, 3, 1, 2, PLAIN, 53, "판 나가기");
+        int footer = p.lines - 4;
+        String hint =
+                selected < 0 || taken
+                        ? "선점된 부지입니다. 다시 선택하세요"
+                        : district(selected)
+                                + " "
+                                + (selected + 1)
+                                + "번   ·   "
+                                + (selected < 4 ? "선원과 직장인" : selected < 8 ? "다양한 손님" : "어린이와 가족");
+        p.add(0, footer, p.width / 2, 2, PLAIN, -1, 0, hint, "");
+        p.add(
+                0,
+                footer + 2,
+                p.width / 2,
+                2,
+                PLAIN,
+                -1,
+                0,
+                confirmed
+                        ? "다른 매장을 기다리고 있어요"
+                        : selected < 0 || taken
+                                ? "시간 종료 시 자동 배정"
+                                : "추천 메뉴   "
+                                        + (selected < 4 ? "바게트" : selected < 8 ? "식빵 · 도넛" : "꽈배기"),
+                "");
+        if (confirmed) p.add(p.width / 2, footer, p.width / 2, 4, ACCENT, -1, 0, "부지 확정", "");
+        else {
+            p.row(
+                    footer,
+                    4,
+                    2,
+                    4,
+                    g.shops.size() == 12 && g.phase == Phase.FIT ? MUTED : BUTTON,
+                    g.shops.size() == 12 && g.phase == Phase.FIT ? 0 : 30,
+                    "자동 배정");
+            p.row(
+                    footer,
+                    4,
+                    3,
+                    4,
+                    taken || selected < 0 ? MUTED : ACCENT,
+                    taken || selected < 0 ? 0 : 31,
+                    "이곳에 열기");
+        }
+        return p;
+    }
+
+    private static BoutiquePanel first(View v, Shop s) {
+        var p = new BoutiquePanel(v.wide, 7, 92, false);
+        int id = s.firstBread();
+        if (id < 0) {
+            p.row(1, 4, 0, 1, ACCENT, 92, "매장으로");
+            return p;
+        }
+        int amount = 4 * s.inspection * MENU.get(id).yieldCount();
+        p.row(
+                0,
+                3,
+                0,
+                1,
+                PLAIN,
+                0,
+                "첫 제빵    "
+                        + MENU.get(id).name()
+                        + " "
+                        + amount
+                        + "개    ·    재료비 "
+                        + money((long) s.price(id) * s.inspection));
+        p.row(3, 3, 0, 3, PLAIN, 92, "매장으로");
+        p.row(3, 3, 1, 3, BUTTON, 47, "오븐 열기");
+        boolean enough = s.money >= (long) s.price(id) * s.inspection;
+        p.row(3, 3, 2, 3, enough ? ACCENT : MUTED, enough ? 32 : 0, enough ? "굽고 문 열기" : "자금 부족");
         return p;
     }
 
     private static BoutiquePanel manage(BakeryGame g, Shop s) {
         var p = new BoutiquePanel(false, 18, 92, false);
-        p.title(0, "매장 관리    ·    " + g.headline());
+        p.title(0, district(s.site) + " " + (s.site + 1) + "번점    ·    " + g.headline());
         p.title(2, "보유 " + money(s.money) + "    판매 " + s.sold + "개    부채 " + money(s.debt));
         p.title(4, s.news);
         String[] items = {"가구점", "오븐", "레시피 연구", "직원과 확장", "일별 결산", "순위"};
@@ -265,14 +352,22 @@ final class BoutiqueMenus {
     }
 
     private static BoutiquePanel breads(View v, BakeryGame g, Shop s) {
-        var p = new BoutiquePanel(v.wide, 18, 92, false);
+        boolean simple =
+                v.tab == Tab.RACK
+                        && s.slots == 1
+                        && java.util.stream.IntStream.range(4, 12).noneMatch(i -> s.known[i]);
+        var p = new BoutiquePanel(v.wide, simple ? 11 : 18, 92, false);
         boolean study = v.tab == Tab.RESEARCH, oven = v.tab == Tab.OVEN;
         boolean edit = g.canEdit() && !s.ready && (!oven || g.phase != Phase.FIT);
         String title = study ? "레시피 연구" : oven ? "오븐" : "진열대";
         String hint =
-                !edit
-                        ? "정비 중 변경 가능"
-                        : study ? "배울 빵을 선택하세요" : oven ? "등록한 빵을 선택해 계속 굽기" : "판매할 빵을 선택하세요";
+                oven && g.phase == Phase.FIT
+                        ? "진열대 등록 후 첫 제빵에서 열립니다"
+                        : !edit
+                                ? "정비 중 변경 가능"
+                                : study
+                                        ? "보유 " + money(s.money)
+                                        : oven ? "등록한 빵을 선택해 계속 굽기" : "판매할 빵을 선택하세요";
         p.add(
                 0,
                 0,
@@ -289,7 +384,7 @@ final class BoutiqueMenus {
         if (oven) order.sort(Comparator.comparing(id -> !registered(s, id)));
         if (study) order.sort(Comparator.comparing(id -> s.known[id]));
         int cols = order.size() <= 4 ? 4 : 6;
-        int cardRows = order.size() <= cols ? 9 : 5;
+        int cardRows = simple ? 6 : order.size() <= cols ? 9 : 5;
         for (int j = 0; j < order.size(); j++) {
             int i = order.get(j);
             Bread b = MENU.get(i);
@@ -314,13 +409,15 @@ final class BoutiqueMenus {
                             + money((long) s.price(i) * s.inspection);
             if (i == 6 || i == 7) tip += "\n딸기와 초코 중 한 종류만 연구";
             if (i == 9 || i == 10) tip += "\n크로와상과 고로케 중 한 종류만 연구";
+            boolean pick = v.tutorial && !study && !oven && s.recommends(i);
+            if (pick) note = "상권 추천";
             int x = (j % cols) * p.width / cols;
             p.add(
                     x,
                     3 + cardRows * (j / cols),
                     ((j % cols) + 1) * p.width / cols - x,
                     cardRows,
-                    !enabled ? MUTED : oven && s.oven == i ? ACCENT : BUTTON,
+                    !enabled ? MUTED : pick || (oven && s.oven == i) ? ACCENT : BUTTON,
                     i == 1 || i == 6 ? 14 : i == 7 ? 15 : 13,
                     enabled ? 9 + i : 0,
                     b.name() + "\n" + note,
@@ -328,6 +425,25 @@ final class BoutiqueMenus {
         }
         if (!study && !oven) {
             Rack r = Objects.requireNonNull(s.racks.get(v.rack));
+            if (simple) {
+                Tray t = r.trays.getFirst();
+                if (t.type >= 0)
+                    p.row(
+                            9,
+                            2,
+                            0,
+                            1,
+                            PLAIN,
+                            edit ? 135 : 0,
+                            v.confirmWaste
+                                    ? "다시 누르면 재고가 사라집니다"
+                                    : MENU.get(t.type).name()
+                                            + " "
+                                            + t.stock
+                                            + "개"
+                                            + (edit ? "   ·   비우기" : ""));
+                return p;
+            }
             for (int i = 0; i < s.slots; i++) {
                 Tray t = r.trays.get(i);
                 p.row(
@@ -397,17 +513,21 @@ final class BoutiqueMenus {
                         v.office != 0 ? "" : i == 0 ? "영업 중 자동 제빵 · 매출 20%" : "방문 확률 증가 · 매출 10%");
             }
         }
-        p.title(14, s.news);
+        p.title(
+                14,
+                v.office == 0 && v.tutorial && !s.chef && !s.tout && !s.news.contains("부족")
+                        ? "요리사   자동 제빵 · 매출 20%      호객 직원   방문 증가 · 매출 10%"
+                        : s.news);
         return p;
     }
 
     private static BoutiquePanel rank(View v, BakeryGame g) {
-        var p = new BoutiquePanel(false, 18, 55, false);
+        var p = new BoutiquePanel(v.wide, 18, 55, false);
         var all = g.ranking();
         // Three lines center player names rendered by the native Unicode font.
         int perPage = 4;
         v.page = Math.min(v.page, (all.size() - 1) / perPage);
-        p.row(0, 3, 0, 3, PLAIN, 90, "순위 갱신");
+        p.row(0, 3, 0, 3, ACCENT, 90, "순위 갱신");
         p.row(0, 3, 1, 3, PLAIN, 50, "일별 결산");
         p.row(0, 3, 2, 3, PLAIN, 53, "판 나가기");
         for (int i = 0; i < perPage && v.page * perPage + i < all.size(); i++) {
@@ -434,8 +554,8 @@ final class BoutiqueMenus {
     }
 
     private static BoutiquePanel report(View v, Shop s) {
-        var p = new BoutiquePanel(false, 18, 55, false);
-        p.row(0, 3, 0, 3, PLAIN, 0, "일별 결산");
+        var p = new BoutiquePanel(v.wide, 18, 55, false);
+        p.row(0, 3, 0, 3, ACCENT, 0, "일별 결산");
         p.row(0, 3, 1, 3, PLAIN, 51, "순위");
         p.row(0, 3, 2, 3, PLAIN, 53, "판 나가기");
         var list = s.reports;

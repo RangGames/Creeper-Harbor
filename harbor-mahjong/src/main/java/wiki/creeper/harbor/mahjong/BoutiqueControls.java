@@ -19,6 +19,8 @@ final class BoutiqueControls {
 
     enum Tab {
         SHOP,
+        PLOTS,
+        FIRST,
         BUILD,
         RACK,
         OVEN,
@@ -33,7 +35,7 @@ final class BoutiqueControls {
     }
 
     static final class View {
-        int page, office;
+        int page, office, plot = 5;
         final UUID owner;
         int scale, token;
         boolean wide;
@@ -50,6 +52,25 @@ final class BoutiqueControls {
 
         View(UUID owner) {
             this.owner = owner;
+        }
+    }
+
+    static void draw(View v, Map<Integer, BakeryGame> games) {
+        BakeryGame g = games.get(v.room);
+        if (g != null && g.phase != v.drawn) {
+            v.drawn = g.phase;
+            v.brush = Build.SHELF;
+            v.tab =
+                    g.phase == Phase.PREP
+                                    && shop(g, v).firstBread() >= 0
+                                    && shop(g, v).stocked(false)
+                            ? Tab.FIRST
+                            : g.phase == Phase.END
+                                    ? Tab.RANK
+                                    : g.phase == Phase.REST ? Tab.REPORT : Tab.SHOP;
+            v.page = 0;
+            v.erase = false;
+            v.confirmWaste = false;
         }
     }
 
@@ -89,8 +110,27 @@ final class BoutiqueControls {
             if (k == 50 || k == 51) v.tab = k == 50 ? Tab.REPORT : Tab.RANK;
             return;
         }
-        if (g.phase == Phase.SITE) {
-            if (k >= 18 && k < 30) g.choose(s, k - 18);
+        if (g.phase == Phase.FIT && k == 63) {
+            v.tab = Tab.PLOTS;
+            v.plot = s.site;
+            return;
+        }
+        if (g.phase == Phase.SITE || (g.phase == Phase.FIT && v.tab == Tab.PLOTS)) {
+            if (g.phase == Phase.SITE && s.site >= 0) return;
+            if (k >= 18 && k < 30 && g.shops.values().stream().noneMatch(o -> o.site == k - 18))
+                v.plot = k - 18;
+            if (k == 30) v.plot = g.vacant();
+            if (k == 31) {
+                if (g.phase == Phase.FIT) {
+                    if (v.plot >= 0
+                            && v.plot < 12
+                            && g.shops.values().stream()
+                                    .noneMatch(o -> o != s && o.site == v.plot)) {
+                        s.site = v.plot;
+                        v.tab = Tab.SHOP;
+                    } else v.plot = -1;
+                } else if (!g.choose(s, v.plot)) v.plot = -1;
+            }
             return;
         }
         if (k >= 45) {
@@ -126,7 +166,26 @@ final class BoutiqueControls {
                     v.rack = index;
                     v.slot = 0;
                     v.tab = Tab.RACK;
-                } else if (!s.floor.containsKey(index)) s.build(index, v.brush);
+                } else if (!s.floor.containsKey(index)) {
+                    boolean first = s.racks.isEmpty();
+                    s.build(index, v.brush);
+                    if (first && s.racks.containsKey(index)) {
+                        v.rack = index;
+                        v.slot = 0;
+                        v.tab = Tab.RACK;
+                    }
+                }
+            }
+            case FIRST -> {
+                if (k == 32
+                        && g.phase == Phase.PREP
+                        && s.stocked(false)
+                        && s.firstBread() >= 0
+                        && s.bake(s.firstBread())) {
+                    s.oven = -1;
+                    s.ready = true;
+                    v.tab = Tab.SHOP;
+                }
             }
             case BUILD -> {
                 if (index < CATALOG.size() || k == 22) {

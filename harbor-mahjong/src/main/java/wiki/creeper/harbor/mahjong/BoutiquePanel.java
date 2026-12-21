@@ -31,6 +31,9 @@ final class BoutiquePanel {
             String label,
             String tip) {}
 
+    // Plot artwork is in the map atlas. The wire encodes icon + 1 as unsigned 254.
+    static final int PLOT = -2;
+
     final List<Cell> cells = new ArrayList<>();
     final int width, lines, top, back;
     final boolean home;
@@ -61,6 +64,7 @@ final class BoutiquePanel {
         data[19] = (byte) (home ? 0 : cells.size());
         data[20] = (byte) lines;
         data[21] = (byte) top;
+        data[23] = (byte) (cells.stream().anyMatch(c -> c.icon == PLOT) ? 1 : 0);
         if (home) return;
         int i = 24;
         for (Cell c : cells) {
@@ -90,6 +94,10 @@ final class BoutiquePanel {
         return out.toString();
     }
 
+    static Component hit(int width) {
+        return Component.text(fill(width)).font(FONT);
+    }
+
     static String fit(String text, int width) {
         int used = 0;
         for (int i = 0; i < text.length(); i++) {
@@ -101,7 +109,10 @@ final class BoutiquePanel {
 
     private static Component content(Cell c, int line) {
         String[] words = c.label.split("\\n", -1);
-        int start = c.icon >= 0 ? c.rows - words.length - 1 : (c.rows - words.length) / 2;
+        int start =
+                c.icon == PLOT
+                        ? c.rows - 1
+                        : c.icon >= 0 ? c.rows - words.length - 1 : (c.rows - words.length) / 2;
         String str = line >= start && line < start + words.length ? words[line - start] : "";
         int rgb =
                 switch (c.style) {

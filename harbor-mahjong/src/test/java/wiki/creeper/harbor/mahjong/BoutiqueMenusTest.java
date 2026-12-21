@@ -106,6 +106,8 @@ class BoutiqueMenusTest {
         assertEquals(Phase.SITE, g.phase);
         page(Tab.SHOP);
         act(v, g, 18, false);
+        assertEquals(-1, s.site);
+        act(v, g, 31, false);
         g.step();
         assertEquals(1, BoutiqueFrame.guide(g, s, 1));
         act(v, g, 46, false);
@@ -114,7 +116,6 @@ class BoutiqueMenusTest {
         act(v, g, 9, false);
         act(v, g, 19, false);
         assertEquals(2, BoutiqueFrame.guide(g, s, 1));
-        act(v, g, 19, false);
         assertEquals(Tab.RACK, v.tab);
         page(v.tab);
         act(v, g, 10, false);
@@ -139,7 +140,7 @@ class BoutiqueMenusTest {
         assertEquals(6, BoutiqueFrame.guide(g, s, 1));
         for (int i = 0; i < 100; i++) g.step();
         assertEquals(Phase.OPEN, g.phase);
-        assertEquals(7, BoutiqueFrame.guide(g, s, 1));
+        assertEquals(0, BoutiqueFrame.guide(g, s, 1));
     }
 
     @Test
@@ -175,5 +176,65 @@ class BoutiqueMenusTest {
             page(Tab.REPORT);
             g.phase = Phase.REST;
         }
+    }
+
+    @Test
+    void competingPlotsAndQuickOpening() {
+        start();
+        UUID rival = new UUID(0, 2);
+        g.add(rival, "abcdefghijklmnop");
+        g.start();
+        var s = shop(g, v);
+        for (boolean wide : new boolean[] {false, true}) {
+            v.wide = wide;
+            assertEquals(12, page(Tab.SHOP).cells.stream().filter(c -> c.icon() == -2).count());
+        }
+        act(v, g, 23, false);
+        assertTrue(g.choose(g.shops.get(rival), 5));
+        act(v, g, 31, false);
+        assertEquals(-1, s.site);
+        assertTrue(page(Tab.SHOP).cells.stream().noneMatch(c -> c.action() == 31));
+        act(v, g, 30, false);
+        assertNotEquals(5, v.plot);
+        act(v, g, 31, false);
+        g.step();
+        draw(v, games);
+        assertEquals(Phase.FIT, g.phase);
+        act(v, g, 63, false);
+        page(Tab.PLOTS);
+        if (s.site != 8) act(v, g, 26, false);
+        act(v, g, 31, false);
+        assertEquals(8, s.site);
+        assertTrue(s.recommends(3));
+        assertFalse(s.recommends(2));
+        act(v, g, 19, false);
+        assertEquals(Tab.RACK, v.tab);
+        assertTrue(
+                page(v.tab).cells.stream()
+                        .anyMatch(c -> c.action() == 12 && c.style() == BoutiquePanel.ACCENT));
+        act(v, g, 12, false);
+        g.shops.remove(rival);
+        g.step();
+        draw(v, games);
+        assertEquals(Tab.FIRST, v.tab);
+        assertTrue(page(v.tab).cells.stream().anyMatch(c -> c.action() == 32));
+        act(v, g, 32, false);
+        assertTrue(s.ready);
+        assertEquals(12, s.racks.get(10).trays.getFirst().stock);
+        assertEquals(72300, s.money);
+        g.step();
+        assertEquals(Phase.COUNT, g.phase);
+        for (int i = 0; i < 100; i++) g.step();
+        assertEquals(Phase.OPEN, g.phase);
+        var frame = new BoutiqueFrame();
+        s.saleTicks = 14;
+        s.saleCell = 10;
+        s.saleValue = 132000;
+        byte[] data = frame.encode(g, v.owner, 0, false);
+        assertEquals(11, data[19]);
+        assertEquals(132000, (data[20] & 255) + 256 * (data[21] & 255) + 65536 * (data[336] & 255));
+        s.racks.clear();
+        for (int i = 0; i < 14; i++) g.step();
+        assertEquals(0, frame.encode(g, v.owner, 0, false)[19]);
     }
 }

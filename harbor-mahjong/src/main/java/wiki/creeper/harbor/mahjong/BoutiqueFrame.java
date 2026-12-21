@@ -17,7 +17,7 @@ final class BoutiqueFrame {
     // Matches the instruction strips in boutique_menu.png.
     static int guide(BakeryGame game, Shop s, int tool) {
         if (game.phase == Phase.COUNT) return 6;
-        if (game.phase == Phase.OPEN) return 7;
+        if (game.phase == Phase.OPEN) return 0;
         if (s.ready) return 5;
         if (!game.canEdit()) return 0;
         if (tool == 10) return 8;
@@ -62,6 +62,12 @@ final class BoutiqueFrame {
             data[15] = (byte) (s.ready ? 1 : 0);
             data[16] = (byte) game.last;
             if (!menu) {
+                data[18] = (byte) (s.site + 1);
+                data[19] = (byte) (s.saleTicks > 0 ? s.saleCell + 1 : 0);
+                data[20] = (byte) s.saleValue;
+                data[21] = (byte) (s.saleValue >>> 8);
+                data[336] = (byte) (s.saleValue >>> 16);
+                data[23] = (byte) (s.racks.isEmpty() && tool == 1 && game.canEdit() ? 1 : 0);
                 int strip = guide(game, s, tool);
                 // Tool selection and placement errors are operational feedback.
                 if (tutorial || (strip >= 8 && strip <= 11) || strip >= 13) data[22] = (byte) strip;

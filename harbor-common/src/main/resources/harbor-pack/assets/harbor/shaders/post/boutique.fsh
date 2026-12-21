@@ -63,6 +63,12 @@ void floorCell(int i){
     vec2 d=abs(p-c);
     int offset=24+i*4;
     int kind=rd(offset);
+    if(kind==0 && rd(23)==1 && (i==10||i==13||i==16) && d.x<76.0 && d.y<46.0){
+        vec3 base=ink;
+        sprite(4,c,vec2(152,100),false);
+        ink=mix(base,ink,0.55);
+        if((d.x>72.0 || d.y>42.0) && mod(d.x+d.y,21.0)<13.0)ink=vec3(1,0.94,0.72);
+    }
     if(kind>0){
         if(length((p-c-vec2(0,36))/vec2(67,12))<1.0)ink*=0.69;
         if(kind!=1)sprite(kind+3,c-vec2(0,8),vec2(116,115),false);
@@ -125,6 +131,16 @@ void cards(vec2 q,int count){
         int style=rd(k+4),icon=rd(k+5)-1;
         if(style==0)return;
         vec2 local=q-vec2(x,y);
+        if(icon==254){
+            // The whole lot is clickable. The final line carries the player name.
+            if(local.y<h-9.0){
+                if(style==4)ink*=0.65;
+                if(style==2 && min(min(local.x,w-local.x),local.y)<1.5)ink=gold;
+                return;
+            }
+            ink=(style==2?vec3(17,98,95):style==4?vec3(213,186,150):vec3(255,237,199))/255.0;
+            return;
+        }
         vec2 d=min(local,vec2(w,h)-local);
         float rim=min(min(d.x,d.y),d.x+d.y-2.5);
         if(rim<1.0)return;
@@ -155,6 +171,22 @@ void menuView(vec2 uv,vec2 gui,float unit,bool ready){
     }
     float top=float(rd(21))*9.0;
     float end=lines*9.0;
+    if(rd(23)==1){
+        dialogSign(q-vec2(width,end)*0.5,vec2(width,end)+14.0);
+        if(q.x>=0.0&&q.x<width&&q.y>=0.0&&q.y<end){
+            if(q.y>=18.0 && q.y<end-36.0){
+                vec2 mapUV=vec2(q.x/width,(q.y-18.0)/(end-54.0));
+                ink=texture(MenuSampler,(mapUV*vec2(1280,520)+vec2(0,1536))/MenuSize).rgb;
+            }
+            if(q.y<18.0){
+                p=(q-vec2(width*0.85,9))*4.0;
+                int seconds=rd(5);
+                for(int j=0;j<5;j++)digit(j==2?10:j==0?seconds/600:j==1?seconds/60%10:j==3?seconds%60/10:seconds%10,vec2((j-2)*23,0),1.0);
+            }
+            cards(q,count);
+        }
+        return;
+    }
     if(rd(16)>0 && rd(3)>0 && (origin.y+top)>42.0){
         p=vec2(uv.x,1.0-uv.y)*vec2(1600,OutSize.y*1600.0/OutSize.x);
         p.y=(OutSize.y-gl_FragCoord.y)*72.0/min(32.0*unit,OutSize.x*0.044);
@@ -164,7 +196,7 @@ void menuView(vec2 uv,vec2 gui,float unit,bool ready){
             label(0,vec2(148,36),1.0);
             number(rd(4),vec2(532,36),1.0);
             label(19,vec2(582,36),0.92);
-            label(1+rd(3),vec2(756,36),0.9);
+            if(rd(3)!=5)label(1+rd(3),vec2(756,36),0.9);
             int s=rd(5);
             for(int j=0;j<5;j++)digit(j==2?10:j==0?s/600:j==1?s/60%10:j==3?s%60/10:s%10,vec2(941+j*23,36),1.0);
             number(num(6),vec2(1490,36),0.95);
@@ -225,10 +257,15 @@ void main(){
     }
     else if(p.y<72.0){
         panel(vec2(800,36),vec2(1600,72),false);
-        label(0,vec2(147,36),1.0);
+        int site=rd(18);
+        if(site>0){
+            if(p.x<176.0)over(texture(MenuSampler,vec2(p.x-88.0+120.0+float((site-1)/4)*240.0,p.y+2164.0)/MenuSize));
+            number(site,vec2(215,36),0.9);
+            if(p.x>230.0&&p.x<311.0)over(texture(MenuSampler,vec2(p.x-270.0+805.0,p.y+2164.0)/MenuSize));
+        }else label(0,vec2(147,36),1.0);
         number(max(1,rd(4)),vec2(348,36),1.0);
         label(19,vec2(402,36),0.92);
-        label(1+rd(3),vec2(571,36),0.9);
+        if(rd(3)!=5)label(1+rd(3),vec2(571,36),0.9);
         int s=rd(5);
         for(int j=0;j<5;j++)digit(j==2?10:j==0?s/600:j==1?s/60%10:j==3?s%60/10:s%10,vec2(722+j*23,36),1.0);
         number(num(6),vec2(1140,36),0.95);
@@ -238,12 +275,20 @@ void main(){
         number(num(10),vec2(1502,36),0.95);
         label(22,vec2(1540,36),0.91);
     }else if(p.y>=822.0){
-        int j=clamp(int(p.x/177.778),0,8);
-        vec2 c=vec2((float(j)+0.5)*177.778,861);
-        panel(c,vec2(178,78),j==7&&rd(15)>0);
-        const int icons[9]=int[9](4,11,13,7,1,12,8,14,9);
-        sprite(icons[j],c-vec2(49,0),vec2(66),false);
-        label(j==7?(rd(15)>0?18:16):9+j,c+vec2(26,0),j==8?0.83:0.92);
+        ink=vec3(55,24,16)/255.0;
+        float width=wide?459.0:306.0;
+        float x=p.x*width/1600.0;
+        float col=step(floor(width/4.0),x)+step(floor(width/2.0),x)+step(floor(3.0*width/4.0),x);
+        if(p.y<825.0)ink=gold;
+        if(abs(x-floor(col*width/4.0))<0.6 && abs(p.y-861.0)<24.0)ink=gold*0.6;
+        bool setup=rd(3)==2;
+        bool management=rd(3)==3 || rd(3)==6;
+        bool bottom=(setup && col<3.0) || (management && col>0.0);
+        if(management && col==3.0 && rd(15)>0){
+            ink=vec3(17,98,95)/255.0;
+            if(abs(p.x-1400.0)<100.0 && abs(p.y-861.0)<26.0)
+                over(texture(MenuSampler,vec2(p.x-270.0,2200.0+p.y-861.0)/MenuSize));
+        }else over(texture(MenuSampler,vec2(p.x*0.8,(bottom?2260.0:2110.0)+p.y-861.0)/MenuSize));
     }else{
         vec2 flame=(p-vec2(206,284))/vec2(52,37);
         ink+=vec3(0.38,0.19,0.045)*exp(-dot(flame,flame))*(0.73+0.22*sin(16.0*t)+0.12*sin(33.0*t));
@@ -262,6 +307,16 @@ void main(){
             }
         }
         if(p.y>280.0)guests(t);
+        if(rd(19)>0){
+            vec2 tag=cell(rd(19)-1)-vec2(0,91);
+            if(abs(p.x-tag.x)<98.0&&abs(p.y-tag.y)<23.0){
+                panel(tag,vec2(196,46),true);
+                int value=rd(20)+256*rd(21)+65536*rd(336);
+                number(value,tag+vec2(47,0),0.68);
+                label(21,tag+vec2(72,0),0.64);
+                if(p.x<tag.x-56.0)over(texture(MenuSampler,(p-tag+vec2(1024,2200))/MenuSize));
+            }
+        }
     }
     int guide=rd(22);
     if(guide>0 && guide<=20 && abs(p.x-800.0)<650.0 && abs(p.y-139.0)<53.0){

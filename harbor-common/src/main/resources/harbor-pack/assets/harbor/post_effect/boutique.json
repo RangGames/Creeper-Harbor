@@ -158,8 +158,8 @@
         {
           "sampler_name": "Menu",
           "location": "harbor:boutique_menu",
-          "width": 768,
-          "height": 1536,
+          "width": 1280,
+          "height": 2304,
           "bilinear": true
         }
       ],
