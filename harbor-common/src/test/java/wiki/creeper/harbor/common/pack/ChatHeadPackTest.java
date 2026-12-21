@@ -43,19 +43,50 @@ class ChatHeadPackTest {
     }
 
     @Test
-    void textureIsWhiteDiagonal() throws IOException {
+    void textureHasFourBrightnessBands() throws IOException {
         BufferedImage image =
                 ImageIO.read(
                         new ByteArrayInputStream(
                                 ChatHeadPack.files().get(ChatHeadPack.TEXTURE_FILE)));
         assertEquals(8, image.getWidth());
-        assertEquals(8, image.getHeight());
-        for (int y = 0; y < 8; y++) {
-            for (int x = 0; x < 8; x++) {
-                int a = image.getRGB(x, y) >>> 24;
-                assertTrue(x == y ? a == 255 : a == 0, x + "," + y);
+        assertEquals(32, image.getHeight());
+        var rows =
+                font(ChatHeadPack.files(), 8)
+                        .getAsJsonArray("providers")
+                        .get(1)
+                        .getAsJsonObject()
+                        .getAsJsonArray("chars");
+        assertEquals(4, rows.size());
+        for (int band = 0; band < 4; band++) {
+            for (int y = 0; y < 8; y++) {
+                for (int x = 0; x < 8; x++) {
+                    assertEquals(ChatHeadPack.row(y, band), rows.get(band).getAsString().charAt(y));
+                    int pixel = image.getRGB(x, 8 * band + y);
+                    if (x == y) assertEquals(new int[] {255, 64, 16, 4}[band], pixel & 255);
+                    int a = pixel >>> 24;
+                    assertTrue(x == y ? a == 255 : a == 0, x + "," + y);
+                }
             }
         }
+    }
+
+    @Test
+    void everyDarkTintSurvivesTheShadowFilter() {
+        for (int r = 0; r < 64; r++)
+            for (int g = 0; g < 64; g++)
+                for (int b = 0; b < 64; b++) {
+                    int rgb = (r << 16) | (g << 8) | b;
+                    int tint = ChatHeadPack.tint(rgb);
+                    assertTrue(tint == 0 || (tint & 0xC0C0C0) != 0);
+                    int band = ChatHeadPack.band(rgb);
+                    int scale = band == 0 ? 255 : 256 >> (2 * band);
+                    for (int shift = 0; shift <= 16; shift += 8)
+                        assertEquals(
+                                (rgb >> shift) & 255,
+                                (((tint >> shift) & 255) * scale + 127) / 255);
+                }
+        assertEquals(0xFDFC33, ChatHeadPack.tint(0xFEFC33));
+        assertEquals(0xBD8A71, ChatHeadPack.tint(0xBD8A71));
     }
 
     @Test

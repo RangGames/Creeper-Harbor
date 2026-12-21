@@ -94,13 +94,14 @@ public final class HeadPixels {
         int runColor = -1;
         for (int x = 0; x < 8; x++) {
             for (int y = 0; y < 8; y++) {
-                int color = rgb[y * 8 + x];
+                int pixel = rgb[y * 8 + x];
+                int color = ChatHeadPack.tint(pixel);
                 if (color != runColor && !run.isEmpty()) {
                     head.append(Component.text(run.toString(), TextColor.color(runColor)));
                     run.setLength(0);
                 }
                 runColor = color;
-                run.append(ChatHeadPack.row(y));
+                run.append(ChatHeadPack.row(y, ChatHeadPack.band(pixel)));
                 if (y < 7) {
                     run.append(ChatHeadPack.BACK_IN);
                 } else if (x < 7) {

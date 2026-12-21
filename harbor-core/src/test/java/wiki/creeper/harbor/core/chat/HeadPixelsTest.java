@@ -72,4 +72,21 @@ class HeadPixelsTest {
         assertNull(HeadPixels.decode("abc"));
         assertNull(HeadPixels.decode(null));
     }
+
+    @Test
+    void cachedDarkPixelsCanShareTintWithBrightPixels() {
+        int[] rgb = new int[64];
+        rgb[0] = 0x111111;
+        rgb[8] = 0x444444;
+        rgb[16] = 0x010101;
+        int[] decoded = HeadPixels.decode(HeadPixels.encode(rgb));
+        assertNotNull(decoded);
+        var runs = HeadPixels.component(decoded, 8).children().getFirst().children();
+        assertEquals(
+                net.kyori.adventure.text.format.TextColor.color(0x444444), runs.getFirst().color());
+        String text = PlainTextComponentSerializer.plainText().serialize(runs.getFirst());
+        assertEquals(ChatHeadPack.row(0, 1), text.charAt(0));
+        assertEquals(ChatHeadPack.row(1), text.charAt(2));
+        assertArrayEquals(rgb, decoded);
+    }
 }

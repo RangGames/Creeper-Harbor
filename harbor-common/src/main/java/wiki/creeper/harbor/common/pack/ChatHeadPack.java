@@ -18,7 +18,7 @@ import javax.imageio.ImageIO;
  *
  * <ul>
  *   <li>Eight 1-pixel-wide bitmap glyphs {@link #row(int)} U+E000..U+E007, glyph y lighting only
- *       row y (one shared 8×8 texture with a white diagonal), scaled to the size
+ *       row y (one diagonal for each brightness band), scaled to the size
  *   <li>Spaces {@link #BACK_IN} (back over one glyph: stay in the column) and {@link #BACK_END}
  *       (back over a glyph but one pixel less: move to the next column)
  * </ul>
@@ -39,9 +39,44 @@ public final class ChatHeadPack {
 
     private ChatHeadPack() {}
 
+    // Dark skin tints would be culled as GUI shadows. Pair a brighter vertex color
+    // with a dimmer bitmap so their product still rounds to the original RGB.
+    public static int band(int rgb) {
+        int peak = Math.max((rgb >>> 16) & 255, Math.max((rgb >>> 8) & 255, rgb & 255));
+        if (peak == 0 || peak >= 64) return 0;
+        if (peak >= 16) return 1;
+        return peak >= 4 ? 2 : 3;
+    }
+
+    public static int tint(int rgb) {
+        int color = rgb << (2 * band(rgb));
+        // Skip GUI routing tints in text.vsh, including the entire Sora Talk range.
+        if ((color & 0xFFFF00) == 0xFEFC00) return color - 0x010000;
+        return switch (color) {
+            case 0xFEFDFE,
+                    0xFEFDFC,
+                    0xFEFDFA,
+                    0xFFFDFA,
+                    0xFFF1CA,
+                    0xFFEDC3,
+                    0x48271E,
+                    0x48271F,
+                    0x542811,
+                    0xA0A0A0,
+                    0x52CEFD,
+                    0x80FF20 ->
+                    color - 0x010000;
+            default -> color;
+        };
+    }
+
     /** Glyph that lights pixel row y (0 = top). */
     public static char row(int y) {
-        return (char) ('' + y);
+        return row(y, 0);
+    }
+
+    public static char row(int y, int band) {
+        return (char) ('' + y + band * 8);
     }
 
     /** Font key for a head size (clamped to the generated range). */
@@ -77,8 +112,9 @@ public final class ChatHeadPack {
 
     static String fontJson(int size) {
         StringBuilder chars = new StringBuilder();
-        for (int y = 0; y < 8; y++) {
-            chars.append(escape(row(y)));
+        for (int band = 0; band < 4; band++) {
+            if (band != 0) chars.append("\",\"");
+            for (int y = 0; y < 8; y++) chars.append(escape(row(y, band)));
         }
         double pixel = size / 8.0;
         int advance = glyphAdvance(size);
@@ -103,11 +139,13 @@ public final class ChatHeadPack {
                 + "\"]}]}";
     }
 
-    /** 8×8, white pixel at (y, y): glyph cell y is column y and lights only row y. */
+    /** One 8x8 diagonal per band. Each cell stays one pixel wide and eight tall. */
     static byte[] texture() {
-        BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 8; y++) {
-            image.setRGB(y, y, 0xFFFFFFFF);
+        BufferedImage image = new BufferedImage(8, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int band = 0; band < 4; band++) {
+            int level = band == 0 ? 255 : 256 >> (2 * band);
+            for (int y = 0; y < 8; y++)
+                image.setRGB(y, band * 8 + y, 0xFF000000 | (level * 0x010101));
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
