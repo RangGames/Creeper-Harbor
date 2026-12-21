@@ -128,6 +128,7 @@ public final class ResourcePacks implements Listener {
     @EventHandler
     public void onConfigure(AsyncPlayerConnectionConfigureEvent event) {
         PlayerConfigurationConnection connection = event.getConnection();
+        if (!connection.isConnected()) return;
         UUID uuid = connection.getProfile().getId();
         if (uuid == null) {
             return;

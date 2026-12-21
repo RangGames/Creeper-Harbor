@@ -9,13 +9,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.consent.ConsentGate;
 import wiki.creeper.harbor.core.pack.ResourcePacks;
 
 /** Reserves each UUID from pre-login through join or completion of the asynchronous release. */
 final class PendingLogins<T> {
     // Allow the full configuration phase plus the existing 30-second grace period.
     static final long TIMEOUT =
-            TimeUnit.SECONDS.toNanos(ResourcePacks.CONFIGURE_TIMEOUT_SECONDS + 30);
+            TimeUnit.SECONDS.toNanos(
+                    ConsentGate.TIMEOUT_SECONDS + ResourcePacks.CONFIGURE_TIMEOUT_SECONDS + 30);
 
     private record Entry<T>(T state, BooleanSupplier connected, long created) {}
 

@@ -44,6 +44,7 @@ import wiki.creeper.harbor.core.chat.ChatTagRegistry;
 import wiki.creeper.harbor.core.chat.PlaceholderApiHook;
 import wiki.creeper.harbor.core.command.HarborCommand;
 import wiki.creeper.harbor.core.command.HelpCommand;
+import wiki.creeper.harbor.core.consent.ConsentGate;
 import wiki.creeper.harbor.core.content.DefaultContent;
 import wiki.creeper.harbor.core.content.HarborContent;
 import wiki.creeper.harbor.core.currency.CurrencyManager;
@@ -394,6 +395,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
 
         var pm = Bukkit.getPluginManager();
         pm.registerEvents(playerManager, this);
+        pm.registerEvents(new ConsentGate(database, log), this);
         pm.registerEvents(seasonWatcher, this);
         CommandRelay commandRelay =
                 new CommandRelay(
