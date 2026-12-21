@@ -285,7 +285,7 @@ public final class StatusHud implements Listener {
         if (gold != null && pearl != null) Journal.wallet(line, gold, pearl);
         Journal.draw(line, hud.cards, hud.notices.occupied() + (pass == null ? 0 : 1));
         WorldStatus right = hud.worldStatus;
-        if (right != null) right.draw(line, social.api().messages());
+        if (right != null) right.draw(line);
         Component built =
                 line.face(
                                 Component.object(ObjectContents.playerHead(player))

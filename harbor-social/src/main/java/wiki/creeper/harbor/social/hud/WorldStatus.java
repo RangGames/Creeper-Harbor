@@ -4,6 +4,7 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.fx.FxShared;
@@ -12,7 +13,7 @@ import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 
-/** Right side of the profile HUD, on its own rows, independent of notice animation. */
+/** One right-aligned HUD strip, independent of the profile and notice animation. */
 record WorldStatus(Component phase, Component clock, Component location, int mapScale) {
     static final String PLACES = "world_hud.places.";
 
@@ -35,11 +36,10 @@ record WorldStatus(Component phase, Component clock, Component location, int map
         if (api.infra().serverId().equals("lobby")) place = msg.get(PLACES + "lobby");
         else if (worldEnabled) place = WorldLocation.resolve(api, player);
         else place = fallback(msg, player.getWorld().getName());
-        if (GlyphText.width(place) > 53) place = place.font(GlyphText.SMALL_FONT);
         return new WorldStatus(
                 msg.get("world_hud." + phase(time)),
                 Component.text(clock(time), NamedTextColor.WHITE),
-                place.color(TextColor.color(0x9bf4e2)),
+                place,
                 mapScale(api, player));
     }
 
@@ -58,19 +58,26 @@ record WorldStatus(Component phase, Component clock, Component location, int map
         return (mask & FxShared.W_MAP_SMALL) != 0 ? 1 : (mask & FxShared.W_MAP_LARGE) != 0 ? 3 : 2;
     }
 
-    void draw(StatusLine line, MessageService msg) {
-        row(line, 0, msg.get("world_hud.phase"), phase);
-        row(line, 1, msg.get("world_hud.clock"), clock);
-        row(line, 2, msg.get("world_hud.location"), location);
-    }
-
-    private void row(StatusLine line, int row, Component label, Component value) {
-        // Element 14's codes 0 and 13 belong to the wallet. The independent range
-        // starts at 32, with a stride of 16 for each optional minimap size.
-        int code = 32 + mapScale * 16 + row * 3;
+    void draw(StatusLine line) {
+        // Keep the first strip of the existing pack for every optional minimap size.
+        int code = 32 + mapScale * 16;
         line.sprite(14, code, 0, '\ue360', 104);
         line.sprite(14, code + 1, 0, '\ue361', 104);
-        line.label(14, code + 2, 6.5f, label);
-        line.label(14, code + 2, 96.5f - GlyphText.width(value), value);
+
+        float left = 6.5f;
+        float phaseX = 96.5f - GlyphText.width(phase);
+        float clockX = phaseX - 4 - GlyphText.width(clock);
+        float available = clockX - 4 - left;
+        Component place = location;
+        if (GlyphText.width(place) > available) {
+            place =
+                    Journal.fit(
+                            PlainTextComponentSerializer.plainText().serialize(place),
+                            available,
+                            false);
+        }
+        line.label(14, code + 2, left, place.color(TextColor.color(0x9bf4e2)));
+        line.label(14, code + 2, clockX, clock);
+        line.label(14, code + 2, phaseX, phase);
     }
 }
