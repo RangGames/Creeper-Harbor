@@ -232,6 +232,19 @@ public final class HarborWorldPlugin extends HarborModule {
                         kit, regions, charts, ship, housing, decor, ride, sea, scheduler, spots);
         guide = commands.guide();
         ctx.listen(commands.guide());
+        if (!islandOnly && api.infra().serverId().equals("play")) {
+            var islands =
+                    new wiki.creeper.harbor.world.islet.Islets(
+                            ctx, kit, regions, ship, commands.guide());
+            sm.register(
+                    wiki.creeper.harbor.world.api.IsletService.class,
+                    islands,
+                    this,
+                    ServicePriority.Normal);
+            getLifecycleManager()
+                    .registerEventHandler(
+                            LifecycleEvents.COMMANDS, e -> islands.register(e.registrar()));
+        }
         ctx.adminCommand(commands.adminCommand());
         getLifecycleManager()
                 .registerEventHandler(

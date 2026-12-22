@@ -72,3 +72,7 @@
 - {id: title/rank/cleanup, name: "<gold>바다의 환경미화원", style: legendary, source_hint: "쓰레기 포획 현재 1위", permanent: false}
 - {id: title/winner/s1/cleanup, name: "<aqua>CBT <gold>바다의 환경미화원", style: special, source_hint: "CBT 쓰레기 포획 최종 1위"}
 - {id: title/winner/s2/cleanup, name: "<aqua>시즌 1 <gold>바다의 환경미화원", style: special, source_hint: "시즌 1 쓰레기 포획 최종 1위"}
+
+- {id: title/islet_scout, name: "<gold>첫 발자국", style: rare, source_hint: "무인도 최초 발견"}
+- {id: title/islet_atlas, name: "<aqua>여덟 섬의 항해사", style: legendary, source_hint: "무인도 여덟 종류 발견"}
+- {id: title/islet_angler, name: "<light_purple>별바다의 낚시꾼", style: special, source_hint: "무인도 낚시 표본 여덟 종류 수집"}

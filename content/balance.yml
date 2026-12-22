@@ -1171,3 +1171,15 @@ fleet:
   withdraw_limit: 5
   buff_minutes: 20
   buff_price: 20
+
+islet:
+  enabled: true
+  minutes: 45
+  warning_minutes: 5
+  discover_radius: 25
+  scope_radius: 48
+  fishing_radius: 23
+  catch_percent: 22
+  lens_bonus: 10
+  rod_bonus: 12
+  school_minutes: 3

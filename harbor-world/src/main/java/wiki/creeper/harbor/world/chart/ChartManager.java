@@ -38,6 +38,7 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ChartService;
 import wiki.creeper.harbor.world.api.FishingSpot;
+import wiki.creeper.harbor.world.api.IsletService;
 import wiki.creeper.harbor.world.api.event.ChartProgressEvent;
 import wiki.creeper.harbor.world.content.WorldBalance;
 import wiki.creeper.harbor.world.data.WorldState;
@@ -385,7 +386,12 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
 
         private final RegionId region;
 
-        private record Frame(MapCanvas canvas, int progress, int art, long time) {}
+        private record Frame(
+                MapCanvas canvas,
+                int progress,
+                int art,
+                long time,
+                List<IsletService.Mark> marks) {}
 
         private final Map<UUID, Frame> drawn = new HashMap<>();
 
@@ -408,12 +414,19 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
             UUID uuid = player.getUniqueId();
             long now = System.currentTimeMillis();
             Frame last = drawn.get(uuid);
+            var marks =
+                    kit.api()
+                            .service(IsletService.class)
+                            .map(service -> service.marks(player, region))
+                            .orElse(List.of());
             if (last == null
                     || !last.canvas().equals(canvas)
+                    || !marks.equals(last.marks())
                     || ((last.progress() != version(uuid) || last.art() != images.version())
                             && now - last.time() >= 1000)) {
                 draw(canvas, e, bits(uuid, e));
-                drawn.put(uuid, new Frame(canvas, version(uuid), images.version(), now));
+                for (var mark : marks) drawIsland(canvas, e, mark);
+                drawn.put(uuid, new Frame(canvas, version(uuid), images.version(), now, marks));
             }
             canvas.setCursors(cursors(e, player));
         }
@@ -441,6 +454,28 @@ public final class ChartManager implements ChartService, ChartMapSource, Listene
                     canvas.setPixelColor(px, py, color);
                 }
             }
+        }
+
+        private void drawIsland(MapCanvas canvas, WorldIndex.Entry e, IsletService.Mark mark) {
+            byte[] xy = toMap(e, mark.x(), mark.z());
+            if (xy == null) return;
+            int x = (xy[0] + 128) / 2, z = (xy[1] + 128) / 2;
+            String[] pixels =
+                    mark.discovered()
+                            ? new String[] {
+                                "...+...", "..+*+..", "++***++", ".+***+.", "..***..", ".**.**.",
+                                ".+...+."
+                            }
+                            : new String[] {"..+..", ".+.+.", "+...+", ".+.+.", "..+.."};
+            Color edge = mark.discovered() ? new Color(134, 87, 34) : new Color(138, 152, 159);
+            Color gold = new Color(255, 205, 68);
+            for (int row = 0; row < pixels.length; row++)
+                for (int col = 0; col < pixels.length; col++) {
+                    char dot = pixels[row].charAt(col);
+                    int px = x + col - pixels.length / 2, pz = z + row - pixels.length / 2;
+                    if (dot != '.' && px >= 0 && px < 128 && pz >= 0 && pz < 128)
+                        canvas.setPixelColor(px, pz, dot == '*' ? gold : edge);
+                }
         }
 
         private MapCursorCollection cursors(WorldIndex.Entry e, Player player) {

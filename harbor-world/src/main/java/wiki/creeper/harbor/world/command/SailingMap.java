@@ -209,6 +209,8 @@ final class SailingMap implements Listener {
         link(menu, p, 45, Material.WRITABLE_BOOK, "quests", "퀘스트");
         link(menu, p, 47, Material.MAP, "chart", "해도");
         link(menu, p, 49, Material.OAK_BOAT, "yard", "조선소");
+        if (kit.api().service(wiki.creeper.harbor.world.api.IsletService.class).isPresent())
+            link(menu, p, 50, Material.COMPASS, "islet", "무인도");
         link(menu, p, 51, Material.COOKED_COD, "food", "요리납품");
         link(menu, p, 53, Material.CLOCK, "events", "달력");
         menu.open(p);

@@ -645,3 +645,89 @@
     - {item: item/material/seaweed, count: 1}
     - {item: item/material/berry, count: 1}
     - {item: item/material/tomato, count: 1}
+
+- id: recipe/islet_compass
+  result: item/islet/compass
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/coconut, count: 2}
+    - {item: item/islet/fiber, count: 2}
+
+- id: recipe/islet_scope
+  result: item/islet/scope
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/coral, count: 2}
+    - {item: item/islet/shell, count: 2}
+    - {item: item/islet/spore, count: 1}
+
+- id: recipe/islet_moon
+  result: item/bait/moon
+  amount: 5
+  station: workshop
+  category: bait
+  gold: 0
+  ingredients:
+    - {item: item/islet/herb, count: 1}
+    - {item: item/islet/moonstone, count: 1}
+
+- id: recipe/islet_pearl
+  result: item/islet/pearl
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/chest, count: 1}
+    - {item: item/islet/key, count: 1}
+
+- id: recipe/islet_rake
+  result: item/islet/rake
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/coin, count: 2}
+    - {item: item/islet/pearl, count: 1}
+    - {item: item/islet/cap, count: 2}
+
+- id: recipe/islet_lens
+  result: item/islet/lens
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/tablet, count: 2}
+    - {item: item/islet/relic, count: 2}
+    - {item: item/islet/glass, count: 1}
+
+- id: recipe/islet_rod
+  result: item/rod/islet
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/basalt, count: 2}
+    - {item: item/islet/ember, count: 2}
+    - {item: item/islet/relic, count: 2}
+    - {item: item/islet/pearl, count: 1}
+
+- id: recipe/islet_charm
+  result: item/islet/charm
+  amount: 1
+  station: workshop
+  category: gear
+  gold: 0
+  ingredients:
+    - {item: item/islet/star, count: 2}
+    - {item: item/islet/dust, count: 2}
+    - {item: item/islet/ray, count: 1}

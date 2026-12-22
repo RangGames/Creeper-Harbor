@@ -297,6 +297,16 @@ class HarborLifeTest {
                 .flatMap(b -> b.loot().drops().stream())
                 .filter(d -> d.chance() > 0)
                 .forEach(d -> available.add(d.item().id().path()));
+        Set<String> islandDrops = new HashSet<>();
+        for (var theme : wiki.creeper.harbor.world.api.IsletTheme.values()) {
+            for (String key : List.of(theme.first, theme.second, theme.catchId)) {
+                String path = "item/islet/" + key;
+                assertTrue(islandDrops.add(path), path);
+                assertTrue(data.get(ItemDef.TYPE, HarborId.parse(path)).isPresent(), path);
+            }
+        }
+        assertEquals(24, islandDrops.size());
+        available.addAll(islandDrops);
         for (String material : GatheringDrops.MATERIALS)
             available.add(GatheringDrops.target(material));
         for (String id : GatheringDrops.VANILLA) available.add("vanilla/" + id);

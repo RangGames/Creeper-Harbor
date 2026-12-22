@@ -35,6 +35,7 @@ import wiki.creeper.harbor.core.api.StarterTools;
 import wiki.creeper.harbor.social.Social;
 import wiki.creeper.harbor.social.friend.FriendService;
 import wiki.creeper.harbor.social.gather.GatherRules.Kind;
+import wiki.creeper.harbor.world.api.IsletService;
 import wiki.creeper.harbor.world.api.RegionService;
 import wiki.creeper.harbor.world.api.event.RegionFirstVisitEvent;
 
@@ -46,6 +47,7 @@ public final class Gathering implements Listener {
     private static final String SOUP = "gather/clam_soup";
     private final Plugin plugin;
     private final GatherEffects effects = new GatherEffects();
+    private final java.util.Set<UUID> islandHarvests = new java.util.HashSet<>();
     private final Map<UUID, Harvest> pending = new HashMap<>();
     private final Social social;
     private final wiki.creeper.harbor.social.fleet.Fleet fleet;
@@ -262,8 +264,19 @@ public final class Gathering implements Listener {
         UUID id = p.getUniqueId();
         if (api.players().frozen(id)) return;
         var b = e.getClickedBlock();
+        if (b == null || p.isDead() || p.getGameMode() == GameMode.SPECTATOR) return;
+        var islands = api.service(IsletService.class).orElse(null);
+        if (islands != null && islands.contains(b)) {
+            e.setCancelled(true);
+            if (pending.containsKey(id) || !islands.canGather(p, b)) return;
+            islandHarvests.add(id);
+            Harvest active = Harvest.begin(plugin, p, b, Kind.LEAF, duration(id));
+            pending.put(id, active);
+            GatherEffects.stroke(p, active, 0);
+            return;
+        }
         Shore shore = shores.get(id);
-        if (shore == null || b == null || p.getGameMode() == GameMode.SPECTATOR) return;
+        if (shore == null) return;
         String region = region(p);
         if (region.isEmpty()) return;
         Kind kind = shore.at(p, b, region.equals("harbor"), setting("sea_y", 28));
@@ -282,30 +295,62 @@ public final class Gathering implements Listener {
             return;
         }
         if (!StarterTools.ready(api, p, GatheringDrops.RAKE)) return;
-        Harvest active =
-                Harvest.begin(
-                        plugin,
-                        p,
-                        b,
-                        kind,
-                        GatherRules.duration(
-                                setting("duration_ticks", 60),
-                                api.modifiers()
-                                        .value(
-                                                id,
-                                                wiki.creeper.harbor.core.api.StatKey.of(
-                                                        "harvest_ticks_saved"))));
+        Harvest active = Harvest.begin(plugin, p, b, kind, duration(id));
         pending.put(id, active);
         GatherEffects.stroke(p, active, 0);
     }
 
+    private int duration(UUID id) {
+        return GatherRules.duration(
+                setting("duration_ticks", 60),
+                api.modifiers()
+                        .value(id, wiki.creeper.harbor.core.api.StatKey.of("harvest_ticks_saved")));
+    }
+
     private void cancel(UUID id) {
+        islandHarvests.remove(id);
         Harvest active = pending.remove(id);
         if (active != null) active.timer().remove();
     }
 
     private void advance(Player p, Harvest active, int level, long now) {
         UUID id = p.getUniqueId();
+        if (islandHarvests.contains(id)) {
+            var service = api.service(IsletService.class).orElse(null);
+            if (service == null
+                    || p.isDead()
+                    || p.getGameMode() == GameMode.SPECTATOR
+                    || api.players().frozen(id)
+                    || !active.nearby(p)
+                    || !service.canGather(p, active.site())) {
+                cancel(id);
+                return;
+            }
+            if (!active.complete(p)) return;
+            cancel(id);
+            service.harvest(p, active.site())
+                    .ifPresent(
+                            prize -> {
+                                var hp = api.players().get(p);
+                                hp.set(
+                                        Activity.DATA,
+                                        hp.get(Activity.DATA)
+                                                .harvest(
+                                                        Shore.key(active.site(), Kind.LEAF),
+                                                        now,
+                                                        now + 1000));
+                                fleet.earn(id, "채집", 1);
+                                Bukkit.getPluginManager()
+                                        .callEvent(
+                                                new wiki.creeper.harbor.core.api.event
+                                                        .HarvestCompletedEvent(p));
+                                if (quests) GatherSignals.islet(api, p, prize);
+                                cooperate(p, Kind.LEAF, now);
+                                api.players().saveSoon(id);
+                                effects.success(plugin, p, active, prize, true);
+                            });
+            return;
+        }
         Kind kind = active.kind();
         boolean flat = kind == Kind.FLAT;
         Shore shore = shores.get(id);

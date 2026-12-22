@@ -44,6 +44,7 @@ public final class VoyageGuide implements Listener {
         final boolean pier;
         Component label;
         boolean waypoint;
+        long expires;
         final BitSet skipped = new BitSet();
         final BossBar bar =
                 BossBar.bossBar(Component.empty(), 0, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
@@ -173,6 +174,15 @@ public final class VoyageGuide implements Listener {
 
     public void waypoint(
             Player p, WorldIndex.Entry region, RegionExt.Point point, Component label) {
+        waypoint(p, region, point, label, 0);
+    }
+
+    public void waypoint(
+            Player p,
+            WorldIndex.Entry region,
+            RegionExt.Point point,
+            Component label,
+            long expires) {
         Trip trip =
                 new Trip(
                         p,
@@ -183,6 +193,7 @@ public final class VoyageGuide implements Listener {
                         WorldKit.loc(p));
         trip.label = label;
         trip.waypoint = true;
+        trip.expires = expires;
         begin(trip);
     }
 
@@ -249,12 +260,21 @@ public final class VoyageGuide implements Listener {
             clear(p);
             return;
         }
+        if (t.expires > 0 && System.currentTimeMillis() >= t.expires) {
+            clear(p);
+            kit.send(p, "islet.gone");
+            return;
+        }
         var bits = charts.bits(p.getUniqueId(), t.region);
         if (t.survey && bits.has(t.target.cell()) && !advance(t, bits, at)) return;
         double distance = t.target.distance(at.getX(), at.getZ());
         if (!t.survey
                 && inRegion(p, t.region)
-                && (!t.pier || distance <= (t.waypoint ? ships.trade().radius() : 24))) {
+                && (!t.pier
+                        || distance
+                                <= (t.expires > 0
+                                        ? 10
+                                        : t.waypoint ? ships.trade().radius() : 24))) {
             clear(p);
             kit.send(p, "world.sail.arrived", Placeholder.component("name", t.label));
             return;
@@ -264,7 +284,14 @@ public final class VoyageGuide implements Listener {
         var msg = kit.api().messages();
         var line =
                 msg.get(
-                        "world.sail.heading",
+                        t.expires > 0 ? "islet.heading" : "world.sail.heading",
+                        Placeholder.unparsed(
+                                "minutes",
+                                Long.toString(
+                                        Math.max(
+                                                1,
+                                                (t.expires - System.currentTimeMillis() + 59999)
+                                                        / 60000))),
                         Placeholder.component("name", t.label),
                         Placeholder.unparsed("arrow", t.target.arrow(at.getX(), at.getZ(), yaw)),
                         Placeholder.unparsed("distance", String.valueOf(Math.round(distance))));

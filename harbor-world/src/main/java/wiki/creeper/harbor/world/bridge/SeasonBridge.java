@@ -20,6 +20,18 @@ public final class SeasonBridge {
 
     private SeasonBridge() {}
 
+    public static void grantExplorer(java.util.UUID player, String key) {
+        SeasonServices.find(wiki.creeper.harbor.season.api.TitleService.class)
+                .ifPresent(
+                        t -> {
+                            var _ =
+                                    t.grant(
+                                            player,
+                                            wiki.creeper.harbor.season.api.TitleId.of(key),
+                                            key);
+                        });
+    }
+
     public static void register() {
         SeasonServices.find(wiki.creeper.harbor.season.api.RankingService.class)
                 .ifPresent(r -> r.registerSource(new TournamentSource()));

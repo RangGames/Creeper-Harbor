@@ -13,6 +13,13 @@ final class GatherSignals {
                 .ifPresent(s -> s.signal(player, "gather", GatherRules.target(reward), 1));
     }
 
+    static void islet(HarborApi api, Player player, org.bukkit.inventory.ItemStack stack) {
+        if (api.items().read(stack).orElse(null)
+                instanceof wiki.creeper.harbor.core.api.HarborItem.Plain item)
+            api.service(ObjectiveSignal.class)
+                    .ifPresent(s -> s.signal(player, "gather", item.id().id().path(), 1));
+    }
+
     static void pair(HarborApi api, Player first, Player second) {
         api.service(ObjectiveSignal.class)
                 .ifPresent(

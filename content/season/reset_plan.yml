@@ -66,6 +66,7 @@ tables:
   - {table: fishing_cleanup, policy: keep}
   - {table: rank_level_history, policy: keep}
   # ---- keep, season 열 없음 (이월)
+  - {table: world_islet_books, scope: full, policy: keep}
   - {table: housing_display, scope: full, policy: keep}   # Collection 개인 어항 전시 (플롯과 함께 이월)
 
 gate:                     # 새 시즌 첫 접속 정리 (SeasonGate)

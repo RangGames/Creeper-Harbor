@@ -23,6 +23,7 @@ import wiki.creeper.harbor.core.gui.HarborPanel;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.world.WorldKit;
+import wiki.creeper.harbor.world.api.IsletService;
 import wiki.creeper.harbor.world.chart.ChartManager;
 import wiki.creeper.harbor.world.chart.VoyageGuide;
 import wiki.creeper.harbor.world.content.RegionExt;
@@ -135,6 +136,27 @@ public final class WorldCommands {
                                                         player(
                                                                 ctx,
                                                                 p -> ships.trade().open(p, guide))))
+                        .then(
+                                Commands.literal("무인도")
+                                        .requires(
+                                                source ->
+                                                        kit.api()
+                                                                .service(IsletService.class)
+                                                                .isPresent())
+                                        .executes(
+                                                ctx ->
+                                                        player(
+                                                                ctx,
+                                                                p ->
+                                                                        kit.api()
+                                                                                .service(
+                                                                                        IsletService
+                                                                                                .class)
+                                                                                .ifPresent(
+                                                                                        islands ->
+                                                                                                islands
+                                                                                                        .open(
+                                                                                                                p)))))
                         .then(Commands.literal("탐사").executes(ctx -> player(ctx, guide::survey)))
                         .then(
                                 Commands.literal("용암")
@@ -523,6 +545,17 @@ public final class WorldCommands {
         sailingButton(
                 menu, player, 41, Material.CHEST, "trade", () -> ships.trade().open(player, guide));
         sailingButton(menu, player, 38, Material.SPYGLASS, "explore", () -> guide.survey(player));
+        kit.api()
+                .service(IsletService.class)
+                .ifPresent(
+                        islands ->
+                                sailingButton(
+                                        menu,
+                                        player,
+                                        39,
+                                        Material.COMPASS,
+                                        "islet",
+                                        () -> islands.open(player)));
         sailingButton(menu, player, 40, Material.COMPASS, "home", () -> guide.home(player));
         sailingButton(menu, player, 42, Material.BARRIER, "stop", () -> guide.cancel(player));
         int current = page;

@@ -1,0 +1,320 @@
+- id: item/islet/coconut
+  name: 코코넛
+  lore: "야자수 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:material/berry
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/fiber
+  name: 야자섬유
+  lore: "야자수 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:material/seaweed
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/tropical
+  name: 열대산호어
+  lore: "야자수 섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: common
+  base_item: minecraft:paper
+  model: harbor:fish/clown_coralfish
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/coral
+  name: 무지갯빛 산호
+  lore: "산호초 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:material/coral_fragment
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/shell
+  name: 유리조개
+  lore: "산호초 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:material/clam
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/glass
+  name: 유리비늘돔
+  lore: "산호초 섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: uncommon
+  base_item: minecraft:paper
+  model: harbor:fish/blue_tang
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/cap
+  name: 발광 버섯
+  lore: "버섯 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:material/abalone
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/spore
+  name: 신비한 포자
+  lore: "버섯 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:material/glow_ink_sac
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/puffer
+  name: 포자복어
+  lore: "버섯 섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:fish/gunpowder_pufferfish
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/key
+  name: 녹슨 열쇠
+  lore: "해적의 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: rare
+  base_item: minecraft:tripwire_hook
+  model: minecraft:tripwire_hook
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/coin
+  name: 해적 금화
+  lore: "해적의 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: rare
+  base_item: minecraft:gold_nugget
+  model: minecraft:gold_nugget
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/chest
+  name: 가라앉은 보물상자
+  lore: "해적의 섬의 연안에서 건진 보물. 녹슨 열쇠와 함께 /무인도 → 제작"
+  type: material
+  grade: rare
+  base_item: minecraft:paper
+  model: harbor:ui/reef_chest
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/moonstone
+  name: 달빛 결정
+  lore: "달빛 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:material/deep_crystal
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/herb
+  name: 월광초
+  lore: "달빛 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:material/herb
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/ray
+  name: 월광가오리
+  lore: "달빛 섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:fish/gray_stingray
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/basalt
+  name: 화산석
+  lore: "화산섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:material/urchin
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/ember
+  name: 불꽃 광석
+  lore: "화산섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: epic
+  base_item: minecraft:magma_cream
+  model: minecraft:magma_cream
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/eel
+  name: 용암장어
+  lore: "화산섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:fish/blaze_rod_eel
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/tablet
+  name: 고대 석판
+  lore: "고대 유적섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: legendary
+  base_item: minecraft:paper
+  model: harbor:tool/sea_chart
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/relic
+  name: 유물 파편
+  lore: "고대 유적섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: legendary
+  base_item: minecraft:paper
+  model: harbor:material/boss_scale
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/ancient
+  name: 고대 실러캔스
+  lore: "고대 유적섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: legendary
+  base_item: minecraft:paper
+  model: harbor:fish/coelacanth
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/star
+  name: 별의 조각
+  lore: "환상의 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: mythic
+  base_item: minecraft:nether_star
+  model: minecraft:nether_star
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/dust
+  name: 별가루
+  lore: "환상의 섬에서 채집한 재료. /무인도 → 제작"
+  type: material
+  grade: mythic
+  base_item: minecraft:glowstone_dust
+  model: minecraft:glowstone_dust
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/whale
+  name: 별빛고래
+  lore: "환상의 섬의 연안에서 건진 탐험 표본. /무인도 → 도감"
+  type: material
+  grade: mythic
+  base_item: minecraft:paper
+  model: harbor:fish/migration_leader
+  tradeable: false
+  season_reset: true
+
+- id: item/bait/moon
+  name: 달빛 미끼
+  lore: "보조 손에 들고 밤에 달빛 섬 연안에서 사용하세요."
+  type: bait
+  grade: rare
+  base_item: minecraft:glow_ink_sac
+  model: minecraft:glow_ink_sac
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/pearl
+  name: 심해 진주
+  lore: "녹슨 열쇠로 연 보물상자 속의 진주. 탐험 장비에 사용합니다."
+  type: material
+  grade: epic
+  base_item: minecraft:paper
+  model: harbor:material/deep_crystal
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/compass
+  name: 탐험가의 나침반
+  lore: "소지 시 소문에 표시된 위치의 오차가 줄어듭니다."
+  type: tool
+  grade: uncommon
+  base_item: minecraft:compass
+  model: minecraft:compass
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/scope
+  name: 항해 망원경
+  lore: "소지 시 48m 거리에서 무인도를 발견합니다."
+  type: tool
+  grade: rare
+  base_item: minecraft:spyglass
+  model: minecraft:spyglass
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/rake
+  name: 황금 갈퀴
+  lore: "무인도에서 손 갈퀴로 채집할 때 가방에 있으면 수량이 늘어납니다."
+  type: tool
+  grade: epic
+  base_item: minecraft:stick
+  model: harbor:tool/rake
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/lens
+  name: 별빛 렌즈
+  lore: "소지 시 무인도 낚시 표본을 얻을 확률이 올라갑니다."
+  type: tool
+  grade: legendary
+  base_item: minecraft:amethyst_shard
+  model: minecraft:amethyst_shard
+  tradeable: false
+  season_reset: true
+
+- id: item/rod/islet
+  name: 고대 탐험 낚싯대
+  lore: "무인도 연안에서 탐험 표본을 더 쉽게 낚을 수 있습니다."
+  type: rod
+  grade: epic
+  base_item: minecraft:fishing_rod
+  model: harbor:rod/harbor_standard
+  stats: {forge_cap: 6, line_strength: 1, bite_wait: -0.08}
+  tradeable: false
+  season_reset: true
+
+- id: item/islet/charm
+  name: 별바다 부적
+  lore: "소지 시 무인도 채집 재료를 하나 더 얻습니다."
+  type: tool
+  grade: mythic
+  base_item: minecraft:heart_of_the_sea
+  model: minecraft:heart_of_the_sea
+  tradeable: false
+  season_reset: true
