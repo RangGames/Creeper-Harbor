@@ -6,6 +6,7 @@
     greet:
       pages: [cast.shipwright.hello]
       options:
+        - {label: voyage_evidence.ship_bell.open, conditions: [{quest:state: {quest: quest/main/ch5_echoes, state: active, objective: signal}}], goto: ship_bell}
         - {label: npc.dialog.option.shipyard, actions: [world:shipyard]}
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
@@ -38,3 +39,19 @@
       pages: [cast.shipwright.memory_b]
       options:
         - {label: npc.dialog.option.bye, actions: [close]}
+    ship_bell:
+      pages: [voyage_evidence.ship_bell.question]
+      options:
+        - {label: voyage_evidence.ship_bell.first, goto: ship_bell_hint}
+        - {label: voyage_evidence.ship_bell.second, actions: [quest:talk], goto: ship_bell_answer}
+        - {label: voyage_evidence.ship_bell.third, goto: ship_bell_hint}
+        - {label: voyage_evidence.close, actions: [close]}
+    ship_bell_hint:
+      pages: [voyage_evidence.ship_bell.hint]
+      options:
+        - {label: voyage_evidence.retry, goto: ship_bell}
+        - {label: voyage_evidence.close, actions: [close]}
+    ship_bell_answer:
+      pages: [voyage_evidence.ship_bell.answer]
+      options:
+        - {label: voyage_evidence.close, actions: [close]}

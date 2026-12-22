@@ -77,7 +77,7 @@ final class QuestAvailability {
                 return new QuestEngine.Avail(s, 0);
             }
         }
-        if (!inWindow(def)) {
+        if (data.pastInsertion(def) || !inWindow(def)) {
             return new QuestEngine.Avail(QuestState.LOCKED, 0);
         }
         if (def.type().board() && !engine.board().offered(hp, def)) {

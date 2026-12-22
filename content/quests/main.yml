@@ -60,6 +60,40 @@
     affinity:
       - {npc: npc/hansol, value: 20}
 
+- id: quest/main/ch1_frayed_rope
+  name: 밧줄 속의 모래
+  type: main
+  chapter: 1
+  description:
+    - "목수들이 보낸 밧줄 한 토막이 도시락에 묶여 있다. 잘린 자리에 모래가 잔뜩 박혔다. 한솔이 서쪽 갯벌의 모래와 비교해 달라고 한다."
+    - "손 갈퀴는 소이에게, 실 6개와 슬라임볼 1개는 어시장의 덕수에게 구할 수 있다. 길드 작업대에서 보강 테이프를 만들어 석주에게 한 개만 맡기자."
+  requires: {quests: [quest/main/ch1_harbor_rebuild], flags: ["!quest/main/ch1_dark_lighthouse"]}
+  start_npc: npc/hansol
+  end_npc: npc/bawi
+  objectives:
+    - {key: bank, type: visit, target: "point:harbor_main,-173,29,106,10", waypoint: "harbor_main,-173,29,106", text: 항구 서쪽 모래사장에서 밧줄이 끌린 자리 찾기}
+    - {key: sift, type: gather, target: any, count: 3, text: 손 갈퀴로 반짝임이나 물방울을 우클릭해 시료 3회 채집 (소이에게 구매)}
+    - {key: patch, type: craft, target: item/tool/line_tape, waypoint: "harbor_main,-3.5,52,-43.5", text: 길드 작업대에서 줄 보강 테이프 만들기 · 실 6개와 슬라임볼 1개}
+    - {key: supply, type: deliver, target: item/tool/line_tape, count: 1, waypoint: npc/bawi, text: 석주에게 줄 보강 테이프 1개 납품}
+  rewards: {gold: 360}
+
+- id: quest/main/ch1_claw_marks
+  name: 두 줄로 난 자국
+  type: main
+  chapter: 1
+  description:
+    - "석주가 밧줄을 펼쳐 보인다. “칼로 자른 게 아니야. 두 줄로 눌렸어. 조선소 태석이라면 이런 자국을 본 적 있겠지.”"
+    - "태석에게 물은 뒤 서쪽 해변의 빨간 꽃게를 뜰채로 잡아 자국을 비교하자. 뜰채는 소이가 판다."
+  requires: {quests: [quest/main/ch1_frayed_rope], flags: ["!quest/main/ch1_dark_lighthouse"]}
+  start_npc: npc/bawi
+  end_npc: npc/hansol
+  objectives:
+    - {key: shipwright, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 조선소 태석에게 밧줄의 자국 보여 주기}
+    - {key: claws, type: red_crab, count: 1, waypoint: "harbor_main,-148,29,114", text: 서쪽 해변에서 뜰채로 빨간 꽃게를 좌클릭해 잡기}
+    - {key: jetty, type: visit, target: "point:harbor_main,-44,29,-38,7", waypoint: "harbor_main,-44,29,-38", text: 집게에 걸린 등잔 심지를 따라 항구 부두 조사하기}
+    - {key: report, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔에게 꺼진 등대에서 온 심지 보여 주기}
+  rewards: {gold: 160}
+
 - id: quest/main/ch1_dark_lighthouse
   name: 꺼진 등대
   type: main
@@ -67,7 +101,7 @@
   description:
     - 언덕 위 등대는 30년 동안 한 번도 켜지지 않았다고 한다.
     - 뇌우가 치던 밤, 먼 바다에서 초록 불빛이 깜빡였다.
-  requires: {quests: [quest/main/ch1_harbor_rebuild]}
+  requires: {quests: [quest/main/ch1_claw_marks]}
   start_npc: npc/hansol
   end_npc: npc/hansol
   objectives:
@@ -98,13 +132,29 @@
     - {key: hermit, type: talk, target: npc/hermit, waypoint: npc/hermit, text: 항구로 돌아와 늪지 은둔자에게 말을 건다}
   rewards: {gold: 600, exp: 200}
 
+- id: quest/main/ch2_drowned_notes
+  name: 물에 잠긴 악보
+  type: main
+  chapter: 2
+  description:
+    - "노인이 낡은 악보를 뒤집었다. “검은 점은 짧게, 빈 동그라미는 길게. 물에 잠긴 뒷장을 찾으면 내 휘파람을 돌려받을 수 있어.”"
+    - "늪지 선착장에서 침수된 오두막 터까지 물길을 따라가자. 돌아와 노인에게 두 쪽을 잇는 소리를 들려주자."
+  requires: {quests: [quest/main/ch2_swamp_path], flags: ["!quest/main/ch2_the_thing"]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives:
+    - {key: pier, type: visit, target: "point:harbor_main,960,29,-934,10", waypoint: "harbor_main,960,29,-934", text: 늪지 선착장에서 첫 마디 확인 · 검은 점 두 개}
+    - {key: hut, type: visit, target: "point:harbor_main,1200,29,-1100,16", waypoint: "harbor_main,1200,29,-1100", text: 북동쪽 침수 오두막 터 수면에서 뒷장 찾기 · 빈 동그라미 하나}
+    - {key: answer, type: talk, target: npc/hermit, node: reed_song, waypoint: npc/hermit, text: 항구 은둔자와 대화해 물에 잠긴 악보 연주하기}
+  rewards: {gold: 310}
+
 - id: quest/main/ch2_the_thing
   name: 그놈
   type: main
   chapter: 2
   description:
     - 노인이 세 손가락을 편다. "세 마리 낚고 돌아와라. 그놈이 내 휘파람을 아직 기억하는지 보자."
-  requires: {quests: [quest/main/ch2_swamp_path], level: 12}
+  requires: {quests: [quest/main/ch2_drowned_notes], level: 12}
   start_npc: npc/hermit
   end_npc: npc/hermit
   objectives:
@@ -115,6 +165,22 @@
     exp: 400
     title: title/swamp_master
 
+- id: quest/main/ch2_silent_supper
+  name: 말 없는 저녁상
+  type: main
+  chapter: 2
+  description:
+    - "그놈을 부르던 노인의 목이 쉬었다. 빈 접시 두 장 가운데 하나에는 오래된 등대 문장이 새겨져 있다."
+    - "덕수에게 이 문장을 물어보고 여관 화로에서 생선구이를 만들자. 생선은 기존에 가진 것을 써도 된다. 구이는 팔지 말고 한 접시 남겨 두자."
+  requires: {quests: [quest/main/ch2_the_thing], flags: ["!quest/main/ch2_hermit_riddle"]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives:
+    - {key: stamp, type: talk, target: npc/fish_market, waypoint: npc/fish_market, text: 어시장 덕수에게 등대 문장이 찍힌 그릇의 주인 묻기}
+    - {key: supper, type: cook, target: item/food/grilled_fish, waypoint: "harbor_main,3.5,52,3.5", text: 여관 화로에서 생선구이 만들기 · 일반 이상 물고기 한 마리}
+    - {key: plate, type: deliver, target: item/food/grilled_fish, count: 1, waypoint: npc/hermit, text: 은둔자에게 생선구이 한 접시 대접하기}
+  rewards: {gold: 190}
+
 - id: quest/main/ch2_hermit_riddle
   name: 은둔자의 수수께끼
   type: main
@@ -122,7 +188,7 @@
   description:
     - '"초록 빛은 원수가 아니야. 바다에게 물어봐라." 노인은 그 한마디만 남겼다.'
     - 항구에서 세 마리를 낚은 뒤 등대 언덕에 올라 노인이 말한 초록빛을 찾아보자.
-  requires: {quests: [quest/main/ch2_the_thing]}
+  requires: {quests: [quest/main/ch2_silent_supper]}
   start_npc: npc/hermit
   end_npc: npc/hansol
   objectives:
@@ -155,13 +221,30 @@
     - {key: chief, type: talk, target: npc/coral, waypoint: npc/coral, text: 항구로 돌아와 족장 해란에게 인사한다}
   rewards: {gold: 800, exp: 300}
 
+- id: quest/main/ch3_reverse_chart
+  name: 거꾸로 든 해도
+  type: main
+  chapter: 3
+  description:
+    - "해란의 해도에는 북쪽 표시가 없다. “먼저 섬의 잔교에 서 봐요. 거기서 산호초 쪽으로 움직이면 어느 쪽이 위인지 알아낼 수 있어요.”"
+    - "낚시용품점 소이에게 망원경을 미리 준비하자. 산호 군도의 두 지점을 차례로 조사한 뒤 항구로 돌아오자."
+  requires: {quests: [quest/main/ch3_coral_invite], flags: ["!quest/main/ch3_first_fish_rite"]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives:
+    - {key: landing, type: visit, target: "point:harbor_main,9,30,2006,8", waypoint: "harbor_main,9,30,2006", text: 산호 군도 잔교에서 출발점 확인 · X 9 / Z 2006}
+    - {key: spyglass, type: use_item, target: item/tool/telescope, text: 소이의 망원경을 주 손에 들고 우클릭해 건너편 살피기}
+    - {key: reef, type: visit, target: "point:harbor_main,120,29,2050,12", waypoint: "harbor_main,120,29,2050", text: 산호초 수면에서 두 번째 지점 확인 · X 120 / Z 2050}
+    - {key: answer, type: talk, target: npc/coral, node: reef_course, waypoint: npc/coral, text: 항구 해란에게 거꾸로 든 해도의 항로 짚어 주기}
+  rewards: {gold: 550}
+
 - id: quest/main/ch3_first_fish_rite
   name: 첫 물고기 방류 의식
   type: main
   chapter: 3
   description:
     - '"필요한 만큼만 가져가고, 매년 그해의 첫 물고기는 바다에 돌려보낸다." 처음으로 바다와의 약속을 들었다.'
-  requires: {quests: [quest/main/ch3_coral_invite]}
+  requires: {quests: [quest/main/ch3_reverse_chart]}
   start_npc: npc/coral
   end_npc: npc/coral
   objectives:

@@ -6,6 +6,7 @@
     greet:
       pages: [cast.coral.hello]
       options:
+        - {label: voyage_evidence.reef_course.open, conditions: [{quest:state: {quest: quest/main/ch3_reverse_chart, state: active, objective: answer}}], goto: reef_course}
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: cast.coral.ask, conditions: [not_flag: cast/coral/a, not_flag: cast/coral/b], goto: moment}
@@ -15,6 +16,7 @@
     secret:
       pages: [npc.dialog.coral.secret.1, npc.dialog.coral.secret.2]
       options:
+        - {label: voyage_evidence.reef_course.open, conditions: [{quest:state: {quest: quest/main/ch3_reverse_chart, state: active, objective: answer}}], goto: reef_course}
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: cast.coral.ask, conditions: [not_flag: cast/coral/a, not_flag: cast/coral/b], goto: moment}
@@ -46,3 +48,19 @@
       pages: [cast.coral.memory_b]
       options:
         - {label: npc.dialog.option.bye, actions: [close]}
+    reef_course:
+      pages: [voyage_evidence.reef_course.question]
+      options:
+        - {label: voyage_evidence.reef_course.first, goto: reef_course_hint}
+        - {label: voyage_evidence.reef_course.second, goto: reef_course_hint}
+        - {label: voyage_evidence.reef_course.third, actions: [quest:talk], goto: reef_course_answer}
+        - {label: voyage_evidence.close, actions: [close]}
+    reef_course_hint:
+      pages: [voyage_evidence.reef_course.hint]
+      options:
+        - {label: voyage_evidence.retry, goto: reef_course}
+        - {label: voyage_evidence.close, actions: [close]}
+    reef_course_answer:
+      pages: [voyage_evidence.reef_course.answer]
+      options:
+        - {label: voyage_evidence.close, actions: [close]}

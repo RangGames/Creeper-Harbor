@@ -8,6 +8,8 @@
       options:
         - {label: npc.dialog.option.donate, actions: [aquarium:donate]}
         - {label: npc.dialog.option.hint, conditions: [{affinity_min: {level: 1}}], actions: [collection:hint]}
+        - {label: voyage_evidence.shell_beat.open, conditions: [{quest:state: {quest: quest/main/ch5_echoes, state: active, objective: hatch}}], goto: shell_beat}
+        - {label: voyage_evidence.royal_seal.open, conditions: [{quest:state: {quest: quest/main/ch6_royal_seal, state: active, objective: answer}}], goto: royal_seal}
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.ritual, conditions: [rep_tier_min: 3], goto: ritual}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
@@ -44,3 +46,35 @@
       pages: [cast.iseul.memory_b]
       options:
         - {label: npc.dialog.option.bye, actions: [close]}
+    shell_beat:
+      pages: [voyage_evidence.shell_beat.question]
+      options:
+        - {label: voyage_evidence.shell_beat.first, goto: shell_beat_hint}
+        - {label: voyage_evidence.shell_beat.second, goto: shell_beat_hint}
+        - {label: voyage_evidence.shell_beat.third, actions: [quest:talk], goto: shell_beat_answer}
+        - {label: voyage_evidence.close, actions: [close]}
+    shell_beat_hint:
+      pages: [voyage_evidence.shell_beat.hint]
+      options:
+        - {label: voyage_evidence.retry, goto: shell_beat}
+        - {label: voyage_evidence.close, actions: [close]}
+    shell_beat_answer:
+      pages: [voyage_evidence.shell_beat.answer]
+      options:
+        - {label: voyage_evidence.close, actions: [close]}
+    royal_seal:
+      pages: [voyage_evidence.royal_seal.question]
+      options:
+        - {label: voyage_evidence.royal_seal.first, actions: [quest:talk], goto: royal_seal_answer}
+        - {label: voyage_evidence.royal_seal.second, goto: royal_seal_hint}
+        - {label: voyage_evidence.royal_seal.third, goto: royal_seal_hint}
+        - {label: voyage_evidence.close, actions: [close]}
+    royal_seal_hint:
+      pages: [voyage_evidence.royal_seal.hint]
+      options:
+        - {label: voyage_evidence.retry, goto: royal_seal}
+        - {label: voyage_evidence.close, actions: [close]}
+    royal_seal_answer:
+      pages: [voyage_evidence.royal_seal.answer]
+      options:
+        - {label: voyage_evidence.close, actions: [close]}

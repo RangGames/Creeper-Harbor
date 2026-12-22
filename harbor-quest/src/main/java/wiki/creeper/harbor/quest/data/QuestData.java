@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.quest.api.QuestState;
+import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
 
 /**
@@ -31,6 +33,21 @@ public record QuestData(
 
     public Optional<QuestEntry> entry(QuestId quest) {
         return Optional.ofNullable(entries.get(quest));
+    }
+
+    /**
+     * A main story inserted before an existing quest uses its negated completion flag. Also respect
+     * players who already started that successor before the insertion.
+     */
+    public boolean pastInsertion(QuestDef def) {
+        if (!def.main()) return false;
+        for (var flag : def.requires().flags()) {
+            if (!flag.negate() || flag.server() || !flag.flag().startsWith("quest/main/")) continue;
+            QuestEntry next = entries.get(QuestId.parse(flag.flag()));
+            if (next != null && (next.state().open() || next.state() == QuestState.COMPLETED))
+                return true;
+        }
+        return false;
     }
 
     public Optional<BoardState> board(QuestType kind) {

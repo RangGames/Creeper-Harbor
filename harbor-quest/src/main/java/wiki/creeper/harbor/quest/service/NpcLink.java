@@ -21,6 +21,7 @@ import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
+import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.ui.QuestDialogs;
 
 /**
@@ -196,6 +197,20 @@ public final class NpcLink {
             return false;
         }
         QuestState state = engine.state(ctx.player().getUniqueId(), def.get().id());
+        // An optional objective restricts dialogue choices to the current step (proposed).
+        var key = args.string("objective");
+        if (key.isPresent()) {
+            if (state != QuestState.ACTIVE) return false;
+            var entry =
+                    engine.api
+                            .players()
+                            .get(ctx.player())
+                            .get(QuestEngine.COMPONENT)
+                            .entry(def.get().id());
+            if (entry.isEmpty()
+                    || QuestMachine.current(def.get(), entry.get().progress()).stream()
+                            .noneMatch(o -> o.key().equals(key.get()))) return false;
+        }
         String want = args.string("state", "completed");
         return switch (want) {
             case "open" -> state.open();
@@ -282,11 +297,22 @@ public final class NpcLink {
         }
         Optional<HarborId> id = HarborId.tryParse(raw.get());
         ContentSnapshot s = check.snapshot();
-        if (id.isEmpty()
-                || !id.get().hasPrefix(QuestId.PREFIX)
-                || !s.has(QuestDef.TYPE.name(), id.get())) {
+        var def = id.flatMap(value -> s.get(QuestDef.TYPE, value));
+        if (def.isEmpty()) {
             check.error("퀘스트가 없습니다: " + raw.get());
+            return;
         }
+        args.string("objective")
+                .ifPresent(
+                        key -> {
+                            if (!args.string("state", "completed").equals("active")
+                                    || def.get()
+                                            .objective(key)
+                                            .filter(Objective::tracked)
+                                            .isEmpty()) {
+                                check.error("진행 중인 퀘스트의 추적 목표를 지정하세요: " + key);
+                            }
+                        });
     }
 
     private static DialogAction action(DialogAction run, boolean required) {

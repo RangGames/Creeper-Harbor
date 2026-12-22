@@ -13,6 +13,7 @@
     greet:
       pages: [cast.bawi.hello]
       options:
+        - {label: voyage_evidence.cargo_count.open, conditions: [{quest:state: {quest: quest/main/ch4_missing_cargo, state: active, objective: answer}}], goto: cargo_count}
         - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.job_line, conditions: [job_tier: 2], actions: [job:change_line]}
         - {label: npc.dialog.option.job_reset, actions: [job:reset_skill]}
@@ -56,3 +57,19 @@
       pages: [cast.bawi.memory_b]
       options:
         - {label: npc.dialog.option.bye, actions: [close]}
+    cargo_count:
+      pages: [voyage_evidence.cargo_count.question]
+      options:
+        - {label: voyage_evidence.cargo_count.first, actions: [quest:talk], goto: cargo_count_answer}
+        - {label: voyage_evidence.cargo_count.second, goto: cargo_count_hint}
+        - {label: voyage_evidence.cargo_count.third, goto: cargo_count_hint}
+        - {label: voyage_evidence.close, actions: [close]}
+    cargo_count_hint:
+      pages: [voyage_evidence.cargo_count.hint]
+      options:
+        - {label: voyage_evidence.retry, goto: cargo_count}
+        - {label: voyage_evidence.close, actions: [close]}
+    cargo_count_answer:
+      pages: [voyage_evidence.cargo_count.answer]
+      options:
+        - {label: voyage_evidence.close, actions: [close]}
