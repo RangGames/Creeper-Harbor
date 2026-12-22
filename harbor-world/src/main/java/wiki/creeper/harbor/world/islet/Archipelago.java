@@ -350,6 +350,7 @@ final class Archipelago implements Listener {
                 ok -> {
                     s.busy = false;
                     if (!ok) {
+                        s.failures++;
                         s.retiring = true;
                         return;
                     }
@@ -451,6 +452,12 @@ final class Archipelago implements Listener {
                                                     return;
                                                 }
                                                 boolean cooling = s.live && s.index >= 2;
+                                                if (!s.live)
+                                                    s.next =
+                                                            System.currentTimeMillis()
+                                                                    + Math.min(
+                                                                            60000L,
+                                                                            3000L * s.failures);
                                                 s.island = null;
                                                 s.plan = null;
                                                 s.live = false;

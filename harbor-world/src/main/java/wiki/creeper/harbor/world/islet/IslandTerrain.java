@@ -142,13 +142,29 @@ final class IslandTerrain {
                 return;
             }
         }
-        for (Chunk c : chunks)
-            c.getPersistentDataContainer()
-                    .set(
-                            key,
-                            PersistentDataType.STRING,
-                            Footprint.encode(a, plan, c.getX(), c.getZ()));
-        pour(w, a, chunks, queue, done);
+        // Paper releases an async load ticket on the next tick, even when no player is watching.
+        // Only release tickets installed by this operation. A passing airship may already hold one.
+        List<Chunk> held = new ArrayList<>();
+        Consumer<Boolean> finish =
+                ok -> {
+                    for (Chunk c : held) c.removePluginChunkTicket(kit.plugin());
+                    done.accept(ok);
+                };
+        try {
+            for (Chunk c : chunks) {
+                if (c.addPluginChunkTicket(kit.plugin())) held.add(c);
+                c.getPersistentDataContainer()
+                        .set(
+                                key,
+                                PersistentDataType.STRING,
+                                Footprint.encode(a, plan, c.getX(), c.getZ()));
+            }
+        } catch (RuntimeException ex) {
+            kit.log().error("Island chunk reservation failed in slot {}", a.slot(), ex);
+            finish.accept(false);
+            return;
+        }
+        pour(w, a, chunks, queue, finish);
     }
 
     private void pour(
@@ -157,21 +173,45 @@ final class IslandTerrain {
             List<Chunk> chunks,
             Deque<Map.Entry<IslandPlan.Cell, String>> queue,
             Consumer<Boolean> done) {
-        if (chunks.stream().anyMatch(c -> !c.isLoaded()) || (!queue.isEmpty() && occupied(w, a))) {
-            done.accept(false);
-            return;
-        }
-        int budget = 128;
-        while (!queue.isEmpty() && budget-- > 0) {
-            var e = queue.remove();
-            var b = block(w, a, e.getKey());
-            if (!base(b)) {
+        try {
+            if (chunks.stream().anyMatch(c -> !c.isLoaded())) {
+                kit.log()
+                        .warn(
+                                "Island slot {} lost a chunk before construction completed",
+                                a.slot());
                 done.accept(false);
                 return;
             }
-            var data = Material.valueOf(e.getValue()).createBlockData();
-            if (data instanceof Leaves leaves) leaves.setPersistent(true);
-            b.setBlockData(data, false);
+            if (!queue.isEmpty() && occupied(w, a)) {
+                kit.log()
+                        .info(
+                                "Island slot {} cancelled after a nearby entity entered the site",
+                                a.slot());
+                done.accept(false);
+                return;
+            }
+            int budget = 128;
+            while (!queue.isEmpty() && budget-- > 0) {
+                var e = queue.remove();
+                var b = block(w, a, e.getKey());
+                if (!base(b)) {
+                    kit.log()
+                            .info(
+                                    "Island slot {} cancelled because {} changed to {}",
+                                    a.slot(),
+                                    e.getKey(),
+                                    b.getType());
+                    done.accept(false);
+                    return;
+                }
+                var data = Material.valueOf(e.getValue()).createBlockData();
+                if (data instanceof Leaves leaves) leaves.setPersistent(true);
+                b.setBlockData(data, false);
+            }
+        } catch (RuntimeException ex) {
+            kit.log().error("Island placement failed in slot {}", a.slot(), ex);
+            done.accept(false);
+            return;
         }
         if (queue.isEmpty()) {
             done.accept(true);
