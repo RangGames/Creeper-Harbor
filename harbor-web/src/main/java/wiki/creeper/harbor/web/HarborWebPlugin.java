@@ -154,7 +154,12 @@ public final class HarborWebPlugin extends HarborModule {
             String bind = config.getString("http.bind", "127.0.0.1");
             int port = config.getInt("http.port", 8765);
             try {
-                server.start(bind == null ? "127.0.0.1" : bind, port);
+                String fingerprint = config.getString("http.qna.token_sha256", "");
+                server.start(
+                        bind == null ? "127.0.0.1" : bind,
+                        port,
+                        config.getInt("http.qna.port", 0),
+                        fingerprint == null ? "" : fingerprint);
                 http = server;
                 getSLF4JLogger().info("REST API {}:{} (경로 {}개)", bind, port, router.list().size());
             } catch (java.io.IOException e) {

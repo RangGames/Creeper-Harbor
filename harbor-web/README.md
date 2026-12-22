@@ -4,7 +4,7 @@
 
 1. 게임 이벤트를 Redis `harbor:events`로 발행한다 (모든 서버).
 2. 웹훅으로 디스코드나 JSON POST를 보낸다 (한 서버).
-3. 읽기 전용 REST API를 연다 (한 서버).
+3. 게임 조회용 REST API를 연다 (한 서버). 선택적으로 같은 포트에 [질문함 API](docs/api.md#질문함-연동)를 연결할 수 있다.
 
 설정은 `plugins/Harbor-Web/config.yml`이다. 웹훅 URL과 토큰 같은 비밀이 들어가므로 저장소에는 넣지 않는다.
 

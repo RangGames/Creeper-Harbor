@@ -43,6 +43,8 @@ public final class ApiServer {
     private final Router router;
     private final List<Token> tokens;
     private final RateLimiter limiter;
+    private final int ratePerMinute;
+    private @Nullable QnaGateway qna;
     private final List<String> corsOrigins;
     private final Logger log;
     private @Nullable HttpServer server;
@@ -57,15 +59,32 @@ public final class ApiServer {
         this.router = router;
         this.tokens = List.copyOf(tokens);
         this.limiter = new RateLimiter(ratePerMinute);
+        this.ratePerMinute = ratePerMinute;
         this.corsOrigins = List.copyOf(corsOrigins);
         this.log = log;
     }
 
     public void start(String bind, int port) throws IOException {
+        start(bind, port, 0, "");
+    }
+
+    public void start(String bind, int port, int qnaPort, String qnaFingerprint)
+            throws IOException {
         HttpServer s = HttpServer.create(new InetSocketAddress(bind, port), 0);
         ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor();
         s.setExecutor(ex);
         s.createContext("/v1", this::handle);
+        if (qnaPort != 0) {
+            try {
+                if (qnaPort == port) throw new IllegalArgumentException("Loop");
+                QnaGateway gateway = new QnaGateway(qnaPort, qnaFingerprint, ratePerMinute);
+                s.createContext(QnaGateway.PREFIX, gateway);
+                qna = gateway;
+                log.info("질문함 웹 API {} 연결 설정 완료", QnaGateway.PREFIX);
+            } catch (IllegalArgumentException e) {
+                log.warn("질문함 웹 API 설정 오류로 연동을 비활성화합니다. http.qna를 확인하세요.");
+            }
+        }
         s.start();
         server = s;
         executor = ex;
@@ -78,6 +97,11 @@ public final class ApiServer {
         HttpServer s = server;
         if (s != null) {
             s.stop(1);
+        }
+        QnaGateway gateway = qna;
+        if (gateway != null) {
+            gateway.close();
+            qna = null;
         }
         ExecutorService ex = executor;
         if (ex != null) {

@@ -33,6 +33,9 @@ http:
   rate_limit_per_minute: 120   # 토큰마다 (제안값)
   recent_events: 500           # /v1/events가 들고 있는 최근 이벤트 수
   cors_origins: []             # 브라우저에서 부를 사이트 (예: https://creeper.wiki)
+  qna:
+    port: 0
+    token_sha256: ""
   tokens: []
   # - name: website
   #   token: 긴-임의-문자열      # 요청 헤더 Authorization: Bearer <token>
