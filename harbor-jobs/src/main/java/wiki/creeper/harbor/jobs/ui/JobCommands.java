@@ -13,12 +13,10 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
@@ -31,7 +29,6 @@ import wiki.creeper.harbor.common.model.Keyed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
-import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.jobs.api.ExpGrant;
 import wiki.creeper.harbor.jobs.api.ExpSource;
@@ -101,77 +98,196 @@ public final class JobCommands {
                 jobs.lineDef(hp.jobLine().orElse(null))
                         .map(d -> d.name(hp.jobTier().level()))
                         .orElseGet(() -> plain(msg.get("jobs.info.apprentice")));
-        List<Component> body = new ArrayList<>();
-        body.add(
-                msg.get(
-                        "jobs.info.job",
-                        Placeholder.unparsed("job", job),
-                        Placeholder.unparsed("tier", String.valueOf(hp.jobTier().level()))));
-        body.add(
-                msg.get(
-                        "jobs.info.level",
-                        Placeholder.unparsed("level", String.valueOf(state.level())),
-                        Placeholder.unparsed("cap", String.valueOf(state.levelCap())),
-                        Placeholder.unparsed("exp", String.valueOf(state.exp())),
-                        Placeholder.unparsed("need", String.valueOf(state.nextLevelExp()))));
-        body.add(
-                msg.get(
-                        "jobs.info.quality_cap",
-                        Placeholder.unparsed(
-                                "stars", jobs.qualityCap(player.getUniqueId()).display())));
-        if (hp.jobTier() != JobTier.THIRD) {
-            JobTier next = JobTier.of(hp.jobTier().level() + 1);
-            body.add(
-                    msg.get(
-                            "jobs.info.next",
-                            Placeholder.unparsed(
-                                    "level", String.valueOf(jobs.balance().advanceLevel(next))),
-                            Placeholder.unparsed(
-                                    "gold",
-                                    String.format(
-                                            Locale.ROOT,
-                                            "%,d",
-                                            jobs.balance().advanceCost(next)))));
-        }
-        Menu sheet = new Menu(msg.get("jobs.info.title").append(Component.text("  ·  " + job)), 6);
+        var data = jobs.data(hp);
+        long balance = jobs.skillPoints(hp.uuid());
+        long learned = jobs.nodes().values().stream().filter(n -> data.rank(n.id()) > 0).count();
+        var quality = jobs.qualityCap(hp.uuid());
+        boolean last = hp.jobTier() == JobTier.THIRD;
+        JobTier next = last ? JobTier.THIRD : JobTier.of(hp.jobTier().level() + 1);
+        long limit = jobs.curve().need(state.level());
+        int target = jobs.balance().advanceLevel(next);
+        var sheet =
+                new JobPanel(
+                        JobArt.overview(
+                                state,
+                                job,
+                                quality.stars(),
+                                balance,
+                                learned,
+                                data.overflowExp(),
+                                limit,
+                                target));
         sheet.onBack(() -> info(player));
-        sheet.button(4, MenuIcons.of(Material.WRITABLE_BOOK, body.get(0), List.of()), null);
-        sheet.button(
-                20,
+        Component growth;
+        if (state.level() >= jobs.curve().maxLevel()) {
+            growth =
+                    msg.get(
+                            "jobs.commands.max",
+                            Placeholder.unparsed("level", String.valueOf(state.level())));
+        } else if (state.level() >= state.levelCap()) {
+            growth =
+                    msg.get(
+                            "jobs.commands.waiting",
+                            Placeholder.unparsed("level", String.valueOf(state.level())),
+                            Placeholder.unparsed("stored", String.valueOf(data.overflowExp())),
+                            Placeholder.unparsed("limit", String.valueOf(limit)));
+        } else if (state.nextLevelExp() == 0) {
+            growth = msg.get("jobs.commands.first");
+        } else {
+            growth =
+                    msg.get(
+                            "jobs.info.level",
+                            Placeholder.unparsed("level", String.valueOf(state.level())),
+                            Placeholder.unparsed("cap", String.valueOf(state.levelCap())),
+                            Placeholder.unparsed("exp", String.valueOf(state.exp())),
+                            Placeholder.unparsed("need", String.valueOf(state.nextLevelExp())));
+        }
+        sheet.area(
+                0,
+                9,
+                2,
                 MenuIcons.of(
-                        Material.EXPERIENCE_BOTTLE,
-                        Component.text("성장 기록", NamedTextColor.GOLD),
-                        List.of(body.get(1))),
+                        Material.WRITABLE_BOOK,
+                        msg.get(
+                                "jobs.info.job",
+                                Placeholder.unparsed("job", job),
+                                Placeholder.unparsed("tier", String.valueOf(hp.jobTier().level()))),
+                        List.of(growth)),
                 null);
-        sheet.button(
-                24,
+        sheet.area(
+                18,
+                3,
+                2,
                 MenuIcons.of(
                         Material.NETHER_STAR,
-                        Component.text("어획 품질", NamedTextColor.AQUA),
-                        List.of(body.get(2))),
+                        msg.get(
+                                "jobs.info.quality_cap",
+                                Placeholder.unparsed("stars", quality.display())),
+                        List.of()),
                 null);
-        boolean max = hp.jobTier() == JobTier.THIRD;
-        sheet.button(
-                38,
+        sheet.command(
+                player,
+                21,
+                3,
+                2,
+                MenuIcons.of(
+                        Material.NAUTILUS_SHELL,
+                        msg.get(
+                                "jobs.panel.points",
+                                Placeholder.unparsed("amount", String.valueOf(balance))),
+                        List.of()),
+                "물비늘");
+        sheet.command(
+                player,
+                24,
+                3,
+                2,
+                MenuIcons.of(
+                        Material.BOOK,
+                        msg.get(
+                                "jobs.panel.learned",
+                                Placeholder.unparsed("amount", String.valueOf(learned))),
+                        List.of()),
+                "스킬 보유");
+        var advance =
                 MenuIcons.of(
                         Material.COMPASS,
-                        Component.text(max ? "최종 전직 완료" : "다음 전직", NamedTextColor.YELLOW),
-                        max ? List.of() : List.of(body.get(3))),
-                e ->
-                        sheet.afterClick(
-                                player,
-                                () -> {
-                                    player.closeInventory();
-                                    if (max) capstones.describe(player);
-                                    else player.performCommand("전직");
-                                }));
-        sheet.button(
-                49,
-                MenuIcons.of(
-                        Material.ENCHANTED_BOOK,
-                        Component.text("스킬 트리", NamedTextColor.AQUA),
-                        List.of(Component.text("계열별 기술과 투자 비용을 확인해요"))),
+                        msg.get(last ? "jobs.panel.ultimate" : "jobs.panel.next"),
+                        last
+                                ? List.of()
+                                : List.of(
+                                        msg.get(
+                                                "jobs.info.next",
+                                                Placeholder.unparsed(
+                                                        "level", String.valueOf(target)),
+                                                Placeholder.unparsed(
+                                                        "gold",
+                                                        String.format(
+                                                                Locale.ROOT,
+                                                                "%,d",
+                                                                jobs.balance()
+                                                                        .advanceCost(next))))));
+        String command = last ? "궁극기 확인" : "전직";
+        sheet.command(player, 36, 9, 1, advance, command);
+        sheet.command(
+                player,
+                45,
+                3,
+                1,
+                MenuIcons.of(Material.PAPER, msg.get("jobs.panel.effects"), List.of()),
+                "직업 효과");
+        sheet.command(player, 48, 3, 1, advance, command);
+        sheet.area(
+                51,
+                3,
+                1,
+                MenuIcons.of(Material.ENCHANTED_BOOK, msg.get("jobs.panel.skills"), List.of()),
                 e -> sheet.afterClick(player, () -> menu.open(player, 0)));
+        sheet.open(player);
+    }
+
+    private void adminPanel(Player player) {
+        if (!player.hasPermission("harbor.admin.jobs")) {
+            player.closeInventory();
+            return;
+        }
+        var msg = api.messages();
+        var median = catchUp.median();
+        var rules =
+                jobs.balance().catchUps().stream()
+                        .sorted(
+                                java.util.Comparator.comparingInt(
+                                        wiki.creeper.harbor.jobs.content.JobsBalance.CatchUp::week))
+                        .toList();
+        var sheet = new JobPanel(JobArt.admin(median, rules));
+        sheet.detached();
+        sheet.onBack(() -> adminPanel(player));
+        sheet.area(
+                0,
+                9,
+                2,
+                MenuIcons.of(
+                        Material.SPYGLASS,
+                        msg.get(
+                                "jobs.admin.median",
+                                Placeholder.unparsed(
+                                        "median", median.map(String::valueOf).orElse("-"))),
+                        List.of()),
+                null);
+        var text =
+                rules.stream()
+                        .map(
+                                r ->
+                                        msg.get(
+                                                "jobs.panel.rule",
+                                                Placeholder.unparsed(
+                                                        "week", String.valueOf(r.week())),
+                                                Placeholder.unparsed(
+                                                        "gap", String.valueOf(r.gap())),
+                                                Placeholder.unparsed(
+                                                        "bonus",
+                                                        String.valueOf(
+                                                                Math.round(100 * r.bonus())))))
+                        .toList();
+        if (!text.isEmpty())
+            sheet.area(
+                    18,
+                    9,
+                    3,
+                    MenuIcons.of(Material.PAPER, text.getFirst(), text.subList(1, text.size())),
+                    null);
+        sheet.area(
+                45,
+                4,
+                1,
+                MenuIcons.of(Material.BARRIER, msg.get("jobs.panel.close"), List.of()),
+                e -> sheet.afterClick(player, player::closeInventory));
+        sheet.area(
+                50,
+                4,
+                1,
+                MenuIcons.of(Material.CLOCK, msg.get("jobs.panel.refresh"), List.of()),
+                e -> sheet.afterClick(player, () -> adminPanel(player)));
         sheet.open(player);
     }
 
@@ -182,6 +298,19 @@ public final class JobCommands {
     /** /harbor jobs … (Core checks the permission harbor.admin.jobs). */
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
         return Commands.literal("jobs")
+                .then(
+                        Commands.literal("gui")
+                                .requires(
+                                        src ->
+                                                src.getSender() instanceof Player
+                                                        && src.getSender()
+                                                                .hasPermission("harbor.admin.jobs"))
+                                .executes(
+                                        ctx -> {
+                                            if (ctx.getSource().getSender()
+                                                    instanceof Player player) adminPanel(player);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
                 .then(Commands.literal("info").then(target().executes(this::adminInfo)))
                 .then(
                         Commands.literal("exp")
