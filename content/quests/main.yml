@@ -88,11 +88,13 @@
   chapter: 2
   description:
     - 한솔이 해도에 동그라미를 그린다. "늪에서 돌아온 노인이 자꾸 저 물길을 짚더군. 직접 다녀와서 물어봐 주겠나?"
+    - 노인이 짚은 물길에 낚싯줄을 드리워 네 마리를 낚고 항구로 돌아가자.
   requires: {quests: [quest/main/ch1_dark_lighthouse]}
   start_npc: npc/hansol
   end_npc: npc/hermit
   objectives:
     - {key: swamp, type: visit, target: region:region/swamp, waypoint: "harbor_main,970.532,48,-899.985", text: 이끼 강과 버섯 늪지 해역에 들어간다}
+    - {key: survey, type: catch, target: region:region/swamp, count: 4, text: 이끼 강과 버섯 늪지에서 낚싯대로 물고기 4마리 낚기}
     - {key: hermit, type: talk, target: npc/hermit, waypoint: npc/hermit, text: 항구로 돌아와 늪지 은둔자에게 말을 건다}
   rewards: {gold: 600, exp: 200}
 
@@ -119,11 +121,14 @@
   chapter: 2
   description:
     - '"초록 빛은 원수가 아니야. 바다에게 물어봐라." 노인은 그 한마디만 남겼다.'
+    - 항구에서 세 마리를 낚은 뒤 등대 언덕에 올라 노인이 말한 초록빛을 찾아보자.
   requires: {quests: [quest/main/ch2_the_thing]}
   start_npc: npc/hermit
   end_npc: npc/hansol
   objectives:
     - {key: ask, type: talk, target: npc/hermit, text: 노인의 말을 다시 듣는다}
+    - {key: survey, type: catch, target: region:region/harbor, count: 3, text: 크리퍼 항구에서 낚싯대로 물고기 3마리 낚기}
+    - {key: lookout, type: visit, target: "point:harbor_main,-100,83,-41,8", waypoint: "harbor_main,-100,83,-41", text: 등대 언덕에서 초록빛의 흔적 찾기}
     - {key: hansol, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔에게 노인의 말을 전한다}
   rewards:
     gold: 800
@@ -140,11 +145,13 @@
   chapter: 3
   description:
     - 조개껍데기 안에 해란의 초대장이 들었다. "먼저 우리 섬의 파도 소리를 듣고 오세요. 저는 항구에서 기다릴게요."
+    - 초대장 뒷면에는 작은 글씨로 다섯 마리를 낚아 보고 가장 예쁜 물고기 이야기를 들려 달라고 쓰여 있다.
   requires: {quests: [quest/main/ch2_hermit_riddle], level: 20}
   start_npc: npc/hansol
   end_npc: npc/coral
   objectives:
     - {key: coral, type: visit, target: region:region/coral_isles, waypoint: "harbor_main,0,30,2000", text: 남쪽 산호 군도 해역에 들어간다}
+    - {key: survey, type: catch, target: region:region/coral_isles, count: 5, text: 산호 군도에서 낚싯대로 물고기 5마리 낚기}
     - {key: chief, type: talk, target: npc/coral, waypoint: npc/coral, text: 항구로 돌아와 족장 해란에게 인사한다}
   rewards: {gold: 800, exp: 300}
 

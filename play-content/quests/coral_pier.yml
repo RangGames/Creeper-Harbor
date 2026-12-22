@@ -142,7 +142,7 @@
   name: 모루를 식히는 시간
   type: region
   description:
-  - 담금질할 물이 끓는 동안 태오한테 수리할 도구가 있는지 물어봐 줘. 돌아오면 어떤 광물을 분해해야 할지 알려 줄게.
+  - 담금질할 물이 끓는 동안 태오한테 수리할 도구가 있는지 물어봐 줘. 그다음 산호 군도에서 두 마리만 낚아 봐. 낚싯줄이 자꾸 끊어지지는 않는지 궁금하거든.
   requires:
     flags:
     - visited/coral_isles
@@ -156,6 +156,11 @@
     count: 1
     text: 선박 수리공 태오와 대화하기
     waypoint: npc/coral_artisan
+  - key: line_test
+    type: catch
+    target: region:region/coral_isles
+    count: 2
+    text: 산호 군도에서 낚싯대로 물고기 2마리 낚기
   rewards:
     gold: 60
     exp: 15

@@ -11,14 +11,19 @@ import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.content.ContentLoader;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CoreContent;
+import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.common.id.RegionId;
+import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.quest.content.ProgressRules;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.Target;
+import wiki.creeper.harbor.quest.logic.CatchFacts;
 import wiki.creeper.harbor.quest.logic.ClimaxMath;
+import wiki.creeper.harbor.quest.logic.Matchers;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.logic.Requirements;
@@ -69,6 +74,83 @@ class StoryProgressionTest {
             ContentSnapshot snapshot, String path, Veteran veteran) {
         var q = snapshot.get(QuestDef.TYPE, HarborId.parse("quest/" + path)).orElseThrow();
         return Requirements.evaluate(q.requires(), veteran);
+    }
+
+    @Test
+    void fieldSurveysRequireLocalRodCatchesBeforeReporting() {
+        var snapshot = shipped();
+        record Trip(String id, String area, int fish, int percent) {}
+        for (var trip :
+                List.of(
+                        new Trip("ch2_swamp_path", "swamp", 4, 0),
+                        new Trip("ch2_hermit_riddle", "harbor", 3, 0),
+                        new Trip("ch3_coral_invite", "coral_isles", 5, 0),
+                        new Trip("ch5_northern_hunter", "frost_fjord", 5, 15),
+                        new Trip("ch6_trench_scholar", "ash_trench", 6, 15))) {
+            var q =
+                    snapshot.get(QuestDef.TYPE, HarborId.parse("quest/main/" + trip.id()))
+                            .orElseThrow();
+            var steps = q.objectives();
+            var start = steps.getFirst();
+            var survey = steps.get(1);
+            var report = steps.getLast();
+            assertEquals("talk", report.type());
+            assertEquals("catch", survey.type());
+            assertEquals(trip.fish(), survey.count());
+            var here = RegionId.parse("region/" + trip.area());
+            var elsewhere = RegionId.parse("region/void_sea");
+            var species = FishId.parse("fish/harbor_mackerel");
+            assertTrue(
+                    Matchers.matchesFish(
+                            survey, CatchFacts.fish(species, Grade.COMMON, here, 1, 20, false)));
+            assertFalse(
+                    Matchers.matchesFish(
+                            survey,
+                            CatchFacts.fish(species, Grade.COMMON, elsewhere, 1, 20, false)));
+            assertFalse(
+                    Matchers.matchesFish(
+                            survey, CatchFacts.fish(species, Grade.COMMON, here, 1, 20, true)));
+            var p = Progress.start(0, "once", Progress.Snapshot.NONE, 0);
+            assertFalse(QuestMachine.add(q, p, survey.key(), trip.fish()).changed());
+            p = QuestMachine.migrate(q, p.withCounts(Map.of(start.key(), 1), 1));
+            p = QuestMachine.add(q, p, survey.key(), trip.fish() - 1).progress();
+            p = Progress.fromJson(p.toJson());
+            assertFalse(QuestMachine.add(q, p, report.key(), 1).changed());
+            p = QuestMachine.add(q, p, survey.key(), 1).progress();
+            if (trip.percent() > 0) {
+                var book = steps.get(2);
+                assertEquals("collection", book.type());
+                assertEquals("season", book.scope());
+                assertEquals(here.id(), book.target().id());
+                p = QuestMachine.set(q, p, book.key(), trip.percent() - 1).progress();
+                assertFalse(QuestMachine.add(q, p, report.key(), 1).changed());
+                p = QuestMachine.set(q, p, book.key(), trip.percent()).progress();
+            } else if (trip.area().equals("harbor")) {
+                var lookout = steps.get(2);
+                assertTrue(Matchers.matchesVisit(lookout, null, "harbor_main", -100, 83, -41));
+                assertFalse(QuestMachine.add(q, p, report.key(), 1).changed());
+                p = QuestMachine.add(q, p, lookout.key(), 1).progress();
+            }
+            assertTrue(QuestMachine.ready(q, QuestMachine.add(q, p, report.key(), 1).progress()));
+        }
+    }
+
+    @Test
+    void depotKeepsCatfishProgressAndCreditsExistingSeasonEntries() {
+        var q =
+                shipped()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/main/ch4_powder_depot"))
+                        .orElseThrow();
+        var book = q.objectives().getLast();
+        assertEquals("collection", book.type());
+        assertEquals("season", book.scope());
+        assertEquals(HarborId.parse("region/lava_lake"), book.target().id());
+        var saved =
+                Progress.start(0, "once", Progress.Snapshot.NONE, 0)
+                        .withCounts(Map.of("depot", 1, "catfish", 1), 2);
+        var p = QuestMachine.migrate(q, saved);
+        assertFalse(QuestMachine.ready(q, QuestMachine.set(q, p, book.key(), 19).progress()));
+        assertTrue(QuestMachine.ready(q, QuestMachine.set(q, p, book.key(), 20).progress()));
     }
 
     @Test
