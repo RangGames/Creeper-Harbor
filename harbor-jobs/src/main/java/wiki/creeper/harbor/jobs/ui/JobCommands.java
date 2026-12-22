@@ -133,14 +133,6 @@ public final class JobCommands {
                                             "%,d",
                                             jobs.balance().advanceCost(next)))));
         }
-        catchUp.median()
-                .ifPresent(
-                        m ->
-                                body.add(
-                                        msg.get(
-                                                "jobs.info.catchup",
-                                                Placeholder.unparsed(
-                                                        "median", String.valueOf(m)))));
         Menu sheet = new Menu(msg.get("jobs.info.title").append(Component.text("  ·  " + job)), 6);
         sheet.onBack(() -> info(player));
         sheet.button(4, MenuIcons.of(Material.WRITABLE_BOOK, body.get(0), List.of()), null);
@@ -173,17 +165,6 @@ public final class JobCommands {
                                     if (max) capstones.describe(player);
                                     else player.performCommand("전직");
                                 }));
-        int medianIndex = max ? 3 : 4;
-        sheet.button(
-                42,
-                MenuIcons.of(
-                        Material.SPYGLASS,
-                        Component.text("항구의 성장 현황", NamedTextColor.GREEN),
-                        List.of(
-                                body.size() > medianIndex
-                                        ? body.get(medianIndex)
-                                        : Component.text("집계된 레벨이 없습니다"))),
-                null);
         sheet.button(
                 49,
                 MenuIcons.of(
