@@ -101,7 +101,12 @@ public final class Islets implements IsletService, Listener {
                         ok ->
                                 msg.send(
                                         sender,
-                                        ok ? "islet.ok" : "islet.failed",
+                                        switch (ok) {
+                                            case MATCH -> "islet.ok";
+                                            case CHANGED -> "islet.failed";
+                                            case LOADING -> "islet.unavailable";
+                                            case EXPIRED -> "islet.gone";
+                                        },
                                         Placeholder.component("name", name(a))));
         }
         return 1;

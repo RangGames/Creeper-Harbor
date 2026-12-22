@@ -139,30 +139,43 @@ final class Archipelago implements Listener {
         return Objects.requireNonNull(slots[a.slot()].plan);
     }
 
-    void verify(Island a, Consumer<Boolean> report) {
+    enum Inspection {
+        MATCH,
+        CHANGED,
+        LOADING,
+        EXPIRED
+    }
+
+    void verify(Island a, Consumer<Inspection> report) {
+        inspect(a, 2, report);
+    }
+
+    private void inspect(Island a, int retries, Consumer<Inspection> report) {
         World w = kit.bukkitWorld("harbor_main");
-        if (w == null) {
-            report.accept(false);
+        if (w == null || !current(a)) {
+            report.accept(Inspection.EXPIRED);
             return;
         }
         terrain.load(
                 w,
                 a,
                 chunks -> {
-                    if (!current(a)
-                            || chunks.size() != 4
-                            || chunks.stream()
-                                    .anyMatch(
-                                            c ->
-                                                    !c.isLoaded()
-                                                            || !Objects.equals(
-                                                                    terrain.owner(c), a.seed()))) {
-                        report.accept(false);
+                    if (!current(a)) {
+                        report.accept(Inspection.EXPIRED);
+                        return;
+                    }
+                    if (chunks.size() != 4 || chunks.stream().anyMatch(c -> !c.isLoaded())) {
+                        if (retries > 0) {
+                            var _ = kit.tasks().later(5, () -> inspect(a, retries - 1, report));
+                        } else report.accept(Inspection.LOADING);
                         return;
                     }
                     var plan = plan(a);
                     boolean matches =
                             plan.nodes.size() == 8
+                                    && chunks.stream()
+                                            .allMatch(
+                                                    c -> Objects.equals(terrain.owner(c), a.seed()))
                                     && plan.blocks.entrySet().stream()
                                             .allMatch(
                                                     e ->
@@ -170,7 +183,7 @@ final class Archipelago implements Listener {
                                                                     .getType()
                                                                     .name()
                                                                     .equals(e.getValue()));
-                    report.accept(matches);
+                    report.accept(matches ? Inspection.MATCH : Inspection.CHANGED);
                 });
     }
 
