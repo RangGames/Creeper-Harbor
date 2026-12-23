@@ -25,9 +25,16 @@ final class InventoryPanels {
                         for (int i = 0; i < 3; i++) {
                             int slot = 11 + 2 * i, xx = x(slot);
                             c.tile("card", xx - 17, 23, 34, 34);
-                            c.tile("a", xx - 15, 39, 30, 15);
+                            boolean active = slot == 11 || c.selected(slot);
+                            if (active) c.tile("a", xx - 15, 39, 30, 15);
+                            else c.tile("b", xx - 16, 41, 32, 16);
                             c.text(xx, 31, 31, labels[i], INK);
-                            c.text(xx, 46, 28, c.name(slot).replaceFirst("^.*[:：] *", ""), PAPER);
+                            c.text(
+                                    xx,
+                                    active ? 46 : 49,
+                                    28,
+                                    c.name(slot).replaceFirst("^.*[:：] *", ""),
+                                    PAPER);
                             c.cover(slot, xx - 17, 23, 34, 34);
                         }
                         c.btn(22, 92, "d", c.label("shader"));
@@ -35,7 +42,7 @@ final class InventoryPanels {
                     }
                     case BAIT -> {
                         c.guide(c.name(4));
-                        for (int i = 9; i < c.bottom; i++) if (c.lit(i)) c.box(i, "a", 16);
+                        for (int i = 9; i < c.bottom; i++) if (c.selected(i)) c.box(i, "a", 16);
                         c.btn(c.bottom + 4, 70, "b", c.label("remove_bait"));
                         yield c.label("bait");
                     }
@@ -124,7 +131,7 @@ final class InventoryPanels {
                             c.label("active"), c.label("available"), c.label("finished")
                         };
                         for (int i = 0; i < 3; i++)
-                            c.btn(i + 3, 16, c.lit(i + 3) ? "a" : "b", names[i]);
+                            c.btn(i + 3, 16, c.selected(i + 3) ? "a" : "b", names[i]);
                         c.arrows();
                         c.button(47, c.label("board"));
                         c.btn(49, 32, "a", c.label("story"));
@@ -178,7 +185,7 @@ final class InventoryPanels {
                         String[] fish = {"cod", "salmon", "pufferfish", "tropical_fish"};
                         for (int i = 0; i < 4; i++) {
                             int slot = 10 + 2 * i;
-                            boolean known = c.type(slot) != Material.GLASS_BOTTLE;
+                            boolean known = c.selected(slot);
                             c.badge(
                                     slot,
                                     40,
@@ -260,7 +267,7 @@ final class InventoryPanels {
                 c.btn(
                         s,
                         16,
-                        c.lit(s) ? "a" : "b",
+                        c.selected(s) ? "a" : "b",
                         t.contains(c.label("all"))
                                 ? c.label("all")
                                 : t.contains(c.label("league_one"))
@@ -333,7 +340,7 @@ final class InventoryPanels {
                 c.band(0, c.label("crush_hint"));
                 c.btn(30, 32, "a", c.label("convert"));
                 if (!c.has(10)) c.btn(22, 100, "sm", c.name(22));
-                for (int i = 33; i <= 35; i++) c.box(i, "d", 16);
+                for (int i = 33; i <= 35; i++) c.box(i, c.selected(i) ? "a" : "d", 16);
                 yield c.label("vault_title");
             }
             case EXCHANGE -> {

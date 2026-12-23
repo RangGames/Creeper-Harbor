@@ -116,9 +116,12 @@ final class ShipyardMenu {
                 }
             }
             ItemStack icon = Icons.of(base(def), Component.text(def.name()), lore, null);
-            menu.button(
+            int position =
                     wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                            index++, shown.size(), 1, 1, MAX_SHIPS),
+                            index++, shown.size(), 1, 1, MAX_SHIPS);
+            menu.selected(position, row.isPresent());
+            menu.button(
+                    position,
                     icon,
                     e -> {
                         if (row.isPresent()) {

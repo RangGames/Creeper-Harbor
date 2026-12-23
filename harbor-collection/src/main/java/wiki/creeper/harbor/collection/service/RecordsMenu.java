@@ -149,6 +149,7 @@ final class RecordsMenu {
         int slot = LEAGUE_SLOT;
         for (String l : RecordService.LEAGUES) {
             boolean selected = l.equals(league);
+            menu.selected(slot, selected);
             menu.button(
                     slot++,
                     MenuItems.icon(

@@ -105,7 +105,7 @@ public final class FxSettingsCommand {
 
     private void audio(Player player) {
         var state = SoundPreferences.current(player.getUniqueId());
-        var menu = new SettingsMenu(SettingsMenu.panel(0xe104 + 2 * state.muted()));
+        var menu = new SettingsMenu(SettingsMenu.panel(0xe104 + 2 * state.displayMuted()));
         menu.onBack(() -> audio(player));
         soundRow(
                 player,
@@ -152,12 +152,13 @@ public final class FxSettingsCommand {
             int slot,
             String name,
             String tip) {
-        boolean on = state.selected(bit);
+        boolean on = state.audible(bit);
+        boolean blocked = bit != SoundPreferences.ALL && !state.selected(SoundPreferences.ALL);
         var lore = new java.util.ArrayList<Component>();
         lore.add(Component.text(tip, NamedTextColor.GRAY));
-        if (bit != SoundPreferences.ALL && !state.selected(SoundPreferences.ALL))
+        if (blocked)
             lore.add(Component.text("전체 소리가 꺼져 있어요. 다시 켜면 이 설정이 적용돼요.", NamedTextColor.YELLOW));
-        lore.add(messages.get("fx_settings.click_toggle"));
+        if (!blocked) lore.add(messages.get("fx_settings.click_toggle"));
         menu.area(
                 slot,
                 9,
@@ -168,7 +169,10 @@ public final class FxSettingsCommand {
                                 name + (on ? " · 켜짐" : " · 꺼짐"),
                                 on ? NamedTextColor.GREEN : NamedTextColor.GRAY),
                         lore),
-                e -> menu.afterClick(player, () -> saveAudio(player, menu, state.toggle(bit))));
+                e -> {
+                    if (blocked) messages.send(player, "inventory_ui.sound_disabled");
+                    else menu.afterClick(player, () -> saveAudio(player, menu, state.toggle(bit)));
+                });
     }
 
     private void saveAudio(Player player, SettingsMenu menu, SoundPreferences next) {
@@ -232,9 +236,9 @@ public final class FxSettingsCommand {
                     2,
                     1,
                     MenuIcons.toggle(
-                            s.on(o),
+                            s.active(o),
                             messages.get(
-                                    s.on(o) ? "fx_settings.row_on" : "fx_settings.row_off",
+                                    s.active(o) ? "fx_settings.row_on" : "fx_settings.row_off",
                                     Placeholder.component("name", messages.get(o.nameKey())),
                                     Placeholder.component("cost", cost)),
                             List.of(
@@ -243,8 +247,15 @@ public final class FxSettingsCommand {
                                             Placeholder.component("tip", messages.get(o.tipKey())),
                                             Placeholder.component("cost", cost)),
                                     Component.empty(),
-                                    messages.get("fx_settings.click_toggle"))),
-                    e -> save(player, menu, s.toggle(o)));
+                                    messages.get(
+                                            s.intensity() == 0
+                                                    ? "inventory_ui.shader_disabled"
+                                                    : "fx_settings.click_toggle"))),
+                    e -> {
+                        if (s.intensity() == 0)
+                            messages.send(player, "inventory_ui.shader_disabled");
+                        else save(player, menu, s.toggle(o));
+                    });
         }
         menu.area(
                 SettingsMenu.slot(18),

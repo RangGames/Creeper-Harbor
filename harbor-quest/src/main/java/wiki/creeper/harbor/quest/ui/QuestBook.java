@@ -101,6 +101,7 @@ public final class QuestBook {
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         ROWS);
         menu.band(0).band(ROWS - 1);
+        menu.selected(slot(tab), true);
         tabs(menu, player, hp, tab);
         shortcuts(menu, player, tab);
         int start = shownPage * PER_PAGE;
@@ -185,6 +186,7 @@ public final class QuestBook {
                 });
         chronicle(menu, player, b);
         boolean barOn = q.trackerBar().alwaysOn(player.getUniqueId());
+        menu.selected(NAV + 6, barOn);
         menu.button(
                 NAV + 6,
                 MenuIcons.icon(

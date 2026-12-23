@@ -5864,6 +5864,9 @@ islet:
   make: "<yellow>클릭하면 재료를 사용해 제작합니다."
 
 inventory_ui:
+  intensity_off: "연출 강도: 끄기"
+  shader_disabled: "<yellow>쉐이더가 꺼져 있어요. 화질이나 강도를 먼저 선택하세요."
+  sound_disabled: "<yellow>전체 소리를 먼저 켜 주세요."
   direction: "방향 입력"
   result: "포획 결과"
   intensity: "연출 강도"

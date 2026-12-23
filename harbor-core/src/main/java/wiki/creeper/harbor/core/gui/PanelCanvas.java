@@ -132,6 +132,10 @@ class PanelCanvas {
     }
 
     void text(int x, int y, int max, String value, int color) {
+        drawText(x, y, max, value, color, false);
+    }
+
+    private void drawText(int x, int y, int max, String value, int color, boolean left) {
         if (value.isBlank()) return;
         int line = LINES[0];
         for (int v : LINES) if (Math.abs(y - v) < Math.abs(y - line)) line = v;
@@ -143,7 +147,7 @@ class PanelCanvas {
             s = s.substring(0, end) + "…";
         }
         float w = width(s);
-        float dx = Math.round(2 * (x - 8) - w) / 2f;
+        float dx = left ? x - 8 : Math.round(2 * (x - 8) - w) / 2f;
         words.append(move(dx))
                 .append(
                         Component.text(s, TextColor.color(color))
@@ -167,12 +171,8 @@ class PanelCanvas {
         return has(s) ? icons[s].getType() : Material.AIR;
     }
 
-    boolean lit(int s) {
-        return has(s)
-                && (Boolean.TRUE.equals(
-                                icons[s].getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))
-                        || Key.key(UiIcons.TOGGLE_ON)
-                                .equals(icons[s].getData(DataComponentTypes.ITEM_MODEL)));
+    boolean selected(int s) {
+        return menu != null && menu.selected(s);
     }
 
     String name(int s) {
@@ -225,23 +225,36 @@ class PanelCanvas {
         hide(4);
     }
 
+    private static String compact(String value, int w) {
+        if (width(value) > w - 2) {
+            String condensed = value.replace(" ", "");
+            if (width(condensed) <= w - 2) return condensed;
+        }
+        return value;
+    }
+
     void btn(int s, int w, String style, String caption) {
         if (!has(s)) return;
         int l = x(s) - w / 2, top = y(s) - 8;
         tile(style, l, top, w, 16);
-        text(x(s), y(s), w - 3, caption, style.equals("card") || style.equals("sm") ? INK : PAPER);
+        text(
+                x(s),
+                y(s),
+                w - 2,
+                compact(caption, w),
+                style.equals("card") || style.equals("sm") ? INK : PAPER);
         cover(s, l, top, w, 16);
     }
 
     void button(int s, String caption) {
-        btn(s, 32, lit(s) ? "a" : "b", caption);
+        btn(s, 32, selected(s) ? "a" : "b", caption);
     }
 
     void badge(int s, int top, int w, String icon, String label, boolean selected) {
         if (!has(s)) return;
         tile(selected ? "a" : "card", x(s) - w / 2, top, w, 35);
         sprite(icon, x(s) - 8, top + 4);
-        text(x(s), top + 26, w - 3, label, selected ? PAPER : INK);
+        text(x(s), top + 26, w - 2, compact(label, w), selected ? PAPER : INK);
         cover(s, x(s) - w / 2, top, w, 35);
     }
 
@@ -249,8 +262,8 @@ class PanelCanvas {
         tile("card", 8, 23, 160, 34);
         tile("d", 12, 26, page == InventoryPage.AIRSHIP ? 28 : 26, 26);
         sprite(icon, page == InventoryPage.AIRSHIP ? 18 : 17, 31);
-        text(102, 34, 116, name, INK);
-        text(102, 46, 116, description, BROWN);
+        drawText(44, 34, 116, name, INK, true);
+        drawText(44, 46, 116, description, BROWN, true);
         hide(13);
     }
 
@@ -291,7 +304,8 @@ class PanelCanvas {
 
     Component finish(String caption) {
         text(88, 9, 161, caption, PAPER);
-        if (menu != null) for (int s = 0; s < size; s++) if (!placed[s] && has(s)) cell(s);
+        if (page != InventoryPage.SELL)
+            for (int s = 0; s < size; s++) if (!placed[s] && has(s)) cell(s);
         return art.append(words.build()).build();
     }
 }

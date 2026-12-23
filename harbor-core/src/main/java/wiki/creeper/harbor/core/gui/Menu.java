@@ -35,6 +35,17 @@ public class Menu implements InventoryHolder {
     private final Component title;
     private @Nullable InventoryPage layout;
     private @Nullable Component illustration;
+    // Selection belongs to the backing state. Enchanted items can glint even on inactive tabs.
+    private final java.util.BitSet selectedSlots = new java.util.BitSet();
+
+    public void selected(int slot, boolean on) {
+        selectedSlots.set(slot, on);
+    }
+
+    final boolean selected(int slot) {
+        return selectedSlots.get(slot);
+    }
+
     private final Map<Integer, String> panelValues = new HashMap<>();
 
     public Menu design(InventoryPage page) {
@@ -156,6 +167,7 @@ public class Menu implements InventoryHolder {
     }
 
     public Menu clear(int slot) {
+        selectedSlots.clear(slot);
         inventory.setItem(slot, null);
         handlers.remove(slot);
         return this;

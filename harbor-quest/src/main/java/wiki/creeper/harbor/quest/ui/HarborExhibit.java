@@ -108,6 +108,7 @@ final class HarborExhibit {
                                     int slot = 10;
                                     for (var f : selected) {
                                         var first = panel.get(f.id().toString());
+                                        m.selected(slot, first != null);
                                         var details = new ArrayList<Component>();
                                         details.add(
                                                 Component.text(

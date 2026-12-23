@@ -356,6 +356,7 @@ final class ForgeMenu {
         for (int n = 1; n <= 3; n++) {
             int i = n, price = i == 1 ? 1 : i == 2 ? 3 : 9;
             boolean has = (f.effects & (1 << i)) != 0;
+            menu.selected(32 + i, has && f.style == i);
             button(
                     32 + i,
                     Material.DRAGON_BREATH,

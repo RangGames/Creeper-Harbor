@@ -103,6 +103,7 @@ public final class HallOfFameMenu {
             HallOfFameCategory c = categories.get(i);
             int target = i;
             boolean selected = c.equals(cat);
+            menu.selected(tabStart + i, selected);
             menu.button(
                     tabStart + i,
                     Icons.icon(

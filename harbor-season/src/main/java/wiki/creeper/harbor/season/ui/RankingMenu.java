@@ -126,6 +126,7 @@ public final class RankingMenu {
         for (int i = 0; i < leagues.size() && i < leagueSlots.length; i++) {
             League target = leagues.get(i);
             boolean selected = target == shown;
+            menu.selected(leagueSlots[i], selected);
             menu.button(
                     leagueSlots[i],
                     Icons.icon(

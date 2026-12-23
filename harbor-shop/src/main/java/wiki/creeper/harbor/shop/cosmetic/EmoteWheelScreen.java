@@ -400,12 +400,12 @@ public final class EmoteWheelScreen implements Listener {
         }
         int bottom = 9 * (rows - 1);
         menu.button(
-                bottom + 3,
+                bottom + 5,
                 icon(Material.ARROW, msg().get("shop.emote.wheel.back"), List.of()),
                 e -> rt.tasks().later(1, () -> open(player)));
         if (cells[cell] != null) {
             menu.button(
-                    bottom + 5,
+                    bottom + 3,
                     icon(Material.BUCKET, msg().get("shop.emote.wheel.clear"), List.of()),
                     e -> {
                         put(player, cell, null);

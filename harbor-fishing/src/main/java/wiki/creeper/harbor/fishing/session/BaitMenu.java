@@ -132,8 +132,10 @@ final class BaitMenu {
                 icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             }
             ItemDef def = e.def();
+            int position = MenuGrid.slot(i, entries.size(), 1, listRows, COLUMNS);
+            menu.selected(position, selected);
             menu.button(
-                    MenuGrid.slot(i, entries.size(), 1, listRows, COLUMNS),
+                    position,
                     icon,
                     click -> {
                         player.closeInventory();

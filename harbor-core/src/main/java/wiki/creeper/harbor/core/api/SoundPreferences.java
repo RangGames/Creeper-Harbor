@@ -37,6 +37,10 @@ public record SoundPreferences(int muted) {
         return (muted & bit) == 0;
     }
 
+    public int displayMuted() {
+        return selected(ALL) ? muted : ALL | SHIP | RECORD;
+    }
+
     public boolean audible(int bit) {
         return selected(ALL) && selected(bit);
     }

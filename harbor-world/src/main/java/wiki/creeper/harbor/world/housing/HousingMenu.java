@@ -471,6 +471,7 @@ final class HousingMenu extends DockMenuBase {
                                             Placeholder.unparsed("value", "" + goal.value()),
                                             Placeholder.unparsed("target", "" + goal.target())),
                                     t(key + ".lore")));
+            menu.selected(slots[i], goal.done());
             if (goal.done()) icon.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
             menu.button(
                     slots[i++],

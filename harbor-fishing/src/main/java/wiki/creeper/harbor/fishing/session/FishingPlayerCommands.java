@@ -259,6 +259,8 @@ final class FishingPlayerCommands {
         MessageService msg = api.messages();
         Menu menu = new Menu(msg.get("fishing.settings.title"), 3);
         menu.band(0).band(2);
+        menu.selected(13, s.dialog());
+        menu.selected(15, s.intensity() > 0);
         menu.button(
                 11,
                 MenuIcons.of(
@@ -291,7 +293,10 @@ final class FishingPlayerCommands {
                         s.intensity() == 0
                                 ? Material.REDSTONE_TORCH
                                 : s.intensity() == 1 ? Material.TORCH : Material.GLOWSTONE,
-                        msg.get("fishing.settings.intensity_" + s.intensity()),
+                        msg.get(
+                                s.intensity() == 0
+                                        ? "inventory_ui.intensity_off"
+                                        : "fishing.settings.intensity_" + s.intensity()),
                         List.of(
                                 msg.get("fishing.settings.intensity_tip"),
                                 Component.empty(),

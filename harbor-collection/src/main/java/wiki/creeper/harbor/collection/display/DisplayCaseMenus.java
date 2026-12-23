@@ -352,7 +352,8 @@ final class DisplayCaseMenus {
     }
 
     private void openThemePicker(Player player, PlotView view, int slot) {
-        if (!view.rows.containsKey(slot)) {
+        var display = view.rows.get(slot);
+        if (display == null) {
             api.messages().send(player, "collection.display.empty");
             return;
         }
@@ -391,8 +392,18 @@ final class DisplayCaseMenus {
                                     Placeholder.unparsed("id", cosmetic.name()));
             ItemStack button = named(icon, label);
             lore(button, List.of(hint));
+            int position =
+                    oneRow ? 9 + (9 - count) / 2 + i : 9 * (1 + i / COLUMNS) + 1 + i % COLUMNS;
+            boolean selected = java.util.Objects.equals(display.theme(), cosmetic);
+            menu.selected(position, selected);
+            if (selected)
+                menu.caption(
+                        1,
+                        net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                                .plainText()
+                                .serialize(label));
             menu.button(
-                    oneRow ? 9 + (9 - count) / 2 + i : 9 * (1 + i / COLUMNS) + 1 + i % COLUMNS,
+                    position,
                     button,
                     e -> {
                         player.closeInventory();

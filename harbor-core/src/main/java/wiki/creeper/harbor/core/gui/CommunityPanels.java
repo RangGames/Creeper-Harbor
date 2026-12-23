@@ -34,8 +34,8 @@ final class CommunityPanels {
             }
             case EMOTES -> {
                 c.band(0, c.label("emote_hint"));
-                c.btn(c.bottom + 3, 34, "a", c.label("return"));
-                c.btn(c.bottom + 5, 32, "b", c.label("clear"));
+                c.btn(c.bottom + 5, 34, "a", c.label("return"));
+                c.btn(c.bottom + 3, 32, "b", c.label("clear"));
                 yield c.label("emote");
             }
             case SHIPS -> {
@@ -43,7 +43,7 @@ final class CommunityPanels {
                 int w = c.count(9, 17) > 4 ? 16 : 32;
                 for (int i = 9; i < 18; i++)
                     if (c.has(i)) {
-                        c.box(i, c.lit(i) ? "a" : "card", w);
+                        c.box(i, c.selected(i) ? "a" : "card", w);
                         c.text(x(i), 66, w, c.name(i), INK);
                     }
                 yield c.label("ships");
@@ -105,7 +105,7 @@ final class CommunityPanels {
             case PROGRESS -> {
                 c.guide(c.name(4));
                 for (int i : new int[] {11, 13, 15, 20, 22, 24})
-                    c.btn(i, 34, c.lit(i) ? "a" : "sm", c.name(i));
+                    c.btn(i, 34, c.selected(i) ? "a" : "sm", c.name(i));
                 c.box(31, "a", 16);
                 c.btn(40, 70, "d", c.label("return"));
                 yield c.title;
@@ -113,9 +113,9 @@ final class CommunityPanels {
             case CATCH, CAST -> {
                 c.box(0, "sm", 16);
                 c.box(8, "sm", 16);
-                c.button(2, c.label("catch"));
-                c.button(4, c.label("cast"));
-                c.button(6, c.label("numbers"));
+                c.btn(2, 32, c.page == InventoryPage.CATCH ? "a" : "b", c.label("catch"));
+                c.btn(4, 32, c.page == InventoryPage.CAST ? "a" : "b", c.label("cast"));
+                c.btn(6, 32, "b", c.label("numbers"));
                 c.note(49, c.label("effects_hint"));
                 c.grid(18, 35);
                 c.btn(48, 34, "b", c.label("standard"));
@@ -134,7 +134,7 @@ final class CommunityPanels {
                 yield c.title;
             }
             case HALL -> {
-                for (int i = 1; i <= 7; i++) c.box(i, c.lit(i) ? "a" : "b", 16);
+                for (int i = 1; i <= 7; i++) c.box(i, c.selected(i) ? "a" : "b", 16);
                 c.arrows();
                 c.btn(47, 34, "b", c.label("last_season"));
                 c.btn(51, 34, "b", c.label("next_season"));
@@ -162,8 +162,8 @@ final class CommunityPanels {
             }
             case THEME -> {
                 c.band(0, c.label("theme_hint"));
-                for (int i = 9; i < 18; i++) if (c.lit(i)) c.box(i, "a", 16);
-                c.note(66, c.title);
+                for (int i = 9; i < c.bottom; i++) if (c.selected(i)) c.box(i, "a", 16);
+                c.note(y(c.bottom), c.value(1, c.title));
                 yield c.label("theme");
             }
             case FLAGS -> {

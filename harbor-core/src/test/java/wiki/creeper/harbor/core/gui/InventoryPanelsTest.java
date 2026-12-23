@@ -7,6 +7,9 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.core.api.FxOption;
+import wiki.creeper.harbor.core.api.SoundPreferences;
+import wiki.creeper.harbor.core.fx.FxSettings;
 
 class InventoryPanelsTest {
     private static final int[] ROWS = {
@@ -17,6 +20,14 @@ class InventoryPanelsTest {
 
     private static final class Sample extends PanelCanvas {
         final BitSet slots = new BitSet();
+        final BitSet selections = new BitSet();
+        final BitSet highlights = new BitSet();
+
+        @Override
+        void btn(int s, int w, String style, String caption) {
+            if (has(s) && style.equals("a")) highlights.set(s);
+            super.btn(s, w, style, caption);
+        }
 
         Sample(InventoryPage page) {
             super(
@@ -48,8 +59,8 @@ class InventoryPanelsTest {
         }
 
         @Override
-        boolean lit(int s) {
-            return s % 2 == 0;
+        boolean selected(int s) {
+            return selections.get(s);
         }
 
         @Override
@@ -60,6 +71,57 @@ class InventoryPanelsTest {
         @Override
         String value(int index, String fallback) {
             return index == 2 ? "64" : fallback;
+        }
+    }
+
+    @Test
+    void onlyTheSelectedTabIsHighlighted() {
+        for (var page :
+                new InventoryPage[] {
+                    InventoryPage.QUESTS, InventoryPage.RECORD, InventoryPage.RANKING
+                }) {
+            for (int i = 3; i <= 5; i++) {
+                var sample = new Sample(page);
+                sample.slots.set(3, 6);
+                sample.selections.set(i);
+                InventoryPanels.render(sample);
+                assertEquals(sample.selections, sample.highlights, page.name());
+            }
+        }
+        for (var page : new InventoryPage[] {InventoryPage.CATCH, InventoryPage.CAST}) {
+            var sample = new Sample(page);
+            sample.slots.set(2, 7);
+            InventoryPanels.render(sample);
+            assertEquals(1, sample.highlights.cardinality());
+            assertTrue(sample.highlights.get(page == InventoryPage.CATCH ? 2 : 4));
+        }
+    }
+
+    @Test
+    void offHidesAllShaderSwitchesAndPreservesTheSavedOptions() {
+        for (var excluded : FxOption.values()) {
+            var saved = FxSettings.DEFAULT.toggle(excluded);
+            var off = saved.withIntensity(0);
+            var disabled = SettingsMenu.shader(off, FxSettings.Preset.OFF, 0);
+            assertTrue(disabled.indexOf(0xe123) >= 0);
+            var enabled = SettingsMenu.shader(off.withIntensity(2), null, 0);
+            for (var option : FxOption.values()) {
+                int glyph = 0xe124 + java.util.List.of(FxOption.values()).indexOf(option);
+                assertEquals(-1, disabled.indexOf(glyph));
+                assertEquals(option != excluded, enabled.indexOf(glyph) >= 0);
+            }
+        }
+    }
+
+    @Test
+    void soundSwitchesShowOnlyAudibleChannels() {
+        for (int mask = 0; mask < 8; mask++) {
+            var state = new SoundPreferences(mask);
+            assertEquals((mask & 1) == 0 ? mask : 7, state.displayMuted());
+            for (int bit : new int[] {1, 2, 4})
+                assertEquals(state.audible(bit), (state.displayMuted() & bit) == 0);
+            assertEquals(
+                    mask, state.toggle(SoundPreferences.ALL).toggle(SoundPreferences.ALL).muted());
         }
     }
 

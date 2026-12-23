@@ -51,7 +51,7 @@ public final class SettingsMenu extends Menu implements BareScreen {
         }
         var options = FxOption.values();
         for (int i = 0; i < options.length; i++) {
-            if (settings.on(options[i])) buttonArt(art, i % 4, 0xe124 + i);
+            if (settings.active(options[i])) buttonArt(art, i % 4, 0xe124 + i);
         }
         buttonArt(art, 2, 0xe140 + settings.intensity());
         buttonArt(art, 3, 0xe150 + scale);

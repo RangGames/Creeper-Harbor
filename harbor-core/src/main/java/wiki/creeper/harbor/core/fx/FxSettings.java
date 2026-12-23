@@ -57,6 +57,11 @@ public record FxSettings(int intensity, int options) {
         return (options & option.bit()) != 0;
     }
 
+    /** Effective state for the panel, while keeping the user's individual choices. */
+    public boolean active(FxOption option) {
+        return intensity > 0 && on(option);
+    }
+
     public FxSettings toggle(FxOption option) {
         return new FxSettings(intensity, options ^ option.bit());
     }
