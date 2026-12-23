@@ -460,17 +460,16 @@ final class DockTrial {
                                 && use.useItemInHand() == Event.Result.DENY,
                         "Protected workbench");
                 outside.setType(Material.STONE, false);
+                var original = block.getState();
+                block.setType(Material.OAK_PLANKS, false);
                 var inside =
                         new BlockPlaceEvent(
-                                block,
-                                block.getState(),
-                                outside,
-                                planks,
-                                player,
-                                true,
-                                EquipmentSlot.HAND);
+                                block, original, outside, planks, player, true, EquipmentSlot.HAND);
                 protection.onPlace(inside);
-                check(!inside.isCancelled(), "Inside after denial");
+                check(
+                        !inside.isCancelled() && block.getType() == Material.OAK_PLANKS,
+                        "Inside after denial");
+                block.setType(Material.AIR, false);
             } finally {
                 outside.setType(Material.AIR, false);
             }
@@ -574,6 +573,7 @@ final class DockTrial {
     }
 
     // Only calls used by the listeners are permitted. Never register the actor with Bukkit.
+    @SuppressWarnings("ReferenceEquality") // Calling proxy.equals here would recurse.
     private static Player actor(UUID id, Location at, Inventory bag, PersistentDataContainer data) {
         var loader = Player.class.getClassLoader();
         GameMode[] mode = {GameMode.SURVIVAL};
@@ -609,6 +609,10 @@ final class DockTrial {
                         new Class<?>[] {Player.class},
                         (proxy, method, args) ->
                                 switch (method.getName()) {
+                                    // Action bar throttling stores recipients in a WeakHashMap.
+                                    case "hashCode" -> System.identityHashCode(proxy);
+                                    case "equals" -> proxy == Objects.requireNonNull(args)[0];
+                                    case "toString" -> "DockTrial-" + id;
                                     case "getUniqueId" -> id;
                                     case "getMaximumAir" -> 300;
                                     case "setRemainingAir", "setFallDistance" -> null;
