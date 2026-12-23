@@ -653,7 +653,21 @@ public final class WorldCommands {
      * harbor.admin.world.&lt;command&gt;).
      */
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
-        return admin.build();
+        return admin.build()
+                .then(
+                        Commands.literal("dockcheck")
+                                .requires(
+                                        s ->
+                                                s.getSender()
+                                                        instanceof
+                                                        org.bukkit.command.ConsoleCommandSender)
+                                .executes(
+                                        ctx -> {
+                                            ctx.getSource()
+                                                    .getSender()
+                                                    .sendMessage(decor.checkMaterials());
+                                            return 1;
+                                        }));
     }
 
     private RequiredArgumentBuilder<CommandSourceStack, String> regionArg() {

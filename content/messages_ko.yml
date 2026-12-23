@@ -4126,6 +4126,9 @@ world:
     tank_no_room: "<red>수조(<size>)를 놓을 자리가 없습니다 <gray>(놓은 블록에서 오른쪽·앞쪽·위로 빈 공간이 플롯 안에 있어야 합니다)"
     furniture_removed: "<receipt_gray>가구를 장식 보관함에 넣었습니다. (/부두 장식)"
     inventory_full: "<receipt_gray>인벤토리가 가득 차서 장식 보관함에 넣었습니다 (/부두 장식)"
+    empty_container: "<gray>내용물을 먼저 꺼낸 뒤 회수해 주세요."
+    craft_pending: "<gray>부두 가방에 빈칸이 생기면 조합한 아이템이 돌아옵니다."
+    workbench_only: "<gray>부두 전용 재료는 가방 조합칸이나 제작대에서 조합해 주세요."
     lore:
       buy: "<#4AA3F5>▸ <#FFD257>클릭 <#C9D3E3>구매"
       take_many: "<#4AA3F5>▸ <#FFD257>Shift+좌클릭 <#C9D3E3>16개 꺼내기"

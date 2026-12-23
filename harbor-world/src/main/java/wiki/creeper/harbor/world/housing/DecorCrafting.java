@@ -21,12 +21,14 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.content.DecorDef;
 
@@ -98,38 +100,91 @@ final class DecorCrafting implements Listener {
         if (result == null || result.isEmpty()) {
             return;
         }
-        Map<HarborId, Double> total = new HashMap<>();
-        boolean any = false;
-        boolean plain = false;
-        for (ItemStack in : inv.getMatrix()) {
-            if (in == null || in.isEmpty()) {
-                continue;
-            }
-            Optional<DecorDef> d = decor.def(in);
-            if (d.isPresent()) {
-                total.merge(d.get().id(), 1.0, Double::sum);
-                any = true;
-                continue;
-            }
-            Map<HarborId, Double> s = share(in);
-            if (!s.isEmpty()) {
-                s.forEach((id, v) -> total.merge(id, v, Double::sum));
-                any = true;
-                continue;
-            }
-            plain = true;
-        }
-        if (!any) {
-            return;
-        }
-        if (plain) {
+        var matrix = inv.getMatrix();
+        if (!usesDecor(matrix)) return;
+        if (!(event.getView().getPlayer() instanceof Player player)
+                || !DockBag.active(player)
+                || !decor.canBuild(player)) {
             inv.setResult(null);
             return;
         }
-        int amount = Math.max(1, result.getAmount());
+        inv.setResult(output(matrix, result));
+    }
+
+    private boolean usesDecor(ItemStack[] matrix) {
+        for (var item : matrix)
+            if (item != null && !item.isEmpty() && decor.isDecor(item)) return true;
+        return false;
+    }
+
+    /** Recheck at take time in case the player moved or lost plot access with the grid open. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTake(CraftItemEvent event) {
+        if (!usesDecor(event.getInventory().getMatrix())) return;
+        var result = event.getCurrentItem();
+        if (!(event.getWhoClicked() instanceof Player player)
+                || !DockBag.active(player)
+                || !decor.canBuild(player)
+                || result == null
+                || !decor.isDecor(result)) event.setCancelled(true);
+    }
+
+    /** Only a grid consisting entirely of construction items gets a dock result. */
+    @Nullable ItemStack output(ItemStack[] matrix, ItemStack result) {
+        Map<HarborId, Double> total = new HashMap<>();
+        for (ItemStack in : matrix) {
+            if (in == null || in.isEmpty()) continue;
+            var block = decor.def(in).orElse(null);
+            if (block != null) {
+                if (block.kind() != DecorDef.Kind.BLOCK || block.block() != null) return null;
+                total.merge(block.id(), 1.0, Double::sum);
+            } else {
+                var share = share(in);
+                if (share.isEmpty()) return null;
+                share.forEach((id, v) -> total.merge(id, v, Double::sum));
+            }
+        }
+        if (total.isEmpty() || result.isEmpty()) return null;
+        int amount = result.getAmount();
+        // A plank made from a harvested log stacks with the same plank from the store.
+        var stock = DockMaterials.lookup(kit, result.getType()).orElse(null);
+        if (stock != null) return decor.item(stock, amount);
         Map<HarborId, Double> per = new LinkedHashMap<>();
         total.forEach((id, v) -> per.put(id, v / amount));
-        inv.setResult(mark(result.clone(), per));
+        return mark(result.clone(), per);
+    }
+
+    // Vanilla processing stations otherwise strip the dock marker from their outputs.
+    @EventHandler(ignoreCancelled = true)
+    public void station(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player p) || !DockBag.active(p)) return;
+        switch (event.getInventory().getType()) {
+            case STONECUTTER,
+                    ANVIL,
+                    GRINDSTONE,
+                    SMITHING,
+                    LOOM,
+                    CARTOGRAPHY,
+                    FURNACE,
+                    SMOKER,
+                    BLAST_FURNACE,
+                    CRAFTER -> {
+                event.setCancelled(true);
+                kit.actionBar(p, "world.decor.workbench_only");
+            }
+            default -> {}
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void automated(org.bukkit.event.block.CrafterCraftEvent event) {
+        if (housing.isHousingWorld(event.getBlock().getWorld())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void cook(org.bukkit.event.block.BlockCookEvent event) {
+        if (housing.isHousingWorld(event.getBlock().getWorld()) && decor.isDecor(event.getSource()))
+            event.setCancelled(true);
     }
 
     // ------------------------------------------------------------------ blocks
@@ -137,7 +192,7 @@ final class DecorCrafting implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         Map<HarborId, Double> share = share(event.getItemInHand());
-        Block block = event.getBlockPlaced();
+        Block block = DockMaterials.anchor(event.getBlockPlaced());
         if (share.isEmpty() || housing.stateAt(block.getLocation()).isEmpty()) {
             return;
         }
@@ -152,7 +207,8 @@ final class DecorCrafting implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        Block block = event.getBlock();
+        if (!housing.isHousingWorld(event.getBlock().getWorld())) return;
+        Block block = DockMaterials.anchor(event.getBlock());
         NamespacedKey key = placement.blockKey(block);
         String raw =
                 block.getChunk().getPersistentDataContainer().get(key, PersistentDataType.STRING);
@@ -176,13 +232,14 @@ final class DecorCrafting implements Listener {
                 housing.stateAt(block.getLocation())
                         .map(p -> p.info.recoveryOwner(breaker.getUniqueId()))
                         .orElse(breaker.getUniqueId());
+        int count = DockMaterials.units(block);
         if (owner.equals(breaker.getUniqueId())) {
-            decor.give(breaker, mark(ItemStack.of(material), share), block.getWorld());
+            decor.give(breaker, mark(ItemStack.of(material, count), share), block.getWorld());
             return;
         }
         share.forEach(
                 (id, v) -> {
-                    int n = whole(v);
+                    int n = whole(v * count);
                     if (n > 0) {
                         decor.creditAfterWorldSave(block.getWorld(), owner, id, n);
                     }

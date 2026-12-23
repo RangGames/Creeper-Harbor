@@ -47,3 +47,207 @@
 - {id: decor/coral_tank, name: 산호 수조, kind: tank, material: minecraft:barrier, model: "harbor:decor/coral_tank", tank_model: "harbor:decor/coral_tank_placed", price: 9000, reputation_min: 3, category: aquarium}
 - {id: decor/wide_tank, name: 긴 수조, kind: tank, material: minecraft:barrier, model: "harbor:decor/wide_tank", tank_model: "harbor:decor/wide_tank_placed", size: [2, 1, 1], fish: 2, price: 7000, category: aquarium}
 - {id: decor/grand_aquarium, name: 대형 수조, kind: tank, material: minecraft:barrier, model: "harbor:decor/grand_aquarium", tank_model: "harbor:decor/grand_aquarium_placed", size: [3, 2, 2], fish: 4, price: 20000, reputation_min: 3, category: aquarium}
+
+# 부두 건축 및 기본 지형 회수용 블록
+- {id: decor/oak_log, name: 참나무 원목, kind: block, material: minecraft:oak_log, amount: 16, price: 160, category: wood}
+- {id: decor/oak_leaves, name: 참나무 잎, kind: block, material: minecraft:oak_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/spruce_log, name: 가문비나무 원목, kind: block, material: minecraft:spruce_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_spruce_log, name: 껍질 벗긴 가문비나무 원목, kind: block, material: minecraft:stripped_spruce_log, amount: 16, price: 160, category: wood}
+- {id: decor/spruce_leaves, name: 가문비나무 잎, kind: block, material: minecraft:spruce_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/birch_log, name: 자작나무 원목, kind: block, material: minecraft:birch_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_birch_log, name: 껍질 벗긴 자작나무 원목, kind: block, material: minecraft:stripped_birch_log, amount: 16, price: 160, category: wood}
+- {id: decor/birch_planks, name: 자작나무 판자, kind: block, material: minecraft:birch_planks, amount: 64, price: 160, category: wood}
+- {id: decor/birch_leaves, name: 자작나무 잎, kind: block, material: minecraft:birch_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/jungle_log, name: 정글나무 원목, kind: block, material: minecraft:jungle_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_jungle_log, name: 껍질 벗긴 정글나무 원목, kind: block, material: minecraft:stripped_jungle_log, amount: 16, price: 160, category: wood}
+- {id: decor/jungle_planks, name: 정글나무 판자, kind: block, material: minecraft:jungle_planks, amount: 64, price: 160, category: wood}
+- {id: decor/jungle_leaves, name: 정글나무 잎, kind: block, material: minecraft:jungle_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/acacia_log, name: 아카시아나무 원목, kind: block, material: minecraft:acacia_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_acacia_log, name: 껍질 벗긴 아카시아나무 원목, kind: block, material: minecraft:stripped_acacia_log, amount: 16, price: 160, category: wood}
+- {id: decor/acacia_planks, name: 아카시아나무 판자, kind: block, material: minecraft:acacia_planks, amount: 64, price: 160, category: wood}
+- {id: decor/acacia_leaves, name: 아카시아나무 잎, kind: block, material: minecraft:acacia_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/dark_oak_log, name: 짙은 참나무 원목, kind: block, material: minecraft:dark_oak_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_dark_oak_log, name: 껍질 벗긴 짙은 참나무 원목, kind: block, material: minecraft:stripped_dark_oak_log, amount: 16, price: 160, category: wood}
+- {id: decor/dark_oak_planks, name: 짙은 참나무 판자, kind: block, material: minecraft:dark_oak_planks, amount: 64, price: 160, category: wood}
+- {id: decor/dark_oak_leaves, name: 짙은 참나무 잎, kind: block, material: minecraft:dark_oak_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/mangrove_log, name: 맹그로브나무 원목, kind: block, material: minecraft:mangrove_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_mangrove_log, name: 껍질 벗긴 맹그로브나무 원목, kind: block, material: minecraft:stripped_mangrove_log, amount: 16, price: 160, category: wood}
+- {id: decor/mangrove_planks, name: 맹그로브나무 판자, kind: block, material: minecraft:mangrove_planks, amount: 64, price: 160, category: wood}
+- {id: decor/mangrove_leaves, name: 맹그로브나무 잎, kind: block, material: minecraft:mangrove_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/cherry_log, name: 벚나무 원목, kind: block, material: minecraft:cherry_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_cherry_log, name: 껍질 벗긴 벚나무 원목, kind: block, material: minecraft:stripped_cherry_log, amount: 16, price: 160, category: wood}
+- {id: decor/cherry_planks, name: 벚나무 판자, kind: block, material: minecraft:cherry_planks, amount: 64, price: 160, category: wood}
+- {id: decor/cherry_leaves, name: 벚나무 잎, kind: block, material: minecraft:cherry_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/pale_oak_log, name: 창백한 참나무 원목, kind: block, material: minecraft:pale_oak_log, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_pale_oak_log, name: 껍질 벗긴 창백한 참나무 원목, kind: block, material: minecraft:stripped_pale_oak_log, amount: 16, price: 160, category: wood}
+- {id: decor/pale_oak_planks, name: 창백한 참나무 판자, kind: block, material: minecraft:pale_oak_planks, amount: 64, price: 160, category: wood}
+- {id: decor/pale_oak_leaves, name: 창백한 참나무 잎, kind: block, material: minecraft:pale_oak_leaves, amount: 32, price: 90, category: garden}
+- {id: decor/crimson_stem, name: 진홍빛 자루, kind: block, material: minecraft:crimson_stem, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_crimson_stem, name: 껍질 벗긴 진홍빛 자루, kind: block, material: minecraft:stripped_crimson_stem, amount: 16, price: 160, category: wood}
+- {id: decor/crimson_planks, name: 진홍빛 판자, kind: block, material: minecraft:crimson_planks, amount: 64, price: 160, category: wood}
+- {id: decor/warped_stem, name: 뒤틀린 자루, kind: block, material: minecraft:warped_stem, amount: 16, price: 160, category: wood}
+- {id: decor/stripped_warped_stem, name: 껍질 벗긴 뒤틀린 자루, kind: block, material: minecraft:stripped_warped_stem, amount: 16, price: 160, category: wood}
+- {id: decor/warped_planks, name: 뒤틀린 판자, kind: block, material: minecraft:warped_planks, amount: 64, price: 160, category: wood}
+- {id: decor/bamboo_planks, name: 대나무 판자, kind: block, material: minecraft:bamboo_planks, amount: 64, price: 160, category: wood}
+- {id: decor/bamboo_mosaic, name: 대나무 모자이크, kind: block, material: minecraft:bamboo_mosaic, amount: 64, price: 160, category: wood}
+- {id: decor/spruce_slab, name: 가문비나무 반 블록, kind: block, material: minecraft:spruce_slab, amount: 64, price: 160, category: wood}
+- {id: decor/dark_oak_slab, name: 짙은 참나무 반 블록, kind: block, material: minecraft:dark_oak_slab, amount: 64, price: 160, category: wood}
+- {id: decor/dirt, name: 흙, kind: block, material: minecraft:dirt, amount: 64, price: 100, category: garden}
+- {id: decor/coarse_dirt, name: 거친 흙, kind: block, material: minecraft:coarse_dirt, amount: 64, price: 100, category: garden}
+- {id: decor/grass_block, name: 잔디 블록, kind: block, material: minecraft:grass_block, amount: 64, price: 100, category: garden}
+- {id: decor/gravel, name: 자갈, kind: block, material: minecraft:gravel, amount: 64, price: 100, category: garden}
+- {id: decor/sand, name: 모래, kind: block, material: minecraft:sand, amount: 64, price: 100, category: garden}
+- {id: decor/red_sand, name: 붉은 모래, kind: block, material: minecraft:red_sand, amount: 64, price: 100, category: garden}
+- {id: decor/clay, name: 점토, kind: block, material: minecraft:clay, amount: 64, price: 100, category: garden}
+- {id: decor/mud, name: 진흙, kind: block, material: minecraft:mud, amount: 64, price: 100, category: garden}
+- {id: decor/packed_mud, name: 단단한 진흙, kind: block, material: minecraft:packed_mud, amount: 64, price: 100, category: garden}
+- {id: decor/moss_block, name: 이끼 블록, kind: block, material: minecraft:moss_block, amount: 64, price: 100, category: garden}
+- {id: decor/pale_moss_block, name: 창백한 이끼 블록, kind: block, material: minecraft:pale_moss_block, amount: 64, price: 100, category: garden}
+- {id: decor/snow_block, name: 눈 블록, kind: block, material: minecraft:snow_block, amount: 64, price: 100, category: garden}
+- {id: decor/snow, name: 눈, kind: block, material: minecraft:snow, amount: 64, price: 100, category: garden}
+- {id: decor/azalea_leaves, name: 진달래 잎, kind: block, material: minecraft:azalea_leaves, amount: 32, price: 120, category: garden}
+- {id: decor/flowering_azalea_leaves, name: 꽃 핀 진달래 잎, kind: block, material: minecraft:flowering_azalea_leaves, amount: 32, price: 120, category: garden}
+- {id: decor/rooted_dirt, name: 뿌리내린 흙, kind: block, material: minecraft:rooted_dirt, amount: 32, price: 120, category: garden}
+- {id: decor/podzol, name: 회백토, kind: block, material: minecraft:podzol, amount: 32, price: 120, category: garden}
+- {id: decor/stone, name: 돌, kind: block, material: minecraft:stone, amount: 64, price: 160, category: stone}
+- {id: decor/cobblestone, name: 조약돌, kind: block, material: minecraft:cobblestone, amount: 64, price: 160, category: stone}
+- {id: decor/mossy_cobblestone, name: 이끼 낀 조약돌, kind: block, material: minecraft:mossy_cobblestone, amount: 64, price: 160, category: stone}
+- {id: decor/andesite, name: 안산암, kind: block, material: minecraft:andesite, amount: 64, price: 160, category: stone}
+- {id: decor/granite, name: 화강암, kind: block, material: minecraft:granite, amount: 64, price: 160, category: stone}
+- {id: decor/diorite, name: 섬록암, kind: block, material: minecraft:diorite, amount: 64, price: 160, category: stone}
+- {id: decor/sandstone, name: 사암, kind: block, material: minecraft:sandstone, amount: 64, price: 160, category: stone}
+- {id: decor/red_sandstone, name: 붉은 사암, kind: block, material: minecraft:red_sandstone, amount: 64, price: 160, category: stone}
+- {id: decor/tuff, name: 응회암, kind: block, material: minecraft:tuff, amount: 64, price: 160, category: stone}
+- {id: decor/deepslate, name: 심층암, kind: block, material: minecraft:deepslate, amount: 64, price: 160, category: stone}
+- {id: decor/cobbled_deepslate, name: 심층암 조약돌, kind: block, material: minecraft:cobbled_deepslate, amount: 64, price: 160, category: stone}
+- {id: decor/basalt, name: 현무암, kind: block, material: minecraft:basalt, amount: 64, price: 160, category: stone}
+- {id: decor/blackstone, name: 흑암, kind: block, material: minecraft:blackstone, amount: 64, price: 160, category: stone}
+- {id: decor/calcite, name: 방해석, kind: block, material: minecraft:calcite, amount: 64, price: 160, category: stone}
+- {id: decor/dripstone_block, name: 점적석 블록, kind: block, material: minecraft:dripstone_block, amount: 64, price: 160, category: stone}
+- {id: decor/smooth_stone, name: 매끄러운 돌, kind: block, material: minecraft:smooth_stone, amount: 64, price: 280, category: stone}
+- {id: decor/stone_bricks, name: 석재 벽돌, kind: block, material: minecraft:stone_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/mossy_stone_bricks, name: 이끼 낀 석재 벽돌, kind: block, material: minecraft:mossy_stone_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/cracked_stone_bricks, name: 금 간 석재 벽돌, kind: block, material: minecraft:cracked_stone_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/chiseled_stone_bricks, name: 조각된 석재 벽돌, kind: block, material: minecraft:chiseled_stone_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/polished_andesite, name: 윤나는 안산암, kind: block, material: minecraft:polished_andesite, amount: 64, price: 280, category: stone}
+- {id: decor/polished_granite, name: 윤나는 화강암, kind: block, material: minecraft:polished_granite, amount: 64, price: 280, category: stone}
+- {id: decor/polished_diorite, name: 윤나는 섬록암, kind: block, material: minecraft:polished_diorite, amount: 64, price: 280, category: stone}
+- {id: decor/cut_sandstone, name: 깎인 사암, kind: block, material: minecraft:cut_sandstone, amount: 64, price: 280, category: stone}
+- {id: decor/smooth_sandstone, name: 매끄러운 사암, kind: block, material: minecraft:smooth_sandstone, amount: 64, price: 280, category: stone}
+- {id: decor/cut_red_sandstone, name: 깎인 붉은 사암, kind: block, material: minecraft:cut_red_sandstone, amount: 64, price: 280, category: stone}
+- {id: decor/smooth_red_sandstone, name: 매끄러운 붉은 사암, kind: block, material: minecraft:smooth_red_sandstone, amount: 64, price: 280, category: stone}
+- {id: decor/mud_bricks, name: 진흙 벽돌, kind: block, material: minecraft:mud_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/polished_tuff, name: 윤나는 응회암, kind: block, material: minecraft:polished_tuff, amount: 64, price: 280, category: stone}
+- {id: decor/tuff_bricks, name: 응회암 벽돌, kind: block, material: minecraft:tuff_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/polished_deepslate, name: 윤나는 심층암, kind: block, material: minecraft:polished_deepslate, amount: 64, price: 280, category: stone}
+- {id: decor/deepslate_bricks, name: 심층암 벽돌, kind: block, material: minecraft:deepslate_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/deepslate_tiles, name: 심층암 타일, kind: block, material: minecraft:deepslate_tiles, amount: 64, price: 280, category: stone}
+- {id: decor/polished_basalt, name: 윤나는 현무암, kind: block, material: minecraft:polished_basalt, amount: 64, price: 280, category: stone}
+- {id: decor/smooth_basalt, name: 매끄러운 현무암, kind: block, material: minecraft:smooth_basalt, amount: 64, price: 280, category: stone}
+- {id: decor/polished_blackstone, name: 윤나는 흑암, kind: block, material: minecraft:polished_blackstone, amount: 64, price: 280, category: stone}
+- {id: decor/polished_blackstone_bricks, name: 윤나는 흑암 벽돌, kind: block, material: minecraft:polished_blackstone_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/nether_bricks, name: 네더 벽돌, kind: block, material: minecraft:nether_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/red_nether_bricks, name: 붉은 네더 벽돌, kind: block, material: minecraft:red_nether_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/end_stone, name: 엔드 돌, kind: block, material: minecraft:end_stone, amount: 64, price: 280, category: stone}
+- {id: decor/end_stone_bricks, name: 엔드 석재 벽돌, kind: block, material: minecraft:end_stone_bricks, amount: 64, price: 280, category: stone}
+- {id: decor/purpur_block, name: 퍼퍼 블록, kind: block, material: minecraft:purpur_block, amount: 64, price: 280, category: stone}
+- {id: decor/purpur_pillar, name: 퍼퍼 기둥, kind: block, material: minecraft:purpur_pillar, amount: 64, price: 280, category: stone}
+- {id: decor/prismarine, name: 프리즈머린, kind: block, material: minecraft:prismarine, amount: 32, price: 240, category: stone}
+- {id: decor/prismarine_bricks, name: 프리즈머린 벽돌, kind: block, material: minecraft:prismarine_bricks, amount: 32, price: 240, category: stone}
+- {id: decor/dark_prismarine, name: 짙은 프리즈머린, kind: block, material: minecraft:dark_prismarine, amount: 32, price: 240, category: stone}
+- {id: decor/quartz_block, name: 석영 블록, kind: block, material: minecraft:quartz_block, amount: 32, price: 240, category: stone}
+- {id: decor/smooth_quartz, name: 매끄러운 석영 블록, kind: block, material: minecraft:smooth_quartz, amount: 32, price: 240, category: stone}
+- {id: decor/quartz_bricks, name: 석영 벽돌, kind: block, material: minecraft:quartz_bricks, amount: 32, price: 240, category: stone}
+- {id: decor/quartz_pillar, name: 석영 기둥, kind: block, material: minecraft:quartz_pillar, amount: 32, price: 240, category: stone}
+- {id: decor/chiseled_quartz_block, name: 조각된 석영 블록, kind: block, material: minecraft:chiseled_quartz_block, amount: 32, price: 240, category: stone}
+- {id: decor/amethyst_block, name: 자수정 블록, kind: block, material: minecraft:amethyst_block, amount: 32, price: 240, category: stone}
+- {id: decor/glass, name: 유리, kind: block, material: minecraft:glass, amount: 32, price: 120, category: glass}
+- {id: decor/tinted_glass, name: 차광 유리, kind: block, material: minecraft:tinted_glass, amount: 32, price: 120, category: glass}
+- {id: decor/glass_pane, name: 유리판, kind: block, material: minecraft:glass_pane, amount: 32, price: 120, category: glass}
+- {id: decor/terracotta, name: 테라코타, kind: block, material: minecraft:terracotta, amount: 64, price: 220, category: terracotta}
+- {id: decor/white_concrete, name: 하얀색 콘크리트, kind: block, material: minecraft:white_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/white_terracotta, name: 하얀색 테라코타, kind: block, material: minecraft:white_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/white_stained_glass, name: 하얀색 색유리, kind: block, material: minecraft:white_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/light_gray_wool, name: 회백색 양털, kind: block, material: minecraft:light_gray_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/light_gray_concrete, name: 회백색 콘크리트, kind: block, material: minecraft:light_gray_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/light_gray_terracotta, name: 회백색 테라코타, kind: block, material: minecraft:light_gray_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/light_gray_stained_glass, name: 회백색 색유리, kind: block, material: minecraft:light_gray_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/gray_wool, name: 회색 양털, kind: block, material: minecraft:gray_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/gray_concrete, name: 회색 콘크리트, kind: block, material: minecraft:gray_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/gray_terracotta, name: 회색 테라코타, kind: block, material: minecraft:gray_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/gray_stained_glass, name: 회색 색유리, kind: block, material: minecraft:gray_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/black_wool, name: 검은색 양털, kind: block, material: minecraft:black_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/black_concrete, name: 검은색 콘크리트, kind: block, material: minecraft:black_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/black_terracotta, name: 검은색 테라코타, kind: block, material: minecraft:black_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/black_stained_glass, name: 검은색 색유리, kind: block, material: minecraft:black_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/brown_wool, name: 갈색 양털, kind: block, material: minecraft:brown_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/brown_concrete, name: 갈색 콘크리트, kind: block, material: minecraft:brown_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/brown_terracotta, name: 갈색 테라코타, kind: block, material: minecraft:brown_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/brown_stained_glass, name: 갈색 색유리, kind: block, material: minecraft:brown_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/red_wool, name: 빨간색 양털, kind: block, material: minecraft:red_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/red_concrete, name: 빨간색 콘크리트, kind: block, material: minecraft:red_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/red_terracotta, name: 빨간색 테라코타, kind: block, material: minecraft:red_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/red_stained_glass, name: 빨간색 색유리, kind: block, material: minecraft:red_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/orange_wool, name: 주황색 양털, kind: block, material: minecraft:orange_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/orange_concrete, name: 주황색 콘크리트, kind: block, material: minecraft:orange_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/orange_terracotta, name: 주황색 테라코타, kind: block, material: minecraft:orange_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/orange_stained_glass, name: 주황색 색유리, kind: block, material: minecraft:orange_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/yellow_wool, name: 노란색 양털, kind: block, material: minecraft:yellow_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/yellow_concrete, name: 노란색 콘크리트, kind: block, material: minecraft:yellow_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/yellow_terracotta, name: 노란색 테라코타, kind: block, material: minecraft:yellow_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/yellow_stained_glass, name: 노란색 색유리, kind: block, material: minecraft:yellow_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/lime_wool, name: 연두색 양털, kind: block, material: minecraft:lime_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/lime_concrete, name: 연두색 콘크리트, kind: block, material: minecraft:lime_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/lime_terracotta, name: 연두색 테라코타, kind: block, material: minecraft:lime_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/lime_stained_glass, name: 연두색 색유리, kind: block, material: minecraft:lime_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/green_wool, name: 초록색 양털, kind: block, material: minecraft:green_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/green_concrete, name: 초록색 콘크리트, kind: block, material: minecraft:green_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/green_terracotta, name: 초록색 테라코타, kind: block, material: minecraft:green_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/green_stained_glass, name: 초록색 색유리, kind: block, material: minecraft:green_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/cyan_wool, name: 청록색 양털, kind: block, material: minecraft:cyan_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/cyan_concrete, name: 청록색 콘크리트, kind: block, material: minecraft:cyan_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/cyan_terracotta, name: 청록색 테라코타, kind: block, material: minecraft:cyan_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/cyan_stained_glass, name: 청록색 색유리, kind: block, material: minecraft:cyan_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/light_blue_wool, name: 하늘색 양털, kind: block, material: minecraft:light_blue_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/light_blue_concrete, name: 하늘색 콘크리트, kind: block, material: minecraft:light_blue_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/light_blue_terracotta, name: 하늘색 테라코타, kind: block, material: minecraft:light_blue_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/light_blue_stained_glass, name: 하늘색 색유리, kind: block, material: minecraft:light_blue_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/blue_wool, name: 파란색 양털, kind: block, material: minecraft:blue_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/blue_concrete, name: 파란색 콘크리트, kind: block, material: minecraft:blue_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/blue_terracotta, name: 파란색 테라코타, kind: block, material: minecraft:blue_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/blue_stained_glass, name: 파란색 색유리, kind: block, material: minecraft:blue_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/purple_wool, name: 보라색 양털, kind: block, material: minecraft:purple_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/purple_concrete, name: 보라색 콘크리트, kind: block, material: minecraft:purple_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/purple_terracotta, name: 보라색 테라코타, kind: block, material: minecraft:purple_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/purple_stained_glass, name: 보라색 색유리, kind: block, material: minecraft:purple_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/magenta_wool, name: 자홍색 양털, kind: block, material: minecraft:magenta_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/magenta_concrete, name: 자홍색 콘크리트, kind: block, material: minecraft:magenta_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/magenta_terracotta, name: 자홍색 테라코타, kind: block, material: minecraft:magenta_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/magenta_stained_glass, name: 자홍색 색유리, kind: block, material: minecraft:magenta_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/pink_wool, name: 분홍색 양털, kind: block, material: minecraft:pink_wool, amount: 32, price: 120, category: fabric}
+- {id: decor/pink_concrete, name: 분홍색 콘크리트, kind: block, material: minecraft:pink_concrete, amount: 32, price: 140, category: concrete}
+- {id: decor/pink_terracotta, name: 분홍색 테라코타, kind: block, material: minecraft:pink_terracotta, amount: 32, price: 120, category: terracotta}
+- {id: decor/pink_stained_glass, name: 분홍색 색유리, kind: block, material: minecraft:pink_stained_glass, amount: 32, price: 140, category: glass}
+- {id: decor/tube_coral_block, name: 관 산호 블록, kind: block, material: minecraft:tube_coral_block, amount: 16, price: 180, category: ocean}
+- {id: decor/dead_tube_coral_block, name: 죽은 관 산호 블록, kind: block, material: minecraft:dead_tube_coral_block, amount: 16, price: 120, category: ocean}
+- {id: decor/brain_coral_block, name: 뇌 산호 블록, kind: block, material: minecraft:brain_coral_block, amount: 16, price: 180, category: ocean}
+- {id: decor/dead_brain_coral_block, name: 죽은 뇌 산호 블록, kind: block, material: minecraft:dead_brain_coral_block, amount: 16, price: 120, category: ocean}
+- {id: decor/bubble_coral_block, name: 거품 산호 블록, kind: block, material: minecraft:bubble_coral_block, amount: 16, price: 180, category: ocean}
+- {id: decor/dead_bubble_coral_block, name: 죽은 거품 산호 블록, kind: block, material: minecraft:dead_bubble_coral_block, amount: 16, price: 120, category: ocean}
+- {id: decor/fire_coral_block, name: 불 산호 블록, kind: block, material: minecraft:fire_coral_block, amount: 16, price: 180, category: ocean}
+- {id: decor/dead_fire_coral_block, name: 죽은 불 산호 블록, kind: block, material: minecraft:dead_fire_coral_block, amount: 16, price: 120, category: ocean}
+- {id: decor/horn_coral_block, name: 뿔 산호 블록, kind: block, material: minecraft:horn_coral_block, amount: 16, price: 180, category: ocean}
+- {id: decor/dead_horn_coral_block, name: 죽은 뿔 산호 블록, kind: block, material: minecraft:dead_horn_coral_block, amount: 16, price: 120, category: ocean}
+- {id: decor/glowstone, name: 발광석, kind: block, material: minecraft:glowstone, amount: 8, price: 320, category: light}
+- {id: decor/shroomlight, name: 버섯불, kind: block, material: minecraft:shroomlight, amount: 8, price: 320, category: light}
+- {id: decor/jack_o_lantern, name: 잭오랜턴, kind: block, material: minecraft:jack_o_lantern, amount: 8, price: 320, category: light}
+- {id: decor/soul_lantern, name: 영혼 랜턴, kind: block, material: minecraft:soul_lantern, amount: 8, price: 320, category: light}
+- {id: decor/ochre_froglight, name: 황톳빛 개구리불, kind: block, material: minecraft:ochre_froglight, amount: 8, price: 320, category: light}
+- {id: decor/verdant_froglight, name: 신록빛 개구리불, kind: block, material: minecraft:verdant_froglight, amount: 8, price: 320, category: light}
+- {id: decor/pearlescent_froglight, name: 진줏빛 개구리불, kind: block, material: minecraft:pearlescent_froglight, amount: 8, price: 320, category: light}
+- {id: decor/end_rod, name: 엔드 막대, kind: block, material: minecraft:end_rod, amount: 8, price: 320, category: light}
+- {id: decor/crafting_table, name: 제작대, kind: block, material: minecraft:crafting_table, amount: 8, price: 160, category: furniture}
+- {id: decor/bookshelf, name: 책장, kind: block, material: minecraft:bookshelf, amount: 8, price: 160, category: furniture}
+- {id: decor/ladder, name: 사다리, kind: block, material: minecraft:ladder, amount: 8, price: 160, category: furniture}
+- {id: decor/iron_bars, name: 철창, kind: block, material: minecraft:iron_bars, amount: 8, price: 160, category: furniture}
+- {id: decor/iron_chain, name: 철 사슬, kind: block, material: minecraft:iron_chain, amount: 8, price: 160, category: furniture}

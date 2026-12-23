@@ -43,6 +43,7 @@ import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.util.BoundingBox;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.DockBag;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.api.PlotPermission;
@@ -111,7 +112,12 @@ public final class PlotProtection implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        if (!allowedAt(player, block.getLocation())) {
+        if ((player.getGameMode() == org.bukkit.GameMode.SURVIVAL && !DockBag.active(player))
+                || kit.api().players().frozen(player.getUniqueId())
+                || !allowedAt(player, block.getLocation())
+                || (event instanceof org.bukkit.event.block.BlockMultiPlaceEvent multi
+                        && multi.getReplacedBlockStates().stream()
+                                .anyMatch(b -> !allowedAt(player, b.getLocation())))) {
             event.setCancelled(true);
             kit.actionBar(player, "world.housing.no_build");
             return;
@@ -145,6 +151,19 @@ public final class PlotProtection implements Listener {
             kit.actionBar(event.getPlayer(), "world.housing.no_build");
             return;
         }
+        if (event.getPlayer().getGameMode() == org.bukkit.GameMode.SURVIVAL
+                && (!DockBag.active(event.getPlayer())
+                        || kit.api().players().frozen(event.getPlayer().getUniqueId()))) {
+            event.setCancelled(true);
+            return;
+        }
+        if (block.getState(false) instanceof org.bukkit.block.Container container
+                && !container.getInventory().isEmpty()) {
+            event.setCancelled(true);
+            kit.actionBar(event.getPlayer(), "world.decor.empty_container");
+            return;
+        }
+        block = DockMaterials.anchor(block);
         var placed =
                 kit.key(
                         "d_"
@@ -156,10 +175,13 @@ public final class PlotProtection implements Listener {
         if (!block.getChunk().getPersistentDataContainer().has(placed)
                 && event.getPlayer().getGameMode() == org.bukkit.GameMode.SURVIVAL
                 && (!event.isDropItems()
-                        || block.getDrops(
-                                        event.getPlayer().getInventory().getItemInMainHand(),
-                                        event.getPlayer())
-                                .isEmpty())) {
+                        || (DockMaterials.lookup(kit, block.getType()).isEmpty()
+                                && block.getDrops(
+                                                event.getPlayer()
+                                                        .getInventory()
+                                                        .getItemInMainHand(),
+                                                event.getPlayer())
+                                        .isEmpty()))) {
             event.setCancelled(true);
             event.getPlayer().sendMessage("이 도구로는 블록을 회수할 수 없어요. 알맞은 도구로 다시 시도하세요.");
             return;

@@ -175,9 +175,9 @@ public final class DecorManager implements Listener {
 
     /**
      * Puts recovered decor straight into the player's inventory; what does not fit goes to their
-     * storage (crafted decor as its whole-item share). The world is saved on the next tick, before
-     * the inventory's write-behind save, so a crash in between can lose the item but never leave it
-     * both in the world and the inventory.
+     * storage (crafted items wait for a free dock slot). The world is saved on the next tick,
+     * before the inventory's write-behind save, so a crash in between can lose the item but never
+     * leave it both in the world and the inventory.
      */
     void give(Player player, ItemStack item, World world) {
         UUID uuid = player.getUniqueId();
@@ -189,15 +189,11 @@ public final class DecorManager implements Listener {
                 stored = true;
                 continue;
             }
-            int amount = rest.getAmount();
-            for (Map.Entry<HarborId, Double> e : crafting.share(rest).entrySet()) {
-                int n = DecorCrafting.whole(e.getValue() * amount);
-                if (n > 0) {
-                    creditAfterWorldSave(world, uuid, e.getKey(), n);
-                    stored = true;
-                }
-            }
+            // Keep the actual crafted output, even for recipes costing fractions of a block.
+            DockBag.defer(player.getPersistentDataContainer(), java.util.List.of(rest));
+            kit.actionBar(player, "world.decor.craft_pending");
         }
+        kit.api().players().saveSoon(uuid);
         if (stored) {
             kit.actionBar(player, "world.decor.inventory_full");
         }
@@ -268,7 +264,11 @@ public final class DecorManager implements Listener {
         return placement;
     }
 
-    /** Crafting with decor (crafted decor items and blocks); register it alongside. */
+    /** Read-only catalogue and recipe round trip for the server console. */
+    public String checkMaterials() {
+        return new DockCheck(kit, this, crafting).run();
+    }
+
     public Listener crafting() {
         return crafting;
     }

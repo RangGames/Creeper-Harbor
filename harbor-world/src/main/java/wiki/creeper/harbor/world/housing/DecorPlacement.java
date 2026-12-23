@@ -165,8 +165,12 @@ public final class DecorPlacement implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
+        if (!housing.isHousingWorld(event.getBlockPlaced().getWorld())) {
+            if (decor.isDecor(event.getItemInHand())) event.setCancelled(true);
+            return;
+        }
         Optional<DecorDef> d = def(event.getItemInHand());
-        Block block = event.getBlockPlaced();
+        Block block = DockMaterials.anchor(event.getBlockPlaced());
         if (d.isEmpty()) {
             if (tagged(block)) {
                 clearStale(block);
@@ -193,14 +197,18 @@ public final class DecorPlacement implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        Block block = event.getBlock();
+        if (!housing.isHousingWorld(event.getBlock().getWorld())) return;
+        Block block = DockMaterials.anchor(event.getBlock());
         Optional<DecorDef> d = placedAt(block);
         if (d.isEmpty()) {
+            // Crafted placements have their own listener. Never pay again for their base block.
+            if (!tagged(block)) recoverTerrain(event, block);
             return;
         }
         if (!matches(block, d.get())) {
-            clearStale(
-                    block); // The decor was already moved: break it normally without recovering it
+            clearStale(block);
+            // Dirt can turn into grass, logs can be stripped and coral can die.
+            recoverTerrain(event, block);
             return;
         }
         block.getChunk().getPersistentDataContainer().remove(blockKey(block));
@@ -214,13 +222,38 @@ public final class DecorPlacement implements Listener {
             // The owner gets the decor item straight into their inventory, in any game mode
             // (proposed); it goes back to storage when leaving the housing world. Anyone else
             // breaking it returns it to the owner's storage
-            decor.give(breaker, decor.item(d.get(), 1), block.getWorld());
+            decor.give(breaker, decor.item(d.get(), DockMaterials.units(block)), block.getWorld());
         } else {
-            creditAfterWorldSave(block.getWorld(), owner, d.get().id(), 1);
+            creditAfterWorldSave(block.getWorld(), owner, d.get().id(), DockMaterials.units(block));
         }
         if (d.get().kind() == DecorDef.Kind.TANK) {
             tanks.remove(block, plot, d.get());
         }
+    }
+
+    private void recoverTerrain(BlockBreakEvent event, Block block) {
+        Player player = event.getPlayer();
+        if (!event.isDropItems()
+                || player.getGameMode() != GameMode.SURVIVAL
+                || !wiki.creeper.harbor.core.api.DockBag.active(player)
+                || kit.api().players().frozen(player.getUniqueId())) return;
+        var state = housing.stateAt(block.getLocation()).orElse(null);
+        if (state == null || !state.info.canBuild(player.getUniqueId())) return;
+        var stock = DockMaterials.lookup(kit, block.getType()).orElse(null);
+        if (stock == null) return;
+        var stack = decor.item(stock, DockMaterials.units(block));
+        event.setDropItems(false);
+        event.setExpToDrop(0);
+        decor.give(player, stack, block.getWorld());
+    }
+
+    // A falling entity would leave the recorded position and become an untagged item.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFall(org.bukkit.event.entity.EntityChangeBlockEvent event) {
+        var b = event.getBlock();
+        if (event.getEntity() instanceof org.bukkit.entity.FallingBlock
+                && housing.isHousingWorld(b.getWorld())
+                && tagged(b)) event.setCancelled(true);
     }
 
     /**

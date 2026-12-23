@@ -76,7 +76,18 @@ final class DecorShop {
         MessageService msg = kit.api().messages();
         List<DecorDef> defs =
                 new ArrayList<>(kit.api().content().snapshot().all(DecorDef.TYPE).values());
-        defs.sort(Comparator.comparing(DecorDef::category).thenComparingLong(DecorDef::price));
+        defs.sort(
+                Comparator.comparingInt(
+                                (DecorDef d) ->
+                                        switch (d.category()) {
+                                            case "wood" -> 0;
+                                            case "stone" -> 1;
+                                            case "glass" -> 2;
+                                            default -> 3;
+                                        })
+                        .thenComparing(DecorDef::category)
+                        .thenComparingLong(DecorDef::price)
+                        .thenComparing(DecorDef::name));
         var _ =
                 bestTier.apply(player.getUniqueId())
                         .thenAccept(
