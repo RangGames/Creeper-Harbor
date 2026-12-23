@@ -199,6 +199,11 @@ public final class DecorPlacement implements Listener {
     public void onBreak(BlockBreakEvent event) {
         if (!housing.isHousingWorld(event.getBlock().getWorld())
                 || DockMaterials.furnitureCheck(kit, event)) return;
+        if (event.isDropItems()) {
+            // A lantern loses support before it can produce its own player break event.
+            recoverLantern(event, BlockFace.UP);
+            recoverLantern(event, BlockFace.DOWN);
+        }
         Block block = DockMaterials.anchor(event.getBlock());
         Optional<DecorDef> d = placedAt(block);
         if (d.isEmpty()) {
@@ -230,6 +235,30 @@ public final class DecorPlacement implements Listener {
         if (d.get().kind() == DecorDef.Kind.TANK) {
             tanks.remove(block, plot, d.get());
         }
+    }
+
+    private void recoverLantern(BlockBreakEvent event, BlockFace side) {
+        Block support = event.getBlock();
+        int y = support.getY() + side.getModY();
+        if (y < support.getWorld().getMinHeight() || y >= support.getWorld().getMaxHeight()) return;
+        Block lamp = support.getRelative(side);
+        if (lamp.getType() != Material.LANTERN && lamp.getType() != Material.SOUL_LANTERN) return;
+        if (!(lamp.getBlockData() instanceof org.bukkit.block.data.type.Lantern data)
+                || data.isHanging() != (side == BlockFace.DOWN)) return;
+        var player = event.getPlayer();
+        if (player.getGameMode() != GameMode.SURVIVAL
+                || !wiki.creeper.harbor.core.api.DockBag.active(player)
+                || kit.api().players().frozen(player.getUniqueId())) return;
+        var state = housing.stateAt(lamp.getLocation()).orElse(null);
+        if (state == null || !state.info.canBuild(player.getUniqueId())) return;
+        var stock = DockMaterials.lookup(kit, lamp.getType()).orElse(null);
+        if (stock == null || (tagged(lamp) && !placedAt(lamp).filter(stock::equals).isPresent()))
+            return;
+        // Remove the block without vanilla drops; waterlogged lanterns leave their water behind.
+        var item = decor.item(stock, 1);
+        lamp.setType(data.isWaterlogged() ? Material.WATER : Material.AIR, false);
+        untag(lamp);
+        decor.give(player, item, lamp.getWorld());
     }
 
     private void recoverTerrain(BlockBreakEvent event, Block block) {

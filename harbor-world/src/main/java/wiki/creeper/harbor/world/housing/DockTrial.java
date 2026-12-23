@@ -50,7 +50,7 @@ final class DockTrial {
                                         run(kit, world.getBlockAt(8, world.getMaxHeight() - 8, 8));
                                         kit.log()
                                                 .info(
-                                                        "Dock trial PASS tool=1 visitorDenied=true fast=wood,stone,glass,dirt logs=4 planks=6 table=1 stairs=4 leafDrops=0 chair=1 bagReload=1 cleaned=true");
+                                                        "Dock trial PASS tool=1 visitorDenied=true fast=wood,stone,glass,dirt logs=4 planks=6 table=1 stairs=4 leafDrops=0 chair=1 lanterns=2 bagReload=1 cleaned=true");
                                     } catch (Exception | LinkageError failure) {
                                         kit.log().error("Dock trial FAIL", failure);
                                     } finally {
@@ -111,6 +111,10 @@ final class DockTrial {
         var crafting = (DecorCrafting) decor.crafting();
         var protection = (PlotProtection) housing.protection();
         check(!placement.tagged(block), "Existing tag");
+        var above = block.getRelative(BlockFace.UP);
+        var below = block.getRelative(BlockFace.DOWN);
+        for (var lamp : List.of(above, below))
+            check(lamp.getType() == Material.AIR && !placement.tagged(lamp), "Lamp site");
         var data = container();
         var normal = new ItemStack[36];
         normal[0] = ItemStack.of(Material.FISHING_ROD);
@@ -199,6 +203,27 @@ final class DockTrial {
                             .equals(HarborId.parse("decor/fishing_chair")),
                     "Chair payout");
             check(bag.getItem(5) == null, "Extra payout");
+            block.setType(Material.STONE, false);
+            above.setType(Material.LANTERN, false);
+            var light =
+                    (org.bukkit.block.data.type.Lantern) Material.SOUL_LANTERN.createBlockData();
+            light.setHanging(true);
+            light.setWaterlogged(true);
+            below.setBlockData(light, false);
+            for (var lamp : List.of(above, below)) {
+                placement.tag(lamp, DockMaterials.lookup(kit, lamp.getType()).orElseThrow());
+            }
+            harvest(player, block, tool, protection, placement, crafting);
+            check(
+                    above.getType() == Material.AIR
+                            && below.getType() == Material.WATER
+                            && !placement.tagged(above)
+                            && !placement.tagged(below),
+                    "Lantern cleanup");
+            require(bag, 5, Material.LANTERN, 1);
+            require(bag, 6, Material.SOUL_LANTERN, 1);
+            require(bag, 7, Material.STONE, 1);
+            check(bag.getItem(8) == null, "Extra lantern");
             var back = DockBag.exchange(data, bag.getContents(), 0, false);
             check(
                     normal[0].equals(back.items()[0])
@@ -213,11 +238,13 @@ final class DockTrial {
                                     ItemStack.serializeItemsAsBytes(back.items())),
                             0,
                             true);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 8; i++)
                 check(reload.items()[i].equals(bag.getItem(i)), "Reload " + i);
         } finally {
-            placement.untag(block);
-            block.setType(Material.AIR, false);
+            for (var part : List.of(above, below, block)) {
+                placement.untag(part);
+                part.setType(Material.AIR, false);
+            }
         }
         check(
                 !placement.tagged(block)
