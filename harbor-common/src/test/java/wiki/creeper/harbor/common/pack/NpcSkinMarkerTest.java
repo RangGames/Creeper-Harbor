@@ -84,6 +84,37 @@ class NpcSkinMarkerTest {
         assertEquals(1, notes.size());
     }
 
+    @Test
+    void patchesOnlyTheCompatiblePlayerDisplayFragmentOnce() {
+        var notes = new ArrayList<String>();
+        byte[] other = "void main() {}".getBytes(StandardCharsets.UTF_8);
+        assertSame(other, NpcSkinMarker.apply(NpcSkinMarker.FRAGMENT, other, notes));
+        byte[] legacy = "#define MAYBE_PLAYERDISP 1".getBytes(StandardCharsets.UTF_8);
+        assertSame(legacy, NpcSkinMarker.apply(NpcSkinMarker.FRAGMENT, legacy, notes));
+        assertEquals(1, notes.size());
+        byte[] merged =
+                """
+                #define MAYBE_PLAYERDISP 1
+                void main() {
+                executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
+                fragColor = sampleColorForAccumulation(texture(Sampler0, texCoord0) * lightMapColor);
+                }
+                """
+                        .getBytes(StandardCharsets.UTF_8);
+        byte[] patched = NpcSkinMarker.apply(NpcSkinMarker.FRAGMENT, merged, notes);
+        String shader = new String(patched, StandardCharsets.UTF_8);
+        assertTrue(shader.contains("ivec4(72, 66, " + NpcSkinMarker.LIGHT + ", 255)"));
+        assertTrue(shader.contains("if (skin.a < 0.5) discard;"));
+        assertTrue(shader.contains("executeAlphaOnlyPhase(gl_FragCoord.z, 1.0);"));
+        assertTrue(shader.contains("sampleColorForAccumulation(npc)"));
+        assertTrue(
+                shader.stripTrailing()
+                        .endsWith(
+                                "fragColor = sampleColorForAccumulation(texture(Sampler0, texCoord0) * lightMapColor);\n}"));
+        assertSame(patched, NpcSkinMarker.apply(NpcSkinMarker.FRAGMENT, patched, notes));
+        assertEquals(1, notes.size());
+    }
+
     private static String patch(byte[] data) {
         List<String> notes = new ArrayList<>();
         String out =

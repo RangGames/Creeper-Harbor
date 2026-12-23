@@ -10,10 +10,11 @@ import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 
 /**
- * Keeps NPCs lit at night (proposed). Pixel (0, 0) of every {@code
- * assets/<ns>/textures/entity/npc/*.png} becomes RGB 72, 66, {@link #LIGHT} with full alpha; that
- * corner is unused by the skin layout. The core entity vertex shader gets a hook that raises the
- * block light of a marked texture to at least {@link #LIGHT}, so players and mobs are left alone.
+ * Keeps NPCs lit at night and protects the colors and coverage of marked skins. Pixel (0, 0) of
+ * every {@code assets/<ns>/textures/entity/npc/*.png} becomes RGB 72, 66, {@link #LIGHT} with full
+ * alpha; that corner is unused by the skin layout. The core entity vertex shader gets a hook that
+ * raises the block light of a marked texture to at least {@link #LIGHT}, so players and mobs are
+ * left alone.
  *
  * <p>The hook is patched into whichever {@code entity.vsh} the pack ends up with: a merged pack's
  * own (e.g. ModelEngine's, whose {@code entity.fsh} needs its vertex shader's outputs) wins over
@@ -27,6 +28,8 @@ final class NpcSkinMarker {
     static final int ARGB = 0xFF000000 | 72 << 16 | 66 << 8 | LIGHT;
 
     static final String SHADER = "assets/minecraft/shaders/core/entity.vsh";
+
+    static final String FRAGMENT = "assets/minecraft/shaders/core/entity.fsh";
 
     private static final Pattern NPC_SKIN =
             Pattern.compile("assets/[a-z0-9_.-]+/textures/entity/npc/[a-z0-9_./-]+\\.png");
@@ -53,6 +56,44 @@ final class NpcSkinMarker {
 
             """;
 
+    // Read marked mannequin skins identically in all three transparency passes. Transparent
+    // sleeve/hat texels must not write depth or absorb light. Solid texels keep their original
+    // pigment, with neutral shading independent of overlay tint and light-map alpha. Keep
+    // intentional invisibility intact.
+    private static final String COVERAGE =
+            """
+                #if !defined(EMISSIVE) && !defined(GLINT) && !defined(DISSOLVE) && !defined(OIT_ADDITIVE) && !defined(APPLY_TEXTURE_MATRIX)
+                if (textureSize(Sampler0, 0) == ivec2(64) &&
+                    ivec4(round(texelFetch(Sampler0, ivec2(0), 0) * 255.0)) == ivec4(72, 66, 15, 255)) {
+                    #ifdef PER_FACE_LIGHTING
+                    vec4 npcTint = gl_FrontFacing ? vertexPerFaceColorFront : vertexPerFaceColorBack;
+                    #else
+                    vec4 npcTint = vertexColor;
+                    #endif
+                    if (npcTint.a * ColorModulator.a >= 0.99) {
+                        ivec2 at = clamp(ivec2(texCoord0 * 64.0), ivec2(0), ivec2(63));
+                        vec4 skin = texelFetch(Sampler0, at, 0);
+                        if (skin.a < 0.5) discard;
+                        #ifdef OIT_ALPHA_ONLY
+                        executeAlphaOnlyPhase(gl_FragCoord.z, 1.0);
+                        #else
+                        vec3 light = npcTint.rgb * ColorModulator.rgb * lightMapColor.rgb;
+                        float shade = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
+                        vec3 lit = skin.rgb * shade;
+                        vec4 npc = apply_fog(vec4(lit, 1.0), sphericalVertexDistance, cylindricalVertexDistance,
+                                             FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart,
+                                             FogRenderDistanceEnd, FogColor);
+                        #ifdef OIT_ACCUMULATE
+                        npc = sampleColorForAccumulation(npc);
+                        #endif
+                        fragColor = npc;
+                        #endif
+                        return;
+                    }
+                }
+                #endif
+            """;
+
     private NpcSkinMarker() {}
 
     /** Whether a merged pack's copy of this path should win over Harbor's generated one. */
@@ -64,6 +105,21 @@ final class NpcSkinMarker {
     static byte[] apply(String path, byte[] data, List<String> notes) {
         if (path.equals(SHADER)) {
             return patchShader(data, notes);
+        }
+        if (path.equals(FRAGMENT)) {
+            String src = new String(data, StandardCharsets.UTF_8);
+            // Only the merged player-display shader for this client generation has this contract.
+            if (!src.contains("MAYBE_PLAYERDISP") || src.contains("vec4 npcTint")) return data;
+            String start = MAIN + " {";
+            if (!src.contains(start)
+                    || !src.contains("executeAlphaOnlyPhase(")
+                    || !src.contains("sampleColorForAccumulation(")
+                    || !src.contains("texCoord0")
+                    || !src.contains("lightMapColor")) {
+                notes.add(FRAGMENT + ": NPC 스킨을 처리할 수 없는 셰이더 버전입니다");
+                return data;
+            }
+            return src.replace(start, start + "\n" + COVERAGE).getBytes(StandardCharsets.UTF_8);
         }
         if (!NPC_SKIN.matcher(path).matches()) {
             return data;

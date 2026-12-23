@@ -163,45 +163,44 @@ vec3 ambAurora(vec3 rd, float now, vec3 lowCol, vec3 highCol) {
     return mix(lowCol, highCol, smoothstep(0.15, 0.6, rd.y)) * acc * elev;
 }
 
-/**
- * One cloud noise octave, faded toward its mean where it would alias: the effect textures have no
- * mipmaps, so detail finer than about a texel per pixel (far toward the horizon) shimmers and
- * changes shape with every small camera move. texelsPerPixel = noise texels one pixel covers.
- */
-float ambCloudOctave(vec2 uv, float texelsPerPixel, int channel) {
-    vec4 t = noiseTex(uv);
-    float v = channel == 0 ? t.r : t.b;
-    return mix(v, 0.5, smoothstep(0.35, 1.6, texelsPerPixel));
+/** Smooth triangular gradient noise. Each corner vanishes before leaving the triangle. */
+float ambPuff(vec2 p) {
+    vec2 cell = floor(p + dot(p, vec2(0.366025404)));
+    vec2 x = p - cell + dot(cell, vec2(0.211324865));
+    vec2 side = x.x > x.y ? vec2(1, 0) : vec2(0, 1);
+    vec2 y = x - side + 0.211324865;
+    vec2 z = x - 0.577350269;
+    vec3 w = max(vec3(0.5) - vec3(dot(x,x), dot(y,y), dot(z,z)), 0.0);
+    w *= w;
+    vec3 g = vec3(dot(hash22(cell) - 0.5, x), dot(hash22(cell + side) - 0.5, y),
+                  dot(hash22(cell + 1.0) - 0.5, z));
+    return 112.0 * dot(w * w, g);
 }
 
-/** Cloud density field (0..1) and its screen-space change (for anti-aliasing). */
-float ambCloudField(vec2 uv, vec2 wind, float fp) {
-    float a = ambCloudOctave(uv * 0.45 + wind, fp * 0.45, 0);
-    float b = ambCloudOctave(uv * 1.10 - wind * 1.4 + 0.37, fp * 1.10, 1);
-    return a * 0.72 + b * 0.28;
+// Advect all scales together. Rotate the detail layers to break up the lattice.
+float ambCloudField(vec2 p, float detail) {
+    mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+    float mass = ambPuff(p);
+    vec2 q = turn * p * 2.13 + vec2(17.1, 8.2);
+    float rim = ambPuff(q);
+    float curl = ambPuff(turn * q * 2.06 + 31.4);
+    return mass * 0.62 + rim * 0.27 + curl * (0.11 * detail);
 }
 
-/** Soft toon clouds: rgb and coverage. Calm, large shapes that stay put when the view moves. */
+/** Soft toon clouds, with a continuous deck instead of wrapped texture coordinates. */
 vec4 ambClouds(Amb a, vec3 rd, float now) {
     if (rd.y <= 0.0) return vec4(0.0);
-    // Cloud deck projection: the +0.22 keeps the horizon from magnifying the noise without bound
-    vec2 uv = rd.xz / (rd.y + 0.22) * 0.11;
-    vec2 wind = vec2(now * 0.00006, now * 0.000025);
-    // Noise texels one screen pixel covers at the base frequency (256 texels per uv unit)
-    float fp = length(fwidth(uv)) * 256.0;
-    float n = ambCloudField(uv, wind, fp);
-    // Edge width grows with how fast the field changes per pixel: no popping thin edges
-    float aa = clamp(fwidth(n) * 1.5, 0.0, 0.25);
-    float dens = smoothstep(0.48 - aa, 0.68 + aa, n);
-    vec2 uv2 = rd.xz / (rd.y + 0.40) * 0.22 + wind * 1.6;
-    float fp2 = length(fwidth(uv2)) * 256.0;
-    float w = ambCloudOctave(uv2 * vec2(0.35, 1.1), fp2 * 1.1, 1);
-    float waa = clamp(fwidth(w) * 1.5, 0.0, 0.25);
-    float wisp = smoothstep(0.56 - waa, 0.80 + waa, w) * 0.40;
-    // Lit side: a gentle gradient toward the light (wider offset, low gain: no flicker)
-    vec2 toL = normalize(a.light.xz + 1e-4) * 0.08;
-    float n2 = ambCloudField(uv + toL, wind, fp);
-    float lit = smoothstep(0.30, 0.70, clamp(0.5 + (n - n2) * 2.5, 0.0, 1.0));
+    float elevation = rd.y + 0.22;
+    vec2 uv = rd.xz / elevation * 2.65;
+    float phase = now * (TAU / 24000.0);
+    vec2 wind = vec2(5.4, 2.2) * sin(phase) + vec2(-2.2, 5.4) * (1.0 - cos(phase));
+    vec2 p = uv + wind + vec2(6.8, 10.4);
+    float detail = smoothstep(0.04, 0.32, rd.y);
+    float n = ambCloudField(p, detail);
+    float dens = smoothstep(-0.11, 0.17, n);
+    float wisp = smoothstep(0.09, 0.52, ambPuff(p * vec2(0.74, 2.4) + 42.1)) * 0.23;
+    float n2 = ambCloudField(p + a.light.xz * 0.23, detail);
+    float lit = smoothstep(-0.46, 0.20, n - n2 - n * 0.22);
     vec3 litCol = mix(vec3(0.20, 0.25, 0.42), vec3(1.0, 0.98, 0.95), a.dayL);
     litCol = mix(litCol, vec3(1.0, 0.62, 0.38), a.dusk);
     vec3 shCol = mix(vec3(0.06, 0.08, 0.16), vec3(0.62, 0.70, 0.86), a.dayL);
@@ -209,11 +208,12 @@ vec4 ambClouds(Amb a, vec3 rd, float now) {
     vec3 col = mix(shCol, litCol, lit);
     float toSun = max(dot(rd, a.sun), 0.0);
     // Silver lining on the edges near the sun
+    col += vec3(0.04, 0.055, 0.085) * a.dayL * (1.0 - a.dusk);
     col += a.lightCol * pow(toSun, 8.0) * dens * (1.0 - dens) * 2.5;
     col = mix(col, litCol, wisp * (1.0 - dens));
     // Thin out toward the horizon, where the deck is far and detail is gone anyway
     float horizon = smoothstep(0.02, 0.24, rd.y);
-    return vec4(col, max(dens, wisp) * horizon);
+    return vec4(col, (dens + wisp * (1.0 - dens)) * horizon);
 }
 
 /** The full painted sky of the current styles. */
@@ -327,7 +327,7 @@ float ambMist(Amb a, Scene s, float amount) {
  * come through gaps when a building or a tree stands in front of the sun. Samples off the screen
  * are left out; with none on screen the pixel's own sky flag decides.
  */
-float ambShaftOpen(Scene s, sampler2D depthTex, vec3 light) {
+float ambShaftOpen(Scene s, sampler2D depthTex, vec3 light, float originY) {
     vec4 c = s.vp * vec4(s.ro + light * 512.0, 1.0);
     if (c.w <= 1e-4) return s.sky ? 1.0 : 0.0;
     vec2 target = c.xy / c.w * 0.5 + 0.5;
@@ -339,7 +339,15 @@ float ambShaftOpen(Scene s, sampler2D depthTex, vec3 light) {
     for (int i = 0; i < 20; i++) {
         vec2 uv = s.uv + dir * (float(i) + jitter);
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
-        open += texture(depthTex, uv).r <= 0.0 ? 1.0 : 0.0;
+        float depth = textureLod(depthTex, uv, 0.0).r;
+        if (depth <= 0.0) {
+            open += 1.0;
+        } else {
+            // A vanilla cloud hidden under the painted sky must not cast a rectangular shadow.
+            vec4 hit = s.invVP * vec4(uv * 2.0 - 1.0, depth, 1.0);
+            float y = hit.y / hit.w + fxCam.y + originY;
+            if (y > 186.0 && y < 202.0 && hit.w > 0.0 && hit.w < 1.0 / 64.0) open += 1.0;
+        }
         count += 1.0;
     }
     return count > 0.0 ? open / count : (s.sky ? 1.0 : 0.0);
@@ -349,7 +357,7 @@ float ambShaftOpen(Scene s, sampler2D depthTex, vec3 light) {
  * Crepuscular rays toward the sun (or moon): angular noise streaks in the air, kept only where
  * the screen way to the light is open sky (no light through buildings).
  */
-vec3 ambShafts(Amb a, Scene s, sampler2D depthTex) {
+vec3 ambShafts(Amb a, Scene s, sampler2D depthTex, float originY) {
     float cosA = dot(s.rd, a.light);
     if (cosA <= 0.0) return vec3(0.0);
     float cone = pow(cosA, 6.0);
@@ -357,11 +365,12 @@ vec3 ambShafts(Amb a, Scene s, sampler2D depthTex) {
     vec3 up = abs(a.light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 bx = normalize(cross(a.light, up));
     vec3 by = cross(bx, a.light);
-    float ang = atan(dot(s.rd, by), dot(s.rd, bx));
-    float rays = noiseTex(vec2(ang / TAU * 8.0, s.now * 0.0008)).r;
-    rays = smoothstep(0.35, 0.80, rays) * 0.8 + 0.2 * noiseTex(vec2(ang / TAU * 16.0, 0.5 + s.now * 0.0011)).b;
+    vec2 radial = vec2(dot(s.rd, bx), dot(s.rd, by));
+    radial /= max(length(radial), 1e-5);
+    float rays = 0.5 + 0.42 * ambPuff(radial * 5.0 + s.now * 0.0005);
+    rays = (0.24 + 0.61 * smoothstep(0.19, 0.86, rays)) * (1.0 - smoothstep(0.994, 1.0, cosA));
     float air = 1.0 - exp(-min(s.tScene, 120.0) * 0.025);
-    float open = ambShaftOpen(s, depthTex, a.light);
+    float open = ambShaftOpen(s, depthTex, a.light, originY);
     return a.lightCol * rays * cone * air * open * a.shafts * 0.35;
 }
 
@@ -570,11 +579,18 @@ void ambienceWorld(sampler2D bus, sampler2D depthTex, Scene s, inout vec3 color,
     // count as sky too. Not relative to the water: flat worlds report sea level -63, which turned
     // every far building of the lobby and the harbor into sky.
     float absY = s.wp.y + float(shInt(bus, SH_ORIGIN_Y));
-    bool skyLike = s.sky || (s.tScene > 96.0 && absY > 186.0);
+    // In the elevated lobby, overhead cloud faces can be closer than 96 blocks.
+    bool cloudDeck = s.tScene > 64.0 && absY > 186.0 && absY < 202.0;
+    bool skyLike = s.sky || cloudDeck || (s.tScene > 96.0 && absY > 186.0);
     // Graphics options (/설정): each part can be off on its own
     bool fog = sceneOpt(s, SH_O_FOG);
     if (skyLike) {
-        if (a.skyBlend > 0.0 && sceneOpt(s, SH_O_SKY)) color = mix(color, ambSky(a, s.rd, s.now, s.intensity), a.skyBlend);
+        if (a.skyBlend > 0.0 && sceneOpt(s, SH_O_SKY)) {
+            // Use a smooth backdrop instead of letting vanilla cuboid clouds leak through.
+            vec3 sky = ambSky(a, s.rd, s.now, s.intensity);
+            float cover = smoothstep(0.0, 0.20, s.rd.y) * smoothstep(0.0, 0.80, a.skyBlend) * (1.0 - a.skyless);
+            color = mix(color, sky, mix(a.skyBlend, 1.0, cover));
+        }
         if (fog) {
             float hf = ambFog(a, s, 400.0) * pow(1.0 - abs(s.rd.y), 6.0);
             color = mix(color, fogLit, hf);
@@ -596,7 +612,7 @@ void ambienceWorld(sampler2D bus, sampler2D depthTex, Scene s, inout vec3 color,
         mistCol += a.lightCol * pow(max(dot(s.rd, a.sun), 0.0), 4.0) * 0.4;
         color = mix(color, mistCol, m * 0.85);
     }
-    if (a.shafts > 0.0 && a.skyless < 1.0 && sceneOpt(s, SH_O_LIGHT_SHAFTS)) add += ambShafts(a, s, depthTex);
+    if (a.shafts > 0.0 && a.skyless < 1.0 && sceneOpt(s, SH_O_LIGHT_SHAFTS)) add += ambShafts(a, s, depthTex, float(shInt(bus, SH_ORIGIN_Y)));
     if (!sceneOpt(s, SH_O_PARTICLES)) return;
     ambStyleMotes(a, s, a.style, a.prog, color, add);
     if (a.prev != a.style) ambStyleMotes(a, s, a.prev, 1.0 - a.prog, color, add);
