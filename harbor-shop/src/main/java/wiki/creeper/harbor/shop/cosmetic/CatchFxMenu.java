@@ -104,6 +104,11 @@ public final class CatchFxMenu {
                                                 "tab", msg().get("shop.catchfx.gui.tab." + key))),
                         6);
         menu.band(0).band(5);
+        if (tab != TAB_CARD)
+            menu.design(
+                    tab == TAB_CATCH
+                            ? wiki.creeper.harbor.core.gui.InventoryPage.CATCH
+                            : wiki.creeper.harbor.core.gui.InventoryPage.CAST);
 
         for (int i = 0; i < TABS.size(); i++) {
             int t = i;
@@ -162,7 +167,7 @@ public final class CatchFxMenu {
                 lore.add(msg().get("shop.catchfx.gui.click.catch_small"));
             }
             menu.button(
-                    slots[i],
+                    tab == TAB_CARD ? slots[i] : 18 + i,
                     icon(
                             icons.get(i % icons.size()),
                             msg().get("shop.catchfx." + skinKey(tab) + "." + name),

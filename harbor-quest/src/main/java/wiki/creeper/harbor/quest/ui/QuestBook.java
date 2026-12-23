@@ -15,7 +15,6 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
-import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
@@ -50,7 +49,7 @@ public final class QuestBook {
 
     private static final int ROWS = 6;
 
-    private static final int COLUMNS = 4;
+    private static final int COLUMNS = 9;
     private static final int PER_PAGE = 4 * COLUMNS;
     private static final int NAV = 45;
 
@@ -105,10 +104,11 @@ public final class QuestBook {
         tabs(menu, player, hp, tab);
         shortcuts(menu, player, tab);
         int start = shownPage * PER_PAGE;
+        menu.caption(0, (shownPage + 1) + " / " + pages);
         for (int i = 0; i < PER_PAGE && start + i < quests.size(); i++) {
             QuestDef def = quests.get(start + i);
             menu.button(
-                    MenuGrid.showcase(i),
+                    9 + i,
                     icons.icon(player, hp, def, tab),
                     e -> click(player, def, tab, shownPage, e.getClick()));
         }

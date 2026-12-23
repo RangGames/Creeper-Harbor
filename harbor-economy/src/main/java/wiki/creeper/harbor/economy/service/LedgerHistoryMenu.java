@@ -82,6 +82,8 @@ final class LedgerHistoryMenu {
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
         menu.band(0).band(5);
+        menu.caption(1, cur);
+        menu.caption(0, (shown + 1) + " / " + pages);
         menu.button(
                 GOLD_TAB,
                 tab(Currency.GOLD, currency == Currency.GOLD),

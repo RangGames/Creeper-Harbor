@@ -94,7 +94,7 @@ public final class ChoiceMenu extends Menu {
     }
 
     public static Menu fishDetail(Component title) {
-        return new ChoiceMenu(title, 6);
+        return new ChoiceMenu(title, 6).design(InventoryPage.FISH);
     }
 
     public static void show(
@@ -105,9 +105,30 @@ public final class ChoiceMenu extends Menu {
             List<Component> body,
             List<Dialogs.Choice> options,
             IntConsumer select) {
+        show(api, theme, player, title, body, options, select, "", 0);
+    }
+
+    public static void show(
+            HarborApi api,
+            Theme theme,
+            Player player,
+            Component title,
+            List<Component> body,
+            List<Dialogs.Choice> options,
+            IntConsumer select,
+            String objective,
+            double progress) {
         var screen =
                 new Screen(
-                        api, theme, player, title, List.copyOf(body), List.copyOf(options), select);
+                        api,
+                        theme,
+                        player,
+                        title,
+                        List.copyOf(body),
+                        List.copyOf(options),
+                        select,
+                        objective,
+                        progress);
         if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu current) {
             current.afterClick(player, () -> screen.open(0));
         } else screen.open(0);
@@ -117,7 +138,7 @@ public final class ChoiceMenu extends Menu {
             HarborApi api, Theme theme, Player p, Component title, List<Component> lines) {
         var items =
                 lines.stream().map(line -> new Dialogs.Choice(line, Component.empty())).toList();
-        new Screen(api, theme, p, title, List.of(), items, null).open(0);
+        new Screen(api, theme, p, title, List.of(), items, null, "", 0).open(0);
     }
 
     private record Screen(
@@ -127,7 +148,9 @@ public final class ChoiceMenu extends Menu {
             Component title,
             List<Component> body,
             List<Dialogs.Choice> options,
-            @Nullable IntConsumer select) {
+            @Nullable IntConsumer select,
+            String objective,
+            double progress) {
         void open(int page) {
             if (!player.isOnline() || api.players().frozen(player.getUniqueId())) return;
             var layout = new ChoicePage(options.size(), page);
@@ -136,6 +159,23 @@ public final class ChoiceMenu extends Menu {
             int rows = layout.rows();
             var action = select;
             var menu = new ChoiceMenu(title, rows);
+            switch (theme) {
+                case ROD -> menu.design(InventoryPage.ENCHANT);
+                case DETAIL -> {
+                    menu.design(InventoryPage.DETAIL);
+                    menu.caption(1, objective);
+                    menu.caption(2, Long.toString(Math.round(116 * Math.clamp(progress, 0, 1))));
+                }
+                case DAILY -> menu.design(InventoryPage.DAILY);
+                case WEEKLY -> menu.design(InventoryPage.WEEKLY);
+                case COLLECT -> menu.design(InventoryPage.COLLECT);
+                case PET -> menu.design(InventoryPage.PET);
+                case AIRSHIP -> menu.design(InventoryPage.AIRSHIP);
+                default -> {}
+            }
+            menu.caption(0, (page + 1) + " / " + Math.max(1, Math.ceilDiv(options.size(), PAGE)));
+            for (int i = 0; i < body.size(); i++)
+                menu.caption(100 + i, PanelCanvas.plain(body.get(i)));
             var msg = api.messages();
             menu.button(13, MenuIcons.of(theme.header, title, body), null);
             for (int j = 0; j < count; j++) {

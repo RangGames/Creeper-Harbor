@@ -206,6 +206,12 @@ public final class SellMenu implements Listener {
                     icon(Material.SHIELD, "economy.sell_menu.return_protected", List.of()));
         }
         inv.setItem(CLOSE, icon(Material.BARRIER, "economy.sell_menu.close", List.of()));
+        for (int slot : new int[] {FILL, INFO, SELL, RETURN_PROTECTED, CLOSE}) {
+            var item = inv.getItem(slot);
+            if (item != null
+                    && wiki.creeper.harbor.core.api.ItemModels.apply(
+                            item, "harbor:ui/inventory_label")) inv.setItem(slot, item);
+        }
     }
 
     private ItemStack icon(Material material, String nameKey, List<String> loreKeys) {

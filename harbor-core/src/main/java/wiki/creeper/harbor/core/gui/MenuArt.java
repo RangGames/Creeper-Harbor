@@ -82,6 +82,23 @@ final class MenuArt {
             Component vanilla,
             boolean animated) {
         if (holder == null) return Component.empty().append(vanilla).append(title);
+        InventoryPage page =
+                holder instanceof Menu m
+                        ? m.layout()
+                        : InventoryPage.lookup(
+                                holder.getClass()
+                                        .getName()
+                                        .substring(
+                                                holder.getClass().getName().lastIndexOf('.') + 1));
+        if (page != null
+                && holder.getClass().getName().startsWith("wiki.creeper.harbor.")
+                && PanelCanvas.available()) {
+            Component skin =
+                    holder instanceof Menu m
+                            ? m.illustratedTitle(page)
+                            : InventoryPanels.render(page, holder.getInventory(), title);
+            return Component.empty().append(vanilla).append(skin);
+        }
         if (holder instanceof ChoiceMenu menu) return paper(menu.getInventory(), title, vanilla);
         String name = holder.getClass().getName();
         if (!name.startsWith("wiki.creeper.harbor."))

@@ -370,7 +370,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/info.png",
       "height": 127,
-      "ascent": 13,
+      "ascent": 15,
       "chars": [
         ""
       ]
@@ -379,7 +379,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/job.png",
       "height": 13,
-      "ascent": -7,
+      "ascent": -6,
       "chars": [
         "",
         "\u0000\u0000\u0000"
@@ -389,7 +389,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/quality.png",
       "height": 8,
-      "ascent": -65,
+      "ascent": -67,
       "chars": [
         ""
       ]
@@ -397,8 +397,8 @@
     {
       "type": "bitmap",
       "file": "harbor:font/jobs/bar.png",
-      "height": 3,
-      "ascent": -30,
+      "height": 8,
+      "ascent": -27,
       "chars": [
         "",
         "",
@@ -436,7 +436,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/level.png",
       "height": 12,
-      "ascent": -8,
+      "ascent": -7,
       "chars": [
         "",
         "",
@@ -451,7 +451,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/exp.png",
       "height": 10,
-      "ascent": -19,
+      "ascent": -16,
       "chars": [
         ""
       ]
@@ -460,7 +460,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/exp_state.png",
       "height": 10,
-      "ascent": -19,
+      "ascent": -16,
       "chars": [
         ""
       ]
@@ -469,7 +469,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/overflow.png",
       "height": 10,
-      "ascent": -19,
+      "ascent": -16,
       "chars": [
         ""
       ]
@@ -478,7 +478,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/count.png",
       "height": 8,
-      "ascent": -65,
+      "ascent": -67,
       "chars": [
         ""
       ]
@@ -521,7 +521,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/tree.png",
       "height": 127,
-      "ascent": 13,
+      "ascent": 15,
       "chars": [
         ""
       ]
@@ -734,7 +734,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/admin.png",
       "height": 127,
-      "ascent": 13,
+      "ascent": 15,
       "chars": [
         ""
       ]

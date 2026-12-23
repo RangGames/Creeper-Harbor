@@ -374,6 +374,7 @@ final class HousingMenu extends DockMenuBase {
         for (int i = 0; i < PlotProfile.FLAGS.size(); i++) {
             int flag = PlotProfile.FLAGS.get(i);
             boolean on = own.profile.visitorsMay(flag);
+            menu.caption(slot, Boolean.toString(on));
             String key = PlotProfile.flagKey(flag);
             menu.button(
                     slot,

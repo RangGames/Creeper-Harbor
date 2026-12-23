@@ -158,7 +158,7 @@ final class HarborExhibit {
                                                 null);
                                     }
                                     m.button(
-                                            22,
+                                            40,
                                             MenuIcons.of(
                                                     Material.BOOK,
                                                     Component.text(

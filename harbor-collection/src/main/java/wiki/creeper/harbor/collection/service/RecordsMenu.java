@@ -24,7 +24,6 @@ import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
-import wiki.creeper.harbor.core.gui.MenuGrid;
 
 /**
  * Biggest-catch records screen (/기록, proposed). Opened without arguments it shows species selection
@@ -37,7 +36,7 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  */
 final class RecordsMenu {
 
-    private static final int COLUMNS = 4;
+    private static final int COLUMNS = 9;
     private static final int PER_PAGE = 4 * COLUMNS;
     private static final int TOP = 10;
 
@@ -84,6 +83,7 @@ final class RecordsMenu {
                         false),
                 null);
         int start = shown * PER_PAGE;
+        menu.caption(0, (shown + 1) + " / " + pages);
         for (int i = 0; i < PER_PAGE && start + i < fish.size(); i++) {
             FishDef f = fish.get(start + i);
             boolean known = collection.entry(uuid, f.id(), CollectionScope.TOTAL).isPresent();
@@ -104,7 +104,7 @@ final class RecordsMenu {
                                             ? "collection.records.pick_hint"
                                             : "collection.records.pick_locked"));
             menu.button(
-                    MenuGrid.showcase(i),
+                    9 + i,
                     MenuItems.fish(
                             api,
                             f,
@@ -166,6 +166,13 @@ final class RecordsMenu {
                     selected ? null : e -> open(viewer, fish, l, back));
         }
         List<RecordEntry> top = collection.serverTop(fish.id(), league, TOP);
+        for (int rank = 0; rank < Math.min(3, top.size()); rank++)
+            menu.caption(
+                    rank + 1,
+                    CollectionManager.fmt(top.get(rank).size()) + (rank == 0 ? " cm" : ""));
+        collection
+                .entry(viewer.getUniqueId(), fish.id(), CollectionScope.TOTAL)
+                .ifPresent(e -> menu.caption(0, CollectionManager.fmt(e.maxSize()) + " cm"));
         for (int i = 0; i < TOP; i++) {
             ItemStack icon =
                     i < top.size()

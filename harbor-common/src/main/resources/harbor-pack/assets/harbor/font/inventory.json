@@ -1,0 +1,7456 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/frame1.png",
+      "height": 51,
+      "ascent": 18,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/frame2.png",
+      "height": 69,
+      "ascent": 18,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/frame3.png",
+      "height": 87,
+      "ascent": 18,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/frame4.png",
+      "height": 105,
+      "ascent": 18,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/frame5.png",
+      "height": 123,
+      "ascent": 18,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/frame6.png",
+      "height": 141,
+      "ascent": 18,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/slot.png",
+      "height": 16,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/slot.png",
+      "height": 16,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/slot.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/slot.png",
+      "height": 16,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/slot.png",
+      "height": 16,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/slot.png",
+      "height": 16,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a16_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a16_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a16_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a16_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a16_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a16_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a36_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a36_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a36_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a36_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a36_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a36_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a46_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a46_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a46_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a46_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a46_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a46_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a52_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a52_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a52_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a52_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a52_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a52_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a54_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a54_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a54_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a54_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a54_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a54_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a56_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a56_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a56_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a56_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a56_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a56_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a58_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a58_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a58_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a58_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a58_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a58_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a70_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a70_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a70_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a70_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a70_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a70_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a74_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a74_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a74_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a74_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a74_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a74_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a84_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a84_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a84_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a84_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a84_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a84_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a86_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a86_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a86_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a86_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a86_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a86_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a92_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a92_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a92_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a92_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a92_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a92_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a94_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a94_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a94_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a94_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a94_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a94_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a100_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a100_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a100_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a100_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a100_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a100_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a104_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a104_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a104_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a104_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a104_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a104_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a160_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b16_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b16_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b16_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b16_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b16_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b16_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b32_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b32_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b32_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b32_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b32_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b32_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b34_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b34_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b34_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b34_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b34_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b34_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b36_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b36_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b36_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b36_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b36_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b36_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b44_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b44_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b44_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b44_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b44_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b44_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b46_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b46_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b46_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b46_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b46_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b46_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b50_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b50_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b50_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b50_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b50_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b50_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b52_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b52_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b52_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b52_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b52_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b52_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b54_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b54_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b54_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b54_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b54_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b54_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b56_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b56_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b56_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b56_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b56_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b56_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b58_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b58_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b58_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b58_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b58_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b58_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b70_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b70_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b70_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b70_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b70_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b70_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b74_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b74_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b74_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b74_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b74_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b74_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b84_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b84_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b84_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b84_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b84_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b84_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b86_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b86_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b86_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b86_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b86_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b86_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b92_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b92_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b92_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b92_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b92_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b92_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b94_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b94_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b94_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b94_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b94_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b94_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b100_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b100_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b100_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b100_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b100_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b100_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b104_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b104_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b104_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b104_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b104_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b104_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/b160_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm16_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm16_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm16_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm16_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm16_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm16_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm32_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm32_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm32_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm32_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm32_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm32_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm34_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm34_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm34_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm34_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm34_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm34_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm36_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm36_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm36_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm36_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm36_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm36_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm44_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm44_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm44_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm44_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm44_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm44_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm46_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm46_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm46_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm46_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm46_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm46_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm50_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm50_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm50_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm50_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm50_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm50_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm52_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm52_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm52_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm52_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm52_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm52_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm54_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm54_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm54_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm54_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm54_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm54_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm56_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm56_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm56_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm56_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm56_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm56_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm58_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm58_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm58_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm58_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm58_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm58_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm70_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm70_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm70_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm70_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm70_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm70_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm74_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm74_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm74_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm74_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm74_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm74_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm84_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm84_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm84_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm84_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm84_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm84_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm86_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm86_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm86_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm86_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm86_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm86_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm92_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm92_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm92_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm92_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm92_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm92_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm94_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm94_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm94_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm94_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm94_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm94_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm100_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm100_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm100_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm100_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm100_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm100_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm104_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm104_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm104_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm104_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm104_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm104_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card16_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card16_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card16_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card16_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card16_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card16_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card36_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card36_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card36_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card36_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card36_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card36_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card46_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card46_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card46_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card46_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card46_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card46_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card52_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card52_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card52_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card52_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card52_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card52_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card54_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card54_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card54_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card54_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card54_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card54_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card56_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card56_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card56_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card56_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card56_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card56_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card58_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card58_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card58_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card58_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card58_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card58_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card70_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card70_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card70_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card70_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card70_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card70_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card74_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card74_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card74_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card74_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card74_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card74_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card84_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card84_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card84_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card84_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card84_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card84_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card86_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card86_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card86_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card86_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card86_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card86_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card92_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card92_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card92_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card92_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card92_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card92_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card94_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card94_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card94_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card94_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card94_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card94_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card100_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card100_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card100_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card100_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card100_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card100_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card104_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card104_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card104_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card104_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card104_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card104_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d16_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d16_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d16_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d16_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d16_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d16_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d32_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d32_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d32_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d32_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d32_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d32_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d34_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d34_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d34_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d34_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d34_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d34_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d36_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d36_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d36_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d36_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d36_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d36_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d44_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d44_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d44_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d44_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d44_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d44_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d46_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d46_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d46_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d46_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d46_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d46_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d50_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d50_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d50_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d50_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d50_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d50_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d52_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d52_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d52_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d52_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d52_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d52_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d54_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d54_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d54_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d54_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d54_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d54_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d56_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d56_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d56_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d56_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d56_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d56_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d58_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d58_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d58_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d58_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d58_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d58_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d70_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d70_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d70_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d70_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d70_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d70_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d74_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d74_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d74_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d74_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d74_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d74_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d84_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d84_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d84_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d84_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d84_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d84_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d86_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d86_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d86_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d86_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d86_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d86_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d92_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d92_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d92_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d92_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d92_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d92_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d94_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d94_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d94_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d94_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d94_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d94_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d100_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d100_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d100_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d100_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d100_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d100_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d104_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d104_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d104_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d104_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d104_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d104_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -23,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -59,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -77,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d160_16.png",
+      "height": 18,
+      "ascent": -95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card44_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card50_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a32_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a34_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a44_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_35.png",
+      "height": 37,
+      "ascent": -22,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_35.png",
+      "height": 37,
+      "ascent": -34,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_35.png",
+      "height": 37,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_35.png",
+      "height": 37,
+      "ascent": -50,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a50_35.png",
+      "height": 37,
+      "ascent": -68,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_34.png",
+      "height": 36,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card32_34.png",
+      "height": 36,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_34.png",
+      "height": 36,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card34_34.png",
+      "height": 36,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_34.png",
+      "height": 36,
+      "ascent": -5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/card160_34.png",
+      "height": 36,
+      "ascent": -41,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d26_26.png",
+      "height": 28,
+      "ascent": -8,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/d28_26.png",
+      "height": 28,
+      "ascent": -8,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/a30_15.png",
+      "height": 15,
+      "ascent": -21,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/sm160_15.png",
+      "height": 17,
+      "ascent": -78,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/switch0.png",
+      "height": 10,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/switch1.png",
+      "height": 10,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/empty.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill1.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill2.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill3.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill4.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill5.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill6.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill7.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill8.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill9.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill10.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill11.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill12.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill13.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill14.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill15.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill16.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill17.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill18.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill19.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill20.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill21.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill22.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill23.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill24.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill25.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill26.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill27.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill28.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill29.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill30.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill31.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill32.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill33.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill34.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill35.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill36.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill37.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill38.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill39.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill40.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill41.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill42.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill43.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill44.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill45.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill46.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill47.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill48.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill49.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill50.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill51.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill52.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill53.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill54.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill55.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill56.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill57.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill58.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill59.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill60.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill61.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill62.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill63.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill64.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill65.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill66.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill67.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill68.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill69.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill70.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill71.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill72.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill73.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill74.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill75.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill76.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill77.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill78.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill79.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill80.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill81.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill82.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill83.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill84.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill85.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill86.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill87.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill88.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill89.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill90.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill91.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill92.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill93.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill94.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill95.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill96.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill97.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill98.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill99.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill100.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill101.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill102.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill103.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill104.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill105.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill106.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill107.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill108.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill109.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill110.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill111.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill112.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill113.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill114.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill115.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/fill116.png",
+      "height": 10,
+      "ascent": -80,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_rod.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_rod.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_quill.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_calendar.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_book.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/clock_12.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/bone.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/shard.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/ore_5.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/ore_5.png",
+      "height": 16,
+      "ascent": -45,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/compass_16.png",
+      "height": 16,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/string.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/red_dye.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/iron_nugget.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/salmon.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/salmon.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/cod.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/cod.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/tropical_fish.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/tropical_fish.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/pufferfish.png",
+      "height": 16,
+      "ascent": -26,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/pufferfish.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_social.png",
+      "height": 16,
+      "ascent": -38,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_creeper.png",
+      "height": 16,
+      "ascent": -38,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_nautilus.png",
+      "height": 16,
+      "ascent": -38,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/name_tag.png",
+      "height": 16,
+      "ascent": -38,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/name_tag.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/name_tag.png",
+      "height": 16,
+      "ascent": -72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/stone.png",
+      "height": 16,
+      "ascent": -45,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/enchanted_book.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/lead.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/lead.png",
+      "height": 16,
+      "ascent": -72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/heart_of_the_sea.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/heart_of_the_sea.png",
+      "height": 16,
+      "ascent": -72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/lily_pad.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/lily_pad.png",
+      "height": 16,
+      "ascent": -72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/coral_fragment.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/coral_fragment.png",
+      "height": 16,
+      "ascent": -72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_pier.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_pier.png",
+      "height": 16,
+      "ascent": -72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_scale.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/inventory/quick_fish.png",
+      "height": 16,
+      "ascent": -54,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

@@ -380,6 +380,7 @@ public final class FirstVoyage implements Listener {
         TutorialStep now = display.action();
         int stepNumber = display.milestone().number;
         Menu menu = new Menu(text("title"), 4);
+        menu.caption(0, "" + Math.clamp(stepNumber - 1, 0, 6));
         Material[] icons = {
             Material.OAK_BOAT,
             Material.SPYGLASS,

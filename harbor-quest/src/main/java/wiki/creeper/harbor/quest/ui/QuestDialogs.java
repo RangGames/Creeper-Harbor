@@ -185,6 +185,17 @@ public final class QuestDialogs {
         }
         choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
         actions.add(() -> journal(player));
+        var counts = engine().visibleCounts(player, def, entry.map(QuestEntry::progress));
+        long total = 0, done = 0;
+        String objective = "";
+        for (Objective o : def.objectives()) {
+            int current = Math.clamp(counts.getOrDefault(o.key(), 0), 0, Math.max(0, o.count()));
+            total += o.count();
+            done += current;
+            if (current < o.count() && objective.isEmpty())
+                objective =
+                        engine().objectiveText(player, def, o) + "  " + current + " / " + o.count();
+        }
         ChoiceMenu.show(
                 api,
                 ChoiceMenu.Theme.DETAIL,
@@ -192,7 +203,9 @@ public final class QuestDialogs {
                 Component.text(def.name()),
                 body,
                 choices,
-                i -> actions.get(i).run());
+                i -> actions.get(i).run(),
+                objective,
+                total > 0 ? (double) done / total : 0);
     }
 
     void confirmAbandon(Player player, QuestDef def) {

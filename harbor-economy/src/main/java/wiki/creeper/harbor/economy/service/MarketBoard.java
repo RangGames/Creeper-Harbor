@@ -24,7 +24,6 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.core.gui.Menu;
-import wiki.creeper.harbor.core.gui.MenuGrid;
 
 /**
  * Market board (/시세, proposed). Lays out every species as an icon and shows its current factor.
@@ -59,7 +58,7 @@ final class MarketBoard {
 
     static final StatKey MARKET_INFO = StatKey.of("market_info");
     static final StatKey FORECAST = StatKey.of("feature_market_forecast");
-    private static final int COLUMNS = 4;
+    private static final int COLUMNS = 9;
     private static final int PER_PAGE = 4 * COLUMNS;
 
     private final HarborApi api;
@@ -159,12 +158,11 @@ final class MarketBoard {
         Material base = Optional.ofNullable(Material.matchMaterial(baseItem)).orElse(Material.COD);
         double multiplier = market.sellMultiplier(player.getUniqueId());
         int start = shown * PER_PAGE;
+        menu.caption(0, (shown + 1) + " / " + pages);
         for (int i = 0; i < PER_PAGE && start + i < fish.size(); i++) {
             FishDef f = fish.get(start + i);
             menu.button(
-                    MenuGrid.showcase(i),
-                    icon(base, f, changes, top, trend, forecast, flat, multiplier),
-                    null);
+                    9 + i, icon(base, f, changes, top, trend, forecast, flat, multiplier), null);
         }
         if (shown > 0) {
             menu.button(

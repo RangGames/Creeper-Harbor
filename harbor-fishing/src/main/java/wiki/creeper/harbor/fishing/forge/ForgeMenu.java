@@ -145,6 +145,14 @@ final class ForgeMenu {
     }
 
     private void end() {
+        menu.caption(0, String.valueOf(f.stones));
+        menu.caption(1, String.valueOf(f.high));
+        menu.caption(2, String.valueOf(f.essence));
+        menu.caption(3, String.valueOf(f.level()));
+        menu.caption(4, String.valueOf(f.shards));
+        menu.caption(5, String.valueOf(Integer.bitCount(f.found & 65535)));
+        menu.caption(6, String.valueOf(f.hits));
+        menu.caption(7, String.valueOf(f.breaks));
         info(
                 4,
                 Material.GOLD_INGOT,
@@ -181,6 +189,7 @@ final class ForgeMenu {
     }
 
     void home() {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.FORGE);
         int i = f.level();
         if (!f.unlocked || i < 0) {
             button(
@@ -264,6 +273,7 @@ final class ForgeMenu {
     }
 
     private void confirmHammer() {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.FORGE);
         button(
                 22,
                 Material.ANVIL,
@@ -276,6 +286,7 @@ final class ForgeMenu {
     }
 
     private void water() {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.QUENCH);
         int i = f.level();
         if (!f.practice()) button(20, ICON[i], m("keep", gem(i)), () -> quench(true), m("kept"));
         button(
@@ -304,6 +315,7 @@ final class ForgeMenu {
     }
 
     private void vault() {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.VAULT);
         for (int n = 1; n <= 15; n++) {
             int i = n;
             button(
@@ -367,6 +379,7 @@ final class ForgeMenu {
     }
 
     private void crush(int i) {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.VAULT);
         button(
                 22,
                 Material.GRINDSTONE,
@@ -386,12 +399,14 @@ final class ForgeMenu {
     }
 
     private void exchange() {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.EXCHANGE);
         Material[] rewards = {
             ICON[0], Material.PRISMARINE_SHARD, ICON[5], ICON[8], Material.AMETHYST_SHARD, ICON[10]
         };
         int[] prices = {25, 30, 40, 100, 150, 250};
         for (int n = 0; n < 6; n++) {
             int i = n, cost = Math.max(1, b.integer("forge.exchange.s" + i, prices[i]));
+            menu.caption(19 + i, String.valueOf(cost));
             button(
                     19 + i,
                     rewards[i],
@@ -421,6 +436,7 @@ final class ForgeMenu {
     }
 
     private void book() {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.ORES);
         for (int i = 0; i <= 15; i++) {
             if ((f.found & (1 << i)) == 0) info(10 + i, Material.GRAY_DYE, m("unknown", i));
             else info(10 + i, ICON[i], gem(i), m((f.cooled & (1 << i)) == 0 ? "seen" : "cooled"));
@@ -548,6 +564,7 @@ final class ForgeMenu {
     }
 
     private void rod(boolean confirm) {
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.UPGRADE);
         if (!sameTool()) {
             info(
                     22,
@@ -557,6 +574,8 @@ final class ForgeMenu {
             return;
         }
         int level = ForgeRod.level(held), target = level + 1;
+        menu.caption(9, "+" + level + (level < cap() ? " → +" + target : ""));
+        menu.caption(10, Boolean.toString(confirm));
         int socket = ForgeRod.socket(held, hp.season().value());
         menu.button(13, held.clone(), null);
         var def = forge.rods.rodDef(held).orElseThrow();

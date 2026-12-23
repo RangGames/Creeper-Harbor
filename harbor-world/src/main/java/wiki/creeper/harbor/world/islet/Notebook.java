@@ -238,7 +238,7 @@ final class Notebook {
     }
 
     private void workshop(Player p) {
-        var m = menu("craft");
+        var m = menu("craft").design(wiki.creeper.harbor.core.gui.InventoryPage.WORKSHOP);
         for (int i = 0; i < RECIPES.size(); i++) {
             var id = RECIPES.get(i);
             var stack = kit.createItem(Islets.item(id).id(), 1).orElse(null);

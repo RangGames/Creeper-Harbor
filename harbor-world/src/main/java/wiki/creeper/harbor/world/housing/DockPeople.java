@@ -65,7 +65,12 @@ final class DockPeople extends DockMenuBase {
         String kind = bans ? "bans" : "builders";
         int pages = Math.max(1, (names.size() + PER_PAGE - 1) / PER_PAGE);
         int pg = Math.clamp(page, 0, pages - 1);
-        Menu menu = new Menu(t(kind + "_title", pageTags(pg, pages)), 6);
+        Menu menu =
+                new Menu(t(kind + "_title", pageTags(pg, pages)), 6)
+                        .design(
+                                bans
+                                        ? wiki.creeper.harbor.core.gui.InventoryPage.BANS
+                                        : wiki.creeper.harbor.core.gui.InventoryPage.BUILDERS);
         menu.band(0).band(5);
         for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < names.size(); i++) {
             String[] n = names.get(pg * PER_PAGE + i);

@@ -19,6 +19,7 @@ final class JobPanel extends Menu implements BareScreen {
                 Component.text("\ue000\ue006\ue007", NamedTextColor.WHITE)
                         .font(Key.key("harbor:chest"))
                         .shadowColor(ShadowColor.none())
+                        .append(wiki.creeper.harbor.core.gui.SettingsMenu.backdrop())
                         .append(
                                 Component.text(art.glyphs(), NamedTextColor.WHITE)
                                         .font(Key.key("harbor:jobs"))

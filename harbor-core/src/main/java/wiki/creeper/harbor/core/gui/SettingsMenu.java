@@ -17,11 +17,16 @@ import wiki.creeper.harbor.core.fx.FxSettings;
 public final class SettingsMenu extends Menu implements BareScreen {
     private static final int[] COLUMNS = {0, 2, 5, 7};
 
+    public static Component backdrop() {
+        return PanelCanvas.frame();
+    }
+
     public SettingsMenu(String plate) {
         super(
                 Component.text("\ue000\ue006\ue007", NamedTextColor.WHITE)
                         .font(Key.key("harbor:chest"))
                         .shadowColor(ShadowColor.none())
+                        .append(backdrop())
                         .append(
                                 Component.text(plate, NamedTextColor.WHITE)
                                         .font(Key.key("harbor:settings"))

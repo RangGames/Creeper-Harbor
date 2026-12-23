@@ -472,6 +472,12 @@ final class CollectionMenu {
                                         "collection.menu.unknown",
                                         Placeholder.unparsed("no", String.valueOf(fish.no())));
         Menu detail = wiki.creeper.harbor.core.gui.ChoiceMenu.fishDetail(title);
+        var plain =
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        if (entry.isPresent()) {
+            detail.caption(1, plain.serialize(waterType(fish)));
+            detail.caption(2, plain.serialize(best(entry.get())));
+        } else detail.caption(1, plain.serialize(msg().get("browse.unrecorded")));
         detail.button(22, MenuItems.fish(api, fish, entry.isPresent(), title, body, false), null);
         detail.button(
                 29,

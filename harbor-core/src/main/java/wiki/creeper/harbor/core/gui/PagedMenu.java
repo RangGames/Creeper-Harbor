@@ -40,7 +40,7 @@ public final class PagedMenu<T> extends Menu {
         this.render = render;
         this.previous = previous;
         this.next = next;
-        this.perPage = (rows - 1) * 9;
+        this.perPage = layout() == InventoryPage.PICK_FISH ? 36 : (rows - 1) * 9;
         band(rows - 1);
     }
 
@@ -64,6 +64,8 @@ public final class PagedMenu<T> extends Menu {
 
     public void show(Player player, int requestedPage) {
         page = Math.clamp(requestedPage, 0, pageCount() - 1);
+        invalidatePanel();
+        caption(0, (page + 1) + " / " + pageCount());
         for (int slot = 0; slot < size(); slot++) {
             clear(slot);
         }
@@ -71,7 +73,9 @@ public final class PagedMenu<T> extends Menu {
         for (int i = 0; i < perPage && start + i < items.size(); i++) {
             Entry entry = render.apply(items.get(start + i));
             button(
-                    MenuGrid.slot(i, items.size() - start, 0, size() / 9 - 1, 9),
+                    layout() == InventoryPage.PICK_FISH
+                            ? i
+                            : MenuGrid.slot(i, items.size() - start, 0, size() / 9 - 1, 9),
                     entry.icon(),
                     entry.onClick());
         }
@@ -83,7 +87,8 @@ public final class PagedMenu<T> extends Menu {
             button(navRow + 8, next, e -> show(player, page + 1));
         }
         extras.forEach((column, entry) -> button(navRow + column, entry.icon(), entry.onClick()));
-        if (player.getOpenInventory().getTopInventory().getHolder(false) != this) {
+        if (layout() != null
+                || player.getOpenInventory().getTopInventory().getHolder(false) != this) {
             open(player);
         }
     }

@@ -33,6 +33,62 @@ public class Menu implements InventoryHolder {
     public interface ClickHandler extends Consumer<InventoryClickEvent> {}
 
     private final Component title;
+    private @Nullable InventoryPage layout;
+    private @Nullable Component illustration;
+    private final Map<Integer, String> panelValues = new HashMap<>();
+
+    public Menu design(InventoryPage page) {
+        this.layout = page;
+        return this;
+    }
+
+    public void caption(int index, String text) {
+        panelValues.put(index, text);
+    }
+
+    String panelValue(int index, String fallback) {
+        return panelValues.getOrDefault(index, fallback);
+    }
+
+    final @Nullable InventoryPage layout() {
+        return layout;
+    }
+
+    final void invalidatePanel() {
+        illustration = null;
+    }
+
+    final Component illustratedTitle(InventoryPage page) {
+        var cached = illustration;
+        if (cached != null) return cached;
+        var result = InventoryPanels.render(page, inventory, title);
+        illustration = result;
+        return result;
+    }
+
+    // Only synthetic menu items are replaced. Never modify a player's stack or a deposit box.
+    final void cover(int slot, int left, int top, int width, int height) {
+        var original = inventory.getItem(slot);
+        if (original == null) return;
+        var label = original.clone();
+        if (!wiki.creeper.harbor.core.api.ItemModels.apply(label, PanelCanvas.LABEL)) return;
+        label.setAmount(1);
+        inventory.setItem(slot, label);
+        var handler = handlers.get(slot);
+        if (handler == null) return;
+        for (int i = 0; i < size(); i++) {
+            int x = PanelCanvas.x(i), y = PanelCanvas.y(i);
+            if (x < left
+                    || x >= left + width
+                    || y < top
+                    || y >= top + height
+                    || handlers.containsKey(i)
+                    || inventory.getItem(i) != null) continue;
+            inventory.setItem(i, label);
+            handlers.put(i, handler);
+        }
+    }
+
     private final Set<Integer> bands = new TreeSet<>();
     private Inventory inventory;
     private boolean opened;
@@ -62,6 +118,7 @@ public class Menu implements InventoryHolder {
         }
         this.title = title;
         this.screen = screenOf();
+        this.layout = InventoryPage.lookup(screen.substring(screen.lastIndexOf('.') + 1));
         this.inventory = Bukkit.createInventory(this, rows * 9, title);
     }
 
@@ -278,6 +335,7 @@ public class Menu implements InventoryHolder {
     private void applyBands() {
         // Illustrated screens already contain their own navigation wells and separators.
         if (this instanceof wiki.creeper.harbor.core.api.BareScreen
+                || layout != null
                 || this instanceof ChoiceMenu
                 || MenuArt.illustrated(artworkKey())) return;
         int rows = size() / 9;
