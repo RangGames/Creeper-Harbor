@@ -129,18 +129,18 @@ public final class TagPackets implements Listener {
                                             .toString()
                                     : model.toString());
             if (label == null) return stack;
+            var old = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
+            var lines = new java.util.ArrayList<>(old.lines());
+            if (lines.stream().anyMatch(l -> UsageTags.currentBadge(l.getString()))) return stack;
             // Menu buttons can share a model with a recipe ingredient (e.g. the Q&A star).
             if (stack.hasNonDefault(DataComponents.ITEM_NAME)
                     || stack.has(DataComponents.CUSTOM_NAME)) {
                 var data = stack.get(DataComponents.CUSTOM_DATA);
                 if (data == null
-                        || !data.getUnsafe()
+                        || !data.copyTag()
                                 .getCompoundOrEmpty(CraftItemStack.PDC_CUSTOM_DATA_KEY)
                                 .contains("harbor:id")) return stack;
             }
-            var old = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
-            var lines = new java.util.ArrayList<>(old.lines());
-            if (lines.stream().anyMatch(l -> UsageTags.currentBadge(l.getString()))) return stack;
             lines.removeIf(l -> UsageTags.managedText(l.getString()));
             if (lines.size() >= 256) return stack;
             lines.add(io.papermc.paper.adventure.PaperAdventure.asVanilla(label));
