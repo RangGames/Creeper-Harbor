@@ -140,19 +140,80 @@ public final class PlotProtection implements Listener {
         }
     }
 
-    // The item's tool rules drive normal client mining progress. Never force an instant break.
+    private record Pending(Block block, DockTool.Mode mode, org.bukkit.scheduler.BukkitTask task) {}
+
+    private final java.util.Map<java.util.UUID, Pending> pending = new java.util.HashMap<>();
+
+    private void clear(Player player) {
+        var old = pending.remove(player.getUniqueId());
+        if (old != null) old.task().cancel();
+    }
+
+    @EventHandler
+    public void abort(org.bukkit.event.block.BlockDamageAbortEvent event) {
+        var old = pending.get(event.getPlayer().getUniqueId());
+        if (old != null && old.block().equals(event.getBlock())) clear(event.getPlayer());
+    }
+
+    @EventHandler
+    public void changed(org.bukkit.event.player.PlayerItemHeldEvent event) {
+        clear(event.getPlayer());
+    }
+
+    // Native tool rules handle all positive hardnesses. Vanilla instantly breaks zero-hardness
+    // blocks even with a slow tool, so defer just those and check aim and permissions again.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTool(org.bukkit.event.block.BlockDamageEvent event) {
-        if (!DockTool.matches(event.getItemInHand())) return;
-        Block block = event.getBlock();
         Player player = event.getPlayer();
+        if (!DockTool.matches(event.getItemInHand())) {
+            if (!pending.isEmpty()) clear(player);
+            return;
+        }
+        Block block = event.getBlock();
         if (!housing(block.getWorld())
                 || !DockBag.active(player)
                 || kit.api().players().frozen(player.getUniqueId())
                 || !allowedAt(player, block.getLocation())) {
             event.setCancelled(true);
+            clear(player);
             return;
         }
+        var mode = DockTool.mode(event.getItemInHand());
+        var old = pending.get(player.getUniqueId());
+        if (old != null && (!old.block().equals(block) || old.mode() != mode)) clear(player);
+        if (player.getGameMode() != org.bukkit.GameMode.SURVIVAL
+                || block.isLiquid()
+                || block.getType().getHardness() < 0) return;
+        if (mode == DockTool.Mode.INSTANT) {
+            event.setInstaBreak(true);
+            return;
+        }
+        if (block.getType().getHardness() != 0) return;
+        event.setCancelled(true);
+        var id = player.getUniqueId();
+        if (pending.containsKey(id)) return;
+        var data = block.getBlockData();
+        var task =
+                kit.tasks()
+                        .later(
+                                mode.ticks,
+                                () -> {
+                                    pending.remove(id);
+                                    if (!player.isOnline()
+                                            || player.isDead()
+                                            || player.getGameMode() != org.bukkit.GameMode.SURVIVAL
+                                            || !player.getWorld().equals(block.getWorld())
+                                            || !DockBag.active(player)
+                                            || kit.api().players().frozen(id)) return;
+                                    var held = player.getInventory().getItemInMainHand();
+                                    if (!DockTool.matches(held)
+                                            || DockTool.mode(held) != mode
+                                            || !block.equals(player.getTargetBlockExact(5))
+                                            || !data.equals(block.getBlockData())
+                                            || !allowedAt(player, block.getLocation())) return;
+                                    var _ = player.breakBlock(block);
+                                });
+        pending.put(id, new Pending(block, mode, task));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

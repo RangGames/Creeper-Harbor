@@ -174,13 +174,19 @@ final class DockTrial {
                         point.server(),
                         plaza.server(),
                         plaza.to().world());
-        check(DockTool.issue(player) && !DockTool.issue(player), "Repeated issue");
+        check(
+                DockTool.issue(player, DockTool.Mode.PRECISE)
+                        && !DockTool.issue(player, DockTool.Mode.PRECISE),
+                "Repeated issue");
         var legacy = Objects.requireNonNull(bag.getItem(0)).clone();
+        legacy.editPersistentDataContainer(
+                dataTag -> dataTag.remove(new NamespacedKey("harbor-world", "dock_speed")));
         legacy.resetData(io.papermc.paper.datacomponent.DataComponentTypes.TOOL);
         bag.setItem(0, legacy);
         DockTool.upgrade(player);
         var tool = Objects.requireNonNull(bag.getItem(0));
         check(DockTool.matches(tool) && decor.isDecor(tool), "Tool marker");
+        check(DockTool.mode(tool) == DockTool.Mode.PRECISE, "Legacy speed");
         var recipes = new DockCheck(kit, decor, crafting);
         try {
             below.setType(Material.STONE, false);
@@ -214,18 +220,65 @@ final class DockTrial {
                             "Dock safety PASS food=20 respawn=2 fallback={} floor={}",
                             Objects.requireNonNull(fallback.getWorld()).getName(),
                             fallback.getBlockY());
-            for (var type : List.of(Material.STONE, Material.RED_STAINED_GLASS, Material.DIRT)) {
-                block.setType(type, false);
-                var damage = new BlockDamageEvent(player, block, BlockFace.UP, tool, false);
-                protection.onTool(damage);
-                check(
-                        !damage.isCancelled() && !damage.getInstaBreak() && timed(tool, block),
-                        "Speed " + type);
+            int checked = 0;
+            for (var mode : DockTool.Mode.values()) {
+                if (mode != DockTool.Mode.PRECISE)
+                    check(DockTool.issue(player, mode), "Mode change");
+                tool = Objects.requireNonNull(bag.getItem(0));
+                check(DockTool.mode(tool) == mode && bag.getItem(1) == null, "Single slot");
+                check(!DockTool.issue(player, mode), "Repeated speed");
+                var restored = ItemStack.deserializeBytes(tool.serializeAsBytes());
+                check(DockTool.mode(restored) == mode && restored.equals(tool), "Saved speed");
+                for (var stock :
+                        kit.api()
+                                .content()
+                                .snapshot()
+                                .all(wiki.creeper.harbor.world.content.DecorDef.TYPE)
+                                .values()) {
+                    if (stock.kind() != wiki.creeper.harbor.world.content.DecorDef.Kind.BLOCK
+                            || stock.material() == null) continue;
+                    var mat = Objects.requireNonNull(Material.matchMaterial(stock.material()));
+                    if (mat.getHardness() > 0) {
+                        check(timed(restored, mat), "Catalogue speed " + mat);
+                        checked++;
+                    }
+                }
+                block.setType(Material.TORCH, false);
+                var zero = new BlockDamageEvent(player, block, BlockFace.UP, restored, true);
+                protection.onTool(zero);
+                protection.abort(new BlockDamageAbortEvent(player, block, restored));
+                check(zero.isCancelled() == (mode != DockTool.Mode.INSTANT), "Zero hardness");
+                for (var type :
+                        List.of(
+                                Material.STONE,
+                                Material.RED_STAINED_GLASS,
+                                Material.DIRT,
+                                Material.JUNGLE_LOG)) {
+                    block.setType(type, false);
+                    var damage = new BlockDamageEvent(player, block, BlockFace.UP, restored, false);
+                    protection.onTool(damage);
+                    check(
+                            !damage.isCancelled()
+                                    && damage.getInstaBreak() == (mode == DockTool.Mode.INSTANT)
+                                    && timed(restored, block.getType()),
+                            "Speed " + type);
+                }
             }
+            kit.log()
+                    .info(
+                            "Dock speeds PASS modes=3 materials=4 slot=0 restored=3 zero=3 catalogue={}",
+                            checked);
             var guest = actor(UUID.randomUUID(), at, bag, data);
             var denied = new BlockDamageEvent(guest, block, BlockFace.UP, tool, false);
             protection.onTool(denied);
             check(denied.isCancelled() && !denied.getInstaBreak(), "Guest speed");
+            for (int i = 1; i < bag.getSize(); i++) bag.setItem(i, ItemStack.of(Material.DIRT));
+            check(DockTool.issue(player, DockTool.Mode.FAST), "Resume second speed");
+            for (int i = 1; i < bag.getSize(); i++) {
+                require(bag, i, Material.DIRT, 1);
+                bag.clear(i);
+            }
+            tool = Objects.requireNonNull(bag.getItem(0));
             for (int n = 0; n < 4; n++) {
                 block.setType(Material.JUNGLE_LOG, false);
                 harvest(player, block, tool, protection, placement, crafting);
@@ -362,18 +415,18 @@ final class DockTrial {
         return item;
     }
 
-    private static boolean timed(ItemStack item, Block block) {
+    private static boolean timed(ItemStack item, Material material) {
         var tool =
                 Objects.requireNonNull(
                         item.getData(io.papermc.paper.datacomponent.DataComponentTypes.TOOL));
         var key =
                 io.papermc.paper.registry.TypedKey.create(
-                        io.papermc.paper.registry.RegistryKey.BLOCK, block.getType().getKey());
+                        io.papermc.paper.registry.RegistryKey.BLOCK, material.getKey());
         for (var rule : tool.rules()) {
             if (!rule.blocks().contains(key)) continue;
             float speed = Objects.requireNonNull(rule.speed());
-            double ticks = Math.ceil(block.getType().getHardness() * 30 / speed);
-            return ticks >= 5 && ticks <= 10;
+            double ticks = Math.ceil(material.getHardness() * 30 / speed);
+            return ticks == Math.max(1, DockTool.mode(item).ticks);
         }
         return false;
     }
@@ -388,7 +441,7 @@ final class DockTrial {
         var damage = new BlockDamageEvent(player, block, BlockFace.UP, tool, false);
         protection.onTool(damage);
         check(
-                !damage.isCancelled() && !damage.getInstaBreak() && timed(tool, block),
+                !damage.isCancelled() && !damage.getInstaBreak() && timed(tool, block.getType()),
                 "Speed " + block.getType());
         var event = new BlockBreakEvent(block, player);
         protection.onBreak(event);

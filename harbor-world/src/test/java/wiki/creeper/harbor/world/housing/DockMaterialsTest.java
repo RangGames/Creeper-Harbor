@@ -142,13 +142,18 @@ class DockMaterialsTest {
     }
 
     @Test
-    void miningRequiresSustainedInput() {
-        // Vanilla breaks at 1.0 accumulated progress with a matching tool.
-        for (var entry : Map.of(0.3f, 5, 0.5f, 5, 1.5f, 7, 2f, 8, 3f, 10).entrySet()) {
-            float hardness = entry.getKey();
-            double progress = DockTool.speed(hardness) / hardness / 30;
-            assertEquals(entry.getValue().intValue(), (int) Math.ceil(1 / progress));
-            assertTrue(progress < 1);
+    void eachModeTakesTheSameTimeAcrossHardnesses() {
+        for (var mode : DockTool.Mode.values()) {
+            int expected =
+                    switch (mode) {
+                        case PRECISE -> 8;
+                        case FAST -> 4;
+                        case INSTANT -> 1;
+                    };
+            for (float hardness : new float[] {0.1f, 0.3f, 0.5f, 1.5f, 2f, 3f, 5f, 50f}) {
+                double progress = mode.speed(hardness) / hardness / 30;
+                assertEquals(expected, (int) Math.ceil(1 / progress));
+            }
         }
     }
 

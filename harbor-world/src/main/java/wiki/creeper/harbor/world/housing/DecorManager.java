@@ -291,7 +291,17 @@ public final class DecorManager implements Listener {
             player.sendMessage("건축 권한이 있는 부두에서만 도구를 받을 수 있어요.");
             return;
         }
-        if (DockTool.issue(player)) kit.api().players().saveSoon(player.getUniqueId());
+        DockTool.choose(
+                kit.api().dialogs(),
+                player,
+                choice -> {
+                    // The player may have changed plots or started a handoff with the dialog open.
+                    if (DockBag.active(player)
+                            && canBuild(player)
+                            && DockTool.issue(player, choice)) {
+                        kit.api().players().saveSoon(player.getUniqueId());
+                    }
+                });
     }
 
     // Keep the utility out of containers, crafting grids and frames. Normal inventory moves are
