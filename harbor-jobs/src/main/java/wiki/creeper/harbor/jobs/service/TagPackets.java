@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
@@ -128,6 +129,15 @@ public final class TagPackets implements Listener {
                                             .toString()
                                     : model.toString());
             if (label == null) return stack;
+            // Menu buttons can share a model with a recipe ingredient (e.g. the Q&A star).
+            if (stack.hasNonDefault(DataComponents.ITEM_NAME)
+                    || stack.has(DataComponents.CUSTOM_NAME)) {
+                var data = stack.get(DataComponents.CUSTOM_DATA);
+                if (data == null
+                        || !data.getUnsafe()
+                                .getCompoundOrEmpty(CraftItemStack.PDC_CUSTOM_DATA_KEY)
+                                .contains("harbor:id")) return stack;
+            }
             var old = stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
             var lines = new java.util.ArrayList<>(old.lines());
             if (lines.stream().anyMatch(l -> UsageTags.currentBadge(l.getString()))) return stack;
