@@ -12,6 +12,7 @@ import wiki.creeper.harbor.world.content.DecorDef;
 record DockCheck(WorldKit kit, DecorManager decor, DecorCrafting crafting) {
     String run() {
         int blocks = 0;
+        int glass = 0;
         for (var def : kit.api().content().snapshot().all(DecorDef.TYPE).values()) {
             if (def.kind() != DecorDef.Kind.BLOCK || def.material() == null) continue;
             ItemStack item = decor.item(def, def.amount());
@@ -19,6 +20,12 @@ record DockCheck(WorldKit kit, DecorManager decor, DecorCrafting crafting) {
                     || !decor.def(item).filter(def::equals).isPresent()
                     || !DockMaterials.lookup(kit, item.getType()).filter(def::equals).isPresent())
                 return "Dock check failed: " + def.id();
+            var preview = wiki.creeper.harbor.core.gui.UiIcons.style(decor.preview(def), 0);
+            if (preview.getType() != item.getType()
+                    || preview.isDataOverridden(
+                            io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL))
+                return "Dock check failed: preview " + def.id();
+            if (preview.getType().name().endsWith("_STAINED_GLASS")) glass++;
             blocks++;
         }
         for (Material wood :
@@ -58,10 +65,12 @@ record DockCheck(WorldKit kit, DecorManager decor, DecorCrafting crafting) {
         }
         return "Dock check PASS blocks="
                 + blocks
+                + " glass="
+                + glass
                 + " logTypes=3 recipes=15 mixedRejected=3 bagRoundTrips=3";
     }
 
-    private ItemStack craft(ItemStack... ingredients) {
+    ItemStack craft(ItemStack... ingredients) {
         ItemStack[] grid = new ItemStack[9];
         Arrays.setAll(
                 grid,

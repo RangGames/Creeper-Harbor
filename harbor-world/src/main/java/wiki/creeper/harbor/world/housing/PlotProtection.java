@@ -140,6 +140,27 @@ public final class PlotProtection implements Listener {
         }
     }
 
+    // Only accelerate the player's normal break. Permission, recovery and container checks
+    // still run on BlockBreakEvent, including when a player changes tools mid-swing.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTool(org.bukkit.event.block.BlockDamageEvent event) {
+        if (!DockTool.matches(event.getItemInHand())) return;
+        Block block = event.getBlock();
+        Player player = event.getPlayer();
+        if (!housing(block.getWorld())
+                || !DockBag.active(player)
+                || kit.api().players().frozen(player.getUniqueId())
+                || !allowedAt(player, block.getLocation())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (player.getGameMode() == org.bukkit.GameMode.SURVIVAL
+                && block.getType().getHardness() >= 0
+                && !block.isLiquid()) {
+            event.setInstaBreak(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
@@ -163,6 +184,7 @@ public final class PlotProtection implements Listener {
             kit.actionBar(event.getPlayer(), "world.decor.empty_container");
             return;
         }
+        if (DockMaterials.furnitureCheck(kit, event)) return;
         block = DockMaterials.anchor(block);
         var placed =
                 kit.key(

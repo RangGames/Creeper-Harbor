@@ -303,6 +303,9 @@ public final class WorldCommands {
                                 Commands.literal("입구")
                                         .executes(ctx -> player(ctx, housing::setSpawn)))
                         .then(
+                                Commands.literal("도구")
+                                        .executes(ctx -> player(ctx, decor::buildingTool)))
+                        .then(
                                 Commands.literal("보관함")
                                         .executes(ctx -> player(ctx, decor::openPalette)))
                         .then(
@@ -654,6 +657,18 @@ public final class WorldCommands {
      */
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
         return admin.build()
+                .then(
+                        Commands.literal("docktrial")
+                                .requires(
+                                        s ->
+                                                s.getSender()
+                                                        instanceof
+                                                        org.bukkit.command.ConsoleCommandSender)
+                                .executes(
+                                        ctx -> {
+                                            decor.trial();
+                                            return 1;
+                                        }))
                 .then(
                         Commands.literal("dockcheck")
                                 .requires(

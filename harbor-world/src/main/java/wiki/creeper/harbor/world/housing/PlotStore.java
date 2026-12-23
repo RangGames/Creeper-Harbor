@@ -53,6 +53,13 @@ final class PlotStore {
         this.bestTier = bestTier;
     }
 
+    // A private, unregistered cache for the console trial. Never publish a test plot.
+    static PlotStore isolated(WorldKit kit, PlotInfo info) {
+        var store = new PlotStore(kit, id -> CompletableFuture.completedFuture(0));
+        store.loaded.put(info.plotId(), new PlotState(info, List.of(), 0));
+        return store;
+    }
+
     // ------------------------------------------------------------------ world
 
     String worldId() {

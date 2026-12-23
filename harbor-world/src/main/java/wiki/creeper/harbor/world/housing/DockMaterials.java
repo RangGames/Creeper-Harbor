@@ -34,6 +34,18 @@ final class DockMaterials {
                 && ("minecraft:" + name).equals(d.material());
     }
 
+    // Core checks build permission with a no-drop break at a real furniture anchor.
+    // This is not a harvest and must never clear tags or credit an underlying block.
+    static boolean furnitureCheck(WorldKit kit, org.bukkit.event.block.BlockBreakEvent event) {
+        if (event.isDropItems()) return false;
+        Block b = event.getBlock();
+        return kit.api()
+                .furniture()
+                .furnitureAt(b.getLocation())
+                .filter(piece -> piece.location().getBlock().equals(b))
+                .isPresent();
+    }
+
     /** Both halves point to the single paid placement. */
     static Block anchor(Block b) {
         var data = b.getBlockData();

@@ -107,7 +107,9 @@ public final class DecorManager implements Listener {
     }
 
     boolean isDecor(ItemStack stack) {
-        return def(stack).isPresent() || !crafting.share(stack).isEmpty();
+        return DockTool.matches(stack)
+                || def(stack).isPresent()
+                || !crafting.share(stack).isEmpty();
     }
 
     boolean canBuild(Player player) {
@@ -269,11 +271,64 @@ public final class DecorManager implements Listener {
         return new DockCheck(kit, this, crafting).run();
     }
 
+    public void trial() {
+        DockTrial.start(kit);
+    }
+
+    ItemStack preview(DecorDef def) {
+        return shop.preview(def, java.util.List.of());
+    }
+
     public Listener crafting() {
         return crafting;
     }
 
     // ------------------------------------------------------------------ shop
+
+    public void buildingTool(Player player) {
+        if (!DockBag.active(player) || !canBuild(player)) {
+            player.sendMessage("건축 권한이 있는 부두에서만 도구를 받을 수 있어요.");
+            return;
+        }
+        if (DockTool.issue(player)) kit.api().players().saveSoon(player.getUniqueId());
+    }
+
+    // Keep the utility out of containers, crafting grids and frames. Normal inventory moves are
+    // fine.
+    @EventHandler(ignoreCancelled = true)
+    public void onToolClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player player)) return;
+        if (e.isShiftClick()
+                && DockTool.matches(e.getCurrentItem())
+                && e.getView().getTopInventory().getType()
+                        != org.bukkit.event.inventory.InventoryType.CRAFTING) {
+            e.setCancelled(true);
+            return;
+        }
+        if (e.getRawSlot() < 0 || e.getRawSlot() >= e.getView().getTopInventory().getSize()) return;
+        int key = e.getHotbarButton();
+        if (DockTool.matches(e.getCursor())
+                || (key >= 0 && DockTool.matches(player.getInventory().getItem(key)))
+                || (e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
+                        && DockTool.matches(player.getInventory().getItemInOffHand())))
+            e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onToolDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
+        if (DockTool.matches(e.getOldCursor())
+                && e.getRawSlots().stream()
+                        .anyMatch(slot -> slot < e.getView().getTopInventory().getSize()))
+            e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onToolFrame(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if ((e.getRightClicked() instanceof org.bukkit.entity.ItemFrame
+                        || e.getRightClicked() instanceof org.bukkit.entity.ArmorStand)
+                && DockTool.matches(e.getPlayer().getInventory().getItem(e.getHand())))
+            e.setCancelled(true);
+    }
 
     /** Decor shop (/부두 상점). */
     public void openShop(Player player) {

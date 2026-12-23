@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import wiki.creeper.harbor.common.content.ParseContext;
+import wiki.creeper.harbor.common.content.type.QuickMenu;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.common.yaml.YamlNode;
@@ -103,6 +104,41 @@ class DockMaterialsTest {
         assertFalse(plot.canBuild(visitor));
         assertFalse(plot.canBuild(UUID.randomUUID()));
         assertEquals(builder, plot.recoveryOwner(builder));
+    }
+
+    @Test
+    void dockActionsKeepTheDepartureSkinWithoutChangingPlay() throws java.io.IOException {
+        var menu =
+                QuickMenu.load(Path.of("../island-content/quick_menu.yml"), null)
+                        .orElseThrow()
+                        .forRole("main");
+        assertEquals(3, menu.columns());
+        assertEquals(
+                List.of(
+                        "부두",
+                        "부두 보관함",
+                        "부두 상점",
+                        "부두 도구",
+                        "부두 방문",
+                        "항구수첩 친구와교류",
+                        "부두 나가기",
+                        "로비",
+                        "설정"),
+                menu.buttons().stream().map(QuickMenu.Button::command).toList());
+        assertEquals(9, menu.buttons().stream().map(QuickMenu.Button::icon).distinct().count());
+        var common = QuickMenu.load(Path.of("../content/quick_menu.yml"), null).orElseThrow();
+        var depart =
+                common.forRole("lobby").buttons().stream()
+                        .filter(b -> b.command().equals("출항"))
+                        .findFirst()
+                        .orElseThrow();
+        var leave = menu.buttons().get(6);
+        assertEquals(depart.skin(), leave.skin());
+        assertEquals(depart.icon(), leave.icon());
+        assertEquals(depart.width(), leave.width());
+        assertTrue(
+                common.forRole("main").buttons().stream()
+                        .noneMatch(b -> b.command().equals("부두 도구")));
     }
 
     @Test

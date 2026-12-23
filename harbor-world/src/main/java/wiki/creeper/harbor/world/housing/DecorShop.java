@@ -148,7 +148,17 @@ final class DecorShop {
             lore.add(Component.empty());
             lore.add(msg.get("world.decor.lore.buy"));
         }
-        return Icons.of(base(d), Component.text(d.name()), lore, iconModel(d));
+        return preview(d, lore);
+    }
+
+    ItemStack preview(DecorDef d, List<Component> lore) {
+        var icon = Icons.of(base(d), Component.text(d.name()), lore, iconModel(d));
+        // Mark catalogue content so UiIcons does not turn coloured blocks into control chips.
+        if (d.kind() == DecorDef.Kind.BLOCK) {
+            icon.editPersistentDataContainer(
+                    data -> data.set(kit.key("block_preview"), PersistentDataType.BOOLEAN, true));
+        }
+        return icon;
     }
 
     /**

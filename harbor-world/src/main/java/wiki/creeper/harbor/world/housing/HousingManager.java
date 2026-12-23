@@ -90,10 +90,18 @@ public final class HousingManager implements HousingService, Listener {
             WorldKit kit,
             ServerRouter router,
             Function<UUID, CompletableFuture<Integer>> bestTier) {
+        this(kit, router, bestTier, new PlotStore(kit, bestTier));
+    }
+
+    HousingManager(
+            WorldKit kit,
+            ServerRouter router,
+            Function<UUID, CompletableFuture<Integer>> bestTier,
+            PlotStore store) {
         this.kit = kit;
         this.router = router;
         this.bestTier = bestTier;
-        this.store = new PlotStore(kit, bestTier);
+        this.store = store;
         this.returns = new HousingReturn(kit, router);
         this.presence = new PlotPresence(kit, store, returns);
         this.actions = new PlotActions(kit, store, presence);

@@ -197,7 +197,8 @@ public final class DecorPlacement implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        if (!housing.isHousingWorld(event.getBlock().getWorld())) return;
+        if (!housing.isHousingWorld(event.getBlock().getWorld())
+                || DockMaterials.furnitureCheck(kit, event)) return;
         Block block = DockMaterials.anchor(event.getBlock());
         Optional<DecorDef> d = placedAt(block);
         if (d.isEmpty()) {
@@ -245,6 +246,22 @@ public final class DecorPlacement implements Listener {
         event.setDropItems(false);
         event.setExpToDrop(0);
         decor.give(player, stack, block.getWorld());
+    }
+
+    // Natural decay must not leave apples, sticks or saplings that the dock bag cannot pick up.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDecay(org.bukkit.event.block.LeavesDecayEvent event) {
+        Block block = event.getBlock();
+        if (!housing.isHousingWorld(block.getWorld())
+                || !(block.getBlockData() instanceof org.bukkit.block.data.type.Leaves leaves))
+            return;
+        event.setCancelled(true);
+        if (tagged(block)) {
+            leaves.setPersistent(true);
+            block.setBlockData(leaves, false);
+        } else {
+            block.setType(leaves.isWaterlogged() ? Material.WATER : Material.AIR, false);
+        }
     }
 
     // A falling entity would leave the recorded position and become an untagged item.

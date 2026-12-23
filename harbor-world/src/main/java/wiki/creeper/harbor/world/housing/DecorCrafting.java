@@ -207,7 +207,8 @@ final class DecorCrafting implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        if (!housing.isHousingWorld(event.getBlock().getWorld())) return;
+        if (!housing.isHousingWorld(event.getBlock().getWorld())
+                || DockMaterials.furnitureCheck(kit, event)) return;
         Block block = DockMaterials.anchor(event.getBlock());
         NamespacedKey key = placement.blockKey(block);
         String raw =

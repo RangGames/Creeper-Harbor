@@ -1,0 +1,13 @@
+# Island only. Install as plugins/Harbor/content/quick_menu.yml before startup.
+title: "<!shadow><white><font:harbor:waypoint>\uE204\uE203\uE202\uE201</font><font:harbor:tab>\uE000</font>"
+columns: 3
+buttons:
+  - {label: "내 부두", tooltip: "<gray>부두 관리 · 이동 · 섬 설정", command: "부두", roles: [main], skin: beige, icon: pier}
+  - {label: "부두 보관함", tooltip: "<gray>보관한 건축 블록과 장식을 꺼내요.", command: "부두 보관함", roles: [main], skin: beige, icon: chest}
+  - {label: "건축 상점", tooltip: "<gray>블록과 가구를 골라 구매해요.", command: "부두 상점", roles: [main], skin: beige, icon: market}
+  - {label: "도구 받기", tooltip: "<gray>건축할 수 있는 부두에서 무료로 받아요.<newline><gray>이미 받은 도구는 가방 위치를 알려 드려요.", command: "부두 도구", roles: [main], skin: beige, icon: anvil}
+  - {label: "부두 방문", tooltip: "<gray>다른 사람의 부두를 둘러봐요.", command: "부두 방문", roles: [main], skin: beige, icon: map}
+  - {label: "친구와 교류", tooltip: "<gray>친구 목록 · 친구 추가 · 소라톡", command: "항구수첩 친구와교류", roles: [main], skin: beige, icon: social}
+  - {label: "항구로 돌아가기", tooltip: "<gray>부두에 오기 전 위치로 돌아가요.", command: "부두 나가기", roles: [main], skin: blue, icon: squid}
+  - {label: "로비로 이동", tooltip: "<gray>로비로 이동해요.", command: "로비", roles: [main], skin: green, icon: creeper}
+  - {label: "환경 설정", tooltip: "<gray>화면과 소리를 설정해요.", command: "설정", roles: [main], skin: slate, icon: spyglass}
