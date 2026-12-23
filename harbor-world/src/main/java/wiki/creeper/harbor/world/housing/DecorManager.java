@@ -126,6 +126,7 @@ public final class DecorManager implements Listener {
         if (canBuild(player)) {
             switchBag(player, true);
             carry.transfer(player, true);
+            DockTool.upgrade(player);
         }
     }
 
@@ -367,7 +368,10 @@ public final class DecorManager implements Listener {
         player.closeInventory();
         if (inside) carry.transfer(player, false);
         DockBag.switchTo(player, inside);
-        if (inside) carry.transfer(player, true);
+        if (inside) {
+            carry.transfer(player, true);
+            DockTool.upgrade(player);
+        }
         kit.api().players().saveSoon(player.getUniqueId());
         player.sendActionBar(
                 net.kyori.adventure.text.Component.text(

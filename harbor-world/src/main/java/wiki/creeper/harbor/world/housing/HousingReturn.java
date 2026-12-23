@@ -24,7 +24,7 @@ final class HousingReturn {
     private static final String KEY = "harbor:housing:return:";
     private static final long TTL_SECONDS = 24 * 60 * 60;
 
-    private record Point(String server, ServerRouter.Destination to) {}
+    record Point(String server, ServerRouter.Destination to) {}
 
     private final WorldKit kit;
     private final ServerRouter router;
@@ -92,9 +92,9 @@ final class HousingReturn {
                                     if (!player.isOnline()) {
                                         return;
                                     }
-                                    Point point = raw.map(this::parse).orElse(null);
-                                    if (point == null || !reachable(point)) {
-                                        plaza(player);
+                                    Point point = destination(raw);
+                                    if (point == null) {
+                                        kit.send(player, "world.route.unavailable");
                                         return;
                                     }
                                     router.send(
@@ -103,32 +103,24 @@ final class HousingReturn {
                                 kit.tasks().main());
     }
 
-    /** Whether the router can take the player there (another server, or a world on this one). */
-    private boolean reachable(Point point) {
-        if (!point.server().equals(kit.api().infra().serverId())) {
-            return true;
+    // Old visits can contain the transfer world's coordinates. Never route the player back there.
+    @Nullable Point destination(Optional<String> raw) {
+        Point point = raw.map(this::parse).orElse(null);
+        if (point != null) {
+            String world = point.to().world();
+            boolean local = point.server().equals(kit.api().infra().serverId());
+            if (!world.equals(kit.balance().housingWorld())
+                    && !world.equals("island_port")
+                    && (!local
+                            || (!point.server().equals("island")
+                                    && kit.bukkitWorld(world) != null))) return point;
         }
-        String world = point.to().world();
-        return kit.bukkitWorld(world) != null && !world.equals(kit.balance().housingWorld());
-    }
-
-    private void plaza(Player player) {
-        kit.index().regions().stream()
-                .findFirst()
-                .ifPresentOrElse(
-                        plaza ->
-                                router.send(
-                                        player,
-                                        RegionManager.spawnOf(plaza),
-                                        plaza.ext().server() == null
-                                                        || plaza.ext().server().isBlank()
-                                                ? kit.balance()
-                                                        .b()
-                                                        .string("world.housing.return_server")
-                                                        .orElse("play")
-                                                : plaza.ext().server(),
-                                        "housing_leave"),
-                        () -> kit.send(player, "world.route.unavailable"));
+        var plaza = kit.index().regions().stream().findFirst().orElse(null);
+        if (plaza == null) return null;
+        var server = plaza.ext().server();
+        if (server == null || server.isBlank())
+            server = kit.balance().b().string("world.housing.return_server").orElse("play");
+        return new Point(server, RegionManager.spawnOf(plaza));
     }
 
     private @Nullable Point parse(String raw) {

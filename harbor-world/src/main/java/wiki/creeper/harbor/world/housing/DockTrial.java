@@ -9,6 +9,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.*;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataContainer;
 import wiki.creeper.harbor.common.id.HarborId;
@@ -50,7 +51,7 @@ final class DockTrial {
                                         run(kit, world.getBlockAt(8, world.getMaxHeight() - 8, 8));
                                         kit.log()
                                                 .info(
-                                                        "Dock trial PASS tool=1 visitorDenied=true fast=wood,stone,glass,dirt logs=4 planks=6 table=1 stairs=4 leafDrops=0 chair=1 lanterns=2 bagReload=1 cleaned=true");
+                                                        "Dock trial PASS tool=1 visitorDenied=true timed=wood,stone,glass,dirt logs=4 planks=6 table=1 stairs=4 leafDrops=0 chair=1 lanterns=2 bagReload=1 cleaned=true");
                                     } catch (Exception | LinkageError failure) {
                                         kit.log().error("Dock trial FAIL", failure);
                                     } finally {
@@ -121,16 +122,105 @@ final class DockTrial {
         var bag = Bukkit.createInventory(null, 36);
         bag.setContents(DockBag.exchange(data, normal, 0, true).items());
         Player player = actor(id, at, bag, data);
+        var safety = (DockSafety) housing.safety();
+        safety.feed(player);
+        check(
+                player.getFoodLevel() == 20
+                        && player.getSaturation() >= 5
+                        && player.getExhaustion() == 0,
+                "Feed");
+        var hunger = new org.bukkit.event.entity.FoodLevelChangeEvent(player, 18, null);
+        safety.onFood(hunger);
+        check(hunger.isCancelled(), "Hunger");
+        var cost =
+                new org.bukkit.event.entity.EntityExhaustionEvent(
+                        player,
+                        org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.BLOCK_MINED,
+                        1);
+        safety.onExhaustion(cost);
+        check(cost.isCancelled(), "Exhaustion");
+        var menu = wiki.creeper.harbor.core.HarborCoreBootstrap.registeredMenu();
+        if (menu != null)
+            kit.log()
+                    .info(
+                            "Dock menu runtime: {} buttons, tool={}, return={}",
+                            menu.buttons().size(),
+                            menu.buttons().stream().anyMatch(b -> b.command().equals("부두 도구")),
+                            menu.buttons().stream()
+                                    .anyMatch(
+                                            b ->
+                                                    b.command().equals("부두 나가기")
+                                                            && b.skin().equals("blue")
+                                                            && b.icon().equals("squid")));
+        else kit.log().warn("No registered dock menu");
+        var returns = new HousingReturn(kit, new ServerRouter(kit));
+        var plaza = Objects.requireNonNull(returns.destination(Optional.empty()));
+        var stale =
+                returns.destination(
+                        Optional.of(
+                                "{\"server\":\"island\",\"world\":\"island_port\",\"x\":1,\"y\":1,\"z\":-9,\"yaw\":0}"));
+        check(plaza.equals(stale), "Stale return");
+        var point =
+                Objects.requireNonNull(
+                        returns.destination(
+                                Optional.of(
+                                        "{\"server\":\"play\",\"world\":\"world\",\"x\":2,\"y\":52,\"z\":3,\"yaw\":15}")));
+        check(
+                point.server().equals("play") && point.to().z() == 3 && point.to().yaw() == 15,
+                "Return lookup");
+        kit.log()
+                .info(
+                        "Dock routes PASS remembered={} fallback={}/{}",
+                        point.server(),
+                        plaza.server(),
+                        plaza.to().world());
         check(DockTool.issue(player) && !DockTool.issue(player), "Repeated issue");
+        var legacy = Objects.requireNonNull(bag.getItem(0)).clone();
+        legacy.resetData(io.papermc.paper.datacomponent.DataComponentTypes.TOOL);
+        bag.setItem(0, legacy);
+        DockTool.upgrade(player);
         var tool = Objects.requireNonNull(bag.getItem(0));
         check(DockTool.matches(tool) && decor.isDecor(tool), "Tool marker");
         var recipes = new DockCheck(kit, decor, crafting);
         try {
+            below.setType(Material.STONE, false);
+            safety.rememberDeath(player);
+            var first = respawn(safety, player);
+            check(first.getBlock().equals(block) && DockSafety.safe(first), "Dock respawn");
+            above.setType(Material.STONE, false);
+            check(!DockSafety.safe(first), "Blocked head");
+            safety.rememberDeath(player);
+            var again = respawn(safety, player);
+            check(
+                    world.equals(again.getWorld())
+                            && !again.getBlock().equals(block)
+                            && DockSafety.safe(again),
+                    "Repeated death");
+            above.setType(Material.AIR, false);
+            below.setType(Material.MAGMA_BLOCK, false);
+            check(!DockSafety.safe(first), "Magma floor");
+            below.setType(Material.WATER, false);
+            check(!DockSafety.safe(first), "Wet floor");
+            below.setType(Material.AIR, false);
+            check(!DockSafety.safe(first), "No floor");
+            safety.rememberDeath(player);
+            var fallback = respawn(safety, player);
+            check(
+                    safety.staging(Objects.requireNonNull(fallback.getWorld()))
+                            && DockSafety.safe(fallback),
+                    "Transfer landing");
+            kit.log()
+                    .info(
+                            "Dock safety PASS food=20 respawn=2 fallback={} floor={}",
+                            Objects.requireNonNull(fallback.getWorld()).getName(),
+                            fallback.getBlockY());
             for (var type : List.of(Material.STONE, Material.RED_STAINED_GLASS, Material.DIRT)) {
                 block.setType(type, false);
                 var damage = new BlockDamageEvent(player, block, BlockFace.UP, tool, false);
                 protection.onTool(damage);
-                check(!damage.isCancelled() && damage.getInstaBreak(), "Slow " + type);
+                check(
+                        !damage.isCancelled() && !damage.getInstaBreak() && timed(tool, block),
+                        "Speed " + type);
             }
             var guest = actor(UUID.randomUUID(), at, bag, data);
             var denied = new BlockDamageEvent(guest, block, BlockFace.UP, tool, false);
@@ -253,10 +343,39 @@ final class DockTrial {
                 "Site cleanup");
     }
 
+    private static Location respawn(DockSafety safety, Player player) {
+        var event =
+                new PlayerRespawnEvent(
+                        player,
+                        Bukkit.getWorlds().getFirst().getSpawnLocation(),
+                        false,
+                        false,
+                        false,
+                        PlayerRespawnEvent.RespawnReason.DEATH);
+        safety.onRespawn(event);
+        return event.getRespawnLocation();
+    }
+
     private static ItemStack require(Inventory bag, int slot, Material type, int count) {
         var item = Objects.requireNonNull(bag.getItem(slot));
         check(item.getType() == type && item.getAmount() == count, "Contents " + slot);
         return item;
+    }
+
+    private static boolean timed(ItemStack item, Block block) {
+        var tool =
+                Objects.requireNonNull(
+                        item.getData(io.papermc.paper.datacomponent.DataComponentTypes.TOOL));
+        var key =
+                io.papermc.paper.registry.TypedKey.create(
+                        io.papermc.paper.registry.RegistryKey.BLOCK, block.getType().getKey());
+        for (var rule : tool.rules()) {
+            if (!rule.blocks().contains(key)) continue;
+            float speed = Objects.requireNonNull(rule.speed());
+            double ticks = Math.ceil(block.getType().getHardness() * 30 / speed);
+            return ticks >= 5 && ticks <= 10;
+        }
+        return false;
     }
 
     private static void harvest(
@@ -268,7 +387,9 @@ final class DockTrial {
             DecorCrafting crafting) {
         var damage = new BlockDamageEvent(player, block, BlockFace.UP, tool, false);
         protection.onTool(damage);
-        check(!damage.isCancelled() && damage.getInstaBreak(), "Speed " + block.getType());
+        check(
+                !damage.isCancelled() && !damage.getInstaBreak() && timed(tool, block),
+                "Speed " + block.getType());
         var event = new BlockBreakEvent(block, player);
         protection.onBreak(event);
         check(!event.isCancelled(), "Protected");
@@ -318,6 +439,7 @@ final class DockTrial {
     // Only calls used by the listeners are permitted. Never register the actor with Bukkit.
     private static Player actor(UUID id, Location at, Inventory bag, PersistentDataContainer data) {
         var loader = Player.class.getClassLoader();
+        float[] vitals = {1, 0, 3};
         var inventory =
                 (PlayerInventory)
                         Proxy.newProxyInstance(
@@ -350,6 +472,23 @@ final class DockTrial {
                         (proxy, method, args) ->
                                 switch (method.getName()) {
                                     case "getUniqueId" -> id;
+                                    case "getMaximumAir" -> 300;
+                                    case "setRemainingAir", "setFallDistance" -> null;
+                                    case "getFoodLevel" -> (int) vitals[0];
+                                    case "getSaturation" -> vitals[1];
+                                    case "getExhaustion" -> vitals[2];
+                                    case "setFoodLevel", "setSaturation", "setExhaustion" -> {
+                                        int i =
+                                                switch (method.getName()) {
+                                                    case "setFoodLevel" -> 0;
+                                                    case "setSaturation" -> 1;
+                                                    default -> 2;
+                                                };
+                                        vitals[i] =
+                                                ((Number) Objects.requireNonNull(args)[0])
+                                                        .floatValue();
+                                        yield null;
+                                    }
                                     case "getGameMode" -> GameMode.SURVIVAL;
                                     case "getLocation" -> at.clone();
                                     case "getWorld" -> at.getWorld();

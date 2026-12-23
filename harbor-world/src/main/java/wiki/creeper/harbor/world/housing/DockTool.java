@@ -1,11 +1,19 @@
 package wiki.creeper.harbor.world.housing;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Tool;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.set.RegistrySet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.util.TriState;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.BlockType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -19,6 +27,47 @@ final class DockTool {
     private static final NamespacedKey KEY = new NamespacedKey("harbor-world", "decor");
     private static final String ID = "harbor:tool/dock_builder";
 
+    // Proposed feel at 20 TPS: a quarter second on glass/dirt, slightly longer on wood/stone.
+    // The native tool component lets the client stop progress by releasing the mouse.
+    static float speed(float hardness) {
+        int ticks = hardness <= 0.6f ? 5 : hardness <= 1.5f ? 7 : hardness <= 2.5f ? 8 : 10;
+        return Math.min(24f, hardness * 30f / (ticks - 0.25f));
+    }
+
+    private static final class Rules {
+        private static final Tool TOOL = build();
+
+        private static Tool build() {
+            var groups = new TreeMap<Float, List<BlockType>>();
+            for (var type : RegistryAccess.registryAccess().getRegistry(RegistryKey.BLOCK)) {
+                float hardness = type.getHardness();
+                if (hardness > 0)
+                    groups.computeIfAbsent(speed(hardness), ignored -> new ArrayList<>()).add(type);
+            }
+            var tool = Tool.tool().damagePerBlock(0).defaultMiningSpeed(1f);
+            groups.forEach(
+                    (rate, types) ->
+                            tool.addRule(
+                                    Tool.rule(
+                                            RegistrySet.keySetFromValues(RegistryKey.BLOCK, types),
+                                            rate,
+                                            TriState.TRUE)));
+            return tool.build();
+        }
+    }
+
+    static void upgrade(Player player) {
+        var inventory = player.getInventory();
+        var items = inventory.getContents();
+        for (int i = 0; i < items.length; i++) {
+            var item = items[i];
+            if (matches(item) && !item.isDataOverridden(DataComponentTypes.TOOL)) {
+                item.setData(DataComponentTypes.TOOL, Rules.TOOL);
+                inventory.setItem(i, item);
+            }
+        }
+    }
+
     static ItemStack create() {
         var item =
                 Icons.of(
@@ -31,6 +80,7 @@ final class DockTool {
                                 Component.text("건축 권한이 있는 곳에서만 사용할 수 있습니다.", NamedTextColor.GRAY)));
         item.editPersistentDataContainer(p -> p.set(KEY, PersistentDataType.STRING, ID));
         item.setData(DataComponentTypes.UNBREAKABLE);
+        item.setData(DataComponentTypes.TOOL, Rules.TOOL);
         return item;
     }
 

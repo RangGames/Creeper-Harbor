@@ -142,6 +142,17 @@ class DockMaterialsTest {
     }
 
     @Test
+    void miningRequiresSustainedInput() {
+        // Vanilla breaks at 1.0 accumulated progress with a matching tool.
+        for (var entry : Map.of(0.3f, 5, 0.5f, 5, 1.5f, 7, 2f, 8, 3f, 10).entrySet()) {
+            float hardness = entry.getKey();
+            double progress = DockTool.speed(hardness) / hardness / 30;
+            assertEquals(entry.getValue().intValue(), (int) Math.ceil(1 / progress));
+            assertTrue(progress < 1);
+        }
+    }
+
+    @Test
     void fractionalIngredientsSurviveCraftAndPlacement() {
         var id = HarborId.parse("decor/jungle_planks");
         for (double share : List.of(.25, .5, 1.5, 2.0)) {

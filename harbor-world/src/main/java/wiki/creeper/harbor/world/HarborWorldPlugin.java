@@ -166,6 +166,7 @@ public final class HarborWorldPlugin extends HarborModule {
                     tournament,
                     ghosts,
                     housing,
+                    housing.safety(),
                     housing.protection(),
                     housing.presence(),
                     housing.plates(),

@@ -75,6 +75,7 @@ public final class HousingManager implements HousingService, Listener {
     private final PlotActions actions;
     private final PlotProtection protection;
     private final HousingReturn returns;
+    private final DockSafety safety;
     private final PlotPresence presence;
     private final PlotSettings plotSettings;
     private final HousingMenu menu;
@@ -103,6 +104,7 @@ public final class HousingManager implements HousingService, Listener {
         this.bestTier = bestTier;
         this.store = store;
         this.returns = new HousingReturn(kit, router);
+        this.safety = new DockSafety(kit, store, returns);
         this.presence = new PlotPresence(kit, store, returns);
         this.actions = new PlotActions(kit, store, presence);
         this.protection = new PlotProtection(kit, store);
@@ -116,6 +118,10 @@ public final class HousingManager implements HousingService, Listener {
                         kit, this, store, actions, plotSettings, presence, guestbook, expansion);
         store.onChanged(presence::refresh);
         store.onTouched(plates::touch);
+    }
+
+    public Listener safety() {
+        return safety;
     }
 
     /** Plot protection Listener (register it right after this object). */
@@ -378,7 +384,7 @@ public final class HousingManager implements HousingService, Listener {
     /** /부두 나가기: back to where the player was before entering housing. */
     public void leave(Player player) {
         World world = WorldKit.loc(player).getWorld();
-        if (world == null || !isHousingWorld(world)) {
+        if (world == null || (!isHousingWorld(world) && !safety.staging(world))) {
             kit.send(player, "world.housing.not_in_housing");
             return;
         }
@@ -418,7 +424,7 @@ public final class HousingManager implements HousingService, Listener {
             return;
         }
         World here = WorldKit.loc(player).getWorld();
-        if (here == null || !isHousingWorld(here)) {
+        if (here != null && !isHousingWorld(here) && !safety.staging(here)) {
             returns.remember(player);
         }
         String server = kit.balance().b().string("world.housing.server").orElse(null);
@@ -616,9 +622,7 @@ public final class HousingManager implements HousingService, Listener {
                         .later(
                                 160,
                                 () -> {
-                                    if (player.isOnline()
-                                            && player.getWorld().getName().equals("island_port")
-                                            && HousingWorld.hostedHere(kit)) {
+                                    if (player.isOnline() && safety.staging(player.getWorld())) {
                                         returns.leave(player);
                                     }
                                 });

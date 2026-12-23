@@ -140,8 +140,7 @@ public final class PlotProtection implements Listener {
         }
     }
 
-    // Only accelerate the player's normal break. Permission, recovery and container checks
-    // still run on BlockBreakEvent, including when a player changes tools mid-swing.
+    // The item's tool rules drive normal client mining progress. Never force an instant break.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTool(org.bukkit.event.block.BlockDamageEvent event) {
         if (!DockTool.matches(event.getItemInHand())) return;
@@ -153,11 +152,6 @@ public final class PlotProtection implements Listener {
                 || !allowedAt(player, block.getLocation())) {
             event.setCancelled(true);
             return;
-        }
-        if (player.getGameMode() == org.bukkit.GameMode.SURVIVAL
-                && block.getType().getHardness() >= 0
-                && !block.isLiquid()) {
-            event.setInstaBreak(true);
         }
     }
 
