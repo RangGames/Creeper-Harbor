@@ -88,6 +88,25 @@ class FxSharedTest {
     }
 
     @Test
+    void revealReplacesBothMoveAndArrivalCoversEvenInTheSameTick() {
+        FxPage page = new FxPage();
+        page.anchor(0, 64, 0);
+        int fade = FxShared.K_STORY_FIRST;
+        page.effect(fade, 3, 0, 64, 0, 1, 60, 0, 72, 0x0B1C2A, 1000);
+        page.effect(fade, 4, 0, 64, 0, 1, 0, 0, 90, 0xFFFFFF, 1001);
+        page.effect(fade, 3, 0, 64, 0, 1, 60, 0, 61, 0x0B1C2A, 1012);
+        page.effect(fade, 2, 0, 64, 0, 1, 0, 0, 16, 0x0B1C2A, 1012);
+        assertEquals(2, page.effectCount());
+        assertEquals(FxShared.kind(fade, 2), page.effects()[FxShared.FX_KIND]);
+        assertFalse(page.expire(1027));
+        assertTrue(page.expire(1028));
+        assertEquals(1, page.effectCount());
+        assertEquals(FxShared.kind(fade, 4), page.effects()[FxShared.FX_STRIDE + FxShared.FX_KIND]);
+        assertTrue(page.expire(1091));
+        assertFalse(page.active());
+    }
+
+    @Test
     void effectsExpireAndTheOldestMakesRoom() {
         FxPage page = new FxPage();
         page.anchor(0, 64, 0);

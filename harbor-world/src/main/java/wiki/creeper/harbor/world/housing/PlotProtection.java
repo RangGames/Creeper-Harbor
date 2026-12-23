@@ -283,6 +283,14 @@ public final class PlotProtection implements Listener {
                         c -> HousingRepository.updateRedstone(c, id, count));
     }
 
+    // Purpur 26.4.1 exposes its block interaction check only through this legacy API.
+    @SuppressWarnings("deprecation")
+    private static boolean inertSupport(Block block) {
+        return !block.isReplaceable()
+                && !block.getType().isInteractable()
+                && !(block.getState(false) instanceof org.bukkit.block.TileState);
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
         Block block = event.getClickedBlock();
@@ -292,6 +300,16 @@ public final class PlotProtection implements Listener {
             return;
         }
         if (!allowedAt(event.getPlayer(), block.getLocation())) {
+            // Purpur skips ItemStack.useOn entirely if useInteractedBlock is denied.
+            // Only pass through inert supports facing a legal placement. Never override
+            // another listener's DENY. onPlace still checks the actual block(s).
+            var item = event.getItem();
+            if (item != null
+                    && item.getType().isBlock()
+                    && inertSupport(block)
+                    && allowedAt(
+                            event.getPlayer(),
+                            block.getRelative(event.getBlockFace()).getLocation())) return;
             event.setUseItemInHand(Event.Result.DENY);
             if (!visitorMay(event.getPlayer(), block)) {
                 event.setUseInteractedBlock(Event.Result.DENY);

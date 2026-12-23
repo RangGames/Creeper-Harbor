@@ -15,11 +15,14 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.DisplayAnchor;
@@ -28,6 +31,7 @@ import wiki.creeper.harbor.world.api.PlotInfo;
 import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.api.TankBounds;
 import wiki.creeper.harbor.world.api.VisitPolicy;
+import wiki.creeper.harbor.world.api.event.PlotLoadedEvent;
 import wiki.creeper.harbor.world.content.DecorDef;
 import wiki.creeper.harbor.world.region.ServerRouter;
 
@@ -116,7 +120,11 @@ public final class HousingManager implements HousingService, Listener {
         this.menu =
                 new HousingMenu(
                         kit, this, store, actions, plotSettings, presence, guestbook, expansion);
-        store.onChanged(presence::refresh);
+        store.onChanged(
+                state -> {
+                    presence.refresh(state);
+                    refreshModes(state.info);
+                });
         store.onTouched(plates::touch);
     }
 
@@ -633,15 +641,42 @@ public final class HousingManager implements HousingService, Listener {
         updateMode(event.getPlayer());
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
         Location to = event.getTo();
-        if (event.getFrom().getBlockX() >> 4 == to.getBlockX() >> 4
-                && event.getFrom().getBlockZ() >> 4 == to.getBlockZ() >> 4) {
-            return;
+        Location from = event.getFrom();
+        if (from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ()) return;
+        // Player#getLocation can still point to the old block. Plot edges need not be chunk edges.
+        if (housing(to.getWorld())) updateMode(event.getPlayer(), to);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        if (housing(event.getTo().getWorld())) {
+            Player player = event.getPlayer();
+            var _ = kit.tasks().later(1, () -> updateMode(player));
         }
-        if (housing(to.getWorld())) {
-            updateMode(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent event) {
+        if (housing(event.getRespawnLocation().getWorld())) {
+            Player player = event.getPlayer();
+            var _ = kit.tasks().later(1, () -> updateMode(player));
+        }
+    }
+
+    @EventHandler
+    public void onPlotLoaded(PlotLoadedEvent event) {
+        refreshModes(event.plot());
+    }
+
+    private void refreshModes(PlotInfo plot) {
+        World world = kit.bukkitWorld(plot.world());
+        if (world == null || !housing(world)) return;
+        for (Player player : world.getPlayers()) {
+            Location at = WorldKit.loc(player);
+            if (plot.contains(plot.world(), at.getX(), at.getZ())) updateMode(player, at);
         }
     }
 
@@ -659,14 +694,15 @@ public final class HousingManager implements HousingService, Listener {
      * original mode is restored on leaving.
      */
     private void updateMode(Player player) {
-        if (!player.isOnline()) {
-            return;
-        }
+        if (player.isOnline()) updateMode(player, WorldKit.loc(player));
+    }
+
+    private void updateMode(Player player, Location at) {
         UUID uuid = player.getUniqueId();
         GameMode current = player.getGameMode();
         // Leave the camera and the saved mode alone while a cutscene owns spectator mode.
         if (current != GameMode.SURVIVAL && current != GameMode.ADVENTURE) return;
-        if (!housing(player.getWorld())) {
+        if (!housing(at.getWorld())) {
             GameMode saved = savedMode.remove(uuid);
             if (saved != null) {
                 player.setGameMode(saved);
@@ -674,9 +710,11 @@ public final class HousingManager implements HousingService, Listener {
             return;
         }
         savedMode.putIfAbsent(uuid, current);
-        Optional<PlotState> s = stateAt(WorldKit.loc(player));
+        Optional<PlotState> s = stateAt(at);
         GameMode wanted =
-                s.isPresent() && can(player, s.get().info, PlotPermission.BUILD)
+                s.isPresent()
+                                && PlotPresence.allowed(player, s.get())
+                                && can(player, s.get().info, PlotPermission.BUILD)
                         ? GameMode.SURVIVAL
                         : GameMode.ADVENTURE;
         if (current != wanted) {

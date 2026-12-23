@@ -46,13 +46,23 @@ public final class ServerRouter implements Listener {
 
     /**
      * Moves the player, behind a screen transition (wipe cover, then uncover on arrival) unless
-     * {@code reason} is {@code join} (the login placement).
+     * this is login placement or a visit between docks in the same world.
      *
      * @param server server running the destination world (if null, it must be on this server)
      * @return true if the move started
      */
     public boolean send(Player player, Destination to, @Nullable String server, String reason) {
-        boolean local = kit.bukkitWorld(to.world()) != null;
+        World destination = kit.bukkitWorld(to.world());
+        if (reason.equals("housing")
+                && destination != null
+                && destination.equals(player.getWorld())) {
+            var _ =
+                    player.teleportAsync(
+                            new Location(destination, to.x(), to.y(), to.z(), to.yaw(), 0),
+                            PlayerTeleportEvent.TeleportCause.PLUGIN);
+            return true;
+        }
+        boolean local = destination != null;
         if (!local
                 && (server == null
                         || server.isBlank()
@@ -84,7 +94,8 @@ public final class ServerRouter implements Listener {
                     player.teleportAsync(
                                     new Location(world, to.x(), to.y(), to.z(), to.yaw(), 0),
                                     PlayerTeleportEvent.TeleportCause.PLUGIN)
-                            .thenAcceptAsync(ok -> curtain().reveal(player), kit.tasks().main());
+                            .whenCompleteAsync(
+                                    (ok, error) -> curtain().reveal(player), kit.tasks().main());
             return;
         }
         if (server == null) {
@@ -157,23 +168,26 @@ public final class ServerRouter implements Listener {
                                         if (world == null) {
                                             return;
                                         }
+                                        Location target =
+                                                new Location(
+                                                        world,
+                                                        json.get("x").getAsDouble(),
+                                                        json.get("y").getAsDouble(),
+                                                        json.get("z").getAsDouble(),
+                                                        json.get("yaw").getAsFloat(),
+                                                        0);
                                         curtain().hold(player);
                                         var _ =
                                                 player.teleportAsync(
-                                                                new Location(
-                                                                        world,
-                                                                        json.get("x").getAsDouble(),
-                                                                        json.get("y").getAsDouble(),
-                                                                        json.get("z").getAsDouble(),
-                                                                        json.get("yaw")
-                                                                                .getAsFloat(),
-                                                                        0),
+                                                                target,
                                                                 PlayerTeleportEvent.TeleportCause
                                                                         .PLUGIN)
-                                                        .thenAcceptAsync(
-                                                                ok -> curtain().reveal(player),
+                                                        .whenCompleteAsync(
+                                                                (ok, error) ->
+                                                                        curtain().reveal(player),
                                                                 kit.tasks().main());
                                     } catch (RuntimeException e) {
+                                        curtain().reveal(player);
                                         kit.log().warn("도착 위치를 읽지 못했습니다: {}", String.valueOf(e));
                                     }
                                 },

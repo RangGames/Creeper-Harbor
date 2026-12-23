@@ -8,7 +8,10 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.block.*;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -153,7 +156,11 @@ final class DockTrial {
                                                             && b.skin().equals("blue")
                                                             && b.icon().equals("squid")));
         else kit.log().warn("No registered dock menu");
-        var returns = new HousingReturn(kit, new ServerRouter(kit));
+        var router = new ServerRouter(kit);
+        var returns = new HousingReturn(kit, router);
+        var visit =
+                new ServerRouter.Destination(world.getName(), at.getX(), at.getY(), at.getZ(), 0);
+        check(router.send(player, visit, null, "housing"), "Direct visit");
         var plaza = Objects.requireNonNull(returns.destination(Optional.empty()));
         var stale =
                 returns.destination(
@@ -189,6 +196,7 @@ final class DockTrial {
         check(DockTool.mode(tool) == DockTool.Mode.PRECISE, "Legacy speed");
         var recipes = new DockCheck(kit, decor, crafting);
         try {
+            boundary(kit, housing, player, block, protection, placement);
             below.setType(Material.STONE, false);
             safety.rememberDeath(player);
             var first = respawn(safety, player);
@@ -396,6 +404,82 @@ final class DockTrial {
                 "Site cleanup");
     }
 
+    private static void boundary(
+            WorldKit kit,
+            HousingManager housing,
+            Player player,
+            Block block,
+            PlotProtection protection,
+            DecorPlacement placement) {
+        var planks = ItemStack.of(Material.OAK_PLANKS);
+        for (var face : List.of(BlockFace.EAST, BlockFace.WEST, BlockFace.NORTH, BlockFace.SOUTH)) {
+            var outside = block.getRelative(face);
+            check(outside.getType() == Material.AIR && !placement.tagged(outside), "Edge site");
+            var old = outside.getState();
+            try {
+                outside.setType(Material.STONE, false);
+                var denied =
+                        new BlockPlaceEvent(
+                                outside, old, block, planks, player, true, EquipmentSlot.HAND);
+                protection.onPlace(denied);
+                check(denied.isCancelled(), "Outside placement");
+                housing.onMove(
+                        new PlayerMoveEvent(player, block.getLocation(), outside.getLocation()));
+                check(player.getGameMode() == GameMode.ADVENTURE, "Leaving plot");
+                housing.onMove(
+                        new PlayerMoveEvent(player, outside.getLocation(), block.getLocation()));
+                check(player.getGameMode() == GameMode.SURVIVAL, "Returning within chunk");
+                var click =
+                        new PlayerInteractEvent(
+                                player,
+                                Action.RIGHT_CLICK_BLOCK,
+                                planks,
+                                outside,
+                                face.getOppositeFace(),
+                                EquipmentSlot.HAND);
+                protection.onInteract(click);
+                check(
+                        click.useInteractedBlock() != Event.Result.DENY
+                                && click.useItemInHand() != Event.Result.DENY,
+                        "Inward face");
+                click.setUseItemInHand(Event.Result.DENY);
+                protection.onInteract(click);
+                check(click.useItemInHand() == Event.Result.DENY, "Existing denial");
+                outside.setType(Material.CRAFTING_TABLE, false);
+                var use =
+                        new PlayerInteractEvent(
+                                player,
+                                Action.RIGHT_CLICK_BLOCK,
+                                planks,
+                                outside,
+                                face.getOppositeFace(),
+                                EquipmentSlot.HAND);
+                protection.onInteract(use);
+                check(
+                        use.useInteractedBlock() == Event.Result.DENY
+                                && use.useItemInHand() == Event.Result.DENY,
+                        "Protected workbench");
+                outside.setType(Material.STONE, false);
+                var inside =
+                        new BlockPlaceEvent(
+                                block,
+                                block.getState(),
+                                outside,
+                                planks,
+                                player,
+                                true,
+                                EquipmentSlot.HAND);
+                protection.onPlace(inside);
+                check(!inside.isCancelled(), "Inside after denial");
+            } finally {
+                outside.setType(Material.AIR, false);
+            }
+        }
+        kit.log()
+                .info(
+                        "Dock boundary PASS sides=4 outsideDenied=4 insideAllowed=4 modes=8 supportProtected=4");
+    }
+
     private static Location respawn(DockSafety safety, Player player) {
         var event =
                 new PlayerRespawnEvent(
@@ -492,6 +576,7 @@ final class DockTrial {
     // Only calls used by the listeners are permitted. Never register the actor with Bukkit.
     private static Player actor(UUID id, Location at, Inventory bag, PersistentDataContainer data) {
         var loader = Player.class.getClassLoader();
+        GameMode[] mode = {GameMode.SURVIVAL};
         float[] vitals = {1, 0, 3};
         var inventory =
                 (PlayerInventory)
@@ -542,7 +627,17 @@ final class DockTrial {
                                                         .floatValue();
                                         yield null;
                                     }
-                                    case "getGameMode" -> GameMode.SURVIVAL;
+                                    case "teleportAsync" -> {
+                                        check(
+                                                at.equals(Objects.requireNonNull(args)[0]),
+                                                "Visit target");
+                                        yield CompletableFuture.completedFuture(true);
+                                    }
+                                    case "getGameMode" -> mode[0];
+                                    case "setGameMode" -> {
+                                        mode[0] = (GameMode) Objects.requireNonNull(args)[0];
+                                        yield null;
+                                    }
                                     case "getLocation" -> at.clone();
                                     case "getWorld" -> at.getWorld();
                                     case "getInventory" -> inventory;

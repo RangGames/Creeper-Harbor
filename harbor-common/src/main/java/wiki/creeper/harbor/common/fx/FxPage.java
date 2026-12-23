@@ -170,6 +170,13 @@ public final class FxPage {
 
     // ------------------------------------------------------------------ Effects
 
+    // The story shader picks the youngest fade. A held cover must never reappear
+    // after its shorter reveal expires. Keep only one wipe, leaving flashes and other FX alone.
+    private static boolean wipe(int packed) {
+        return packed == FxShared.kind(FxShared.K_STORY_FIRST, 2)
+                || packed == FxShared.kind(FxShared.K_STORY_FIRST, 3);
+    }
+
     /**
      * Adds a timed effect; the oldest row makes room when the table is full.
      *
@@ -188,6 +195,13 @@ public final class FxPage {
             int rgb,
             long gameTime) {
         int t = Math.clamp(ticks, 1, 0xFFFE);
+        int packed = FxShared.kind(kind, style);
+        if (wipe(packed)) {
+            for (int i = 0; i < rows.length; i++) {
+                Row old = rows[i];
+                if (old != null && wipe(old.kind)) rows[i] = null;
+            }
+        }
         int slot = -1;
         long oldest = Long.MAX_VALUE;
         for (int i = 0; i < rows.length; i++) {
@@ -202,7 +216,7 @@ public final class FxPage {
             }
         }
         Row r = new Row();
-        r.kind = FxShared.kind(kind, style);
+        r.kind = packed;
         r.x = x;
         r.y = y;
         r.z = z;
