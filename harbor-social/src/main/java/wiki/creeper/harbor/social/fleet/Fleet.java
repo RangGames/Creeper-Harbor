@@ -11,12 +11,14 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.player.*;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.db.SqlConsumer;
@@ -25,6 +27,7 @@ import wiki.creeper.harbor.common.ledger.*;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.redis.Channel;
 import wiki.creeper.harbor.core.api.*;
+import wiki.creeper.harbor.core.relay.CommandRelay;
 import wiki.creeper.harbor.social.Social;
 
 public final class Fleet implements Listener {
@@ -36,6 +39,7 @@ public final class Fleet implements Listener {
     private final Map<UUID, FleetBadge> drafts = new HashMap<>();
     private final Map<UUID, Long> lastChat = new HashMap<>();
     private final boolean world;
+    private final boolean lobby;
 
     private static boolean enabled(String name) {
         return Bukkit.getPluginManager().isPluginEnabled("Harbor-" + name);
@@ -45,6 +49,7 @@ public final class Fleet implements Listener {
         this.social = social;
         api = social.api();
         world = enabled("World");
+        lobby = api.infra().role() == ServerRole.LOBBY;
         ctx.listen(this);
         if (world && enabled("Fishing")) ctx.listen(new FleetEvents.Fishing(this));
         if (world && enabled("Economy")) ctx.listen(new FleetEvents.Cooking(this));
@@ -302,7 +307,7 @@ public final class Fleet implements Listener {
             p.sendMessage(FleetText.line("name"));
             return 0;
         }
-        if (cmd.equals("원정") && s.equals("모집")) {
+        if (!lobby && cmd.equals("원정") && s.equals("모집")) {
             var party = api.parties().orElse(null);
             if (party == null
                     || party.partyOf(u).filter(team -> !team.leader().equals(u)).isPresent()) {
@@ -342,6 +347,39 @@ public final class Fleet implements Listener {
                         .append(FleetText.line(description)));
     }
 
+    static boolean localAction(String cmd, String arg) {
+        return switch (cmd) {
+            case "채팅",
+                    "문양저장",
+                    "응원",
+                    "초대",
+                    "거절",
+                    "공지",
+                    "소개",
+                    "모집",
+                    "버프",
+                    "축제",
+                    "상점",
+                    "창고",
+                    "부두",
+                    "방문" ->
+                    true;
+            case "원정" -> arg.equals("종료");
+            default -> false;
+        };
+    }
+
+    private void depart(Player p, String line) {
+        if (!p.isOnline()) return;
+        if (api.players().frozen(p.getUniqueId())) {
+            p.sendMessage(FleetText.line("frozen"));
+            return;
+        }
+        CommandRelay relay = Bukkit.getServicesManager().load(CommandRelay.class);
+        if (relay == null) p.sendMessage(FleetText.line("harbor"));
+        else relay.fromLobbyToFleet(p, line);
+    }
+
     private void execute(Player p, String cmd, String s, String d, @Nullable UUID target) {
         if (!p.isOnline()) return;
         UUID u = p.getUniqueId();
@@ -354,7 +392,25 @@ public final class Fleet implements Listener {
             return;
         }
         FleetDock port = dock();
-        if (port == null && !cmd.equals("채팅")) {
+        if (lobby && !localAction(cmd, s)) {
+            if (cmd.equals("생성") && !validName(s)) {
+                p.sendMessage(FleetText.line("name"));
+                return;
+            }
+            String line = ("선단 " + cmd + " " + s + " " + (cmd.equals("생성") ? "" : d)).strip();
+            p.sendMessage(
+                    FleetText.line("depart", cmd)
+                            .clickEvent(
+                                    ClickEvent.callback(
+                                            audience -> {
+                                                if (audience instanceof Player clicker
+                                                        && clicker.getUniqueId().equals(u))
+                                                    social.main()
+                                                            .execute(() -> depart(clicker, line));
+                                            })));
+            return;
+        }
+        if (!lobby && port == null && !cmd.equals("채팅")) {
             p.sendMessage(FleetText.line("harbor"));
             return;
         }
@@ -500,7 +556,10 @@ public final class Fleet implements Listener {
                     if (mail != null) api.mail().ifPresent(service -> service.notifyArrived(u));
                     if (!p.isOnline()) return;
                     if (cmd.equals("문양저장")) drafts.remove(u, draft);
-                    if (port != null && reply.visit() != null) port.visit(p, reply.visit());
+                    if (reply.visit() != null) {
+                        if (lobby) depart(p, cmd.equals("부두") ? "선단 부두" : "선단 방문 " + s);
+                        else if (port != null) port.visit(p, reply.visit());
+                    }
                     if (reply.leader() != null) joinTrip(p, reply.leader());
                     if (!reply.text().isEmpty()
                             && (done.post() == null || cmd.equals("초대") || cmd.equals("공지")))

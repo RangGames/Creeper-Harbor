@@ -6290,6 +6290,8 @@ tooltip:
     uncaught_weight: "<#D3D3D3>미발견 어종 가중치  <white><amount>"
 
 fleet:
+  depart: "<arg0> 작업은 항구에서 할 수 있어요. <yellow>[항구로 이동]</yellow>"
+  resume: "항구에 도착했어요. 명령어를 눌러 내용을 확인한 뒤 전송해 주세요. <yellow>[<arg0>]</yellow>"
   help_0_0: "가입 방식과 공개 부두 보기"
   help_0_1: "받은 초대에서 선단 선택하기"
   help_0_2: "자유 가입은 즉시 가입, 승인제는 신청"

@@ -201,6 +201,23 @@ public final class CommandRelay implements Listener {
         return true;
     }
 
+    static boolean fleetTravel(String line) {
+        return line.equals("선단 부두") || line.matches("선단 방문 [가-힣a-zA-Z0-9_]{2,10}");
+    }
+
+    public void fromLobbyToFleet(Player player, String line) {
+        if (infra.role() != ServerRole.LOBBY
+                || !player.hasPermission("harbor.social")
+                || !line.startsWith("선단 ")
+                || line.length() > MAX_LINE
+                || line.chars().anyMatch(Character::isISOControl)
+                || !balance.get().bool("command_relay.enabled", true)) {
+            messages.send(player, "relay.unknown");
+            return;
+        }
+        go(player, ServerRole.MAIN, "선단", line);
+    }
+
     private void go(Player player, ServerRole target, String label, String line) {
         if (!player.isOnline()) {
             return;
@@ -302,6 +319,19 @@ public final class CommandRelay implements Listener {
                             int space = line.indexOf(' ');
                             String label = space < 0 ? line : line.substring(0, space);
                             if (Bukkit.getCommandMap().getCommand(label) == null) {
+                                return;
+                            }
+                            if (infra.role() == ServerRole.MAIN && label.equals("선단")) {
+                                if (fleetTravel(line))
+                                    window.travel(player, () -> player.performCommand(line));
+                                else
+                                    player.sendMessage(
+                                            messages.get(
+                                                            "fleet.resume",
+                                                            Placeholder.unparsed(
+                                                                    "arg0", "/" + line))
+                                                    .clickEvent(
+                                                            ClickEvent.suggestCommand("/" + line)));
                                 return;
                             }
                             // An automatic move was already announced when the command was typed

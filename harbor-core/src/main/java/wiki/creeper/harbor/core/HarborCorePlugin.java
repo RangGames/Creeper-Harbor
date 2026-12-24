@@ -413,6 +413,12 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         tasks,
                         log);
         pm.registerEvents(commandRelay, this);
+        Bukkit.getServicesManager()
+                .register(
+                        CommandRelay.class,
+                        commandRelay,
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
         pm.registerEvents(new QuickMenuClicks(this, proxy, flags, commandRelay), this);
         pm.registerEvents(playerManager.freezeListener(), this);
         InventorySync inventorySync =
