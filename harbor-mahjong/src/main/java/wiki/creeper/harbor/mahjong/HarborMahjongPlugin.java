@@ -18,6 +18,7 @@ public final class HarborMahjongPlugin extends HarborModule {
     private @Nullable Tables tables;
     private @Nullable TidePuzzle puzzle;
     private @Nullable Bakery bakery;
+    private @Nullable Rhythm rhythm;
 
     @Override
     public String moduleId() {
@@ -43,6 +44,9 @@ public final class HarborMahjongPlugin extends HarborModule {
         tables = t;
         TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
         puzzle = tide;
+        Rhythm beat = new Rhythm(this, api.messages(), board, t, seating);
+        rhythm = beat;
+        ctx.listen(beat);
         Bakery shops = new Bakery(this, board, t, seating, api.flags());
         bakery = shops;
         ctx.listen(shops);
@@ -50,7 +54,7 @@ public final class HarborMahjongPlugin extends HarborModule {
         ctx.listen(new MahjongListener(this, t, seating));
         ctx.handoffBlocker(
                 (Player p, String destination) ->
-                        tide.playing(p) || shops.playing(p)
+                        beat.playing(p) || tide.playing(p) || shops.playing(p)
                                 ? new HandoffBlocker.Deny("busy")
                                 : t.session(p.getUniqueId()) != null
                                         ? new HandoffBlocker.Deny("mahjong")
@@ -64,6 +68,7 @@ public final class HarborMahjongPlugin extends HarborModule {
                         event -> {
                             commands.register(event.registrar());
                             tide.register(event.registrar());
+                            beat.register(event.registrar());
                             shops.register(event.registrar());
                         });
         var _ =
@@ -74,12 +79,15 @@ public final class HarborMahjongPlugin extends HarborModule {
                                 () -> {
                                     t.tick();
                                     tide.tick();
+                                    beat.tick();
                                     shops.tick();
                                 });
     }
 
     @Override
     protected void disable() {
+        if (rhythm != null) rhythm.shutdown();
+        rhythm = null;
         if (bakery != null) bakery.shutdown();
         bakery = null;
         TidePuzzle tide = puzzle;

@@ -1,0 +1,193 @@
+{
+  "targets": {
+    "mtile": {
+      "width": 512,
+      "height": 64
+    },
+    "mbox": {
+      "width": 8,
+      "height": 1
+    },
+    "mcal": {
+      "width": 24,
+      "height": 1
+    },
+    "mrd": {
+      "width": 340,
+      "height": 1
+    },
+    "mds": {
+      "width": 341,
+      "height": 1,
+      "persistent": true
+    },
+    "mdp": {
+      "width": 341,
+      "height": 1
+    },
+    "swap": {},
+    "sig": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "mahjong:post/mj_tile",
+      "inputs": [
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        }
+      ],
+      "output": "mtile"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "mahjong:post/mj_box",
+      "inputs": [
+        {
+          "sampler_name": "Tile",
+          "target": "mtile"
+        }
+      ],
+      "output": "mbox"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "mahjong:post/mj_cal",
+      "inputs": [
+        {
+          "sampler_name": "Main",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Box",
+          "target": "mbox"
+        }
+      ],
+      "output": "mcal"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "mahjong:post/mj_rd",
+      "inputs": [
+        {
+          "sampler_name": "Main",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Box",
+          "target": "mbox"
+        },
+        {
+          "sampler_name": "Cal",
+          "target": "mcal"
+        }
+      ],
+      "output": "mrd"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "mds"
+        }
+      ],
+      "output": "mdp",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "mahjong:post/mj_keep",
+      "inputs": [
+        {
+          "sampler_name": "Rd",
+          "target": "mrd"
+        },
+        {
+          "sampler_name": "Prev",
+          "target": "mdp"
+        }
+      ],
+      "output": "mds"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "harbor:post/rhythm",
+      "inputs": [
+        {
+          "sampler_name": "Main",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Mds",
+          "target": "mds"
+        }
+      ],
+      "output": "swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "mahjong:post/sigk",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "output": "sig",
+      "uniforms": {
+        "SigConfig": [
+          {
+            "name": "Code",
+            "type": "vec2",
+            "value": [
+              13.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "sig"
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
