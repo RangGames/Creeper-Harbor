@@ -63,7 +63,7 @@
   world: harbor_nether
   bounds: [[-750, -750], [750, -750], [750, 750], [-750, 750]]
   biome: harbor:lava_lake
-  fishing_spots: 10
+  fishing_spots: 1
   rec_level: 40
   unlock: {level: 30, items: [item/rod/heatproof, item/gear/heat_boots]}
   trap_zone: [
@@ -120,7 +120,7 @@
   world: harbor_end
   bounds: [[-500, -500], [500, -500], [500, 500], [-500, 500]]
   biome: harbor:void_sea
-  fishing_spots: 8
+  fishing_spots: 1
   rec_level: 70
   unlock: {level: 60, items: [item/rod/void]}
   trap_zone: [
