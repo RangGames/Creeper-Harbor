@@ -28,6 +28,7 @@ tables:
   - {table: traps, policy: archive_reset}
   - {table: weekly_counter, policy: archive_reset}
   - {table: mailbox, policy: archive_reset}
+  - {table: admin_delivery, policy: archive_reset}
   - {table: region_visit, policy: archive_reset}
   - {table: sea_chart, policy: archive_reset}
   - {table: treasure_claim, policy: archive_reset}
