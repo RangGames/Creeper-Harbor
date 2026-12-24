@@ -37,19 +37,60 @@ public final class MenuLore {
         if (lore == null || lore.lines().isEmpty()) {
             return item;
         }
-        List<Component> out = new ArrayList<>();
-        boolean changed = false;
-        for (Component line : lore.lines()) {
-            List<Component> wrapped = wrap(line);
-            changed |= wrapped.size() != 1;
-            out.addAll(wrapped);
-        }
-        if (!changed) {
-            return item;
-        }
+        var out = tidy(lore.lines());
+        if (out.equals(lore.lines())) return item;
         ItemStack copy = item.clone();
         copy.setData(DataComponentTypes.LORE, ItemLore.lore(out));
         return copy;
+    }
+
+    private static final net.kyori.adventure.text.format.TextColor LIGHT =
+            net.kyori.adventure.text.format.TextColor.color(0xD3D3D3);
+
+    private static Component readable(Component c) {
+        if (!(c instanceof TextComponent) || c.font() != null) return c;
+        var color = c.color();
+        if (color != null
+                && (color.value() == 0x555555
+                        || color.value() == 0xAAAAAA
+                        || color.value() == 0xC9D3E3)) c = c.color(LIGHT);
+        if (!c.children().isEmpty())
+            c = c.children(c.children().stream().map(MenuLore::readable).toList());
+        return c;
+    }
+
+    public static List<Component> tidy(List<Component> input) {
+        List<Component> out = new ArrayList<>();
+        boolean space = false;
+        for (Component raw : input) {
+            if (!textOnly(raw)) {
+                out.add(raw);
+                space = false;
+                continue;
+            }
+            for (var line :
+                    lines(
+                            readable(raw)
+                                    .colorIfAbsent(LIGHT)
+                                    .decorationIfAbsent(
+                                            TextDecoration.ITALIC, TextDecoration.State.FALSE))) {
+                var parts = pieces(line);
+                if (parts.stream().allMatch(p -> p.text().isBlank())) {
+                    space = !out.isEmpty();
+                    continue;
+                }
+                if (space) out.add(Component.empty());
+                space = false;
+                if (parts.stream()
+                        .anyMatch(
+                                p ->
+                                        p.style().font() != null
+                                                && !wiki.creeper.harbor.core.api.ClickHints.FONT
+                                                        .equals(p.style().font()))) out.add(line);
+                else out.addAll(wrap(line));
+            }
+        }
+        return out.size() > 256 ? input : out;
     }
 
     /**
@@ -104,8 +145,14 @@ public final class MenuLore {
         List<Component> out = new ArrayList<>();
         List<Piece> current = new ArrayList<>();
         int used = 0;
-        for (Piece word : words(pieces)) {
+        var words = words(pieces);
+        for (int index = 0; index < words.size(); index++) {
+            Piece word = words.get(index);
             int w = width(word.text());
+            if (!word.text().isBlank() && (index == 0 || words.get(index - 1).text().isBlank())) {
+                for (int k = index + 1; k < words.size() && !words.get(k).text().isBlank(); k++)
+                    w += width(words.get(k).text());
+            } else if (!word.text().isBlank()) w = 0;
             if (used > 0 && used + w > limit && !word.text().isBlank()) {
                 out.add(build(current));
                 current = new ArrayList<>();
@@ -114,8 +161,23 @@ public final class MenuLore {
             if (used == 0 && word.text().isBlank()) {
                 continue; // no leading space on a new line
             }
-            current.add(word);
-            used += w;
+            if (width(word.text()) + used <= MAX_WIDTH || word.text().isBlank()) {
+                current.add(word);
+                used += width(word.text());
+                continue;
+            }
+            for (int offset = 0; offset < word.text().length(); ) {
+                int next = word.text().offsetByCodePoints(offset, 1);
+                String glyph = word.text().substring(offset, next);
+                if (used + width(glyph) > MAX_WIDTH) {
+                    out.add(build(current));
+                    current = new ArrayList<>();
+                    used = 0;
+                }
+                current.add(new Piece(glyph, word.style()));
+                used += width(glyph);
+                offset = next;
+            }
         }
         if (!current.isEmpty()) {
             out.add(build(current));
@@ -193,7 +255,7 @@ public final class MenuLore {
         for (Piece p : pieces.subList(0, end)) {
             line.append(Component.text(p.text(), p.style()));
         }
-        return line.build();
+        return line.build().colorIfAbsent(LIGHT);
     }
 
     /** Approximate width in GUI pixels: Hangul and other wide glyphs 9, a space 4, the rest 6. */

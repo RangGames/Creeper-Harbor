@@ -30,6 +30,7 @@ import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.content.type.ItemDef;
+import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.content.type.RpgWeapon;
 import wiki.creeper.harbor.common.db.Database;
 import wiki.creeper.harbor.common.id.FishId;
@@ -40,13 +41,16 @@ import wiki.creeper.harbor.common.model.PlayerRef;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.core.api.ClickHints;
+import wiki.creeper.harbor.core.api.FishHours;
 import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborItem;
+import wiki.creeper.harbor.core.api.ItemGuide;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.ItemService;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.QualityStars;
 import wiki.creeper.harbor.core.api.StarterTools;
+import wiki.creeper.harbor.core.gui.MenuLore;
 
 /**
  * Item definition (YAML) → ItemStack. Attaches item_model, item_name, lore and tooltip_style via
@@ -305,6 +309,9 @@ public final class ItemManager implements ItemService {
                     }
                 } else if (def.isPresent() && def.get().stats().containsKey("rpg_attack")) {
                     fixed |= refreshWeapon(stack);
+                } else if (def.isPresent() && refreshBase(stack, def.get())) {
+                    fixed = true;
+                    UsageTags.apply(stack, plain.id());
                 }
             }
             // Upgrade only existing lore text; keep identity, stats and ownership data.
@@ -324,10 +331,53 @@ public final class ItemManager implements ItemService {
         return changed;
     }
 
-    /**
-     * Lore of a caught fish: the grade in the small font, the quality stars, an empty line, the
-     * species' own lines, an empty line, then size, catcher and date.
-     */
+    // Only replace a recognizable generated prefix. Preserve chef, ownership and custom suffixes.
+    private boolean refreshBase(ItemStack stack, ItemDef def) {
+        if (GearStatLines.isGear(def.type())) return false;
+        var current = stack.getData(DataComponentTypes.LORE);
+        if (current == null) return false;
+        var legacy = lore(def.lore());
+        if (def.type() == ItemDef.Type.BAIT) baitStats(def, legacy);
+        int cut = matchingPrefix(current.lines(), legacy);
+        if (cut == 0 && def.type() == ItemDef.Type.BAIT) {
+            var plain =
+                    net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                            .plainText();
+            var oldBait =
+                    legacy.stream()
+                            .map(
+                                    c ->
+                                            (Component)
+                                                    Component.text(
+                                                            plain.serialize(c)
+                                                                    .replace(
+                                                                            "희귀 이상 가중치", "희귀 이상 확률")
+                                                                    .replace(
+                                                                            "영웅 이상 가중치", "영웅 이상 확률")
+                                                                    .replace(
+                                                                            "왼손에 들거나 /미끼로 선택",
+                                                                            "왼손에 들거나 /미끼로 골라서 사용")))
+                            .toList();
+            cut = matchingPrefix(current.lines(), oldBait);
+        }
+        if (cut == 0) return false;
+        var updated = new ArrayList<>(itemLines(def, lore(def.lore())));
+        updated.addAll(current.lines().subList(cut, current.lines().size()));
+        if (updated.size() > 256 || updated.equals(current.lines())) return false;
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(updated));
+        return true;
+    }
+
+    static int matchingPrefix(List<Component> current, List<Component> legacy) {
+        if (legacy.isEmpty() || current.size() < legacy.size()) return 0;
+        var plain =
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        for (int i = 0; i < legacy.size(); i++) {
+            if (!plain.serialize(current.get(i)).equals(plain.serialize(legacy.get(i)))) return 0;
+        }
+        return legacy.size();
+    }
+
     private List<Component> fishLore(
             FishDef def, double size, Quality quality, String catcher, Instant caughtAt) {
         List<Component> lore = new ArrayList<>();
@@ -337,9 +387,7 @@ public final class ItemManager implements ItemService {
                         Placeholder.component(
                                 "grade", messages.get("item.grade." + def.grade().key()))));
         lore.add(line("item.fish.quality", Placeholder.component("quality", stars(quality))));
-        lore.add(Component.empty());
-        lore.addAll(lore(def.lore()));
-        lore.add(Component.empty());
+
         lore.add(
                 line(
                         "item.fish.size",
@@ -349,7 +397,22 @@ public final class ItemManager implements ItemService {
                 line(
                         "item.fish.date",
                         Placeholder.unparsed("date", DATE.format(caughtAt.atZone(zone)))));
-        return lore;
+        lore.add(Component.empty());
+        content.get()
+                .get(RegionDef.TYPE, def.region().id())
+                .ifPresent(
+                        region ->
+                                lore.add(
+                                        line(
+                                                "tooltip.habitat",
+                                                Placeholder.unparsed("region", region.name()))));
+        lore.add(
+                line(
+                        "tooltip.hours",
+                        Placeholder.unparsed("hours", FishHours.display(def.time()))));
+        lore.add(Component.empty());
+        lore.addAll(lore(def.lore()));
+        return MenuLore.tidy(lore);
     }
 
     /** Quality as the pack's star pictures, or as ★☆ text while the pack is off. */
@@ -464,7 +527,7 @@ public final class ItemManager implements ItemService {
             if (weapon.isEmpty()) {
                 if (!lore.isEmpty()) lines.add(Component.empty());
                 lines.addAll(lore);
-                return lines;
+                return MenuLore.tidy(lines);
             }
             var base = weapon.get();
             var stats = base.forged(level);
@@ -489,30 +552,49 @@ public final class ItemManager implements ItemService {
                                                     stats.hitTicks(), base.hitTicks())))));
             if (!lore.isEmpty()) lines.add(Component.empty());
             lines.addAll(lore);
-            return lines;
+            return MenuLore.tidy(lines);
         }
+        var info = new ArrayList<Component>();
+        String kind = "tooltip.kind." + def.type().key();
+        info.add(
+                messages.get(
+                        "tooltip.header",
+                        Placeholder.component(
+                                "grade", messages.get("item.grade." + def.grade().key())),
+                        Placeholder.component("kind", messages.get(kind))));
+        if (!def.tradeable()) info.add(messages.get("tooltip.bound"));
         if (GearStatLines.isGear(def.type())) {
-            // Grade in the small font on the first line, like a caught fish
-            lore.add(
-                    0,
-                    line(
-                            "item.fish.grade",
-                            Placeholder.component(
-                                    "grade", messages.get("item.grade." + def.grade().key()))));
-            if (lore.size() > 1) {
-                lore.add(1, Component.empty());
-            }
-            lore.addAll(
+            info.addAll(
                     GearStatLines.lines(
                             def,
                             content.get().get(ItemDef.TYPE, def.id().id()).orElse(def).stats(),
                             messages,
                             content.get().single(Balance.TYPE)));
-            return lore;
         }
-        if (def.type() != ItemDef.Type.BAIT) {
-            return lore;
+        var food = def.components().food();
+        if (food != null)
+            info.add(
+                    line(
+                            "tooltip.nutrition",
+                            Placeholder.unparsed("amount", String.valueOf(food.nutrition()))));
+        String source = "gather.source." + def.id().id().name();
+        if (def.type() == ItemDef.Type.MATERIAL && messages.has(source))
+            info.add(messages.get(source));
+        for (var service :
+                org.bukkit.Bukkit.getServicesManager().getRegistrations(ItemGuide.class)) {
+            info.addAll(service.getProvider().describe(def));
         }
+        if (def.type() == ItemDef.Type.BAIT) baitStats(def, info);
+        String help = "tooltip.action." + def.type().key();
+        if (messages.has(help)) info.add(messages.get(help));
+        if (def.type() == ItemDef.Type.FOOD && def.tradeable() && def.buyPrice().isEmpty())
+            info.add(messages.get("tooltip.sale"));
+        info.add(Component.empty());
+        info.addAll(lore);
+        return MenuLore.tidy(info);
+    }
+
+    private void baitStats(ItemDef def, List<Component> lore) {
         for (var e : new java.util.TreeMap<>(def.stats()).entrySet()) {
             String key = "item.stat." + e.getKey();
             if (!messages.has(key)) {
@@ -532,7 +614,6 @@ public final class ItemManager implements ItemService {
                                     Placeholder.unparsed("value", value))));
         }
         lore.add(line("item.bait.hint", TagResolver.empty()));
-        return lore;
     }
 
     /** Lore text (designers may use MiniMessage formatting). Turns off the default italics. */

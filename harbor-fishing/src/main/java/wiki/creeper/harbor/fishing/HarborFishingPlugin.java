@@ -127,6 +127,11 @@ public final class HarborFishingPlugin extends HarborModule {
                             });
         }
         var services = getServer().getServicesManager();
+        services.register(
+                wiki.creeper.harbor.core.api.ItemGuide.class,
+                new FishingGuide(api),
+                this,
+                ServicePriority.Normal);
         services.register(FishingService.class, fishing, this, ServicePriority.Normal);
         services.register(
                 wiki.creeper.harbor.core.api.OfflineAdmin.class,

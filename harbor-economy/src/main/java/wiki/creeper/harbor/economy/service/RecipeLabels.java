@@ -8,6 +8,12 @@ import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.economy.content.RecipeDef;
 
 public final class RecipeLabels implements Listener {
+    private volatile Map<String, List<String>> examples = Map.of();
+
+    public List<String> examples(ItemDef def) {
+        return examples.getOrDefault(def.id().toString(), List.of());
+    }
+
     @EventHandler
     public void reload(ContentReloadedEvent e) {
         publish(e.snapshot());
@@ -31,6 +37,7 @@ public final class RecipeLabels implements Listener {
     }
 
     public void publish(ContentSnapshot snapshot) {
+        Map<String, Set<String>> results = new HashMap<>();
         Map<String, Set<String>> tags = new HashMap<>();
         for (var recipe : snapshot.all(RecipeDef.TYPE).values()) {
             String tag =
@@ -43,6 +50,15 @@ public final class RecipeLabels implements Listener {
                         default -> "제작";
                     };
             for (var ingredient : recipe.ingredients()) {
+                if (ingredient instanceof RecipeDef.Item part) {
+                    snapshot.get(ItemDef.TYPE, recipe.result().id())
+                            .ifPresent(
+                                    result ->
+                                            results.computeIfAbsent(
+                                                            part.item().toString(),
+                                                            ignored -> new TreeSet<>())
+                                                    .add(result.name()));
+                }
                 String key =
                         switch (ingredient) {
                             case RecipeDef.Vanilla v -> v.key();
@@ -76,6 +92,9 @@ public final class RecipeLabels implements Listener {
                 if (!key.isBlank()) tags.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(tag);
             }
         }
+        Map<String, List<String>> next = new HashMap<>();
+        results.forEach((key, names) -> next.put(key, names.stream().limit(2).toList()));
+        examples = Map.copyOf(next);
         for (String key : List.of("minecraft:potato", "minecraft:brown_mushroom"))
             tags.computeIfAbsent(key, k -> new LinkedHashSet<>()).add("요리");
         for (String key :

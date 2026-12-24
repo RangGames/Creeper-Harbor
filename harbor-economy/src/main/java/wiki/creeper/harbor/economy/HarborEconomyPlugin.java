@@ -166,6 +166,21 @@ public final class HarborEconomyPlugin extends HarborModule {
                         });
 
         var services = getServer().getServicesManager();
+        services.register(
+                wiki.creeper.harbor.core.api.ItemGuide.class,
+                def -> {
+                    var examples = labels.examples(def);
+                    if (examples.isEmpty()) return java.util.List.of();
+                    return java.util.List.of(
+                            api.messages()
+                                    .get(
+                                            "tooltip.recipe",
+                                            net.kyori.adventure.text.minimessage.tag.resolver
+                                                    .Placeholder.unparsed(
+                                                    "names", String.join(", ", examples))));
+                },
+                this,
+                ServicePriority.Normal);
         services.register(PriceService.class, market, this, ServicePriority.Normal);
         services.register(ShopService.class, shops, this, ServicePriority.Normal);
         services.register(CraftService.class, craft, this, ServicePriority.Normal);
