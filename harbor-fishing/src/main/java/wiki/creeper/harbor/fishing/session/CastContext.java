@@ -34,6 +34,7 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.StatKey;
 import wiki.creeper.harbor.fishing.api.CollectionProvider;
+import wiki.creeper.harbor.fishing.api.FishingWeather;
 import wiki.creeper.harbor.fishing.api.RegionKeyResolver;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
 import wiki.creeper.harbor.fishing.content.FishingPresets;
@@ -143,7 +144,7 @@ final class CastContext {
     RollContext context(Player player, RegionKeyResolver.RegionKey key, @Nullable ItemId bait) {
         World world = player.getWorld();
         String timeKey = timeKey(world);
-        String weather = world.isThundering() ? "thunder" : world.hasStorm() ? "rain" : "clear";
+        String weather = FishingWeather.at(world, key, Instant.now()).current();
         MoonPhase phase = world.getMoonPhase();
         String moon =
                 phase == MoonPhase.FULL_MOON ? "full" : phase == MoonPhase.NEW_MOON ? "new" : "";

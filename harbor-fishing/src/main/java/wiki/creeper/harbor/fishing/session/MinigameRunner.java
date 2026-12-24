@@ -390,6 +390,7 @@ final class MinigameRunner {
             case CAUGHT -> {
                 if (region != null) {
                     rewards.catchFish(player, s, fish, region, hookLoc);
+                    s.catches.landed(fish.id(), Instant.now());
                 }
             }
             case LINE_BROKE -> {

@@ -21,7 +21,7 @@
   grade: common
   region: region/swamp
   tags: [fresh]
-  time: [day]
+  time: [dawn, day, dusk]
   size_cm: [5, 12]
   base_price: 6
   model: harbor:fish/riffle_minnow
@@ -34,7 +34,7 @@
   grade: common
   region: region/swamp
   tags: [fresh]
-  time: [night]
+  time: [dusk, night]
   weather: [rain]
   size_cm: [30, 70]
   base_price: 6
@@ -48,7 +48,7 @@
   grade: common
   region: region/swamp
   tags: [fresh]
-  time: [day]
+  time: [dawn, day]
   size_cm: [8, 15]
   base_price: 6
   model: harbor:fish/upstream_chub
@@ -99,7 +99,7 @@
   grade: common
   region: region/swamp
   tags: [fresh]
-  time: [day]
+  time: [day, dusk]
   size_cm: [3, 6]
   base_price: 6
   model: harbor:fish/reed_killifish
@@ -166,7 +166,7 @@
   region: region/swamp
   tags: [fresh, carnivore]
   area: [moss_river]
-  time: [day]
+  time: [dawn, day, dusk]
   size_cm: [12, 25]
   base_price: 18
   model: harbor:fish/riffle_aucha_perch
@@ -206,7 +206,7 @@
   grade: uncommon
   region: region/swamp
   tags: [fresh]
-  time: [night]
+  time: [dusk, night]
   size_cm: [50, 100]
   base_price: 18
   model: harbor:fish/swamp_eel

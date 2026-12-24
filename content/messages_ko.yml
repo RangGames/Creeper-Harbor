@@ -542,6 +542,13 @@ rpg:
   position: "<gray>• <coords> <dark_gray>· <distance>블록"
 
 fishing:
+  forecast:
+    now: "<aqua><region></aqua> <gray>· 낚시 날씨</gray> <white><current>"
+    next: "<gray><seconds>초 후 <white><weather></white> · 찌가 닿는 순간의 날씨가 적용됩니다."
+    event: "<yellow>현재 해상 폭풍이 지역 날씨보다 우선 적용됩니다."
+    clear: "맑음"
+    rain: "비"
+    thunder: "폭풍"
   cleanup: "<aqua>바다 청소</aqua> <gray>쓰레기 1개를 건져 수거했습니다."
   no_region: "<gray>여기서는 낚시를 할 수 없습니다."
   no_fish: "<gray>지금 이곳에는 물고기가 없는 것 같습니다."

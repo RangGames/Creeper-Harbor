@@ -21,7 +21,7 @@
   grade: common
   region: region/coral_isles
   tags: [sea]
-  time: [day]
+  time: [dawn, day]
   size_cm: [15, 30]
   base_price: 8
   model: harbor:fish/blue_tang
@@ -59,7 +59,7 @@
   grade: common
   region: region/coral_isles
   tags: [sea]
-  time: [day]
+  time: [day, dusk]
   size_cm: [20, 40]
   base_price: 8
   model: harbor:fish/striped_parrotfish
@@ -96,7 +96,7 @@
   grade: common
   region: region/coral_isles
   tags: [sea]
-  time: [day]
+  time: [dawn, day, dusk]
   size_cm: [25, 35]
   base_price: 8
   model: harbor:fish/island_saury
@@ -109,7 +109,7 @@
   grade: uncommon
   region: region/coral_isles
   tags: [sea]
-  time: [day]
+  time: [dawn, day]
   size_cm: [40, 80]
   base_price: 20
   model: harbor:fish/parrot_scarus
@@ -148,7 +148,7 @@
   grade: uncommon
   region: region/coral_isles
   tags: [sea, carnivore, toothy]
-  time: [night]
+  time: [dusk, night]
   size_cm: [80, 150]
   base_price: 20
   model: harbor:fish/coral_moray
@@ -174,7 +174,7 @@
   grade: uncommon
   region: region/coral_isles
   tags: [sea]
-  time: [night]
+  time: [dawn, dusk, night]
   size_cm: [20, 45]
   base_price: 20
   model: harbor:fish/bigfin_reef_squid

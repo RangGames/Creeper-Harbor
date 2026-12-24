@@ -13,6 +13,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.FishDef;
+import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -22,6 +23,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.fishing.api.FishEarnings;
+import wiki.creeper.harbor.fishing.api.FishingWeather;
 import wiki.creeper.harbor.fishing.content.FishingBalance;
 import wiki.creeper.harbor.fishing.data.DailyCatch;
 import wiki.creeper.harbor.fishing.rod.RodMenu;
@@ -32,6 +34,7 @@ import wiki.creeper.harbor.fishing.rod.RodMenu;
  */
 final class FishingPlayerCommands {
 
+    private final FishingManager fishing;
     private final HarborApi api;
     private final Tasks tasks;
     private final FishingAdminSubcommands subcommands;
@@ -39,11 +42,13 @@ final class FishingPlayerCommands {
     private final RodMenu rodMenu;
 
     FishingPlayerCommands(
+            FishingManager fishing,
             HarborApi api,
             Tasks tasks,
             FishingAdminSubcommands subcommands,
             BaitMenu baitMenu,
             RodMenu rodMenu) {
+        this.fishing = fishing;
         this.api = api;
         this.tasks = tasks;
         this.subcommands = subcommands;
@@ -51,10 +56,51 @@ final class FishingPlayerCommands {
         this.rodMenu = rodMenu;
     }
 
+    private void weather(Player player) {
+        var messages = api.messages();
+        var session = fishing.sessionOf(player);
+        var hook = session.hookLoc;
+        var resolved = fishing.regionKey(hook == null ? FishingManager.loc(player) : hook);
+        if (resolved.isEmpty()) {
+            messages.send(player, "fishing.no_region");
+            return;
+        }
+        var key = resolved.get();
+        var report = FishingWeather.at(player.getWorld(), key, Instant.now());
+        String name =
+                api.content()
+                        .snapshot()
+                        .get(RegionDef.TYPE, key.region().id())
+                        .map(RegionDef::name)
+                        .orElse(key.region().id().name());
+        messages.send(
+                player,
+                "fishing.forecast.now",
+                Placeholder.unparsed("region", name),
+                Placeholder.component(
+                        "current", messages.get("fishing.forecast." + report.current())));
+        if (report.secondsLeft() > 0)
+            messages.send(
+                    player,
+                    "fishing.forecast.next",
+                    Placeholder.unparsed("seconds", String.valueOf(report.secondsLeft())),
+                    Placeholder.component(
+                            "weather", messages.get("fishing.forecast." + report.next())));
+        else if (key.storm()) messages.send(player, "fishing.forecast.event");
+    }
+
     void register(Commands commands) {
         commands.register(
                 Commands.literal("낚시")
                         .requires(src -> src.getExecutor() instanceof Player)
+                        .then(
+                                Commands.literal("날씨")
+                                        .executes(
+                                                ctx -> {
+                                                    if (ctx.getSource().getExecutor()
+                                                            instanceof Player p) weather(p);
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))
                         .then(
                                 Commands.literal("설정")
                                         .executes(

@@ -259,7 +259,8 @@ final class CastHandler {
                                     ctx.modifiers(uuid, forgeGear, region),
                                     api.players().get(player).get(COMPONENT).pity(),
                                     random,
-                                    key.get().bank());
+                                    key.get().bank(),
+                                    s.catches.weights(Instant.now()));
             if (outcome.isEmpty()) {
                 hook.remove();
                 s.clearCast();

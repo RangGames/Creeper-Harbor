@@ -28,6 +28,30 @@ rpg:
   hit_ticks: 10
 
 fishing:
+  discovery_bonus: 0.60
+  habitat_bonus: 0.65
+  habitat:
+    calm_bay_gizzard_shad: calm_bay
+    sand_flounder: calm_bay
+    harbor_mackerel: open_sea
+    gull_halfbeak: open_sea
+    riffle_minnow: moss_river
+    upstream_chub: moss_river
+    reed_killifish: mushroom_bog
+    swamp_loach: mushroom_bog
+    swamp_eel: mushroom_bog
+    clown_coralfish: reef
+    coral_damselfish: reef
+    parrot_scarus: reef
+    coral_moray: reef
+    island_saury: open_sea
+    tropical_trevally: open_sea
+    bigfin_reef_squid: wreck
+    frost_capelin: ice_field
+    fjord_cod: hunter_camp
+    trench_eel: deep_rift
+    ghost_ray: open_sea
+    stardust_anchovy: floating_isles
   cleanup_chance: 0.03  # 낚시 성공 시 쓰레기 자동 수거 확률 (제안값)
   public_max_no: 145        # 공개할 마지막 도감 번호. 변경 후 전체 콘텐츠를 다시 불러온다.
   grade_weight:          # 4.1 등급 가중치 (지역에 없는 등급은 빼고 다시 100%로 맞춤)

@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.wildlife.runtime;
 
 import io.papermc.paper.world.MoonPhase;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.rig.Vec3;
+import wiki.creeper.harbor.fishing.api.FishingWeather;
 import wiki.creeper.harbor.fishing.api.RegionKeyResolver;
 import wiki.creeper.harbor.wildlife.api.Medium;
 import wiki.creeper.harbor.wildlife.api.ScriptedBehaviour;
@@ -211,7 +213,7 @@ final class WildSpawner {
                     new SpawnTable.Conditions(
                             keyRegion,
                             SpawnTable.timeKey(w.getTime()),
-                            weather(w),
+                            weather(w, key.get()),
                             moon(w),
                             key.get().areas(),
                             flag -> kit.api.flags().hasServer(flag),
@@ -283,8 +285,8 @@ final class WildSpawner {
         return centers;
     }
 
-    private static String weather(World w) {
-        return w.isThundering() ? "thunder" : w.hasStorm() ? "rain" : "clear";
+    private static String weather(World w, RegionKeyResolver.RegionKey key) {
+        return FishingWeather.at(w, key, Instant.now()).current();
     }
 
     private static String moon(World w) {
@@ -458,13 +460,15 @@ final class WildSpawner {
             }
             Vec3 pos = found.get().pos();
             Location at = new Location(w, pos.x(), pos.y(), pos.z());
+            var key = kit.regions.fishingKey(at);
+            if (key.isEmpty() || !key.get().region().equals(spot.region())) continue;
             SpawnTable.Conditions c =
                     new SpawnTable.Conditions(
                             spot.region(),
                             SpawnTable.timeKey(w.getTime()),
-                            weather(w),
+                            weather(w, key.get()),
                             moon(w),
-                            kit.regions.areasAt(at),
+                            key.get().areas(),
                             flag -> kit.api.flags().hasServer(flag),
                             Set.of(Medium.WATER),
                             found.get().depth());

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.fishing.session;
 
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import wiki.creeper.harbor.common.id.ItemId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.fishing.api.FishingService.SimulationResult;
+import wiki.creeper.harbor.fishing.roll.CatchHistory;
 import wiki.creeper.harbor.fishing.roll.RollContext;
 import wiki.creeper.harbor.fishing.roll.RollEngine;
 import wiki.creeper.harbor.fishing.roll.RollModifiers;
@@ -133,6 +135,8 @@ final class Simulation {
     static SimulationResult run(
             RollEngine engine, RegionId region, int count, Conditions conditions) {
         SplittableRandom random = new SplittableRandom();
+        Map<FishId, Integer> species = new HashMap<>();
+        var history = new CatchHistory();
         RollContext ctx =
                 new RollContext(
                         region,
@@ -142,24 +146,26 @@ final class Simulation {
                         conditions.bait(),
                         conditions.tier(),
                         flag -> true,
-                        fish -> false,
+                        species::containsKey,
                         List.of(),
                         false,
                         List.of(),
                         flag -> true,
                         java.util.Set.of());
         Map<Grade, Integer> grades = new EnumMap<>(Grade.class);
-        Map<FishId, Integer> species = new HashMap<>();
         Map<FishId, Integer> pity = new HashMap<>();
         for (int i = 0; i < count; i++) {
+            // Model successful casts at 30-second intervals with a fresh collection.
+            var now = Instant.ofEpochSecond(i * 30L);
             Optional<RollEngine.Outcome> outcome =
-                    engine.roll(ctx, RollModifiers.NONE, pity, random);
+                    engine.roll(ctx, RollModifiers.NONE, pity, random, -1, history.weights(now));
             if (outcome.isEmpty()) {
                 continue;
             }
             FishDef fish = outcome.get().fish();
             grades.merge(fish.grade(), 1, Integer::sum);
             species.merge(fish.id(), 1, Integer::sum);
+            history.landed(fish.id(), now);
         }
         List<FishDef> legends = engine.candidates(ctx).getOrDefault(Grade.LEGENDARY, List.of());
         double legendAverage = legends.isEmpty() ? 0 : averageCastsToLegend(engine, random);

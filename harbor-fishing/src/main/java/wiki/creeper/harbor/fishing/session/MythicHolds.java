@@ -92,7 +92,9 @@ final class MythicHolds {
                         rollCtx,
                         ctx.modifiers(player.getUniqueId(), ctx.gearStats(player), key.region()),
                         api.players().get(player).get(COMPONENT).pity(),
-                        random)
+                        random,
+                        key.bank(),
+                        s.catches.weights(java.time.Instant.now()))
                 .ifPresent(
                         o -> {
                             s.fish = o.fish();

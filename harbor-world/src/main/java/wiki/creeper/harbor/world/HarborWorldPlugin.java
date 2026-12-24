@@ -148,6 +148,11 @@ public final class HarborWorldPlugin extends HarborModule {
                     public Optional<FishingSpot> school(@Nullable Player shooter, Location bobber) {
                         return spots.school(shooter, bobber);
                     }
+
+                    @Override
+                    public boolean stormAt(Location bobber) {
+                        return sea.stormAt(bobber).isPresent();
+                    }
                 });
         ship.seaEvents(sea);
         sea.controllers(ghosts, tournament);

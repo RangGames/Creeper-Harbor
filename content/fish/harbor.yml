@@ -69,7 +69,7 @@
   grade: common
   region: region/harbor
   tags: [sea, carnivore]
-  time: [night]
+  time: [dusk, night]
   size_cm: [20, 45]
   base_price: 5
   model: harbor:fish/harbor_black_rockfish
@@ -94,7 +94,7 @@
   grade: common
   region: region/harbor
   tags: [sea]
-  time: [day]
+  time: [dawn, day, dusk]
   size_cm: [25, 40]
   base_price: 5
   model: harbor:fish/gull_halfbeak
@@ -107,7 +107,7 @@
   grade: common
   region: region/harbor
   tags: [sea]
-  time: [day]
+  time: [day, dusk]
   size_cm: [15, 30]
   base_price: 5
   model: harbor:fish/striped_wrasse
@@ -120,7 +120,7 @@
   grade: common
   region: region/harbor
   tags: [sea]
-  time: [night]
+  time: [dawn, night]
   size_cm: [10, 25]
   base_price: 5
   model: harbor:fish/baby_squid
@@ -172,7 +172,7 @@
   grade: uncommon
   region: region/harbor
   tags: [sea]
-  time: [night]
+  time: [dawn, dusk, night]
   size_cm: [15, 35]
   base_price: 15
   model: harbor:fish/ink_cuttlefish

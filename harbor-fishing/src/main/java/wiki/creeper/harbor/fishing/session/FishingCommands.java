@@ -52,6 +52,7 @@ public final class FishingCommands {
         this.subcommands = new FishingAdminSubcommands(api, fishing, food);
         this.playerCommands =
                 new FishingPlayerCommands(
+                        fishing,
                         api,
                         tasks,
                         subcommands,

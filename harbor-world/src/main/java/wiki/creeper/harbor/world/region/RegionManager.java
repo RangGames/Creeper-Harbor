@@ -79,6 +79,8 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
 
         /** Fish school at the bobber (including modifier registration). */
         Optional<FishingSpot> school(@Nullable Player shooter, Location bobber);
+
+        boolean stormAt(Location bobber);
     }
 
     static final class Track {
@@ -185,7 +187,8 @@ public final class RegionManager implements Listener, RegionService, RegionKeyRe
                         e.areasAt(bobber.getX(), bobber.getY(), bobber.getZ()),
                         spot.isPresent(),
                         spot.map(FishingSpot::id).orElse(null),
-                        spot.map(FishingSpot::kind).orElse(-1)));
+                        spot.map(FishingSpot::kind).orElse(-1),
+                        h != null && h.stormAt(bobber)));
     }
 
     private static @Nullable Player hookOwner(Location bobber) {

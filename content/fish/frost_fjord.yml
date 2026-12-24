@@ -46,7 +46,7 @@
   grade: common
   region: region/frost_fjord
   tags: [sea]
-  time: [day]
+  time: [dawn, day, dusk]
   size_cm: [12, 20]
   base_price: 10
   model: harbor:fish/frost_capelin
@@ -110,7 +110,7 @@
   grade: uncommon
   region: region/frost_fjord
   tags: [sea]
-  time: [night]
+  time: [dusk, night]
   size_cm: [40, 70]
   base_price: 25
   model: harbor:fish/night_pollock
@@ -137,7 +137,7 @@
   grade: uncommon
   region: region/frost_fjord
   tags: [sea, carnivore]
-  time: [night]
+  time: [dawn, night]
   size_cm: [40, 90]
   base_price: 25
   model: harbor:fish/fjord_angler

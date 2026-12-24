@@ -39,7 +39,18 @@ public interface RegionKeyResolver {
             List<String> areas,
             boolean school,
             @Nullable String spotSource,
-            int bank) {
+            int bank,
+            boolean storm) {
+        public RegionKey(
+                RegionId region,
+                String biomeKey,
+                List<String> areas,
+                boolean school,
+                @Nullable String spotSource,
+                int bank) {
+            this(region, biomeKey, areas, school, spotSource, bank, false);
+        }
+
         public RegionKey(
                 RegionId region,
                 String biomeKey,

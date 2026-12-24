@@ -81,7 +81,7 @@
   grade: uncommon
   region: region/ash_trench
   tags: [sea, carnivore]
-  time: [night]
+  time: [dusk, night]
   size_cm: [10, 40]
   base_price: 28
   model: harbor:fish/lantern_angler
@@ -106,7 +106,7 @@
   grade: uncommon
   region: region/ash_trench
   tags: [sea]
-  time: [night]
+  time: [dawn, night]
   size_cm: [60, 120]
   base_price: 28
   model: harbor:fish/ghost_ray
@@ -156,7 +156,7 @@
   grade: uncommon
   region: region/ash_trench
   tags: [sea, carnivore, toothy]
-  time: [night]
+  time: [dusk, night]
   size_cm: [15, 30]
   base_price: 28
   model: harbor:fish/fangtooth

@@ -56,12 +56,22 @@ public final class RollEngine {
 
     private final ContentSnapshot snapshot;
     private final FishingBalance balance;
+    private final Map<FishId, String> habitats = new HashMap<>();
+    private final double discoveryBonus;
+    private final double habitatBonus;
     private final Map<RegionId, Map<Grade, List<FishDef>>> index = new HashMap<>();
 
     public RollEngine(ContentSnapshot snapshot, FishingBalance balance) {
         this.snapshot = snapshot;
         this.balance = balance;
+        discoveryBonus =
+                Math.clamp(balance.balance().number("fishing.discovery_bonus", 0.6), 0.0, 3.0);
+        habitatBonus =
+                Math.clamp(balance.balance().number("fishing.habitat_bonus", 0.65), 0.0, 3.0);
         for (FishDef fish : snapshot.all(FishDef.TYPE).values()) {
+            balance.balance()
+                    .string("fishing.habitat." + fish.id().id().name())
+                    .ifPresent(area -> habitats.put(fish.id(), area));
             index.computeIfAbsent(fish.region(), r -> new EnumMap<>(Grade.class))
                     .computeIfAbsent(fish.grade(), g -> new ArrayList<>())
                     .add(fish);
@@ -204,6 +214,16 @@ public final class RollEngine {
             Map<FishId, Integer> pity,
             RandomGenerator random,
             int bank) {
+        return roll(ctx, mods, pity, random, bank, Map.of());
+    }
+
+    public Optional<Outcome> roll(
+            RollContext ctx,
+            RollModifiers mods,
+            Map<FishId, Integer> pity,
+            RandomGenerator random,
+            int bank,
+            Map<FishId, Double> recent) {
         Map<Grade, List<FishDef>> candidates = candidates(ctx);
         if (candidates.isEmpty()) {
             return Optional.empty();
@@ -219,7 +239,7 @@ public final class RollEngine {
         }
         if (!legendHits.isEmpty()) {
             return Optional.of(
-                    new Outcome(pickSpecies(legendHits, ctx, mods, random, -1), legends));
+                    new Outcome(pickSpecies(legendHits, ctx, mods, random, -1, Map.of()), legends));
         }
 
         // Mythic: each open window separately (the first window that hits)
@@ -259,7 +279,12 @@ public final class RollEngine {
         return Optional.of(
                 new Outcome(
                         pickSpecies(
-                                candidates.getOrDefault(grade, List.of()), ctx, mods, random, bank),
+                                candidates.getOrDefault(grade, List.of()),
+                                ctx,
+                                mods,
+                                random,
+                                bank,
+                                recent),
                         legends));
     }
 
@@ -327,12 +352,21 @@ public final class RollEngine {
         return balance;
     }
 
-    private static FishDef pickSpecies(
+    // A habitat is a preference, never an exemption from an area's hard requirement.
+    boolean local(FishDef fish, RollContext ctx) {
+        if (!ctx.areasKnown() || ctx.areas().isEmpty()) return false;
+        String area = habitats.get(fish.id());
+        return (area != null && ctx.areas().contains(area))
+                || fish.area().stream().anyMatch(ctx.areas()::contains);
+    }
+
+    private FishDef pickSpecies(
             List<FishDef> fish,
             RollContext ctx,
             RollModifiers mods,
             RandomGenerator random,
-            int bank) {
+            int bank,
+            Map<FishId, Double> recent) {
         int focus =
                 bank == 4
                         ? Math.floorMod(
@@ -344,8 +378,14 @@ public final class RollEngine {
         Map<FishDef, Double> weights = new HashMap<>();
         for (FishDef f : fish) {
             double w = f.weight();
+            boolean ordinary = !f.grade().isAtLeast(Grade.LEGENDARY);
             if (!ctx.caught().test(f.id())) {
                 w *= 1 + mods.uncaughtWeight();
+                if (ordinary) w *= 1 + discoveryBonus;
+            }
+            if (ordinary) {
+                if (local(f, ctx)) w *= 1 + habitatBonus;
+                w *= recent.getOrDefault(f.id(), 1.0);
             }
             w *= mods.speciesMult().getOrDefault(f.id().toString(), 1.0);
             w *= Math.max(0, 1 + weightBonus(f, ctx, mods));

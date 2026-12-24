@@ -15,6 +15,7 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.fishing.api.SessionState;
+import wiki.creeper.harbor.fishing.roll.CatchHistory;
 
 /** One player's fishing session (main thread only). */
 final class FishingSession {
@@ -55,6 +56,7 @@ final class FishingSession {
     boolean pityCounted;
     @Nullable Runnable targetBite;
     long biteAtNanos;
+    final CatchHistory catches = new CatchHistory();
     final Map<String, PendingRoll> pendings = new HashMap<>();
 
     static String pendingKey(RegionId region, @Nullable ItemId bait) {
