@@ -73,7 +73,6 @@ public final class GoldCommand {
 
     /** Registered in LifecycleEvents.COMMANDS. */
     public void register(Commands commands) {
-        Predicate<CommandSourceStack> admin = src -> src.getSender().hasPermission(PERM_ADMIN);
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("골드")
                         .requires(src -> src.getSender().hasPermission(PERM))
@@ -93,12 +92,21 @@ public final class GoldCommand {
                                                                                 IntegerArgumentType
                                                                                         .getInteger(
                                                                                                 ctx,
-                                                                                                "page")))))
-                        .then(adminOp("지급", Op.GIVE, admin))
-                        .then(adminOp("회수", Op.TAKE, admin))
-                        .then(adminOp("설정", Op.SET, admin))
-                        .then(playerArg().requires(admin).executes(this::other));
+                                                                                                "page")))));
         commands.register(root.build(), "골드 잔액·순위", List.of());
+    }
+
+    public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
+        Predicate<CommandSourceStack> admin =
+                src ->
+                        src.getSender().hasPermission(PERM_ADMIN)
+                                && src.getSender().hasPermission(PERM);
+        return Commands.literal("gold")
+                .requires(admin)
+                .then(adminOp("give", Op.GIVE, admin))
+                .then(adminOp("take", Op.TAKE, admin))
+                .then(adminOp("set", Op.SET, admin))
+                .then(playerArg().requires(admin).executes(this::other));
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> adminOp(

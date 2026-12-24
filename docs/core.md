@@ -46,7 +46,7 @@
 | `waypoints()` → `WaypointService` | 로케이터 바 웨이포인트. `set(보는 사람, 주인, 목표 목록)`으로 그 주인의 목표를 통째로 맞춘다. 목표마다 그 사람에게만 보이는 투명 표식 갑옷 거치대(`waypoint_transmit_range`)를 두고 색·모양은 `/waypoint modify`로 정한다 (Paper API 없음). `balance.yml` `waypoint` |
 | `database()` · `writeBehind()` · `bus()` · `locks()` · `redis()` | DB·지연 쓰기 큐·Redis 메시지 버스·분산 잠금 |
 
-게임 모듈 메인 클래스는 `HarborModule`을 상속하고 `enable(ModuleContext)`에서 콘텐츠 형식, 플레이어 컴포넌트, `/harbor` 하위 명령, DB 마이그레이션을 등록한다.
+게임 모듈 메인 클래스는 `HarborModule`을 상속하고 `enable(ModuleContext)`에서 콘텐츠 형식, 플레이어 컴포넌트, `/harbor admin` 하위 명령, DB 마이그레이션을 등록한다.
 
 ## 플레이어 명령
 
@@ -59,34 +59,36 @@
 
 ## 관리자 명령
 
-`/harbor`는 `harbor.admin`, 하위 명령은 `harbor.admin.<하위 명령>`이 필요하다. 모든 실행은 `admin_log`에 남는다.
+`/harbor admin`는 `harbor.admin`, 하위 명령은 `harbor.admin.<하위 명령>`이 필요하다. 모든 실행은 `admin_log`에 남는다.
 
 **관리 기록 규칙 (추가 제안):** 명령은 스스로 `admin_log`에 쓴다 (`admin` = 플레이어 UUID 또는 `CONSOLE`). 모듈 API의 관리 메서드(QuestService `adminComplete`·`adminReset`·`adminSetState`·`adminSetProgress`, JobsService `adminSetLevel`·`adminSetTier`·`adminResetSkills` 등)는 기록하지 않는다. 명령이 그 메서드를 부를 때 두 번 남지 않게 하려는 것이다. 명령 밖에서 부르는 쪽이 `Harbor.api().adminLog().record(...)`로 남긴다. Harbor-Skript의 `harbor admin ...` 효과는 모두 actor `skript`로 자동 기록된다 ([skript.md](skript.md)). actor는 36자, action·target은 64자에서 자른다. action은 `<출처>.<조작>` 형태의 고정 키로 쓴다 (예: `skript.complete_quest`).
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor reload [all\|content\|balance\|messages]` | `harbor.admin.reload` | 콘텐츠 다시 읽기. 오류가 하나라도 있으면 거부하고 기존 스냅샷을 유지한다 |
-| `/harbor validate` | `harbor.admin.validate` | 콘텐츠 검사만 |
-| `/harbor give <플레이어> <아이템\|어종> [개수]` | `harbor.admin.give` | Harbor 아이템 지급 |
-| `/harbor give <플레이어> <어종> <크기> <품질>` | `harbor.admin.give` | 크기·품질을 정해 어종 지급 |
-| `/harbor stat <플레이어> <스탯>` | `harbor.admin.stat` | 보정자 적용 결과 확인 |
-| `/harbor player <플레이어>` | `harbor.admin.player` | 플레이어 데이터 요약 |
-| `/harbor currency <플레이어> give\|take gold\|mulbineul <양>` | `harbor.admin.currency` | 재화 지급·회수 (원장 `ADMIN_GRANT`·`ADMIN_TAKE`) |
-| `/harbor debug` | `harbor.admin.debug` | DB 풀·지연 쓰기 큐·접속자·스레드 |
-| `/harbor inventory history <플레이어>` | `harbor.admin.inventory` | 인벤토리 기록 (번호·시각·이유·서버) |
-| `/harbor inventory view <플레이어> [번호]` | `harbor.admin.inventory` | 지금 또는 기록 시점 인벤토리를 읽기 전용 창으로 |
-| `/tp <플레이어>` · `/tp <플레이어> <대상>` · `/tphere <플레이어>` | `harbor.admin.tp` | 서버가 달라도 순간이동 (추가 제안, `proxy/NetworkTeleport`). 위치는 세션 잠금으로 찾고, 다른 서버면 프록시 이동(저장·인계 그대로)으로 보낸 뒤 도착 서버가 10틱 뒤 순간이동한다(`harbor:tp:pending:<uuid>`, 60초). 같은 서버끼리는 바로, 둘 다 다른 서버에 있으면 그 서버에 `harbor:teleport`로 시킨다. `/tp <x y z>`는 이 서버 좌표. CMI의 tp·tphere 별칭은 끄고 쓴다 (CMI `Settings/Alias.yml`) |
-| `/harbor log <플레이어> [분류\|all] [쪽]` | `harbor.admin.log` | 플레이어 행동 기록 (최근순 15개씩, 아래 플레이어 행동 기록) |
-| `/harbor log near [반경] [시간]` | `harbor.admin.log` | 내 주변(기본 8칸·24시간)에서 남은 기록: 누가 여기서 무엇을 했는지 |
-| `/harbor log find <글>` | `harbor.admin.log` | 채팅·명령어·표지판·아이템 내용에서 글 찾기 (최근 `player_log.find_days`일) |
-| `/harbor inventory restore <플레이어> <번호>` | `harbor.admin.inventory` | 기록으로 되돌림. 이 서버 접속 중이면 바로, 오프라인이면 DB, 다른 서버 접속 중이면 거부 |
-| `/harbor furniture list` · `menu` · `give <대상> <가구> [개수]` | `harbor.admin.furniture` | 가구 목록·진열장 GUI(클릭 1개, Shift+클릭 한 묶음 수령)·지급 |
-| `/harbor block list` · `menu` · `give <대상> <블록> [개수]` | `harbor.admin.block` | 커스텀 블록 목록·진열장 GUI·지급 |
-| `/harbor rig list` · `spawn <리그>` · `play <동작> [once]` · `clear [반경]` · `stats` | `harbor.admin.rig` | 리그 시험 소환·재생·정리·부하 |
-| `/harbor fish list [지역]` · `give <대상> [지역]` · `spawn <어종> [동작]` · `showcase [지역]` · `play <동작\|special> [반경]` · `clear` | `harbor.admin.fish` | 어종 모델·애니메이션 시연 |
-| `/harbor pack` · `/harbor pack build` | `harbor.admin.pack` | 리소스팩 상태, 다시 빌드 |
-| `/골드 <플레이어>` | `harbor.admin.gold` | 다른 사람 잔액 |
-| `/골드 지급\|회수\|설정 <플레이어> <양>` | `harbor.admin.gold` | 골드 조정 |
+| `/harbor admin reload [all\|content\|balance\|messages]` | `harbor.admin.reload` | 콘텐츠 다시 읽기. 오류가 하나라도 있으면 거부하고 기존 스냅샷을 유지한다 |
+| `/harbor admin validate` | `harbor.admin.validate` | 콘텐츠 검사만 |
+| `/harbor admin give <플레이어> <아이템\|어종> [개수]` | `harbor.admin.give` | Harbor 아이템 지급 |
+| `/harbor admin give <플레이어> <어종> <크기> <품질>` | `harbor.admin.give` | 크기·품질을 정해 어종 지급 |
+| `/harbor admin stat <플레이어> <스탯>` | `harbor.admin.stat` | 보정자 적용 결과 확인 |
+| `/harbor admin player <플레이어>` | `harbor.admin.player` | 플레이어 데이터 요약 |
+| `/harbor admin currency <플레이어> give\|take gold\|mulbineul <양>` | `harbor.admin.currency` | 재화 지급·회수 (원장 `ADMIN_GRANT`·`ADMIN_TAKE`) |
+| `/harbor admin jumpzone [높이] [전진]` · `delete` | `harbor.admin.jumpzone` | 점프 구역 관리 |
+| `/harbor admin post 전송\|지급\|골드 …` | `harbor.admin.mail` | 우편함 관리. 지급과 골드는 메인 서버에서 사용 |
+| `/harbor admin debug` | `harbor.admin.debug` | DB 풀·지연 쓰기 큐·접속자·스레드 |
+| `/harbor admin inventory history <플레이어>` | `harbor.admin.inventory` | 인벤토리 기록 (번호·시각·이유·서버) |
+| `/harbor admin inventory view <플레이어> [번호]` | `harbor.admin.inventory` | 지금 또는 기록 시점 인벤토리를 읽기 전용 창으로 |
+| `/harbor admin tp <플레이어>` · `/harbor admin tp <플레이어> <대상>` · `/harbor admin tphere <플레이어>` | `harbor.admin.tp` | 서버가 달라도 순간이동 (추가 제안, `proxy/NetworkTeleport`). 위치는 세션 잠금으로 찾고, 다른 서버면 프록시 이동(저장·인계 그대로)으로 보낸 뒤 도착 서버가 10틱 뒤 순간이동한다(`harbor:tp:pending:<uuid>`, 60초). 같은 서버끼리는 바로, 둘 다 다른 서버에 있으면 그 서버에 `harbor:teleport`로 시킨다. `/harbor admin tp <x y z>`는 이 서버 좌표. CMI의 tp·tphere 별칭은 끄고 쓴다 (CMI `Settings/Alias.yml`) |
+| `/harbor admin log <플레이어> [분류\|all] [쪽]` | `harbor.admin.log` | 플레이어 행동 기록 (최근순 15개씩, 아래 플레이어 행동 기록) |
+| `/harbor admin log near [반경] [시간]` | `harbor.admin.log` | 내 주변(기본 8칸·24시간)에서 남은 기록: 누가 여기서 무엇을 했는지 |
+| `/harbor admin log find <글>` | `harbor.admin.log` | 채팅·명령어·표지판·아이템 내용에서 글 찾기 (최근 `player_log.find_days`일) |
+| `/harbor admin inventory restore <플레이어> <번호>` | `harbor.admin.inventory` | 기록으로 되돌림. 이 서버 접속 중이면 바로, 오프라인이면 DB, 다른 서버 접속 중이면 거부 |
+| `/harbor admin furniture list` · `menu` · `give <대상> <가구> [개수]` | `harbor.admin.furniture` | 가구 목록·진열장 GUI(클릭 1개, Shift+클릭 한 묶음 수령)·지급 |
+| `/harbor admin block list` · `menu` · `give <대상> <블록> [개수]` | `harbor.admin.block` | 커스텀 블록 목록·진열장 GUI·지급 |
+| `/harbor admin rig list` · `spawn <리그>` · `play <동작> [once]` · `clear [반경]` · `stats` | `harbor.admin.rig` | 리그 시험 소환·재생·정리·부하 |
+| `/harbor admin fish list [지역]` · `give <대상> [지역]` · `spawn <어종> [동작]` · `showcase [지역]` · `play <동작\|special> [반경]` · `clear` | `harbor.admin.fish` | 어종 모델·애니메이션 시연 |
+| `/harbor admin pack` · `/harbor admin pack build` | `harbor.admin.pack` | 리소스팩 상태, 다시 빌드 |
+| `/harbor admin gold <플레이어>` | `harbor.admin.gold` | 다른 사람 잔액 |
+| `/harbor admin gold give\|take\|set <플레이어> <양>` | `harbor.admin.gold` | 골드 조정 |
 
 그 밖의 권한:
 
@@ -104,16 +106,16 @@
 - 매일 원장 합계와 잔액을 대조한다 (`LedgerAuditJob`). 맞지 않으면 `harbor.admin.alerts` 보유자에게 알린다. 그래서 잔액 열을 직접 UPDATE하면 안 된다.
 - 시즌 초기화도 `SEASON_RESET` 원장 기록으로 잔액을 0으로 만든다.
 - 재화가 바뀌면 `CurrencyChangedEvent`가 난다.
-- 관리자 잔액 설정(`CurrencyService.set`, `/골드 설정`)은 잔액 행을 잠근 같은 트랜잭션 안에서 차이를 계산해 `ADMIN_GRANT`/`ADMIN_TAKE`로 기록한다 (`LedgerWriter.postSet`). 차이가 0이면 기록하지 않는다.
+- 관리자 잔액 설정(`CurrencyService.set`, `/harbor admin gold set`)은 잔액 행을 잠근 같은 트랜잭션 안에서 차이를 계산해 `ADMIN_GRANT`/`ADMIN_TAKE`로 기록한다 (`LedgerWriter.postSet`). 차이가 0이면 기록하지 않는다.
 
 ## 서버 이동 세션과 인벤토리 동기화
 
 - **세션 잠금:** Redis `harbor:lock:<uuid>`(값 `OWNED|서버` 또는 `HANDOFF|출발|도착`, 30초 TTL). 도착 서버는 접속 전 단계에서 handoff를 확인하기 전까지 플레이어를 불러오지 않는다. Redis 장애 때는 이동을 막는다 (복제 방지 우선).
 - **플레이어 데이터:** 접속 전에 모든 컴포넌트를 병렬로 불러온다. 하나라도 실패하면 접속을 거부한다. 퇴장·서버 이동 때는 그 플레이어 것만 즉시 쓴다.
 - **세션 보류 (`PlayerService.holdSession(uuid, future)`, 추가 제안):** 지연 쓰기 큐를 거치지 않고 DB에 바로 쓰는데 다음 서버가 접속 때 읽는 작업(플레이어 플래그, 퀘스트 완료·되돌리기 체인 등)을 등록한다. 아무 스레드에서 불러도 되고, future가 끝나면(실패 포함) 저절로 빠진다. 퇴장 저장·서버 이동은 비동기 작업 안에서(메인 스레드는 막지 않음) `flushNow`·잠금 해제/`beginHandoff` 전에 그 플레이어의 보류를 모두 기다린다. 한도는 `balance.yml` `session.hold_timeout_ms`(제안값 3000, 프록시 이동 제한 5초보다 짧게)이고, 넘으면 경고만 남기고 진행한다. 트랜잭션을 대신하지 않고 오래된 값을 읽을 틈만 줄인다. 쓰기를 시작하는 곳에서 바로 등록한다 (기다리기 시작한 뒤 등록한 보류는 기다리지 않는다). `FlagManager`가 플래그 쓰기마다 쓴다.
-- **오프라인 인벤토리 복구:** `/harbor inventory restore`가 오프라인 플레이어를 복구할 때는 세션 잠금을 `admin-<서버>` 이름으로 잡고 쓴 뒤 푼다. 그 사이 접속하면 잠금을 기다리므로 옛 행을 읽고 복구를 덮어쓰는 일이 없다. 플레이어가 어딘가 접속 중(BUSY)이면 거부하고, Redis 장애면 복구하지 않는다.
+- **오프라인 인벤토리 복구:** `/harbor admin inventory restore`가 오프라인 플레이어를 복구할 때는 세션 잠금을 `admin-<서버>` 이름으로 잡고 쓴 뒤 푼다. 그 사이 접속하면 잠금을 기다리므로 옛 행을 읽고 복구를 덮어쓰는 일이 없다. 플레이어가 어딘가 접속 중(BUSY)이면 거부하고, Redis 장애면 복구하지 않는다.
 - **인벤토리 동기화:** 인벤토리·엔더 상자·PDC·경험치·체력·배고픔·효과를 `player_inventory`에 저장한다. 접속 전 로드 → 접속 직후 적용. 공유 저장본이 없고 이전 누적 플레이 시간과 로비 접속 이력이 모두 없는 신규 유저는 로비에서 첫 저장을 시작한다. 첫 출항 전에 받은 도구도 이동 저장에 포함된다. 기존 유저의 공유 저장본이 없으면 본 서버(main)의 플레이어 파일을 원본으로 유지한다. 인스턴스에서는 최초 저장을 시작하지 않는다.
-- **기록:** 퇴장·이동·사망·복구 때 기록을 남기고, 플레이어마다 `inventory.history_keep`개를 보관한다. `/harbor inventory`로 보고 되돌린다.
+- **기록:** 퇴장·이동·사망·복구 때 기록을 남기고, 플레이어마다 `inventory.history_keep`개를 보관한다. `/harbor admin inventory`로 보고 되돌린다.
 - **거래 뒤 저장:** 재화가 커밋되거나 경제 거래(판매·구매·경매·우편·제작)가 끝나면 `PlayerService.saveSoon`으로 인벤토리를 바로 저장한다. 서버가 거래 직후 죽어도 재화와 아이템이 어긋나지 않게 한다.
 - **맡긴 아이템:** 자동 저장·거래 뒤 저장은 창을 닫지 않으므로 커서·제작 칸 아이템과 모듈이 `ModuleContext.itemCustody`로 알려 준 아이템(판매 상자, 수족관 기부함)을 저장본 인벤토리(넘치면 엔더 상자)에 넣어 둔다. 서버가 죽어도 인벤토리로 돌아온다.
 - **트랜잭션 우편:** `MailService.sendItemInTx`는 호출한 쪽 트랜잭션 안에서 우편을 넣는다 (통발 자동 회수가 행 삭제와 함께 쓴다). 커밋 뒤 `notifyArrived`를 부른다.
@@ -131,7 +133,7 @@
 | `sign` | `sign.edit` | 표지판 앞·뒷면 글 |
 | `death` | `death` | 사망 메시지·죽인 플레이어·떨군 아이템 목록(`+1 harbor:item/rod, +12 cod`)·경험치·인벤토리 유지 여부 |
 | `item` | `item.drop` · `item.pickup` · `item.lost` | 아이템(Harbor 아이템은 ID, 어종은 종·별·크기, 고유 ID가 있으면 `uid=`) × 개수. 남이 버린 것을 주우면 `from=이름` (아이템 넘겨주기 추적). 버린 아이템이 주워지지 않고 사라지면 버린 사람 기록에 `item.lost`와 원인(`despawn`·`destroyed`(용암·불·선인장)·`void`·`explosion`·`hopper`·`mob:<종류>`) |
-| `inventory` | `inventory.snapshot` | 인벤토리 기록이 저장될 때 번호와 이유 (`#123 quit`). `/harbor inventory view|restore <플레이어> 123`으로 그 시점을 본다 |
+| `inventory` | `inventory.snapshot` | 인벤토리 기록이 저장될 때 번호와 이유 (`#123 quit`). `/harbor admin inventory view|restore <플레이어> 123`으로 그 시점을 본다 |
 | `mail` | `mail.received` · `mail.claimed` | 우편 도착(골드 또는 아이템, 출처·참조 ID, 보류 여부)·수령(우편 번호). 경매 낙찰·반환, 제작 실패 반환, 보상 우편 모두 |
 | `container` | `container.change` | 상자·통·셜커·호퍼·엔더 상자·엔티티 저장고(상자 보트·당나귀)를 열 때와 닫을 때의 차이 (`+3 cod, -1 harbor:item/rod`). 플러그인 메뉴는 빼고, 닫지 않고 나가도 남긴다 |
 | `move` | `move.world` · `move.gamemode` · `move.teleport` | 월드 이동, 게임 모드 변경(원인), `teleport_causes`에 있는 원인의 순간이동 (기본 command·spectate) |
@@ -139,7 +141,7 @@
 | 모듈 ID (`fishing`·`quest`·`economy`…) | 외부 이벤트 type 그대로 (`quest.completed` 등) | `api.events()`로 나가는 모든 이벤트가 그 이벤트의 `player`와 `buyer`·`seller`의 기록에 `키=값`으로 복사된다 ([web events.md](../harbor-web/docs/events.md) 카탈로그, Harbor-Web 이벤트 중계가 그 서버에서 켜져 있어야 모듈 이벤트가 온다). `server.*`는 빼고, `skip_events`로 더 뺄 수 있다. 발행하지 않는(웹훅에 안 나가는) **기록 전용** 이벤트도 Harbor-Web이 구독해 남긴다: 진주 변동(`shop.pearl_changed`), 가구·커스텀 블록 설치·회수, 진행 플래그, 치장·칭호 착용, 스킬 투자·초기화, 퀘스트 상태 변경·완료 가능, 평판·호감도 변동, 낚시 세션 끝(놓침·줄 끊김), 던전 결과(파티원 모두), 막힌 해역, 배 소환 (`EventCatalog.LOG_ONLY`). `events.publish: false`나 `events.exclude`로 발행을 끈 이벤트도 기록에는 남는다 |
 | `admin` | `admin.<조작>` | 그 플레이어를 대상으로 한 관리 조작 (`admin_log`와 같은 내용, `by=` 실행자). 기록 열람(`log.*`) 자체는 `admin_log`에만 남는다 |
 
-- **조회:** `/harbor log <플레이어> [분류|all] [쪽]`(오프라인도 가능), `/harbor log near [반경] [시간]`(게임 안에서), `/harbor log find <글>`. 조회하기 전에 그 서버의 대기분을 먼저 쓴다 (다른 서버의 대기분은 `flush_ticks` 안에 들어온다). 열람은 `admin_log`(`log.view`·`log.near`·`log.find`)에 남는다.
+- **조회:** `/harbor admin log <플레이어> [분류|all] [쪽]`(오프라인도 가능), `/harbor admin log near [반경] [시간]`(게임 안에서), `/harbor admin log find <글>`. 조회하기 전에 그 서버의 대기분을 먼저 쓴다 (다른 서버의 대기분은 `flush_ticks` 안에 들어온다). 열람은 `admin_log`(`log.view`·`log.near`·`log.find`)에 남는다.
 - **모듈에서 남기기:** `Harbor.api().playerLog().record(uuid, "fishing", "fishing.something", "내용", location)`. 아무 스레드에서 불러도 되지만 위치는 그 스레드에서 읽으므로 메인 스레드가 아니면 위치를 넘기지 않는다.
 - 원래 있던 기록과의 관계: 네트워크 접속(IP 해시·클라이언트)은 Proxy `join_log`, 재화는 `ledger`·`pearl_ledger`, 인벤토리 전체는 `player_inventory_history`, 관리 조작은 `admin_log`에 그대로 남는다. `player_log`는 이것들을 한 시간순 줄로 보는 곳이다.
 
@@ -197,7 +199,7 @@ components:
 
 | 절 | 내용 |
 |---|---|
-| `stats` | 보정자 스탯 기본값·하한·상한 (`/harbor stat`) |
+| `stats` | 보정자 스탯 기본값·하한·상한 (`/harbor admin stat`) |
 | `items` | `custom_models`, `fish_base_item`, `tooltip_style`(등급별 툴팁 스타일. 아이템 이름 색 `item.name.<등급>`은 그 테두리 색과 같게 둔다. 색이 없는 설명 줄은 회색으로 나간다: 클라이언트 기본색인 진보라는 팩의 자주색 툴팁에서 읽히지 않는다. 낚은 물고기의 이름·설명은 접속할 때 지금 문구로 다시 쓴다. 물고기 툴팁은 등급(작은 글꼴 `harbor:small`, 영문 대문자) → 품질 별 → 빈 줄 → 설명 → 빈 줄 → 크기 → 낚은 사람 → 날짜 순서이고, 품질은 `harbor:ui` 글꼴의 별 그림(U+E110 채운 별, U+E111 빈 별, 팩이 꺼져 있으면 ★☆ 글자)이다. 태그가 없는 설명 줄은 약 170 GUI 픽셀에서 띄어쓰기 기준으로 줄을 바꾼다) |
 | `world_alias` | 개발 서버의 월드 이름을 지역 월드에 대응 (운영 서버는 비움) |
 | `inventory` | `sync`(모든 서버가 같은 값이어야 함), `history_keep`, `commit_save_delay_ticks`(거래 커밋 뒤 인벤토리 즉시 저장까지 지연) |
@@ -219,7 +221,7 @@ components:
 
 - ItemDisplay 여러 개를 뼈대로 묶어 동작을 재생한다. 어종·보스·선박·상점 펫·야생 물고기 연출이 이것을 쓴다.
 - 어종 → 리그 규칙: `fish/*.yml`의 `model: harbor:fish/<이름>` → `rig/fish/<이름>`.
-- 거리별 생략(LOD)과 틱당 계산 예산(`rig.tick_budget_ms`·`part_budget`)이 있다. `/harbor rig stats`로 부하를 본다.
+- 거리별 생략(LOD)과 틱당 계산 예산(`rig.tick_budget_ms`·`part_budget`)이 있다. `/harbor admin rig stats`로 부하를 본다.
 
 ## 가구와 커스텀 블록
 
@@ -269,7 +271,7 @@ components:
 - **자동 다시 빌드 (`pack.watch`, 기본 켜짐):** 빌드 서버가 5초마다 에셋 폴더와 합칠 팩의 파일 목록·크기·수정 시각을 확인한다. 바뀐 뒤 한 번 더 같은 상태로 보이면 (쓰는 도중이 아니면) 다시 빌드하고, SHA-1이 바뀌었을 때만 올린다. 그래서 `/meg reload`처럼 팩을 다시 만들면 10초 안팎으로 모든 서버에 새 팩이 알려지고 lobby가 접속자에게 보낸다. 서버 시작 때 첫 빌드도 이 감시를 거쳐서, 시작 직후 팩을 만드는 플러그인의 결과까지 합친 뒤 올린다. 감시 빌드 중 합칠 팩을 읽지 못하면 (쓰는 중) 올리지 않고, 쓰기가 끝나 바뀐 것이 보이면 다시 빌드한다.
 - ItemsAdder·Nexo·Oraxen처럼 자기 팩을 직접 보내는 플러그인은 그 플러그인의 팩 전송(호스팅)을 끈다. 켜 두면 접속자가 팩을 두 번 받는다. ModelEngine·BetterModel은 팩만 만들므로 그대로 둔다.
 
-서버 시작 때와 `/harbor pack build` 때 (`pack.watch`면 재료가 바뀔 때도) 빌드한다. 커스텀 모델·소리는 `ItemModels`·`HarborSounds`를 거쳐서만 쓴다. 팩에 없는 모델은 바닐라 모양으로, 없는 소리는 대체음으로 나간다.
+서버 시작 때와 `/harbor admin pack build` 때 (`pack.watch`면 재료가 바뀔 때도) 빌드한다. 커스텀 모델·소리는 `ItemModels`·`HarborSounds`를 거쳐서만 쓴다. 팩에 없는 모델은 바닐라 모양으로, 없는 소리는 대체음으로 나간다.
 
 ## 셰이더 연출 (FxService, 추가 제안)
 
@@ -328,7 +330,7 @@ components:
   ```
 
   `type`은 `모듈.사건` 형식(소문자·숫자·밑줄을 점으로 잇기)이다. 아무 스레드에서 불러도 된다. Redis가 없으면 아무것도 하지 않는다.
-- **점검 전환 (`ProxyBridge.maintenance`, 추가 제안):** `Harbor.api().proxy().maintenance(ON|OFF|STATUS, 분, 사유, 추가 bypass, 요청자 UUID, 이름)`으로 프록시 점검을 켜고 끈다 (`/hp maintenance`와 같음, 분 -1 = 끊지 않고 새 접속만 막음). 부르는 쪽이 `harbor.admin.proxy.maintenance` 권한을 먼저 확인한다. 결과(`MaintenanceResult`)는 메인 스레드에서 오고, 10초 안에 답이 없으면 `timeout`이다. Season 전환이 이것을 쓴다.
+- **점검 전환 (`ProxyBridge.maintenance`, 추가 제안):** `Harbor.api().proxy().maintenance(ON|OFF|STATUS, 분, 사유, 추가 bypass, 요청자 UUID, 이름)`으로 프록시 점검을 켜고 끈다 (`/harbor admin proxy maintenance`와 같음, 분 -1 = 끊지 않고 새 접속만 막음). 부르는 쪽이 `harbor.admin.proxy.maintenance` 권한을 먼저 확인한다. 결과(`MaintenanceResult`)는 메인 스레드에서 오고, 10초 안에 답이 없으면 `timeout`이다. Season 전환이 이것을 쓴다.
 - **테이블 소유:** `players`·`sessions`·`admin_log`·`ledger`·`pearl_ledger`는 Common, `player_season`·`fish_ledger`·`player_flags`·`server_flags`·`player_inventory`·`player_log`는 Core다. 나머지는 각 모듈이 갖는다. 마이그레이션 이력은 `flyway_<모듈ID>`에 남는다.
 - **고유 ID 장부 (`fish_ledger`):** ★5·전설·신화 어종(`fish_id`·`size`·`quality`)과 보스 장비(`item_id`, Boss `RewardService`가 기록, 어종 열은 비움)를 같은 표에 둔다. 상태는 `ACTIVE`·`IN_AUCTION`·`LISTED`·`SOLD`·`DONATED`·`RELEASED`·`GIFTED`·`DESTROYED`·`ARCHIVED`(시즌 전환). 비어종 기록은 `FishLedger.insertItem`.
 - **최고 평판 단계 (`players.best_rep_tier`):** 시즌을 넘어 유지된다. Common `BestReputation`으로 읽고 올리며, NPC `ReputationService.bestTier`가 이 값을 쓴다 (예전 `npc_rep_best`는 NPC 마이그레이션이 옮겼고 예비 기록으로 남는다).

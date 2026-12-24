@@ -109,6 +109,11 @@ public final class HarborCommand {
         moduleCommands.add(command.requires(permission(command.getLiteral())));
     }
 
+    /** Dedicated commands retain their own permission and player-only checks. */
+    public void addDedicatedCommand(LiteralArgumentBuilder<CommandSourceStack> command) {
+        moduleCommands.add(command);
+    }
+
     /**
      * Registered in LifecycleEvents.COMMANDS (after all modules are enabled, so module subcommands
      * are included).
@@ -119,7 +124,7 @@ public final class HarborCommand {
 
     private LiteralCommandNode<CommandSourceStack> build() {
         LiteralArgumentBuilder<CommandSourceStack> root =
-                Commands.literal("harbor")
+                Commands.literal("admin")
                         .requires(src -> src.getSender().hasPermission("harbor.admin"));
 
         LiteralArgumentBuilder<CommandSourceStack> reload =
@@ -260,7 +265,7 @@ public final class HarborCommand {
         moduleCommands.forEach(root::then);
         root.executes(this::help);
         root.then(Commands.literal("help").executes(this::help));
-        return root.build();
+        return Commands.literal("harbor").requires(root.getRequirement()).then(root).build();
     }
 
     // ------------------------------------------------------------------ Subcommands
@@ -482,7 +487,8 @@ public final class HarborCommand {
      */
     private int help(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack src = ctx.getSource();
-        CommandNode<CommandSourceStack> root = ctx.getRootNode().getChild("harbor");
+        CommandNode<CommandSourceStack> harbor = ctx.getRootNode().getChild("harbor");
+        CommandNode<CommandSourceStack> root = harbor == null ? null : harbor.getChild("admin");
         if (root == null) {
             return 0;
         }
@@ -494,7 +500,7 @@ public final class HarborCommand {
                         node -> {
                             String name = node.getName();
                             String descKey = "command.help.desc." + name;
-                            String click = "/harbor " + name + " ";
+                            String click = "/harbor admin " + name + " ";
                             Component desc =
                                     messages.has(descKey)
                                             ? messages.get(descKey)

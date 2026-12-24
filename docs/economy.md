@@ -51,7 +51,7 @@
 | `/제작` | `harbor.economy.craft` | 근처 제작 스테이션 |
 | `/큰손` | `harbor.economy.big_deal` | 큰손 거래 |
 
-## 관리자 명령 (`/harbor …`)
+## 관리자 명령 (`/harbor admin …`)
 
 | 명령 | 설명 |
 |---|---|

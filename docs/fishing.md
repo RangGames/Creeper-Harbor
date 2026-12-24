@@ -56,7 +56,7 @@
 - **요리 버프:** 요리를 먹으면 일정 시간 효과가 이어진다. 요리 효과는 하나만 유지되고, 새로 먹으면 바뀐다. 연회 요리(생산 3차 `feast_share`)는 16블록 안 파티원과 함께 받는다. 2랭크면 공유 버프 지속이 `food.feast_share_bonus`(+50%)만큼 늘어난다.
 - **매크로 방지:** 신호별 의심 점수(제안값)를 더해 60 이상이면 확인 상자 창(30초)을 띄운다: 창 제목이 물고기 하나를 이름으로 부르고(예: "복어를 고르세요", 클라이언트 언어의 아이템 이름), 상자 27칸 중 무작위 자리에 그 물고기·다른 물고기 3종·비슷한 바다 물건 5개가 이름 없이("?") 놓여 그림으로 골라야 한다. 창을 닫았으면 다시 던질 때 다시 열린다. 점수는 10분마다 5씩 줄고, 통과하면 0이 된다. 통과하지 못하면 5분 동안 낚시를 막고 `fishing_flags`에 남긴다.
 
-  | 신호 (`/harbor fishing macro`의 이유 키) | 점수 |
+  | 신호 (`/harbor admin fishing macro`의 이유 키) | 점수 |
   |---|---|
   | 최근 30회 캐스팅 간격 표준편차 150ms 미만 (`cast_interval`) | +25 |
   | 20회 이상 시선 각도가 소수점까지 같음 (`same_look`) | +25 |
@@ -81,21 +81,21 @@
 
 ## 관리자 명령
 
-`/harbor fishing …`은 `harbor.admin.fishing`이 필요하다.
+`/harbor admin fishing …`은 `harbor.admin.fishing`이 필요하다.
 
 | 명령 | 설명 |
 |---|---|
-| `/harbor fishing roll <플레이어> [횟수]` | 그 플레이어 조건으로 판정만 반복해 등급 분포 보기 (기본 1,000회) |
-| `/harbor fishing simulate <지역> [횟수] [조건]` | 지역 시뮬레이션 (등급 분포, 전설 첫 포획 평균 횟수). 횟수 기본 100,000. 조건은 공백으로 나눈 `키=값`: `time=dawn\|day\|dusk\|night` `weather=clear\|rain\|thunder` `moon=full\|new\|none` `bait=<아이템 ID>` `tier=1~3` (기본 낮·맑음·미끼 없음·3차) |
-| `/harbor fishing pity <플레이어> <어종> [set <값>]` | 천장 카운터 보기·설정 |
-| `/harbor fishing session <플레이어>` | 진행 중인 낚시 상태 (어종·텐션·체력·패턴) |
-| `/harbor fishing force <플레이어> <어종> [품질 1~5]` | 다음 판정을 그 어종으로 고정 (품질을 주면 품질도 고정, 직업 상한 무시) |
-| `/harbor fishing macro <플레이어> [reset\|test]` | 매크로 의심 점수 보기·초기화, `test`는 확인 창을 지금 띄움 (틀려도 제한·기록 없음, 결과는 명령을 친 사람에게) |
-| `/harbor fishing stats` | 최근 24시간 등급별 미니게임 시도·성공률·평균 시간 |
-| `/harbor fishing trap list <플레이어>` | 그 플레이어의 통발 |
-| `/harbor fishing trap calc <id>` · `trap remove <id>` | 통발 산출 계산, 통발 지우기 |
-| `/harbor fishing event list` · `start <프리셋>` · `stop <이벤트>` | 해상 이벤트 낚시 효과 시험 (`fishing/sea_events.yml`) |
-| `/harbor fishing food <플레이어>` | 지금 걸린 요리 버프와 만료 시각 |
+| `/harbor admin fishing roll <플레이어> [횟수]` | 그 플레이어 조건으로 판정만 반복해 등급 분포 보기 (기본 1,000회) |
+| `/harbor admin fishing simulate <지역> [횟수] [조건]` | 지역 시뮬레이션 (등급 분포, 전설 첫 포획 평균 횟수). 횟수 기본 100,000. 조건은 공백으로 나눈 `키=값`: `time=dawn\|day\|dusk\|night` `weather=clear\|rain\|thunder` `moon=full\|new\|none` `bait=<아이템 ID>` `tier=1~3` (기본 낮·맑음·미끼 없음·3차) |
+| `/harbor admin fishing pity <플레이어> <어종> [set <값>]` | 천장 카운터 보기·설정 |
+| `/harbor admin fishing session <플레이어>` | 진행 중인 낚시 상태 (어종·텐션·체력·패턴) |
+| `/harbor admin fishing force <플레이어> <어종> [품질 1~5]` | 다음 판정을 그 어종으로 고정 (품질을 주면 품질도 고정, 직업 상한 무시) |
+| `/harbor admin fishing macro <플레이어> [reset\|test]` | 매크로 의심 점수 보기·초기화, `test`는 확인 창을 지금 띄움 (틀려도 제한·기록 없음, 결과는 명령을 친 사람에게) |
+| `/harbor admin fishing stats` | 최근 24시간 등급별 미니게임 시도·성공률·평균 시간 |
+| `/harbor admin fishing trap list <플레이어>` | 그 플레이어의 통발 |
+| `/harbor admin fishing trap calc <id>` · `trap remove <id>` | 통발 산출 계산, 통발 지우기 |
+| `/harbor admin fishing event list` · `start <프리셋>` · `stop <이벤트>` | 해상 이벤트 낚시 효과 시험 (`fishing/sea_events.yml`) |
+| `/harbor admin fishing food <플레이어>` | 지금 걸린 요리 버프와 만료 시각 |
 
 ## 콘텐츠 파일
 
@@ -132,7 +132,7 @@
 ## 다른 모듈과의 연결
 
 - **제공 서비스:** `FishingService`(포획 결과·세션·그림자·도감 제공자 등록), `TrapService`
-  - `FishingService` 관리·조회 API: `sessionInfo`(상태·굴린 어종·입질 대기·미니게임 장력·지역·미끼), `forceNextFish`·`clearForcedFish`(= `/harbor fishing force`), `setPity`·`resetPity`(= `pity ... set`), `missedBigCount`·`resetMissedBig`(놓친 대어 횟수, 시즌별 저장), `foodBuff`·`applyFood`·`clearFood`(요리 버프, 먹은 것과 같은 규칙)
+  - `FishingService` 관리·조회 API: `sessionInfo`(상태·굴린 어종·입질 대기·미니게임 장력·지역·미끼), `forceNextFish`·`clearForcedFish`(= `/harbor admin fishing force`), `setPity`·`resetPity`(= `pity ... set`), `missedBigCount`·`resetMissedBig`(놓친 대어 횟수, 시즌별 저장), `foodBuff`·`applyFood`·`clearFood`(요리 버프, 먹은 것과 같은 규칙)
   - `TrapService` 행동 API: `trap(id)`·`trapIdAt(위치)`, `place`(손으로 설치할 때와 같은 검사, 아이템을 가져가거나 무료), `harvest`·`addBait`·`remove`(통발 화면과 같은 흐름: 오프라인 계산 → DB 커밋 뒤 아이템, 서버 이동 중이면 우편), `adminRemove`. 결과는 `TrapAction`(결과 키·통발 ID·수량)
 - **확장 지점:** `RegionKeyResolver`(World가 세부 구역 판정을 등록), `TreasureDropHook`(World 보물 지도 드롭), `CollectionProvider`(Collection이 첫 포획 여부를 알려 줌), `ShadowDriver`(Wildlife가 그림자 대신 야생 물고기를 움직임), `CatchPresentationOverride`(Shop 포획 연출 코스메틱)
 - **이벤트:** `FishingCastEvent`, `FishBiteEvent`, `FishRollEvent`, `QualityRolledEvent`, `MinigameEndEvent`, `FishCaughtEvent`, `FishingSessionEndEvent`, `TrapHarvestEvent`
@@ -155,9 +155,9 @@
 
 Play에서 `harbor.admin`과 `harbor.admin.rpg` 권한이 있는 플레이어가 구역을 관리한다.
 
-- `/harbor rpg add`는 현재 위치를 월드에 저장한다. 중심에서 반경 15블록, 높이 차 ±3블록 이내의 빈 지면에 Lv. 1 빨간 꽃게가 생성된다.
-- `/harbor rpg list`로 현재 월드의 구역 중심과 거리를 확인한다.
-- `/harbor rpg remove`로 15블록 이내에서 가장 가까운 중심과 해당 구역의 꽃게를 제거한다.
+- `/harbor admin rpg add`는 현재 위치를 월드에 저장한다. 중심에서 반경 15블록, 높이 차 ±3블록 이내의 빈 지면에 Lv. 1 빨간 꽃게가 생성된다.
+- `/harbor admin rpg list`로 현재 월드의 구역 중심과 거리를 확인한다.
+- `/harbor admin rpg remove`로 15블록 이내에서 가장 가까운 중심과 해당 구역의 꽃게를 제거한다.
 
 주변 40블록 안에 관전자가 아닌 플레이어가 있으면 10초마다 한 마리씩 최대 세 마리까지 생성한다. 주변이 비면 꽃게만 제거한다. `balance.yml`의 `rpg`에서 꽃게의 체력, 구역당 개체 수, 생성 간격(초), 타격 간격(틱)을 조정한다.
 

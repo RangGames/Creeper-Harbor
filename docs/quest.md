@@ -72,19 +72,19 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 
 ## 관리자 명령
 
-`/harbor quest …`는 `harbor.admin.quest`와 아래 하위 권한이 필요하다.
+`/harbor admin quest …`는 `harbor.admin.quest`와 아래 하위 권한이 필요하다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor quest editor [퀘스트]` | `harbor.admin.quest.editor` | 게임 안 퀘스트 편집기 |
-| `/harbor quest gui <플레이어>` | `harbor.admin.quest.info` (버튼마다 `set`·`complete`) | 플레이어 퀘스트 상태·목표 진행을 클릭으로 고치기 |
-| `/harbor quest info <플레이어>` | `harbor.admin.quest.info` | 퀘스트 상태 |
-| `/harbor quest set <플레이어> <퀘스트> <상태>` | `harbor.admin.quest.set` | 상태 설정 |
-| `/harbor quest progress <플레이어> <퀘스트> <key> <값>` | `harbor.admin.quest.set` | 목표 진행 설정 |
-| `/harbor quest reset <플레이어> <퀘스트>` | `harbor.admin.quest.set` | 초기화 |
-| `/harbor quest complete <플레이어> <퀘스트>` | `harbor.admin.quest.complete` | 완료 처리 |
-| `/harbor quest board reroll <플레이어> <종류>` | `harbor.admin.quest.board` | 게시판 의뢰 다시 뽑기 |
-| `/harbor quest server` · `server open` · `server start` | `harbor.admin.quest.server` | 서버 진행도 보기, 클라이맥스 강제 개방, 시작 요청 |
+| `/harbor admin quest editor [퀘스트]` | `harbor.admin.quest.editor` | 게임 안 퀘스트 편집기 |
+| `/harbor admin quest gui <플레이어>` | `harbor.admin.quest.info` (버튼마다 `set`·`complete`) | 플레이어 퀘스트 상태·목표 진행을 클릭으로 고치기 |
+| `/harbor admin quest info <플레이어>` | `harbor.admin.quest.info` | 퀘스트 상태 |
+| `/harbor admin quest set <플레이어> <퀘스트> <상태>` | `harbor.admin.quest.set` | 상태 설정 |
+| `/harbor admin quest progress <플레이어> <퀘스트> <key> <값>` | `harbor.admin.quest.set` | 목표 진행 설정 |
+| `/harbor admin quest reset <플레이어> <퀘스트>` | `harbor.admin.quest.set` | 초기화 |
+| `/harbor admin quest complete <플레이어> <퀘스트>` | `harbor.admin.quest.complete` | 완료 처리 |
+| `/harbor admin quest board reroll <플레이어> <종류>` | `harbor.admin.quest.board` | 게시판 의뢰 다시 뽑기 |
+| `/harbor admin quest server` · `server open` · `server start` | `harbor.admin.quest.server` | 서버 진행도 보기, 클라이맥스 강제 개방, 시작 요청 |
 
 ## 콘텐츠 파일
 
@@ -118,7 +118,7 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 ## 다른 모듈과의 연결
 
 - **제공 서비스:** `QuestService`, `ChronicleService`, `ServerProgressService`, `ObjectiveTypeRegistry`(목표 유형 등록), `ObjectiveSignal`(목표 신호 보내기), `RegionProgressProvider`
-  - `QuestService` 관리 API: `adminComplete`(진행 중이면 2단계 완료, 보상 생략 가능 · 아니면 상태만 COMPLETED), `adminReset`, `adminSetState`, `adminSetProgress` (`/harbor quest complete|reset|set|progress`와 같은 규칙, admin_log는 명령만 남김)
+  - `QuestService` 관리 API: `adminComplete`(진행 중이면 2단계 완료, 보상 생략 가능 · 아니면 상태만 COMPLETED), `adminReset`, `adminSetState`, `adminSetProgress` (`/harbor admin quest complete|reset|set|progress`와 같은 규칙, admin_log는 명령만 남김)
   - 추적: `tracked`·`track`·`untrack`. `QuestView.goals`에 목표별 목표치가 있다
   - 의뢰 게시판: `board`(이번 주기 게시판, 뽑지 않았으면 비어 있음), `drawBoard`(게시판을 열 때처럼 뽑고 저장), `adminRerollBoard`(= `board reroll`). 수락은 `accept`
 - **이벤트:** `QuestAcceptedEvent`, `QuestProgressEvent`, `QuestReadyEvent`, `QuestCompletedEvent`, `QuestAbandonedEvent`, `QuestStateChangedEvent`, `ChapterCompletedEvent`, `ChroniclePieceEvent`
@@ -137,7 +137,7 @@ YAML 퀘스트를 상태 기계(조건 → 목표 → 보상)로 돌리는 엔�
 - 지역 진입 장비: 4장 '불을 실은 배의 소문'(석주와 대화) 보상이 용암 내열 낚싯대·내열 장화, 7장 '바다에게 물어봐라'(이슬과 대화) 보상이 공허 낚싯대다 ('3. 아이템 목록' 획득처 '진입 퀘스트'). 잃어버렸거나 시즌 초기화로 사라지면 (추가 제안) 4장 '불을 실은 배의 소문'을 끝낸 뒤 어부 길드 작업대에서 용암 내열 낚싯대(`recipe/heatproof_rod`: 산호 카본 낚싯대 + 마그마 크림 16 + 보스 비늘 2 + 8,000G)를 만들고 낚시용품점에서 내열 장화(3,000G)를 산다. 7장 '바다에게 물어봐라'(이슬과 대화, 3차 전직)를 끝내면 공허 낚싯대(`recipe/void_rod`: 심해 압력 낚싯대 + 후렴과 16 + 심해 결정 10 + 보스 비늘 4 + 30,000G)를 만든다. 마그마 크림·후렴과는 떠돌이 행상이 판다.
 - 5장 보상 플래그 `story/hangyeol_coat`가 켜지면 Shop이 치장 '한결의 털외투'(`cosmetic/story_outfit_hangyeol_coat`)를 준다 (`shop/shop.yml flag_rewards`).
 - 위치 표시 막대 waypoint는 Core의 숨김 표식 엔티티(갑옷 거치대)를 쓴다. 투명 엔티티가 실제로 신호를 보내는지는 Phase 1 검증 항목이다 (`waypoint.invisible_marker`).
-- 업적 관리: `/harbor quest achievement info <플레이어>` · `grant <플레이어> <id>` · `revoke <플레이어> <id>` (권한 `harbor.admin.quest.set`).
+- 업적 관리: `/harbor admin quest achievement info <플레이어>` · `grant <플레이어> <id>` · `revoke <플레이어> <id>` (권한 `harbor.admin.quest.set`).
 - 「항구 연대기」 발전과제 탭(`chronicle.yml` 조각의 `advancement`)은 아직 서버에 없으면 건너뛴다. 조각은 시즌을 넘는 영구 플래그라 서버별로 저장되는 발전과제 진행과 맞추려면 접속할 때마다 기준을 줘야 하고, 그때 토스트가 다시 뜨기 때문에 런타임 등록은 하지 않았다.
 - 편집기로 저장한 파일은 DefaultContent가 "고친 파일"로 보고 기본값으로 덮어쓰지 않는다. 저장소 `content/quests/`에는 사람이 옮겨야 한다.
 - 게시판·연대기·클라이맥스 수치는 모두 제안값이다.

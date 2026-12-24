@@ -24,7 +24,7 @@ gradlew.bat validateContent
 
 - 서버와 같은 로더로 저장소 `content/`를 검사한다. 디자이너가 올린 YAML의 오류를 서버에 넣기 전에 CI에서 거른다.
 - Core와 모든 게임 모듈의 콘텐츠 형식(`XxxContent`)과, 서버 API가 필요 없는 교차 검사를 등록한다 (참조 ID 존재, 레벨 곡선, 퀘스트 선행 순환, 보물함 확률 합계, Tebex 패키지 번호 중복 등).
-- 바닐라 아이템 이름처럼 서버 API가 있어야 하는 검사는 서버에서만 한다 (`/harbor validate`).
+- 바닐라 아이템 이름처럼 서버 API가 있어야 하는 검사는 서버에서만 한다 (`/harbor admin validate`).
 - 퀘스트 목표 유형은 기본 유형만 안다. 다른 모듈이 서버에서 등록하는 유형은 서버 검사에서 확인한다.
 - 모듈을 추가하면 그 모듈의 `XxxContent`도 harbor-tools에 등록해야 한다.
 

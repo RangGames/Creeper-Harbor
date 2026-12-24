@@ -111,7 +111,7 @@ gradlew.bat :harbor-core:runServer   :: 모든 Purpur 모듈을 넣은 로컬 �
 ## 권한 규칙
 
 - 플레이어 명령 권한은 대부분 `default: true`다. 권한이 없는 명령은 `/도움말`에서 자동으로 감춘다.
-- `/harbor` 관리 명령은 `harbor.admin`이 있어야 보인다. 하위 명령마다 `harbor.admin.<하위 명령>`이 더 필요하다 (예: `/harbor fishing …` → `harbor.admin.fishing`). 모듈 하위 명령의 이 권한은 Core가 자동으로 건다. `paper-plugin.yml`에 적혀 있지 않은 노드는 Bukkit 기본값대로 OP에게만 있다.
+- `/harbor` 관리 명령은 `harbor.admin`이 있어야 보인다. 하위 명령마다 `harbor.admin.<하위 명령>`이 더 필요하다 (예: `/harbor admin fishing …` → `harbor.admin.fishing`). 모듈 하위 명령의 이 권한은 Core가 자동으로 건다. `paper-plugin.yml`에 적혀 있지 않은 노드는 Bukkit 기본값대로 OP에게만 있다.
 - 일부 모듈은 그 아래에 권한을 한 번 더 나눈다 (예: `harbor.admin.boss.start`). 각 모듈 문서의 관리자 명령 표에 적었다.
 - 모든 `/harbor` 실행은 `admin_log` 테이블에 남는다.
 
@@ -122,7 +122,7 @@ gradlew.bat :harbor-core:runServer   :: 모든 Purpur 모듈을 넣은 로컬 �
 - **등급:** common(일반) · uncommon(고급) · rare(희귀) · epic(영웅) · legendary(전설) · mythic(신화)
 - **품질:** ★1~★5. 직업 단계별 상한이 있다 (1차 ★3, 2차 ★4, 3차 ★5).
 - **문구:** 모든 문구는 `content/messages_ko.yml`의 키 + MiniMessage다.
-- **수치:** 모든 게임 수치는 `content/balance.yml`에 있다. `/harbor reload balance`로 재시작 없이 다시 읽는다. 문서에 없던 값은 YAML 주석에 "제안값" 또는 "추가 제안"으로 적혀 있다.
+- **수치:** 모든 게임 수치는 `content/balance.yml`에 있다. `/harbor admin reload balance`로 재시작 없이 다시 읽는다. 문서에 없던 값은 YAML 주석에 "제안값" 또는 "추가 제안"으로 적혀 있다.
 
 ## 아직 실제 서버에서 확인하지 않은 것
 

@@ -343,7 +343,7 @@ public final class TransitionCoordinator implements TransitionEnvironment, Liste
                     api.content().reload(Set.of(), false).join();
             if (current
                     instanceof Result.Err<ContentSnapshot, ValidationErrors>(ValidationErrors e)) {
-                errors.add("지금 콘텐츠 오류 " + e.size() + "건 (/harbor validate)");
+                errors.add("지금 콘텐츠 오류 " + e.size() + "건 (/harbor admin validate)");
             }
         } catch (RuntimeException e) {
             errors.add("콘텐츠 검사 실패: " + e.getMessage());

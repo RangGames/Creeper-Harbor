@@ -82,21 +82,21 @@
 
 ## 관리자 명령
 
-`/harbor shop …`은 `harbor.admin.shop`과 아래 하위 권한이 필요하다.
+`/harbor admin shop …`은 `harbor.admin.shop`과 아래 하위 권한이 필요하다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor shop pearl give\|take <플레이어> …` | `harbor.admin.shop.pearl` | 진주 지급·회수. `admin.pearl_confirm_over`(5,000)보다 많으면 다른 관리자 확인이 필요하다 |
-| `/harbor shop pearl confirm <id>` | `harbor.admin.shop.pearl` | 다른 관리자의 대량 지급 확인 |
-| `/harbor shop tx <거래>` | `harbor.admin.shop.tx` | 결제 거래 조회 |
-| `/harbor shop inbox` · `inbox retry [id]` | `harbor.admin.shop.inbox` | 웹훅 수신함 보기·재처리 |
-| `/harbor shop cosmetic give\|revoke <플레이어> <코스메틱>` | `harbor.admin.shop.cosmetic` | 코스메틱 지급·회수 |
-| `/harbor catchfx` (GUI) · `<스킨> [등급]` · `cast <스킨>` · `card <스킨>` · `off` · `list` | `harbor.admin.shop.catchfx` | 포획·찌 착수 연출과 cm 숫자 스킨을 바로 재생(숫자는 예시 카드)하고, 끌 때까지 내 낚시에 그 스킨을 씀 (소유 불필요) |
-| `/harbor shop flag <플레이어> lock\|unlock\|clear_debt` | `harbor.admin.shop.flag` | 계정 잠금·해제, 미납 지우기 |
-| `/harbor shop chest stats <보물함>` | `harbor.admin.shop.chest` | 보물함 통계 |
-| `/harbor shop reconcile` · `reconcile audit` | `harbor.admin.shop.reconcile` | Tebex 결제 대조 즉시 실행, 진주 정합성 검사 즉시 실행 |
-| `/harbor shop pass exp <플레이어> <양>` | `harbor.admin.shop.pass` | 패스 경험치 지급 |
-| `/harbor shop donor reconcile` · `donor show <플레이어>` | `harbor.admin.shop.donor` | 후원 등급 대조, 보기 |
+| `/harbor admin shop pearl give\|take <플레이어> …` | `harbor.admin.shop.pearl` | 진주 지급·회수. `admin.pearl_confirm_over`(5,000)보다 많으면 다른 관리자 확인이 필요하다 |
+| `/harbor admin shop pearl confirm <id>` | `harbor.admin.shop.pearl` | 다른 관리자의 대량 지급 확인 |
+| `/harbor admin shop tx <거래>` | `harbor.admin.shop.tx` | 결제 거래 조회 |
+| `/harbor admin shop inbox` · `inbox retry [id]` | `harbor.admin.shop.inbox` | 웹훅 수신함 보기·재처리 |
+| `/harbor admin shop cosmetic give\|revoke <플레이어> <코스메틱>` | `harbor.admin.shop.cosmetic` | 코스메틱 지급·회수 |
+| `/harbor admin catchfx` (GUI) · `<스킨> [등급]` · `cast <스킨>` · `card <스킨>` · `off` · `list` | `harbor.admin.shop.catchfx` | 포획·찌 착수 연출과 cm 숫자 스킨을 바로 재생(숫자는 예시 카드)하고, 끌 때까지 내 낚시에 그 스킨을 씀 (소유 불필요) |
+| `/harbor admin shop flag <플레이어> lock\|unlock\|clear_debt` | `harbor.admin.shop.flag` | 계정 잠금·해제, 미납 지우기 |
+| `/harbor admin shop chest stats <보물함>` | `harbor.admin.shop.chest` | 보물함 통계 |
+| `/harbor admin shop reconcile` · `reconcile audit` | `harbor.admin.shop.reconcile` | Tebex 결제 대조 즉시 실행, 진주 정합성 검사 즉시 실행 |
+| `/harbor admin shop pass exp <플레이어> <양>` | `harbor.admin.shop.pass` | 패스 경험치 지급 |
+| `/harbor admin shop donor reconcile` · `donor show <플레이어>` | `harbor.admin.shop.donor` | 후원 등급 대조, 보기 |
 
 ## 콘텐츠 파일
 
@@ -162,5 +162,5 @@
 
 - Tebex 서명 형식은 법률·기술 검토 항목이다. Phase 3 착수 때 Tebex 최신 문서로 다시 확인한다. 결제 목록 API 주소도 마찬가지다.
 - `products.yml`의 `tebex_package_id`는 예시 번호다. 실제 상점을 만든 뒤 바꾼다.
-- `paper-plugin.yml`에 `harbor.admin.shop.festival` 권한이 있지만, 대응하는 `/harbor shop festival` 하위 명령은 지금 코드에 없다. `flag`의 빚 지우기 하위 명령 이름은 `clear_debt`다 (`paper-plugin.yml` 설명의 `debt clear`와 다름).
+- `paper-plugin.yml`에 `harbor.admin.shop.festival` 권한이 있지만, 대응하는 `/harbor admin shop festival` 하위 명령은 지금 코드에 없다. `flag`의 빚 지우기 하위 명령 이름은 `clear_debt`다 (`paper-plugin.yml` 설명의 `debt clear`와 다름).
 - 가격·확률·한도 중 문서에 없는 값은 제안값이다.

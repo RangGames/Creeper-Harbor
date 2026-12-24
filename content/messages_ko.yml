@@ -360,8 +360,8 @@ command:
     failed: "<red>처리하지 못했습니다: <error>"
   debug: "<yellow>DB 풀 <white><pool></white> · 지연 쓰기 <white><queue></white> · 접속자 <white><players></white> · 스레드 <white><threads>"
   help:
-    header: "<gold>── /harbor 관리 명령 ── <gray>(줄을 누르면 입력창에 넣습니다)"
-    line: "<yellow>/harbor <command></yellow> <gray><text>"
+    header: "<gold>── /harbor admin 관리 명령 ── <gray>(줄을 누르면 입력창에 넣습니다)"
+    line: "<yellow>/harbor admin <command></yellow> <gray><text>"
     desc:
       reload: "콘텐츠 다시 읽기 (all · content · balance · messages)"
       validate: "콘텐츠 검사만 (적용 안 함)"
@@ -374,7 +374,12 @@ command:
       fish: "어종 시연 (list · give · spawn · showcase · play · clear)"
       pack: "리소스팩 빌드·상태"
       fishing: "낚시 관리"
-      jobs: "직업 관리"
+      jobs: "직업 관리 (level · exp → set · add · remove · reset)"
+      gold: "골드 조회·지급·회수·설정"
+      post: "우편 전송·지급"
+      tp: "플레이어 순간이동"
+      tphere: "플레이어 불러오기"
+      jumpzone: "점프 구역 관리"
       npc: "NPC 관리"
       quest: "퀘스트 관리"
       season: "시즌 관리"
@@ -509,6 +514,7 @@ jobs:
     cooldown: "<yellow>쿨타임 <minutes>분 남았습니다."
     used: "<gold>캡스톤을 사용했습니다!"
   admin:
+    adjusted: "<yellow><player></yellow> <gray><before> → <green><after></green> <dark_gray>(+대기 경험치)"
     done: "<green>처리했습니다."
     failed: "<red>처리하지 못했습니다."
     bad_line: "<red>계열은 explore · collect · produce · economy 중 하나입니다."
@@ -689,7 +695,7 @@ fishing:
     passed: "<green>확인되었습니다. 즐거운 낚시 되세요!"
     blocked: "<red>자동 낚시가 의심되어 5분 동안 낚시가 제한됩니다."
     # 운영진 알림 (harbor.admin.alerts, 모든 서버). 하루 3회 이상 확인 실패
-    admin_alert: "<red>[낚시 매크로]</red> <white><player></white><gray>님이 오늘 확인에 <white><count></white>번 실패했습니다. /harbor fishing macro <player>"
+    admin_alert: "<red>[낚시 매크로]</red> <white><player></white><gray>님이 오늘 확인에 <white><count></white>번 실패했습니다. /harbor admin fishing macro <player>"
   admin:
     distribution: "<yellow><count>회 판정:</yellow> <white><grades>"
     macro_test: "<gray><player>님에게 자동 낚시 확인 창을 띄웠습니다 (시험: 틀려도 제한·기록 없음)."
@@ -1434,7 +1440,7 @@ economy:
       index: "<gray>경매 희귀 시세 지수 <white><index></white> (표본 <samples>) · 열린 의심 거래 <white><flags>"
       index_warn: "<red>경매 희귀 시세 지수 <index> (목표 0.8~2.0, 표본 <samples>) · 열린 의심 거래 <flags>"
 
-# 디스플레이 리그 관리 명령 (/harbor rig, Core)
+# 디스플레이 리그 관리 명령 (/harbor admin rig, Core)
 rig:
   list: "<yellow>리그 정의 <white><defs></white>개 · 떠 있는 리그 <white><instances></white>개 · 엔티티 <white><entities></white>개"
   list_line: "<gray> - <white><id></white> 부품 <parts> · 판정 <hitboxes> · 동작별 키 <animations>"
@@ -1476,16 +1482,16 @@ fish_demo:
     line: "<gray>No.<no></gray> <name> <dark_gray><grade></dark_gray> <gray><animations>"
     hover: "<gray>클릭: <white><command>"
   given: "<green><player>에게 어종 <white><count></white>종을 지급했습니다. <gray>(가방이 넘쳐 발밑에 떨어뜨린 것 <dropped>개)"
-  spawned: "<green>No.<no> <name></green><gray>을(를) 띄웠습니다. 동작: <white><animations></white> · <yellow>/harbor fish play \\<동작>"
+  spawned: "<green>No.<no> <name></green><gray>을(를) 띄웠습니다. 동작: <white><animations></white> · <yellow>/harbor admin fish play \\<동작>"
   unknown_fish: "<red>없는 어종입니다: <fish> <gray>(공개된 도감 번호 또는 이름, Tab으로 목록)"
   unknown_region: "<red>없는 지역이거나 어종이 없는 지역입니다: <region>"
   no_rig: "<red><name></red><gray>의 리그가 없습니다 (<rig>). rigImport로 가져왔는지 확인하세요."
   showcase:
     region: "<aqua><region>"
     label: "<gray>No.<no></gray><newline><name>"
-    done: "<green>어종 <white><count></white>종을 진열했습니다. <gray>(리그 없음 <missing> · 이전 진열 지움 <removed>) <yellow>/harbor fish play special"
+    done: "<green>어종 <white><count></white>종을 진열했습니다. <gray>(리그 없음 <missing> · 이전 진열 지움 <removed>) <yellow>/harbor admin fish play special"
   played: "<green><animation></green><gray> 재생: <white><count></white>마리 (동작 없음 <skipped>)"
-  none_shown: "<red>진열한 물고기가 없습니다. <gray>/harbor fish showcase 또는 spawn 먼저"
+  none_shown: "<red>진열한 물고기가 없습니다. <gray>/harbor admin fish showcase 또는 spawn 먼저"
   cleared: "<green>진열한 물고기 <white><count></white>마리를 지웠습니다."
 
 # 채팅 줄 형식 (추가 제안). 보낸 사람이 있는 서버가 그려서 프록시로 보낸다 (이 키를 지우면 harbor-proxy.yml chat.format).
@@ -1681,8 +1687,8 @@ season:
     closed: "<yellow>시즌 전환 점검 중입니다. 잠시 후 다시 접속해 주세요."
     step_start: "<gray>[시즌 전환] <white><step></white> 시작"
     step_done: "<green>[시즌 전환] <white><step></white> 완료 <gray><detail>"
-    failed: "<red>[시즌 전환] <white><step></white> 실패: <error> <gray>(고친 뒤 /harbor season transition resume, RESET 전이면 rollback)"
-    waiting_backup: "<yellow>[시즌 전환] 백업을 만들고 표식 파일(<marker>)을 남긴 뒤, 다른 관리자나 콘솔에서 /harbor season transition confirm-backup"
+    failed: "<red>[시즌 전환] <white><step></white> 실패: <error> <gray>(고친 뒤 /harbor admin season transition resume, RESET 전이면 rollback)"
+    waiting_backup: "<yellow>[시즌 전환] 백업을 만들고 표식 파일(<marker>)을 남긴 뒤, 다른 관리자나 콘솔에서 /harbor admin season transition confirm-backup"
     finished: "<green>[시즌 전환] 시즌 <from> → <to> 완료. 모든 서버를 재시작한 뒤(시즌 번호는 season_meta에서 읽음, season.source: config인 서버만 season.id를 <to>로), 점검표 확인 후 /hp maintenance off로 Proxy 점검을 푸세요."
     maintenance_reason: "시즌 전환 점검"   # FREEZE 때 Proxy 점검(새 접속 차단) 사유
     maintenance_failed: "<yellow>[시즌 전환] Proxy 점검을 켜지 못했습니다 (<error>). 서버별 접속 차단만 적용됩니다. 필요하면 /hp maintenance on"
@@ -1692,7 +1698,7 @@ season:
     error: "<red>오류: <error>"
     working: "<gray>확인하는 중입니다…"
     refused: "<red>거부: <reason>"
-    transition_ok: "<green>전환 명령을 받았습니다: <action> <gray>(/harbor season transition status)"
+    transition_ok: "<green>전환 명령을 받았습니다: <action> <gray>(/harbor admin season transition status)"
     info: "<yellow>시즌 <season></yellow> <gray>상태 <white><state></white> · <white><week></white>/<weeks>주차 · 보정 <white><shift></white>시간 · 시작 <white><start></white> · 전환 계획 <white><tables></white>개 테이블"
     status: "<yellow>전환 <id></yellow> <gray>시즌 <from> → <to> · 단계 <white><step></white> · <white><status></white> <red><error>"
     status_line: "<gray> - <white><step></white> <state> <dark_gray>(<rows>행) <detail>"
@@ -2048,10 +2054,10 @@ npc:
     rep_result: "<yellow>평판 처리: <white><status></white> → <value>"
     wanderer: "<yellow><npc></yellow> 후보 <white><candidate></white> · 등장 <visible> · 강제 <forced> · 다음 이동 <next>"
     cutscene_result: "<yellow>컷씬 결과: <white><result>"
-    # 게임 안 NPC 배치 (/harbor npc create·select·movehere… , 추가 제안)
+    # 게임 안 NPC 배치 (/harbor admin npc create·select·movehere… , 추가 제안)
     edit:
       selected: "<yellow>NPC 선택: <white><id></white> <name>"
-      no_selection: "<red>선택한 NPC가 없습니다. <white>/harbor npc select</white>로 바라보는 NPC를 고르거나 Shift+좌클릭하세요."
+      no_selection: "<red>선택한 NPC가 없습니다. <white>/harbor admin npc select</white>로 바라보는 NPC를 고르거나 Shift+좌클릭하세요."
       none_nearby: "<red>바라보거나 8칸 안에 있는 NPC가 없습니다."
       created: "<green>NPC를 만들고 선택했습니다: <white><id></white> <gray>(<file>)"
       saved: "<green>저장했습니다: <white><id></white> <gray>(<file>)"
@@ -2308,7 +2314,7 @@ quest:
     climax_ready: "<green>[등대]</green> <white>항구의 기억이 모였습니다. 뇌우가 치는 밤, 마지막 폭뢰어가 다가옵니다…"
   offer:
     intro: "<gold>[퀘스트]</gold> <yellow><name>"
-  # /harbor quest editor (게임 안 퀘스트 편집기)
+  # /harbor admin quest editor (게임 안 퀘스트 편집기)
   editor:
     loading: "<gray>퀘스트를 불러오는 중…"
     not_found: "<red>파일에서 <id> 항목을 찾지 못했습니다 (plugins/Harbor/content/quests/*.yml)."
@@ -2317,7 +2323,7 @@ quest:
     save_failed: "<red>콘텐츠 검사에 걸려 저장하지 않았습니다 (파일은 원래대로 돌려놨습니다):"
     error_line: "<gray> · <red><line>"
     error_more: "<gray> · 그 밖에 <count>줄"
-    reopen_hint: "<gray>/harbor quest editor 로 다시 열면 고치던 내용이 남아 있습니다."
+    reopen_hint: "<gray>/harbor admin quest editor 로 다시 열면 고치던 내용이 남아 있습니다."
     deleted: "<yellow>삭제했습니다: <id>"
     preview_header: "<gold>── 미리보기 (<file>) ──"
     preview_line: "<gray><line>"
@@ -2558,7 +2564,7 @@ quest:
     info_state: "<gray>지금 계산 상태: <yellow><state>"
     server: "<yellow>클라이맥스</yellow> 기부율 <white><rate>%</white>/<need_rate>% · 7장 클리어 <white><clears></white>/<need_clears> (활동 <active>) · 충족 <ready> · climax_ready <flagged>"
     start_requested: "<green>월드 보스 시작을 요청했습니다 (서버 플래그 climax_start)."
-    # /harbor quest gui <플레이어>
+    # /harbor admin quest gui <플레이어>
     gui:
       title: "퀘스트 관리 · <player>"
       quest_title: "<name> · <player>"
@@ -2606,10 +2612,10 @@ shop:
     account_limit: "<red>계정당 구매 한도를 넘었습니다."
     unknown_cosmetic: "<red>없는 코스메틱입니다."
   catchfx:
-    list: "<gray>포획 연출: <white><skins></white> <dark_gray>(/harbor catchfx <스킨> [등급])\n<gray>찌 착수 연출: <white><casts></white> <dark_gray>(/harbor catchfx cast <스킨>)\n<gray>cm 숫자 스킨: <white><cards></white> <dark_gray>(/harbor catchfx card <스킨>) · GUI: /harbor catchfx"
-    set: "<green>포획 연출 미리보기: <white><skin></white> <gray>(<grade> 크기) · 이제 낚으면 이 스킨이 나옵니다. 끄기: /harbor catchfx off"
-    set_cast: "<green>찌 착수 연출 미리보기: <white><skin></white> <gray>· 이제 찌를 던지면 이 스킨이 나옵니다. 끄기: /harbor catchfx off"
-    set_card: "<green>cm 숫자 스킨 미리보기: <white><skin></white> <gray>· 이제 낚으면 결과 카드 숫자가 이 스킨으로 나옵니다. 끄기: /harbor catchfx off"
+    list: "<gray>포획 연출: <white><skins></white> <dark_gray>(/harbor admin catchfx <스킨> [등급])\n<gray>찌 착수 연출: <white><casts></white> <dark_gray>(/harbor admin catchfx cast <스킨>)\n<gray>cm 숫자 스킨: <white><cards></white> <dark_gray>(/harbor admin catchfx card <스킨>) · GUI: /harbor admin catchfx"
+    set: "<green>포획 연출 미리보기: <white><skin></white> <gray>(<grade> 크기) · 이제 낚으면 이 스킨이 나옵니다. 끄기: /harbor admin catchfx off"
+    set_cast: "<green>찌 착수 연출 미리보기: <white><skin></white> <gray>· 이제 찌를 던지면 이 스킨이 나옵니다. 끄기: /harbor admin catchfx off"
+    set_card: "<green>cm 숫자 스킨 미리보기: <white><skin></white> <gray>· 이제 낚으면 결과 카드 숫자가 이 스킨으로 나옵니다. 끄기: /harbor admin catchfx off"
     off: "<gray>포획·착수 연출과 숫자 스킨 미리보기를 껐습니다. 장착한 코스메틱으로 돌아갑니다."
     unknown_grade: "<red>등급은 common · uncommon · rare · epic · legendary · mythic 중 하나입니다."
     players_only: "<red>게임 안에서만 쓸 수 있습니다."
@@ -2990,7 +2996,7 @@ shop:
   admin:
     unknown_player: "<red>플레이어를 찾을 수 없습니다."
     reason_required: "<red>사유를 적어야 합니다."
-    confirm_needed: "<yellow>5,000 진주를 넘는 지급은 다른 관리자 확인이 필요합니다: /harbor shop pearl confirm <id>"
+    confirm_needed: "<yellow>5,000 진주를 넘는 지급은 다른 관리자 확인이 필요합니다: /harbor admin shop pearl confirm <id>"
     no_pending: "<red>대기 중인 지급이 없습니다."
     other_admin: "<red>요청한 관리자가 아닌 다른 관리자가 확인해야 합니다."
     failed: "<red>처리하지 못했습니다."
@@ -4187,7 +4193,7 @@ wildlife:
     budget_header: "<gold><player></gold> <gray>표시 <white><count></white>/<max_count>마리 · 부품 <white><parts></white>/<max_parts> <dark_gray>(다른 리그 <other>)"
     budget_line: "<gray> - <white><species></white> <state> 부품 <parts> · <dist>m"
 
-# 리소스팩 자동 빌드 (/harbor pack)
+# 리소스팩 자동 빌드 (/harbor admin pack)
 pack:
   status: "<yellow>리소스팩</yellow> <white><url></white><newline><gray>SHA-1 <sha1> · <size>MB · 모델 <models>개 · 소리 <sounds>개"
   none: "<gray>자동 빌드로 배포 중인 리소스팩이 없습니다."
@@ -5709,7 +5715,7 @@ inn_book:
   storm: "폭풍"
 
 jumpzone:
-  help: "<gold>/jumpzone [높이 1~24] [전진 0~18]</gold> <gray>바라보는 방향으로 설치합니다. 웅크린 채 원 안에서 다시 설정하거나 /jumpzone delete 로 삭제하세요."
+  help: "<gold>/harbor admin jumpzone [높이 1~24] [전진 0~18]</gold> <gray>바라보는 방향으로 설치합니다. 웅크린 채 원 안에서 다시 설정하거나 /harbor admin jumpzone delete 로 삭제하세요."
   ground: "<yellow>바닥에 서거나 물에 들어가서 설치해 주세요."
   set: "<aqua>점프존을 저장했습니다. <white>높이 <height> · 전진 <forward> 블록 <gray>원에서 나갔다가 밟으면 발동합니다."
   overlap: "<yellow>다른 점프존과 겹칩니다. 원 안에서 수정하거나 조금 더 떨어져 설치해 주세요."

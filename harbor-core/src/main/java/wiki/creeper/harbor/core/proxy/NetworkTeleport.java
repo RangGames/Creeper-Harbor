@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.core.proxy;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -9,7 +10,6 @@ import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.FinePositionResolver;
 import io.papermc.paper.math.FinePosition;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -120,27 +120,22 @@ public final class NetworkTeleport implements Listener {
 
     // ------------------------------------------------------------------ Commands
 
-    public void register(Commands commands) {
-        commands.register(
-                Commands.literal("tp")
-                        .requires(src -> src.getSender().hasPermission(PERM))
-                        .then(
-                                Commands.argument("pos", ArgumentTypes.finePosition(true))
-                                        .executes(this::toPosition))
-                        .then(
-                                name("player")
-                                        .executes(this::goTo)
-                                        .then(name("target").executes(this::send)))
-                        .build(),
-                "다른 서버에 있어도 플레이어에게 순간이동 (Harbor)",
-                List.of());
-        commands.register(
-                Commands.literal("tphere")
-                        .requires(src -> src.getSender().hasPermission(PERM))
-                        .then(name("player").executes(this::bringHere))
-                        .build(),
-                "다른 서버에 있는 플레이어도 여기로 데려오기 (Harbor)",
-                List.of());
+    public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
+        return Commands.literal("tp")
+                .requires(src -> src.getSender().hasPermission(PERM))
+                .then(
+                        Commands.argument("pos", ArgumentTypes.finePosition(true))
+                                .executes(this::toPosition))
+                .then(
+                        name("player")
+                                .executes(this::goTo)
+                                .then(name("target").executes(this::send)));
+    }
+
+    public LiteralArgumentBuilder<CommandSourceStack> bringCommand() {
+        return Commands.literal("tphere")
+                .requires(src -> src.getSender().hasPermission(PERM))
+                .then(name("player").executes(this::bringHere));
     }
 
     private int goTo(CommandContext<CommandSourceStack> ctx) {

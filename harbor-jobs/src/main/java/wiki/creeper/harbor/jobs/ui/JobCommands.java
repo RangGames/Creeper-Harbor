@@ -30,16 +30,16 @@ import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.MenuIcons;
-import wiki.creeper.harbor.jobs.api.ExpGrant;
-import wiki.creeper.harbor.jobs.api.ExpSource;
 import wiki.creeper.harbor.jobs.api.JobState;
 import wiki.creeper.harbor.jobs.service.CapstoneService;
 import wiki.creeper.harbor.jobs.service.CatchUpService;
+import wiki.creeper.harbor.jobs.service.JobAdjustments;
+import wiki.creeper.harbor.jobs.service.JobAdjustments.Operation;
 import wiki.creeper.harbor.jobs.service.JobsManager;
 
 /**
- * /직업, /스킬, /harbor jobs … (docs 20 2.5). Core does not write admin commands to admin_log, so they
- * are logged here.
+ * /직업, /스킬, /harbor admin jobs … (docs 20 2.5). Core does not write admin commands to admin_log, so
+ * they are logged here.
  */
 public final class JobCommands {
 
@@ -295,7 +295,7 @@ public final class JobCommands {
         return PlainTextComponentSerializer.plainText().serialize(component);
     }
 
-    /** /harbor jobs … (Core checks the permission harbor.admin.jobs). */
+    /** /harbor admin jobs … (Core checks the permission harbor.admin.jobs). */
     public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
         return Commands.literal("jobs")
                 .then(
@@ -312,23 +312,8 @@ public final class JobCommands {
                                             return Command.SINGLE_SUCCESS;
                                         }))
                 .then(Commands.literal("info").then(target().executes(this::adminInfo)))
-                .then(
-                        Commands.literal("exp")
-                                .then(
-                                        target().then(
-                                                        Commands.argument(
-                                                                        "amount",
-                                                                        LongArgumentType.longArg(1))
-                                                                .executes(this::exp))))
-                .then(
-                        Commands.literal("level")
-                                .then(
-                                        target().then(
-                                                        Commands.argument(
-                                                                        "level",
-                                                                        IntegerArgumentType.integer(
-                                                                                1, 70))
-                                                                .executes(this::level))))
+                .then(adjustments(true))
+                .then(adjustments(false))
                 .then(Commands.literal("tier").then(target().then(tierArgument())))
                 // Opens the job line picker for the sender to look at; nothing is changed
                 .then(Commands.literal("select").executes(this::previewSelect))
@@ -382,19 +367,58 @@ public final class JobCommands {
                                                         BoolArgumentType.getBool(ctx, "refund"))));
     }
 
-    private int exp(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private LiteralArgumentBuilder<CommandSourceStack> adjustments(boolean level) {
+        var root = Commands.literal(level ? "level" : "exp");
+        for (var op : Operation.values()) {
+            var who = target();
+            if (op == Operation.RESET) {
+                who.executes(ctx -> adjust(ctx, level, op, 0));
+            } else {
+                long min = !level && op == Operation.SET ? 0 : 1;
+                long max = level ? jobs.curve().maxLevel() : Long.MAX_VALUE;
+                who.then(
+                        Commands.argument("amount", LongArgumentType.longArg(min, max))
+                                .executes(
+                                        ctx ->
+                                                adjust(
+                                                        ctx,
+                                                        level,
+                                                        op,
+                                                        LongArgumentType.getLong(ctx, "amount"))));
+            }
+            root.then(Commands.literal(op.name().toLowerCase(Locale.ROOT)).then(who));
+        }
+        return root;
+    }
+
+    private int adjust(
+            CommandContext<CommandSourceStack> ctx, boolean level, Operation op, long amount)
+            throws CommandSyntaxException {
         Player p = player(ctx);
-        double amount = (double) LongArgumentType.getLong(ctx, "amount");
-        long granted = jobs.grantExp(p.getUniqueId(), ExpGrant.of(ExpSource.ADMIN, amount));
-        done(ctx, "exp", p, String.valueOf(granted));
+        var sender = ctx.getSource().getSender();
+        var id = p.getUniqueId();
+        var hp = api.players().get(id).orElse(null);
+        if (hp == null || api.players().frozen(id)) {
+            api.messages().send(sender, "jobs.admin.failed");
+            return 0;
+        }
+        String before = progress(hp);
+        JobAdjustments.apply(jobs, hp, level, op, amount);
+        String after = progress(hp);
+        String action = (level ? "level." : "exp.") + op.name().toLowerCase(Locale.ROOT);
+        log(sender, action, p, amount + " " + before + " -> " + after);
+        api.messages()
+                .send(
+                        sender,
+                        "jobs.admin.adjusted",
+                        Placeholder.unparsed("player", p.getName()),
+                        Placeholder.unparsed("before", before),
+                        Placeholder.unparsed("after", after));
         return Command.SINGLE_SUCCESS;
     }
 
-    private int level(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        Player p = player(ctx);
-        jobs.adminSetLevel(p.getUniqueId(), IntegerArgumentType.getInteger(ctx, "level"), 0);
-        done(ctx, "level", p, String.valueOf(api.players().get(p).level()));
-        return Command.SINGLE_SUCCESS;
+    private String progress(HarborPlayer hp) {
+        return "Lv." + hp.level() + " EXP " + hp.exp() + " (+" + jobs.data(hp).overflowExp() + ")";
     }
 
     private int clearCooldown(CommandContext<CommandSourceStack> ctx)

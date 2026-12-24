@@ -50,17 +50,17 @@
 
 ## 관리자 명령
 
-`/harbor season …`는 `harbor.admin.season`과 아래 하위 권한이 필요하다.
+`/harbor admin season …`는 `harbor.admin.season`과 아래 하위 권한이 필요하다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor season info` | | 시즌 상태 |
-| `/harbor season transition dry-run` | `harbor.admin.season.transition` | 실제 쓰기 없이 PRECHECK와 테이블별 아카이브·삭제 예정 행 수, 예상 시간 |
-| `/harbor season transition start` · `confirm-backup` · `resume` · `rollback` · `status` | `harbor.admin.season.transition` | 전환 시작, 백업 확인, 이어 하기, 롤백 A, 진행 상태 |
-| `/harbor season week shift <시간>` | `harbor.admin.season.week` | 주차 보정 (시험용) |
-| `/harbor season ranking refresh` | `harbor.admin.season.ranking` | 랭킹 즉시 집계 |
-| `/harbor season title grant\|revoke <플레이어> <칭호>` | `harbor.admin.season.title` | 칭호 지급·회수 |
-| `/harbor season limit show <플레이어>` · `reset <플레이어> <키>` | `harbor.admin.season.limit` | 주간 제한 보기·초기화 |
+| `/harbor admin season info` | | 시즌 상태 |
+| `/harbor admin season transition dry-run` | `harbor.admin.season.transition` | 실제 쓰기 없이 PRECHECK와 테이블별 아카이브·삭제 예정 행 수, 예상 시간 |
+| `/harbor admin season transition start` · `confirm-backup` · `resume` · `rollback` · `status` | `harbor.admin.season.transition` | 전환 시작, 백업 확인, 이어 하기, 롤백 A, 진행 상태 |
+| `/harbor admin season week shift <시간>` | `harbor.admin.season.week` | 주차 보정 (시험용) |
+| `/harbor admin season ranking refresh` | `harbor.admin.season.ranking` | 랭킹 즉시 집계 |
+| `/harbor admin season title grant\|revoke <플레이어> <칭호>` | `harbor.admin.season.title` | 칭호 지급·회수 |
+| `/harbor admin season limit show <플레이어>` · `reset <플레이어> <키>` | `harbor.admin.season.limit` | 주간 제한 보기·초기화 |
 
 전환 진행 상황은 접속 중인 `harbor.admin.season.transition` 보유자와 콘솔에 보낸다.
 
@@ -100,5 +100,5 @@
 ## 주의 사항
 
 - Core는 시작할 때 시즌 번호를 `season_meta`에서 읽는다 (`season.source: config`인 서버만 `harbor-infra.yml` `season.id`를 바꾼다). 실행 중에 다른 시즌이 ACTIVE가 되면 그 서버는 새 접속을 막고 재시작을 기다린다 ([core.md](core.md) "현재 시즌").
-- FREEZE 단계에서 Core `ProxyBridge.maintenance`로 프록시 점검(끊지 않고 새 접속만 막음, 서버 OP는 bypass)을 켜고, 롤백 A면 끈다. OPEN 뒤에는 서버를 다시 켜고 점검표를 확인한 뒤 운영자가 `/hp maintenance off`로 푼다. 프록시가 답하지 않으면 `maintenance_failed`를 알리고 서버별 접속 차단만 남는다.
+- FREEZE 단계에서 Core `ProxyBridge.maintenance`로 프록시 점검(끊지 않고 새 접속만 막음, 서버 OP는 bypass)을 켜고, 롤백 A면 끈다. OPEN 뒤에는 서버를 다시 켜고 점검표를 확인한 뒤 운영자가 `/harbor admin proxy maintenance off`로 푼다. 프록시가 답하지 않으면 `maintenance_failed`를 알리고 서버별 접속 차단만 남는다.
 - 시즌 수치는 모두 제안값이다.

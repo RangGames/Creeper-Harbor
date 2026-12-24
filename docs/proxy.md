@@ -15,7 +15,7 @@ Common을 품고 있고 (DB 풀 5개, Redis 연결 1개) Paper API는 쓰지 않
 - **림보 대기 서버 (추가 제안):** `limbo.server`(velocity.toml의 서버, 아무 플러그인 없는 빈 Purpur)를 정하면, 로비가 꺼지거나(킥 사유가 `shutdown_reasons`) 접속할 수 없을 때·본 서버가 꺼졌는데 로비도 꺼져 있을 때 접속을 끊지 않고 림보로 보낸다. 림보에서는 제목과 액션바로 기다린 시간을 보여 주고, 로비 하트비트가 다시 들어오면(하트비트를 받아 본 적이 없으면 핑) `return_delay_seconds` 뒤 모두 로비로 돌려보낸다. 본 서버 자리 유예는 그대로다 (`LimboService`). 로비로 보내기 전에 로비를 핑해 응답이 없으면 림보로 보낸다 (Velocity는 리다이렉트가 실패하면 다시 묻지 않고 끊는다). 서버가 크래시로 죽으면(종료 킥이 아니고 핑도 없음) 그 서버의 세션 잠금이 TTL(30초)까지 남아 로비가 "세션 사용 중"으로 거절하므로, 림보에서 기다리며 5초마다 다시 시도한다. 정상 종료는 Paper가 플러그인을 먼저 끄고(Core가 저장·잠금 해제) 그다음 플레이어를 내보내므로 저장이 끝난 뒤 림보로 간다.
 - **인스턴스 배정:** 던전·레이드 같은 인스턴스 서버 목록(`instance_servers`)으로 보낸다.
 - **점검:** 점검 중에는 `maintenance.bypass` UUID만 들어온다. 시작 전 카운트다운 공지 뒤 접속자를 정리한다. MOTD도 점검 문구로 바뀐다.
-- **점검 전환 API (추가 제안):** 백엔드가 `harbor:proxy`로 `MaintenanceRequest`(ON·OFF·STATUS, 분, 사유, 추가 bypass, 요청자)를 보내면 `/hp maintenance`와 똑같이 바꾸고 `harbor:proxy:<요청 서버>`로 `MaintenanceResult`를 돌려준다. 분 -1은 끝 시각 없이 새 접속만 막는다 (카운트다운·강제 종료 없음). 보내는 쪽(Core `ProxyBridge.maintenance`)이 권한을 확인하고, 요청자가 프록시에 접속한 플레이어면 프록시가 `harbor.admin.proxy.maintenance`를 다시 확인해 없으면 `permission`으로 거절한다. 모든 전환은 `admin_log`(`proxy.maintenance.on|off`, admin = 요청자 UUID 또는 `backend:<서버>`)에 남고 운영진에게 `maintenance.remote`로 알린다. Redis는 사설망 안에만 있어야 한다 (Redis에 쓸 수 있으면 점검을 바꿀 수 있다).
+- **점검 전환 API (추가 제안):** 백엔드가 `harbor:proxy`로 `MaintenanceRequest`(ON·OFF·STATUS, 분, 사유, 추가 bypass, 요청자)를 보내면 `/harbor admin proxy maintenance`와 똑같이 바꾸고 `harbor:proxy:<요청 서버>`로 `MaintenanceResult`를 돌려준다. 분 -1은 끝 시각 없이 새 접속만 막는다 (카운트다운·강제 종료 없음). 보내는 쪽(Core `ProxyBridge.maintenance`)이 권한을 확인하고, 요청자가 프록시에 접속한 플레이어면 프록시가 `harbor.admin.proxy.maintenance`를 다시 확인해 없으면 `permission`으로 거절한다. 모든 전환은 `admin_log`(`proxy.maintenance.on|off`, admin = 요청자 UUID 또는 `backend:<서버>`)에 남고 운영진에게 `maintenance.remote`로 알린다. Redis는 사설망 안에만 있어야 한다 (Redis에 쓸 수 있으면 점검을 바꿀 수 있다).
 - **제재:** 밴·뮤트·킥. 접속 때 DB로 제재를 확인하고, 시간 안에 확인하지 못하거나 DB 오류면 접속을 거부한다.
 - **다계정 탐지:** 최근 `alt.window_days`일 동안 같은 IP를 쓴 계정이 `alert_accounts`개 이상이면 운영진에게 알린다. 자동 차단은 없다. 공유 IP를 등록해 제외할 수 있다.
 - **접속 기록:** 시각·서버·프로토콜·클라이언트 브랜드·IP 해시를 `retention_days`일 보관한다.
@@ -35,22 +35,22 @@ Common을 품고 있고 (DB 풀 5개, Redis 연결 1개) Paper API는 쓰지 않
 
 ## 관리자 명령
 
-`/hp`는 아래 하위 명령 권한 중 하나라도 있어야 보인다.
+`/harbor admin proxy`는 아래 하위 명령 권한 중 하나라도 있어야 보인다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/hp maintenance on [분] [사유]` · `off` · `status` | `harbor.admin.proxy.maintenance` | 점검 시작(기본 10분 뒤)·해제·상태 |
-| `/hp send <대상> <서버>` | `harbor.admin.proxy.send` | 플레이어 서버 이동 |
-| `/hp queue list` · `move <대상> <순번>` · `pause` · `resume` · `cap <수>` | `harbor.admin.proxy.queue` | 대기열 보기·순번 변경·멈춤·재개·수용 한도 |
+| `/harbor admin proxy maintenance on [분] [사유]` · `off` · `status` | `harbor.admin.proxy.maintenance` | 점검 시작(기본 10분 뒤)·해제·상태 |
+| `/harbor admin proxy send <대상> <서버>` | `harbor.admin.proxy.send` | 플레이어 서버 이동 |
+| `/harbor admin proxy queue list` · `move <대상> <순번>` · `pause` · `resume` · `cap <수>` | `harbor.admin.proxy.queue` | 대기열 보기·순번 변경·멈춤·재개·수용 한도 |
 | (권한만) | `harbor.admin.proxy.queue.bypass` | 대기열 건너뛰기 |
-| `/hp servers` | `harbor.admin.proxy.servers` | 서버별 역할·인원·TPS·하트비트·상태 |
-| `/hp announce <메시지>` | `harbor.admin.proxy.announce` | 전체 공지 |
-| `/hp ban <대상> [기간] [사유]` · `unban <대상>` | `harbor.admin.proxy.sanction` | 접속 제한. 기간 예: `30m` `12h` `7d` `2w` `perm` (생략하면 `sanction.default_ban`) |
-| `/hp mute <대상> [기간] [사유]` · `unmute <대상>` | `harbor.admin.proxy.sanction` | 채팅 제한 (기간 생략하면 `sanction.default_mute`) |
-| `/hp kick <대상> [사유]` | `harbor.admin.proxy.sanction` | 연결 끊기 |
-| `/hp lookup <대상>` | `harbor.admin.proxy.lookup` | 접속 여부·후원 등급·최근 접속 기록·제재 내역 |
-| `/hp alts <대상>` | `harbor.admin.proxy.lookup` | 같은 IP를 쓴 계정 |
-| `/hp sharedip add\|remove <대상>` | `harbor.admin.proxy.lookup` | 그 사람의 최근 IP를 공유 IP로 등록·해제 |
+| `/harbor admin proxy servers` | `harbor.admin.proxy.servers` | 서버별 역할·인원·TPS·하트비트·상태 |
+| `/harbor admin proxy announce <메시지>` | `harbor.admin.proxy.announce` | 전체 공지 |
+| `/harbor admin proxy ban <대상> [기간] [사유]` · `unban <대상>` | `harbor.admin.proxy.sanction` | 접속 제한. 기간 예: `30m` `12h` `7d` `2w` `perm` (생략하면 `sanction.default_ban`) |
+| `/harbor admin proxy mute <대상> [기간] [사유]` · `unmute <대상>` | `harbor.admin.proxy.sanction` | 채팅 제한 (기간 생략하면 `sanction.default_mute`) |
+| `/harbor admin proxy kick <대상> [사유]` | `harbor.admin.proxy.sanction` | 연결 끊기 |
+| `/harbor admin proxy lookup <대상>` | `harbor.admin.proxy.lookup` | 접속 여부·후원 등급·최근 접속 기록·제재 내역 |
+| `/harbor admin proxy alts <대상>` | `harbor.admin.proxy.lookup` | 같은 IP를 쓴 계정 |
+| `/harbor admin proxy sharedip add\|remove <대상>` | `harbor.admin.proxy.lookup` | 그 사람의 최근 IP를 공유 IP로 등록·해제 |
 
 ## 설정 값
 

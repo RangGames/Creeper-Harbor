@@ -109,7 +109,7 @@ messages:
     shared_removed: "<green><name>의 최근 IP를 공유 IP에서 뺐습니다 (<count>건)."
     no_ip: "<red><name>의 접속 기록이 없습니다."
   alt:
-    alert: "<gold>[다계정]</gold> <white><name></white> <gray>· 같은 IP 계정 <count>개 (/hp alts <name>)"
+    alert: "<gold>[다계정]</gold> <white><name></white> <gray>· 같은 IP 계정 <count>개 (/harbor admin proxy alts <name>)"
   server:
     stale: "<red>[서버]</red> <white><server></white> <gray>하트비트 <seconds>초 무응답"
   maintenance:

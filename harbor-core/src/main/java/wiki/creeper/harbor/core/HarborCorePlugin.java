@@ -563,6 +563,12 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         pm.registerEvents(jumpZones, this);
         tasks.timer(1, 1, jumpZones::tick);
 
+        command.addDedicatedCommand(gold.adminCommand());
+        command.addDedicatedCommand(mail.postCommand());
+        command.addDedicatedCommand(teleport.adminCommand());
+        command.addDedicatedCommand(teleport.bringCommand());
+        command.addDedicatedCommand(jumpZones.adminCommand());
+
         // 6. Commands (fired after all modules are enabled, so module subcommands are included)
         getLifecycleManager()
                 .registerEventHandler(
@@ -574,8 +580,6 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                             gold.register(event.registrar());
                             mail.registerCommands(event.registrar());
                             fxSettings.register(event.registrar());
-                            teleport.register(event.registrar());
-                            jumpZones.register(event.registrar());
                         });
 
         playerManager.start();

@@ -90,6 +90,7 @@ final class ProxyCommands {
         register(manager, whisper(), "w", "whisper");
         register(manager, reply(), "r", "reply");
         register(manager, admin());
+        proxy.getEventManager().register(plugin, new ProxyAdminRoute());
     }
 
     private void register(

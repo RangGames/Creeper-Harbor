@@ -22,9 +22,9 @@
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor web status` | `harbor.admin.web` | 발행·웹훅·REST 상태 |
-| `/harbor web test <대상>` | `harbor.admin.web` | 웹훅 대상에 시험 이벤트 보내기 |
-| `/harbor web events` | `harbor.admin.web` | 최근 이벤트 10개 (REST 서버에서) |
+| `/harbor admin web status` | `harbor.admin.web` | 발행·웹훅·REST 상태 |
+| `/harbor admin web test <대상>` | `harbor.admin.web` | 웹훅 대상에 시험 이벤트 보내기 |
+| `/harbor admin web events` | `harbor.admin.web` | 최근 이벤트 10개 (REST 서버에서) |
 
 ## 콘텐츠 파일
 

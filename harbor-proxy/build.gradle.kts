@@ -8,6 +8,7 @@ dependencies {
     implementation(project(":harbor-common"))
     testImplementation(libs.snakeyaml)
     testImplementation(libs.gson)
+    testImplementation(libs.velocity.api)
 }
 
 tasks.shadowJar {

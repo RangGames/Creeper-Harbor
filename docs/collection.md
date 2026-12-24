@@ -50,17 +50,17 @@
 
 ## 관리자 명령
 
-`/harbor collection …`은 `harbor.admin.collection`이 필요하다.
+`/harbor admin collection …`은 `harbor.admin.collection`이 필요하다.
 
 | 명령 | 설명 |
 |---|---|
-| `/harbor collection display <플롯> clear <칸>` | 개인 어항 전시 칸 비우기 |
-| `/harbor collection entry <플레이어> set <어종> [크기 품질]` | 도감 등록 |
-| `/harbor collection entry <플레이어> remove <어종>` | 도감 삭제 |
-| `/harbor collection record remove <어종> <리그> <플레이어>` | 최대어 기록 삭제 |
-| `/harbor collection hint <플레이어> <어종> <0~3>` | 힌트 단계 설정 |
-| `/harbor collection aquarium recount` | 수족관 기부율 다시 세기 |
-| `/harbor collection aquarium stage <단계>` | 수족관 단계 강제 설정 |
+| `/harbor admin collection display <플롯> clear <칸>` | 개인 어항 전시 칸 비우기 |
+| `/harbor admin collection entry <플레이어> set <어종> [크기 품질]` | 도감 등록 |
+| `/harbor admin collection entry <플레이어> remove <어종>` | 도감 삭제 |
+| `/harbor admin collection record remove <어종> <리그> <플레이어>` | 최대어 기록 삭제 |
+| `/harbor admin collection hint <플레이어> <어종> <0~3>` | 힌트 단계 설정 |
+| `/harbor admin collection aquarium recount` | 수족관 기부율 다시 세기 |
+| `/harbor admin collection aquarium stage <단계>` | 수족관 단계 강제 설정 |
 
 ## 콘텐츠 파일
 
@@ -82,7 +82,7 @@
 ## 다른 모듈과의 연결
 
 - **제공 서비스:** `CollectionService`, `HintService`, `RecordService`, `AquariumService`, `ReleaseService`, `DisplayCaseService`
-  - `CollectionService.registerEntry`·`removeEntry`: `/harbor collection entry set|remove`와 같은 관리용 쓰기 (접속 중인 플레이어만)
+  - `CollectionService.registerEntry`·`removeEntry`: `/harbor admin collection entry set|remove`와 같은 관리용 쓰기 (접속 중인 플레이어만)
   - `RecordService.weeklyRecords`: 이번 주 서버 기록 (최신순, 이 서버가 받은 것만, 주간 초기화 때 비움)
 - **이벤트:** `CollectionRegisteredEvent`, `CollectionMilestoneEvent`, `RecordBrokenEvent`, `AquariumDonatedEvent`, `AquariumStageChangedEvent`, `FishReleasedEvent`
 - **쓰는 것:**

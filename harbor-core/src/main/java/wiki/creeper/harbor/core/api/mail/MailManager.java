@@ -117,6 +117,12 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
         post = new PostOffice(this, tasks, log);
     }
 
+    public com.mojang.brigadier.builder.LiteralArgumentBuilder<
+                    io.papermc.paper.command.brigadier.CommandSourceStack>
+            postCommand() {
+        return post.adminCommand();
+    }
+
     public void registerCommands(io.papermc.paper.command.brigadier.Commands commands) {
         post.register(commands);
     }

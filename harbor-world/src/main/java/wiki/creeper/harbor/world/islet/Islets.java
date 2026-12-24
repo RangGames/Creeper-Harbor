@@ -56,26 +56,20 @@ public final class Islets implements IsletService, Listener {
                                             && p.hasPermission("harbor.world.chart")) open(p);
                                     return 1;
                                 })
-                        .then(
-                                Commands.literal("상태")
-                                        .requires(
-                                                s ->
-                                                        s.getSender()
-                                                                .hasPermission(
-                                                                        "harbor.admin.world.event"))
-                                        .executes(
-                                                c -> {
-                                                    return status(c.getSource().getSender(), false);
-                                                }))
-                        .then(
-                                Commands.literal("점검")
-                                        .requires(
-                                                s ->
-                                                        s.getSender()
-                                                                .hasPermission(
-                                                                        "harbor.admin.world.event"))
-                                        .executes(c -> status(c.getSource().getSender(), true)))
                         .build());
+    }
+
+    public com.mojang.brigadier.builder.LiteralArgumentBuilder<
+                    io.papermc.paper.command.brigadier.CommandSourceStack>
+            adminCommand() {
+        return Commands.literal("islet")
+                .requires(src -> src.getSender().hasPermission("harbor.admin.world.event"))
+                .then(
+                        Commands.literal("status")
+                                .executes(c -> status(c.getSource().getSender(), false)))
+                .then(
+                        Commands.literal("check")
+                                .executes(c -> status(c.getSource().getSender(), true)));
     }
 
     private int status(org.bukkit.command.CommandSender sender, boolean audit) {

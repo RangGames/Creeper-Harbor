@@ -156,7 +156,7 @@
   | 5 | 가라앉은 왕좌 | `elite`: 유적의 파수꾼(엘더 가디언) 처치 뒤 보물 상자 열기 |
 
 - **와우식 진행 (추가 제안):** 런마다 보스바 하나가 방 번호·지금 목표와 숫자(문양 3/6, 고리 2/5·남은 초, 웨이브·남은 적, 보스 체력·선체)·남은 시간·목숨을 보여 주고 진행만큼 찬다 (`dungeon/DungeonTracker`). 남은 적이 3마리 이하면 빛나고(벽 너머로 보임), 방을 벗어난 적은 나온 자리로 돌아간다. 고리 코스는 다음 고리까지 점선 안내.
-- **보스 방 (`objective: boss`, 추가 제안):** 보스 엔진 보스전. 방은 아래가 물, 위가 공기인 홀이고 수면 높이 갑판 가운데에 경기장 표식(`arena`)이 있다 (harbor-tools `SunkenPalaceBosses`). 방에 들어서면 그 자리에서 `boss`(bosses/dungeon.yml, `arena.mode: dungeon`)를 런 파티로 연다 (역할 선택 준비 → 갑판으로 이동). 깨면 방 클리어(마지막 방이면 갑판 위 보물 상자), 전멸(선체 파괴·시간 초과·전원 이탈)하면 던전 목숨이 하나 줄고 10초 뒤 보스가 처음부터 다시 시작한다 (`dungeon/DungeonBosses`). 보스전 중 치명타는 보스 엔진이 받는다 (갑판 복귀). 던전이 끝나면 진행 중인 보스전도 끝낸다. `/harbor dungeon skip`은 보스전을 클리어로 끝낸다. 보스 처치 보상(보스 전리품·주간 횟수)은 보스 엔진 규칙 그대로 따로 받는다.
+- **보스 방 (`objective: boss`, 추가 제안):** 보스 엔진 보스전. 방은 아래가 물, 위가 공기인 홀이고 수면 높이 갑판 가운데에 경기장 표식(`arena`)이 있다 (harbor-tools `SunkenPalaceBosses`). 방에 들어서면 그 자리에서 `boss`(bosses/dungeon.yml, `arena.mode: dungeon`)를 런 파티로 연다 (역할 선택 준비 → 갑판으로 이동). 깨면 방 클리어(마지막 방이면 갑판 위 보물 상자), 전멸(선체 파괴·시간 초과·전원 이탈)하면 던전 목숨이 하나 줄고 10초 뒤 보스가 처음부터 다시 시작한다 (`dungeon/DungeonBosses`). 보스전 중 치명타는 보스 엔진이 받는다 (갑판 복귀). 던전이 끝나면 진행 중인 보스전도 끝낸다. `/harbor admin dungeon skip`은 보스전을 클리어로 끝낸다. 보스 처치 보상(보스 전리품·주간 횟수)은 보스 엔진 규칙 그대로 따로 받는다.
   - 왕궁 수문장 곰치(`boss/palace_gate_moray`, 수문장의 저수조): 난파선 수호 곰치 리그·패턴 바탕, 체력 1,800·선체 110.
   - 왕좌를 감은 대왕오징어(`boss/throne_kraken`, 가라앉은 왕좌의 대전당): 해구 대왕오징어 리그·패턴(촉수 끊기·먹물·심해 끌어당김, 55%·25% 단계) 바탕, 체력 2,600·선체 130.
   - 배치: 시작 → 퍼즐·코스·전투(섞임) → **첫 보스** → 갈림길 → **마지막 보스**. 7방, 제한 40분.
@@ -237,25 +237,25 @@
 
 ## 관리자 명령
 
-`/harbor boss …`는 `harbor.admin.boss`와 아래 하위 권한이 필요하다.
+`/harbor admin boss …`는 `harbor.admin.boss`와 아래 하위 권한이 필요하다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor boss start <보스> [플레이어]` | `harbor.admin.boss.start` | 보스전 시작 |
-| `/harbor boss end <조우> clear\|fail\|abort` | `harbor.admin.boss.end` | 조우 강제 종료 |
-| `/harbor boss world start <보스>` · `resume` · `stop` · `status` | `harbor.admin.boss.world` | 월드 보스 시작·이어 하기·중지·상태 |
-| `/harbor boss pending <플레이어> [redeliver]` | `harbor.admin.boss.pending` | 받지 못한 보상 보기·다시 보내기 |
-| `/harbor boss debug <조우>` · `/harbor boss list` | `harbor.admin.boss.debug` | 조우 상태(두 번째 줄에 그 조우의 메인 스레드 틱 비용: 이동 평균·최근 10초 최대, 기준 0.5ms), 진행 중 조우 목록 |
+| `/harbor admin boss start <보스> [플레이어]` | `harbor.admin.boss.start` | 보스전 시작 |
+| `/harbor admin boss end <조우> clear\|fail\|abort` | `harbor.admin.boss.end` | 조우 강제 종료 |
+| `/harbor admin boss world start <보스>` · `resume` · `stop` · `status` | `harbor.admin.boss.world` | 월드 보스 시작·이어 하기·중지·상태 |
+| `/harbor admin boss pending <플레이어> [redeliver]` | `harbor.admin.boss.pending` | 받지 못한 보상 보기·다시 보내기 |
+| `/harbor admin boss debug <조우>` · `/harbor admin boss list` | `harbor.admin.boss.debug` | 조우 상태(두 번째 줄에 그 조우의 메인 스레드 틱 비용: 이동 평균·최근 10초 최대, 기준 0.5ms), 진행 중 조우 목록 |
 
-`/harbor dungeon …`는 `harbor.admin.dungeon`과 아래 하위 권한이 필요하다.
+`/harbor admin dungeon …`는 `harbor.admin.dungeon`과 아래 하위 권한이 필요하다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor dungeon start <던전> [플레이어]` | `harbor.admin.dungeon.start` | 위치·준비물·일일 횟수 검사 없이 그 사람의 파티로 시작 |
-| `/harbor dungeon end all\|<플레이어>` | `harbor.admin.dungeon.end` | 던전 종료 (입장 횟수 환급) |
-| `/harbor dungeon skip` | `harbor.admin.dungeon.skip` | 내가 있는 던전의 지금 방 클리어 (테스트) |
-| `/harbor dungeon list` | `harbor.admin.dungeon.list` | 진행 중인 던전 |
-| `/harbor dungeon build <던전>` | `harbor.admin.dungeon.build` | 미리보기 칸(칸 번호 = `dungeon.cells`)에 방을 놓고 첫 방으로 이동 (구조물·표식 확인). 이 권한이 있으면 던전 월드 블록도 고칠 수 있다 |
+| `/harbor admin dungeon start <던전> [플레이어]` | `harbor.admin.dungeon.start` | 위치·준비물·일일 횟수 검사 없이 그 사람의 파티로 시작 |
+| `/harbor admin dungeon end all\|<플레이어>` | `harbor.admin.dungeon.end` | 던전 종료 (입장 횟수 환급) |
+| `/harbor admin dungeon skip` | `harbor.admin.dungeon.skip` | 내가 있는 던전의 지금 방 클리어 (테스트) |
+| `/harbor admin dungeon list` | `harbor.admin.dungeon.list` | 진행 중인 던전 |
+| `/harbor admin dungeon build <던전>` | `harbor.admin.dungeon.build` | 미리보기 칸(칸 번호 = `dungeon.cells`)에 방을 놓고 첫 방으로 이동 (구조물·표식 확인). 이 권한이 있으면 던전 월드 블록도 고칠 수 있다 |
 
 ## 콘텐츠 파일
 

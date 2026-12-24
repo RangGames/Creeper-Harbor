@@ -15,7 +15,7 @@
 - **돌발 상황:** 실제 항해 거리 약 270~450블록마다 돌풍·너울·소용돌이 중 하나가 발생한다. 돌풍은 바로 가속한다. 우현 너울은 물보라로, 좌현 소용돌이는 회전하는 물살로 나타난다. 노란 막대가 줄어드는 첫 3초간 돌발 감속을 유예한다. 발생 후 12초 안에 안내 방향으로 30도 넘게 틀면 남은 시간 동안 가속한다.
 - **섬과 포구 (/항해 무역):** 해도에서 상자를 열고 목적지를 좌클릭하면 안내한다. 기존 보물 지점 중 6곳에 배를 몰고 48블록 안까지 접근하면 시즌 발견 기록이 남는다. 부두 24블록 안에서 자기 배에 타고 목적지를 우클릭하면 위탁품을 싣는다. 같은 배를 직접 운전해 현지에서 특산품으로 교환하고 부두로 돌아오면 정산한다. 왕복 각 구간에서 실제 항해 거리를 확인한다. 위탁품은 별도 계약으로 저장되며 화물칸을 차지하지 않는다. 안내 종료와 계약 반납은 별개다.
 - **정산:** 한국 시간 출항일 기준 항로당 하루 한 번, 운임은 기준가의 90~110%로 변동한다. 시즌·출항일·항로별 SEA_TRADE 원장 참조로 중복 지급을 막는다. 제안값은 balance.yml의 world.voyage에서 관리한다.
-- **해도 그림 (추가 제안):** 지도 아이템에는 항해도 풍 그림(`chart/ChartArt`)이 그려지고, 아직 지나지 않은 칸은 양피지 빗금 안개로 가린다. 육지(높이별 모래색, 진한 해안선)·수심 4단계와 흰 점선 등심선·32칸 경위선·세부 구역 점선·정류장 닻·시설 네모·눈금 테두리·나침반. 육지와 수심은 `/harbor world chart survey <지역>`이 실제 월드에서 화소마다 한 기둥씩 읽은 측량(`plugins/Harbor-World/charts/<지역>.terrain`, 확인용 `<지역>.png`)에서 온다. 측량 전에는 바다만 그린다. 손으로 그린 `charts/<지역>.custom.png`(128×128)가 있으면 그것을 쓴다. 지역 경계가 바뀌면 측량이 맞지 않아 무시되니 다시 측량한다. 같은 그림을 `gradlew.bat chartImages`로 `models-src/chart/`에 만들 수 있다 ([tools.md](tools.md)).
+- **해도 그림 (추가 제안):** 지도 아이템에는 항해도 풍 그림(`chart/ChartArt`)이 그려지고, 아직 지나지 않은 칸은 양피지 빗금 안개로 가린다. 육지(높이별 모래색, 진한 해안선)·수심 4단계와 흰 점선 등심선·32칸 경위선·세부 구역 점선·정류장 닻·시설 네모·눈금 테두리·나침반. 육지와 수심은 `/harbor admin world chart survey <지역>`이 실제 월드에서 화소마다 한 기둥씩 읽은 측량(`plugins/Harbor-World/charts/<지역>.terrain`, 확인용 `<지역>.png`)에서 온다. 측량 전에는 바다만 그린다. 손으로 그린 `charts/<지역>.custom.png`(128×128)가 있으면 그것을 쓴다. 지역 경계가 바뀌면 측량이 맞지 않아 무시되니 다시 측량한다. 같은 그림을 `gradlew.bat chartImages`로 `models-src/chart/`에 만들 수 있다 ([tools.md](tools.md)).
 - **환경 디버프:**
   - 혹한: 실외·물속에서 쌓이고, 열원 근처에서 줄어든다. 60 이상이면 느려지고 100이면 피해.
   - 산소: 투구가 없으면 2배로 소모. 노틸러스를 타면 0.5배. 공기 주머니에서 회복.
@@ -130,17 +130,17 @@
 
 ## 관리자 명령
 
-`/harbor world …`는 `harbor.admin.world`와 아래 하위 권한이 필요하다.
+`/harbor admin world …`는 `harbor.admin.world`와 아래 하위 권한이 필요하다.
 
 | 명령 | 권한 | 설명 |
 |---|---|---|
-| `/harbor world region info` · `region list` | `harbor.admin.world.region` | 지금 위치의 지역·세부 구역, 지역 목록 |
-| `/harbor world chart set <플레이어> <지역> <0~100>` | `harbor.admin.world.chart` | 해도 비율 설정 |
-| `/harbor world chart survey <지역>` | `harbor.admin.world.chart` | 지역 월드를 측량해 해도 그림을 만든다 (만들어진 청크만, 틱당 몇 청크씩) |
-| `/harbor world ship give <플레이어> <선박>` · `repair <플레이어>` · `recall <플레이어>` | `harbor.admin.world.ship` | 선박 지급·수리·회수 |
-| `/harbor world event list` · `start <이벤트> [분]` · `stop <실행 ID>` | `harbor.admin.world.event` | 해상 이벤트 목록·시작·종료 |
-| `/harbor world spot list` · `spot move <지역>` | `harbor.admin.world.spot` | 물고기 떼 위치, 즉시 옮기기 |
-| `/harbor world plot info` · `tp <플레이어>` · `reset <플레이어>` · `transfer <원래 주인> <새 주인>` | `harbor.admin.world.plot` | 플롯 정보·이동·초기화·이전 |
+| `/harbor admin world region info` · `region list` | `harbor.admin.world.region` | 지금 위치의 지역·세부 구역, 지역 목록 |
+| `/harbor admin world chart set <플레이어> <지역> <0~100>` | `harbor.admin.world.chart` | 해도 비율 설정 |
+| `/harbor admin world chart survey <지역>` | `harbor.admin.world.chart` | 지역 월드를 측량해 해도 그림을 만든다 (만들어진 청크만, 틱당 몇 청크씩) |
+| `/harbor admin world ship give <플레이어> <선박>` · `repair <플레이어>` · `recall <플레이어>` | `harbor.admin.world.ship` | 선박 지급·수리·회수 |
+| `/harbor admin world event list` · `start <이벤트> [분]` · `stop <실행 ID>` | `harbor.admin.world.event` | 해상 이벤트 목록·시작·종료 |
+| `/harbor admin world spot list` · `spot move <지역>` | `harbor.admin.world.spot` | 물고기 떼 위치, 즉시 옮기기 |
+| `/harbor admin world plot info` · `tp <플레이어>` · `reset <플레이어>` · `transfer <원래 주인> <새 주인>` | `harbor.admin.world.plot` | 플롯 정보·이동·초기화·이전 |
 
 ## 콘텐츠 파일
 

@@ -50,17 +50,17 @@ import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.api.RigOptions;
 
 /**
- * /harbor fish: fish species demo and inspection tool (permission harbor.admin.fish, proposed). A
- * port of the resource pack repository's demo datapack (give, showcase, play, demo), used to check
- * fish models and animations at a glance on a live server.
+ * /harbor admin fish: fish species demo and inspection tool (permission harbor.admin.fish,
+ * proposed). A port of the resource pack repository's demo datapack (give, showcase, play, demo),
+ * used to check fish models and animations at a glance on a live server.
  *
  * <pre>
- * /harbor fish list [region]                 number, name, grade, animations (click a line to spawn)
- * /harbor fish give &lt;target&gt; [region]       items for every fish (or the region's fish) (overflow drops at the feet)
- * /harbor fish spawn &lt;fish&gt; [animation]     one fish rig 3 blocks ahead (fish = number or name)
- * /harbor fish showcase [region]             display in rows per region from the feet (with name labels)
- * /harbor fish play &lt;animation|special&gt; [radius]   play the displayed rigs. special = each fish's own animation
- * /harbor fish clear                         remove the display
+ * /harbor admin fish list [region]                 number, name, grade, animations (click a line to spawn)
+ * /harbor admin fish give &lt;target&gt; [region]       items for every fish (or the region's fish) (overflow drops at the feet)
+ * /harbor admin fish spawn &lt;fish&gt; [animation]     one fish rig 3 blocks ahead (fish = number or name)
+ * /harbor admin fish showcase [region]             display in rows per region from the feet (with name labels)
+ * /harbor admin fish play &lt;animation|special&gt; [radius]   play the displayed rigs. special = each fish's own animation
+ * /harbor admin fish clear                         remove the display
  * </pre>
  */
 public final class FishDemoCommand {
@@ -224,7 +224,7 @@ public final class FishDemoCommand {
                     args.rigDef(def)
                             .map(r -> String.join(" ", r.animations().keySet()))
                             .orElse("-");
-            String command = "/harbor fish spawn " + def.id().id().name();
+            String command = "/harbor admin fish spawn " + def.id().id().name();
             Component line =
                     messages.get(
                                     "fish_demo.list.line",

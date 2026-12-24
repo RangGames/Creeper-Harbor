@@ -1,6 +1,8 @@
 package wiki.creeper.harbor.core.jump;
 
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,52 +64,40 @@ public final class JumpZones implements Listener {
                 });
     }
 
-    public void register(Commands commands) {
-        commands.register(
-                Commands.literal("jumpzone")
-                        .requires(
-                                src ->
-                                        src.getSender() instanceof Player p
-                                                && p.hasPermission(PERMISSION))
-                        .executes(
-                                ctx -> {
-                                    messages.send(ctx.getSource().getSender(), "jumpzone.help");
-                                    return 1;
-                                })
-                        .then(
-                                Commands.literal("delete")
-                                        .executes(
-                                                ctx ->
-                                                        edit(
-                                                                (Player)
-                                                                        ctx.getSource().getSender(),
-                                                                0,
-                                                                0)))
-                        .then(
-                                Commands.argument(
-                                                "height",
-                                                DoubleArgumentType.doubleArg(
-                                                        1, JumpZone.MAX_HEIGHT))
-                                        .then(
-                                                Commands.argument(
-                                                                "forward",
-                                                                DoubleArgumentType.doubleArg(
-                                                                        0, JumpZone.MAX_FORWARD))
-                                                        .executes(
-                                                                ctx ->
-                                                                        edit(
-                                                                                (Player)
-                                                                                        ctx.getSource()
-                                                                                                .getSender(),
-                                                                                DoubleArgumentType
-                                                                                        .getDouble(
-                                                                                                ctx,
-                                                                                                "height"),
-                                                                                DoubleArgumentType
-                                                                                        .getDouble(
-                                                                                                ctx,
-                                                                                                "forward")))))
-                        .build());
+    public LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
+        return Commands.literal("jumpzone")
+                .requires(src -> src.getSender() instanceof Player p && p.hasPermission(PERMISSION))
+                .executes(
+                        ctx -> {
+                            messages.send(ctx.getSource().getSender(), "jumpzone.help");
+                            return 1;
+                        })
+                .then(
+                        Commands.literal("delete")
+                                .executes(ctx -> edit((Player) ctx.getSource().getSender(), 0, 0)))
+                .then(
+                        Commands.argument(
+                                        "height",
+                                        DoubleArgumentType.doubleArg(1, JumpZone.MAX_HEIGHT))
+                                .then(
+                                        Commands.argument(
+                                                        "forward",
+                                                        DoubleArgumentType.doubleArg(
+                                                                0, JumpZone.MAX_FORWARD))
+                                                .executes(
+                                                        ctx ->
+                                                                edit(
+                                                                        (Player)
+                                                                                ctx.getSource()
+                                                                                        .getSender(),
+                                                                        DoubleArgumentType
+                                                                                .getDouble(
+                                                                                        ctx,
+                                                                                        "height"),
+                                                                        DoubleArgumentType
+                                                                                .getDouble(
+                                                                                        ctx,
+                                                                                        "forward")))));
     }
 
     @SuppressWarnings("deprecation")

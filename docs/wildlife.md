@@ -27,15 +27,15 @@
 
 ## 관리자 명령
 
-`/harbor wildlife …`는 `harbor.admin.wildlife`와 `harbor.admin.wildlife.wild`가 필요하다.
+`/harbor admin wildlife …`는 `harbor.admin.wildlife`와 `harbor.admin.wildlife.wild`가 필요하다.
 
 | 명령 | 설명 |
 |---|---|
-| `/harbor wildlife spawn <어종> [수량] [동작]` | 시선 앞 4블록에 소환 |
-| `/harbor wildlife clear [반경]` | 주변 또는 전체 제거 |
-| `/harbor wildlife debug` | 개체 위에 상태·성향·위상 표시, 조향 벡터 파티클 |
-| `/harbor wildlife stats` | 개체 수, 플레이어별 표시 부품 수, 계산 시간, 반영 지연 |
-| `/harbor wildlife budget <플레이어>` | 그 플레이어의 표시 목록과 예산 사용량 |
+| `/harbor admin wildlife spawn <어종> [수량] [동작]` | 시선 앞 4블록에 소환 |
+| `/harbor admin wildlife clear [반경]` | 주변 또는 전체 제거 |
+| `/harbor admin wildlife debug` | 개체 위에 상태·성향·위상 표시, 조향 벡터 파티클 |
+| `/harbor admin wildlife stats` | 개체 수, 플레이어별 표시 부품 수, 계산 시간, 반영 지연 |
+| `/harbor admin wildlife budget <플레이어>` | 그 플레이어의 표시 목록과 예산 사용량 |
 
 ## 콘텐츠 파일
 

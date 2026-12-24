@@ -147,14 +147,29 @@ final class PostOffice {
                                         return 1;
                                     }));
         }
+        commands.register(root.build(), "우편함", List.of("메일함"));
+    }
+
+    LiteralArgumentBuilder<CommandSourceStack> adminCommand() {
         var role = api.infra().role();
-        if (role != wiki.creeper.harbor.common.config.ServerRole.INSTANCE)
-            root.then(sendCommand("전송"));
+        var root =
+                Commands.literal("post")
+                        .requires(
+                                src ->
+                                        src.getSender() instanceof Player
+                                                && src.getSender()
+                                                        .hasPermission("harbor.economy.mail")
+                                                && src.getSender()
+                                                        .hasPermission("harbor.admin.mail")
+                                                && role
+                                                        != wiki.creeper.harbor.common.config
+                                                                .ServerRole.INSTANCE);
+        root.then(sendCommand("전송"));
         if (role == wiki.creeper.harbor.common.config.ServerRole.MAIN) {
             root.then(sendCommand("지급"));
             root.then(sendCommand("골드"));
         }
-        commands.register(root.build(), "우편함", List.of("메일함"));
+        return root;
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> sendCommand(String action) {

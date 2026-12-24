@@ -26,9 +26,9 @@ import wiki.creeper.harbor.core.task.Tasks;
  * Player log viewer (permission harbor.admin.log, proposed).
  *
  * <pre>
- * /harbor log &lt;player&gt; [category|all] [page]   newest first, 15 per page
- * /harbor log near [radius] [hours]              entries around you (who was here, what happened)
- * /harbor log find &lt;text&gt;                        text in chat, commands, signs, items (recent days)
+ * /harbor admin log &lt;player&gt; [category|all] [page]   newest first, 15 per page
+ * /harbor admin log near [radius] [hours]              entries around you (who was here, what happened)
+ * /harbor admin log find &lt;text&gt;                        text in chat, commands, signs, items (recent days)
  * </pre>
  */
 public final class PlayerLogCommand {
@@ -219,7 +219,7 @@ public final class PlayerLogCommand {
                                                                             "playerlog.more",
                                                                             Placeholder.unparsed(
                                                                                     "command",
-                                                                                    "/harbor log "
+                                                                                    "/harbor admin log "
                                                                                             + target
                                                                                                     .name()
                                                                                             + " "
