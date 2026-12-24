@@ -1,0 +1,30 @@
+- id: dialog/bay_smith
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - smiths.bay_smith
+      options:
+      - label: forge.title
+        actions:
+        - fishing:forge
+      - {label: npc.dialog.option.quests, actions: [quest:list]}
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/moss_smith
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - smiths.moss_smith
+      options:
+      - label: forge.title
+        actions:
+        - fishing:forge
+      - {label: npc.dialog.option.quests, actions: [quest:list]}
+      - label: npc.dialog.option.bye
+        actions:
+        - close

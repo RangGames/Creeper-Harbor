@@ -6,6 +6,7 @@
     greet:
       pages: [cast.fish_market.hello]
       options:
+        - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.gift, actions: [gift:open]}
         - {label: cast.fish_market.ask, conditions: [not_flag: cast/fish_market/a, not_flag: cast/fish_market/b], goto: moment}

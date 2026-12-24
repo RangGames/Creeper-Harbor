@@ -82,11 +82,11 @@ class StoryProgressionTest {
         record Trip(String id, String area, int fish, int percent) {}
         for (var trip :
                 List.of(
-                        new Trip("ch2_swamp_path", "swamp", 4, 0),
+                        new Trip("ch2_swamp_path", "swamp", 5, 0),
                         new Trip("ch2_hermit_riddle", "harbor", 3, 0),
-                        new Trip("ch3_coral_invite", "coral_isles", 5, 0),
-                        new Trip("ch5_northern_hunter", "frost_fjord", 5, 15),
-                        new Trip("ch6_trench_scholar", "ash_trench", 6, 15))) {
+                        new Trip("ch3_coral_invite", "coral_isles", 6, 0),
+                        new Trip("ch5_northern_hunter", "frost_fjord", 6, 15),
+                        new Trip("ch6_trench_scholar", "ash_trench", 7, 15))) {
             var q =
                     snapshot.get(QuestDef.TYPE, HarborId.parse("quest/main/" + trip.id()))
                             .orElseThrow();

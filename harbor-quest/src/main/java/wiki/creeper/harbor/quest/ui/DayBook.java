@@ -105,16 +105,34 @@ final class DayBook {
                                                 ? "보고할 준비가 됐어요."
                                                 : "퀘스트에서 진행 상황을 확인해요.")
                         .orElse("진행 가능한 퀘스트를 확인해요.");
-        link(
-                m,
-                p,
-                11,
-                Material.WRITABLE_BOOK,
-                "한솔  ·  " + title,
-                task + (lobby ? "|항구 이야기와 보상을 미리 읽어요." : ""),
-                "퀘스트");
+        var hint = wiki.creeper.harbor.quest.service.Lessons.next(q.engine(), p);
+        if (hint.isPresent()) {
+            var route = hint.get();
+            tile(
+                    m,
+                    p,
+                    11,
+                    Material.WRITABLE_BOOK,
+                    route.title(),
+                    route.reason()
+                            + "|추천 의뢰 · 경험치 "
+                            + route.quest().rewards().exp()
+                            + "|클릭하면 시작 NPC에게 길을 안내해요.",
+                    () -> {
+                        p.closeInventory();
+                        q.engine().guideOffer(p, route.quest());
+                    });
+        } else
+            link(
+                    m,
+                    p,
+                    11,
+                    Material.WRITABLE_BOOK,
+                    "한솔  ·  " + title,
+                    task + (lobby ? "|항구 이야기와 보상을 미리 읽어요." : ""),
+                    "퀘스트");
         boolean rain = p.getWorld().hasStorm();
-        boolean night = p.getWorld().getTime() >= 13000 && p.getWorld().getTime() < 23000;
+        boolean night = p.getWorld().getTime() >= 13800 && p.getWorld().getTime() < 23000;
         boolean harbor =
                 q.worldId(p.getWorld()).equals("harbor_main")
                         && Math.abs(p.getX()) <= 512

@@ -52,7 +52,10 @@ final class QuestLifecycle {
         if (!def.type().board()) {
             long open = engine.open(hp).stream().filter(e -> !e.getKey().type().board()).count();
             int limit = engine.balance().integer("quest.active_limit", 20);
-            if (open >= limit) {
+            // Side stories must never fill the last slot needed to advance the main story or a job.
+            if (open >= limit
+                    && !def.main()
+                    && def.type() != wiki.creeper.harbor.quest.content.QuestType.JOB) {
                 engine.api
                         .messages()
                         .send(
@@ -168,6 +171,7 @@ final class QuestLifecycle {
                                 Placeholder.unparsed("minutes", String.valueOf(minutes)));
                     } else {
                         messages.send(player, "quest.locked.requires");
+                        if (def.main()) Lessons.suggest(engine, player);
                     }
                 }
             }

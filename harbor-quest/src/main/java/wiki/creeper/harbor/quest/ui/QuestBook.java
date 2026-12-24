@@ -281,9 +281,11 @@ public final class QuestBook {
                 found.add(def);
             }
         }
-        found.sort(
-                Comparator.comparing((QuestDef d) -> !d.main())
-                        .thenComparing(d -> d.id().id().toString()));
+        if (tab == Tab.AVAILABLE) found.sort(wiki.creeper.harbor.quest.service.Lessons.ORDER);
+        else
+            found.sort(
+                    Comparator.comparing((QuestDef d) -> !d.main())
+                            .thenComparing(d -> d.id().id()));
         return found;
     }
 

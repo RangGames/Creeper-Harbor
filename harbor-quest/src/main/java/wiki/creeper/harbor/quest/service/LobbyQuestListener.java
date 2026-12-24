@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,10 +9,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.event.PlayerFlagChangedEvent;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.PagedMenu;
+import wiki.creeper.harbor.npc.api.event.DialogOptionSelectedEvent;
 import wiki.creeper.harbor.npc.api.event.NpcInteractEvent;
+import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.data.QuestEntry;
 
@@ -23,6 +31,9 @@ import wiki.creeper.harbor.quest.data.QuestEntry;
  */
 public final class LobbyQuestListener implements Listener {
 
+    private record Visit(NpcId npc, QuestId quest, int tick) {}
+
+    private final Map<UUID, Visit> visits = new HashMap<>();
     private final QuestEngine engine;
     private final ReoIntro intro;
     private final QuestServices services;
@@ -45,6 +56,7 @@ public final class LobbyQuestListener implements Listener {
 
     @EventHandler
     public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        visits.remove(event.getPlayer().getUniqueId());
         services.forget(event.getPlayer().getUniqueId());
     }
 
@@ -78,6 +90,53 @@ public final class LobbyQuestListener implements Listener {
                             event.setCancelled(true);
                             var _ = engine.turnIn(player, def.id());
                         });
+    }
+
+    // Both the quick click and the first greeting option open the NPC's own counter synchronously.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onQuickCounter(NpcInteractEvent event) {
+        if (event.rightClick() && !event.player().isSneaking()) {
+            expectCounter(event.player(), event.npc());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCounterChoice(DialogOptionSelectedEvent event) {
+        if (event.node().equals("greet") && event.option() == 0) {
+            expectCounter(event.player(), event.npc());
+        }
+    }
+
+    private void expectCounter(Player player, NpcId npc) {
+        UUID id = player.getUniqueId();
+        QuestId quest = PlazaLessons.COUNTERS.get(npc);
+        if (quest != null && engine.state(id, quest) == QuestState.ACTIVE) {
+            visits.put(id, new Visit(npc, quest, Bukkit.getCurrentTick()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCounterOpen(InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) return;
+        UUID id = player.getUniqueId();
+        Visit visit = visits.remove(id);
+        if (visit == null
+                || event.isCancelled()
+                || visit.tick() != Bukkit.getCurrentTick()
+                || engine.api.players().frozen(id)
+                || !(event.getInventory().getHolder(false) instanceof Menu menu)) return;
+        engine.progressWith(
+                player,
+                "talk",
+                (def, objective) ->
+                        def.lobby()
+                                && def.id().equals(visit.quest())
+                                && visit.npc().equals(def.startNpc())
+                                && visit.npc().id().equals(objective.target().id())
+                                && PlazaLessons.matches(
+                                        objective, menu instanceof PagedMenu<?>, menu.size()),
+                1,
+                false);
     }
 
     /** Re-reads availability and the gauges (flag objectives) of the open lobby quests. */

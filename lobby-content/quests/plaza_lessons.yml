@@ -1,0 +1,60 @@
+# 레오의 마지막 보상 이후에만 제안한다. 시즌이 바뀌어도 마친 가게는 다시 돌지 않는다.
+- id: quest/region/plaza_naru
+  name: 종이배가 쉴 자리
+  type: region
+  lobby: true
+  start_npc: npc/plaza_naru
+  end_npc: npc/plaza_lua
+  requires: {flags: [tutorial/reo_supplied, "!lobby/plaza/naru"]}
+  description:
+    - "레오가 접은 종이배가 우리 가게까지 날아왔어. 돛에 뭔가 적혀 있는데…"
+    - "잠깐 벤치에 올려 둘까? 가구에 마우스를 올리면 가격이 보여. 구경만 해도 돼."
+    - "네 부두에선 /부두 장식으로 산 가구를 꺼내. 저 글씨는 옆집 루아가 알 거야."
+  objectives:
+    - {key: furniture, type: talk, target: npc/plaza_naru, waypoint: npc/plaza_naru, text: "나루를 우클릭해 가구 상점을 열고 루아에게 가세요."}
+  rewards: {flags: [lobby/plaza/naru]}
+
+- id: quest/region/plaza_lua
+  name: 돛에 찍힌 동그라미
+  type: region
+  lobby: true
+  start_npc: npc/plaza_lua
+  end_npc: npc/plaza_mone
+  requires: {flags: [tutorial/reo_supplied, lobby/plaza/naru, "!lobby/plaza/lua"]}
+  description:
+    - "나루는 또 이걸 글씨로 봤구나. 잉크 묻은 진주가 종이 위로 굴러갔거든."
+    - "상점 오른쪽 아래에 마우스를 올려 봐. 진주가 몇 알 남았는지 보여. 살 필요는 없어."
+    - "돛 안쪽에 실밥도 있네. 모네가 무슨 수를 놓았나 봐."
+  objectives:
+    - {key: pearl, type: talk, target: npc/plaza_lua, waypoint: npc/plaza_lua, text: "루아를 우클릭해 진주 상점을 열고 모네에게 가세요."}
+  rewards: {flags: [lobby/plaza/lua]}
+
+- id: quest/region/plaza_mone
+  name: 한 땀씩 수놓은 깃발
+  type: region
+  lobby: true
+  start_npc: npc/plaza_mone
+  end_npc: npc/plaza_ian
+  requires: {flags: [tutorial/reo_supplied, lobby/plaza/lua, "!lobby/plaza/mone"]}
+  description:
+    - "맞아, 내가 깃발을 수놓았어. 레오가 네게 챙겨 준 깃발이랑 한 쌍이야."
+    - "보관함에서 치장 종류에 마우스를 올려 봐. 지금 뭘 걸쳤는지 한눈에 보여."
+    - "종이배를 이안에게 보여 줄래? 깃발 밑그림을 그려 준 사람이야."
+  objectives:
+    - {key: wardrobe, type: talk, target: npc/plaza_mone, waypoint: npc/plaza_mone, text: "모네를 우클릭해 치장 보관함을 열고 이안에게 가세요."}
+  rewards: {flags: [lobby/plaza/mone]}
+
+- id: quest/region/plaza_ian
+  name: 항해 일지의 첫 장
+  type: region
+  lobby: true
+  start_npc: npc/plaza_ian
+  end_npc: npc/plaza_ian
+  requires: {flags: [tutorial/reo_supplied, lobby/plaza/mone, "!lobby/plaza/ian"]}
+  description:
+    - "그 종이배, 펼쳐 볼래? 봐, 네 항해 일지 첫 장이야. 깃발 아래에 날짜를 적자."
+    - "시즌 패스 위쪽 시계는 오늘의 임무, 나침반은 이번 주 임무야. 상자를 누르면 보상이 보여."
+    - "다음엔 /패스로 펼치면 돼. 돌아오면 네가 낚은 첫 물고기도 그려 줄게."
+  objectives:
+    - {key: pass, type: talk, target: npc/plaza_ian, waypoint: npc/plaza_ian, text: "이안을 우클릭해 시즌 패스를 열고 이안과 다시 대화하세요."}
+  rewards: {flags: [lobby/plaza/ian]}

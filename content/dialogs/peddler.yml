@@ -5,6 +5,7 @@
     greet:
       pages: [cast.peddler.hello]
       options:
+        - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.shop, actions: [shop:open]}
         - {label: npc.dialog.option.rumor, goto: rumor}
         - {label: cast.peddler.ask, conditions: [not_flag: cast/peddler/a, not_flag: cast/peddler/b], goto: moment}

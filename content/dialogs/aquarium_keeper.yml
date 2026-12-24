@@ -5,6 +5,7 @@
     greet:
       pages: [cast.aquarium_keeper.hello]
       options:
+        - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: npc.dialog.option.donate, actions: [aquarium:donate]}
         - {label: cast.aquarium_keeper.ask, conditions: [not_flag: cast/aquarium_keeper/a, not_flag: cast/aquarium_keeper/b], goto: moment}
         - {label: cast.aquarium_keeper.follow_a, conditions: [flag: cast/aquarium_keeper/a], goto: remember_a}

@@ -31,6 +31,13 @@ public record EconomyObjectives(QuestEngine engine, FirstVoyage guide) implement
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void purchased(wiki.creeper.harbor.economy.api.event.ShopPurchaseEvent event) {
+        Player player = Bukkit.getPlayer(event.player());
+        if (player != null && event.amount() > 0 && event.item() != null)
+            engine.progress(player, "practice", o -> o.target().raw().equals("purchase"), 1, false);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void sold(FishSoldEvent event) {
         // Count receipts, not stacks. A multi-stack sale is still one visit to the market.
         if (!event.lines().isEmpty() && event.total() > 0) {

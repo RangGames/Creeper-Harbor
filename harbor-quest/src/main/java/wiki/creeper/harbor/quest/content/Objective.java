@@ -71,6 +71,7 @@ public record Objective(
                                     "job_level",
                                     "job_tier",
                                     "red_crab",
+                                    "practice",
                                     "fieldwork",
                                     "boss",
                                     "chart_percent",
@@ -192,7 +193,9 @@ public record Objective(
             n.error("목표 key는 소문자·숫자·밑줄 1~32자여야 합니다: " + key);
         }
         Target target;
-        if (type.equals("flag")) {
+        if (type.equals("practice")) {
+            target = Target.name(rawTarget);
+        } else if (type.equals("flag")) {
             if (!FLAG.matcher(rawTarget).matches()) {
                 n.error("flag 목표의 target은 플래그 이름이어야 합니다: " + rawTarget);
             }
@@ -202,6 +205,11 @@ public record Objective(
             target = Target.parse(rawTarget, targetNode.pos(), ctx, targetNode::error);
         }
         checkTarget(n, type, target);
+        if (type.equals("practice")) {
+            if (!Set.of("gift", "purchase", "trap", "ship", "treasure").contains(rawTarget))
+                n.error("지원하지 않는 실습 목표입니다: " + rawTarget);
+            if (n.optString("text").orElse("").isBlank()) n.error("실습 목표의 안내 문구가 필요합니다");
+        }
         if (LifeObjective.TYPES.contains(type)) {
             if (!LifeObjective.accepts(type, target))
                 n.error(type + " 목표에 사용할 수 없는 대상입니다: " + rawTarget);

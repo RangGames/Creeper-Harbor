@@ -110,6 +110,14 @@ public final class QuestListener implements Listener {
         // edge cases)
         engine.open(hp).forEach(e -> engine.startCutsceneObjective(player, e.getKey()));
         engine.open(hp).forEach(e -> engine.checkReady(player, e.getKey()));
+        var _ =
+                engine.tasks.later(
+                        80,
+                        () -> {
+                            if (player.isOnline()
+                                    && engine.api.players().get(player.getUniqueId()).isPresent())
+                                Lessons.suggest(engine, player);
+                        });
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -141,7 +149,15 @@ public final class QuestListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void onGift(wiki.creeper.harbor.npc.api.event.GiftGivenEvent event) {
+        engine.progress(event.player(), "practice", o -> o.target().raw().equals("gift"), 1, false);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onTrap(TrapHarvestEvent event) {
+        if (!event.fish().isEmpty())
+            engine.progress(
+                    event.getPlayer(), "practice", o -> o.target().raw().equals("trap"), 1, false);
         for (HarborItem.Fish item : event.fish()) {
             engine.snapshot()
                     .get(FishDef.TYPE, item.species().id())

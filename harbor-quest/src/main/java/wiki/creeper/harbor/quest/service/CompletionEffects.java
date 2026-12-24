@@ -64,6 +64,7 @@ final class CompletionEffects {
             }
             engine.refreshMarkers(uuid);
             engine.refreshGauges(player, null);
+            if (def.main() || Lessons.isLesson(def)) Lessons.suggest(engine, player);
         }
         QuestEntry tracked = null;
         Optional<HarborPlayer> hp = engine.api.players().get(uuid);

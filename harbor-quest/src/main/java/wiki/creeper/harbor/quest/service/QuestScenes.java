@@ -24,6 +24,11 @@ final class QuestScenes {
     }
 
     static String key(QuestDef def, Objective o) {
+        if (Lessons.isLesson(def))
+            return "quest_lesson."
+                    + def.id().id().path().substring(Lessons.PREFIX.length())
+                    + "."
+                    + o.key();
         return "quest_scene." + def.id().id().path().replace('/', '.') + "." + o.key();
     }
 
@@ -79,6 +84,15 @@ final class QuestScenes {
                         return;
                     }
                     if (choice > 1 || !current(player, scene)) return;
+                    if (Lessons.isLesson(scene.quest())
+                            && messages.has(path + (choice == 0 ? ".retry_a" : ".retry_b"))) {
+                        dialogs.say(
+                                player,
+                                npc,
+                                messages.get(path + (choice == 0 ? ".retry_a" : ".retry_b")),
+                                DialogStyle.HOLOGRAM);
+                        return;
+                    }
                     if (!engine.progressor()
                             .answer(
                                     player,

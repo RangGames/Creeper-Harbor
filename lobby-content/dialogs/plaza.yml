@@ -7,6 +7,9 @@
       options:
         - {label: plaza.furniture.open, actions: [lobby:furniture]}
         - {label: plaza.pass.open, actions: [lobby:pass]}
+        - label: npc.dialog.option.listen
+          conditions: [{quest:available: quest/region/plaza_naru}]
+          actions: [{quest:offer: quest/region/plaza_naru}]
         - {label: npc.dialog.option.bye, actions: [close]}
 
 - id: dialog/plaza_lua
@@ -18,6 +21,9 @@
       options:
         - {label: plaza.pearl.open, actions: [lobby:pearl]}
         - {label: plaza.wardrobe.open, actions: [lobby:wardrobe]}
+        - label: npc.dialog.option.listen
+          conditions: [{quest:available: quest/region/plaza_lua}]
+          actions: [{quest:offer: quest/region/plaza_lua}]
         - {label: npc.dialog.option.bye, actions: [close]}
 
 - id: dialog/plaza_mone
@@ -29,6 +35,9 @@
       options:
         - {label: plaza.wardrobe.open, actions: [lobby:wardrobe]}
         - {label: plaza.pearl.open, actions: [lobby:pearl]}
+        - label: npc.dialog.option.listen
+          conditions: [{quest:available: quest/region/plaza_mone}]
+          actions: [{quest:offer: quest/region/plaza_mone}]
         - {label: npc.dialog.option.bye, actions: [close]}
 
 - id: dialog/plaza_ian
@@ -40,4 +49,7 @@
       options:
         - {label: plaza.pass.open, actions: [lobby:pass]}
         - {label: plaza.furniture.open, actions: [lobby:furniture]}
+        - label: npc.dialog.option.listen
+          conditions: [{quest:available: quest/region/plaza_ian}]
+          actions: [{quest:offer: quest/region/plaza_ian}]
         - {label: npc.dialog.option.bye, actions: [close]}

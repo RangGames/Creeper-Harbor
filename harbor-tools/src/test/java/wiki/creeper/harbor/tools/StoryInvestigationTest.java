@@ -45,15 +45,31 @@ class StoryInvestigationTest {
                                 "ch1_harbor_rebuild",
                                 "ch1_frayed_rope",
                                 "ch1_claw_marks",
+                                "ch1_wick_test",
                                 "ch1_dark_lighthouse"),
                         List.of("ch2_swamp_path", "ch2_drowned_notes", "ch2_the_thing"),
-                        List.of("ch2_the_thing", "ch2_silent_supper", "ch2_hermit_riddle"),
+                        List.of(
+                                "ch2_the_thing",
+                                "ch2_silent_supper",
+                                "ch2_shell_mark",
+                                "ch2_hermit_riddle"),
                         List.of("ch3_coral_invite", "ch3_reverse_chart", "ch3_first_fish_rite"),
+                        List.of("ch3_first_fish_rite", "ch3_pinholes", "ch3_kept_promise"),
                         List.of("ch4_into_the_nether", "ch4_missing_cargo", "ch4_powder_depot"),
+                        List.of("ch4_powder_depot", "ch4_carbon_copy", "ch4_logbook_2"),
                         List.of("ch5_ice_egg", "ch5_echoes", "ch5_keeper_nametag"),
+                        List.of("ch5_keeper_nametag", "ch5_coat_cuff", "ch5_brothers_coat"),
                         List.of("ch6_trench_scholar", "ch6_soundings", "ch6_palace_ruins"),
-                        List.of("ch6_sunken_crown", "ch6_royal_seal", "ch6_lord_wrath"),
-                        List.of("ch7_void_whale", "ch7_last_watch", "ch7_sea_remembers"))) {
+                        List.of(
+                                "ch6_sunken_crown",
+                                "ch6_royal_seal",
+                                "ch6_open_net",
+                                "ch6_lord_wrath"),
+                        List.of(
+                                "ch7_void_whale",
+                                "ch7_last_watch",
+                                "ch7_last_line",
+                                "ch7_sea_remembers"))) {
             var successor = mainQuest(chain.getLast());
             for (int i = 1; i < chain.size(); i++) {
                 var q = mainQuest(chain.get(i));
@@ -62,7 +78,11 @@ class StoryInvestigationTest {
                 assertTrue(q.main());
                 assertFalse(QuestData.EMPTY.pastInsertion(q));
                 for (var state :
-                        List.of(QuestState.ACTIVE, QuestState.READY, QuestState.COMPLETED)) {
+                        List.of(
+                                QuestState.ACTIVE,
+                                QuestState.READY,
+                                QuestState.COMPLETING,
+                                QuestState.COMPLETED)) {
                     var old =
                             QuestData.EMPTY.with(
                                     new QuestEntry(successor.id(), 1, state, start(successor)));

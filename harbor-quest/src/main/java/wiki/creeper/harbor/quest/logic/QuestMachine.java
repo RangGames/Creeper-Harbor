@@ -158,13 +158,14 @@ public final class QuestMachine {
         return migrate(quest, progress, false);
     }
 
-    /** Grandfather a report already earned before the regional interludes were introduced. */
+    /** Preserve earned main-story steps and regional reports across objective updates. */
     public static Progress migrate(QuestDef quest, Progress progress, boolean readyBeforeUpdate) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         boolean tale = quest.id().id().path().startsWith("quest/region/tale_");
         int prior = progress.count(TaleMemory.PRIOR);
         if (tale && (prior == 1 || prior == 2)) counts.put(TaleMemory.PRIOR, prior);
-        for (Objective o : quest.objectives()) {
+        for (int i = 0; i < quest.objectives().size(); i++) {
+            Objective o = quest.objectives().get(i);
             int answer = TaleMemory.answer(progress, o.key());
             if (tale && o.type().equals("talk") && answer != 0 && progress.count(o.key()) > 0)
                 counts.put(TaleMemory.ANSWER + o.key(), answer);
@@ -174,6 +175,17 @@ public final class QuestMachine {
                     counts.put(saved.getKey(), saved.getValue());
             }
             int value = progress.count(o.key());
+            // The main surveys grew by one. Keep a cleared step even after leaving its region,
+            // but never round up a current step or change species-specific fishing progress.
+            if (quest.main()
+                    && quest.mode() == ObjectiveMode.SEQUENCE
+                    && (readyBeforeUpdate || i < progress.index())
+                    && value > 0
+                    && value == o.count() - 1
+                    && (o.type().equals("gather")
+                            || (o.type().equals("catch") && !o.target().isId("fish")))) {
+                value = o.count();
+            }
             if (tale && o.key().equals("promise") && (readyBeforeUpdate || prior == 0))
                 value = o.count();
             if (readyBeforeUpdate

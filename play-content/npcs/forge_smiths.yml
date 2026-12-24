@@ -1,0 +1,21 @@
+- id: npc/bay_smith
+  name: 모루
+  title: "<gold>잔잔한 만 대장장이"
+  role: region
+  location: {world: harbor_main, x: -32.1, y: 51.94, z: 9.51, yaw: 240.4}
+  skin: harbor:entity/npc/bay_smith
+  dialog: dialog/bay_smith
+  click: fishing:forge
+- id: npc/moss_smith
+  name: 여울
+  title: <gold>이끼낀 강 대장장이
+  role: region
+  location:
+    world: harbor_main
+    x: 973.532
+    y: 48
+    z: -899.985
+    yaw: 0
+  skin: harbor:entity/npc/moss_smith
+  dialog: dialog/moss_smith
+  click: fishing:forge

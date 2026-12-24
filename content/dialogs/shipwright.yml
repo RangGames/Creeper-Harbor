@@ -6,6 +6,7 @@
     greet:
       pages: [cast.shipwright.hello]
       options:
+        - {label: npc.dialog.option.quests, actions: [quest:list]}
         - {label: voyage_evidence.ship_bell.open, conditions: [{quest:state: {quest: quest/main/ch5_echoes, state: active, objective: signal}}], goto: ship_bell}
         - {label: npc.dialog.option.shipyard, actions: [world:shipyard]}
         - {label: npc.dialog.option.shop, actions: [shop:open]}

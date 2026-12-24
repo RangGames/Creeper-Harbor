@@ -114,7 +114,9 @@ public final class QuestDialogs {
                 found.add(def);
             }
         }
-        found.sort(java.util.Comparator.comparing(d -> d.id().id()));
+        if (state == QuestState.AVAILABLE)
+            found.sort(wiki.creeper.harbor.quest.service.Lessons.ORDER);
+        else found.sort(java.util.Comparator.comparing(d -> d.id().id()));
         List<QuestDef> shown = found.subList(0, Math.min(20, found.size()));
         List<Dialogs.Choice> choices = new ArrayList<>();
         for (QuestDef d : shown) {
