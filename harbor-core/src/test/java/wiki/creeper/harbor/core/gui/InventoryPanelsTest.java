@@ -3,7 +3,10 @@ package wiki.creeper.harbor.core.gui;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.BitSet;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentIteratorType;
+import net.kyori.adventure.text.TextComponent;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
@@ -72,6 +75,26 @@ class InventoryPanelsTest {
         String value(int index, String fallback) {
             return index == 2 ? "64" : fallback;
         }
+    }
+
+    @Test
+    void badgeNamesStayInsideTheInset() {
+        var sample = new Sample(InventoryPage.DAILY);
+        sample.slots.set(20, 24);
+        sample.badge(20, 68, 34, "cod", "은멸치 잡이", false);
+        sample.badge(22, 52, 34, "name_tag", "도토리", false);
+        sample.badge(23, 52, 34, "name_tag", "LongPlayerName123", false);
+        var labels = new java.util.HashMap<String, Key>();
+        for (var node : sample.finish("").iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (node instanceof TextComponent t
+                    && t.font() != null
+                    && t.font().value().startsWith("inventory/")) {
+                labels.put(t.content(), t.font());
+            }
+        }
+        assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("은멸치 잡이"));
+        assertEquals(Key.key("harbor:inventory/text_78"), labels.get("도토리"));
+        assertTrue(labels.keySet().stream().anyMatch(s -> s.endsWith("…")));
     }
 
     @Test

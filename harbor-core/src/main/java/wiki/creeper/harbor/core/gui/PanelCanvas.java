@@ -32,7 +32,7 @@ class PanelCanvas {
 
     private static final Map<String, Glyph> ART = load();
     private static final int[] LINES = {
-        9, 31, 34, 40, 46, 49, 56, 61, 66, 70, 75, 80, 85, 90, 94, 99, 103, 112, 121
+        9, 31, 34, 40, 46, 49, 56, 61, 66, 70, 75, 78, 80, 85, 90, 94, 99, 103, 112, 121
     };
 
     private static Map<String, Glyph> load() {
@@ -127,31 +127,38 @@ class PanelCanvas {
         sprite(style + w + "_" + h, x, y);
     }
 
-    private static float width(String s) {
-        return GlyphText.width(Component.text(s));
+    private static float width(String s, boolean small) {
+        var component = Component.text(s);
+        return GlyphText.width(small ? component.font(GlyphText.SMALL_FONT) : component);
     }
 
     void text(int x, int y, int max, String value, int color) {
-        drawText(x, y, max, value, color, false);
+        drawText(x, y, max, value, color, false, false);
     }
 
-    private void drawText(int x, int y, int max, String value, int color, boolean left) {
+    private void drawText(
+            int x, int y, int max, String value, int color, boolean left, boolean small) {
         if (value.isBlank()) return;
         int line = LINES[0];
         for (int v : LINES) if (Math.abs(y - v) < Math.abs(y - line)) line = v;
         String s = value.strip();
-        if (width(s) > max) {
+        if (width(s, small) > max) {
             int end = s.length();
-            while (end > 0 && width(s.substring(0, end) + "…") > max)
+            while (end > 0 && width(s.substring(0, end) + "…", small) > max)
                 end = s.offsetByCodePoints(end, -1);
             s = s.substring(0, end) + "…";
         }
-        float w = width(s);
+        float w = width(s, small);
         float dx = left ? x - 8 : Math.round(2 * (x - 8) - w) / 2f;
         words.append(move(dx))
                 .append(
                         Component.text(s, TextColor.color(color))
-                                .font(Key.key("harbor", "inventory/text_" + line)))
+                                .font(
+                                        Key.key(
+                                                "harbor",
+                                                "inventory/"
+                                                        + (small ? "compact_" : "text_")
+                                                        + line)))
                 .append(move(-dx - w));
     }
 
@@ -225,24 +232,22 @@ class PanelCanvas {
         hide(4);
     }
 
-    private static String compact(String value, int w) {
-        if (width(value) > w - 2) {
+    // Keep caption ink inside the bevel. Try the pack's small face before shortening a name.
+    private void caption(int x, int y, int w, String value, boolean light) {
+        int max = w - (light ? 6 : 4);
+        boolean small = width(value, false) > max;
+        if (small && width(value, true) > max) {
             String condensed = value.replace(" ", "");
-            if (width(condensed) <= w - 2) return condensed;
+            if (width(condensed, true) <= max) value = condensed;
         }
-        return value;
+        drawText(x, y, max, value, light ? INK : PAPER, false, small);
     }
 
     void btn(int s, int w, String style, String caption) {
         if (!has(s)) return;
         int l = x(s) - w / 2, top = y(s) - 8;
         tile(style, l, top, w, 16);
-        text(
-                x(s),
-                y(s),
-                w - 2,
-                compact(caption, w),
-                style.equals("card") || style.equals("sm") ? INK : PAPER);
+        caption(x(s), y(s), w, caption, style.equals("card") || style.equals("sm"));
         cover(s, l, top, w, 16);
     }
 
@@ -254,7 +259,7 @@ class PanelCanvas {
         if (!has(s)) return;
         tile(selected ? "a" : "card", x(s) - w / 2, top, w, 35);
         sprite(icon, x(s) - 8, top + 4);
-        text(x(s), top + 26, w - 2, compact(label, w), selected ? PAPER : INK);
+        caption(x(s), top + 26, w, label, !selected);
         cover(s, x(s) - w / 2, top, w, 35);
     }
 
@@ -262,8 +267,8 @@ class PanelCanvas {
         tile("card", 8, 23, 160, 34);
         tile("d", 12, 26, page == InventoryPage.AIRSHIP ? 28 : 26, 26);
         sprite(icon, page == InventoryPage.AIRSHIP ? 18 : 17, 31);
-        drawText(44, 34, 116, name, INK, true);
-        drawText(44, 46, 116, description, BROWN, true);
+        drawText(44, 34, 116, name, INK, true, false);
+        drawText(44, 46, 116, description, BROWN, true, false);
         hide(13);
     }
 

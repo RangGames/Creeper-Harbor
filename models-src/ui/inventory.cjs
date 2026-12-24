@@ -75,8 +75,12 @@ async function main(){
   const c=canvas(16,16);c.drawImage(A['i_'+name],0,0)
   register(name,c,ys)
  }
- for(const y of [9,31,34,40,46,49,56,61,66,70,75,80,85,90,94,99,103,112,121]){
+ for(const y of [9,31,34,40,46,49,56,61,66,70,75,78,80,85,90,94,99,103,112,121]){
   json('font/inventory/text_'+y+'.json',{providers:[{type:'ttf',file:'minecraft:pretendard.ttf',size:7,oversample:8,shift:[0,y-15.5]}]})
+ }
+ // Button rows and badge captions use the same advances as GlyphText.SMALL_FONT.
+ for(const y of [31,49,66,78,85,94,103,112,121]){
+  json('font/inventory/compact_'+y+'.json',{providers:[{type:'ttf',file:'minecraft:pretendard_small.ttf',size:6,oversample:8,shift:[0,y-15]}]})
  }
  json('font/inventory.json',{providers})
  json('items/ui/inventory_label.json',{model:{type:'minecraft:empty'}})

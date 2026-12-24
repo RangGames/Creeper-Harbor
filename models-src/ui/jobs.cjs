@@ -56,15 +56,24 @@ function strip(name,y,w,h,items,paint){
 }
 const range=n=>Array.from({length:n},(_,i)=>i)
 const alphabet='0123456789,./+-%Lv개만억조경 '
-function levels(name,y,size,color,bg){
- strip(name,y-6,33,12,range(100),i=>{
-  rect(0,0,33,12,bg)
+// Keep the full advance without painting over the bevels beneath variable text.
+// The client measures nonzero alpha, then discards fragments below its text cutoff.
+function overlay(name,y,w,h,items,paint){
+ strip(name,y,w,h,items,(value,i)=>{
+  paint(value,i)
+  c.save()
+  c.globalCompositeOperation='destination-over'
+  rect(w-0.5,0,0.5,0.5,'rgba(255,255,255,0.03)')
+  c.restore()
+ })
+}
+function levels(name,y,size,color){
+ overlay(name,y-6,33,12,range(100),i=>{
   txt(i?'Lv. '+i:'-',33,6,size,color,'right')
  })
 }
-function digits(name,center,w,size,color,bg){
- strip(name,center-5,w,10,[...alphabet],t=>{
-  rect(0,0,w,10,bg)
+function digits(name,center,w,size,color){
+ overlay(name,center-5,w,10,[...alphabet],t=>{
   txt(t,w/2,5,/[개만억조경%]/.test(t)?Math.min(w+0.5,size):size,color)
  })
 }
@@ -81,39 +90,39 @@ function basePanel(name,title,body){
 }
 function overview(){
  basePanel('INFO','직업 정보',()=>{
+  // The PSD contains a sample badge. Only clear its footprint, below the inset.
+  rect(85,21,21,11,paper)
   txt('경험치',44,35,6.25,'#874929','left')
   plate.copy(c,'empty',0,0,118,10,44,39)
-  ;['어획 품질','물비늘','보유 스킬'].forEach((t,i)=>txt(t,34+54*i,77,6,'#93572f'))
+  ;['어획 품질','물비늘','보유 스킬'].forEach((t,i)=>txt(t,34+54*i,76,5.5,'#93572f'))
   txt('직업 효과',34,116,7,cream)
   txt('스킬 트리',142,116,7,cream)
  })
  const jobs=[lines[0].names[1],...lines.map(l=>l.names[2]),...lines.map(l=>l.names[3])]
  keys('JOBS',jobs)
- strip('JOB',19,81,13,jobs,(t,i)=>{
-  rect(0,0,81,13,paper)
+ overlay('JOB',19,81,13,jobs,(t,i)=>{
   const size=t.length>6?7.5:8.5
   txt(t,1,7,size,ink,'left')
   const x=Math.max(42,Math.ceil(c.measureText(t).width/2)+3)
-  plate.copy(c,'base4',85,26,21,11,x,1)
-  txt((i===0?1:i<=lines.length?2:3)+'차',x+10.5,6.5,6.5,cream)
+  plate.copy(c,'base4',85,26,21,11,x,2)
+  txt((i===0?1:i<=lines.length?2:3)+'차',x+10.5,7.5,6.5,cream)
  })
- strip('QUALITY',80,48,8,range(5),i=>{rect(0,0,48,8,paper);txt('최대 '+(i+1)+'성',24,4,7)})
+ overlay('QUALITY',78,48,8,range(5),i=>txt('최대 '+(i+1)+'성',24,4,6.5))
  strip('BAR',40,116,8,range(117),n=>{
   plate.copy(c,'empty',1,1,116,8)
   if(n)plate.copy(c,'full',1,1,n,8)
   rect(115.5,3,0.5,1,n===116?'#8db746':'#f1f5e5')
  })
- levels('LEVEL',26,8.5,marine,paper)
- digits('EXP',34,4,6.5,ink,paper)
- strip('EXP_STATE',29,80,10,['첫 경험치 대기','최고 레벨'],t=>{rect(0,0,80,10,paper);txt(t,79,5,6.5,ink,'right')})
- strip('OVERFLOW',29,36,10,[0],()=>{rect(0,0,36,10,paper);txt('전직 대기',1,5,6.25,'#874929','left')})
- strip('COUNT',80,5,8,[...alphabet],t=>{rect(0,0,5,8,paper);txt(t,2.5,4,/[개만억조경]/.test(t)?5.5:7)})
- strip('NEXT',93,110,10,['계열 선택',...jobs.slice(1+lines.length),'궁극기 확인'],(t,i)=>{
-  rect(0,0,110,10,marine)
+ levels('LEVEL',26,8.5,marine)
+ digits('EXP',34,4,6.5,ink)
+ overlay('EXP_STATE',29,80,10,['첫 경험치 대기','최고 레벨'],t=>txt(t,79,5,6.5,ink,'right'))
+ overlay('OVERFLOW',29,36,10,[0],()=>txt('전직 대기',1,5,6.25,'#874929','left'))
+ overlay('COUNT',78,5,8,[...alphabet],t=>txt(t,2.5,4,/[개만억조경]/.test(t)?5.5:6.5))
+ overlay('NEXT',93,110,10,['계열 선택',...jobs.slice(1+lines.length),'궁극기 확인'],(t,i)=>{
   txt(i===lines.length+1?'전직 완료':'다음 전직',2,5,6.5,yellow,'left')
   txt(t,75,5,7,cream)
  })
- levels('GOAL',98,6.5,'#90ebce',marine)
+ levels('GOAL',98,6.5,'#90ebce')
  strip('ADVANCE',108,52,16,['전직 안내','궁극기'],t=>tab(0,0,52,t))
 }
 function tree(){
@@ -128,8 +137,8 @@ function tree(){
  keys('TABS',tabs)
  strip('TAB',18,70,16,tabs.flatMap(t=>[t,t]),(t,i)=>tab(0,0,70,t,i%2===1))
  strip('NAV',108,52,16,['다음 계열','공통 기술','전직 안내'],t=>tab(0,0,52,t,true))
- strip('PROGRESS',93,31,10,['투자 합계','2단 해금','3단 해금','궁극기'],t=>{rect(0,0,31,10,marine);txt(t,2,5,6.25,cream,'left')})
- digits('POINTS',98,4,6.5,yellow,marine)
+ overlay('PROGRESS',93,31,10,['투자 합계','2단 해금','3단 해금','궁극기'],t=>txt(t,2,5,6.25,cream,'left'))
+ digits('POINTS',98,4,6.5,yellow)
  const names=skills.map(s=>s.name).concat(['스킬 정보'])
  keys('NODES',names)
  for(let i=1;i<=3;i++){
@@ -152,8 +161,7 @@ function tree(){
    }else txt(name,17,8,6.25,locked?'#805433':ink,'left')
   })
   for(const locked of [false,true]){
-   strip((locked?'LOCKED_':'RANK_')+i,y+3,13,10,[1,2,3,4,5].flatMap(max=>range(max+1).map(n=>n+'/'+max)).concat(['…']),text=>{
-    rect(0,0,13,10,locked?'#e0ebee':paper)
+   overlay((locked?'LOCKED_':'RANK_')+i,y+3,13,10,[1,2,3,4,5].flatMap(max=>range(max+1).map(n=>n+'/'+max)).concat(['…']),text=>{
     txt(text,6.5,5,6.25,locked?'#805433':marine)
    })
   }
@@ -167,7 +175,7 @@ function admin(){
   txt('닫기',43,116,7,cream)
   txt('새로고침',133,116,7,cream)
  })
- levels('MEDIAN',35,9.5,marine,paper)
+ levels('MEDIAN',35,9.5,marine)
  for(let i=0;i<2;i++){
   let y=72+i*18
   for(let x=0;x<2;x++)strip('RULE_'+i+'_'+x,y,80,16,[0],()=>{
@@ -177,9 +185,9 @@ function admin(){
    txt('중앙값보다',43,8,5.75,'#875135','left')
    txt('레벨 이상 낮을 때',81,8,5.75,'#875135','left')
   })
-  digits('WEEK_'+i,y+8,4,6.75,ink,paper)
-  digits('GAP_'+i,y+8,4,5.75,'#875135',paper)
-  digits('BONUS_'+i,y+8,5,7,marine,paper)
+  digits('WEEK_'+i,y+8,4,6.75,ink)
+  digits('GAP_'+i,y+8,4,5.75,'#875135')
+  digits('BONUS_'+i,y+8,5,7,marine)
  }
 }
 async function run(){

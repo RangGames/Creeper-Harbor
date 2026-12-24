@@ -389,7 +389,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/quality.png",
       "height": 8,
-      "ascent": -67,
+      "ascent": -65,
       "chars": [
         ""
       ]
@@ -478,7 +478,7 @@
       "type": "bitmap",
       "file": "harbor:font/jobs/count.png",
       "height": 8,
-      "ascent": -67,
+      "ascent": -65,
       "chars": [
         ""
       ]

@@ -23,11 +23,16 @@ const font=async name=>{
   assert(Number.isInteger(width)&&Number.isInteger(height))
   const tile=createCanvas(image.width,image.height).getContext('2d')
   tile.drawImage(image,0,0)
-  const pixels=tile.getImageData(0,0,image.width,image.height).data
+  const data=tile.getImageData(0,0,image.width,image.height),pixels=data.data
   for(let r=0;r<p.chars.length;r++)for(let i=0;i<p.chars[r].length;i++){
    const ch=p.chars[r][i]
    if(ch==='\0')continue
    const sx=i*width,sy=r*height
+   // Only lettering and the tier badge may cover the original panel.
+   if(/jobs\/(job|quality|level|exp|exp_state|overflow|count|next|goal|progress|points|median|(?:rank|locked|week|gap|bonus)_\d)\.png$/.test(src)){
+    assert(pixels[(sy*image.width+sx)*4+3]<25,src+' has an opaque text background')
+    assert(pixels[(sy*image.width+sx+width-1)*4+3]<25,src+' has a visible advance marker')
+   }
    let end=0
    for(let y=sy;y<sy+height;y++)for(let x=sx+width-1;x>=sx+end;x--){
     if(pixels[(y*image.width+x)*4+3]){end=x-sx+1;break}
@@ -35,8 +40,11 @@ const font=async name=>{
    const w=width*p.height/height
    assert.equal(end,width,src)
    assert(!map.has(ch))
-   map.set(ch,{advance:Math.round(w)+1,draw:(g,x)=>g.drawImage(image,sx,sy,width,height,x*2,(13-p.ascent)*2,w*2,p.height*2)})
+   map.set(ch,{advance:Math.round(w)+1,draw:(g,x)=>g.drawImage(tile.canvas,sx,sy,width,height,x*2,(13-p.ascent)*2,w*2,p.height*2)})
   }
+  // Simulate the client alpha cutoff after measuring advances.
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i]<26)pixels[i]=0
+  tile.putImageData(data,0,0)
  }
  return map
 }
@@ -63,6 +71,13 @@ async function run(){
   assert.equal(x,8)
   const lower=g.getImageData(0,254,352,188).data
   draw(titles[i],jobs)
+  if(['jobs','first','max'].includes(labels[i])){
+   // The three value insets and both horizontal highlights must be continuous.
+   for(const [x,y,w] of [[43,19,120],[10,92,156],...[10,64,118].map(x=>[x,85,48])]){
+    const edge=g.getImageData(x*2,y*2,w*2,2).data
+    for(let j=4;j<edge.length;j++)assert.equal(edge[j],edge[j%4],labels[i]+' bevel at '+x+','+y)
+   }
+  }
   assert.deepEqual(g.getImageData(0,254,352,188).data,lower)
   ctx.drawImage(cv,i%3*364,Math.floor(i/3)*454)
   fs.writeFileSync(out+'/'+labels[i]+'.png',cv.toBuffer('image/png'))

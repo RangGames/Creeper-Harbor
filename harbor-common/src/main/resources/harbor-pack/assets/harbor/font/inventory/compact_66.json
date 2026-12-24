@@ -1,0 +1,14 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "minecraft:pretendard_small.ttf",
+      "size": 6,
+      "oversample": 8,
+      "shift": [
+        0,
+        51
+      ]
+    }
+  ]
+}

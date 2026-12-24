@@ -11,6 +11,15 @@ assets/harbor/font/fleet.json
 assets/harbor/font/harbor_panels.json
 assets/harbor/font/hud.json
 assets/harbor/font/inventory.json
+assets/harbor/font/inventory/compact_103.json
+assets/harbor/font/inventory/compact_112.json
+assets/harbor/font/inventory/compact_121.json
+assets/harbor/font/inventory/compact_31.json
+assets/harbor/font/inventory/compact_49.json
+assets/harbor/font/inventory/compact_66.json
+assets/harbor/font/inventory/compact_78.json
+assets/harbor/font/inventory/compact_85.json
+assets/harbor/font/inventory/compact_94.json
 assets/harbor/font/inventory/text_103.json
 assets/harbor/font/inventory/text_112.json
 assets/harbor/font/inventory/text_121.json
@@ -24,6 +33,7 @@ assets/harbor/font/inventory/text_61.json
 assets/harbor/font/inventory/text_66.json
 assets/harbor/font/inventory/text_70.json
 assets/harbor/font/inventory/text_75.json
+assets/harbor/font/inventory/text_78.json
 assets/harbor/font/inventory/text_80.json
 assets/harbor/font/inventory/text_85.json
 assets/harbor/font/inventory/text_9.json
