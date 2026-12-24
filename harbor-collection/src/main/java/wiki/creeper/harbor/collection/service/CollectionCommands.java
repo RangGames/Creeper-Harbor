@@ -289,7 +289,10 @@ public final class CollectionCommands {
                                         target().then(
                                                         Commands.literal("set")
                                                                 .then(
-                                                                        fishArgument()
+                                                                        Commands.argument(
+                                                                                        "fish",
+                                                                                        StringArgumentType
+                                                                                                .string())
                                                                                 .executes(
                                                                                         ctx ->
                                                                                                 collectionSet(
@@ -327,7 +330,9 @@ public final class CollectionCommands {
                                 .then(
                                         Commands.literal("remove")
                                                 .then(
-                                                        fishArgument()
+                                                        Commands.argument(
+                                                                        "fish",
+                                                                        StringArgumentType.string())
                                                                 .then(
                                                                         Commands.argument(
                                                                                         "league",
@@ -344,14 +349,21 @@ public final class CollectionCommands {
                                                                                                     .buildFuture();
                                                                                         })
                                                                                 .then(
-                                                                                        target().executes(
+                                                                                        Commands
+                                                                                                .argument(
+                                                                                                        "account",
+                                                                                                        StringArgumentType
+                                                                                                                .word())
+                                                                                                .executes(
                                                                                                         this
                                                                                                                 ::recordRemove))))))
                 .then(
                         Commands.literal("hint")
                                 .then(
                                         target().then(
-                                                        fishArgument()
+                                                        Commands.argument(
+                                                                        "fish",
+                                                                        StringArgumentType.string())
                                                                 .then(
                                                                         Commands.argument(
                                                                                         "level",
@@ -434,11 +446,30 @@ public final class CollectionCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int recordRemove(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        Player p = player(ctx);
+    private int recordRemove(CommandContext<CommandSourceStack> ctx) {
+        var sender = ctx.getSource().getSender();
+        var def = fish(ctx);
         String league = StringArgumentType.getString(ctx, "league");
-        fish(ctx).ifPresent(f -> collection.removeRecord(f.id(), league, p.getUniqueId()));
-        api.messages().send(ctx.getSource().getSender(), "collection.admin.done");
+        if (def.isEmpty() || !RecordService.LEAGUES.contains(league)) {
+            api.messages().send(sender, "collection.admin.failed");
+            return 0;
+        }
+        var _ =
+                api.players()
+                        .find(StringArgumentType.getString(ctx, "account"))
+                        .thenAccept(
+                                ref -> {
+                                    ref.ifPresent(
+                                            p ->
+                                                    collection.removeRecord(
+                                                            def.get().id(), league, p.uuid()));
+                                    api.messages()
+                                            .send(
+                                                    sender,
+                                                    ref.isPresent()
+                                                            ? "collection.admin.done"
+                                                            : "collection.admin.failed");
+                                });
         return Command.SINGLE_SUCCESS;
     }
 

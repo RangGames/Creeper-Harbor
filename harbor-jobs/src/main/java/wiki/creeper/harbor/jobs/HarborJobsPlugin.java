@@ -72,6 +72,13 @@ public final class HarborJobsPlugin extends HarborModule {
         JobCommands commands =
                 new JobCommands(api, jobs, new SkillMenu(api, jobs), capstones, catchUp);
         ctx.adminCommand(commands.adminCommand());
+        getServer()
+                .getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.api.OfflineAdmin.class,
+                        new wiki.creeper.harbor.jobs.service.OfflineJobs(jobs),
+                        this,
+                        ServicePriority.Normal);
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,

@@ -150,6 +150,13 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
         services.register(CutsceneService.class, cutscenes, this, ServicePriority.Normal);
 
         ctx.adminCommand(commands.adminCommand());
+        getServer()
+                .getServicesManager()
+                .register(
+                        wiki.creeper.harbor.core.api.OfflineAdmin.class,
+                        new OfflineNpc(api, npcs, reputation),
+                        this,
+                        org.bukkit.plugin.ServicePriority.Normal);
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,

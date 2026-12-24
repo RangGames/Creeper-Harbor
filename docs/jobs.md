@@ -63,7 +63,7 @@
 
 ## 관리자 명령
 
-`/harbor admin jobs …`는 `harbor.admin`과 `harbor.admin.jobs`가 필요하다. 대상이 접속한 서버에서 실행한다.
+`/harbor admin jobs …`는 `harbor.admin`과 `harbor.admin.jobs`가 필요하다. 다른 서버 또는 오프라인 대상은 기존 닉네임으로 지정한다. 오프라인 레벨과 경험치 변경은 즉시 저장된다.
 
 | 명령 | 설명 |
 |---|---|

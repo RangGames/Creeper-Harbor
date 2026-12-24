@@ -569,12 +569,14 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         command.addDedicatedCommand(teleport.bringCommand());
         command.addDedicatedCommand(jumpZones.adminCommand());
 
+        var adminActions =
+                new wiki.creeper.harbor.core.admin.AdminActions(api, tasks, log, balanceStore);
         // 6. Commands (fired after all modules are enabled, so module subcommands are included)
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> {
-                            command.register(event.registrar());
+                            command.register(event.registrar(), adminActions);
                             help.register(event.registrar());
                             HarborGuide.register(event.registrar(), this, infra.role());
                             gold.register(event.registrar());

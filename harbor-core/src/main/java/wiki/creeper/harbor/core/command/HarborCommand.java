@@ -118,8 +118,8 @@ public final class HarborCommand {
      * Registered in LifecycleEvents.COMMANDS (after all modules are enabled, so module subcommands
      * are included).
      */
-    public void register(Commands commands) {
-        commands.register(build(), "크리퍼 항구 관리 명령", List.of());
+    public void register(Commands commands, wiki.creeper.harbor.core.admin.AdminActions actions) {
+        commands.register(actions.wrap(build()), "크리퍼 항구 관리 명령", List.of());
     }
 
     private LiteralCommandNode<CommandSourceStack> build() {
@@ -429,19 +429,44 @@ public final class HarborCommand {
     private int currency(CommandContext<CommandSourceStack> ctx, Currency c, boolean give)
             throws CommandSyntaxException {
         CommandSender sender = ctx.getSource().getSender();
-        Player target = target(ctx);
         long amount = LongArgumentType.getLong(ctx, "amount");
+        var arg =
+                ctx.getNodes().stream()
+                        .filter(n -> n.getNode().getName().equals("target"))
+                        .findFirst()
+                        .orElseThrow();
+        String name = arg.getRange().get(ctx.getInput());
+        if (name.matches("[A-Za-z0-9_]{1,16}")) {
+            var _ =
+                    players.find(name)
+                            .thenAccept(
+                                    ref ->
+                                            ref.ifPresentOrElse(
+                                                    p -> currency(sender, p, c, give, amount),
+                                                    () ->
+                                                            sender.sendMessage(
+                                                                    "등록된 닉네임을 찾지 못했습니다.")));
+        } else {
+            currency(sender, players.get(target(ctx)).ref(), c, give, amount);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void currency(
+            CommandSender sender,
+            wiki.creeper.harbor.common.model.PlayerRef target,
+            Currency c,
+            boolean give,
+            long amount) {
         adminLog.record(
                 sender,
                 give ? "currency.give" : "currency.take",
-                target.getUniqueId().toString(),
+                target.uuid().toString(),
                 c.key() + " " + amount);
         var future =
                 give
-                        ? currency.give(
-                                target.getUniqueId(), c, amount, LedgerReason.ADMIN_GRANT, null)
-                        : currency.take(
-                                target.getUniqueId(), c, amount, LedgerReason.ADMIN_TAKE, null);
+                        ? currency.give(target.uuid(), c, amount, LedgerReason.ADMIN_GRANT, null)
+                        : currency.take(target.uuid(), c, amount, LedgerReason.ADMIN_TAKE, null);
         var _ =
                 future.thenAccept(
                         result -> {
@@ -450,7 +475,7 @@ public final class HarborCommand {
                                         messages.send(
                                                 sender,
                                                 "command.currency.ok",
-                                                Placeholder.unparsed("player", target.getName()),
+                                                Placeholder.unparsed("player", target.name()),
                                                 Placeholder.unparsed("currency", c.key()),
                                                 Placeholder.unparsed(
                                                         "balance", String.valueOf(balance)));
@@ -461,7 +486,6 @@ public final class HarborCommand {
                                                 Placeholder.unparsed("error", error.name()));
                             }
                         });
-        return Command.SINGLE_SUCCESS;
     }
 
     private int debug(CommandContext<CommandSourceStack> ctx) {

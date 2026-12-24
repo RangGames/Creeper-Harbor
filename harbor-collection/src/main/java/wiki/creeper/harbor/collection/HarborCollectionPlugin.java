@@ -129,6 +129,11 @@ public final class HarborCollectionPlugin extends HarborModule {
                         event -> commands.registerPlayerCommands(event.registrar()));
 
         var services = getServer().getServicesManager();
+        services.register(
+                wiki.creeper.harbor.core.api.OfflineAdmin.class,
+                new OfflineCollection(api),
+                this,
+                ServicePriority.Normal);
         services.register(CollectionService.class, collection, this, ServicePriority.Normal);
         services.register(HintService.class, collection, this, ServicePriority.Normal);
         services.register(RecordService.class, collection, this, ServicePriority.Normal);

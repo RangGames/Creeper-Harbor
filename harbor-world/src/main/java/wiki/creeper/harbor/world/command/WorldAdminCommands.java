@@ -14,8 +14,6 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
-import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.util.Optional;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -371,56 +369,63 @@ final class WorldAdminCommands {
                                                 .then(
                                                         Commands.argument(
                                                                         "from",
-                                                                        ArgumentTypes.player())
+                                                                        StringArgumentType.word())
                                                                 .then(
                                                                         Commands.argument(
                                                                                         "to",
-                                                                                        ArgumentTypes
-                                                                                                .player())
+                                                                                        StringArgumentType
+                                                                                                .word())
                                                                                 .executes(
-                                                                                        ctx -> {
-                                                                                            CommandSender
-                                                                                                    sender =
-                                                                                                            ctx.getSource()
-                                                                                                                    .getSender();
-                                                                                            Player
-                                                                                                    from =
-                                                                                                            ctx.getArgument(
-                                                                                                                            "from",
-                                                                                                                            PlayerSelectorArgumentResolver
-                                                                                                                                    .class)
-                                                                                                                    .resolve(
-                                                                                                                            ctx
-                                                                                                                                    .getSource())
-                                                                                                                    .getFirst();
-                                                                                            Player
-                                                                                                    to =
-                                                                                                            ctx.getArgument(
-                                                                                                                            "to",
-                                                                                                                            PlayerSelectorArgumentResolver
-                                                                                                                                    .class)
-                                                                                                                    .resolve(
-                                                                                                                            ctx
-                                                                                                                                    .getSource())
-                                                                                                                    .getFirst();
-                                                                                            var _ =
-                                                                                                    housing.adminTransfer(
-                                                                                                                    from
-                                                                                                                            .getUniqueId(),
-                                                                                                                    to
-                                                                                                                            .getUniqueId())
-                                                                                                            .thenAccept(
-                                                                                                                    ok ->
-                                                                                                                            kit.api()
-                                                                                                                                    .messages()
-                                                                                                                                    .send(
-                                                                                                                                            sender,
-                                                                                                                                            ok
-                                                                                                                                                    ? "world.admin.done"
-                                                                                                                                                    : "world.admin.failed"));
-                                                                                            return Command
-                                                                                                    .SINGLE_SUCCESS;
-                                                                                        })))));
+                                                                                        ctx ->
+                                                                                                transfer(
+                                                                                                        ctx.getSource()
+                                                                                                                .getSender(),
+                                                                                                        ctx
+                                                                                                                .getArgument(
+                                                                                                                        "from",
+                                                                                                                        String
+                                                                                                                                .class),
+                                                                                                        ctx
+                                                                                                                .getArgument(
+                                                                                                                        "to",
+                                                                                                                        String
+                                                                                                                                .class)))))));
+    }
+
+    private int transfer(CommandSender sender, String from, String to) {
+        var players = kit.api().players();
+        var _ =
+                players.find(from)
+                        .thenCompose(
+                                src ->
+                                        players.find(to)
+                                                .thenCompose(
+                                                        dst -> {
+                                                            if (src.isEmpty()
+                                                                    || dst.isEmpty()
+                                                                    || src.get()
+                                                                            .uuid()
+                                                                            .equals(
+                                                                                    dst.get()
+                                                                                            .uuid()))
+                                                                return java.util.concurrent
+                                                                        .CompletableFuture
+                                                                        .completedFuture(false);
+                                                            return housing.adminTransfer(
+                                                                    src.get().uuid(),
+                                                                    dst.get().uuid());
+                                                        }))
+                        .whenCompleteAsync(
+                                (ok, error) ->
+                                        kit.api()
+                                                .messages()
+                                                .send(
+                                                        sender,
+                                                        Boolean.TRUE.equals(ok)
+                                                                ? "world.admin.done"
+                                                                : "world.admin.failed"),
+                                kit.tasks().main());
+        return Command.SINGLE_SUCCESS;
     }
 
     private void regionInfo(Player player) {
