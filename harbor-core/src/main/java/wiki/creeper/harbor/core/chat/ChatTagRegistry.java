@@ -24,7 +24,15 @@ public final class ChatTagRegistry implements ChatTags {
     private final List<Entry> entries = new CopyOnWriteArrayList<>();
     private final Logger log;
 
-    public ChatTagRegistry(Logger log) {
+    private final ChatHeads heads;
+
+    @Override
+    public Component head(Player player) {
+        return heads.head(player);
+    }
+
+    public ChatTagRegistry(Logger log, ChatHeads heads) {
+        this.heads = heads;
         this.log = log;
     }
 

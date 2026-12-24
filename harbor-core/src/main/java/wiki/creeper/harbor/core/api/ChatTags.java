@@ -28,6 +28,10 @@ public interface ChatTags {
      */
     void register(Plugin owner, String name, Function<Player, Component> provider);
 
+    default Component head(Player player) {
+        return Component.empty();
+    }
+
     /** Used when Core has not registered the service (tests, disabled feature). */
     ChatTags NOOP = (owner, name, provider) -> {};
 }

@@ -512,7 +512,11 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             // Bridge class: only loaded when PlaceholderAPI is there
             wiki.creeper.harbor.core.chat.HeadExpansion.register(chatHeads);
         }
-        ChatTagRegistry chatTags = new ChatTagRegistry(log);
+        ChatTagRegistry chatTags = new ChatTagRegistry(log, chatHeads);
+        var fleetFlags =
+                new wiki.creeper.harbor.core.chat.FleetFlags(database, tasks, messageBus, log);
+        pm.registerEvents(fleetFlags, this);
+        chatTags.register(this, "fleet_flag", fleetFlags::flag);
         Bukkit.getServicesManager()
                 .register(
                         wiki.creeper.harbor.core.api.ChatTags.class,

@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
@@ -31,7 +32,18 @@ import wiki.creeper.harbor.core.relay.CommandRelay;
 import wiki.creeper.harbor.social.Social;
 
 public final class Fleet implements Listener {
-    public record Post(List<String> targets, String text) {}
+    public record Post(List<String> targets, String text, @Nullable String rich) {
+        Component message() {
+            if (rich != null) {
+                try {
+                    return GsonComponentSerializer.gson().deserialize(rich);
+                } catch (RuntimeException ignored) {
+                    /* Fall back to the plain message during rolling upgrades. */
+                }
+            }
+            return Component.text(text, net.kyori.adventure.text.format.TextColor.color(0xD3D3D3));
+        }
+    }
 
     private static final Channel<Post> CHANNEL = new Channel<>("harbor:social", Post.class);
     private final Social social;
@@ -68,19 +80,13 @@ public final class Fleet implements Listener {
                                 ctx.tasks()
                                         .sync(
                                                 () -> {
+                                                    Component message = env.payload().message();
                                                     for (String target : env.payload().targets()) {
                                                         Player player =
                                                                 Bukkit.getPlayer(
                                                                         UUID.fromString(target));
                                                         if (player != null)
-                                                            player.sendMessage(
-                                                                    Component.text(
-                                                                            env.payload().text(),
-                                                                            net.kyori.adventure.text
-                                                                                    .format
-                                                                                    .TextColor
-                                                                                    .color(
-                                                                                            0xD3D3D3)));
+                                                            player.sendMessage(message);
                                                     }
                                                 }));
     }
@@ -500,6 +506,7 @@ public final class Fleet implements Listener {
                                 .orElse(null)
                         : null;
         String sender = p.getName();
+        Component head = cmd.equals("채팅") ? api.chatTags().head(p) : Component.empty();
         FleetBadge draft = drafts.get(u);
         finish(
                 p,
@@ -545,13 +552,18 @@ public final class Fleet implements Listener {
                                                                 m.name(),
                                                                 cmd,
                                                                 sender,
-                                                                body));
+                                                                body),
+                                                        cmd.equals("채팅")
+                                                                ? chatLine(m, head, sender, body)
+                                                                : null);
                                     }
                                     return new Done(reply, post);
                                 }),
                 done -> {
                     Reply reply = done.reply();
                     if (port != null && reply.refresh() >= 0) port.refresh(reply.refresh());
+                    if (List.of("가입", "승인", "탈퇴", "추방", "문양저장", "해산").contains(cmd))
+                        api.bus().publish(FleetPixels.CHANGES, new FleetPixels.FleetBadgeChanged());
                     if (done.post() != null) api.bus().publish(CHANNEL, done.post());
                     if (mail != null) api.mail().ifPresent(service -> service.notifyArrived(u));
                     if (!p.isOnline()) return;
@@ -568,6 +580,16 @@ public final class Fleet implements Listener {
                                         reply.text(),
                                         net.kyori.adventure.text.format.TextColor.color(0xD3D3D3)));
                 });
+    }
+
+    private static String chatLine(Crew m, Component head, String sender, String body) {
+        return GsonComponentSerializer.gson()
+                .serialize(
+                        FleetText.line("chat_prefix", m.name())
+                                .append(FleetPixels.render(m.badge()))
+                                .append(head)
+                                .append(Component.text(sender, NamedTextColor.WHITE))
+                                .append(Component.text(": " + body)));
     }
 
     private record Done(Reply reply, @Nullable Post post) {}
