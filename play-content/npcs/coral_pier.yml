@@ -1,4 +1,5 @@
 - id: npc/coral_cook
+  dialog_style: hologram
   name: 소라
   title: <aqua>산호 식당
   role: region
@@ -13,6 +14,7 @@
     model: slim
   dialog: dialog/coral_cook
 - id: npc/coral_trade
+  dialog_style: hologram
   name: 해빈
   title: <aqua>어시장 상인
   role: region
@@ -26,6 +28,7 @@
   dialog: dialog/coral_trade
   shop: shop/fish_market
 - id: npc/coral_auction
+  dialog_style: hologram
   name: 채운
   title: <aqua>경매 중개인
   role: region
@@ -40,6 +43,7 @@
     model: slim
   dialog: dialog/coral_auction
 - id: npc/coral_pilot
+  dialog_style: hologram
   name: 나루
   title: <aqua>비행선 승무원
   role: region
@@ -52,6 +56,7 @@
   skin: harbor:entity/npc/coral_pilot
   dialog: dialog/coral_pilot
 - id: npc/coral_tackle
+  dialog_style: hologram
   name: 단비
   title: <aqua>낚시용품상
   role: region
@@ -67,6 +72,7 @@
   dialog: dialog/coral_tackle
   shop: shop/tackle
 - id: npc/coral_artisan
+  dialog_style: hologram
   name: 태오
   title: <aqua>선박 수리공
   role: region
@@ -79,6 +85,7 @@
   skin: harbor:entity/npc/coral_artisan
   dialog: dialog/coral_artisan
 - id: npc/coral_smith
+  dialog_style: hologram
   name: 유라
   title: <aqua>제련사
   role: region

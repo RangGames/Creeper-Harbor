@@ -149,7 +149,7 @@ final class Fieldwork {
                     false);
             String key = TaleStories.discovery(engine, a.def, a.entry.progress(), a.objective);
             if (messages.has(key)) {
-                var found = messages.get(key);
+                var found = QuestLines.aside(messages.get(key));
                 messages.send(
                         player, "quest_scene.discovery", Placeholder.component("line", found));
                 engine.api.ui().actionBar(player, found);
@@ -182,14 +182,19 @@ final class Fieldwork {
                 .ui()
                 .actionBar(
                         player,
-                        messages.get(
-                                "quest_scene." + key,
-                                Placeholder.unparsed(
-                                        "task", engine.objectiveText(player, a.def, a.objective)),
-                                Placeholder.unparsed("count", String.valueOf(a.input.value())),
-                                Placeholder.unparsed(
-                                        "percent",
-                                        String.valueOf(
-                                                a.input.value() * 100 / FieldGesture.LOOK_TICKS))));
+                        QuestLines.aside(
+                                messages.get(
+                                        "quest_scene." + key,
+                                        Placeholder.unparsed(
+                                                "task",
+                                                engine.objectiveText(player, a.def, a.objective)),
+                                        Placeholder.unparsed(
+                                                "count", String.valueOf(a.input.value())),
+                                        Placeholder.unparsed(
+                                                "percent",
+                                                String.valueOf(
+                                                        a.input.value()
+                                                                * 100
+                                                                / FieldGesture.LOOK_TICKS)))));
     }
 }

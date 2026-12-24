@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.quest.ui;
 
+import com.destroystokyo.paper.ClientOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,7 @@ import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.service.QuestEngine;
+import wiki.creeper.harbor.quest.service.QuestLines;
 import wiki.creeper.harbor.quest.service.QuestServices;
 import wiki.creeper.harbor.quest.service.TaleStories;
 
@@ -332,36 +334,24 @@ public final class QuestDialogs {
         if (choices.isEmpty()) {
             return false;
         }
-        DialogStyle style = q.npcDialogs().styleOf(npc);
-        if (!style.modal()) {
-            // if the NPC speaks via speech bubble, chat etc., show the quest list the same way
-            // (choices as chat buttons)
-            q.npcDialogs()
-                    .present(
-                            player,
-                            npc,
-                            new Speech(
-                                    style,
-                                    null,
-                                    List.of(msg().get("quest.npc.body")),
-                                    choices.stream()
-                                            .map(c -> new SpeechChoice(c.label(), c.tooltip()))
-                                            .toList()),
-                            i -> {
-                                if (i >= 0 && i < actions.size()) {
-                                    actions.get(i).run();
-                                }
-                            });
-            return true;
-        }
-        api.dialogs()
-                .choose(
-                        player,
-                        q.npcName(player, npc),
-                        List.of(msg().get("quest.npc.body")),
-                        choices,
-                        1,
-                        i -> actions.get(i).run());
+        var dialogs = q.npcDialogs();
+        choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
+        actions.add(() -> dialogs.open(player, npc));
+        dialogs.present(
+                player,
+                npc,
+                new Speech(
+                        msg().has("world_speech.select")
+                                ? DialogStyle.HOLOGRAM
+                                : dialogs.styleOf(npc),
+                        msg().has("world_speech.select") ? Component.empty() : null,
+                        List.of(QuestLines.aside(msg().get("npc.dialog.option.quests"))),
+                        choices.stream()
+                                .map(c -> new SpeechChoice(c.label(), c.tooltip()))
+                                .toList()),
+                i -> {
+                    if (i >= 0 && i < actions.size()) actions.get(i).run();
+                });
         return true;
     }
 
@@ -379,10 +369,7 @@ public final class QuestDialogs {
         offer(player, def, null, ok -> {});
     }
 
-    /**
-     * When an NPC offers. The style is the quest's offer_style → that NPC's dialog style (a
-     * confirmation screen for Dialog).
-     */
+    /** NPCs introduce the request in the world. The last screen only confirms the transaction. */
     public void offer(Player player, QuestDef def, @Nullable NpcId npc) {
         offer(player, def, npc, ok -> {});
     }
@@ -392,10 +379,23 @@ public final class QuestDialogs {
     }
 
     public void offer(Player player, QuestDef def, @Nullable NpcId npc, Consumer<Boolean> result) {
-        DialogStyle style = offerStyle(def, npc);
-        if (npc != null && !style.modal()) {
-            speakOffer(player, def, npc, style, result);
-            return;
+        if (npc != null) {
+            String raw = def.offerStyle();
+            DialogStyle style =
+                    raw == null
+                            ? q.npcDialogs().styleOf(npc)
+                            : DialogStyle.parse(raw).orElse(DialogStyle.HOLOGRAM);
+            // In-world controls must remain usable even when chat buttons are invisible.
+            if (msg().has("world_speech.select")
+                    && (style.modal()
+                            || player.getClientOption(ClientOption.CHAT_VISIBILITY)
+                                    == ClientOption.ChatVisibility.HIDDEN)) {
+                style = DialogStyle.HOLOGRAM;
+            }
+            if (!style.modal()) {
+                speakOffer(player, def, npc, style, result);
+                return;
+            }
         }
         api.dialogs()
                 .confirm(
@@ -413,52 +413,64 @@ public final class QuestDialogs {
                         });
     }
 
-    private DialogStyle offerStyle(QuestDef def, @Nullable NpcId npc) {
-        String raw = def.offerStyle();
-        if (raw != null) {
-            return DialogStyle.parse(raw).orElse(DialogStyle.DIALOG);
-        }
-        return npc == null ? DialogStyle.DIALOG : q.npcDialogs().styleOf(npc);
-    }
-
-    /**
-     * Offer spoken by the NPC (the NPC is the speaker): the quest name, one page per description
-     * line, the last page objectives and rewards. Choices are accept and later.
-     */
     private void speakOffer(
             Player player, QuestDef def, NpcId npc, DialogStyle style, Consumer<Boolean> result) {
-        List<Component> pages = new ArrayList<>();
-        pages.add(msg().get("quest.offer.intro", Placeholder.unparsed("name", def.name())));
-        for (String line : TaleStories.description(engine(), player, def)) {
-            pages.add(
-                    msg().get(
-                                    "quest.dialog.description",
-                                    Placeholder.component(
-                                            "text",
-                                            ClickHints.decorate(
-                                                    net.kyori.adventure.text.Component.text(
-                                                            line)))));
+        var dialogs = q.npcDialogs();
+        List<Component> pages = TaleStories.offer(engine(), player, def);
+        if (pages.isEmpty()) {
+            confirmOffer(player, def, npc, result);
+            return;
         }
-        List<Component> rest = describe(player, def, Optional.empty());
-        rest =
-                rest.subList(
-                        Math.min(
-                                TaleStories.description(engine(), player, def).size(), rest.size()),
-                        rest.size());
-        pages.add(Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), rest));
+        dialogs.present(
+                player,
+                npc,
+                new Speech(
+                        style,
+                        null,
+                        pages,
+                        List.of(
+                                SpeechChoice.of(
+                                        msg().get(
+                                                        msg().has("world_speech.review")
+                                                                ? "world_speech.review"
+                                                                : "quest.dialog.objectives")))),
+                i -> {
+                    if (i == 0 && current(player, def)) confirmOffer(player, def, npc, result);
+                    else result.accept(false);
+                });
+    }
+
+    private boolean current(Player player, QuestDef def) {
+        return player.isOnline()
+                && !player.isDead()
+                && !api.players().frozen(player.getUniqueId())
+                && engine().def(def.id()).filter(def::equals).isPresent()
+                && engine().state(player.getUniqueId(), def.id()) == QuestState.AVAILABLE;
+    }
+
+    private void confirmOffer(Player player, QuestDef def, NpcId npc, Consumer<Boolean> result) {
+        List<Component> summary = new ArrayList<>();
+        if (QuestLines.tale(def) && !def.description().isEmpty()) {
+            summary.add(QuestLines.aside(Component.text(def.description().getFirst())));
+        }
+        appendDetails(player, def, Optional.empty(), false, summary);
         q.npcDialogs()
                 .present(
                         player,
                         npc,
                         new Speech(
-                                style,
-                                null,
-                                pages,
+                                DialogStyle.DIALOG,
+                                Component.text(def.name()),
+                                List.of(
+                                        Component.join(
+                                                net.kyori.adventure.text.JoinConfiguration
+                                                        .newlines(),
+                                                summary)),
                                 List.of(
                                         SpeechChoice.of(msg().get("quest.dialog.accept")),
                                         SpeechChoice.of(msg().get("quest.dialog.decline")))),
-                        index -> {
-                            if (index != 0) {
+                        i -> {
+                            if (i != 0 || !current(player, def)) {
                                 result.accept(false);
                                 return;
                             }
@@ -501,6 +513,16 @@ public final class QuestDialogs {
                                                     net.kyori.adventure.text.Component.text(
                                                             line)))));
         }
+        appendDetails(player, def, progress, completed, body);
+        return body;
+    }
+
+    private void appendDetails(
+            Player player,
+            QuestDef def,
+            Optional<Progress> progress,
+            boolean completed,
+            List<Component> body) {
         body.add(msg().get("quest.dialog.objectives"));
         var values =
                 completed
@@ -534,7 +556,6 @@ public final class QuestDialogs {
                 || def.rewards().chronicle() != null) {
             body.add(msg().get("quest.dialog.rewards_extra"));
         }
-        return body;
     }
 
     private Component label(QuestDef def, QuestState state) {

@@ -2,11 +2,13 @@ package wiki.creeper.harbor.quest.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Messages;
 import wiki.creeper.harbor.npc.api.AffinitySource;
+import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -52,20 +54,52 @@ public final class TaleStories {
         return side == 1 ? "_a" : "_b";
     }
 
+    /** Only lines addressed to the player belong over the NPC's head. */
+    public static List<Component> offer(QuestEngine engine, Player player, QuestDef def) {
+        var story = branch(engine, def);
+        var messages = engine.snapshot().single(Messages.TYPE);
+        if (story != null) {
+            int prior = previous(engine, engine.data(player.getUniqueId()), story);
+            String intro =
+                    prior == 0
+                            ? ""
+                            : messages.get(story.path() + ".intro" + suffix(prior)).orElse("");
+            return QuestLines.taleSpeech(def.description(), intro).stream()
+                    .map(line -> (Component) Component.text(line))
+                    .toList();
+        }
+        var voice = messages.get(QuestLines.voiceKey(def));
+        List<Component> pages = new ArrayList<>();
+        for (String line : voice.map(List::of).orElse(def.description())) {
+            for (String page : QuestLines.pages(line)) pages.add(Component.text(page));
+        }
+        return List.copyOf(pages);
+    }
+
     public static List<String> description(QuestEngine engine, Player player, QuestDef def) {
         var story = branch(engine, def);
-        if (story == null) return def.description();
+        if (story == null) {
+            if (def.type().board()) return def.description();
+            boolean mixed = def.main() || engine.api.messages().has(QuestLines.voiceKey(def));
+            return def.description().stream()
+                    .map(line -> mixed ? QuestLines.printed(line) : QuestLines.quoted(line))
+                    .flatMap(line -> QuestLines.wrap(line).stream())
+                    .toList();
+        }
         var data = engine.data(player.getUniqueId());
         var progress = accepted(data, def);
         int prior =
                 progress == null ? previous(engine, data, story) : progress.count(TaleMemory.PRIOR);
         var messages = engine.snapshot().single(Messages.TYPE);
         var entry = data.entries().get(def.id());
-        if (progress != null && entry != null && entry.state() == QuestState.COMPLETED) {
+        List<String> history = new ArrayList<>();
+        var desc = def.description();
+        if (!desc.isEmpty()) history.add("(" + desc.getFirst() + ")");
+        if (progress != null
+                && entry != null
+                && entry.state() == QuestState.COMPLETED
+                && TaleMemory.ending(story, progress) != 0) {
             int side = TaleMemory.ending(story, progress);
-            if (side == 0) return def.description();
-            List<String> history = new ArrayList<>();
-            if (!def.description().isEmpty()) history.add(def.description().getFirst());
             for (var decision : story.decisions()) {
                 int answer = TaleMemory.answer(progress, decision.key());
                 if (answer == 0) continue;
@@ -85,31 +119,23 @@ public final class TaleStories {
                                                                 .get(
                                                                         "quest_fork.recalled",
                                                                         Placeholder.unparsed(
-                                                                                "line", value)))));
+                                                                                "line",
+                                                                                QuestLines.quoted(
+                                                                                        value))))));
             }
             messages.get(story.path() + ".end" + suffix(side))
-                    .ifPresent(value -> history.addAll(wrap(value)));
+                    .ifPresent(value -> history.addAll(QuestLines.wrap(QuestLines.quoted(value))));
             return history;
         }
-        if (prior == 0) return def.description();
-        List<String> lines = new ArrayList<>(def.description());
-        var text = messages.get(story.path() + ".intro" + suffix(prior));
-        text.ifPresent(value -> lines.addAll(Math.min(1, lines.size()), wrap(value)));
-        return lines;
-    }
-
-    // Follow the existing quest book line width, keeping words together.
-    private static List<String> wrap(String text) {
-        List<String> result = new ArrayList<>();
-        int start = 0;
-        while (text.length() - start > 26) {
-            int end = text.lastIndexOf(' ', start + 26);
-            if (end <= start) break;
-            result.add(text.substring(start, end));
-            start = end + 1;
+        if (prior != 0) {
+            messages.get(story.path() + ".intro" + suffix(prior))
+                    .ifPresent(line -> history.addAll(QuestLines.wrap(QuestLines.quoted(line))));
         }
-        result.add(text.substring(start));
-        return result;
+        if (desc.size() > 1)
+            history.addAll(
+                    QuestLines.wrap(
+                            QuestLines.quoted(String.join(" ", desc.subList(1, desc.size())))));
+        return history;
     }
 
     static @Nullable String actionLabel(
@@ -156,23 +182,39 @@ public final class TaleStories {
         return QuestScenes.key(def, action) + ".found";
     }
 
-    static void sendEnding(QuestEngine engine, Player player, QuestDef def) {
+    static void sendEnding(QuestEngine engine, Player player, QuestDef def, boolean chat) {
         var story = branch(engine, def);
         if (story != null) {
             var progress = accepted(engine.data(player.getUniqueId()), def);
             int side = progress == null ? 0 : TaleMemory.ending(story, progress);
             if (side != 0) {
                 var messages = engine.api.messages();
-                messages.send(
-                        player,
-                        story.path() + ".outro",
-                        Placeholder.component(
-                                "line", messages.get(story.path() + ".end" + suffix(side))));
+                Component line = messages.get(story.path() + ".end" + suffix(side));
+                var dialogs = engine.deps.dialogs();
+                if (dialogs.session(player).isEmpty()
+                        && !engine.deps.cutscenes().isPlaying(player)) {
+                    def.turnInNpc()
+                            .filter(
+                                    npc ->
+                                            engine.deps
+                                                    .npcs()
+                                                    .isNear(
+                                                            player,
+                                                            npc,
+                                                            engine.balance()
+                                                                    .number(
+                                                                            "npc.dialog.option_distance",
+                                                                            6)))
+                            .ifPresent(npc -> dialogs.say(player, npc, line, DialogStyle.HOLOGRAM));
+                }
+                if (chat)
+                    messages.send(
+                            player, story.path() + ".outro", Placeholder.component("line", line));
                 return;
             }
         }
         String reply = "quest_reply." + def.id().id().path().replace('/', '.');
-        if (engine.api.messages().has(reply)) engine.api.messages().send(player, reply);
+        if (chat && engine.api.messages().has(reply)) engine.api.messages().send(player, reply);
     }
 
     /** Called only by the existing paid-grant path, including recovery, never while choosing. */

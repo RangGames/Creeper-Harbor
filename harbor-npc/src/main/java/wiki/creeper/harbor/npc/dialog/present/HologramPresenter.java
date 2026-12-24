@@ -36,6 +36,9 @@ final class HologramPresenter implements DialogPresenter {
         final TextDisplay display;
         @Nullable BukkitTask typing;
         @Nullable BukkitTask expire;
+        @Nullable Frame frame;
+        @Nullable Component followUp;
+        int selected;
 
         Bubble(NpcId npc, TextDisplay display) {
             this.npc = npc;
@@ -83,18 +86,56 @@ final class HologramPresenter implements DialogPresenter {
 
     @Override
     public void show(Player player, Frame frame) {
-        Component text = frame.text();
-        Component hint =
-                api.messages()
-                        .get(
-                                frame.nextOnly()
-                                        ? "npc.dialog.style.hologram_next"
-                                        : "npc.dialog.style.hologram_choices");
-        if (!bubble(player, frame.npc(), frame.speaker(), text, hint)) {
+        if (!bubble(player, frame.npc(), frame.speaker(), frame.text(), hint(frame, 0))) {
             fallback.show(player, frame);
             return;
         }
-        buttons.send(player, frame);
+        Bubble b = bubbles.get(player.getUniqueId());
+        if (b != null) b.frame = frame;
+        if (!frame.nextOnly() || !api.messages().has("world_speech.select"))
+            buttons.send(player, frame);
+    }
+
+    private Component hint(Frame frame, int selected) {
+        var messages = api.messages();
+        if (!messages.has("world_speech.select")) {
+            return messages.get(
+                    frame.nextOnly()
+                            ? "npc.dialog.style.hologram_next"
+                            : "npc.dialog.style.hologram_choices");
+        }
+        if (frame.nextOnly()) return messages.get("world_speech.next");
+        int count = frame.choices().size();
+        if (count == 0) return Component.empty();
+        return messages.get(
+                count == 1 ? "world_speech.single" : "world_speech.select",
+                Placeholder.component("label", frame.choices().get(selected).label()),
+                Placeholder.unparsed("index", String.valueOf(selected + 1)),
+                Placeholder.unparsed("count", String.valueOf(count)));
+    }
+
+    boolean interact(Player player) {
+        Bubble b = bubbles.get(player.getUniqueId());
+        if (!api.messages().has("world_speech.select")) return false;
+        if (b == null || !b.display.isValid()) return false;
+        Frame frame = b.frame;
+        if (frame == null || frame.choices().isEmpty()) return false;
+        var input =
+                BubbleInput.press(
+                        b.selected, frame.choices().size(), b.typing != null, player.isSneaking());
+        if (input.confirm()) {
+            frame.onClick().accept(input.index());
+        } else {
+            b.selected = input.index();
+            b.cancelTasks();
+            Component body = frame.text();
+            b.display.text(
+                    compose(
+                            frame.speaker(),
+                            body == null ? Component.empty() : body,
+                            hint(frame, b.selected)));
+        }
+        return true;
     }
 
     /**
@@ -102,18 +143,39 @@ final class HologramPresenter implements DialogPresenter {
      * caller falls back to another style).
      */
     boolean bark(Player player, NpcId npc, Component speaker, Component line) {
+        Bubble active = bubbles.get(player.getUniqueId());
+        if (active != null && active.display.isValid()) {
+            if (active.frame != null) return false;
+            // A turn-in may finish on the same tick as the NPC's last answer.
+            if (active.npc.equals(npc) && active.expire != null) {
+                active.followUp = line;
+                return true;
+            }
+        }
         if (!bubble(player, npc, speaker, line, null)) {
             return false;
         }
         Bubble b = bubbles.get(player.getUniqueId());
         if (b != null) {
-            long ticks = SpeechText.autoTicks(balance().barkSeconds());
+            long ticks =
+                    SpeechText.autoTicks(balance().barkSeconds())
+                            + SpeechText.typewriterTicks(
+                                    SpeechText.length(line), balance().typewriterCharsPerTick());
             b.expire =
                     tasks.later(
                             ticks,
                             () -> {
                                 if (bubbles.get(player.getUniqueId()) == b) {
-                                    clear(player);
+                                    Component next = b.followUp;
+                                    if (next == null
+                                            || !player.isOnline()
+                                            || !npcs.isNear(
+                                                    player, npc, balance().optionDistance())) {
+                                        clear(player);
+                                    } else {
+                                        b.expire = null;
+                                        if (!bark(player, npc, speaker, next)) clear(player);
+                                    }
                                 }
                             });
         }
@@ -137,6 +199,9 @@ final class HologramPresenter implements DialogPresenter {
             bubbles.put(player.getUniqueId(), b);
         }
         b.cancelTasks();
+        b.selected = 0;
+        b.frame = null;
+        b.followUp = null;
         Component body = text == null ? Component.empty() : text;
         int length = SpeechText.length(body);
         int perTick = balance().typewriterCharsPerTick();
@@ -173,6 +238,9 @@ final class HologramPresenter implements DialogPresenter {
     }
 
     private Component compose(Component speaker, Component text, @Nullable Component hint) {
+        if (speaker.equals(Component.empty())) {
+            return hint == null ? text : text.append(Component.newline()).append(hint);
+        }
         return api.messages()
                 .get(
                         "npc.dialog.style.hologram",

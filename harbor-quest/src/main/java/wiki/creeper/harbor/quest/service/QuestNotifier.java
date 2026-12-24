@@ -110,15 +110,10 @@ final class QuestNotifier {
                                 engine.api.messages().get("quest.type." + def.type().key()))));
         TagResolver all = TagResolver.resolver(resolvers);
         var messages = engine.api.messages();
-        for (NotifyStyles.Style style : styles(def, kind)) {
+        var enabled = styles(def, kind);
+        for (NotifyStyles.Style style : enabled) {
             switch (style) {
-                case CHAT -> {
-                    messages.send(player, chatKey, all);
-                    // Optional NPC reply after a successful turn-in, following the chat preference.
-                    if (kind == Kind.COMPLETED) {
-                        TaleStories.sendEnding(engine, player, def);
-                    }
-                }
+                case CHAT -> messages.send(player, chatKey, all);
                 case TITLE ->
                         engine.api
                                 .ui()
@@ -142,6 +137,9 @@ final class QuestNotifier {
                                         player,
                                         messages.get("quest.notify.actionbar." + kind.key, all));
             }
+        }
+        if (kind == Kind.COMPLETED) {
+            TaleStories.sendEnding(engine, player, def, enabled.contains(NotifyStyles.Style.CHAT));
         }
     }
 

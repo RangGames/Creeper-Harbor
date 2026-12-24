@@ -169,13 +169,15 @@ public final class DialogManager implements DialogService, Listener {
                 // result
             }
         }
+        // A new conversation also supersedes any short-lived reply or pending epilogue.
+        presenters.clear(player, DialogStyle.HOLOGRAM);
         sessions.put(player.getUniqueId(), s);
         render(player, s);
     }
 
     /**
      * NPC re-click: if talking with this NPC in a non-DIALOG style, advance to the next page or
-     * show the choices again and return true. Otherwise false (open a new dialog).
+     * handle the current selection. Otherwise false (open a new dialog).
      */
     public boolean advance(Player player, NpcId npc) {
         ActiveSession s = sessions.get(player.getUniqueId());
@@ -185,6 +187,7 @@ public final class DialogManager implements DialogService, Listener {
         if (s.busy) {
             return true; // Actions in progress: wait instead of opening a new one
         }
+        if (s.style == DialogStyle.HOLOGRAM && presenters.interact(player)) return true;
         if (s.buttons.size() == 1 && s.buttons.getFirst() instanceof Next) {
             onClick(player, s.nonce, s.buttons.getFirst());
         } else {
@@ -351,6 +354,14 @@ public final class DialogManager implements DialogService, Listener {
                                 .get(
                                         node.pages().get(s.page),
                                         Placeholder.unparsed("player", player.getName()));
+        if (body != null && node.pages().get(s.page).endsWith(".scene")) {
+            title = Component.empty();
+            body =
+                    Component.text("(")
+                            .append(body)
+                            .append(Component.text(")"))
+                            .color(net.kyori.adventure.text.format.NamedTextColor.GRAY);
+        }
         List<Dialogs.Choice> choices = new ArrayList<>();
         List<Button> buttons = new ArrayList<>();
         if (!DialogEval.optionsOnPage(node, s.page)) {
