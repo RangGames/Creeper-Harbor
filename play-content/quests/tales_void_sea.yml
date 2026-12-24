@@ -15,6 +15,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
+    - {key: home, type: talk, target: npc/dockkeeper, count: 1, text: 유담에게 돌아가 이야기 나누기, waypoint: npc/dockkeeper}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
   repeat: none
 
@@ -32,6 +33,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
     - {key: step2, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
+    - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
 
@@ -48,7 +50,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 양면 손잡이 위치 묻기, waypoint: npc/navigator}
-    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: fieldwork, target: gesture/fit, count: 1, text: 길드 작업대 · 문 양쪽 손잡이 축 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-3.5,52,-43.5'}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
   repeat: none
 
@@ -133,6 +135,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 아래쪽 우편함 의논하기, waypoint: npc/dockkeeper}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 유담 곁 · 우편함 아랫판 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/dockkeeper}
     - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 위쪽 우편함과 비교하기, waypoint: npc/aircrew}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
   repeat: none
@@ -151,6 +154,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: fish/void_killifish, count: 1, text: 공허의 바다 · 공허 송사리 1마리 낚기}
+    - {key: home, type: talk, target: npc/morae, count: 1, text: 지호에게 돌아가 이야기 나누기, waypoint: npc/morae}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
   repeat: none
 
@@ -167,6 +171,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 모형 집 입주 순서 묻기, waypoint: npc/artisan}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 도윤 곁 · 조그만 현관문을 경첩에 걸기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/artisan}
     - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 첫 입주자 고르기, waypoint: npc/shore}
   rewards: {gold: 190, exp: 35, reputation: 6, affinity: [{npc: npc/dockkeeper, value: 6}]}
   repeat: none
@@ -187,6 +192,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/star_slice, count: 1, text: 항구 요리 화로 · 별가루 멸치회 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: home, type: talk, target: npc/cook, count: 1, text: 보리에게 돌아가 이야기 나누기, waypoint: npc/cook}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
   repeat: none
 
@@ -203,6 +209,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 별 판다는 소문 묻기, waypoint: npc/cook}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 메뉴판 끝에 번진 먹물 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
     - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 별의 원가 확인하기, waypoint: npc/fish_market}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
   repeat: none
@@ -221,6 +228,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
     - {key: step2, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기}
+    - {key: home, type: talk, target: npc/aircrew, count: 1, text: 하늬에게 돌아가 이야기 나누기, waypoint: npc/aircrew}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
   repeat: none
 
@@ -237,7 +245,8 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
-    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: fieldwork, target: gesture/tap, count: 1, text: 길드 작업대 · 종이에 별자리 구멍 내기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: home, type: talk, target: npc/post, count: 1, text: 다온에게 돌아가 이야기 나누기, waypoint: npc/post}
   rewards: {gold: 190, exp: 46, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
   repeat: none
 
@@ -254,6 +263,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 식당 옷차림 묻기, waypoint: npc/cook}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 설아가 맡긴 외투 밑단 들춰 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
     - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 무슨 옷 입으실지 여쭙기, waypoint: npc/hansol}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
   repeat: none
@@ -272,6 +282,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/end_rod_halfbeak, count: 1, text: 공허의 바다 · 엔드 막대 학꽁치 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/void_stock, count: 1, text: 항구 요리 화로 · 엔드 맑은차 만들기 + 설탕 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: home, type: talk, target: npc/morae, count: 1, text: 지호에게 돌아가 이야기 나누기, waypoint: npc/morae}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
   repeat: none
 
@@ -290,6 +301,7 @@
     - {key: step1, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/star_slice, count: 1, text: 항구 요리 화로 · 별가루 멸치회 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
     - {key: step3, type: eat, target: item/food/star_slice, count: 1, text: 별가루 멸치회 먹기}
+    - {key: home, type: talk, target: npc/tackle_keeper, count: 1, text: 소이에게 돌아가 이야기 나누기, waypoint: npc/tackle_keeper}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
   repeat: none
 
@@ -307,6 +319,7 @@
   objectives:
     - {key: step1, type: catch, target: 'region:region/void_sea', count: 5, text: 공허의 바다에서 5마리 낚기}
     - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: home, type: talk, target: npc/bawi, count: 1, text: 석주에게 돌아가 이야기 나누기, waypoint: npc/bawi}
   rewards: {gold: 204, exp: 50, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
   repeat: none
 
@@ -323,6 +336,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 별이 보일 자리 묻기, waypoint: npc/aircrew}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 하늬 곁 · 초대장의 구멍과 등불 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/aircrew}
     - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 지붕 대신 쓸 것 의논하기, waypoint: npc/cook}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/navigator, value: 1}]}
   repeat: none
@@ -361,6 +375,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 3, text: 공허의 바다에서 3마리 낚기}
+    - {key: home, type: talk, target: npc/post, count: 1, text: 다온에게 돌아가 이야기 나누기, waypoint: npc/post}
   rewards: {gold: 190, exp: 46, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
   repeat: none
 
@@ -377,6 +392,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 찾는 목소리 묻기, waypoint: npc/post}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 우편선 표의 낡은 귀퉁이 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
     - {key: step2, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 우편선 몰던 분 기억 여쭙기, waypoint: npc/hermit}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
   repeat: none
@@ -395,6 +411,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/end_rod_halfbeak, count: 1, text: 공허의 바다 · 엔드 막대 학꽁치 1마리 낚기}
     - {key: step2, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기}
+    - {key: home, type: talk, target: npc/hermit, count: 1, text: 한결에게 돌아가 이야기 나누기, waypoint: npc/hermit}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/hermit, value: 2}]}
   repeat: none
 
@@ -410,7 +427,7 @@
   end_npc: npc/trapper
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: fieldwork, target: gesture/look, count: 1, text: 길드 작업대 · 갈대 대롱 안의 막 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 입에 닿는 쪽 골라 달라고 하기, waypoint: npc/post}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
   repeat: none
@@ -429,6 +446,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
     - {key: step2, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: home, type: talk, target: npc/post, count: 1, text: 다온에게 돌아가 이야기 나누기, waypoint: npc/post}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
   repeat: none
 
@@ -445,6 +463,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 옛 우편선 항로 찾기, waypoint: npc/navigator}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 해솔 곁 · 지도의 접힌 모서리 펼쳐 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/navigator}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 그림 지도와 비교하기, waypoint: npc/post}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
   repeat: none
@@ -463,6 +482,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
     - {key: step2, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
+    - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
 
@@ -479,6 +499,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 기억하는 배 소리 듣기, waypoint: npc/aircrew}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 하늬 곁 · 조종석에서 쓰던 손잡이 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/aircrew}
     - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 그날의 높낮이 확인하기, waypoint: npc/hansol}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
   repeat: none
@@ -513,6 +534,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 이름 불러 주기, waypoint: npc/post}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 다온의 들숨에 맞춰 대롱 떼기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
     - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 함께 불러 달라고 부탁하기, waypoint: npc/hansol}
   rewards: {gold: 190, exp: 35, reputation: 6, affinity: [{npc: npc/hermit, value: 6}]}
   repeat: none
@@ -533,6 +555,7 @@
   objectives:
     - {key: step1, type: catch, target: 'region:region/void_sea', count: 4, text: 공허의 바다에서 4마리 낚기}
     - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: home, type: talk, target: npc/auctioneer, count: 1, text: 명진에게 돌아가 이야기 나누기, waypoint: npc/auctioneer}
   rewards: {gold: 197, exp: 48, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
   repeat: none
 
@@ -550,6 +573,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
     - {key: step2, type: catch, target: fish/shell_clamfish, count: 1, text: 공허의 바다 · 껍데기 조개고기 1마리 낚기}
+    - {key: home, type: talk, target: npc/tackle_keeper, count: 1, text: 소이에게 돌아가 이야기 나누기, waypoint: npc/tackle_keeper}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
   repeat: none
 
@@ -566,6 +590,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 돌로 짐 맞추는 법 묻기, waypoint: npc/shipwright}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 태석 곁 · 모형 배의 짐칸 밑에 돌 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shipwright}
     - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 무게추 이유 알려 주기, waypoint: npc/tackle_keeper}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
   repeat: none
@@ -583,7 +608,8 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: gather, target: any, count: 5, text: 손 갈퀴로 풀숲·갯벌에서 5회 채집하기}
-    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: fieldwork, target: gesture/tap, count: 1, text: 길드 작업대 · 마른 줄기 끝을 두드려 엮기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: home, type: talk, target: npc/artisan, count: 1, text: 도윤에게 돌아가 이야기 나누기, waypoint: npc/artisan}
   rewards: {gold: 204, exp: 50, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
   repeat: none
 
@@ -601,6 +627,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
     - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: home, type: talk, target: npc/trapper, count: 1, text: 강재에게 돌아가 이야기 나누기, waypoint: npc/trapper}
   rewards: {gold: 381, exp: 42, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
   repeat: none
 
@@ -617,6 +644,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 도르래 빌리기, waypoint: npc/trapper}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 강재 곁 · 도르래 옆판의 핀 박기 (허공에 왼쪽 클릭 3번), waypoint: npc/trapper}
     - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 짐 나를 자리 정하기, waypoint: npc/dockkeeper}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
   repeat: none
@@ -635,6 +663,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/void_killifish, count: 2, text: 공허의 바다 · 공허 송사리 2마리 낚기}
     - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: home, type: talk, target: npc/auctioneer, count: 1, text: 명진에게 돌아가 이야기 나누기, waypoint: npc/auctioneer}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
   repeat: none
 
@@ -651,6 +680,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 반송 주소 확인하기, waypoint: npc/auctioneer}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 명진 곁 · 겹쳐 붙인 주소표 한 장 벗기기 (고개 숙여 1.5초 웅크리기), waypoint: npc/auctioneer}
     - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 주문한 상자 묻기, waypoint: npc/cook}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
   repeat: none
@@ -706,6 +736,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
+    - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
 
@@ -722,6 +753,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 빈 눈동자 그림 확인하기, waypoint: npc/navigator}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 해솔 곁 · 지운 눈동자 자국에 종이 비춰 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/navigator}
     - {key: step2, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 고래 눈 보셨는지 묻기, waypoint: npc/hermit}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/iseul, value: 1}]}
   repeat: none
@@ -755,7 +787,7 @@
   end_npc: npc/artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 길드 작업대 · 조그만 배에 돛대 고정하기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 돛의 모양 여쭙기, waypoint: npc/shipwright}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
   repeat: none
@@ -791,6 +823,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
     - {key: step2, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
+    - {key: home, type: talk, target: npc/seori, count: 1, text: 설아에게 돌아가 이야기 나누기, waypoint: npc/seori}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
   repeat: none
 
@@ -841,6 +874,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 사람도 그릴지 여쭙기, waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 종이 인형 둘의 어깨 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
     - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 고래 앞에 사람 자리 정하기, waypoint: npc/iseul}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
   repeat: none
@@ -893,7 +927,7 @@
   end_npc: npc/artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: fieldwork, target: gesture/fit, count: 1, text: 길드 작업대 · 고리 안쪽에 용수철 걸기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 미끼 봉지 걸어 보기, waypoint: npc/tackle_keeper}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
   repeat: none
@@ -912,6 +946,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/end_rod_halfbeak, count: 1, text: 공허의 바다 · 엔드 막대 학꽁치 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/void_stock, count: 1, text: 항구 요리 화로 · 엔드 맑은차 만들기 + 설탕 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: home, type: talk, target: npc/cook, count: 1, text: 보리에게 돌아가 이야기 나누기, waypoint: npc/cook}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
   repeat: none
 
@@ -928,6 +963,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 미끼 봉투 확인하기, waypoint: npc/tackle_keeper}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 소이 곁 · 봉투 여민 자리를 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/tackle_keeper}
     - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 설탕 봉투와 비교하기, waypoint: npc/cook}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/trapper, value: 1}]}
   repeat: none
@@ -1014,6 +1050,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
     - {key: step2, type: catch, target: fish/chorus_seahorse, count: 1, text: 공허의 바다 · 코러스 해마 1마리 낚기 (코러스 미끼)}
+    - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
 
@@ -1030,6 +1067,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 고리에 달린 꽃 보여 주기, waypoint: npc/artisan}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 도윤 곁 · 해마 고리에 꽃대 끼우기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/artisan}
     - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 마지막 종이꽃 자랑하기, waypoint: npc/shore}
   rewards: {gold: 190, exp: 35, reputation: 6, affinity: [{npc: npc/tackle_keeper, value: 6}]}
   repeat: none
@@ -1050,6 +1088,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
     - {key: step2, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: home, type: talk, target: npc/hansol, count: 1, text: 한솔에게 돌아가 이야기 나누기, waypoint: npc/hansol}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
   repeat: none
 
@@ -1066,6 +1105,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 밤중에 부엌에 왔는지 묻기, waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 숟가락으로 그릇 가장자리 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 늦은 배달 있었는지 확인하기, waypoint: npc/post}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
   repeat: none
@@ -1084,6 +1124,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/star_slice, count: 1, text: 항구 요리 화로 · 별가루 멸치회 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: home, type: talk, target: npc/post, count: 1, text: 다온에게 돌아가 이야기 나누기, waypoint: npc/post}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
   repeat: none
 
@@ -1100,6 +1141,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 한밤에 읽던 명단 묻기, waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 명단 일곱째 줄 짚어 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
     - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 명단 읽는 소리 들었는지 묻기, waypoint: npc/bawi}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
   repeat: none
@@ -1150,7 +1192,7 @@
   end_npc: npc/dockkeeper
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 길드 작업대 · 의자 다리의 나무못 두드리기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 의자 등받이 기울기 확인하기, waypoint: npc/seori}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
   repeat: none
@@ -1185,6 +1227,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 의자에 놓을 글 부탁하기, waypoint: npc/hermit}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 한결 곁 · 큰 붓의 먹을 벼루에 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/hermit}
     - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 글씨 크기 확인하기, waypoint: npc/dockkeeper}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
   repeat: none
@@ -1203,6 +1246,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 3, text: 공허의 바다에서 3마리 낚기}
+    - {key: home, type: talk, target: npc/hansol, count: 1, text: 한솔에게 돌아가 이야기 나누기, waypoint: npc/hansol}
   rewards: {gold: 280, exp: 64, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
   repeat: none
 
@@ -1222,6 +1266,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
     - {key: step2, type: catch, target: fish/void_killifish, count: 1, text: 공허의 바다 · 공허 송사리 1마리 낚기}
+    - {key: home, type: talk, target: npc/bawi, count: 1, text: 석주에게 돌아가 이야기 나누기, waypoint: npc/bawi}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
   repeat: none
 
@@ -1238,6 +1283,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 거꾸로 책 보는 법 묻기, waypoint: npc/bawi}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 그림을 돌려 책 모서리 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
     - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 교본 위아래 확인하기, waypoint: npc/tackle_keeper}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/artisan, value: 1}]}
   repeat: none
@@ -1256,6 +1302,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/shell_clamfish, count: 1, text: 공허의 바다 · 껍데기 조개고기 1마리 낚기}
     - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: home, type: talk, target: npc/tackle_keeper, count: 1, text: 소이에게 돌아가 이야기 나누기, waypoint: npc/tackle_keeper}
   rewards: {gold: 381, exp: 42, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
   repeat: none
 
@@ -1272,7 +1319,8 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
-    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: fieldwork, target: gesture/fit, count: 1, text: 길드 작업대 · 모형 낚싯대 끝에 풀줄기 매기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: home, type: talk, target: npc/shore, count: 1, text: 초롱에게 돌아가 이야기 나누기, waypoint: npc/shore}
   rewards: {gold: 190, exp: 46, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
   repeat: none
 
@@ -1290,6 +1338,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
     - {key: step2, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
+    - {key: home, type: talk, target: npc/trapper, count: 1, text: 강재에게 돌아가 이야기 나누기, waypoint: npc/trapper}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
   repeat: none
 
@@ -1307,6 +1356,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 4, text: 공허의 바다에서 4마리 낚기}
+    - {key: home, type: talk, target: npc/morae, count: 1, text: 지호에게 돌아가 이야기 나누기, waypoint: npc/morae}
   rewards: {gold: 197, exp: 48, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
   repeat: none
 
@@ -1323,6 +1373,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 물고기 그림 설명하기, waypoint: npc/morae}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 지호 곁 · 세 점을 짚어 가며 몸통 그리기 (허공에 왼쪽 클릭 3번), waypoint: npc/morae}
     - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 교본에 그림 넣자고 하기, waypoint: npc/artisan}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/navigator, value: 1}]}
   repeat: none
@@ -1358,6 +1409,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
     - {key: step2, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기}
+    - {key: home, type: talk, target: npc/seori, count: 1, text: 설아에게 돌아가 이야기 나누기, waypoint: npc/seori}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
   repeat: none
 
@@ -1374,6 +1426,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 빈 쪽에 그릴 것 묻기, waypoint: npc/shore}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 초롱 곁 · 뒷장 귀퉁이에 발도장 맞춰 찍기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shore}
     - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 교본 마지막 장 의논하기, waypoint: npc/artisan}
   rewards: {gold: 190, exp: 35, reputation: 6, affinity: [{npc: npc/bawi, value: 6}]}
   repeat: none
@@ -1410,7 +1463,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 걸쇠 모양 묻기, waypoint: npc/artisan}
-    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: fieldwork, target: gesture/fit, count: 1, text: 길드 작업대 · 걸쇠에 걸릴 고리 끝 휘기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-3.5,52,-43.5'}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
   repeat: none
 
@@ -1428,6 +1481,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
     - {key: step2, type: catch, target: fish/purpur_jellyfish, count: 1, text: 공허의 바다 · 퍼퍼 해파리고기 1마리 낚기}
+    - {key: home, type: talk, target: npc/iseul, count: 1, text: 이슬에게 돌아가 이야기 나누기, waypoint: npc/iseul}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
   repeat: none
 
@@ -1461,6 +1515,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 상자에 적힌 주소 여쭙기, waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 물에 번진 옛 주소 되짚기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
     - {key: step2, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 옛집 맞는지 확인하기, waypoint: npc/hermit}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
   repeat: none
@@ -1479,6 +1534,7 @@
   objectives:
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
+    - {key: home, type: talk, target: npc/hermit, count: 1, text: 한결에게 돌아가 이야기 나누기, waypoint: npc/hermit}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/hermit, value: 2}]}
   repeat: none
 
@@ -1528,7 +1584,7 @@
   end_npc: npc/artisan
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: fieldwork, target: gesture/tap, count: 1, text: 길드 작업대 · 세 번째 칸을 나눌 나무판 대기 (허공에 왼쪽 클릭 3번), waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: step2, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 상자에 한 칸 더 넣어도 될지 묻기, waypoint: npc/hermit}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
   repeat: none
@@ -1598,7 +1654,7 @@
   end_npc: npc/tackle_keeper
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step1, type: fieldwork, target: gesture/look, count: 1, text: 길드 작업대 · 덧댄 천 너머로 구멍 살피기 (고개 숙여 1.5초 웅크리기), waypoint: 'harbor_main,-3.5,52,-43.5'}
     - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 덧댄 천 보여 주기, waypoint: npc/aircrew}
   rewards: {gold: 169, exp: 40, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
   repeat: none
@@ -1617,6 +1673,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
     - {key: step2, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: home, type: talk, target: npc/iseul, count: 1, text: 이슬에게 돌아가 이야기 나누기, waypoint: npc/iseul}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
   repeat: none
 
@@ -1633,6 +1690,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 밧줄 자른 뒤 일 묻기, waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 풀어 놓은 밧줄 끝을 당겨 보기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
     - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 물가에서 본 일 듣기, waypoint: npc/shipwright}
   rewards: {gold: 100, exp: 17, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
   repeat: none
@@ -1650,7 +1708,8 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
-    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: fieldwork, target: gesture/fit, count: 1, text: 길드 작업대 · 풀을 꼬아 손목 고리 엮기 (웅크리고 초록 글씨에 일어나기), waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: home, type: talk, target: npc/dockkeeper, count: 1, text: 유담에게 돌아가 이야기 나누기, waypoint: npc/dockkeeper}
   rewards: {gold: 190, exp: 46, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
   repeat: none
 
@@ -1668,6 +1727,7 @@
   objectives:
     - {key: step1, type: catch, target: fish/stardust_anchovy, count: 1, text: 공허의 바다 · 별가루 멸치 1마리 낚기}
     - {key: step2, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
+    - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 183, exp: 44, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
 

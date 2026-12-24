@@ -155,6 +155,11 @@ public final class QuestMachine {
      * objectives start at 0.
      */
     public static Progress migrate(QuestDef quest, Progress progress) {
+        return migrate(quest, progress, false);
+    }
+
+    /** Grandfather a report already earned before the regional interludes were introduced. */
+    public static Progress migrate(QuestDef quest, Progress progress, boolean readyBeforeUpdate) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (Objective o : quest.objectives()) {
             for (var saved : progress.counts().entrySet()) {
@@ -163,6 +168,11 @@ public final class QuestMachine {
                     counts.put(saved.getKey(), saved.getValue());
             }
             int value = progress.count(o.key());
+            if (readyBeforeUpdate
+                    && quest.id().id().path().startsWith("quest/region/tale_")
+                    && (o.key().equals("interlude") || o.key().equals("home"))) {
+                value = o.count();
+            }
             if (value > 0) {
                 counts.put(o.key(), Math.min(value, o.count()));
             }

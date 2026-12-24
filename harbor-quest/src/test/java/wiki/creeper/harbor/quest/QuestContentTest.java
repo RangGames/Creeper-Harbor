@@ -25,6 +25,8 @@ import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.content.Target;
+import wiki.creeper.harbor.quest.logic.Progress;
+import wiki.creeper.harbor.quest.logic.QuestMachine;
 
 class QuestContentTest {
 
@@ -307,5 +309,50 @@ class QuestContentTest {
         ContentSnapshot s = r.orThrow();
         assertTrue(s.all(QuestDef.TYPE).size() >= 10);
         assertEquals(7, s.single(BoardRules.TYPE).ladder().size());
+    }
+
+    private void writeTale(String field) throws IOException {
+        write(
+                "quests/tales.yml",
+                """
+                - id: quest/region/tale_test
+                  name: Test
+                  type: region
+                  objectives_mode: sequence
+                  objectives:
+                    - {key: step1, type: talk, target: npc/first}
+                    - {key: interlude, type: fieldwork, %s}
+                    - {key: step2, type: talk, target: npc/second}
+                    - {key: home, type: talk, target: npc/third}
+                """
+                        .formatted(field));
+    }
+
+    @Test
+    void readyReportsSurviveWhileActivePlayersStillSeeTheNewScene() throws IOException {
+        writeTale("target: gesture/look, waypoint: npc/first");
+        var loaded = load();
+        assertTrue(loaded.isOk(), errors(loaded));
+        var q =
+                loaded.orThrow()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/region/tale_test"))
+                        .orElseThrow();
+        var prior = Progress.start(1, "once", Progress.Snapshot.NONE, 1L);
+        var active = prior.withCounts(java.util.Map.of("step1", 1), 1);
+        var ready = prior.withCounts(java.util.Map.of("step1", 1, "step2", 1), 2);
+        var migrated = QuestMachine.migrate(q, active, false);
+        assertEquals("interlude", QuestMachine.current(q, migrated).getFirst().key());
+        assertFalse(QuestMachine.ready(q, migrated));
+        var report = QuestMachine.migrate(q, ready, true);
+        assertTrue(QuestMachine.ready(q, report));
+        assertEquals(report, QuestMachine.migrate(q, report, true));
+    }
+
+    @Test
+    void rejectsUnknownGestureOrMissingSite() throws IOException {
+        writeTale("target: gesture/missing, waypoint: npc/first");
+        assertFalse(load().isOk());
+        writeTale("target: gesture/tap");
+        assertFalse(load().isOk());
     }
 }

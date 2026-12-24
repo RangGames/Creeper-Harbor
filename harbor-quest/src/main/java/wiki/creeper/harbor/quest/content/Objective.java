@@ -71,6 +71,7 @@ public record Objective(
                                     "job_level",
                                     "job_tier",
                                     "red_crab",
+                                    "fieldwork",
                                     "boss",
                                     "chart_percent",
                                     "use_item",
@@ -251,6 +252,14 @@ public record Objective(
                         ? n.enumValue("source", CatchFilter.class).orElse(CatchFilter.ROD)
                         : CatchFilter.ROD;
         Waypoint waypoint = n.get("waypoint").map(w -> waypoint(w, ctx)).orElse(null);
+        if (type.equals("fieldwork")) {
+            if (!Set.of("gesture/look", "gesture/tap", "gesture/fit").contains(rawTarget)
+                    || count != 1
+                    || waypoint == null) {
+                n.error(
+                        "fieldwork 목표에는 gesture/look, gesture/tap, gesture/fit 중 하나와 waypoint, 수량 1이 필요합니다");
+            }
+        }
         String scope = n.string("scope", "season");
         if (!scope.equals("season") && !scope.equals("total")) {
             n.error("scope는 season 또는 total이어야 합니다: " + scope);

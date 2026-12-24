@@ -25,6 +25,7 @@ import wiki.creeper.harbor.quest.logic.Progress;
 public final class QuestServices {
 
     private final QuestEngine engine;
+    final Fieldwork fieldwork;
     private final RewardPayer payer;
     private final BoardManager board;
     private final Tracker tracker;
@@ -36,6 +37,7 @@ public final class QuestServices {
 
     private QuestServices(QuestEngine engine) {
         this.engine = engine;
+        this.fieldwork = new Fieldwork(engine);
         this.payer = new RewardPayer(engine);
         this.board = new BoardManager(engine);
         this.tracker = new Tracker(engine);
@@ -88,6 +90,7 @@ public final class QuestServices {
         var _ = engine.tasks.timer(20, 20, trackerBar::refresh);
         var _ = engine.tasks.timer(20, 20, locator::refresh);
         var _ = engine.tasks.timer(10, 10, tracker::pollPositions);
+        var _ = engine.tasks.timer(2, 2, fieldwork::tick);
         long waypointTicks =
                 Math.max(1, engine.balance().integer("quest.tracker.waypoint_refresh_ticks", 5));
         var _ = engine.tasks.timer(40, waypointTicks, tracker::showWaypoints);
@@ -162,6 +165,7 @@ public final class QuestServices {
     }
 
     void forget(java.util.UUID uuid) {
+        fieldwork.forget(uuid);
         engine.forget(uuid);
         tracker.forget(uuid);
         trackerBar.forget(uuid);

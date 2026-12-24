@@ -325,7 +325,7 @@ public final class Tracker {
         return (int) Math.floorMod(Math.round(relative / 45.0), 8L);
     }
 
-    private @Nullable Location location(Player player, QuestDef def, Objective o) {
+    @Nullable Location location(Player player, QuestDef def, Objective o) {
         Objective.Waypoint wp = o.waypoint();
         if (wp != null) {
             NpcId npc = wp.npc();

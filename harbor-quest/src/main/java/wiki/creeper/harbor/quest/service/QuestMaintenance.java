@@ -50,7 +50,8 @@ final class QuestMaintenance {
             if (e.progress().version() == def.get().hash()) {
                 continue;
             }
-            Progress moved = QuestMachine.migrate(def.get(), e.progress());
+            Progress moved =
+                    QuestMachine.migrate(def.get(), e.progress(), e.state() == QuestState.READY);
             QuestState state =
                     QuestMachine.afterProgress(e.state(), QuestMachine.ready(def.get(), moved));
             QuestEntry updated = new QuestEntry(e.quest(), e.season(), state, moved);

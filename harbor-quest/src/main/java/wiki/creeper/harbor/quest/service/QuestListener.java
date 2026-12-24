@@ -57,11 +57,13 @@ public final class QuestListener implements Listener {
 
     private final QuestServices services;
     private final QuestEngine engine;
+    private final QuestScenes scenes;
     private final Map<UUID, Long> lastUse = new HashMap<>();
 
     public QuestListener(QuestServices services) {
         this.services = services;
         this.engine = services.engine();
+        this.scenes = new QuestScenes(engine);
     }
 
     // ------------------------------------------------------------------ Join
@@ -218,16 +220,19 @@ public final class QuestListener implements Listener {
                 player,
                 "talk",
                 (d, o) ->
-                        o.node() == null && QuestEngine.npcOf(d, o).map(npc::equals).orElse(false),
+                        o.node() == null
+                                && QuestEngine.npcOf(d, o).map(npc::equals).orElse(false)
+                                && !scenes.scripted(d, o),
                 1,
                 false);
         HarborPlayer hp = engine.api.players().get(player);
-        engine.npcTurnIn(player, hp, event.npc())
-                .ifPresent(
-                        def -> {
-                            event.setCancelled(true);
-                            var _ = engine.turnIn(player, def.id());
-                        });
+        var ready = engine.npcTurnIn(player, hp, npc);
+        if (ready.isPresent()) {
+            event.setCancelled(true);
+            var _ = engine.turnIn(player, ready.get().id());
+        } else if (scenes.open(player, hp, npc)) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -241,6 +246,11 @@ public final class QuestListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onUse(PlayerInteractEvent event) {
+        // Empty air clicks may be pre-cancelled by the server. Never count hitting a block.
+        if (event.getHand() == EquipmentSlot.HAND && event.getAction() == Action.LEFT_CLICK_AIR) {
+            services.fieldwork.tap(event.getPlayer());
+            return;
+        }
         if (event.getHand() != EquipmentSlot.HAND
                 || (event.getAction() != Action.RIGHT_CLICK_AIR
                         && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {

@@ -156,7 +156,12 @@ final class ObjectiveProgressor {
                 def.turnInNpc()
                         .map(n -> QuestEngine.plain(engine.deps.npcs().displayName(player, n)))
                         .orElse("");
-        if (engine.payer().hasDeliveryItems(player, def)) engine.notifier().ready(player, def, npc);
+        // The final exchange already has the player at the recipient and pays out immediately.
+        boolean reporting =
+                def.id().id().path().startsWith("quest/region/tale_")
+                        && def.objective("home").isPresent();
+        if (!reporting && engine.payer().hasDeliveryItems(player, def))
+            engine.notifier().ready(player, def, npc);
         engine.refreshMarkers(player.getUniqueId());
         if (def.turnInNpc().isEmpty()
                 && def.rewards().jobAdvance() == 0
