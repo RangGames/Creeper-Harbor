@@ -78,13 +78,24 @@ public final class ChatBridge implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
-        if (!redis.isConnected()) {
+        if (!redis.isConnected()
+                && !PlainTextComponentSerializer.plainText()
+                        .serialize(event.originalMessage())
+                        .startsWith(PARTY_PREFIX)) {
             return;
         }
         event.setCancelled(true);
         Player player = event.getPlayer();
         String text = PlainTextComponentSerializer.plainText().serialize(event.originalMessage());
-        var _ = tasks.sync(() -> send(player, text));
+        var _ =
+                tasks.sync(
+                        () -> {
+                            try {
+                                send(player, text);
+                            } catch (RuntimeException | LinkageError ex) {
+                                failed(player, ex);
+                            }
+                        });
     }
 
     private void send(Player player, String raw) {
@@ -106,29 +117,45 @@ public final class ChatBridge implements Listener {
                 text = text.substring(PARTY_PREFIX.length()).strip();
             }
         }
-        bus.publish(
-                ProxyMessages.toProxy(ChatMessage.class),
-                new ChatMessage(
-                        player.getUniqueId(),
-                        player.getName(),
-                        infra.serverId(),
-                        channel,
-                        text,
-                        recipients,
-                        format(
-                                player,
-                                channel.equals("party") ? "chat.party_format" : "chat.format"),
-                        player.hasPermission("harbor.admin")));
+        var _ =
+                bus.publishChecked(
+                                ProxyMessages.toProxy(ChatMessage.class),
+                                new ChatMessage(
+                                        player.getUniqueId(),
+                                        player.getName(),
+                                        infra.serverId(),
+                                        channel,
+                                        text,
+                                        recipients,
+                                        format(
+                                                player,
+                                                channel.equals("party")
+                                                        ? "chat.party_format"
+                                                        : "chat.format"),
+                                        player.hasPermission("harbor.admin")))
+                        .orTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                        .whenCompleteAsync(
+                                (count, error) -> {
+                                    if (error != null || count == null || count == 0L)
+                                        failed(player, error);
+                                },
+                                tasks.main());
+    }
+
+    private static void failed(Player player, @Nullable Throwable error) {
+        org.bukkit.Bukkit.getLogger()
+                .log(java.util.logging.Level.WARNING, "Harbor chat relay unavailable", error);
+        if (player.isOnline()) Harbor.api().messages().send(player, "chat.delivery_failed");
     }
 
     /** Adventure JSON of the format key rendered for this player (null if the key is missing). */
     private @Nullable String format(Player player, String key) {
-        Optional<String> template = content.get().single(Messages.TYPE).get(key);
-        if (template.isEmpty()) {
-            return null;
-        }
-        PlaceholderApiHook.Applied applied = papi.apply(player, template.get());
         try {
+            Optional<String> template = content.get().single(Messages.TYPE).get(key);
+            if (template.isEmpty()) {
+                return null;
+            }
+            PlaceholderApiHook.Applied applied = papi.apply(player, template.get());
             Component line =
                     MiniMessage.miniMessage()
                             .deserialize(
@@ -142,7 +169,9 @@ public final class ChatBridge implements Listener {
                                     Placeholder.unparsed("server", infra.serverId()),
                                     Placeholder.unparsed("message", ProxyMessages.MESSAGE_SLOT));
             return GsonComponentSerializer.gson().serialize(line);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
+            org.bukkit.Bukkit.getLogger()
+                    .log(java.util.logging.Level.WARNING, "Harbor chat decoration unavailable", e);
             return null; // on a format error, fall back to the proxy's default format
         }
     }

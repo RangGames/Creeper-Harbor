@@ -36,7 +36,7 @@ import wiki.creeper.harbor.common.redis.MessageBus;
 final class ChatRelay {
 
     /** Per-sender spam check state. */
-    private static final class SenderState {
+    static final class SenderState {
         String lastMessage = "";
         int repeats;
         final Deque<Instant> recent = new ArrayDeque<>();
@@ -175,11 +175,18 @@ final class ChatRelay {
      */
     private boolean allow(UUID sender, String message) {
         SenderState state = senders.computeIfAbsent(sender, k -> new SenderState());
-        Instant now = Instant.now();
+        return allow(state, message, Instant.now(), config.chat());
+    }
+
+    static boolean allow(SenderState state, String message, Instant now, ProxyConfig.Chat limits) {
         synchronized (state) {
             if (now.isBefore(state.blockedUntil)) {
                 return false;
             }
+            if (state.recent.isEmpty()
+                    || !now.isBefore(
+                            state.recent.getLast().plusSeconds(Math.max(1, limits.blockSeconds()))))
+                state.repeats = 0;
             state.repeats = message.equalsIgnoreCase(state.lastMessage) ? state.repeats + 1 : 1;
             state.lastMessage = message;
             state.recent.addLast(now);
@@ -187,9 +194,11 @@ final class ChatRelay {
                     && state.recent.peekFirst().isBefore(now.minusSeconds(1))) {
                 state.recent.pollFirst();
             }
-            if (state.repeats >= config.chat().repeatLimit()
-                    || state.recent.size() > config.chat().linesPerSecond()) {
-                state.blockedUntil = now.plusSeconds(config.chat().blockSeconds());
+            if (state.repeats >= limits.repeatLimit()
+                    || state.recent.size() > limits.linesPerSecond()) {
+                state.blockedUntil = now.plusSeconds(limits.blockSeconds());
+                state.repeats = 0;
+                state.recent.clear();
                 return false;
             }
             return true;

@@ -1607,6 +1607,7 @@ fish_demo:
 #   <chat_icon> 채팅 아이콘 · <title> 장착한 칭호(칭호 테두리 포함) — 둘 다 뒤에 빈칸 포함, 없으면 비어 있다 (Shop이 채운다)
 #   <display_name>은 Shop의 이름 색이 들어간 이름 (Shop이 없으면 계정 이름)
 chat:
+  delivery_failed: "<gray>채팅 전달을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.</gray>"
   format: "<gray>[<server>]</gray> <chat_icon><title><fleet_flag><head><white><display_name></white><gray>:</gray> <message>"
   party_format: "<aqua>[파티]</aqua> <chat_icon><title><fleet_flag><head><white><display_name></white><gray>:</gray> <message>"
 

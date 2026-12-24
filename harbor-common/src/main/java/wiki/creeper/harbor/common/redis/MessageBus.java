@@ -77,28 +77,34 @@ public final class MessageBus implements AutoCloseable {
 
     /** Sends a message. On failure only logs, and the game continues. */
     public <T extends Record> void publish(Channel<T> channel, T payload) {
-        JsonObject envelope = new JsonObject();
-        envelope.addProperty("type", channel.type().getSimpleName());
-        envelope.addProperty("server", serverId);
-        envelope.addProperty("sent_at", Instant.now().toString());
-        envelope.add("payload", Json.GSON.toJsonTree(payload));
+        var _ =
+                publishChecked(channel, payload)
+                        .exceptionally(
+                                e -> {
+                                    LOG.log(
+                                            Level.WARNING,
+                                            "Redis 발행 실패 ("
+                                                    + channel.name()
+                                                    + "): "
+                                                    + e.getMessage());
+                                    return 0L;
+                                });
+    }
+
+    public <T extends Record> CompletableFuture<Long> publishChecked(
+            Channel<T> channel, T payload) {
         try {
-            var _ =
-                    redis.connection()
-                            .async()
-                            .publish(channel.name(), envelope.toString())
-                            .exceptionally(
-                                    e -> {
-                                        LOG.log(
-                                                Level.WARNING,
-                                                "Redis 발행 실패 ("
-                                                        + channel.name()
-                                                        + "): "
-                                                        + e.getMessage());
-                                        return 0L;
-                                    });
-        } catch (RuntimeException e) {
-            LOG.log(Level.WARNING, "Redis 발행 실패 (" + channel.name() + "): " + e.getMessage());
+            JsonObject envelope = new JsonObject();
+            envelope.addProperty("type", channel.type().getSimpleName());
+            envelope.addProperty("server", serverId);
+            envelope.addProperty("sent_at", Instant.now().toString());
+            envelope.add("payload", Json.GSON.toJsonTree(payload));
+            return redis.connection()
+                    .async()
+                    .publish(channel.name(), envelope.toString())
+                    .toCompletableFuture();
+        } catch (RuntimeException ex) {
+            return CompletableFuture.failedFuture(ex);
         }
     }
 

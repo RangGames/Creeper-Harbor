@@ -36,6 +36,37 @@ public final class ServerRouter implements Listener {
 
     private final WorldKit kit;
 
+    private volatile @Nullable Location dockWaiting;
+    private java.util.function.BiFunction<
+                    Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
+            prepareDock = (p, loc) -> java.util.concurrent.CompletableFuture.completedFuture(true);
+
+    public void docks(
+            @Nullable Location waiting,
+            java.util.function.BiFunction<
+                            Player, Location, java.util.concurrent.CompletableFuture<Boolean>>
+                    prepare) {
+        dockWaiting = waiting;
+        prepareDock = prepare;
+    }
+
+    // Paper restores the last saved plot before PlayerJoinEvent unless the initial spawn is
+    // overridden.
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSpawn(io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent event) {
+        Location waiting = dockWaiting;
+        if (waiting == null) return;
+        UUID id = event.getConnection().getProfile().getId();
+        if (id == null) return;
+        try {
+            if (kit.api().redis().sync().exists(KEY + id) > 0)
+                event.setSpawnLocation(waiting.clone());
+        } catch (RuntimeException e) {
+            event.setSpawnLocation(waiting.clone());
+            kit.log().warn("Dock arrival lookup failed", e);
+        }
+    }
+
     public ServerRouter(WorldKit kit) {
         this.kit = kit;
     }
@@ -149,11 +180,13 @@ public final class ServerRouter implements Listener {
                 kit.tasks()
                         .supplyAsync(
                                 () -> {
-                                    String raw = kit.api().redis().sync().get(KEY + uuid);
-                                    if (raw != null) {
-                                        kit.api().redis().sync().del(KEY + uuid);
-                                    }
-                                    return raw;
+                                    return kit.api()
+                                            .redis()
+                                            .sync()
+                                            .<String>eval(
+                                                    "local v=redis.call('GET',KEYS[1]); if v then redis.call('DEL',KEYS[1]); end; return v",
+                                                    io.lettuce.core.ScriptOutputType.VALUE,
+                                                    new String[] {KEY + uuid});
                                 })
                         .thenAcceptAsync(
                                 raw -> {
@@ -178,13 +211,37 @@ public final class ServerRouter implements Listener {
                                                         0);
                                         curtain().hold(player);
                                         var _ =
-                                                player.teleportAsync(
-                                                                target,
-                                                                PlayerTeleportEvent.TeleportCause
-                                                                        .PLUGIN)
+                                                prepareDock
+                                                        .apply(player, target)
+                                                        .thenComposeAsync(
+                                                                ready -> {
+                                                                    if (!ready
+                                                                            || !player.isOnline())
+                                                                        return java.util.concurrent
+                                                                                .CompletableFuture
+                                                                                .completedFuture(
+                                                                                        false);
+                                                                    return player.teleportAsync(
+                                                                            target,
+                                                                            PlayerTeleportEvent
+                                                                                    .TeleportCause
+                                                                                    .PLUGIN);
+                                                                },
+                                                                kit.tasks().main())
                                                         .whenCompleteAsync(
-                                                                (ok, error) ->
-                                                                        curtain().reveal(player),
+                                                                (ok, error) -> {
+                                                                    if (error != null)
+                                                                        kit.log()
+                                                                                .warn(
+                                                                                        "Arrival failed",
+                                                                                        error);
+                                                                    if (!player.isOnline()) return;
+                                                                    if (!Boolean.TRUE.equals(ok))
+                                                                        kit.send(
+                                                                                player,
+                                                                                "world.route.failed");
+                                                                    curtain().reveal(player);
+                                                                },
                                                                 kit.tasks().main());
                                     } catch (RuntimeException e) {
                                         curtain().reveal(player);

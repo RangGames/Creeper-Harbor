@@ -162,8 +162,42 @@ public final class HousingManager implements HousingService, Listener {
         menu.useDecor(palette, shop);
     }
 
+    private CompletableFuture<Boolean> prepareArrival(Player player, Location target) {
+        World world = target.getWorld();
+        if (world == null || !isHousingWorld(world)) return CompletableFuture.completedFuture(true);
+        var cell = PlotGrid.cellAt(target.getX(), target.getZ(), kit.balance().housingCell());
+        return store.loadById(PlotGrid.index(cell.x(), cell.z()))
+                .thenComposeAsync(
+                        found -> {
+                            if (found.isEmpty() || !player.isOnline())
+                                return CompletableFuture.completedFuture(false);
+                            var state = found.get();
+                            var plot = state.info;
+                            if (!plot.contains(plot.world(), target.getX(), target.getZ())
+                                    || !PlotPresence.allowed(player, state))
+                                return CompletableFuture.completedFuture(false);
+                            return world.getChunkAtAsync(target)
+                                    .thenApplyAsync(
+                                            chunk -> {
+                                                if (!player.isOnline()
+                                                        || !PlotPresence.allowed(player, state)
+                                                        || store.state(plot.plotId()).orElse(null)
+                                                                != state) return false;
+                                                IslandStyle.prepare(
+                                                        world,
+                                                        state.info,
+                                                        kit.balance().housingFloorY());
+                                                return true;
+                                            },
+                                            kit.tasks().main());
+                        },
+                        kit.tasks().main());
+    }
+
     public void start() {
         HousingWorld.ensure(kit);
+        World first = Bukkit.getWorlds().getFirst();
+        router.docks(safety.staging(first) ? first.getSpawnLocation() : null, this::prepareArrival);
         if (Bukkit.getPluginManager().isPluginEnabled("Harbor-Npc")) CutsceneGuard.register(this);
         var _ = kit.tasks().timer(20 * 60, 20 * 60, store::unloadIdle);
         store.subscribe();
@@ -628,7 +662,7 @@ public final class HousingManager implements HousingService, Listener {
         var _ =
                 kit.tasks()
                         .later(
-                                160,
+                                600,
                                 () -> {
                                     if (player.isOnline() && safety.staging(player.getWorld())) {
                                         returns.leave(player);
