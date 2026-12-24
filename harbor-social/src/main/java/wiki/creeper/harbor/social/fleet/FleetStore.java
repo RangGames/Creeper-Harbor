@@ -146,7 +146,7 @@ final class FleetStore {
 
     static long sync(Connection c, UUID id, Params cfg, @Nullable FleetDock dock)
             throws SQLException {
-        if (dock == null) throw new Denied("출항 후 항구에서 이용해 주세요.");
+        if (dock == null) throw new Denied(FleetText.text("harbor"));
         Map<UUID, Boolean> members = new HashMap<>();
         try (var ps =
                         prepare(
@@ -171,12 +171,11 @@ final class FleetStore {
     }
 
     static void available(Connection c, UUID who, long now) throws SQLException {
-        require(
-                num(c, "SELECT expiry FROM social_fleet_wait WHERE uuid=? FOR UPDATE", who) <= now,
-                "탈퇴 대기 시간이 남았습니다.");
+        long until = num(c, "SELECT expiry FROM social_fleet_wait WHERE uuid=? FOR UPDATE", who);
+        if (until > now) throw new Denied(FleetText.text("wait", 1 + (until - now - 1) / 60000));
         require(
                 one(c, "SELECT fleet FROM social_crew WHERE uuid=? FOR UPDATE", who).isEmpty(),
-                "이미 소속된 선단이 있어요.");
+                FleetText.text("member"));
     }
 
     static void add(Connection c, UUID id, UUID who, int grade, int day) throws SQLException {
@@ -193,7 +192,7 @@ final class FleetStore {
 
     static long found(Connection c, Action a, UUID id, FleetDock dock) throws SQLException {
         available(c, a.who, a.now);
-        require(validName(a.arg), "한글·영문·숫자·밑줄 2~10자로 지어 주세요.");
+        require(validName(a.arg), FleetText.text("name"));
         update(c, "INSERT INTO social_fleet(id,name) VALUES(?,?)", id, a.arg);
         add(c, id, a.who, 4, a.day);
         return sync(c, id, a.rules, dock);
@@ -206,7 +205,7 @@ final class FleetStore {
         require(
                 lines(c, "SELECT uuid FROM social_crew WHERE fleet=? FOR UPDATE", id).size()
                         < limit,
-                "선단이 가득 찼어요.");
+                FleetText.text("full", limit));
         add(c, id, who, 0, a.day);
     }
 
@@ -231,17 +230,17 @@ final class FleetStore {
         if (cmd.equals("가입") || cmd.equals("방문") || cmd.equals("응원")) {
             String key =
                     one(c, "SELECT id FROM social_fleet WHERE name=? AND NOT closed FOR UPDATE", s);
-            require(!key.isEmpty(), "선단 이름을 확인해 주세요.");
+            require(!key.isEmpty(), FleetText.text("no_name", s));
             UUID id = UUID.fromString(key);
             if (!cmd.equals("가입")) {
                 require(
                         num(c, "SELECT visitors FROM social_fleet WHERE id=?", id) > 0,
-                        "비공개 부두입니다.");
+                        FleetText.text("private_dock"));
                 if (cmd.equals("방문")) return new Reply("", -1, id, null);
                 require(
                         num(c, "SELECT COUNT(*) FROM social_crew WHERE fleet=? AND uuid=?", id, u)
                                 == 0,
-                        "다른 선단만 응원할 수 있어요.");
+                        FleetText.text("own_like"));
                 require(
                         update(
                                         c,
@@ -250,13 +249,13 @@ final class FleetStore {
                                         u,
                                         week(day))
                                 == 1,
-                        "이번 주에 이미 응원했어요.");
-                return new Reply("응원을 보냈습니다.");
+                        FleetText.text("liked"));
+                return new Reply(FleetText.text("like", s));
             }
             available(c, u, now);
             String mode =
                     one(c, "SELECT admission FROM social_fleet WHERE id=? AND dissolve_at=0", id);
-            require(!mode.isEmpty(), "해산을 준비 중인 선단입니다.");
+            require(!mode.isEmpty(), FleetText.text("closing"));
             if (!mode.equals("자유")
                     && num(
                                     c,
@@ -264,29 +263,29 @@ final class FleetStore {
                                     id,
                                     u)
                             <= now) {
-                require(mode.equals("승인"), "초대가 필요합니다.");
+                require(mode.equals("승인"), FleetText.text("invite_only"));
                 update(
                         c,
                         "INSERT INTO social_fleet_request VALUES(?,?,0,?) ON DUPLICATE KEY UPDATE expiry=VALUES(expiry)",
                         id,
                         u,
                         now + 24 * HOUR);
-                return new Reply("가입 신청을 보냈어요. 24시간 동안 유효합니다.");
+                return new Reply(FleetText.text("applied", s));
             }
             join(c, a, id, u);
-            return new Reply("견습 선원으로 가입했습니다.", sync(c, id, cfg, dock), null, null);
+            return new Reply(FleetText.text("joined", s), sync(c, id, cfg, dock), null, null);
         }
         Crew m = get(c, u, true);
-        if (m == null) throw new Denied("먼저 선단에 가입하세요.");
+        if (m == null) throw new Denied(FleetText.text("not_member"));
         UUID id = m.id;
         int rank = m.rank, lv = level(m.xp, cfg.step);
         boolean refresh = false;
-        String msg = "처리했습니다.";
+        String msg;
         if (cmd.equals("부두")) return new Reply("", -1, id, null);
         switch (cmd) {
             case "초대", "승인", "거절" -> {
                 if (rank < 3 || t == null || m.closing != 0)
-                    throw new Denied("부선장 이상만 모집할 수 있습니다.");
+                    throw new Denied(FleetText.text("recruit_rank"));
                 if (cmd.equals("초대")) {
                     available(c, t, now);
                     require(
@@ -298,14 +297,14 @@ final class FleetStore {
                                             t,
                                             u)
                                     == 0,
-                            "초대할 수 없습니다.");
+                            FleetText.text("invite_error"));
                     update(
                             c,
                             "INSERT INTO social_fleet_request VALUES(?,?,1,?) ON DUPLICATE KEY UPDATE expiry=VALUES(expiry)",
                             id,
                             t,
                             now + 24 * HOUR);
-                    msg = "초대를 보냈습니다. /선단 가입 " + m.name;
+                    msg = FleetText.text("sent", s);
                 } else {
                     require(
                             update(
@@ -315,22 +314,24 @@ final class FleetStore {
                                             t,
                                             now)
                                     == 1,
-                            "유효한 가입 신청이 없어요.");
+                            FleetText.text("expired", s));
                     if (cmd.equals("승인")) {
                         join(c, a, id, t);
+                        msg = FleetText.text("accepted", s);
                         refresh = true;
-                    }
+                    } else msg = FleetText.text("rejected", s);
                 }
             }
             case "탈퇴", "추방", "직책", "위임", "승계" -> {
                 if (cmd.equals("탈퇴")) {
-                    require(rank != 4, "먼저 선장을 위임하세요.");
-                    require(s.equals("확인"), "기여도·개인 선단 주화·보급품은 사라집니다. /선단 탈퇴 확인");
+                    require(rank != 4, FleetText.text("leader_leave"));
+                    require(s.equals("확인"), FleetText.text("leave_warn", cfg.cooldown()));
                     remove(c, a, id, u);
+                    msg = FleetText.text("left", m.name, cfg.cooldown());
                 } else if (cmd.equals("승계")) {
                     require(
                             rank == 3 && s.equals("확인") && m.closing == 0,
-                            "부선장만 /선단 승계 확인 으로 승계할 수 있어요.");
+                            FleetText.text("succession"));
                     require(
                             update(
                                             c,
@@ -338,10 +339,11 @@ final class FleetStore {
                                             id,
                                             day - 30)
                                     == 1,
-                            "선장이 30일 이상 미접속한 경우에만 가능합니다.");
+                            FleetText.text("recent"));
                     update(c, "UPDATE social_crew SET grade=4 WHERE uuid=?", u);
+                    msg = FleetText.text("succeeded");
                 } else {
-                    if (t == null || u.equals(t)) throw new Denied("다른 선원을 지정해 주세요.");
+                    if (t == null || u.equals(t)) throw new Denied(FleetText.text("other"));
                     int other =
                             (int)
                                             num(
@@ -350,18 +352,23 @@ final class FleetStore {
                                                     t,
                                                     id)
                                     - 1;
-                    require(other >= 0 && canManage(rank, other), "해당 선원에 대한 권한이 없습니다.");
+                    require(other >= 0 && canManage(rank, other), FleetText.text("manage"));
                     if (cmd.equals("추방")) {
-                        require(!d.isBlank(), "추방 사유를 적어 주세요.");
+                        require(!d.isBlank(), FleetText.text("reason", s));
                         remove(c, a, id, t);
+                        msg = FleetText.text("removed", s);
                     } else if (cmd.equals("위임")) {
-                        require(rank == 4 && d.equals("확인") && m.closing == 0, "/선단 위임 닉네임 확인");
+                        require(
+                                rank == 4 && d.equals("확인") && m.closing == 0,
+                                FleetText.text("transfer", s));
                         update(c, "UPDATE social_crew SET grade=3 WHERE uuid=?", u);
                         update(c, "UPDATE social_crew SET grade=4 WHERE uuid=?", t);
+                        msg = FleetText.text("handed", s);
                     } else {
                         int next = RANKS.indexOf(d);
-                        require(next >= 0 && next < rank, "직책은 견습·선원·항해사·부선장 중 본인보다 아래로 지정하세요.");
+                        require(next >= 0 && next < rank, FleetText.text("rank", s));
                         update(c, "UPDATE social_crew SET grade=? WHERE uuid=?", next, t);
+                        msg = FleetText.text("ranked", s, d);
                         if (next < 2)
                             update(
                                     c,
@@ -373,11 +380,14 @@ final class FleetStore {
                 refresh = true;
             }
             case "공지", "소개", "모집", "공개", "문양저장" -> {
-                require(rank >= 3, "부선장 이상의 권한이 필요해요.");
+                require(rank >= 3, FleetText.text("officer"));
                 switch (cmd) {
                     case "공지", "소개" -> {
+                        msg = FleetText.text("published", cmd);
                         String text = (s + " " + d).trim();
-                        require(!text.isEmpty() && text.length() <= 60, "1~60자로 입력해 주세요.");
+                        require(
+                                !text.isEmpty() && text.length() <= 60,
+                                FleetText.text("length", cmd, text.length()));
                         update(
                                 c,
                                 "UPDATE social_fleet SET "
@@ -387,11 +397,16 @@ final class FleetStore {
                                 id);
                     }
                     case "모집" -> {
-                        require(List.of("자유", "승인", "초대").contains(s), "자유·승인·초대 중 선택하세요.");
+                        msg = FleetText.text("mode", s);
+                        require(List.of("자유", "승인", "초대").contains(s), FleetText.text("admission"));
                         update(c, "UPDATE social_fleet SET admission=? WHERE id=?", s, id);
                     }
                     case "공개" -> {
-                        require(List.of("켜기", "끄기").contains(s), "켜기 또는 끄기를 선택하세요.");
+                        msg =
+                                s.equals("켜기")
+                                        ? FleetText.text("opened", m.name)
+                                        : FleetText.text("closed");
+                        require(List.of("켜기", "끄기").contains(s), FleetText.text("visibility"));
                         update(
                                 c,
                                 "UPDATE social_fleet SET visitors=? WHERE id=?",
@@ -400,29 +415,30 @@ final class FleetStore {
                         refresh = true;
                     }
                     default -> {
-                        require(
-                                validBadge(s) && id.toString().equals(d),
-                                "소속이 바뀌었습니다. 편집기를 다시 여세요.");
+                        require(validBadge(s) && id.toString().equals(d), FleetText.text("reopen"));
                         update(c, "UPDATE social_fleet SET badge=? WHERE id=?", s, id);
-                        msg = "선단 문양을 저장했습니다.";
+                        msg = FleetText.text("saved");
                     }
                 }
             }
             case "해산" -> {
-                require(rank == 4, "선장만 해산할 수 있어요.");
+                require(rank == 4, FleetText.text("leader_only"));
                 if (s.equals("예약") && m.closing == 0) {
                     update(
                             c,
                             "UPDATE social_fleet SET dissolve_at=? WHERE id=?",
                             now + 24 * HOUR,
                             id);
-                    msg = "24시간 뒤 /선단 해산 확정 가능. 공동 자산은 동결됩니다.";
-                } else if (s.equals("취소"))
+                    msg = FleetText.text("reserved");
+                } else if (s.equals("취소")) {
+                    require(m.closing > 0, FleetText.text("no_reservation"));
                     update(c, "UPDATE social_fleet SET dissolve_at=0 WHERE id=?", id);
-                else {
+                    msg = FleetText.text("cancelled");
+                } else {
                     require(
                             s.equals("확정") && m.closing > 0 && m.closing <= now,
-                            "/선단 해산 예약 후 24시간 유예 · 취소 또는 확정");
+                            FleetText.text("dissolve"));
+                    msg = FleetText.text("dissolved", m.name);
                     for (String member :
                             lines(c, "SELECT uuid FROM social_crew WHERE fleet=? FOR UPDATE", id))
                         remove(c, a, id, UUID.fromString(member));

@@ -54,16 +54,22 @@ final class FleetBadge {
             case "색" -> {
                 String value = color(input);
                 if (value.isEmpty()) {
-                    p.sendMessage("/선단 색 #39C5BB 또는 /선단 색 57 197 187");
+                    p.sendMessage(FleetText.text("rgb"));
                     return;
                 }
                 ink = value;
                 pick = false;
             }
             case "칸" -> {
-                if (!input.matches("[0-9]{1,2}")) return;
+                if (!input.matches("[0-9]{1,2}")) {
+                    p.sendMessage(FleetText.line("pixel"));
+                    return;
+                }
                 int i = Integer.parseInt(input) - 1;
-                if (i < 0 || i >= 64) return;
+                if (i < 0 || i >= 64) {
+                    p.sendMessage(FleetText.line("pixel"));
+                    return;
+                }
                 if (pick) {
                     ink = grid.substring(i * 6, i * 6 + 6);
                     pick = false;
@@ -77,6 +83,7 @@ final class FleetBadge {
             case "초기화" -> change(EMPTY.repeat(64));
             case "되돌리기" -> {
                 if (!history.isEmpty()) grid = history.removeLast();
+                else p.sendMessage(FleetText.line("no_undo"));
             }
             default -> {}
         }
@@ -85,6 +92,9 @@ final class FleetBadge {
 
     static Component link(String title, String cmd, boolean suggest) {
         return Component.text(title, TextColor.color(0x85dfdd))
+                .hoverEvent(
+                        FleetText.line(suggest ? "insert" : "run")
+                                .append(Component.text("  /선단 " + cmd)))
                 .clickEvent(
                         suggest
                                 ? ClickEvent.suggestCommand("/선단 " + cmd)

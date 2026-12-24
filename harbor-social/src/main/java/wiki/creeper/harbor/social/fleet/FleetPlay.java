@@ -121,59 +121,69 @@ final class FleetPlay {
         int day = a.day();
         long now = a.now();
         Params cfg = a.rules();
-        require(m.closing() == 0 || cmd.equals("채팅"), "해산 예약 중입니다.");
-        String msg = "처리했습니다.";
+        require(m.closing() == 0 || cmd.equals("채팅"), FleetText.text("paused"));
+        String msg;
         switch (cmd) {
             case "채팅" -> {
                 String text = (s + " " + d).trim();
-                require(!text.isEmpty() && text.length() <= 100, "메시지를 1~100자로 적어 주세요.");
+                require(!text.isEmpty() && text.length() <= 100, FleetText.text("chat_length"));
                 log(c, id, u, cmd, text);
                 return new Reply("");
             }
             case "창고" -> {
                 int n = quantity(d);
-                require(lv >= 2 && n > 0 && n <= 64, "Lv.2부터 /선단 창고 입고|출고 1~64");
+                require(lv >= 2, FleetText.text("store_level", lv));
+                require(
+                        (s.equals("입고") || s.equals("출고")) && n > 0 && n <= 64,
+                        FleetText.text("quantity"));
                 if (s.equals("입고")) {
-                    require(m.cargo() >= n, "개인 보급품이 부족해요.");
+                    require(m.cargo() >= n, FleetText.text("cargo", m.cargo()));
                     update(c, "UPDATE social_crew SET cargo=cargo-? WHERE uuid=?", n, u);
                     update(c, "UPDATE social_fleet SET stock=stock+? WHERE id=?", n, id);
-                    msg = "공동 창고에 보급품 " + n + "개를 맡겼어요.";
+                    msg = FleetText.text("stored", n, m.cargo() - n, m.stock() + n);
                 } else {
-                    require(
-                            s.equals("출고") && m.rank() >= 1 && mail != null,
-                            "선원 이상만 출고할 수 있습니다. 우편함이 필요해요.");
-                    require(m.stock() >= n, "공동 보급품이 부족해요.");
-                    require(
-                            earned(c, id, u, day, "출고") + n <= cfg.daily(),
-                            "하루 출고 한도는 " + cfg.daily() + "개입니다.");
+                    require(m.rank() >= 1, FleetText.text("take_rank"));
+                    require(mail != null, FleetText.text("mail_wait"));
+                    require(m.stock() >= n, FleetText.text("stock", m.stock()));
+                    long left = Math.max(0, cfg.daily() - earned(c, id, u, day, "출고"));
+                    require(n <= left, FleetText.text("cap", cfg.daily(), left));
                     increment(c, id, u, day, "출고", n);
                     update(c, "UPDATE social_fleet SET stock=stock-? WHERE id=?", n, id);
                     Objects.requireNonNull(mail).accept(c);
-                    msg = "지렁이 아이템을 " + n + "개 얻었습니다. (/우편함)";
+                    msg = FleetText.text("worm", n);
                 }
             }
             case "상점" -> {
                 require(
                         s.equals("미끼") || s.equals("깃발") || s.equals("액자"),
-                        "미끼 5주화 · 깃발 30주화 · 액자 20주화");
+                        FleetText.text("shop_item"));
                 int price = s.equals("미끼") ? 5 : s.equals("깃발") ? 30 : 20;
-                require(m.coins() >= price, "개인 선단 주화가 부족해요.");
+                require(m.coins() >= price, FleetText.text("short_coins", price, m.coins()));
                 if (s.equals("미끼")) {
-                    require(mail != null, "우편함을 이용할 수 없습니다.");
+                    require(mail != null, FleetText.text("mail_wait"));
                     Objects.requireNonNull(mail).accept(c);
-                    msg = "지렁이 아이템을 1개 얻었습니다. (/우편함)";
+                    msg = FleetText.text("worm", 1);
                 } else {
-                    require(unlock(c, id, s, u), "이미 보유한 장식입니다.");
-                    msg = "선단 " + s + " 장식을 열었습니다. (/선단 깃발)";
+                    require(unlock(c, id, s, u), FleetText.text("owned"));
+                    msg = FleetText.text("decor", s);
                 }
                 update(c, "UPDATE social_crew SET coins=coins-? WHERE uuid=?", price, u);
             }
             case "버프" -> {
+                require(lv >= 3, FleetText.text("buff_level", lv));
+                require(m.rank() >= 2, FleetText.text("buff_role"));
+                require(BUFFS.contains(s), FleetText.text("buff_list"));
                 require(
-                        lv >= 3 && m.rank() >= 2 && BUFFS.contains(s),
-                        "Lv.3부터 항해사 이상 · 순풍(경험치) 만선(주화) 보급(보급품) 2배");
-                require(m.until() <= now && m.festival() <= now, "진행 중인 버프나 축제가 있습니다.");
-                require(m.supplies() >= cfg.cost(), "보급점이 부족합니다.");
+                        m.until() <= now && m.festival() <= now,
+                        FleetText.text(
+                                "active",
+                                Math.max(
+                                        1,
+                                        (Math.max(m.until(), m.festival()) - now + 59999)
+                                                / 60000)));
+                require(
+                        m.supplies() >= cfg.cost(),
+                        FleetText.text("need_points", cfg.cost(), m.supplies()));
                 update(
                         c,
                         "UPDATE social_fleet SET supplies=supplies-?, buff=?,buff_end=? WHERE id=?",
@@ -181,7 +191,15 @@ final class FleetPlay {
                         s,
                         now + cfg.duration() * 60000L,
                         id);
-                msg = s + " 버프를 " + cfg.duration() + "분간 적용합니다.";
+                msg =
+                        FleetText.text(
+                                "boost_on",
+                                s,
+                                cfg.duration(),
+                                FleetText.text(
+                                        s.equals("순풍")
+                                                ? "xp"
+                                                : s.equals("만선") ? "coins" : "supplies"));
             }
             case "원정" -> {
                 if (s.equals("참가")) {
@@ -191,7 +209,7 @@ final class FleetPlay {
                                     "SELECT leader FROM social_fleet_trip WHERE fleet=? AND expiry>?",
                                     id,
                                     now);
-                    require(!leader.isEmpty(), "모집 중인 원정이 없습니다.");
+                    require(!leader.isEmpty(), FleetText.text("no_trip"));
                     require(
                             num(
                                             c,
@@ -201,13 +219,24 @@ final class FleetPlay {
                                             u,
                                             leader)
                                     == 0,
-                            "이 원정에 참가할 수 없습니다.");
+                            FleetText.text("unavailable"));
                     return new Reply("", -1, null, UUID.fromString(leader));
                 }
-                require(m.rank() >= 2, "항해사 이상만 모집·종료할 수 있습니다.");
-                if (s.equals("종료")) update(c, "DELETE FROM social_fleet_trip WHERE fleet=?", id);
-                else {
-                    require(s.equals("모집") && !d.isBlank() && d.length() <= 24, "/선단 원정 모집 목적지");
+                require(m.rank() >= 2, FleetText.text("trip_role"));
+                if (s.equals("종료")) {
+                    require(
+                            update(
+                                            c,
+                                            "DELETE FROM social_fleet_trip WHERE fleet=? AND expiry>?",
+                                            id,
+                                            now)
+                                    > 0,
+                            FleetText.text("no_trip"));
+                    msg = FleetText.text("trip_end");
+                } else {
+                    require(
+                            s.equals("모집") && !d.isBlank() && d.length() <= 24,
+                            FleetText.text("trip_usage"));
                     update(c, "DELETE FROM social_fleet_trip WHERE fleet=? AND expiry<=?", id, now);
                     require(
                             update(
@@ -218,18 +247,25 @@ final class FleetPlay {
                                             d,
                                             now + 600000)
                                     == 1,
-                            "이미 원정을 모집 중입니다.");
-                    msg = d + " 원정을 10분 동안 모집합니다. /선단 원정 참가";
+                            FleetText.text("recruiting"));
+                    msg = FleetText.text("trip_open", d);
                 }
             }
             case "축제" -> {
-                require(m.visitors() && m.rank() >= 3 && lv >= 5, "Lv.5 공개 선단의 부선장 이상만 가능합니다.");
-                require(m.until() <= now && m.festival() <= now, "진행 중인 버프나 축제가 있습니다.");
-                require(unlock(c, id, "festival/" + week(day), u), "이번 주 축제를 이미 개최했습니다.");
+                require(m.visitors() && m.rank() >= 3 && lv >= 5, FleetText.text("fest_req"));
+                require(
+                        m.until() <= now && m.festival() <= now,
+                        FleetText.text(
+                                "active",
+                                Math.max(
+                                        1,
+                                        (Math.max(m.until(), m.festival()) - now + 59999)
+                                                / 60000)));
+                require(unlock(c, id, "festival/" + week(day), u), FleetText.text("fest_week"));
                 update(c, "UPDATE social_fleet SET festival_end=? WHERE id=?", now + HOUR, id);
-                msg = "한 시간 동안 선단 경험치가 2배입니다. 공개 목록에서 방문할 수 있어요.";
+                msg = FleetText.text("fest_on");
             }
-            default -> throw new Denied("/선단 도움말 에서 사용법을 확인하세요.");
+            default -> throw new Denied(FleetText.text("unknown"));
         }
         log(c, id, u, cmd, (s + " " + d).trim());
         return new Reply(msg);

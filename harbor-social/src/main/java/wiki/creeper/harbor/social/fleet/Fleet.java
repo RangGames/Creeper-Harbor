@@ -71,7 +71,11 @@ public final class Fleet implements Listener {
                                                             player.sendMessage(
                                                                     Component.text(
                                                                             env.payload().text(),
-                                                                            NamedTextColor.GRAY));
+                                                                            net.kyori.adventure.text
+                                                                                    .format
+                                                                                    .TextColor
+                                                                                    .color(
+                                                                                            0xD3D3D3)));
                                                     }
                                                 }));
     }
@@ -147,12 +151,17 @@ public final class Fleet implements Listener {
                                     if (!notify) return "";
                                     Crew m = get(c, u, false);
                                     return m != null && !m.notice().isBlank()
-                                            ? "[" + m.name() + "] " + m.notice()
+                                            ? FleetText.text("notice", m.name(), m.notice())
                                             : "";
                                 })
                         .thenAcceptAsync(
                                 msg -> {
-                                    if (p.isOnline() && !msg.isEmpty()) p.sendMessage(msg);
+                                    if (p.isOnline() && !msg.isEmpty())
+                                        p.sendMessage(
+                                                Component.text(
+                                                        msg,
+                                                        net.kyori.adventure.text.format.TextColor
+                                                                .color(0xD3D3D3)));
                                 },
                                 social.main())
                         .exceptionally(this::report);
@@ -201,6 +210,18 @@ public final class Fleet implements Listener {
                                                 ""))
                         .then(
                                 Commands.argument("작업", StringArgumentType.greedyString())
+                                        .suggests(
+                                                (ctx, b) -> {
+                                                    var input = b.getRemaining();
+                                                    var at =
+                                                            b.createOffset(
+                                                                    b.getStart()
+                                                                            + input.lastIndexOf(' ')
+                                                                            + 1);
+                                                    FleetText.suggestions(input)
+                                                            .forEach(at::suggest);
+                                                    return at.buildFuture();
+                                                })
                                         .executes(
                                                 ctx ->
                                                         run(
@@ -226,79 +247,99 @@ public final class Fleet implements Listener {
                             Throwable cause = error;
                             while (cause.getCause() != null) cause = cause.getCause();
                             String msg;
-                            if (cause instanceof Denied) msg = cause.getMessage();
+                            if (cause instanceof Denied)
+                                msg =
+                                        Objects.requireNonNullElseGet(
+                                                cause.getMessage(), () -> FleetText.text("failed"));
                             else if (cause instanceof java.sql.SQLException sql
                                     && sql.getErrorCode() == 1062)
-                                msg = "이미 사용 중인 이름이거나 처리한 요청입니다.";
+                                msg = FleetText.text("duplicate");
                             else {
-                                msg = "처리 중 오류가 발생했습니다.";
+                                msg = FleetText.text("failed");
                                 report(error);
                             }
-                            if (p.isOnline()) p.sendMessage(msg);
+                            if (p.isOnline())
+                                p.sendMessage(
+                                        Component.text(
+                                                msg,
+                                                net.kyori.adventure.text.format.TextColor.color(
+                                                        0xD3D3D3)));
                         },
                         social.main());
     }
 
     private int run(Player p, String text) {
-        if (api.players().frozen(p.getUniqueId())
-                || text.length() > 155
-                || text.chars().anyMatch(Character::isISOControl)) return 0;
+        if (api.players().frozen(p.getUniqueId())) {
+            p.sendMessage(FleetText.line("frozen"));
+            return 0;
+        }
+        if (text.length() > 155 || text.chars().anyMatch(Character::isISOControl)) {
+            p.sendMessage(FleetText.line("bad_input"));
+            return 0;
+        }
         String[] parts = text.strip().split("\\s+", 3);
         String cmd = parts[0],
                 s = parts.length > 1 ? parts[1] : "",
                 d = parts.length > 2 ? parts[2] : "";
         UUID u = p.getUniqueId();
-        if (cmd.equals("문양저장")) return 0;
+        if (!cmd.isEmpty() && !FleetText.COMMANDS.contains(cmd)) {
+            p.sendMessage(FleetText.line("unknown"));
+            return 0;
+        }
+        if (FleetText.PAGES.contains(cmd)
+                && (!d.isEmpty() || (!s.isEmpty() && FleetPlay.quantity(s) == 0))) {
+            p.sendMessage(FleetText.line("invalid_page", cmd));
+            return 0;
+        }
+        if (s.isBlank()
+                && List.of("생성", "가입", "방문", "응원", "채팅", "소개", "공지", "직책", "추방", "모집", "공개")
+                        .contains(cmd)) {
+            FleetText.usage(p, cmd);
+            return 0;
+        }
+        if (((cmd.equals("가입") || cmd.equals("방문") || cmd.equals("응원")) && !d.isEmpty())
+                || (cmd.equals("생성") && !d.isEmpty() && !d.equals("확인"))) {
+            p.sendMessage(FleetText.line("name"));
+            return 0;
+        }
         if (cmd.equals("원정") && s.equals("모집")) {
             var party = api.parties().orElse(null);
             if (party == null
                     || party.partyOf(u).filter(team -> !team.leader().equals(u)).isPresent()) {
-                p.sendMessage("출항 후 항구에서 파티장 또는 파티가 없는 선원만 모집할 수 있습니다.");
+                p.sendMessage(FleetText.line("trip_leader"));
                 return 0;
             }
         }
         if (cmd.equals("도움말")) {
-            for (String line :
-                    List.of(
-                            "생성 이름 확인 · 목록 · 가입 이름 · 초대장 · 신청 · 승인/거절 닉네임",
-                            "초대 닉네임 · 명단 · 직책 닉네임 견습|선원|항해사|부선장",
-                            "모집 자유|승인|초대 · 소개/공지 내용 · 채팅 내용 · 대화",
-                            "부두 · 공개 켜기|끄기 · 방문/응원 선단명 · 순위 · 축제",
-                            "의뢰 · 수족관 · 보급고 · 창고 입고|출고 수량 · 기록",
-                            "상점 · 버프 · 문양 · 색 #RRGGBB · 깃발 · 원정대",
-                            "원정 모집 목적지 · 원정 참가|종료 · 위임 닉네임 확인",
-                            "추방 닉네임 사유 · 승계 확인 · 탈퇴 · 해산 예약|취소|확정")) p.sendMessage("/선단 " + line);
+            FleetText.help(p, s);
         } else if (List.of("추출", "지우개", "칸", "색", "초기화", "되돌리기", "저장").contains(cmd)) {
             FleetBadge badge = drafts.get(u);
-            if (badge == null) p.sendMessage("먼저 /선단 문양 을 열어 주세요.");
+            if (badge == null) p.sendMessage(FleetText.line("open_badge"));
             else if (cmd.equals("저장")) execute(p, "문양저장", badge.grid, badge.id.toString(), null);
             else badge.edit(p, cmd, (s + " " + d).trim());
         } else if (List.of("조회", "초대", "승인", "거절", "추방", "위임", "직책").contains(cmd)) {
-            if (s.isBlank()) p.sendMessage("닉네임을 입력해 주세요.");
+            if (s.isBlank()) FleetText.usage(p, cmd);
             else social.resolve(p, s, ref -> execute(p, cmd, ref.name(), d, ref.uuid()));
-        } else if (cmd.equals("상점") && s.isEmpty()) options(p, "상점 미끼 5", "상점 깃발 30", "상점 액자 20");
-        else if (cmd.equals("버프") && s.isEmpty()) {
-            p.sendMessage(
-                    "Lv.3 · 항해사 이상 · 보급점 "
-                            + rules().cost()
-                            + "점 · "
-                            + rules().duration()
-                            + "분간 2배");
-            options(p, "버프 순풍 경험치", "버프 만선 주화", "버프 보급 보급품");
-        } else execute(p, cmd, s, d, null);
+        } else if (cmd.equals("상점") && s.isEmpty()) {
+            p.sendMessage(FleetText.line("shop"));
+            option(p, "미끼", "상점", "bait");
+            option(p, "깃발", "상점", "flag");
+            option(p, "액자", "상점", "frame");
+        } else if (cmd.equals("버프") && s.isEmpty()) {
+            p.sendMessage(FleetText.line("boost", rules().cost(), rules().duration()));
+            option(p, "순풍", "버프", "xp");
+            option(p, "만선", "버프", "coins");
+            option(p, "보급", "버프", "supplies");
+        } else if (cmd.equals("창고") && s.isEmpty()) execute(p, "보급고", "", "", null);
+        else if (cmd.equals("원정") && s.isEmpty()) execute(p, "원정대", "", "", null);
+        else execute(p, cmd, s, d, null);
         return 1;
     }
 
-    private void options(Player p, String... items) {
-        Component line = Component.empty();
-        for (String option : items)
-            line =
-                    line.append(
-                            FleetBadge.link(
-                                    "[" + option + "] ",
-                                    option.substring(0, option.lastIndexOf(' ')),
-                                    true));
-        p.sendMessage(line);
+    private static void option(Player p, String item, String category, String description) {
+        p.sendMessage(
+                FleetBadge.link("[" + item + "]  ", category + " " + item, true)
+                        .append(FleetText.line(description)));
     }
 
     private void execute(Player p, String cmd, String s, String d, @Nullable UUID target) {
@@ -314,23 +355,26 @@ public final class Fleet implements Listener {
         }
         FleetDock port = dock();
         if (port == null && !cmd.equals("채팅")) {
-            p.sendMessage("출항 후 항구에서 이용해 주세요.");
+            p.sendMessage(FleetText.line("harbor"));
             return;
         }
         if (cmd.equals("생성") && port != null) {
             int min = setting("found_level", 15), amount = setting("found_gold", 20000);
             if (!validName(s)) {
-                p.sendMessage("한글·영문·숫자·밑줄 2~10자 /선단 생성 이름");
+                p.sendMessage(FleetText.line("name"));
                 return;
             }
             if (api.players().get(p).level() < min) {
-                p.sendMessage("직업 Lv." + min + "부터 창설할 수 있습니다. /직업 명령어로 확인하세요.");
+                p.sendMessage(FleetText.line("level", min, api.players().get(p).level()));
                 return;
             }
             if (!d.equals("확인")) {
                 p.sendMessage(
                         FleetBadge.link(
-                                "[" + amount + "골드로 " + s + " 창설 확인]", "생성 " + s + " 확인", true));
+                                FleetText.text(
+                                        "confirm", s, String.format(Locale.ROOT, "%,d", amount)),
+                                "생성 " + s + " 확인",
+                                true));
                 return;
             }
             UUID id = UUID.randomUUID();
@@ -358,13 +402,16 @@ public final class Fleet implements Listener {
                         if (p.isOnline())
                             p.sendMessage(
                                     ok
-                                            ? s + " 선단을 창설했습니다. /선단 부두"
-                                            : "창설 실패 · 골드, 이름 중복, 가입 상태를 확인하세요.");
+                                            ? FleetText.line("created", s)
+                                            : FleetText.line("create_fail", amount));
                     });
             return;
         }
         if (cmd.equals("채팅")) {
-            if (a.now() - lastChat.getOrDefault(u, 0L) < 900) return;
+            if (a.now() - lastChat.getOrDefault(u, 0L) < 900) {
+                p.sendMessage(FleetText.line("slow"));
+                return;
+            }
             lastChat.put(u, a.now());
         }
         int n =
@@ -409,7 +456,7 @@ public final class Fleet implements Listener {
                                                 m != null
                                                         && draft != null
                                                         && draft.original.equals(m.badge()),
-                                                "다른 선원이 문양을 바꿨어요. 편집기를 다시 여세요.");
+                                                FleetText.text("draft_changed"));
                                     }
                                     Reply reply = act(c, a, port, mail);
                                     Post post = null;
@@ -430,15 +477,19 @@ public final class Fleet implements Listener {
                                                                 u);
                                         String body =
                                                 invite
-                                                        ? "초대를 받았어요. /선단 가입 " + m.name()
+                                                        ? FleetText.text("invited", m.name())
                                                         : cmd.equals("채팅") || cmd.equals("공지")
                                                                 ? (s + " " + d).trim()
                                                                 : reply.text();
                                         post =
                                                 new Post(
                                                         targets,
-                                                        "[" + m.name() + " · " + cmd + "] " + sender
-                                                                + "  " + body);
+                                                        FleetText.text(
+                                                                "broadcast",
+                                                                m.name(),
+                                                                cmd,
+                                                                sender,
+                                                                body));
                                     }
                                     return new Done(reply, post);
                                 }),
@@ -453,7 +504,10 @@ public final class Fleet implements Listener {
                     if (reply.leader() != null) joinTrip(p, reply.leader());
                     if (!reply.text().isEmpty()
                             && (done.post() == null || cmd.equals("초대") || cmd.equals("공지")))
-                        p.sendMessage(Component.text(reply.text(), NamedTextColor.GRAY));
+                        p.sendMessage(
+                                Component.text(
+                                        reply.text(),
+                                        net.kyori.adventure.text.format.TextColor.color(0xD3D3D3)));
                 });
     }
 
@@ -462,21 +516,29 @@ public final class Fleet implements Listener {
     private void joinTrip(Player p, UUID leader) {
         var parties = api.parties().orElse(null);
         UUID u = p.getUniqueId();
-        if (parties == null
-                || Bukkit.getPlayer(leader) == null
-                || leader.equals(u)
-                || parties.partyOf(u).isPresent()) {
-            p.sendMessage("같은 항구에서 파티가 없는 선원이 참가할 수 있습니다.");
+        if (parties == null || Bukkit.getPlayer(leader) == null) {
+            p.sendMessage(FleetText.line("same_port"));
+            return;
+        }
+        if (leader.equals(u) || parties.partyOf(u).isPresent()) {
+            p.sendMessage(FleetText.line(leader.equals(u) ? "own_trip" : "in_party"));
             return;
         }
         var result = parties.invite(leader, u);
         if (result == PartyService.Result.OK
                 && parties.pendingInvite(u).filter(leader::equals).isPresent())
             result = parties.accept(u);
-        p.sendMessage(
-                result == PartyService.Result.OK
-                        ? "원정 초대를 처리했습니다. /파티 로 확인하세요."
-                        : "파티장과 인원, 전투 상태를 확인해 주세요.");
+        if (result == PartyService.Result.OK) {
+            p.sendMessage(
+                    FleetText.line(
+                            parties.partyOf(u).isPresent() ? "party_join" : "party_pending"));
+        } else {
+            String key = "boss.party.error." + result.name().toLowerCase(Locale.ROOT);
+            p.sendMessage(
+                    api.messages().has(key)
+                            ? api.messages().get(key)
+                            : FleetText.line("party_fail"));
+        }
     }
 
     private void display(Player p, Action a, FleetViews.View view) {
@@ -491,35 +553,85 @@ public final class Fleet implements Listener {
         if (m != null && (cmd.equals("문양") || cmd.equals("깃발"))) {
             FleetBadge badge = new FleetBadge(m);
             boolean edit = cmd.equals("문양");
-            if (edit) drafts.put(p.getUniqueId(), badge);
+            if (edit) {
+                drafts.put(p.getUniqueId(), badge);
+                p.sendMessage(FleetText.line("badge_help"));
+            }
             badge.show(p, edit, view.rows().contains("깃발"), view.rows().contains("액자"));
             return;
         }
-        p.sendMessage(Component.text("선단 · " + cmd, NamedTextColor.AQUA));
-        if (view.rows().isEmpty()) p.sendMessage("표시할 내용이 없습니다.");
-        for (String row : view.rows()) p.sendMessage(Component.text(row, NamedTextColor.GRAY));
-        if (view.rows().size() == 10)
+
+        int page = FleetText.PAGES.contains(cmd) ? Math.max(1, FleetPlay.quantity(a.arg())) : 1;
+        p.sendMessage(
+                Component.text(
+                        FleetText.PAGES.contains(cmd)
+                                ? FleetText.text("page", cmd, page)
+                                : FleetText.text("heading", cmd),
+                        NamedTextColor.AQUA));
+        if (view.rows().isEmpty())
+            p.sendMessage(FleetText.line(page > 1 ? "no_page" : FleetText.empty(cmd)));
+        for (String row : view.rows()) {
+            Component entry =
+                    Component.text(row, net.kyori.adventure.text.format.TextColor.color(0xD3D3D3));
+            if (cmd.equals("목록") && m == null) {
+                String name = row.split(" ", 2)[0];
+                if (validName(name))
+                    entry =
+                            entry.append(
+                                    FleetBadge.link(
+                                            FleetText.text("apply_btn"), "가입 " + name, true));
+            }
+            if (cmd.equals("초대장"))
+                entry =
+                        entry.append(
+                                FleetBadge.link(FleetText.text("join_button"), "가입 " + row, true));
+            if (cmd.equals("신청"))
+                entry =
+                        entry.append(FleetBadge.link(FleetText.text("accept"), "승인 " + row, true))
+                                .append(
+                                        FleetBadge.link(
+                                                FleetText.text("decline"), "거절 " + row, true));
+            p.sendMessage(entry);
+        }
+        if (page > 1)
             p.sendMessage(
                     FleetBadge.link(
-                            "[다음]",
-                            cmd + " " + (Math.max(1, FleetPlay.quantity(a.arg())) + 1),
-                            false));
+                            "[" + FleetText.text("back") + "]", cmd + " " + (page - 1), false));
+        if (view.more() && page < 99)
+            p.sendMessage(
+                    FleetBadge.link(
+                            "[" + FleetText.text("arrow") + "]", cmd + " " + (page + 1), false));
         switch (cmd) {
-            case "대화" -> p.sendMessage(FleetBadge.link("[글쓰기]", "채팅 ", true));
+            case "목록" -> p.sendMessage(FleetText.line("policy"));
+            case "초대장", "신청" -> {
+                if (!view.rows().isEmpty())
+                    p.sendMessage(
+                            FleetText.line(cmd.equals("신청") ? "review_tip" : "invitation_tip"));
+            }
+            case "보급고" -> {
+                p.sendMessage(FleetText.line("storage_help", a.rules().daily()));
+                p.sendMessage(
+                        FleetBadge.link(FleetText.text("deposit_btn"), "창고 입고 ", true)
+                                .append(
+                                        FleetBadge.link(
+                                                FleetText.text("take_btn"), "창고 출고 ", true)));
+            }
+            case "대화" -> p.sendMessage(FleetBadge.link(FleetText.text("write"), "채팅 ", true));
             case "원정대" ->
                     p.sendMessage(
-                            FleetBadge.link("[모집] ", "원정 모집 ", true)
-                                    .append(FleetBadge.link("[참가]", "원정 참가", false)));
-            case "조회" ->
+                            view.rows().isEmpty()
+                                    ? FleetBadge.link(FleetText.text("recruit_btn"), "원정 모집 ", true)
+                                    : FleetBadge.link(
+                                            FleetText.text("join_trip_btn"), "원정 참가", true));
+            case "조회" -> {
+                if (Objects.requireNonNull(m).visitors())
                     p.sendMessage(
                             FleetBadge.link(
-                                    "[부두 방문]", "방문 " + Objects.requireNonNull(m).name(), false));
-            case "보급고" ->
-                    p.sendMessage(
-                            FleetBadge.link("[입고] ", "창고 입고 ", true)
-                                    .append(
-                                            FleetBadge.link(
-                                                    "[출고 · 보급품 1개당 지렁이 1개]", "창고 출고 ", true)));
+                                    FleetText.text("visit"),
+                                    "방문 " + Objects.requireNonNull(m).name(),
+                                    false));
+                else p.sendMessage(FleetText.line("private_dock"));
+            }
             default -> {}
         }
     }
