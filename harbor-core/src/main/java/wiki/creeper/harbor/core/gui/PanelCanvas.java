@@ -232,10 +232,10 @@ class PanelCanvas {
         hide(4);
     }
 
-    // Keep caption ink inside the bevel. Try the pack's small face before shortening a name.
-    private void caption(int x, int y, int w, String value, boolean light) {
-        int max = w - (light ? 6 : 4);
-        boolean small = width(value, false) > max;
+    // Icon cards share one type size and inset, even when selection changes their background.
+    private void caption(int x, int y, int w, String value, boolean light, boolean iconCard) {
+        int max = w - (iconCard || light ? 6 : 4);
+        boolean small = iconCard || width(value, false) > max;
         if (small && width(value, true) > max) {
             String condensed = value.replace(" ", "");
             if (width(condensed, true) <= max) value = condensed;
@@ -247,7 +247,7 @@ class PanelCanvas {
         if (!has(s)) return;
         int l = x(s) - w / 2, top = y(s) - 8;
         tile(style, l, top, w, 16);
-        caption(x(s), y(s), w, caption, style.equals("card") || style.equals("sm"));
+        caption(x(s), y(s), w, caption, style.equals("card") || style.equals("sm"), false);
         cover(s, l, top, w, 16);
     }
 
@@ -259,7 +259,7 @@ class PanelCanvas {
         if (!has(s)) return;
         tile(selected ? "a" : "card", x(s) - w / 2, top, w, 35);
         sprite(icon, x(s) - 8, top + 4);
-        caption(x(s), top + 26, w, label, !selected);
+        caption(x(s), top + 26, w, label, !selected, true);
         cover(s, x(s) - w / 2, top, w, 35);
     }
 

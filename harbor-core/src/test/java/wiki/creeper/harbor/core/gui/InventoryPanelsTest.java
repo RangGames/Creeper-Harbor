@@ -78,12 +78,15 @@ class InventoryPanelsTest {
     }
 
     @Test
-    void badgeNamesStayInsideTheInset() {
+    void badgeNamesShareCompactTypeAndStayInsideTheInset() {
         var sample = new Sample(InventoryPage.DAILY);
-        sample.slots.set(20, 24);
+        sample.slots.set(20, 27);
         sample.badge(20, 68, 34, "cod", "은멸치 잡이", false);
         sample.badge(22, 52, 34, "name_tag", "도토리", false);
         sample.badge(23, 52, 34, "name_tag", "LongPlayerName123", false);
+        sample.badge(24, 68, 34, "salmon", "우럭 납품", false);
+        sample.badge(25, 68, 34, "quick_fish", "고등어 떼", true);
+        sample.btn(26, 32, "a", "목록");
         var labels = new java.util.HashMap<String, Key>();
         for (var node : sample.finish("").iterable(ComponentIteratorType.DEPTH_FIRST)) {
             if (node instanceof TextComponent t
@@ -93,7 +96,10 @@ class InventoryPanelsTest {
             }
         }
         assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("은멸치 잡이"));
-        assertEquals(Key.key("harbor:inventory/text_78"), labels.get("도토리"));
+        assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("우럭 납품"));
+        assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("고등어 떼"));
+        assertEquals(Key.key("harbor:inventory/compact_78"), labels.get("도토리"));
+        assertEquals(Key.key("harbor:inventory/text_66"), labels.get("목록"));
         assertTrue(labels.keySet().stream().anyMatch(s -> s.endsWith("…")));
     }
 
