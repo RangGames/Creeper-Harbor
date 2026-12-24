@@ -114,7 +114,7 @@ class TechniquesTest {
         check(Practice.PRODUCTION, "trap_extra_chance", "bait_craft_bonus", "craft_material_save");
         check(Practice.SALE, "sell_price", "bulk_sell_slip", "shop_buy_price");
         for (var track : Practice.values()) {
-            var fields = List.of("name", "use", "route", "goal");
+            var fields = List.of("name", "use", "goal");
             for (var field : fields)
                 assertTrue(messages.get(Techniques.key(track, field)).isPresent());
             if (track != Practice.ROD)

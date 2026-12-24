@@ -50,8 +50,6 @@ record TechniqueGuide(HarborApi api, JobsManager jobs) {
                                 api.messages()
                                         .get(PREFIX + "choose")
                                         .clickEvent(ClickEvent.runCommand("/직업 목록"))));
-        player.sendMessage(
-                api.messages().get(PREFIX + "more").clickEvent(ClickEvent.runCommand("/스킬 추천")));
     }
 
     private void show(Player player, Practice track) {

@@ -74,7 +74,6 @@ record JobPlayerCommands(
         commands.register(
                 action("스킬", p -> menu.open(p, 0))
                         .then(action("보유", this::learned))
-                        .then(action("추천", this::recommend))
                         .then(action("기술", guide::show))
                         .then(action("포인트", this::points))
                         .then(skillCommand("검색", false))
@@ -184,58 +183,6 @@ record JobPlayerCommands(
                                     Placeholder.unparsed("stat", display.label()),
                                     Placeholder.unparsed("amount", display.value()));
                 });
-    }
-
-    private void recommend(Player player) {
-        var hp = api.players().get(player);
-        var data = jobs.data(hp);
-        var msg = api.messages();
-        var track =
-                jobs.techniques().specialty(hp).orElse(wiki.creeper.harbor.jobs.api.Practice.ROD);
-        msg.send(player, "jobs.technique." + track.key() + ".route");
-        var nodes = jobs.nodes().values();
-        for (var target : List.of(InvestResult.OK, InvestResult.NOT_ENOUGH_MULBINEUL)) {
-            for (var kind :
-                    List.of(
-                            SkillNode.Kind.CAPSTONE,
-                            SkillNode.Kind.LINE_THIRD,
-                            SkillNode.Kind.LINE_SECOND,
-                            SkillNode.Kind.COMMON)) {
-                var picks =
-                        nodes.stream()
-                                .filter(
-                                        n ->
-                                                n.kind() == kind
-                                                        && (kind == SkillNode.Kind.COMMON
-                                                                || hp.jobLine()
-                                                                        .filter(l -> l == n.line())
-                                                                        .isPresent()))
-                                .filter(n -> jobs.checkInvest(hp, n.id()) == target)
-                                .sorted(
-                                        Comparator.comparingInt((SkillNode n) -> data.rank(n.id()))
-                                                .thenComparing(
-                                                        Comparator.comparingInt(SkillNode::tier)
-                                                                .reversed())
-                                                .thenComparingInt(SkillNode::cost)
-                                                .thenComparing(SkillNode::name))
-                                .toList();
-                if (picks.isEmpty()) continue;
-                msg.send(
-                        player,
-                        "jobs.technique.pick",
-                        Placeholder.unparsed(
-                                "points", String.valueOf(jobs.skillPoints(hp.uuid()))));
-                picks.stream()
-                        .limit(2)
-                        .forEach(
-                                n -> {
-                                    summary(player, n);
-                                    msg.send(player, SkillMenu.tip(n));
-                                });
-                return;
-            }
-        }
-        msg.send(player, "jobs.technique.complete");
     }
 
     private void experience(Player player) {
