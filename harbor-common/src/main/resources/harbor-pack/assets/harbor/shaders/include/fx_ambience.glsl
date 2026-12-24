@@ -506,6 +506,23 @@ void ambWater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
 
 // ------------------------------------------------------------------ Underwater
 
+// The translucent water surface can contribute a very short depth even where its
+// color is the same blue water haze as the distant background. At grazing angles
+// both sides of that depth edge need the same in-scattering. Fade the correction
+// toward the brighter underside of the surface, retaining more blue than green.
+vec3 ambSubmergedFog(vec3 color, vec3 deep, float density, float distanceToScene, float elevation) {
+    float f = 0.8 * (1.0 - exp(-min(distanceToScene, 200.0) * (0.05 + density * 0.05)));
+    float blue = color.b - max(color.r, color.g);
+    float haze = smoothstep(0.08, 0.24, blue) * smoothstep(0.52, 0.78, blue / max(color.b, 0.001));
+    // Keep the sea floor, bright blue highlights and violet objects on the original depth curve.
+    haze *= smoothstep(-0.08, 0.0, elevation) * (1.0 - smoothstep(0.75, 0.95, color.b));
+    haze *= 1.0 - smoothstep(0.05, 0.15, color.r - color.g);
+    float up = smoothstep(0.06, 0.36, elevation);
+    vec3 scatter = mix(vec3(0.8), vec3(0.16, 0.54, 0.38), up);
+    vec3 weight = mix(vec3(f), max(vec3(f), scatter), haze);
+    return mix(color, deep, weight);
+}
+
 void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
     float daylight = mix(0.12, 0.9, a.dayL) * (1.0 - ambW(a, AMB_S_TRENCH) * 0.8);
     vec3 deep = a.waterCol * daylight;
@@ -526,9 +543,7 @@ void ambUnderwater(Amb a, Scene s, inout vec3 color, inout vec3 add) {
         add += color * (a.lightCol + vec3(0.05)) * caus * causW * depthK * (s.n.y * 0.5 + 0.5) * 0.6;
     }
     if (sceneOpt(s, SH_O_FOG)) {
-        float k = 0.05 + a.fogDensity * 0.05;
-        float f = 1.0 - exp(-min(s.tScene, 200.0) * k);
-        color = mix(color, deep, f * 0.8);
+        color = ambSubmergedFog(color, deep, a.fogDensity, s.tScene, s.rd.y);
     }
     // Glowing motes: always on underwater (by day too), brighter with the night glow
     if (sceneOpt(s, SH_O_PARTICLES)) {
