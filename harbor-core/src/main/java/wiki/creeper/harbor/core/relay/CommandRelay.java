@@ -61,7 +61,10 @@ public final class CommandRelay implements Listener {
     private final CommandDirectory directory;
     private boolean published;
 
+    private final wiki.creeper.harbor.core.proxy.TransferWindow window;
+
     public CommandRelay(
+            wiki.creeper.harbor.core.proxy.TransferWindow window,
             InfraConfig infra,
             Redis redis,
             ProxyBridge proxy,
@@ -69,6 +72,7 @@ public final class CommandRelay implements Listener {
             Supplier<Balance> balance,
             Tasks tasks,
             Logger log) {
+        this.window = window;
         this.infra = infra;
         this.redis = redis;
         this.proxy = proxy;
@@ -308,7 +312,9 @@ public final class CommandRelay implements Listener {
                                         Placeholder.unparsed("command", "/" + line));
                             }
                             // As the player: their own permissions decide what runs
-                            player.performCommand(line);
+                            if (line.equals("부두 이동") && infra.role() == ServerRole.MAIN) {
+                                window.travel(player, () -> player.performCommand(line));
+                            } else player.performCommand(line);
                         });
     }
 }

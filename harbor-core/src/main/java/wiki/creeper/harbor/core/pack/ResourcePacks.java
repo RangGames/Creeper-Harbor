@@ -17,7 +17,6 @@ import java.util.concurrent.TimeoutException;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.resource.ResourcePackStatus;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -55,7 +54,7 @@ import wiki.creeper.harbor.core.task.Tasks;
  * immediately. The proxy deletes it on disconnect (proposed).
  *
  * <p>Packs sent = harbor-infra.yml resource_packs + the auto-built pack ({@link PackManager}, if
- * any). When the auto-built pack changes, it is resent immediately to players in the lobby.
+ * any). Live changes use the same delayed updater as the other servers.
  */
 public final class ResourcePacks implements Listener {
 
@@ -103,7 +102,6 @@ public final class ResourcePacks implements Listener {
         this.dialogs = dialogs;
         this.redis = redis;
         this.tasks = tasks;
-        packManager.onChange(pack -> Bukkit.getOnlinePlayers().forEach(this::send));
     }
 
     /** Packs to send now. */
@@ -160,7 +158,7 @@ public final class ResourcePacks implements Listener {
                         ResourcePackRequest.resourcePackRequest()
                                 .packs(packs)
                                 .required(true)
-                                .replace(true)
+                                .replace(false)
                                 .prompt(messages.get("resourcepack.prompt"))
                                 .callback(
                                         (id, status, audience) -> {
@@ -248,7 +246,7 @@ public final class ResourcePacks implements Listener {
     }
 
     /** Pack set signature (ID and SHA-1, sorted). */
-    private static String signature(List<ResourcePackInfo> packs) {
+    static String signature(List<ResourcePackInfo> packs) {
         List<String> parts = new ArrayList<>();
         for (ResourcePackInfo p : packs) {
             parts.add(p.id() + "=" + p.hash());
@@ -288,7 +286,7 @@ public final class ResourcePacks implements Listener {
                 ResourcePackRequest.resourcePackRequest()
                         .packs(packs)
                         .required(true)
-                        .replace(true)
+                        .replace(false)
                         .prompt(messages.get("resourcepack.prompt"))
                         .build());
     }

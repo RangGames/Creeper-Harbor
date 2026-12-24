@@ -49,12 +49,16 @@ public final class ProxyLink implements ProxyBridge {
     private final Map<String, CompletableFuture<MaintenanceResult>> maintenancePending =
             new ConcurrentHashMap<>();
 
+    private final TransferWindow window;
+
     public ProxyLink(
+            TransferWindow window,
             InfraConfig infra,
             MessageBus bus,
             Tasks tasks,
             BooleanSupplier accepting,
             Supplier<FxService.Curtain> curtain) {
+        this.window = window;
         this.infra = infra;
         this.bus = bus;
         this.tasks = tasks;
@@ -113,9 +117,19 @@ public final class ProxyLink implements ProxyBridge {
 
     @Override
     public void requestDepart(UUID player) {
-        bus.publish(
-                ProxyMessages.toProxy(DepartRequest.class),
-                new DepartRequest(player, infra.serverId()));
+        tasks.main()
+                .execute(
+                        () -> {
+                            Player online = Bukkit.getPlayer(player);
+                            if (online != null)
+                                window.travel(
+                                        online,
+                                        () ->
+                                                bus.publish(
+                                                        ProxyMessages.toProxy(DepartRequest.class),
+                                                        new DepartRequest(
+                                                                player, infra.serverId())));
+                        });
     }
 
     @Override

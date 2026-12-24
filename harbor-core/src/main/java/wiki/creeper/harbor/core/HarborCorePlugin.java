@@ -307,8 +307,10 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         () -> content.snapshot().single(Balance.TYPE),
                         log);
         // A server whose season has moved on reports "not accepting" so the proxy routes elsewhere
+        var transferWindow = new wiki.creeper.harbor.core.proxy.TransferWindow(tasks, log);
         ProxyLink proxy =
                 new ProxyLink(
+                        transferWindow,
                         infra,
                         messageBus,
                         tasks,
@@ -396,11 +398,13 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
         ModuleHost.install(new ModuleRegistry(api, content, playerManager, command, log));
 
         var pm = Bukkit.getPluginManager();
+        pm.registerEvents(transferWindow, this);
         pm.registerEvents(playerManager, this);
         pm.registerEvents(new ConsentGate(database, log), this);
         pm.registerEvents(seasonWatcher, this);
         CommandRelay commandRelay =
                 new CommandRelay(
+                        transferWindow,
                         infra,
                         r,
                         proxy,
@@ -544,10 +548,8 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
             LobbyAmbience ambience = new LobbyAmbience(content::snapshot, tasks, fxManager);
             pm.registerEvents(ambience, this);
             ambience.start(tasks);
-        } else {
-            // Other servers only push pack updates to players already there
-            var _ = new PackRefresh(packManager, msg);
         }
+        pm.registerEvents(new PackRefresh(packManager, msg, tasks, transferWindow, r), this);
         if (infra.role() == ServerRole.MAIN) {
             AfkWatcher afk = new AfkWatcher(content::snapshot, proxy, msg, tasks);
             pm.registerEvents(afk, this);
