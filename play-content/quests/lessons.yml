@@ -44,7 +44,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: gather, target: any, count: 4, text: 반짝임이나 갯벌 거품을 우클릭하고 기다려 네 번 채집하기}
-    - {key: home, type: talk, target: npc/shore, waypoint: npc/shore, text: 초롱와 이야기 마무리하기 · 물때가 적힌 조가비}
+    - {key: home, type: talk, target: npc/shore, waypoint: npc/shore, text: 초롱과 이야기 마무리하기 · 물때가 적힌 조가비}
   rewards: {gold: 110, exp: 60}
   repeat: "none"
 
@@ -93,7 +93,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: catch, target: 'region:region/harbor', count: 2, text: 항구에서 두 마리 낚아 도감 기록 살피기}
-    - {key: home, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬와 이야기 마무리하기 · 물에 번진 첫 삽화}
+    - {key: home, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬과 이야기 마무리하기 · 물에 번진 첫 삽화}
   rewards: {gold: 150, exp: 80}
   repeat: "none"
 
@@ -110,7 +110,7 @@
   objectives:
     - {key: work1, type: practice, target: ship, count: 1, text: 물가에서 /선박으로 내 배 한 번 소환하기}
     - {key: work2, type: talk, target: npc/dockkeeper, count: 1, text: 유담에게 빈 선착장 위치 물어보기, waypoint: npc/dockkeeper}
-    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석와 이야기 마무리하기 · 빈 배에 실은 종소리}
+    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석과 이야기 마무리하기 · 빈 배에 실은 종소리}
   rewards: {gold: 240, exp: 90}
   repeat: "none"
 
@@ -126,7 +126,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: catch, target: 'region:region/harbor', count: 3, text: 항구에서 세 마리 낚기 · 어장 효과는 찌 위치 기준}
-    - {key: home, type: talk, target: npc/navigator, waypoint: npc/navigator, text: 해솔와 이야기 마무리하기 · 바람에 뒤집힌 지도}
+    - {key: home, type: talk, target: npc/navigator, waypoint: npc/navigator, text: 해솔과 이야기 마무리하기 · 바람에 뒤집힌 지도}
   rewards: {gold: 220, exp: 90}
   repeat: "none"
 
@@ -143,7 +143,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/iseul, count: 1, text: 이슬에게 어종도감의 빈칸에 관해 묻기, waypoint: npc/iseul}
     - {key: work2, type: talk, target: npc/bawi, count: 1, text: 석주에게 새 의뢰가 들어왔는지 묻기, waypoint: npc/bawi}
-    - {key: home, type: talk, target: npc/post, waypoint: npc/post, text: 다온와 이야기 마무리하기 · 주소 없는 질문 한 장}
+    - {key: home, type: talk, target: npc/post, waypoint: npc/post, text: 다온과 이야기 마무리하기 · 주소 없는 질문 한 장}
   rewards: {gold: 130, exp: 60}
   repeat: "none"
 
@@ -160,7 +160,7 @@
   objectives:
     - {key: work1, type: gather, target: any, count: 4, text: 손 갈퀴로 재료 네 번 모으기}
     - {key: work2, type: talk, target: npc/moss_pilot, count: 1, text: 무진에게 방울 소리를 들었는지 물어보기, waypoint: npc/moss_pilot}
-    - {key: home, type: talk, target: npc/moss_guide, waypoint: npc/moss_guide, text: 버들와 이야기 마무리하기 · 물에 빠진 방울}
+    - {key: home, type: talk, target: npc/moss_guide, waypoint: npc/moss_guide, text: 버들과 이야기 마무리하기 · 물에 빠진 방울}
   rewards: {gold: 350, exp: 480}
   repeat: "none"
 
@@ -210,7 +210,7 @@
   objectives:
     - {key: work1, type: catch, target: 'region:region/swamp', count: 2, text: 이끼 강에서 두 마리 낚기}
     - {key: work2, type: gather, target: any, count: 2, text: 재료 두 번 채집하기}
-    - {key: home, type: talk, target: npc/moss_smith, waypoint: npc/moss_smith, text: 여울와 이야기 마무리하기 · 물속에서 식은 불꽃}
+    - {key: home, type: talk, target: npc/moss_smith, waypoint: npc/moss_smith, text: 여울과 이야기 마무리하기 · 물속에서 식은 불꽃}
   rewards: {gold: 460, exp: 590}
   repeat: "none"
 
@@ -227,7 +227,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/aircrew, count: 1, text: 항구의 하늬에게 날아온 악보 물어보기, waypoint: npc/aircrew}
     - {key: work2, type: talk, target: npc/moss_guide, count: 1, text: 버들에게 갈대밭에서 찾은 악보 건네기, waypoint: npc/moss_guide}
-    - {key: home, type: talk, target: npc/moss_pilot, waypoint: npc/moss_pilot, text: 무진와 이야기 마무리하기 · 갈대 위로 난 길}
+    - {key: home, type: talk, target: npc/moss_pilot, waypoint: npc/moss_pilot, text: 무진과 이야기 마무리하기 · 갈대 위로 난 길}
   rewards: {gold: 450, exp: 510}
   repeat: "none"
 
@@ -277,7 +277,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: practice, target: gift, count: 1, text: NPC의 선물 메뉴에서 선물 한 번 전달하기}
-    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔와 이야기 마무리하기 · 말없이 놓고 간 한 마리}
+    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔과 이야기 마무리하기 · 말없이 놓고 간 한 마리}
   rewards: {gold: 380, exp: 420}
   repeat: "none"
 
@@ -310,7 +310,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/shipwright, count: 1, text: 태석에게 공동 부두의 밧줄 길이 묻기, waypoint: npc/shipwright}
     - {key: work2, type: gather, target: any, count: 4, text: 밧줄을 손볼 재료 네 번 모으기}
-    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담와 이야기 마무리하기 · 한 깃대에 묶은 매듭}
+    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담과 이야기 마무리하기 · 한 깃대에 묶은 매듭}
   rewards: {gold: 530, exp: 620}
   repeat: "none"
 
@@ -393,7 +393,7 @@
   objectives:
     - {key: work1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 네 마리 낚기}
     - {key: work2, type: sell, target: any, count: 1, text: 축하연 참돔을 남기고 다른 물고기 팔기}
-    - {key: home, type: talk, target: npc/coral_trade, waypoint: npc/coral_trade, text: 해빈와 이야기 마무리하기 · 젖지 않은 장부}
+    - {key: home, type: talk, target: npc/coral_trade, waypoint: npc/coral_trade, text: 해빈과 이야기 마무리하기 · 젖지 않은 장부}
   rewards: {gold: 910, exp: 1450}
   repeat: "none"
 
@@ -410,7 +410,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/auctioneer, count: 1, text: 항구 명진에게 주문서 확인받기, waypoint: npc/auctioneer}
     - {key: work2, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 세 마리 낚기}
-    - {key: home, type: talk, target: npc/coral_auction, waypoint: npc/coral_auction, text: 채운와 이야기 마무리하기 · 값을 적지 않은 주문서}
+    - {key: home, type: talk, target: npc/coral_auction, waypoint: npc/coral_auction, text: 채운과 이야기 마무리하기 · 값을 적지 않은 주문서}
   rewards: {gold: 840, exp: 1400}
   repeat: "none"
 
@@ -461,7 +461,7 @@
   objectives:
     - {key: work1, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 세 마리 낚기}
     - {key: work2, type: donate, target: any, count: 1, text: 수족관에 가능한 물고기 한 마리 기부하기, waypoint: npc/iseul}
-    - {key: home, type: talk, target: npc/coral, waypoint: npc/coral, text: 해란와 이야기 마무리하기 · 알을 품은 산호}
+    - {key: home, type: talk, target: npc/coral, waypoint: npc/coral, text: 해란과 이야기 마무리하기 · 알을 품은 산호}
   rewards: {gold: 1120, exp: 1750}
   repeat: "none"
 
@@ -477,7 +477,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: donate, target: any, count: 1, text: 수족관에 물고기 한 마리 기부하기, waypoint: npc/iseul}
-    - {key: home, type: talk, target: npc/aquarium_keeper, waypoint: npc/aquarium_keeper, text: 나린와 이야기 마무리하기 · 빈 명패 하나}
+    - {key: home, type: talk, target: npc/aquarium_keeper, waypoint: npc/aquarium_keeper, text: 나린과 이야기 마무리하기 · 빈 명패 하나}
   rewards: {gold: 540, exp: 950}
   repeat: "none"
 
@@ -494,7 +494,7 @@
   objectives:
     - {key: work1, type: craft, target: any, count: 1, text: 아무 장비나 소모품 한 번 제작하기}
     - {key: work2, type: talk, target: npc/bawi, count: 1, text: 석주에게 2차 전직 시험 준비 묻기, waypoint: npc/bawi}
-    - {key: home, type: talk, target: npc/artisan, waypoint: npc/artisan, text: 도윤와 이야기 마무리하기 · 불에 타지 않는 매듭}
+    - {key: home, type: talk, target: npc/artisan, waypoint: npc/artisan, text: 도윤과 이야기 마무리하기 · 불에 타지 않는 매듭}
   rewards: {gold: 1250, exp: 1900}
   repeat: "none"
 
@@ -509,7 +509,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: catch, target: any, count: 3, text: 낚싯대로 세 마리 낚기}
-    - {key: home, type: talk, target: npc/peddler, waypoint: npc/peddler, text: 만복와 이야기 마무리하기 · 파도에 젖은 영수증}
+    - {key: home, type: talk, target: npc/peddler, waypoint: npc/peddler, text: 만복과 이야기 마무리하기 · 파도에 젖은 영수증}
   rewards: {gold: 430, exp: 900}
   repeat: "none"
 
@@ -559,7 +559,7 @@
   objectives:
     - {key: work1, type: catch, target: 'region:region/lava_lake', count: 5, text: 용암 호수에서 다섯 마리 낚기}
     - {key: work2, type: catch, target: 'grade:uncommon+', count: 1, text: 고급 이상 한 마리 더 낚기}
-    - {key: home, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬와 이야기 마무리하기 · 타지 않은 비늘}
+    - {key: home, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬과 이야기 마무리하기 · 타지 않은 비늘}
   rewards: {gold: 2300, exp: 3400}
   repeat: "none"
 
@@ -593,7 +593,7 @@
   objectives:
     - {key: work1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 네 마리 낚기}
     - {key: work2, type: sell, target: any, count: 1, text: 남는 어획물 한 번 판매하기}
-    - {key: home, type: talk, target: npc/auctioneer, waypoint: npc/auctioneer, text: 명진와 이야기 마무리하기 · 봉인된 상자의 값}
+    - {key: home, type: talk, target: npc/auctioneer, waypoint: npc/auctioneer, text: 명진과 이야기 마무리하기 · 봉인된 상자의 값}
   rewards: {gold: 2350, exp: 3200}
   repeat: "none"
 
@@ -645,7 +645,7 @@
     - {key: work1, type: talk, target: npc/artisan, count: 1, text: 도윤에게 선체 보강법 묻기, waypoint: npc/artisan}
     - {key: work2, type: catch, target: any, count: 4, text: 선박 비용을 모으기 위해 네 마리 낚기}
     - {key: work3, type: sell, target: any, count: 1, text: 여분 어획물 팔기}
-    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석와 이야기 마무리하기 · 선수에 덧댄 철판}
+    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석과 이야기 마무리하기 · 선수에 덧댄 철판}
   rewards: {gold: 3000, exp: 3300}
   repeat: "none"
 
@@ -679,7 +679,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/seori, count: 1, text: 설아에게 다온의 안부 전하기, waypoint: npc/seori}
     - {key: work2, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 네 마리 낚아 소식 전하기}
-    - {key: home, type: talk, target: npc/post, waypoint: npc/post, text: 다온와 이야기 마무리하기 · 돌아오지 않은 답장}
+    - {key: home, type: talk, target: npc/post, waypoint: npc/post, text: 다온과 이야기 마무리하기 · 돌아오지 않은 답장}
   rewards: {gold: 3700, exp: 5700}
   repeat: "none"
 
@@ -696,7 +696,7 @@
   objectives:
     - {key: work1, type: gather, target: any, count: 6, text: 부두 보수 재료 여섯 번 모으기}
     - {key: work2, type: talk, target: npc/shipwright, count: 1, text: 태석에게 부두 발판 수리법 묻기, waypoint: npc/shipwright}
-    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담와 이야기 마무리하기 · 눈 내리는 나의 항구}
+    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담과 이야기 마무리하기 · 눈 내리는 나의 항구}
   rewards: {gold: 4100, exp: 6000}
   repeat: "none"
 
@@ -713,7 +713,7 @@
   objectives:
     - {key: work1, type: practice, target: ship, count: 1, text: /선박으로 배 한 번 소환하기}
     - {key: work2, type: catch, target: 'region:region/frost_fjord', count: 5, text: 서리 협만에서 다섯 마리 낚기}
-    - {key: home, type: talk, target: npc/navigator, waypoint: npc/navigator, text: 해솔와 이야기 마무리하기 · 얼음 위에 떠오른 섬}
+    - {key: home, type: talk, target: npc/navigator, waypoint: npc/navigator, text: 해솔과 이야기 마무리하기 · 얼음 위에 떠오른 섬}
   rewards: {gold: 4400, exp: 6700}
   repeat: "none"
 
@@ -748,7 +748,7 @@
     - {key: work1, type: talk, target: npc/hermit, count: 1, text: 항구의 한결에게 낡은 외투 보여 주기, waypoint: npc/hermit}
     - {key: work2, type: talk, target: npc/bawi, count: 1, text: 석주에게 깃발의 주인 묻기, waypoint: npc/bawi}
     - {key: work3, type: catch, target: any, count: 4, text: 물고기 네 마리 낚아 항해 식량 준비하기}
-    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔와 이야기 마무리하기 · 낡은 외투에 단 문양}
+    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔과 이야기 마무리하기 · 낡은 외투에 단 문양}
   rewards: {gold: 3800, exp: 5900}
   repeat: "none"
 
@@ -766,7 +766,7 @@
     - {key: work1, type: craft, target: any, count: 1, text: 선체 조립 연습으로 작업대에서 한 번 제작하기}
     - {key: work2, type: catch, target: any, count: 4, text: 물고기 네 마리 낚기}
     - {key: work3, type: sell, target: any, count: 1, text: 여분의 어획물 한 번 팔기}
-    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석와 이야기 마무리하기 · 먼바다를 견디는 배}
+    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석과 이야기 마무리하기 · 먼바다를 견디는 배}
   rewards: {gold: 4900, exp: 6600}
   repeat: "none"
 
@@ -781,7 +781,7 @@
   objectives_mode: "sequence"
   objectives:
     - {key: work1, type: practice, target: treasure, count: 1, text: 바다에서 보물 발굴 보상 한 번 받기}
-    - {key: home, type: talk, target: npc/captain, waypoint: npc/captain, text: 수상한 선장와 이야기 마무리하기 · 별이 잠긴 상자}
+    - {key: home, type: talk, target: npc/captain, waypoint: npc/captain, text: 수상한 선장과 이야기 마무리하기 · 별이 잠긴 상자}
   rewards: {gold: 2600, exp: 4300}
   repeat: "none"
 
@@ -834,7 +834,7 @@
     - {key: work1, type: gather, target: any, count: 5, text: 재료 다섯 번 모으기}
     - {key: work2, type: craft, target: any, count: 1, text: 작업대에서 장비나 소모품 한 번 제작하기}
     - {key: work3, type: talk, target: npc/bay_smith, count: 1, text: 모루에게 모루 위 장비의 각인 확인받기, waypoint: npc/bay_smith}
-    - {key: home, type: talk, target: npc/artisan, waypoint: npc/artisan, text: 도윤와 이야기 마무리하기 · 수압계의 금 간 유리}
+    - {key: home, type: talk, target: npc/artisan, waypoint: npc/artisan, text: 도윤과 이야기 마무리하기 · 수압계의 금 간 유리}
   rewards: {gold: 5700, exp: 9100}
   repeat: "none"
 
@@ -852,7 +852,7 @@
     - {key: work1, type: catch, target: 'region:region/ash_trench', count: 5, text: 해구에서 다섯 마리 낚기}
     - {key: work2, type: talk, target: npc/morae, count: 1, text: 지호와 기록 대조하기, waypoint: npc/morae}
     - {key: work3, type: catch, target: 'grade:uncommon+', count: 1, text: 고급 이상 한 마리 추가로 낚기}
-    - {key: home, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬와 이야기 마무리하기 · 세 번째 그림자의 이름}
+    - {key: home, type: talk, target: npc/iseul, waypoint: npc/iseul, text: 이슬과 이야기 마무리하기 · 세 번째 그림자의 이름}
   rewards: {gold: 6000, exp: 9200}
   repeat: "none"
 
@@ -906,7 +906,7 @@
     - {key: work1, type: catch, target: any, count: 5, text: 물고기 다섯 마리 낚기}
     - {key: work2, type: catch, target: 'grade:rare+', count: 1, text: 희귀 이상 한 마리 추가로 낚기}
     - {key: work3, type: talk, target: npc/bawi, count: 1, text: 석주에게 마지막 시험에 대해 묻기, waypoint: npc/bawi}
-    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔와 이야기 마무리하기 · 어부의 세 번째 서약}
+    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔과 이야기 마무리하기 · 어부의 세 번째 서약}
   rewards: {gold: 7400, exp: 9500}
   repeat: "none"
 
@@ -923,7 +923,7 @@
   objectives:
     - {key: work1, type: catch, target: 'region:region/void_sea', count: 6, text: 공허의 바다에서 여섯 마리 낚기}
     - {key: work2, type: talk, target: npc/iseul, count: 1, text: 항구로 돌아와 이슬에게 보고하기, waypoint: npc/iseul}
-    - {key: home, type: talk, target: npc/navigator, waypoint: npc/navigator, text: 해솔와 이야기 마무리하기 · 별이 비치는 항로}
+    - {key: home, type: talk, target: npc/navigator, waypoint: npc/navigator, text: 해솔과 이야기 마무리하기 · 별이 비치는 항로}
   rewards: {gold: 6100, exp: 10500}
   repeat: "none"
 
@@ -958,7 +958,7 @@
     - {key: work1, type: gather, target: any, count: 5, text: 장식 재료 다섯 번 모으기}
     - {key: work2, type: craft, target: any, count: 1, text: 작업대에서 아무 물건 한 번 만들기}
     - {key: work3, type: talk, target: npc/post, count: 1, text: 다온에게 손님맞이 안내 맡기기, waypoint: npc/post}
-    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담와 이야기 마무리하기 · 벽에 남길 한 장}
+    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담과 이야기 마무리하기 · 벽에 남길 한 장}
   rewards: {gold: 4700, exp: 8700}
   repeat: "none"
 
@@ -1012,7 +1012,7 @@
     - {key: work1, type: catch, target: 'region:region/harbor', count: 3, text: 항구에서 세 마리 낚기}
     - {key: work2, type: release, target: any, count: 1, text: 손에 든 물고기 한 마리 /방류하기}
     - {key: work3, type: talk, target: npc/hansol, count: 1, text: 한솔에게 마지막 인사 전하기, waypoint: npc/hansol}
-    - {key: home, type: talk, target: npc/hangyeol, waypoint: npc/hangyeol, text: 한결와 이야기 마무리하기 · 등대가 비추는 빈자리}
+    - {key: home, type: talk, target: npc/hangyeol, waypoint: npc/hangyeol, text: 한결과 이야기 마무리하기 · 등대가 비추는 빈자리}
   rewards: {gold: 5000, exp: 9500}
   repeat: "none"
 
@@ -1063,7 +1063,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/shore, count: 1, text: 초롱에게 병을 주운 곳 묻기, waypoint: npc/shore}
     - {key: work2, type: gather, target: any, count: 2, text: 코르크 마개 재료 두 번 채집하기}
-    - {key: home, type: talk, target: npc/post, waypoint: npc/post, text: 다온와 이야기 마무리하기 · 바람을 타는 병편지}
+    - {key: home, type: talk, target: npc/post, waypoint: npc/post, text: 다온과 이야기 마무리하기 · 바람을 타는 병편지}
   rewards: {gold: 150, exp: 240}
   repeat: "none"
 
@@ -1080,7 +1080,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/moss_tackle, count: 1, text: 솔비에게 인챈트 물어보기, waypoint: npc/moss_tackle}
     - {key: work2, type: catch, target: 'region:region/swamp', count: 3, text: 이끼 강에서 세 마리 낚기}
-    - {key: home, type: talk, target: npc/moss_smith, waypoint: npc/moss_smith, text: 여울와 이야기 마무리하기 · 늪지의 녹슨 고리}
+    - {key: home, type: talk, target: npc/moss_smith, waypoint: npc/moss_smith, text: 여울과 이야기 마무리하기 · 늪지의 녹슨 고리}
   rewards: {gold: 220, exp: 300}
   repeat: "none"
 
@@ -1097,7 +1097,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/fish_market, count: 1, text: 덕수에게 운송장 맡기기, waypoint: npc/fish_market}
     - {key: work2, type: practice, target: ship, count: 1, text: /선박으로 소유한 배 한 번 소환하기}
-    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석와 이야기 마무리하기 · 남쪽으로 가는 화물}
+    - {key: home, type: talk, target: npc/shipwright, waypoint: npc/shipwright, text: 태석과 이야기 마무리하기 · 남쪽으로 가는 화물}
   rewards: {gold: 390, exp: 740}
   repeat: "none"
 
@@ -1130,7 +1130,7 @@
   objectives:
     - {key: work1, type: gather, target: any, count: 4, text: 손 갈퀴로 장식 재료 네 번 채집하기}
     - {key: work2, type: talk, target: npc/artisan, count: 1, text: 도윤에게 나무 액자 맡기기, waypoint: npc/artisan}
-    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담와 이야기 마무리하기 · 방명록의 첫 손님}
+    - {key: home, type: talk, target: npc/dockkeeper, waypoint: npc/dockkeeper, text: 유담과 이야기 마무리하기 · 방명록의 첫 손님}
   rewards: {gold: 730, exp: 1250}
   repeat: "none"
 
@@ -1147,7 +1147,7 @@
   objectives:
     - {key: work1, type: catch, target: any, count: 4, text: 물고기 네 마리 낚기}
     - {key: work2, type: sell, target: any, count: 1, text: 어시장에 남는 생선 판매하기}
-    - {key: home, type: talk, target: npc/auctioneer, waypoint: npc/auctioneer, text: 명진와 이야기 마무리하기 · 거래 내역에 남은 이름}
+    - {key: home, type: talk, target: npc/auctioneer, waypoint: npc/auctioneer, text: 명진과 이야기 마무리하기 · 거래 내역에 남은 이름}
   rewards: {gold: 800, exp: 1300}
   repeat: "none"
 
@@ -1164,7 +1164,7 @@
   objectives:
     - {key: work1, type: gather, target: any, count: 4, text: 발자국 주변을 살피며 네 번 채집하기}
     - {key: work2, type: talk, target: npc/post, count: 1, text: 다온에게 발자국 그림 전달하기, waypoint: npc/post}
-    - {key: home, type: talk, target: npc/shore, waypoint: npc/shore, text: 초롱와 이야기 마무리하기 · 눈밭의 작은 발자국}
+    - {key: home, type: talk, target: npc/shore, waypoint: npc/shore, text: 초롱과 이야기 마무리하기 · 눈밭의 작은 발자국}
   rewards: {gold: 950, exp: 2100}
   repeat: "none"
 
@@ -1181,7 +1181,7 @@
   objectives:
     - {key: work1, type: talk, target: npc/bawi, count: 1, text: 석주에게 카드 문구 부탁하기, waypoint: npc/bawi}
     - {key: work2, type: talk, target: npc/iseul, count: 1, text: 이슬에게 항구의 기록 확인받기, waypoint: npc/iseul}
-    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔와 이야기 마무리하기 · 한 장의 칭찬 카드}
+    - {key: home, type: talk, target: npc/hansol, waypoint: npc/hansol, text: 한솔과 이야기 마무리하기 · 한 장의 칭찬 카드}
   rewards: {gold: 900, exp: 1950}
   repeat: "none"
 
