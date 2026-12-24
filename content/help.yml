@@ -16,7 +16,6 @@ sections:
       - {command: "대회기록", text: "주간 낚시 대회 개인 도전"}
       - {command: "어획전시", text: "대표 어획과 사연 · 이번 주 부두 산책"}
       - {command: "경매 주문", text: "재료를 찾는 주문 게시판"}
-      - {command: "우편함 안부 <친구> <내용>", text: "친구에게 안부 편지 쓰기"}
   - title: "<aqua>낚시"
     commands:
       - {command: "요리", text: "요리책 · 여관 앞 화로에서 재료 선택, 조리, 오늘의 주문 납품"}

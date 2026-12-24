@@ -23,6 +23,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -50,6 +51,10 @@ final class PostOffice {
 
     private static Player user(CommandContext<CommandSourceStack> ctx) {
         return (Player) ctx.getSource().getSender();
+    }
+
+    boolean friendMailEnabled() {
+        return FriendPost.dailyLimit(api.content().snapshot().single(Balance.TYPE)) > 0;
     }
 
     void register(Commands commands) {
@@ -102,6 +107,7 @@ final class PostOffice {
                                                                 })));
         root.then(
                 Commands.literal("안부")
+                        .requires(s -> friendMailEnabled())
                         .then(
                                 Commands.argument("친구", StringArgumentType.word())
                                         .then(
@@ -125,6 +131,7 @@ final class PostOffice {
         for (boolean enabled : List.of(true, false)) {
             root.then(
                     Commands.literal(enabled ? "안부허용" : "안부거절")
+                            .requires(s -> friendMailEnabled())
                             .executes(
                                     c -> {
                                         Player p = user(c);
@@ -224,12 +231,9 @@ final class PostOffice {
 
     private void greet(Player p, String target, String input) {
         String body = LetterText.normalize(input);
-        var balance =
-                api.content()
-                        .snapshot()
-                        .single(wiki.creeper.harbor.common.content.type.Balance.TYPE);
-        // Proposed limit across the lobby and main server.
-        int limit = balance.integer("social.mail.daily_limit", 5);
+        var balance = api.content().snapshot().single(Balance.TYPE);
+        int limit = FriendPost.dailyLimit(balance);
+        if (limit == 0) return;
         int length = balance.integer("social.bottle.max_length", 200);
         if (!LetterText.valid(body)
                 || body.codePointCount(0, body.length()) > length

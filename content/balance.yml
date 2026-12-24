@@ -1090,6 +1090,8 @@ dungeon:
 
 # Harbor-Social (추가 제안, 모두 제안값)
 social:
+  mail:
+    daily_limit: 0
   friend:
     max: 50                    # 친구 수 상한
     handshake_seconds: 6       # 서로 Shift+우클릭(악수)을 기다리는 시간

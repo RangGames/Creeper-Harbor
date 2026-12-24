@@ -35,26 +35,7 @@ final class LetterMenu {
                                 .append(Component.text(" · " + (page + 1))),
                         6);
         menu.band(0).band(5);
-        menu.button(
-                47,
-                MailMenu.named(
-                        Material.FEATHER,
-                        api.messages().get("harbor_trade.hello"),
-                        List.of(
-                                api.messages().get("harbor_trade.friend_help"),
-                                api.messages().get("harbor_trade.friend_opt"))),
-                e ->
-                        menu.afterClick(
-                                p,
-                                () -> {
-                                    p.closeInventory();
-                                    p.sendMessage(
-                                            api.messages()
-                                                    .get("harbor_trade.friend_help")
-                                                    .clickEvent(
-                                                            ClickEvent.suggestCommand("/우편함 안부 ")));
-                                    api.messages().send(p, "harbor_trade.friend_opt");
-                                }));
+        if (post.friendMailEnabled()) addFriendMail(menu, p);
         menu.button(2, MailMenu.named(Material.CHEST, text("gifts"), List.of()), e -> post.open(p));
         menu.button(
                 4,
@@ -121,6 +102,30 @@ final class LetterMenu {
                     MailMenu.named(Material.INK_SAC, text("read_all"), List.of(text("read_hint"))),
                     e -> post.mark(p, 0));
         menu.open(p);
+    }
+
+    private void addFriendMail(Menu menu, Player p) {
+        menu.button(
+                47,
+                MailMenu.named(
+                        Material.FEATHER,
+                        api.messages().get("harbor_trade.hello"),
+                        List.of(
+                                api.messages().get("harbor_trade.friend_help"),
+                                api.messages().get("harbor_trade.friend_opt"))),
+                e ->
+                        menu.afterClick(
+                                p,
+                                () -> {
+                                    if (!post.friendMailEnabled()) return;
+                                    p.closeInventory();
+                                    p.sendMessage(
+                                            api.messages()
+                                                    .get("harbor_trade.friend_help")
+                                                    .clickEvent(
+                                                            ClickEvent.suggestCommand("/우편함 안부 ")));
+                                    api.messages().send(p, "harbor_trade.friend_opt");
+                                }));
     }
 
     private void book(Player p, PostOffice.Letter letter, boolean archive) {

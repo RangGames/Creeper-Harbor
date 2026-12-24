@@ -5,12 +5,17 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import wiki.creeper.harbor.common.content.type.Balance;
 
 /**
  * Friend letters have no attachment path. Validate the pair and quota in the insertion transaction.
  */
 final class FriendPost {
     private FriendPost() {}
+
+    static int dailyLimit(Balance balance) {
+        return Math.max(0, balance.integer("social.mail.daily_limit", 0));
+    }
 
     static void accept(Connection c, UUID who, boolean yes) throws SQLException {
         try (var ps =
@@ -32,6 +37,7 @@ final class FriendPost {
             LocalDate day,
             int limit)
             throws SQLException {
+        if (limit <= 0) return Optional.empty();
         UUID owner;
         try (var ps =
                 c.prepareStatement(
@@ -77,7 +83,7 @@ final class FriendPost {
             ps.setString(3, a);
             ps.setObject(4, day);
             ps.setInt(5, limit);
-            if (limit <= 0 || ps.executeUpdate() != 1) return Optional.empty();
+            if (ps.executeUpdate() != 1) return Optional.empty();
         }
         try (var ps =
                 c.prepareStatement(
