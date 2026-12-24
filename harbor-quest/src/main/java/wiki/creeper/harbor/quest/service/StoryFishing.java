@@ -94,7 +94,7 @@ public final class StoryFishing implements Listener {
             else if (!fish.area().isEmpty()
                     && fish.area().stream().noneMatch(event.areas()::contains)) reason = "area";
             else if (!fish.time().isEmpty() && !fish.time().contains(event.time()))
-                reason = fish.time().getFirst();
+                reason = "hours";
             else if (!fish.bait().isEmpty()) reason = "bait";
             else if (!fish.weather().isEmpty()) reason = fish.weather().getFirst();
             else reason = "conditions";
@@ -148,6 +148,10 @@ public final class StoryFishing implements Listener {
                                 .get(
                                         "quest.story_luck." + reason,
                                         Placeholder.unparsed("fish", g.fish().name()),
+                                        Placeholder.unparsed(
+                                                "hours",
+                                                wiki.creeper.harbor.core.api.FishHours.display(
+                                                        g.fish().time())),
                                         Placeholder.unparsed("step", Integer.toString(number)),
                                         Placeholder.unparsed(
                                                 "limit",

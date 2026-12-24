@@ -42,10 +42,16 @@ final class QuickMenuClicks implements Listener {
                     "출항",
                     (bridge, p) -> bridge.requestDepart(p.getUniqueId()));
 
+    private final wiki.creeper.harbor.core.relay.CommandRelay relay;
     private final ProxyBridge proxy;
     private final FlagService flags;
 
-    QuickMenuClicks(Plugin plugin, ProxyBridge proxy, FlagService flags) {
+    QuickMenuClicks(
+            Plugin plugin,
+            ProxyBridge proxy,
+            FlagService flags,
+            wiki.creeper.harbor.core.relay.CommandRelay relay) {
+        this.relay = relay;
         this.plugin = plugin;
         this.proxy = proxy;
         this.flags = flags;
@@ -89,6 +95,7 @@ final class QuickMenuClicks implements Listener {
                                                 FlagService.Scope.PERM,
                                                 USED_FLAG);
                             }
+                            if (command.equals("부두 이동") && relay.fromLobbyToDock(player)) return;
                             var viaProxy = proxyCommands.get(command);
                             if (viaProxy != null) {
                                 viaProxy.accept(proxy, player);

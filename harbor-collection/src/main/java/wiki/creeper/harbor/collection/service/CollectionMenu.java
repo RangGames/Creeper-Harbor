@@ -366,26 +366,8 @@ final class CollectionMenu {
                                     "collection.hint.time",
                                     Placeholder.unparsed(
                                             "value",
-                                            fish.time().isEmpty()
-                                                    ? "항상"
-                                                    : String.join(
-                                                            ", ",
-                                                            fish.time().stream()
-                                                                    .map(
-                                                                            t ->
-                                                                                    switch (t) {
-                                                                                        case "dawn" ->
-                                                                                                "새벽 05:00~07:00";
-                                                                                        case "day" ->
-                                                                                                "낮 07:00~18:00";
-                                                                                        case "dusk" ->
-                                                                                                "저녁 18:00~19:48";
-                                                                                        case "night" ->
-                                                                                                "밤 19:48~05:00";
-                                                                                        default ->
-                                                                                                t;
-                                                                                    })
-                                                                    .toList()))));
+                                            wiki.creeper.harbor.core.api.FishHours.display(
+                                                    fish.time()))));
         }
         if (level >= 2) {
             lines.add(

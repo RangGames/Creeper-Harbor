@@ -102,8 +102,13 @@ final class DecorShop {
                                                                     icon(player, d, tier, true),
                                                                     e ->
                                                                             confirmBuy(
-                                                                                    player, d,
-                                                                                    tier)),
+                                                                                    player,
+                                                                                    d,
+                                                                                    tier,
+                                                                                    (PagedMenu<?>)
+                                                                                            e.getInventory()
+                                                                                                    .getHolder(
+                                                                                                            false))),
                                                     Icons.of(
                                                             Material.ARROW,
                                                             msg.get("world.decor.previous"),
@@ -191,7 +196,7 @@ final class DecorShop {
         return ItemStack.of(m != null && m.isItem() ? m : Material.PAPER);
     }
 
-    private void confirmBuy(Player player, DecorDef d, int tier) {
+    private void confirmBuy(Player player, DecorDef d, int tier, PagedMenu<?> menu) {
         if (d.reputationMin() > tier) {
             kit.send(
                     player,
@@ -199,6 +204,28 @@ final class DecorShop {
                     Placeholder.unparsed("tier", String.valueOf(d.reputationMin())));
             return;
         }
+        int page = menu.page();
+        var world = player.getWorld();
+        Runnable resume =
+                () -> {
+                    var _ =
+                            kit.tasks()
+                                    .later(
+                                            1,
+                                            () -> {
+                                                if (player.isOnline()
+                                                        && !player.isDead()
+                                                        && player.getWorld().equals(world)
+                                                        && !kit.api()
+                                                                .players()
+                                                                .frozen(player.getUniqueId())
+                                                        && player.getOpenInventory().getType()
+                                                                == org.bukkit.event.inventory
+                                                                        .InventoryType.CRAFTING
+                                                        && player.getItemOnCursor().isEmpty())
+                                                    menu.show(player, page);
+                                            });
+                };
         player.closeInventory();
         MessageService msg = kit.api().messages();
         kit.api()
@@ -216,13 +243,16 @@ final class DecorShop {
                         msg.get("world.decor.no"),
                         ok -> {
                             if (ok) {
-                                buy(player, d);
-                            }
+                                buy(player, d, resume);
+                            } else resume.run();
                         });
     }
 
-    private void buy(Player player, DecorDef d) {
+    private final java.util.Set<UUID> purchases = new java.util.HashSet<>();
+
+    private void buy(Player player, DecorDef d, Runnable resume) {
         UUID uuid = player.getUniqueId();
+        if (!player.isOnline() || kit.api().players().frozen(uuid) || !purchases.add(uuid)) return;
         HarborId id = d.id();
         int amount = d.amount();
         var _ =
@@ -232,8 +262,19 @@ final class DecorShop {
                                 LedgerReason.HOUSING_DECOR,
                                 "decor:" + UUID.randomUUID(),
                                 c -> HousingRepository.addDecor(c, uuid, id, amount))
-                        .thenAccept(
-                                result -> {
+                        .whenCompleteAsync(
+                                (result, error) -> {
+                                    purchases.remove(uuid);
+                                    if (error != null) {
+                                        kit.log().warn("Decor purchase failed", error);
+                                        if (player.isOnline()) {
+                                            kit.send(player, "world.pay.failed");
+                                            resume.run();
+                                        }
+                                        return;
+                                    }
+                                    if (!player.isOnline()) return;
+                                    resume.run();
                                     if (!result.isOk()) {
                                         kit.send(player, Payments.failKey(result));
                                         return;
@@ -246,7 +287,8 @@ final class DecorShop {
                                             Placeholder.unparsed("amount", String.valueOf(amount)),
                                             Placeholder.unparsed(
                                                     "price", String.valueOf(d.price())));
-                                });
+                                },
+                                kit.tasks().main());
     }
 
     // ------------------------------------------------------------------ palette

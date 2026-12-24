@@ -176,10 +176,7 @@ final class CastContext {
 
     /** Time key of a world: dawn · day · dusk · night. */
     static String timeKey(World world) {
-        long time = world.getTime();
-        return time >= 23000 || time < 1000
-                ? "dawn"
-                : time < 12000 ? "day" : time < 13800 ? "dusk" : "night";
+        return wiki.creeper.harbor.core.api.FishHours.phase(world.getTime());
     }
 
     /**

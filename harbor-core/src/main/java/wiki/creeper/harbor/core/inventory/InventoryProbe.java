@@ -131,14 +131,15 @@ record InventoryProbe(String server, Database db, SessionLocks locks, Tasks task
                             .newPersistentDataContainer();
             ItemStack[] play = new ItemStack[41],
                     dock = new ItemStack[41],
-                    ender = new ItemStack[27];
+                    ender = new ItemStack[54];
             for (int i = 0; i < 36; i++) play[i] = ItemStack.of(Material.APPLE, i + 1);
             play[36] = ItemStack.of(Material.IRON_BOOTS);
             play[37] = ItemStack.of(Material.IRON_LEGGINGS);
             play[38] = ItemStack.of(Material.IRON_CHESTPLATE);
             play[39] = ItemStack.of(Material.GOLDEN_HELMET);
             play[40] = ItemStack.of(Material.SHIELD);
-            for (int i = 0; i < 27; i++) ender[i] = ItemStack.of(Material.MELON_SLICE, i + 2);
+            for (int i = 0; i < ender.length; i++)
+                ender[i] = ItemStack.of(Material.MELON_SLICE, i + 2);
             dock[4] = decor(13);
             if (stage >= 2) dock[17] = decor(3);
             DockBag.Exchange current;

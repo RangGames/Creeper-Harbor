@@ -31,6 +31,7 @@ buttons:
   - {label: "경매 둘러보기", tooltip: "<gray>매물을 검색하고 가격순으로 정렬해요.<newline><gray>구매와 출품 취소는 항구 경매장에서 처리해요.", command: "경매", roles: [lobby], skin: beige, icon: scale}
   - {label: "우편함", tooltip: "<gray>편지를 읽고 아이템과 골드를 받아요.<newline><gray>하나씩 받기 · 모두 받기", command: "우편함", roles: [lobby], skin: beige, icon: mail}
   - {label: "항구로 이동", tooltip: "<gray>항구 입장 대기열에 참여합니다.<newline><gray>낚시 · 항해 · 판매 · 장비 수리", command: "출항", roles: [lobby], skin: blue, icon: squid}
+  - {label: "내 부두", tooltip: "<gray>항구 입장 대기열을 거쳐 내 부두로 이동해요.", command: "부두 이동", roles: [lobby], skin: beige, icon: pier}
   - {label: "환경 설정", tooltip: "<gray>쉐이더와 전체·선박·낚시 신기록 소리를 설정해요.", command: "설정", roles: [lobby], skin: slate, icon: spyglass}
   # 항구
   - {label: "오늘의 수첩", tooltip: "<gray>오늘 할 일 · 동행 · 보스 연습<newline><gray>출항 준비 · 물고기 사용처 · 보상", command: "오늘", roles: [main], skin: beige, icon: daily}

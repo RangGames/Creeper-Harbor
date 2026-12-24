@@ -1611,6 +1611,7 @@ chat:
   party_format: "<aqua>[파티]</aqua> <chat_icon><title><head><white><display_name></white><gray>:</gray> <message>"
 
 inventory:
+  bag_maintenance: "<yellow>개인 가방 확장 중이에요. 잠시 후 다시 열어 주세요."
   apply_failed: "<red>인벤토리를 불러오지 못했습니다. 이번 접속에서는 저장되지 않으니 운영진에게 알려 주세요."
   unknown_player: "<red>플레이어를 찾지 못했습니다: <player>"
   not_found: "<red>인벤토리 기록이 없습니다."
@@ -2183,6 +2184,7 @@ quest:
     region: "<yellow><fish> · 퀘스트에 표시된 해역에 찌를 던져 주세요."
     area: "<yellow><fish> · 표식 근처 물에 찌가 닿아야 해요."
     night: "<yellow><fish> · 밤이 되면 다시 던져 주세요."
+    hours: "<yellow><fish> · 출현 시간 <white><hours></white> (게임 시간)"
     dawn: "<yellow><fish> · 새벽 05:00~07:00에만 나타나요."
     dusk: "<yellow><fish> · 해 질 무렵을 기다려 주세요."
     day: "<yellow><fish> · 낮 07:00~18:00에만 나타나요."

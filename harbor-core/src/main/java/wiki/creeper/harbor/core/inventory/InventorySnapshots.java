@@ -44,11 +44,23 @@ final class InventorySnapshots {
                                 ItemStack.deserializeItemsFromBytes(data.contents()),
                                 player.getInventory().getSize()));
         Inventory ender = player.getEnderChest();
-        ender.setContents(fit(ItemStack.deserializeItemsFromBytes(data.ender()), ender.getSize()));
+        ItemStack[] stored = ItemStack.deserializeItemsFromBytes(data.ender());
+        ender.setContents(fit(stored, ender.getSize()));
         try {
             player.getPersistentDataContainer().readFromBytes(data.pdc(), true);
         } catch (IOException e) {
             throw new IllegalStateException("PDC를 읽지 못했습니다", e);
+        }
+        // Preserve the tail when a smaller backend receives a six-row ender chest.
+        if (stored.length > ender.getSize()) {
+            var extra =
+                    java.util.Arrays.stream(stored)
+                            .skip(ender.getSize())
+                            .filter(item -> item != null && !item.isEmpty())
+                            .toList();
+            if (!extra.isEmpty())
+                wiki.creeper.harbor.core.api.DockBag.defer(
+                        player.getPersistentDataContainer(), extra);
         }
         for (PotionEffect effect : player.getActivePotionEffects()) {
             player.removePotionEffect(effect.getType());

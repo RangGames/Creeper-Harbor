@@ -409,7 +409,7 @@ public final class HarborCorePlugin extends JavaPlugin implements Listener {
                         tasks,
                         log);
         pm.registerEvents(commandRelay, this);
-        pm.registerEvents(new QuickMenuClicks(this, proxy, flags), this);
+        pm.registerEvents(new QuickMenuClicks(this, proxy, flags, commandRelay), this);
         pm.registerEvents(playerManager.freezeListener(), this);
         InventorySync inventorySync =
                 new InventorySync(

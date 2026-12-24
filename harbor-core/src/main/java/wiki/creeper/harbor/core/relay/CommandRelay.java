@@ -129,6 +129,11 @@ public final class CommandRelay implements Listener {
             return; // a known command with bad arguments
         }
         ServerRole target = infra.role() == ServerRole.LOBBY ? ServerRole.MAIN : ServerRole.LOBBY;
+        if (target == ServerRole.MAIN && (line.equals("부두") || line.equals("부두 이동"))) {
+            event.message(null);
+            fromLobbyToDock(player);
+            return;
+        }
         if (!directory.knows(label, target, balance.get())) {
             if (target == ServerRole.MAIN && event.message() != null) {
                 event.message(messages.get("relay.unknown"));
@@ -184,11 +189,20 @@ public final class CommandRelay implements Listener {
     }
 
     /** Main thread: remember the command, then move the player. */
+    public boolean fromLobbyToDock(Player player) {
+        if (infra.role() != ServerRole.LOBBY) return false;
+        if (balance.get().bool("command_relay.enabled", true))
+            go(player, ServerRole.MAIN, "부두", "부두 이동");
+        else messages.send(player, "relay.unknown");
+        return true;
+    }
+
     private void go(Player player, ServerRole target, String label, String line) {
         if (!player.isOnline()) {
             return;
         }
-        if (!directory.knows(label, target, balance.get())) {
+        if (!(target == ServerRole.MAIN && line.equals("부두 이동"))
+                && !directory.knows(label, target, balance.get())) {
             messages.send(player, "relay.unknown");
             return;
         }
@@ -210,6 +224,11 @@ public final class CommandRelay implements Listener {
                                                 .execute(
                                                         () -> {
                                                             if (!player.isOnline()) {
+                                                                return;
+                                                            }
+                                                            if (error != null) {
+                                                                messages.send(
+                                                                        player, "relay.unknown");
                                                                 return;
                                                             }
                                                             if (target == ServerRole.MAIN) {

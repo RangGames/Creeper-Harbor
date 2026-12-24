@@ -413,6 +413,60 @@ public final class InventorySync implements Listener {
         return inv;
     }
 
+    // While backends have different chest sizes, keep the shared inventory read-safe.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBagOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (event.getInventory().getType() == InventoryType.ENDER_CHEST
+                && balance().bool("inventory.bag_maintenance", false)) {
+            event.setCancelled(true);
+            messages.send(event.getPlayer(), "inventory.bag_maintenance");
+        }
+    }
+
+    private final Set<UUID> pendingRefresh = new HashSet<>();
+
+    // Reconcile the client prediction only after vanilla has committed the cursor transaction.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void afterMove(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player p)
+                || !p.getInventory().equals(event.getClickedInventory())) return;
+        switch (event.getAction()) {
+            case PICKUP_ALL,
+                    PICKUP_SOME,
+                    PICKUP_HALF,
+                    PICKUP_ONE,
+                    PLACE_ALL,
+                    PLACE_SOME,
+                    PLACE_ONE,
+                    SWAP_WITH_CURSOR ->
+                    refreshCursor(p);
+            default -> {}
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void afterDrag(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player p) refreshCursor(p);
+    }
+
+    private void refreshCursor(Player p) {
+        var id = p.getUniqueId();
+        if (p.getOpenInventory().getType() != InventoryType.CRAFTING
+                || !synced.contains(id)
+                || players.frozen(id)
+                || !pendingRefresh.add(id)) return;
+        var _ =
+                tasks.later(
+                        1,
+                        () -> {
+                            pendingRefresh.remove(id);
+                            if (p.isOnline()
+                                    && !players.frozen(id)
+                                    && p.getOpenInventory().getType() == InventoryType.CRAFTING)
+                                p.updateInventory();
+                        });
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onViewClick(InventoryClickEvent event) {
         if (event.getView().getTopInventory().getHolder() instanceof ViewHolder) {
