@@ -55,11 +55,6 @@ public final class Presenters {
         byStyle.put(DialogStyle.HOLOGRAM, hologram);
     }
 
-    /** Advance an in-world selection using the exact same callback as the chat buttons. */
-    public boolean interact(Player player) {
-        return hologram.interact(player);
-    }
-
     public DialogPresenter of(DialogStyle style) {
         DialogPresenter p = byStyle.get(style);
         return p == null ? chat : p;

@@ -341,11 +341,9 @@ public final class QuestDialogs {
                 player,
                 npc,
                 new Speech(
-                        msg().has("world_speech.select")
-                                ? DialogStyle.HOLOGRAM
-                                : dialogs.styleOf(npc),
-                        msg().has("world_speech.select") ? Component.empty() : null,
-                        List.of(QuestLines.aside(msg().get("npc.dialog.option.quests"))),
+                        DialogStyle.DIALOG,
+                        msg().get("npc.dialog.option.quests"),
+                        List.of(),
                         choices.stream()
                                 .map(c -> new SpeechChoice(c.label(), c.tooltip()))
                                 .toList()),
@@ -386,7 +384,7 @@ public final class QuestDialogs {
                             ? q.npcDialogs().styleOf(npc)
                             : DialogStyle.parse(raw).orElse(DialogStyle.HOLOGRAM);
             // In-world controls must remain usable even when chat buttons are invisible.
-            if (msg().has("world_speech.select")
+            if (msg().has("world_speech.reply")
                     && (style.modal()
                             || player.getClientOption(ClientOption.CHAT_VISIBILITY)
                                     == ClientOption.ChatVisibility.HIDDEN)) {

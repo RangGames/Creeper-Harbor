@@ -26,6 +26,8 @@ final class DialogScreenPresenter implements DialogPresenter {
                         text == null ? List.of() : List.of(text),
                         frame.choices(),
                         1,
+                        // Proposed width for a full Korean reply on one button.
+                        text == null ? 240 : 0,
                         index -> frame.onClick().accept(index));
     }
 

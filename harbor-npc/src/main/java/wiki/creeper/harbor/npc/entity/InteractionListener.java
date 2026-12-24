@@ -8,20 +8,22 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
 import wiki.creeper.harbor.npc.api.event.NpcInteractEvent;
-import wiki.creeper.harbor.npc.content.NpcBalance;
 import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.dialog.DialogManager;
 import wiki.creeper.harbor.npc.editor.NpcSelection;
@@ -57,8 +59,21 @@ public final class InteractionListener implements Listener {
         this.affinity = affinity;
     }
 
+    // In 26.x precise entity clicks inherit this event's handler list. Register only once.
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
+        if (event.getRightClicked() instanceof Interaction hit) {
+            String owner = NpcKeys.get(hit, NpcKeys.SPEECH);
+            if (owner != null) {
+                event.setCancelled(true);
+                Player player = event.getPlayer();
+                if (event.getHand() == EquipmentSlot.HAND
+                        && owner.equals(player.getUniqueId().toString())) {
+                    dialogs.speaking(player).ifPresent(id -> advance(player, id));
+                }
+                return;
+            }
+        }
         Optional<NpcId> npc = npcs.npcOf(event.getRightClicked());
         if (npc.isEmpty()) {
             return;
@@ -69,15 +84,34 @@ public final class InteractionListener implements Listener {
         }
     }
 
-    /**
-     * Armor-stand-style precise clicks also count as the same NPC click (duplicates are filtered by
-     * the 10-tick limit).
-     */
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onInteractAt(PlayerInteractAtEntityEvent event) {
-        if (npcs.npcOf(event.getRightClicked()).isPresent()) {
-            event.setCancelled(true);
-        }
+    /** Air use may already be cancelled by the server. Ignore unrelated item use outside speech. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_AIR
+                && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        Player player = event.getPlayer();
+        var speaker = dialogs.speaking(player);
+        if (speaker.isEmpty()) return;
+        event.setCancelled(true);
+        if (event.getHand() == EquipmentSlot.HAND) advance(player, speaker.get());
+    }
+
+    private boolean debounce(Player player, int cooldown) {
+        int tick = Bukkit.getCurrentTick();
+        Integer last = lastClick.get(player.getUniqueId());
+        if (last != null && tick - last < cooldown) return true;
+        lastClick.put(player.getUniqueId(), tick);
+        return false;
+    }
+
+    private void advance(Player player, NpcId id) {
+        // Proposed short duplicate packet guard for page turns. New NPC interactions retain the
+        // configured cooldown.
+        if (debounce(player, 2)
+                || player.isDead()
+                || api.players().frozen(player.getUniqueId())
+                || npcs.busyReason(player).isPresent()) return;
+        dialogs.advance(player, id);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -105,13 +139,11 @@ public final class InteractionListener implements Listener {
         if (def.isEmpty()) {
             return;
         }
-        NpcBalance balance = npcs.balance();
-        int tick = Bukkit.getCurrentTick();
-        Integer last = lastClick.get(player.getUniqueId());
-        if (last != null && tick - last < balance.clickCooldownTicks()) {
+        if (right && dialogs.speaking(player).filter(id::equals).isPresent()) {
+            advance(player, id);
             return;
         }
-        lastClick.put(player.getUniqueId(), tick);
+        if (debounce(player, npcs.balance().clickCooldownTicks())) return;
         Location home = npcs.home(id);
         double r = def.get().interactRadius();
         if (home == null

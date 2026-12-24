@@ -10,8 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -175,24 +173,25 @@ public final class DialogManager implements DialogService, Listener {
         render(player, s);
     }
 
-    /**
-     * NPC re-click: if talking with this NPC in a non-DIALOG style, advance to the next page or
-     * handle the current selection. Otherwise false (open a new dialog).
-     */
+    /** Air and block clicks are only captured during a real, non-modal conversation. */
+    public Optional<NpcId> speaking(Player player) {
+        ActiveSession s = sessions.get(player.getUniqueId());
+        return s != null
+                        && s.style == DialogStyle.HOLOGRAM
+                        && !s.preview
+                        && api.messages().has("world_speech.reply")
+                ? Optional.of(s.npc)
+                : Optional.empty();
+    }
+
     public boolean advance(Player player, NpcId npc) {
         ActiveSession s = sessions.get(player.getUniqueId());
-        if (s == null || !s.npc.equals(npc) || s.style.modal()) {
-            return false;
-        }
-        if (s.busy) {
-            return true; // Actions in progress: wait instead of opening a new one
-        }
-        if (s.style == DialogStyle.HOLOGRAM && presenters.interact(player)) return true;
-        if (s.buttons.size() == 1 && s.buttons.getFirst() instanceof Next) {
+        if (s == null || !s.npc.equals(npc) || s.style.modal()) return false;
+        if (s.busy) return true;
+        if (s.buttons.size() == 1
+                && (s.buttons.getFirst() instanceof Next || speaking(player).isPresent())) {
             onClick(player, s.nonce, s.buttons.getFirst());
-        } else {
-            render(player, s);
-        }
+        } else render(player, s);
         return true;
     }
 
@@ -343,25 +342,6 @@ public final class DialogManager implements DialogService, Listener {
         }
         s.page = DialogEval.clampPage(node, s.page);
         DialogContext ctx = context(player, s);
-        Component title =
-                node.speaker() != null
-                        ? MiniMessage.miniMessage().deserialize(node.speaker())
-                        : npcs.displayName(player, s.npc);
-        Component body =
-                node.pages().isEmpty()
-                        ? null
-                        : api.messages()
-                                .get(
-                                        node.pages().get(s.page),
-                                        Placeholder.unparsed("player", player.getName()));
-        if (body != null && node.pages().get(s.page).endsWith(".scene")) {
-            title = Component.empty();
-            body =
-                    Component.text("(")
-                            .append(body)
-                            .append(Component.text(")"))
-                            .color(net.kyori.adventure.text.format.NamedTextColor.GRAY);
-        }
         List<Dialogs.Choice> choices = new ArrayList<>();
         List<Button> buttons = new ArrayList<>();
         if (!DialogEval.optionsOnPage(node, s.page)) {
@@ -381,7 +361,12 @@ public final class DialogManager implements DialogService, Listener {
             }
         }
         DialogStyle style = node.style() != null ? node.style() : styleOf(s.npc);
-        show(player, s, style, title, body, choices, buttons, node.autoSeconds());
+        show(
+                player,
+                s,
+                style,
+                SpeechPage.tree(api, player, npcs, s, node, choices, buttons),
+                node.autoSeconds());
     }
 
     private void renderSpeech(Player player, ActiveSession s) {
@@ -392,18 +377,31 @@ public final class DialogManager implements DialogService, Listener {
         }
         var page = SpeechPage.of(api, player, npcs, s, speech);
         DialogStyle style = speech.style() != null ? speech.style() : styleOf(s.npc);
-        show(player, s, style, page.title(), page.body(), page.choices(), page.buttons(), 0);
+        show(player, s, style, page, 0);
     }
 
     private void show(
             Player player,
             ActiveSession s,
             DialogStyle style,
-            Component title,
-            @Nullable Component body,
-            List<Dialogs.Choice> choices,
-            List<Button> buttons,
+            SpeechPage page,
             double autoSeconds) {
+        var messages = api.messages();
+        if (style == DialogStyle.HOLOGRAM && !s.preview && messages.has("world_speech.reply")) {
+            if (page.body() == null) style = DialogStyle.DIALOG;
+            else {
+                // The single review button just hands off to the accept/later screen.
+                boolean review =
+                        s.speech != null
+                                && page.choices().size() == 1
+                                && page.choices()
+                                        .getFirst()
+                                        .label()
+                                        .equals(messages.get("world_speech.review"));
+                page = page.bubble(messages.get("world_speech.reply"), review);
+            }
+        }
+        List<Button> buttons = page.buttons();
         if (style != s.style) {
             presenters.clear(
                     player,
@@ -419,9 +417,9 @@ public final class DialogManager implements DialogService, Listener {
         Frame frame =
                 new Frame(
                         s.npc,
-                        title,
-                        body,
-                        choices,
+                        page.title(),
+                        page.body(),
+                        page.choices(),
                         nextOnly,
                         autoSeconds,
                         index -> {
@@ -471,6 +469,7 @@ public final class DialogManager implements DialogService, Listener {
             return;
         }
         switch (button) {
+            case ActiveSession.Replies(var page) -> show(player, s, DialogStyle.DIALOG, page, 0);
             case Next() -> {
                 s.page++;
                 render(player, s);
@@ -494,6 +493,7 @@ public final class DialogManager implements DialogService, Listener {
                         callback.accept(index);
                     }
                 } else {
+                    if (s.style.modal()) player.closeDialog();
                     actions.choose(player, s, index);
                 }
             }

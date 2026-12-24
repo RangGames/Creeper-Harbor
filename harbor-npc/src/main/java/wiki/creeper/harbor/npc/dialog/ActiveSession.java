@@ -22,7 +22,9 @@ final class ActiveSession {
     static final HarborId SPEECH_ID = HarborId.parse("dialog/speech");
 
     /** What one button does. */
-    sealed interface Button permits Next, Choose, CloseButton {}
+    sealed interface Button permits Next, Choose, CloseButton, Replies {}
+
+    record Replies(SpeechPage page) implements Button {}
 
     record Next() implements Button {}
 

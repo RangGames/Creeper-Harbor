@@ -9,6 +9,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.Plugin;
@@ -24,9 +25,9 @@ import wiki.creeper.harbor.npc.logic.SpeechText;
 
 /**
  * HOLOGRAM: speech bubble above the NPC's head (TextDisplay, visible only to that player). Reveals
- * characters one by one with a typewriter effect and sends choices as a chat button row. Bubbles
- * are not saved (persistent false) and carry the harbor:npc_speech tag so NpcManager removes
- * leftovers after a crash. Falls back to CHAT if the NPC is not standing on this server.
+ * characters one by one. Play uses a single continuation hint and native reply dialogs. Bubbles are
+ * not saved (persistent false) and carry the harbor:npc_speech tag so NpcManager removes leftovers
+ * after a crash. Falls back to CHAT if the NPC is not standing on this server.
  */
 final class HologramPresenter implements DialogPresenter {
 
@@ -37,8 +38,8 @@ final class HologramPresenter implements DialogPresenter {
         @Nullable BukkitTask typing;
         @Nullable BukkitTask expire;
         @Nullable Frame frame;
+        @Nullable Interaction target;
         @Nullable Component followUp;
-        int selected;
 
         Bubble(NpcId npc, TextDisplay display) {
             this.npc = npc;
@@ -86,56 +87,53 @@ final class HologramPresenter implements DialogPresenter {
 
     @Override
     public void show(Player player, Frame frame) {
-        if (!bubble(player, frame.npc(), frame.speaker(), frame.text(), hint(frame, 0))) {
+        if (!bubble(player, frame.npc(), frame.speaker(), frame.text(), hint(frame))) {
             fallback.show(player, frame);
             return;
         }
         Bubble b = bubbles.get(player.getUniqueId());
         if (b != null) b.frame = frame;
-        if (!frame.nextOnly() || !api.messages().has("world_speech.select"))
+        if (!api.messages().has("world_speech.reply")) {
             buttons.send(player, frame);
+        } else if (b != null && (b.target == null || !b.target.isValid())) {
+            b.target = clickTarget(player, b.display);
+        }
     }
 
-    private Component hint(Frame frame, int selected) {
+    /** Empty-hand air clicks never arrive on the server. Give the text its own private hitbox. */
+    private Interaction clickTarget(Player player, TextDisplay display) {
+        // Proposed bounds over the nameplate, leaving the body and feet unobstructed.
+        Location at = display.getLocation().subtract(0, 0.35, 0);
+        Interaction target =
+                display.getWorld()
+                        .spawn(
+                                at,
+                                Interaction.class,
+                                hit -> {
+                                    hit.setPersistent(false);
+                                    hit.setVisibleByDefault(false);
+                                    hit.setInteractionWidth(2.6f);
+                                    hit.setInteractionHeight(1.8f);
+                                    hit.setResponsive(true);
+                                    NpcKeys.tag(
+                                            hit, NpcKeys.SPEECH, player.getUniqueId().toString());
+                                });
+        player.showEntity(plugin, target);
+        return target;
+    }
+
+    private Component hint(Frame frame) {
         var messages = api.messages();
-        if (!messages.has("world_speech.select")) {
+        if (!messages.has("world_speech.reply")) {
             return messages.get(
                     frame.nextOnly()
                             ? "npc.dialog.style.hologram_next"
                             : "npc.dialog.style.hologram_choices");
         }
-        if (frame.nextOnly()) return messages.get("world_speech.next");
-        int count = frame.choices().size();
-        if (count == 0) return Component.empty();
+        if (frame.nextOnly() || frame.choices().isEmpty()) return messages.get("world_speech.next");
         return messages.get(
-                count == 1 ? "world_speech.single" : "world_speech.select",
-                Placeholder.component("label", frame.choices().get(selected).label()),
-                Placeholder.unparsed("index", String.valueOf(selected + 1)),
-                Placeholder.unparsed("count", String.valueOf(count)));
-    }
-
-    boolean interact(Player player) {
-        Bubble b = bubbles.get(player.getUniqueId());
-        if (!api.messages().has("world_speech.select")) return false;
-        if (b == null || !b.display.isValid()) return false;
-        Frame frame = b.frame;
-        if (frame == null || frame.choices().isEmpty()) return false;
-        var input =
-                BubbleInput.press(
-                        b.selected, frame.choices().size(), b.typing != null, player.isSneaking());
-        if (input.confirm()) {
-            frame.onClick().accept(input.index());
-        } else {
-            b.selected = input.index();
-            b.cancelTasks();
-            Component body = frame.text();
-            b.display.text(
-                    compose(
-                            frame.speaker(),
-                            body == null ? Component.empty() : body,
-                            hint(frame, b.selected)));
-        }
-        return true;
+                "world_speech.single",
+                Placeholder.component("label", frame.choices().getFirst().label()));
     }
 
     /**
@@ -199,7 +197,6 @@ final class HologramPresenter implements DialogPresenter {
             bubbles.put(player.getUniqueId(), b);
         }
         b.cancelTasks();
-        b.selected = 0;
         b.frame = null;
         b.followUp = null;
         Component body = text == null ? Component.empty() : text;
@@ -298,6 +295,7 @@ final class HologramPresenter implements DialogPresenter {
         if (b != null) {
             b.cancelTasks();
             b.display.remove();
+            if (b.target != null) b.target.remove();
         }
     }
 

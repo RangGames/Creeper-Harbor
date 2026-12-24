@@ -3,6 +3,8 @@ package wiki.creeper.harbor.npc.dialog;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.core.api.Dialogs;
@@ -22,6 +24,55 @@ record SpeechPage(
         @Nullable Component body,
         List<Dialogs.Choice> choices,
         List<Button> buttons) {
+    SpeechPage {
+        choices = List.copyOf(choices);
+        buttons = List.copyOf(buttons);
+    }
+
+    /** The only clickable action while reading opens the real choices with a fresh nonce. */
+    SpeechPage bubble(Component prompt, boolean review) {
+        if (body == null
+                || buttons.isEmpty()
+                || !(buttons.getFirst() instanceof Choose)
+                || (review && buttons.size() == 1)) return this;
+        var answers = new SpeechPage(title, null, choices, buttons);
+        return new SpeechPage(
+                title,
+                body,
+                List.of(new Dialogs.Choice(prompt, Component.empty())),
+                List.of(new ActiveSession.Replies(answers)));
+    }
+
+    static SpeechPage tree(
+            HarborApi api,
+            Player player,
+            NpcManager npcs,
+            ActiveSession s,
+            wiki.creeper.harbor.npc.content.DialogDef.Node node,
+            List<Dialogs.Choice> choices,
+            List<Button> buttons) {
+        Component title =
+                node.speaker() != null
+                        ? MiniMessage.miniMessage().deserialize(node.speaker())
+                        : npcs.displayName(player, s.npc);
+        Component body =
+                node.pages().isEmpty()
+                        ? null
+                        : api.messages()
+                                .get(
+                                        node.pages().get(s.page),
+                                        Placeholder.unparsed("player", player.getName()));
+        if (body != null && node.pages().get(s.page).endsWith(".scene")) {
+            title = Component.empty();
+            body =
+                    Component.text("(")
+                            .append(body)
+                            .append(Component.text(")"))
+                            .color(net.kyori.adventure.text.format.NamedTextColor.GRAY);
+        }
+        return new SpeechPage(title, body, choices, buttons);
+    }
+
     static SpeechPage of(
             HarborApi api, Player player, NpcManager npcs, ActiveSession s, Speech speech) {
         int pages = speech.pages().size();

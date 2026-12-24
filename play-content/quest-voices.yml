@@ -1,7 +1,7 @@
 world_speech:
   next: "<aqua>우클릭  ▶</aqua>"
   single: "<aqua>우클릭  ›  </aqua><label>"
-  select: "<yellow><index>/<count>  ›  </yellow><label><newline><aqua>우클릭 변경 · 웅크려 우클릭 선택</aqua>"
+  reply: "대답하기"
   review: "의뢰 살펴보기"
 quest_voice:
   quest:
