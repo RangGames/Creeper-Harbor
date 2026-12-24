@@ -127,39 +127,58 @@ class PanelCanvas {
         sprite(style + w + "_" + h, x, y);
     }
 
-    private static float width(String s, boolean small) {
-        var component = Component.text(s);
-        return GlyphText.width(small ? component.font(GlyphText.SMALL_FONT) : component);
+    private static float width(String s) {
+        return GlyphText.width(Component.text(s));
     }
 
     void text(int x, int y, int max, String value, int color) {
         drawText(x, y, max, value, color, false, false);
     }
 
+    // Keep the seven-pixel face. Only tighten complete Hangul syllables, never combining marks.
+    private static boolean canTighten(String s, int max) {
+        return s.length() > 1
+                && width(s) - (s.length() - 1) * 0.5f <= max
+                && s.chars().allMatch(cp -> cp >= 0xAC00 && cp <= 0xD7A3);
+    }
+
     private void drawText(
-            int x, int y, int max, String value, int color, boolean left, boolean small) {
+            int x, int y, int max, String value, int color, boolean left, boolean caption) {
         if (value.isBlank()) return;
         int line = LINES[0];
         for (int v : LINES) if (Math.abs(y - v) < Math.abs(y - line)) line = v;
         String s = value.strip();
-        if (width(s, small) > max) {
+        float w = width(s);
+        boolean tight = false;
+        if (caption && w > max) {
+            String compact = s.replace(" ", "");
+            float compactWidth = width(compact);
+            tight = compactWidth > max && canTighten(compact, max);
+            if (compactWidth <= max || tight) {
+                s = compact;
+                w = compactWidth - (tight ? (s.length() - 1) * 0.5f : 0);
+            }
+        }
+        if (w > max) {
             int end = s.length();
-            while (end > 0 && width(s.substring(0, end) + "…", small) > max)
+            while (end > 0 && width(s.substring(0, end) + "…") > max)
                 end = s.offsetByCodePoints(end, -1);
             s = s.substring(0, end) + "…";
+            w = width(s);
         }
-        float w = width(s, small);
         float dx = left ? x - 8 : Math.round(2 * (x - 8) - w) / 2f;
-        words.append(move(dx))
-                .append(
-                        Component.text(s, TextColor.color(color))
-                                .font(
-                                        Key.key(
-                                                "harbor",
-                                                "inventory/"
-                                                        + (small ? "compact_" : "text_")
-                                                        + line)))
-                .append(move(-dx - w));
+        var font = Key.key("harbor", "inventory/text_" + line);
+        var ink = TextColor.color(color);
+        words.append(move(dx));
+        if (tight) {
+            for (int i = 0; i < s.length(); i++) {
+                if (i > 0) words.append(move(-0.5f));
+                words.append(Component.text(s.substring(i, i + 1), ink).font(font));
+            }
+        } else {
+            words.append(Component.text(s, ink).font(font));
+        }
+        words.append(move(-dx - w));
     }
 
     void note(int cy, String text) {
@@ -232,22 +251,12 @@ class PanelCanvas {
         hide(4);
     }
 
-    // Icon cards share one type size and inset, even when selection changes their background.
-    private void caption(int x, int y, int w, String value, boolean light, boolean iconCard) {
-        int max = w - (iconCard || light ? 6 : 4);
-        boolean small = iconCard || width(value, false) > max;
-        if (small && width(value, true) > max) {
-            String condensed = value.replace(" ", "");
-            if (width(condensed, true) <= max) value = condensed;
-        }
-        drawText(x, y, max, value, light ? INK : PAPER, false, small);
-    }
-
     void btn(int s, int w, String style, String caption) {
         if (!has(s)) return;
         int l = x(s) - w / 2, top = y(s) - 8;
         tile(style, l, top, w, 16);
-        caption(x(s), y(s), w, caption, style.equals("card") || style.equals("sm"), false);
+        boolean light = style.equals("card") || style.equals("sm");
+        drawText(x(s), y(s), w - (light ? 6 : 4), caption, light ? INK : PAPER, false, true);
         cover(s, l, top, w, 16);
     }
 
@@ -259,7 +268,7 @@ class PanelCanvas {
         if (!has(s)) return;
         tile(selected ? "a" : "card", x(s) - w / 2, top, w, 35);
         sprite(icon, x(s) - 8, top + 4);
-        caption(x(s), top + 26, w, label, !selected, true);
+        drawText(x(s), top + 26, w - 6, label, selected ? PAPER : INK, false, true);
         cover(s, x(s) - w / 2, top, w, 35);
     }
 

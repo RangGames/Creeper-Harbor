@@ -20,7 +20,7 @@ function draw(type,preset=-1,active=false,intensity=2,scaleValue=0,bits=0){
  ;['높음','보통','낮음','끄기'].forEach((t,i)=>tab(xs[i],23,t,i===preset))
  names.forEach((t,i)=>{const x=xs[i%4],y=41+18*Math.floor(i/4)
  c.fillStyle='#ffebbc';c.fillRect((x+18)*2,(y+2)*2,28,22);label(x+10,y+8,t,ink,6);plate.copy(c,'switch'+Number(active),0,0,13,10,x+19,y+3)})
- label(115,103,'강도  '+intensity,cream,6.75);label(151,103,'배율 '+(scaleValue||'자동'),cream,6.5)
+ label(115,103,'강도  '+intensity,cream,7);label(151,103,'배율 '+(scaleValue||'자동'),cream,7)
  }else{
  label(39,33,'전체 소리',cream,7.5,'left')
  for(const [y,t,b] of [[61,'선박 소리','엔진 · 출항 · 충돌 · 수리'],[94,'낚시 신기록','개인 기록 · 서버 최대어 · 낚시 1위']]){

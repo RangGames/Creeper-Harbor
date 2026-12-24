@@ -78,29 +78,30 @@ class InventoryPanelsTest {
     }
 
     @Test
-    void badgeNamesShareCompactTypeAndStayInsideTheInset() {
+    void buttonsAndCardsShareTheStandardFaceAndStayInsideTheInset() {
         var sample = new Sample(InventoryPage.DAILY);
-        sample.slots.set(20, 27);
+        sample.slots.set(19, 27);
         sample.badge(20, 68, 34, "cod", "은멸치 잡이", false);
         sample.badge(22, 52, 34, "name_tag", "도토리", false);
         sample.badge(23, 52, 34, "name_tag", "LongPlayerName123", false);
         sample.badge(24, 68, 34, "salmon", "우럭 납품", false);
         sample.badge(25, 68, 34, "quick_fish", "고등어 떼", true);
         sample.btn(26, 32, "a", "목록");
-        var labels = new java.util.HashMap<String, Key>();
+        sample.btn(19, 34, "sm", "지정 방문자");
+        var labels = new java.util.HashMap<Key, String>();
         for (var node : sample.finish("").iterable(ComponentIteratorType.DEPTH_FIRST)) {
             if (node instanceof TextComponent t
                     && t.font() != null
                     && t.font().value().startsWith("inventory/")) {
-                labels.put(t.content(), t.font());
+                assertTrue(t.font().value().startsWith("inventory/text_"));
+                labels.merge(t.font(), t.content(), String::concat);
             }
         }
-        assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("은멸치 잡이"));
-        assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("우럭 납품"));
-        assertEquals(Key.key("harbor:inventory/compact_94"), labels.get("고등어 떼"));
-        assertEquals(Key.key("harbor:inventory/compact_78"), labels.get("도토리"));
-        assertEquals(Key.key("harbor:inventory/text_66"), labels.get("목록"));
-        assertTrue(labels.keySet().stream().anyMatch(s -> s.endsWith("…")));
+        assertEquals("은멸치잡이우럭 납품고등어 떼", labels.get(Key.key("harbor:inventory/text_94")));
+        assertEquals("목록지정방문자", labels.get(Key.key("harbor:inventory/text_66")));
+        String players = labels.get(Key.key("harbor:inventory/text_78"));
+        assertTrue(players.startsWith("도토리"));
+        assertTrue(players.endsWith("…"));
     }
 
     @Test
