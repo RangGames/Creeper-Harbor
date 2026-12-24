@@ -1,0 +1,1737 @@
+# coral_isles - Two paths with five ten-quest stories each.
+
+# Story 1
+- id: quest/region/tale_coral_isles_001
+  name: "두고 내린 것"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 1/10"
+    - "마지막 손님이 두고 간 도시락 말이야. 둘 중 누가"
+    - "싸 줬어?"
+  requires: {quests: [quest/main/ch3_coral_invite], flags: [visited/coral_isles]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 도시락 싼 사람 찾기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 마지막 손님 확인하기, waypoint: npc/coral_trade}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_002
+  name: "비행선 기내식"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 2/10"
+    - "나루가 자꾸 끼니를 거르니까 한입에 쏙 들어가게 잘라"
+    - "봐."
+  requires: {quests: [quest/region/tale_coral_isles_001]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_003
+  name: "접시 보증금"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 3/10"
+    - "오늘 매상 정리할 때 빈 그릇도 같이 찾아보자. 세"
+    - "개나 안 돌아왔어."
+  requires: {quests: [quest/region/tale_coral_isles_002]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 114, exp: 26, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_004
+  name: "날아가는 뚜껑"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 4/10"
+    - "손잡이를 뚜껑에 걸면 딱 잠기게 하자. 조종석에도"
+    - "놓을 수 있을까?"
+  requires: {quests: [quest/region/tale_coral_isles_003]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 조종석에 둘 자리 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_005
+  name: "줄무늬 구별법"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 5/10"
+    - "광대 산호어는 매운맛, 자리돔은 순한 맛. 이렇게"
+    - "그려 놓으면 알겠지?"
+  requires: {quests: [quest/region/tale_coral_isles_004]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 1, text: 산호 군도 · 광대 산호어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_006
+  name: "나도 손님이야"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 6/10"
+    - "기내식 이름 공모하는데 조종사는 투표 못 한다네."
+    - "항의 좀 해 줘!"
+  requires: {quests: [quest/region/tale_coral_isles_005]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 조종사 투표 건의하기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 기내식 투표 규칙 묻기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_007
+  name: "구름 꽁치"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 7/10"
+    - "꽁치를 구름 모양으로 담아 달라니. 소라는 뭐래?"
+  requires: {quests: [quest/region/tale_coral_isles_006]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/island_saury, count: 1, text: 산호 군도 · 새벽/낮/해 질 녘 · 섬 꽁치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 구름 모양 꽁치 부탁하기, waypoint: npc/coral_cook}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_auction, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_008
+  name: "첫 시식회"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 8/10"
+    - "회 밑에 깐 얼음이 다 녹겠어. 나루가 뜨기 전에"
+    - "서두르자."
+  requires: {quests: [quest/region/tale_coral_isles_007]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 출발 전 도시락 챙겨 주기, waypoint: npc/coral_pilot}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_009
+  name: "돌아온 접시"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 9/10"
+    - "네가 섬 앞에서 낚시할 동안 그릇은 다 내릴게."
+    - "해빈한테 개수 확인 좀 부탁해!"
+  requires: {quests: [quest/region/tale_coral_isles_008]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 내린 그릇 세어 보기, waypoint: npc/coral_trade}
+  rewards: {gold: 121, exp: 28, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_010
+  name: "빈 통의 쓰임"
+  type: region
+  description:
+    - "산호 군도 · 날개 달린 도시락 10/10"
+    - "나루 밥통은 내가 돌려줄 테니 빈 채로 줘도 될지"
+    - "소라한테 물어봐."
+  requires: {quests: [quest/region/tale_coral_isles_009]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 빈 밥통 의논하기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 밥통 돌려주기, waypoint: npc/coral_pilot}
+  rewards: {gold: 142, exp: 27, reputation: 6, affinity: [{npc: npc/coral_trade, value: 6}]}
+  repeat: none
+
+
+# Story 2
+- id: quest/region/tale_coral_isles_011
+  name: "오늘 쉽니다"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 1/10"
+    - "태오가 문에 저렇게 써 붙여 놓고 안에선 뚝딱뚝딱."
+    - "유라도 들었지?"
+  requires: {quests: [quest/main/ch3_coral_invite], flags: [visited/coral_isles]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 쉬는 날인지 묻기, waypoint: npc/coral_artisan}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 망치 소리 들었는지 확인하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_012
+  name: "연장 압수"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 2/10"
+    - "태오가 망치를 손에서 놔야 쉴 거 아냐. 줄은 네가"
+    - "감아 줘."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_011]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 망치 내려놓자고 하기, waypoint: npc/coral_artisan}
+  rewards: {gold: 298, exp: 20, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_013
+  name: "낚시나 하라고"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 3/10"
+    - "쉬는 법을 잊어버렸는데 놀래기 두 마리쯤 같이 낚으면"
+    - "감이 올까?"
+  requires: {quests: [quest/region/tale_coral_isles_012]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sandbar_wrasse, count: 2, text: 산호 군도 · 모래톱 놀래기 2마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 쉬는 날 낚시 제안하기, waypoint: npc/coral_tackle}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_014
+  name: "점심 한 시간"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 4/10"
+    - "태오 손을 놀게 하려면 양손에 접시를 들려야 돼."
+    - "하나 더 썰어 줄래?"
+  requires: {quests: [quest/region/tale_coral_isles_013]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_015
+  name: "수리 대기표"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 5/10"
+    - "나 없는 동안 주문이 밀릴까 봐 그래. 몇 명이나"
+    - "왔어?"
+  requires: {quests: [quest/region/tale_coral_isles_014]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 밀린 주문 묻기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 손님 수 확인하기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_016
+  name: "이빨 자국"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 6/10"
+    - "비늘돔이 바위를 갉은 자국 좀 봐. 태오도 쉬는 동안"
+    - "손톱이 이 꼴이야."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_015]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/striped_parrotfish, count: 1, text: 산호 군도 · 낮/해 질 녘 · 줄무늬 비늘돔 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 손톱 괜찮은지 묻기, waypoint: npc/coral_artisan}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_017
+  name: "구경꾼 자리"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 7/10"
+    - "너 낚는 거 구경하라니까 태오가 의자부터 고치네."
+    - "유라 좀 불러와."
+  requires: {quests: [quest/region/tale_coral_isles_016]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 5, text: 산호 군도에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 의자 수리 말려 달라고 하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 128, exp: 30, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_018
+  name: "쉼표 경매"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 8/10"
+    - "오늘 남은 휴일을 경매에 올리겠대. 단비야말로 쉬어야"
+    - "할 텐데."
+  requires: {quests: [quest/region/tale_coral_isles_017]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 남은 휴일 값 묻기, waypoint: npc/coral_tackle}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 경매 말리기, waypoint: npc/coral_artisan}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_auction, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_019
+  name: "파랑이랑 노랑이"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 9/10"
+    - "파랑 쥐돔이 먼저 오면 해변, 나비고기가 오면"
+    - "그늘이야. 둘 다 보자."
+  requires: {quests: [quest/region/tale_coral_isles_018]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/blue_tang, count: 1, text: 산호 군도 · 새벽/낮 · 파랑 쥐돔 1마리 낚기}
+    - {key: step2, type: catch, target: fish/yellow_butterflyfish, count: 1, text: 산호 군도 · 낮 · 노랑 나비고기 1마리 낚기}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_020
+  name: "내일도 쉽니다"
+  type: region
+  description:
+    - "산호 군도 · 수리공의 휴일 10/10"
+    - "내일은 유라 차례야. 소라한테 자리 좀 맡아 달라고"
+    - "해 줘."
+  requires: {quests: [quest/region/tale_coral_isles_019]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 내일 자리 부탁하기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 쉬는 날 알려 주기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 142, exp: 27, reputation: 6, affinity: [{npc: npc/coral_artisan, value: 6}]}
+  repeat: none
+
+
+# Story 3
+- id: quest/region/tale_coral_isles_021
+  name: "접힌 편지"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 1/10"
+    - "고향에서 종이배가 왔는데 제 이름 자리에 옛날 별명을"
+    - "써 놨네요."
+  requires: {quests: [quest/region/tale_coral_isles_010], flags: [visited/coral_isles]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 종이배 보낸 사람 묻기, waypoint: npc/coral_pilot}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 옛 별명 확인하기, waypoint: npc/coral_tackle}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_022
+  name: "꼬마 족장"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 2/10"
+    - "자리돔 두 마리도 못 모은다고 놀린 적 있어. 나루도"
+    - "그 자리에 있었지?"
+  requires: {quests: [quest/region/tale_coral_isles_021]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/coral_damselfish, count: 2, text: 산호 군도 · 산호 자리돔 2마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 자리돔 두 마리 얘기 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_023
+  name: "첫 청중"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 3/10"
+    - "광대 산호어 한 마리는 끝까지 들었대. 그날 채운이가"
+    - "그린 게 있는데…"
+  requires: {quests: [quest/region/tale_coral_isles_022]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 1, text: 산호 군도 · 광대 산호어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 그날 그린 그림 찾아보기, waypoint: npc/coral_auction}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_024
+  name: "액자값"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 4/10"
+    - "그림을 돌려드리려면 액자부터 바꿔야 해. 나무랑 값"
+    - "좀 알아봐."
+  requires: {quests: [quest/region/tale_coral_isles_023]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 액자 값 알아보기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 액자에 쓸 나무 고르기, waypoint: npc/coral_artisan}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_auction, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_025
+  name: "바닷물 얼룩"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 5/10"
+    - "모서리를 감고 모래톱에서 낚시 좀 해 봐. 물이"
+    - "새는지 보게."
+  requires: {quests: [quest/region/tale_coral_isles_024]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
+  rewards: {gold: 305, exp: 22, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_026
+  name: "부치지 않은 짐"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 6/10"
+    - "그림 배달비를 누가 낼까? 생선 한 번 팔 정도면 될"
+    - "줄 알았어."
+  requires: {quests: [quest/region/tale_coral_isles_025]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 114, exp: 26, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_027
+  name: "기내 반입"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 7/10"
+    - "내 무릎에 얹으면 공짜야. 소라한테 국물 있는 건 빼"
+    - "달라고 해 줘."
+  requires: {quests: [quest/region/tale_coral_isles_026]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 국물 빼 달라고 하기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 비행선에 실을 짐 의논하기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_028
+  name: "돌아갈 그림"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 8/10"
+    - "답장에 제 얼굴을 그려 봤는데 영 어색해요. 해솔"
+    - "씨랑 다온 씨가 알아보실까요?"
+  requires: {quests: [quest/region/tale_coral_isles_027]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 답장 속 얼굴 보여 주기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 초상화 알아보는지 묻기, waypoint: npc/post}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_029
+  name: "새 청중"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 9/10"
+    - "앵무 비늘돔이랑 자리돔도 초대하자. 이번엔 연설이"
+    - "짧을 거래."
+  requires: {quests: [quest/region/tale_coral_isles_028]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/parrot_scarus, count: 1, text: 산호 군도 · 새벽/낮 · 앵무 비늘돔 1마리 낚기}
+    - {key: step2, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_030
+  name: "첫 줄 맨 앞"
+  type: region
+  description:
+    - "산호 군도 · 돌아온 종이배 10/10"
+    - "섬에 가면 맨 앞줄은 단비 자리라고 전해 줘요. 아,"
+    - "나루한테도요."
+  requires: {quests: [quest/region/tale_coral_isles_029]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 앞자리 맡아 달라고 하기, waypoint: npc/coral_pilot}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 첫 줄로 초대하기, waypoint: npc/coral_tackle}
+  rewards: {gold: 142, exp: 27, reputation: 6, affinity: [{npc: npc/coral, value: 6}]}
+  repeat: none
+
+
+# Story 4
+- id: quest/region/tale_coral_isles_031
+  name: "처음 잡은 날"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 1/10"
+    - "첫날부터 큰 걸 낚겠다던 애가 울고 갔는데 작은"
+    - "광대부터 보여 줄까?"
+  requires: {quests: [quest/region/tale_coral_isles_020], flags: [visited/coral_isles]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 1, text: 산호 군도 · 광대 산호어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 첫 수업 의논하기, waypoint: npc/coral_artisan}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_032
+  name: "큰 구멍 작은 구멍"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 2/10"
+    - "큰 고리로 연습하고 조금씩 줄여 가자. 단비한테"
+    - "크기를 봐 달라고 해 줘."
+  requires: {quests: [quest/region/tale_coral_isles_031]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 연습 고리 크기 묻기, waypoint: npc/coral_tackle}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_033
+  name: "구부러진 끝"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 3/10"
+    - "놀래기 낚고 바늘을 보니 끝이 뭉툭해. 태오가 일부러"
+    - "갈아 놨나?"
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_032]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 바늘 끝을 간 이유 묻기, waypoint: npc/coral_artisan}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_034
+  name: "구경하는 어른"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 4/10"
+    - "가르치는 사람보다 옆에서 한마디씩 하는 사람이 더"
+    - "많아. 저 둘 좀 데려가 줘."
+  requires: {quests: [quest/region/tale_coral_isles_033]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 수업에 참견 말아 달라고 하기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 옆자리 비워 달라고 하기, waypoint: npc/coral_cook}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_035
+  name: "간식 종"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 5/10"
+    - "한 줄 꿸 때마다 한 점씩 주기로 했으니까 얇게 좀"
+    - "썰어 봐."
+  requires: {quests: [quest/region/tale_coral_isles_034]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_036
+  name: "빈손 상장"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 6/10"
+    - "처음부터 네 마리나 잡는 애가 어딨어? 못 잡아도 줄"
+    - "상장 문구 좀 골라 줘."
+  requires: {quests: [quest/region/tale_coral_isles_035]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 상장 문구 고르기, waypoint: npc/coral_tackle}
+  rewards: {gold: 121, exp: 28, reputation: 0, affinity: [{npc: npc/coral_auction, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_037
+  name: "동전 구멍"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 7/10"
+    - "어, 잔돈 한가운데 구멍이 났네? 연습용 동전이 장에"
+    - "섞였나 봐."
+  requires: {quests: [quest/region/tale_coral_isles_036]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 연습용 동전 보여 주기, waypoint: npc/coral_artisan}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_038
+  name: "눈 감고도"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 8/10"
+    - "눈 감고도 맨다더니 줄이 자꾸 꼬이네. 자리돔 낚고"
+    - "남은 줄을 감아 줘."
+  requires: {quests: [quest/region/tale_coral_isles_037]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+  rewards: {gold: 305, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_039
+  name: "졸업 시험"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 9/10"
+    - "단비가 매듭 풀 줄도 아나 보자네. 채운이한테 상장"
+    - "좀 고쳐 달라고 해 줘."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_038]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 매듭 풀기 시험 묻기, waypoint: npc/coral_tackle}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 상장 수정 부탁하기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_smith, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_040
+  name: "조그만 선생님"
+  type: region
+  description:
+    - "산호 군도 · 바늘귀 학교 10/10"
+    - "다음 배 손님들한테 낚시를 가르쳐 보겠대. 네가 첫"
+    - "손님 해 줄래?"
+  requires: {quests: [quest/region/tale_coral_isles_039]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 5, text: 산호 군도에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 첫 손님 자청하기, waypoint: npc/coral_pilot}
+  rewards: {gold: 218, exp: 48, reputation: 6, affinity: [{npc: npc/coral_tackle, value: 6}]}
+  repeat: none
+
+
+# Story 5
+- id: quest/region/tale_coral_isles_041
+  name: "두 번 깜빡"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 1/10"
+    - "나루가 자꾸 눈을 찡긋해. 가격 올리란 뜻이면"
+    - "큰일인데."
+  requires: {quests: [quest/region/tale_coral_isles_030, quest/main/ch3_first_fish_rite], flags: [visited/coral_isles]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 경매장 신호 확인하기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 눈을 찡긋한 까닭 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_auction, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_042
+  name: "모래톱 주의보"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 2/10"
+    - "모래톱에서 물고기 낚다 보면 눈에 뭐 안 날아와?"
+    - "단비는 멀쩡하던데."
+  requires: {quests: [quest/region/tale_coral_isles_041]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sandbar_wrasse, count: 2, text: 산호 군도 · 모래톱 놀래기 2마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 눈에 모래 들어갔는지 묻기, waypoint: npc/coral_tackle}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_043
+  name: "고글 한 쌍"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 3/10"
+    - "장 끝나기 전에 고글 한 쌍이 생선 몇 마리 값인지"
+    - "계산해 보자."
+  requires: {quests: [quest/region/tale_coral_isles_042]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 114, exp: 26, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_044
+  name: "콧등에 맞게"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 4/10"
+    - "조종사 고글은 김이 안 서려야 해. 틈을 내고"
+    - "나루한테 씌워 봐."
+  requires: {quests: [quest/region/tale_coral_isles_043]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 고글 씌워 보기, waypoint: npc/coral_pilot}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_045
+  name: "파란 유리"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 5/10"
+    - "쥐돔 옆구리 색에 맞춰 봐. 저 색이면 눈이 덜"
+    - "부실까?"
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_044]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/blue_tang, count: 1, text: 산호 군도 · 새벽/낮 · 파랑 쥐돔 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 눈부심 줄일 색 고르기, waypoint: npc/coral_artisan}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_046
+  name: "김 서리는 날"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 6/10"
+    - "뜨거운 화로 앞에서 회를 떠 보자. 고글이 뿌예지는지"
+    - "나루가 봐 줄 거야."
+  requires: {quests: [quest/region/tale_coral_isles_045]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 고글에 김 서리는지 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_047
+  name: "노랑 끈"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 7/10"
+    - "고글을 또 잃어버릴 것 같아. 끈 남아 있나 봐 줘."
+    - "나비고기만큼 샛노란 걸로."
+  requires: {quests: [quest/region/tale_coral_isles_046]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/yellow_butterflyfish, count: 1, text: 산호 군도 · 낮 · 노랑 나비고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 노란 고글 끈 찾기, waypoint: npc/coral_trade}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_048
+  name: "고글 출품작"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 8/10"
+    - "두 사람이 같이 만든 거라는데 제작자 이름을 누구부터"
+    - "적을까?"
+  requires: {quests: [quest/region/tale_coral_isles_047]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 제작자 순서 의논하기, waypoint: npc/coral_artisan}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 고글에 새길 이름 확인하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_auction, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_049
+  name: "손을 들어요"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 9/10"
+    - "낚고 나서 경매장 쪽으로 손을 흔들어 봐. 고글 쓰고"
+    - "물가를 봐도 네 손이 잘 보일까?"
+  requires: {quests: [quest/region/tale_coral_isles_048]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 손 흔드는 게 보였는지 묻기, waypoint: npc/coral_auction}
+  rewards: {gold: 121, exp: 28, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_050
+  name: "뜻밖의 저녁"
+  type: region
+  description:
+    - "산호 군도 · 경매장의 비밀 신호 10/10"
+    - "네가 손을 든 순간에 오늘 저녁 식사권이 나왔어."
+    - "누구랑 갈래?"
+  requires: {quests: [quest/region/tale_coral_isles_049]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 식사권 함께 쓸 사람 묻기, waypoint: npc/coral_pilot}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 저녁 자리 잡기, waypoint: npc/coral_cook}
+  rewards: {gold: 142, exp: 27, reputation: 6, affinity: [{npc: npc/coral_auction, value: 6}]}
+  repeat: none
+
+
+# Story 6
+- id: quest/region/tale_coral_isles_051
+  name: "어제보다 좁아"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 1/10"
+    - "섬 꽁치가 발밑에서 튀었어. 예전엔 저 멀리서"
+    - "보였는데."
+  requires: {quests: [quest/region/tale_coral_isles_040, quest/main/ch3_first_fish_rite], flags: [visited/coral_isles]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/island_saury, count: 1, text: 산호 군도 · 새벽/낮/해 질 녘 · 섬 꽁치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 꽁치가 뛰던 위치 묻기, waypoint: npc/coral_tackle}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_052
+  name: "모래 경계선"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 2/10"
+    - "자리돔 있던 바위랑 놀래기 모래밭 사이, 잘 기억해"
+    - "둬. 진짜 줄었나 보자."
+  requires: {quests: [quest/region/tale_coral_isles_051]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
+    - {key: step2, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_053
+  name: "물 높이 자"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 3/10"
+    - "유라가 못을 주면 눈금 있는 막대를 세워 볼게. 깎을"
+    - "땐 도와줄래?"
+  requires: {quests: [quest/region/tale_coral_isles_052]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 눈금 막대에 쓸 못 부탁하기 (웅크리고 대화), waypoint: npc/coral_smith}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_054
+  name: "발등쯤"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 4/10"
+    - "물고기 네 마리 올라오는 동안 어디까지 찼는지 보자."
+    - "나루 발이 아직 보여?"
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_053]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 발목까지 물이 찼는지 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 121, exp: 28, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_055
+  name: "밀려난 좌판"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 5/10"
+    - "가게 앞 상자가 둥둥 떠. 어디부터 물건을 옮기는 게"
+    - "좋을까?"
+  requires: {quests: [quest/region/tale_coral_isles_054]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 가게 앞 상자 살피기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 물건 옮길 순서 정하기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_056
+  name: "뜨는 접시"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 6/10"
+    - "해빈한테 남는 접시 있나 물어봐. 상자 대신 넓은"
+    - "접시에 담아 보자."
+  requires: {quests: [quest/region/tale_coral_isles_055]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 넓은 접시 빌리기, waypoint: npc/coral_trade}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_057
+  name: "구조 요청"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 7/10"
+    - "광대 산호어가 따라가는 흰 접시 봤어? 태오한테 긴"
+    - "뜰채 좀 빌려 와 줘."
+  requires: {quests: [quest/region/tale_coral_isles_056]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 1, text: 산호 군도 · 광대 산호어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 접시 건질 긴 뜰채 빌리기, waypoint: npc/coral_artisan}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_058
+  name: "물때 장터"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 8/10"
+    - "물이 빠지는 동안만 장을 열어 볼까? 네가 첫 거래"
+    - "시간을 재 줘."
+  requires: {quests: [quest/region/tale_coral_isles_057]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 114, exp: 26, reputation: 0, affinity: [{npc: npc/coral_auction, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_059
+  name: "돌아온 모래"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 9/10"
+    - "물 빠진 뒤에 남은 걸 모아 봐. 나루가 한쪽 신발을"
+    - "찾는대."
+  requires: {quests: [quest/region/tale_coral_isles_058]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 잃어버린 신발 찾기, waypoint: npc/coral_pilot}
+  rewards: {gold: 114, exp: 26, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_060
+  name: "섬을 돌려줄게"
+  type: region
+  description:
+    - "산호 군도 · 자꾸 줄어드는 섬 10/10"
+    - "모래톱까지 가서 신발을 털고 올래. 해빈이한테 좌판"
+    - "자리 괜찮은지 물어봐."
+  requires: {quests: [quest/region/tale_coral_isles_059]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 좌판 자리 괜찮은지 묻기, waypoint: npc/coral_trade}
+  rewards: {gold: 190, exp: 40, reputation: 6, affinity: [{npc: npc/coral_pilot, value: 6}]}
+  repeat: none
+
+
+# Story 7
+- id: quest/region/tale_coral_isles_061
+  name: "밤에만 오는 손님"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 1/10"
+    - "쏠배감펭 나올 때쯤 접시가 하나 사라져. 단비도"
+    - "그때까지 깨어 있을까?"
+  requires: {quests: [quest/region/tale_coral_isles_050], flags: [visited/coral_isles]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lion_scorpionfish, count: 1, text: 산호 군도 · 밤 · 사자 쏠배감펭 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 밤에 사라진 접시 묻기, waypoint: npc/coral_tackle}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_062
+  name: "생선 한 점"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 2/10"
+    - "전갱이를 미끼 삼아 기다려 보자. 소라한테 접시도"
+    - "빌려 와. 제일 예쁜 걸로."
+  requires: {quests: [quest/region/tale_coral_isles_061]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 예쁜 접시 빌리기, waypoint: npc/coral_cook}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_063
+  name: "막차 손님들"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 3/10"
+    - "밤 비행선에서 내리면 먹을 데가 없잖아. 가게 둘 다"
+    - "몇 시에 닫아?"
+  requires: {quests: [quest/region/tale_coral_isles_062]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 가게 닫는 시간 묻기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 막차 뒤 영업할지 묻기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_064
+  name: "하루를 더 나눠서"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 4/10"
+    - "저녁 장부를 닫고 소라랑 시간을 바꿔 볼까? 넌 언제"
+    - "생선을 팔러 와?"
+  requires: {quests: [quest/region/tale_coral_isles_063]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 저녁 장사 시간 바꾸기, waypoint: npc/coral_cook}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_065
+  name: "손 안 대는 종"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 5/10"
+    - "밤에 손님이 들어오면 바람에 딸랑 울릴 거야. 유라가"
+    - "듣기에도 소리가 작을까?"
+  requires: {quests: [quest/region/tale_coral_isles_064]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 문에 달린 종소리 확인하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_066
+  name: "해 질 녘 약속"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 6/10"
+    - "꽁치가 보일 때까지만 망치질할게. 태오도 일찍 문"
+    - "닫으라 해."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_065]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/island_saury, count: 1, text: 산호 군도 · 새벽/낮/해 질 녘 · 섬 꽁치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 일찍 문 닫으라고 전하기, waypoint: npc/coral_artisan}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_067
+  name: "야간 메뉴판"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 7/10"
+    - "메뉴를 골라 와. 졸면서 읽어도 보이게 딱 두 글자로"
+    - "줄이자."
+  requires: {quests: [quest/region/tale_coral_isles_066]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 밤 메뉴 고르기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 두 글자 메뉴 읽어 보기, waypoint: npc/coral_pilot}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_auction, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_068
+  name: "한입 크기"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 8/10"
+    - "졸다 목에 걸리면 큰일이잖아. 네가 먼저 먹어 보고"
+    - "두께를 알려 줘."
+  requires: {quests: [quest/region/tale_coral_isles_067]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: eat, target: item/food/island_sashimi, count: 1, text: 군도식 전갱이회 먹기}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_069
+  name: "마지막 주문"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 9/10"
+    - "다섯 번쯤 입질 오면 막차가 도착하니까 나루한테"
+    - "손님이 몇 명인지 물어봐."
+  requires: {quests: [quest/region/tale_coral_isles_068]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 5, text: 산호 군도에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 막차 손님 수 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 128, exp: 30, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_070
+  name: "일곱 명의 손님"
+  type: region
+  description:
+    - "산호 군도 · 한밤의 식당 10/10"
+    - "그 한 명이 유라였어. 맨날 늦게 끝나잖아. 우리도"
+    - "옆에 앉아서 좀 먹자."
+  requires: {quests: [quest/region/tale_coral_isles_069]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 옆자리에 앉아 야식 권하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 190, exp: 40, reputation: 6, affinity: [{npc: npc/coral_cook, value: 6}]}
+  repeat: none
+
+
+# Story 8
+- id: quest/region/tale_coral_isles_071
+  name: "갈라지는 소리"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 1/10"
+    - "대장간 지붕에서 돌 씹는 소리가 나. 비늘돔이 지붕에"
+    - "올라갔을 리는 없고."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_060], flags: [visited/coral_isles]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/striped_parrotfish, count: 1, text: 산호 군도 · 낮/해 질 녘 · 줄무늬 비늘돔 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 지붕 위 소리 묻기, waypoint: npc/coral_tackle}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_072
+  name: "임시 지붕"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 2/10"
+    - "새는 데부터 막아 줘. 유라한텐 불씨를 좀 멀리"
+    - "두라고 해."
+  requires: {quests: [quest/region/tale_coral_isles_071]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 불씨 옮겨 달라고 하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 298, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_073
+  name: "빈 약통"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 3/10"
+    - "유라가 파스를 샀어? 소라한텐 꼭 어깨를 주물러"
+    - "달라던데."
+  requires: {quests: [quest/region/tale_coral_isles_072]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 파스 사 갔는지 묻기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 유라의 어깨 상태 묻기, waypoint: npc/coral_cook}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_074
+  name: "손을 바꿔서"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 4/10"
+    - "낚싯대를 양손으로 쥐면 힘이 덜 들어? 태오는 망치도"
+    - "그렇게 잡으래."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_073]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 2, text: 산호 군도 · 광대 산호어 2마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 망치 쥐는 법 배우기, waypoint: npc/coral_artisan}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_075
+  name: "새 도구값"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 5/10"
+    - "대장간에 손잡이 짧은 걸 들여놓으려고. 오늘 번 걸로"
+    - "얼마나 살 수 있나 보자."
+  requires: {quests: [quest/region/tale_coral_isles_074]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 121, exp: 28, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_076
+  name: "하늘에서 본 불꽃"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 6/10"
+    - "새벽마다 유라네 불꽃 보고 길을 찾았는데 오늘은 안"
+    - "보이더라."
+  requires: {quests: [quest/region/tale_coral_isles_075]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 새벽 불꽃 봤는지 묻기, waypoint: npc/coral_auction}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 오늘 불을 안 켠 이유 묻기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_077
+  name: "노랑과 주홍"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 7/10"
+    - "불꽃 색을 깃발에 옮길 거야. 노란 물고기랑 주홍빛"
+    - "물고기를 찾아 줄래?"
+  requires: {quests: [quest/region/tale_coral_isles_076]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/yellow_butterflyfish, count: 1, text: 산호 군도 · 낮 · 노랑 나비고기 1마리 낚기}
+    - {key: step2, type: catch, target: fish/parrot_scarus, count: 1, text: 산호 군도 · 새벽/낮 · 앵무 비늘돔 1마리 낚기}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_auction, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_078
+  name: "돌아가는 깃대"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 8/10"
+    - "바람 불 때 빙글빙글 돌게 해 보자. 조종석에서도"
+    - "방향이 보이는지 물어볼래?"
+  requires: {quests: [quest/region/tale_coral_isles_077]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 조종석에서 방향 보이는지 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_079
+  name: "문 닫는 연습"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 9/10"
+    - "깃발이 대신 일하니까 유라는 저녁 먹어도 되겠지? 불"
+    - "좀 끄고 오라고 해."
+  requires: {quests: [quest/region/tale_coral_isles_078]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 불 끄고 저녁 먹자고 하기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_080
+  name: "내 불은 여기"
+  type: region
+  description:
+    - "산호 군도 · 유라의 불꽃 10/10"
+    - "불 끄고 물가에 앉아 있긴 처음이야. 나루한테 오늘도"
+    - "길 잘 찾았나 물어봐."
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_079]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 오늘도 길 잘 찾았는지 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 211, exp: 46, reputation: 6, affinity: [{npc: npc/coral_smith, value: 6}]}
+  repeat: none
+
+
+# Story 9
+- id: quest/region/tale_coral_isles_081
+  name: "안 쓴 날짜"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 1/10"
+    - "고향에 편지를 쓰다 날짜에서 멈췄어요. 두 분은"
+    - "막연한 약속도 편지에 쓰시나요?"
+  requires: {quests: [quest/region/tale_coral_isles_070, quest/main/ch3_kept_promise], flags: [visited/coral_isles]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 날짜 없는 편지 의논하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 기약 없는 약속 물어보기, waypoint: npc/aircrew}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_082
+  name: "족장님 자리"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 2/10"
+    - "해란 님이 오시면 어디서 주무시지? 해빈이랑 태오가"
+    - "각자 방을 비웠대."
+  requires: {quests: [quest/region/tale_coral_isles_081]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 비운 방 살펴보기, waypoint: npc/coral_trade}
+    - {key: step2, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 손님방 위치 묻기, waypoint: npc/coral_artisan}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_083
+  name: "창고세"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 3/10"
+    - "내가 옛 장부 찾는 동안 장 좀 봐 줄래? 창고세 낸"
+    - "사람 이름이 있을 거야."
+  requires: {quests: [quest/region/tale_coral_isles_082]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 3, text: 산호 군도에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 114, exp: 26, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_084
+  name: "빈방 만들기"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 4/10"
+    - "상자를 겹쳐 쌓을 선반부터 있어야 해. 해빈이 물건"
+    - "무게도 알아봐 줘."
+  requires: {quests: [quest/region/tale_coral_isles_083]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 선반에 올릴 짐 무게 묻기, waypoint: npc/coral_trade}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_085
+  name: "산호 대신 돌"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 5/10"
+    - "자리돔이 집 지키듯 해빈이도 저 돌을 지키네. 어디서"
+    - "주웠지?"
+  requires: {quests: [quest/region/tale_coral_isles_084]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 아끼는 돌 주운 곳 묻기, waypoint: npc/coral_trade}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_086
+  name: "지워진 두 글자"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 6/10"
+    - "모래톱에서 닳은 돌이 하나 있어. 이 글씨, 단비"
+    - "글씨랑 비슷한데 봐 줄래?"
+  requires: {quests: [quest/region/tale_coral_isles_085]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 돌에 남은 글씨 보여 주기, waypoint: npc/coral_tackle}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_auction, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_087
+  name: "귀향상"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 7/10"
+    - "오신다는 말도 없는데 자꾸 연습하게 되네. 나루야,"
+    - "소식 좀 없니?"
+  requires: {quests: [quest/region/tale_coral_isles_086]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step3, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 비행선에 소식 왔는지 묻기, waypoint: npc/coral_pilot}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_088
+  name: "파란 우편낭"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 8/10"
+    - "파랑 쥐돔이 그려진 자루가 해빈이 짐이랑 섞였으니"
+    - "색부터 맞춰 보자."
+  requires: {quests: [quest/region/tale_coral_isles_087]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/blue_tang, count: 1, text: 산호 군도 · 새벽/낮 · 파랑 쥐돔 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 파랑 쥐돔 짐표 맞춰 보기, waypoint: npc/coral_trade}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_089
+  name: "일곱 장을 펼치면"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 9/10"
+    - "내 편지 뒤에 선이 하나 있는데 옆 사람 거랑 이어"
+    - "봐도 돼?"
+  requires: {quests: [quest/region/tale_coral_isles_088]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 편지 뒷면 펼쳐 보기, waypoint: npc/coral_cook}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 편지 두 장 이어 보기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_090
+  name: "제 방을 빌려 드려요"
+  type: region
+  description:
+    - "산호 군도 · 돌아갈 날짜 10/10"
+    - "두 사람한테 방은 계속 쓰라고 전해 주실래요? 제가"
+    - "갈 땐 문만 열어 두면 돼요."
+  requires: {quests: [quest/region/tale_coral_isles_089]}
+  start_npc: npc/coral
+  end_npc: npc/coral
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 방을 비우지 말라고 전하기, waypoint: npc/coral_artisan}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 문만 열어 달라고 부탁하기, waypoint: npc/coral_trade}
+  rewards: {gold: 142, exp: 27, reputation: 6, affinity: [{npc: npc/coral, value: 6}]}
+  repeat: none
+
+
+# Story 10
+- id: quest/region/tale_coral_isles_091
+  name: "주소 없는 엽서"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 1/10"
+    - "엽서엔 달랑 물고기 그림뿐이야. 광대 산호어 사는"
+    - "쪽이라는데 그게 한두 곳이야?"
+  requires: {quests: [quest/region/tale_coral_isles_080, quest/main/ch3_kept_promise], flags: [visited/coral_isles]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 1, text: 산호 군도 · 광대 산호어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 엽서 속 섬 찾기, waypoint: npc/coral_pilot}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_092
+  name: "뒷자리 승객"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 2/10"
+    - "표에 조그만 바늘구멍이 있어. 찌 만드는 단비랑 표"
+    - "모으는 채운이가 수상해."
+  requires: {quests: [quest/region/tale_coral_isles_091]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 바늘구멍 보여 주기, waypoint: npc/coral_tackle}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 모아 둔 표와 비교하기, waypoint: npc/coral_auction}
+  rewards: {gold: 52, exp: 9, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_093
+  name: "꼬리표 수집가"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 3/10"
+    - "섬 꽁치 꼬리처럼 끝이 갈라진 표였어. 짐표랑"
+    - "바뀌었나 확인해 줘."
+  requires: {quests: [quest/region/tale_coral_isles_092]}
+  start_npc: npc/coral_auction
+  end_npc: npc/coral_auction
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/island_saury, count: 1, text: 산호 군도 · 새벽/낮/해 질 녘 · 섬 꽁치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 갈라진 짐표 확인하기, waypoint: npc/coral_trade}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_auction, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_094
+  name: "비린 편지"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 4/10"
+    - "엽서에서 전갱이 냄새가 나. 소라가 싸 준 생선 옆에"
+    - "뒀니?"
+  requires: {quests: [quest/region/tale_coral_isles_093]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 전갱이 싼 날 묻기, waypoint: npc/coral_cook}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_095
+  name: "뒷면 메뉴"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 5/10"
+    - "글씨가 아니라 내가 그린 칼집 표시야. 내 식대로"
+    - "썰어서 채운이한테 보여 줘."
+  requires: {quests: [quest/region/tale_coral_isles_094]}
+  start_npc: npc/coral_cook
+  end_npc: npc/coral_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기 · 열대 전갱이 1마리, waypoint: 'harbor_main,9.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 칼집 낸 모습 보여 주기, waypoint: npc/coral_auction}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_096
+  name: "찍는 글자"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 6/10"
+    - "아이들이 쓸 물고기 도장을 파자. 손잡이는 유라한테"
+    - "골라 달라고 해."
+  requires: {quests: [quest/region/tale_coral_isles_095]}
+  start_npc: npc/coral_artisan
+  end_npc: npc/coral_artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-5.5,30,2006.5'}
+    - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 도장 손잡이 고르기 (웅크리고 대화), waypoint: npc/coral_smith}
+  rewards: {gold: 93, exp: 20, reputation: 0, affinity: [{npc: npc/coral_artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_097
+  name: "두 마리의 뜻"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 7/10"
+    - "자리돔은 집. 나비고기는 나들이. 그럼 둘을 붙여"
+    - "찍으면 뭐지?"
+    - "웅크리고 대화하면 제련 대신 의뢰를 받을 수 있어."
+  requires: {quests: [quest/region/tale_coral_isles_096]}
+  start_npc: npc/coral_smith
+  end_npc: npc/coral_smith
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/coral_damselfish, count: 1, text: 산호 군도 · 산호 자리돔 1마리 낚기}
+    - {key: step2, type: catch, target: fish/yellow_butterflyfish, count: 1, text: 산호 군도 · 낮 · 노랑 나비고기 1마리 낚기}
+  rewards: {gold: 107, exp: 24, reputation: 0, affinity: [{npc: npc/coral_smith, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_098
+  name: "엽서 파는 날"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 8/10"
+    - "생선 팔고 남은 동전으로 엽서를 사는 사람이 몇이나"
+    - "될까?"
+  requires: {quests: [quest/region/tale_coral_isles_097]}
+  start_npc: npc/coral_trade
+  end_npc: npc/coral_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/coral_trade}
+  rewards: {gold: 121, exp: 28, reputation: 0, affinity: [{npc: npc/coral_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_099
+  name: "첫 배달"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 9/10"
+    - "처음에 광대 한 마리만 그린 표 있지? 단비한테 무슨"
+    - "뜻인지 물어보고 와."
+  requires: {quests: [quest/region/tale_coral_isles_098]}
+  start_npc: npc/coral_pilot
+  end_npc: npc/coral_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/clown_coralfish, count: 1, text: 산호 군도 · 광대 산호어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 광대 산호어 표의 뜻 묻기, waypoint: npc/coral_tackle}
+  rewards: {gold: 100, exp: 22, reputation: 0, affinity: [{npc: npc/coral_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_coral_isles_100
+  name: "나란히 찍은 둘"
+  type: region
+  description:
+    - "산호 군도 · 산호 우체국 10/10"
+    - "채운이한테도 자기 표를 가져오라고 해 줘. 나루한테"
+    - "답장 받으러 가자."
+  requires: {quests: [quest/region/tale_coral_isles_099]}
+  start_npc: npc/coral_tackle
+  end_npc: npc/coral_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 답장 받기, waypoint: npc/coral_pilot}
+    - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 표 가져오라고 전하기, waypoint: npc/coral_auction}
+  rewards: {gold: 142, exp: 27, reputation: 6, affinity: [{npc: npc/coral_tackle, value: 6}]}
+  repeat: none

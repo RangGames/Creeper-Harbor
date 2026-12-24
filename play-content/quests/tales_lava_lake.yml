@@ -1,0 +1,1723 @@
+# lava_lake - Two paths with five ten-quest stories each.
+
+# Story 1
+- id: quest/region/tale_lava_lake_001
+  name: "발뒤꿈치"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 1/10"
+    - "용암에 다녀온 분들이 꼭 오른발만 절던데 도윤 씨한테"
+    - "밑창을 보여 줄래요?"
+  requires: {quests: [quest/main/ch4_into_the_nether], flags: [visited/lava_lake]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 닳은 오른쪽 밑창 보여 주기, waypoint: npc/artisan}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_002
+  name: "장화 본뜨기"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 2/10"
+    - "오른발이랑 왼발 본이 똑같아. 태석 아저씨가 보면"
+    - "기가 막히시겠네."
+  requires: {quests: [quest/region/tale_lava_lake_001]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 양발 본 맞춰 보기, waypoint: npc/tackle_keeper}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 장화 만드는 법 여쭙기, waypoint: npc/shipwright}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/artisan, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_003
+  name: "미끄러운 녀석"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 3/10"
+    - "용암 미꾸라지가 꿈틀할 때 발을 어떻게 딛는지 봐"
+    - "뒀다가 공방에도 알려 주게."
+  requires: {quests: [quest/region/tale_lava_lake_002]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lava_loach, count: 1, text: 용암 호수 · 용암 미꾸라지 1마리 낚기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 용암에서 발 딛는 법 전하기, waypoint: npc/artisan}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_004
+  name: "한 겹 더"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 4/10"
+    - "뒤축에 댈 걸 만들고 줄도 감아 보자. 발끝은 좀"
+    - "비워 둬."
+  requires: {quests: [quest/region/tale_lava_lake_003]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 317, exp: 25, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_005
+  name: "양쪽으로 한 번씩"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 5/10"
+    - "피라미가 튈 때 발을 번갈아 디뎌 봐요. 석주 님도"
+    - "한번 보시고요."
+  requires: {quests: [quest/region/tale_lava_lake_004]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 2, text: 용암 호수 · 잿불 피라미 2마리 낚기}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 피라미 피하는 발놀림 보여 드리기, waypoint: npc/bawi}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_006
+  name: "조그만 깔창"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 6/10"
+    - "어른들 장화에 넣을 풀을 말릴 건데 소이 언니 발은"
+    - "얼마나 커?"
+  requires: {quests: [quest/region/tale_lava_lake_005]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 깔창 치수 묻기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_007
+  name: "반값의 기준"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 7/10"
+    - "장화 한 짝만 팔면 얼마일까? 공방 원가랑 오늘"
+    - "생선값을 비교해 줘."
+  requires: {quests: [quest/region/tale_lava_lake_006]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 장화 한 짝 원가 확인하기, waypoint: npc/artisan}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_008
+  name: "높은 데서 신는 것"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 8/10"
+    - "뒤틀린 숲 송어가 보이는 물가를 그려 와. 내 장화엔"
+    - "그 색을 칠할래."
+  requires: {quests: [quest/region/tale_lava_lake_007]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/warped_trout, count: 1, text: 용암 호수 · 뒤틀린 숲 송어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 송어 빛깔 골라 달라고 하기, waypoint: npc/navigator}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_009
+  name: "제일 작은 손님"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 9/10"
+    - "작은 발 치수를 쟀다고 태석 아저씨가 걱정하셔."
+    - "초롱이 어디 가려는 거 아니지?"
+  requires: {quests: [quest/region/tale_lava_lake_008]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 작은 발 치수 얘기 듣기, waypoint: npc/shipwright}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 어디 가는지 묻기, waypoint: npc/shore}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/artisan, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_010
+  name: "돌아온 장화"
+  type: region
+  description:
+    - "용암 호수 · 장화 한 짝의 값 10/10"
+    - "시험 끝난 장화는 버리지 마세요. 초롱이가 한쪽씩"
+    - "나눠 달래요."
+  requires: {quests: [quest/region/tale_lava_lake_009]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 5, text: 용암 호수에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 시험한 장화 나눠 주기, waypoint: npc/shore}
+  rewards: {gold: 237, exp: 53, reputation: 6, affinity: [{npc: npc/tackle_keeper, value: 6}]}
+  repeat: none
+
+
+# Story 2
+- id: quest/region/tale_lava_lake_011
+  name: "불 조절"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 1/10"
+    - "잿불 피라미를 튀기면 어디까지가 껍질 색이고 어디부터"
+    - "탄 거야?"
+  requires: {quests: [quest/main/ch4_into_the_nether], flags: [visited/lava_lake]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cinder_crisp, count: 1, text: 항구 요리 화로 · 잿불 피라미튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_012
+  name: "새 뒤집개"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 2/10"
+    - "보리 손목에 또 기름이 튀었으니 손잡이를 이만큼"
+    - "늘이자."
+  requires: {quests: [quest/region/tale_lava_lake_011]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 손목 괜찮은지 묻기, waypoint: npc/cook}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_013
+  name: "시식단 두 명"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 3/10"
+    - "덕수 아저씨는 늘 맛있대. 소이도 같이 불러 줘."
+    - "매울 땐 코부터 빨개지거든."
+  requires: {quests: [quest/region/tale_lava_lake_012]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 튀김 맛 평가 듣기, waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 매운맛 시식 부탁하기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_014
+  name: "어느 쪽이 매울까"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 4/10"
+    - "진홍 버섯 붕어와 석영 가시고기를 비교해 봐요. 색이"
+    - "빨가면 다 맵대요?"
+  requires: {quests: [quest/region/tale_lava_lake_013]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/quartz_stickleback, count: 1, text: 용암 호수 · 석영 가시고기 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_015
+  name: "메뉴판에 붙일 값"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 5/10"
+    - "호수에서 세 마리 낚아 팔고 와. 튀김값에서 재료비를"
+    - "빼면 얼마나 남나 보자."
+  requires: {quests: [quest/region/tale_lava_lake_014]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 3, text: 용암 호수에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 133, exp: 31, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_016
+  name: "불티나는 광고"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 6/10"
+    - "‘입에서 불이 납니다’ 이거 어때? 위에서도 잘"
+    - "보이게 쓸까?"
+  requires: {quests: [quest/region/tale_lava_lake_015]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 간판 문구 보여 주기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 하늘에서 읽힐지 묻기, waypoint: npc/aircrew}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_017
+  name: "그림 메뉴판"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 7/10"
+    - "하늘가오리가 쫙 펴졌을 때 좀 봐. 접시로 그리면"
+    - "꼬리는 어디다 두지?"
+  requires: {quests: [quest/region/tale_lava_lake_016]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 가오리 접시 그려 보기, waypoint: npc/cook}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_018
+  name: "한입의 용기"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 8/10"
+    - "제가 물 마신 건 뜨거워서예요. 식혀서 한입 드셔"
+    - "보세요."
+  requires: {quests: [quest/region/tale_lava_lake_017]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cinder_crisp, count: 1, text: 항구 요리 화로 · 잿불 피라미튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: eat, target: item/food/cinder_crisp, count: 1, text: 잿불 피라미튀김 먹기}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_019
+  name: "단체 예약"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 9/10"
+    - "길드 식구들 데려가려는데 자리가 얼마나 되나 봐"
+    - "주게. 모자라면 부두에 상을 펴지."
+  requires: {quests: [quest/region/tale_lava_lake_018]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 남은 자리 세기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두에 상 펴도 될지 묻기, waypoint: npc/dockkeeper}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_020
+  name: "바깥 자리"
+  type: region
+  description:
+    - "용암 호수 · 불맛을 부탁해 10/10"
+    - "어르신 오시기 전에 두 마리만 더! 바깥 자리는 내가"
+    - "찜해 놨어."
+  requires: {quests: [quest/region/tale_lava_lake_019]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 2, text: 용암 호수 · 잿불 피라미 2마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cinder_crisp, count: 1, text: 항구 요리 화로 · 잿불 피라미튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 216, exp: 47, reputation: 6, affinity: [{npc: npc/cook, value: 6}]}
+  repeat: none
+
+
+# Story 3
+- id: quest/region/tale_lava_lake_021
+  name: "접힌 모서리"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 1/10"
+    - "창고 터에 서면 지도가 반 칸 어긋나는데 낚싯줄은"
+    - "어느 쪽으로 내려가?"
+  requires: {quests: [quest/region/tale_lava_lake_010], flags: [visited/lava_lake]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: catch, target: 'region:region/lava_lake', count: 3, text: 용암 호수에서 3마리 낚기}
+  rewards: {gold: 133, exp: 31, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_022
+  name: "없는 선착장"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 2/10"
+    - "옛 지도에 선착장이 두 개야. 태석 아저씨가 한쪽을"
+    - "만들었다던데."
+  requires: {quests: [quest/region/tale_lava_lake_021]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 두 선착장 위치 보기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 직접 지은 쪽 여쭙기, waypoint: npc/shipwright}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_023
+  name: "그을린 판자"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 3/10"
+    - "호수 쪽에서 낚을 때 물가에 시커먼 띠가 보였나?"
+    - "유담이 그린 것하고 대 보게."
+  requires: {quests: [quest/region/tale_lava_lake_022]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 검은 띠 위치 대조하기, waypoint: npc/dockkeeper}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_024
+  name: "하얀 점"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 4/10"
+    - "지도에 찍힌 건 바위일까? 석영 가시고기 떼도 멀리선"
+    - "저렇게 보여."
+  requires: {quests: [quest/region/tale_lava_lake_023]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/quartz_stickleback, count: 1, text: 용암 호수 · 석영 가시고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 지도 위 점이 움직였는지 알리기, waypoint: npc/navigator}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_025
+  name: "구멍 뚫린 자"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 5/10"
+    - "그을린 선을 가리지 않고 베끼고 싶어. 가운데가 뚫린"
+    - "자가 필요해."
+  requires: {quests: [quest/region/tale_lava_lake_024]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 가운데가 뚫린 자 부탁하기, waypoint: npc/artisan}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_026
+  name: "내려다본 지붕"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 6/10"
+    - "잿빛 하늘가오리처럼 위에서 보면 어떨까? 창고 쪽부터"
+    - "가 봐."
+  requires: {quests: [quest/region/tale_lava_lake_025]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_027
+  name: "검은 잉크"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 7/10"
+    - "옛 도면은 잉크가 참 두꺼워요. 무슨 펜을 썼는지"
+    - "항구장님께 여쭤봐요."
+  requires: {quests: [quest/region/tale_lava_lake_026]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 도면 잉크 살펴보기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 그때 쓴 펜 여쭙기, waypoint: npc/hansol}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/iseul, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_028
+  name: "얇은 종이 한 장"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 8/10"
+    - "이슬 씨가 찾는 무늬가 나올까? 풀잎처럼 얇은 종이를"
+    - "대고 살살 문질러 봐."
+  requires: {quests: [quest/region/tale_lava_lake_027]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 탁본 무늬 보여 주기, waypoint: npc/iseul}
+  rewards: {gold: 133, exp: 31, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_029
+  name: "잊은 줄 알았지"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 9/10"
+    - "붉은 물고기가 올라오면 그 손이 떠올라. 태석한테도"
+    - "그 흉터가 있는지 보게."
+  requires: {quests: [quest/region/tale_lava_lake_028]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 손에 남은 흉터 여쭙기, waypoint: npc/shipwright}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_030
+  name: "두 손의 지도"
+  type: region
+  description:
+    - "용암 호수 · 그을린 도면 10/10"
+    - "어긋난 선을 둘 다 남길까 해. 직접 그린 분이랑"
+    - "지금 쓰는 사람 생각은 어때?"
+  requires: {quests: [quest/region/tale_lava_lake_029]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 어긋난 선의 유래 듣기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 두 선을 남겨도 될지 묻기, waypoint: npc/dockkeeper}
+  rewards: {gold: 154, exp: 29, reputation: 6, affinity: [{npc: npc/navigator, value: 6}]}
+  repeat: none
+
+
+# Story 4
+- id: quest/region/tale_lava_lake_031
+  name: "흐르는 주소"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 1/10"
+    - "편지에 ‘미꾸라지 꼬리가 사라지는 자리’라고 써"
+    - "있어. 이게 주소라니 믿겨?"
+  requires: {quests: [quest/region/tale_lava_lake_020], flags: [visited/lava_lake]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lava_loach, count: 1, text: 용암 호수 · 용암 미꾸라지 1마리 낚기}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 편지 주소 읽어 드리기, waypoint: npc/hansol}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_032
+  name: "옛날 내기"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 2/10"
+    - "석주한테 다음 줄을 물어보게. 우린 저런 엉터리"
+    - "주소로도 편지를 주고받았지."
+  requires: {quests: [quest/region/tale_lava_lake_031]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 주소 첫 줄 확인하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 다음 줄 여쭙기, waypoint: npc/bawi}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_033
+  name: "두 개의 우산"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 3/10"
+    - "붕어 등은 빨갛고 가오리는 우산처럼 펴지는데… 어느"
+    - "쪽이 편지에 나온 우산일까요?"
+  requires: {quests: [quest/region/tale_lava_lake_032]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_034
+  name: "흘려보낸 쪽지"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 4/10"
+    - "물길이 바뀌었을 거야. 다온이한테 낚싯줄이 어느"
+    - "쪽으로 흐르는지 알려 줘."
+  requires: {quests: [quest/region/tale_lava_lake_033]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 편지 흘러갈 방향 전하기, waypoint: npc/post}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_035
+  name: "봉투 없는 편지"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 5/10"
+    - "부두에 남은 자재로 열기에 타지 않는 통을 만들 수"
+    - "있을까?"
+  requires: {quests: [quest/region/tale_lava_lake_034]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두 자재 알아보기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 열에 견디는 통 부탁하기, waypoint: npc/artisan}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_036
+  name: "속을 비우면"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 6/10"
+    - "먼저 속 빈 통을 깎아. 석영 가시고기처럼 겉만"
+    - "반짝이게 할 거야."
+  requires: {quests: [quest/region/tale_lava_lake_035]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: catch, target: fish/quartz_stickleback, count: 1, text: 용암 호수 · 석영 가시고기 1마리 낚기}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_037
+  name: "찾는 사람이 읽게"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 7/10"
+    - "우체국에선 무슨 표식을 쓰는지 알아봐 줄래? 창고에서"
+    - "보이는 쪽에 표시할게."
+  requires: {quests: [quest/region/tale_lava_lake_036]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 우체국 표식 알아보기, waypoint: npc/post}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_038
+  name: "세 번 튀는 곳"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 8/10"
+    - "피라미가 세 번 튀면 도착했다는 뜻일세. 한솔은 몇"
+    - "번이라고 기억하나?"
+  requires: {quests: [quest/region/tale_lava_lake_037]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 3, text: 용암 호수 · 잿불 피라미 3마리 낚기}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 도착 신호 몇 번인지 여쭙기, waypoint: npc/hansol}
+  rewards: {gold: 133, exp: 31, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_039
+  name: "오래 묵은 주문"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 9/10"
+    - "수신인이 예전 여관 주인인데 보리가 대신 읽어 줘도"
+    - "되겠나?"
+  requires: {quests: [quest/region/tale_lava_lake_038]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 수신인 확인하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 오래된 주문 읽어 주기, waypoint: npc/cook}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_040
+  name: "배달 완료"
+  type: region
+  description:
+    - "용암 호수 · 물고기 우체부 10/10"
+    - "식기 전에 두 분부터 드리자. 이번엔 주소를 그냥"
+    - "길드라고 써 줘."
+  requires: {quests: [quest/region/tale_lava_lake_039]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cinder_crisp, count: 1, text: 항구 요리 화로 · 잿불 피라미튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 209, exp: 45, reputation: 6, affinity: [{npc: npc/post, value: 6}]}
+  repeat: none
+
+
+# Story 5
+- id: quest/region/tale_lava_lake_041
+  name: "주머니가 따끈해"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 1/10"
+    - "어제 용암 다녀온 사람이 준 돌이야. 아직도 따뜻해!"
+    - "지호 오빠한테 보여 줘."
+  requires: {quests: [quest/region/tale_lava_lake_030, quest/main/ch4_powder_depot], flags: [visited/lava_lake]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 식지 않은 돌 보여 주기, waypoint: npc/morae}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_042
+  name: "열기 대조"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 2/10"
+    - "송어랑 붕어가 올라오는 곳의 온도를 적어 오실래요?"
+    - "체감으로요. 온도계를 잃어버렸거든요."
+  requires: {quests: [quest/region/tale_lava_lake_041]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/warped_trout, count: 1, text: 용암 호수 · 뒤틀린 숲 송어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_043
+  name: "북쪽에 가져가면"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 3/10"
+    - "그 돌 하나면 밤에 손가락이 덜 굳겠어. 애가"
+    - "빌려줄까?"
+  requires: {quests: [quest/region/tale_lava_lake_042]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 돌의 온기 묻기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 따뜻한 돌 빌리기, waypoint: npc/shore}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_044
+  name: "손에 쥘 만하게"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 4/10"
+    - "설아 씨가 손잡이를 어떻게 잡는지 봐요. 한 겹"
+    - "감으면 열기가 좀 오래갈까요?"
+  requires: {quests: [quest/region/tale_lava_lake_043]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 손잡이 잡는 법 보기, waypoint: npc/seori}
+  rewards: {gold: 317, exp: 25, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_045
+  name: "열이 새는 틈"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 5/10"
+    - "용암에서 낚시하고 돌아오면 장비 어디가 먼저 식어?"
+    - "거기부터 손볼게."
+  requires: {quests: [quest/region/tale_lava_lake_044]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 4마리 낚기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_046
+  name: "가오리의 배"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 6/10"
+    - "관찰할 수 있게 한 마리 기부해 주세요. 넓은 배가"
+    - "빨리 식을 것 같거든요."
+  requires: {quests: [quest/region/tale_lava_lake_045]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기 · 보관}
+    - {key: step2, type: donate, target: fish/ash_sky_ray, count: 1, text: 잿빛 하늘가오리 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_047
+  name: "두꺼운 장갑"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 7/10"
+    - "온도계를 잃어버리셨대서 빌려드렸는데 두 분이 따로"
+    - "재도 숫자가 같을까요?"
+  requires: {quests: [quest/region/tale_lava_lake_046]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 온도계 눈금 묻기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 두 온도 비교하기, waypoint: npc/seori}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/iseul, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_048
+  name: "돌 이불"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 8/10"
+    - "가오리 날개처럼 양옆으로 풀을 쫙 펴 줘. 따끈이"
+    - "이불이야."
+  requires: {quests: [quest/region/tale_lava_lake_047]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기}
+    - {key: step2, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_049
+  name: "빌리는 대신"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 9/10"
+    - "애가 돌을 선물한대. 대신 따뜻한 거 하나 받아"
+    - "가라고 해."
+  requires: {quests: [quest/region/tale_lava_lake_048]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 돌을 줄 건지 묻기, waypoint: npc/shore}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 따뜻한 답례 부탁하기, waypoint: npc/cook}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_050
+  name: "손바닥 두 개"
+  type: region
+  description:
+    - "용암 호수 · 밤새 식지 않는 돌 10/10"
+    - "따끈이 없어도 국그릇을 이렇게 양손으로 쥐면 돼."
+    - "초롱이한테 알려 줘."
+  requires: {quests: [quest/region/tale_lava_lake_049]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 1, text: 잔잔한 만 · 은빛 멸치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/anchovy_broth, count: 1, text: 항구 요리 화로 · 멸치 맑은장국 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 국그릇 쥐는 법 보여 주기, waypoint: npc/shore}
+  rewards: {gold: 209, exp: 45, reputation: 6, affinity: [{npc: npc/cook, value: 6}]}
+  repeat: none
+
+
+# Story 6
+- id: quest/region/tale_lava_lake_051
+  name: "빈 귀"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 1/10"
+    - "창고에서 피라미 튀는 소리 들리나? 그날은 귓속이"
+    - "웅웅해서 아무것도 못 들었어."
+  requires: {quests: [quest/region/tale_lava_lake_040, quest/main/ch4_powder_depot], flags: [visited/lava_lake]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_052
+  name: "당번표의 얼룩"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 2/10"
+    - "인수증에 묻은 기름이 당번표에도 있으니 두 사람 손을"
+    - "좀 봐 주게."
+  requires: {quests: [quest/region/tale_lava_lake_051]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 손에 묻은 기름 살피기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 당번표 자국 대조하기, waypoint: npc/fish_market}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_053
+  name: "검게 된 손톱"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 3/10"
+    - "떡밥을 개고 나서 손톱 밑을 봐. 그때 석주 선생님이"
+    - "왜 장갑을 꼈는지 알겠지?"
+  requires: {quests: [quest/region/tale_lava_lake_052]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/bait/gunpowder_paste, count: 1, text: '화약 떡밥 제작 · 밀가루 떡밥 5, 화약 2, 50골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 장갑을 낀 이유 여쭙기, waypoint: npc/bawi}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_054
+  name: "냄새를 따라"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 4/10"
+    - "화약 떡밥은 챙기셨죠? 메기가 반응할 때까지 얼마나"
+    - "걸렸는지 도윤 씨가 궁금하대요."
+  requires: {quests: [quest/region/tale_lava_lake_053]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/gunpowder_catfish, count: 1, text: 용암 호수 · 화약고 메기 1마리 낚기 (화약 떡밥), waypoint: 'harbor_nether,-18,94,14'}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 메기 입질 시간 알려 주기, waypoint: npc/artisan}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_055
+  name: "옆으로 쓴 숫자"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 5/10"
+    - "인수증을 돌려 보면 날짜처럼 보여요. 두 분은 어느"
+    - "쪽으로 읽으시나요?"
+  requires: {quests: [quest/region/tale_lava_lake_054]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 인수증 방향 묻기, waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 날짜 읽어 보기, waypoint: npc/post}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/iseul, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_056
+  name: "뒤로 밀린 배"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 6/10"
+    - "신호포 소리에 배가 움직였대. 낚시하다 배가 밀리는"
+    - "느낌이 어떤지 태석이랑 얘기해 봐."
+  requires: {quests: [quest/region/tale_lava_lake_055]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 5, text: 용암 호수에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 배가 밀릴 때 느낌 설명하기, waypoint: npc/shipwright}
+  rewards: {gold: 147, exp: 35, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_057
+  name: "눈으로 듣는 신호"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 7/10"
+    - "귀를 막아도 출발을 알 수 있게 깃발을 들자. 두"
+    - "분은 무슨 색이 좋대?"
+  requires: {quests: [quest/region/tale_lava_lake_056]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 출발 깃발 색 고르기, waypoint: npc/hansol}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 멀리서 보이는 색 묻기, waypoint: npc/trapper}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_058
+  name: "반짝이는 사각형"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 8/10"
+    - "붕어 등에서 빨강을 빌리고 테두리엔 석영 가시를 그려"
+    - "볼게. 멀리서도 보일까?"
+  requires: {quests: [quest/region/tale_lava_lake_057]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/quartz_stickleback, count: 1, text: 용암 호수 · 석영 가시고기 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_059
+  name: "총 없는 연습"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 9/10"
+    - "새 깃대를 맞춰 하늬에게 보여 주게. 오늘은 다들"
+    - "귀를 열고 해 보자고."
+  requires: {quests: [quest/region/tale_lava_lake_058]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 깃대 높이 보여 주기, waypoint: npc/aircrew}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_060
+  name: "나란히 설 사람"
+  type: region
+  description:
+    - "용암 호수 · 신호포 당번 10/10"
+    - "깃발 드는 사람 곁에 한 명 더 두자고 하게."
+    - "그림에도 자리를 내 주고."
+  requires: {quests: [quest/region/tale_lava_lake_059]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 당번 한 명 더 부탁하기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 그림에 자리 남겨 두기, waypoint: npc/navigator}
+  rewards: {gold: 154, exp: 29, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none
+
+
+# Story 7
+- id: quest/region/tale_lava_lake_061
+  name: "꿈틀대는 소문"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 1/10"
+    - "미꾸라지가 가게에서 나왔다는 소문 들으셨어요? 덕수"
+    - "아저씨가 봤다는데요."
+  requires: {quests: [quest/region/tale_lava_lake_050], flags: [visited/lava_lake]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lava_loach, count: 1, text: 용암 호수 · 용암 미꾸라지 1마리 낚기}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 미꾸라지 본 곳 묻기, waypoint: npc/fish_market}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_062
+  name: "소문의 가격"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 2/10"
+    - "어제 미끼가 다 팔렸어. 생선 시세 확인하고 소이한테"
+    - "재고가 얼마나 남았는지 물어봐."
+  requires: {quests: [quest/region/tale_lava_lake_061]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 남은 미끼 수 확인하기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_063
+  name: "꿈틀거리는 끈"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 3/10"
+    - "풀숲에도 꿈틀거리는 게 있었어. 강재 아저씨 밧줄"
+    - "끝이랑 비슷했는데."
+  requires: {quests: [quest/region/tale_lava_lake_062]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 밧줄 끝 모양 확인하기, waypoint: npc/trapper}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_064
+  name: "탄력 시험"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 4/10"
+    - "송어가 잡아챌 때 툭 끊어져. 남은 줄을 감아 어디가"
+    - "약한지 보자."
+  requires: {quests: [quest/region/tale_lava_lake_063]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/warped_trout, count: 1, text: 용암 호수 · 뒤틀린 숲 송어 1마리 낚기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 324, exp: 27, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_065
+  name: "목격담 섞기"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 5/10"
+    - "검다고? 다른 사람은 붉다던데. 같은 날 본 게"
+    - "맞아?"
+  requires: {quests: [quest/region/tale_lava_lake_064]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 목격한 시각 묻기, waypoint: npc/trapper}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 본 날과 색깔 대조하기, waypoint: npc/fish_market}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/artisan, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_066
+  name: "색 고르기"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 6/10"
+    - "잿불 피라미 빛깔이었을까, 진홍 버섯 붕어"
+    - "쪽이었을까? 둘 다 그려서 물어보자."
+  requires: {quests: [quest/region/tale_lava_lake_065]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기}
+    - {key: step2, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_067
+  name: "꼬불꼬불한 것"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 7/10"
+    - "나 그날 소이한테 간식 갖다 줬어. 튀김옷이 이렇게"
+    - "길게 늘어났었지."
+  requires: {quests: [quest/region/tale_lava_lake_066]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cinder_crisp, count: 1, text: 항구 요리 화로 · 잿불 피라미튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_068
+  name: "바닥을 기는 튀김"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 8/10"
+    - "식은 튀김이 어떻게 기어 다녀요? 초롱이가 뭘 더 본"
+    - "것 같아요."
+  requires: {quests: [quest/region/tale_lava_lake_067]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 튀김 흘린 자리 묻기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 바닥에서 본 것 듣기, waypoint: npc/shore}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_069
+  name: "정정 공고"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 9/10"
+    - "오늘 장 끝나기 전에 바로잡자. 낚시꾼 모이는 데서"
+    - "큰 소리로 읽을 거야."
+  requires: {quests: [quest/region/tale_lava_lake_068]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 4마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_070
+  name: "진짜는 이렇게"
+  type: region
+  description:
+    - "용암 호수 · 미끼 가게 소동 10/10"
+    - "진짜 미꾸라지 한번 보여 줘요. 보리 씨한텐 그 옆에"
+    - "튀김도 놓아 달라고 해 주세요."
+  requires: {quests: [quest/region/tale_lava_lake_069]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lava_loach, count: 1, text: 용암 호수 · 용암 미꾸라지 1마리 낚기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 튀김과 미꾸라지 비교하기, waypoint: npc/cook}
+  rewards: {gold: 209, exp: 45, reputation: 6, affinity: [{npc: npc/tackle_keeper, value: 6}]}
+  repeat: none
+
+
+# Story 8
+- id: quest/region/tale_lava_lake_071
+  name: "빙글빙글"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 1/10"
+    - "창고 터에만 가면 바늘이 미친 듯이 돌아. 해솔이"
+    - "지도 위에서도 그럴까?"
+  requires: {quests: [quest/region/tale_lava_lake_060], flags: [visited/lava_lake]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 지도 위에서 나침반 보기, waypoint: npc/navigator}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_072
+  name: "하늘의 기준점"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 2/10"
+    - "방향 잡을 땐 어느 쪽이 편해? 하얀 가시? 아니면"
+    - "가오리의 긴 꼬리?"
+  requires: {quests: [quest/region/tale_lava_lake_071]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/quartz_stickleback, count: 1, text: 용암 호수 · 석영 가시고기 1마리 낚기}
+    - {key: step2, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_073
+  name: "주머니 검사"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 3/10"
+    - "근처에 쇳조각은 없었나요? 조종사 옷에 달린 단추도"
+    - "살펴봐 주세요."
+  requires: {quests: [quest/region/tale_lava_lake_072]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 주변 쇳조각 묻기, waypoint: npc/artisan}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 조종복 단추 확인하기, waypoint: npc/aircrew}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_074
+  name: "나무 단추"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 4/10"
+    - "옷 주인한테 먼저 동의를 받아 줘. 쇠를 빼고 나무"
+    - "단추를 달자."
+  requires: {quests: [quest/region/tale_lava_lake_073]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 단추 바꿔도 될지 묻기, waypoint: npc/aircrew}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_075
+  name: "바늘이 가리키는 것"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 5/10"
+    - "호수에서 다시 시험해 줘. 날 따라 움직이면 지호 씨"
+    - "말이 맞아."
+  requires: {quests: [quest/region/tale_lava_lake_074]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 5, text: 용암 호수에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 호수 실험 결과 전하기, waypoint: npc/morae}
+  rewards: {gold: 147, exp: 35, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_076
+  name: "바늘통 하나"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 6/10"
+    - "낚시 바늘이 많이 남았어요? 붕어를 낚고 빈 통을"
+    - "강재 씨한테 가져가 봐요."
+  requires: {quests: [quest/region/tale_lava_lake_075]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 빈 바늘 통 보여 주기, waypoint: npc/trapper}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_077
+  name: "멀찍이 두기"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 7/10"
+    - "자석 통은 허리 뒤에 차면 되겠지. 끈을 감고"
+    - "도윤이한테 길이를 봐 달라고 해."
+  requires: {quests: [quest/region/tale_lava_lake_076]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 허리끈 길이 확인하기, waypoint: npc/artisan}
+  rewards: {gold: 317, exp: 25, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_078
+  name: "나침반 대여료"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 8/10"
+    - "장비 빌려준 사람이 자석 얘길 듣고 뛰어오더라. 혹시"
+    - "고장 낸 거야?"
+  requires: {quests: [quest/region/tale_lava_lake_077]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 빌려준 장비 확인하기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 나침반 상태 알리기, waypoint: npc/hansol}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_079
+  name: "곧게 그은 선"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 9/10"
+    - "화염막대 장어처럼 쭉 선을 긋고 창고가 어느 쪽인지"
+    - "맞춰 볼게."
+  requires: {quests: [quest/region/tale_lava_lake_078]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/blaze_rod_eel, count: 1, text: 용암 호수 · 화염막대 장어 1마리 낚기}
+    - {key: step2, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_080
+  name: "첫 안내 방송"
+  type: region
+  description:
+    - "용암 호수 · 더위 먹은 나침반 10/10"
+    - "새 지도랑 나침반 얘길 방송할 건데 두 사람 이름을"
+    - "넣어도 될까?"
+  requires: {quests: [quest/region/tale_lava_lake_079]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 방송에 이름 넣어도 될지 묻기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 연구자 소개 허락받기, waypoint: npc/morae}
+  rewards: {gold: 154, exp: 29, reputation: 6, affinity: [{npc: npc/aircrew, value: 6}]}
+  repeat: none
+
+
+# Story 9
+- id: quest/region/tale_lava_lake_081
+  name: "전시 첫날"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 1/10"
+    - "용암에도 작은 물고기가 산다는 걸 보여 주고 싶어요."
+    - "첫 손님은 피라미예요."
+  requires: {quests: [quest/region/tale_lava_lake_070, quest/main/ch4_logbook_2], flags: [visited/lava_lake]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: donate, target: fish/ember_minnow, count: 1, text: 잿불 피라미 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_082
+  name: "빌려줄 낚싯대"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 2/10"
+    - "옛 장비도 걸어 둔다는데 소이네에 내가 처음 쓰던"
+    - "대가 남아 있나?"
+  requires: {quests: [quest/region/tale_lava_lake_081]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 전시할 장비 묻기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 석주의 첫 낚싯대 찾기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_083
+  name: "부러진 채로"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 3/10"
+    - "새것처럼 이으려 했더니 선생님이 화를 내셨어."
+    - "어디까지 손봐야 해?"
+  requires: {quests: [quest/region/tale_lava_lake_082]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 수리할 곳만 여쭙기, waypoint: npc/bawi}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_084
+  name: "입장권 도안"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 4/10"
+    - "표 두 장을 송어 한 마리가 헤엄쳐 건너게 그리면"
+    - "관장님이 허락하실까?"
+  requires: {quests: [quest/region/tale_lava_lake_083]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/warped_trout, count: 1, text: 용암 호수 · 뒤틀린 숲 송어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 이어지는 입장권 보여 주기, waypoint: npc/iseul}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_085
+  name: "기부함 무게"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 5/10"
+    - "유담이가 나무 상자를 만들고 있어. 오늘 첫 매상만큼"
+    - "무게를 재 볼래?"
+  requires: {quests: [quest/region/tale_lava_lake_084]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 상자에 실을 무게 재기, waypoint: npc/dockkeeper}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_086
+  name: "조개 전시대"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 6/10"
+    - "아이들이 놓고 간 걸 한쪽에 진열하자. 바닥엔 모래가"
+    - "좀 필요해."
+  requires: {quests: [quest/region/tale_lava_lake_085]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_087
+  name: "사라지는 크기"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 7/10"
+    - "복어가 부풀기 전엔 피라미만 했거든요. 나란히 그려"
+    - "두면 얼마나 차이 날까요?"
+  requires: {quests: [quest/region/tale_lava_lake_086]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/magma_puffer, count: 1, text: 용암 호수 · 마그마 공 복어 1마리 낚기 (마그마 크림 미끼)}
+    - {key: step2, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_088
+  name: "아이의 질문"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 8/10"
+    - "‘용암 물고기도 땀을 흘려요?’ 초롱 양이 물었다던데"
+    - "정확히 뭐라고 했죠?"
+  requires: {quests: [quest/region/tale_lava_lake_087]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 관람객 질문 확인하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 용암 물고기 질문 듣기, waypoint: npc/shore}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_089
+  name: "부채가 필요해"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 9/10"
+    - "호수에서 부채처럼 넓은 걸 보고 와. 지호 오빠한테"
+    - "하나 만들어 주려고."
+  requires: {quests: [quest/region/tale_lava_lake_088]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 4, text: 용암 호수에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 부채 크기 의논하기, waypoint: npc/morae}
+  rewards: {gold: 140, exp: 33, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_090
+  name: "전시 마지막 날"
+  type: region
+  description:
+    - "용암 호수 · 길드의 작은 박물관 10/10"
+    - "둘한테 전시가 어땠는지 물어봐 주게. 내가 낚싯대"
+    - "가지러 가기 전에."
+  requires: {quests: [quest/region/tale_lava_lake_089]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 전시 반응 듣기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 낚싯대 전시 소감 묻기, waypoint: npc/hansol}
+  rewards: {gold: 154, exp: 29, reputation: 6, affinity: [{npc: npc/bawi, value: 6}]}
+  repeat: none
+
+
+# Story 10
+- id: quest/region/tale_lava_lake_091
+  name: "창고 뒤 작은 터"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 1/10"
+    - "화약 상자 뒤에 조그만 빈터가 있었네. 보리에게 그곳"
+    - "얘길 들은 적 있나?"
+  requires: {quests: [quest/region/tale_lava_lake_080, quest/main/ch4_logbook_2], flags: [visited/lava_lake]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 창고 뒤 빈터 얘기 묻기, waypoint: npc/cook}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_092
+  name: "두 번 튀겨서"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 2/10"
+    - "엄마가 멀리 보낼 때 꼭 두 번 튀겼어. 창고에"
+    - "나르는 날은 더 바빴대."
+  requires: {quests: [quest/region/tale_lava_lake_091]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ember_minnow, count: 2, text: 용암 호수 · 잿불 피라미 2마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cinder_crisp, count: 1, text: 항구 요리 화로 · 잿불 피라미튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_093
+  name: "식비 영수증"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 3/10"
+    - "끊긴 장부 사이에 생선값만 남았어. 장터 사람들은 이"
+    - "기호를 읽을까?"
+  requires: {quests: [quest/region/tale_lava_lake_092]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 장부 속 생선값 묻기, waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 끊긴 기호 읽어 보기, waypoint: npc/auctioneer}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_094
+  name: "다섯 명의 몫"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 4/10"
+    - "당시 다섯 사람 밥값이 지금 호수 생선 몇 마리"
+    - "값인지 계산해 보자."
+  requires: {quests: [quest/region/tale_lava_lake_093]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/lava_lake', count: 5, text: 용암 호수에서 5마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 147, exp: 35, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_095
+  name: "식판의 흠"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 5/10"
+    - "태석 아저씨가 식판 바닥에 홈을 팠다는데 석주 님은"
+    - "거기 뭘 올려놨을까?"
+  requires: {quests: [quest/region/tale_lava_lake_094]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 식판에 홈을 판 이유 묻기, waypoint: npc/shipwright}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 홈에 얹던 그릇 여쭙기, waypoint: npc/bawi}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_096
+  name: "옛날 그릇"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 6/10"
+    - "홈에 딱 맞게 깎아 보자. 보리네 국자로 몇 번이나"
+    - "뜨면 찰지 세어 줄래?"
+  requires: {quests: [quest/region/tale_lava_lake_095]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 몇 국자 들어가는지 재기, waypoint: npc/cook}
+  rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_097
+  name: "남은 가시"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 7/10"
+    - "항해일지에 생선 가시가 눌려 있어요. 붕어 쪽일까요?"
+    - "미꾸라지 쪽일까요?"
+  requires: {quests: [quest/region/tale_lava_lake_096]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/crimson_crucian, count: 1, text: 용암 호수 · 진홍 버섯 붕어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/lava_loach, count: 1, text: 용암 호수 · 용암 미꾸라지 1마리 낚기}
+  rewards: {gold: 126, exp: 29, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_098
+  name: "밥 먹던 사람"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 8/10"
+    - "일지를 쓰던 놈은 왼손으로 밥을 먹었어. 내가 옆에"
+    - "앉았거든. 한솔도 알 게야."
+  requires: {quests: [quest/region/tale_lava_lake_097]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 일지 쓴 손 확인하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 왼손잡이였는지 여쭙기, waypoint: npc/hansol}
+  rewards: {gold: 64, exp: 11, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_099
+  name: "나머지 반 국자"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 9/10"
+    - "우리 국자로 딱 세 번 반이야. 그릇 들고 어르신한테"
+    - "가 보자."
+  requires: {quests: [quest/region/tale_lava_lake_098]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 1, text: 잔잔한 만 · 은빛 멸치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/anchovy_broth, count: 1, text: 항구 요리 화로 · 멸치 맑은장국 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 옛 그릇 보여 드리기, waypoint: npc/bawi}
+  rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_lava_lake_100
+  name: "식사 명단"
+  type: region
+  description:
+    - "용암 호수 · 기록에 없는 밥 10/10"
+    - "밥을 날랐던 분 성함을 여관에 물어봐 주게. 빠진"
+    - "이름을 보태고 싶네."
+  requires: {quests: [quest/region/tale_lava_lake_099]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 배달 기록 찾기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 밥 나른 분 성함 묻기, waypoint: npc/cook}
+  rewards: {gold: 154, exp: 29, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none

@@ -1,0 +1,1723 @@
+# ash_trench - Two paths with five ten-quest stories each.
+
+# Story 1
+- id: quest/region/tale_ash_trench_001
+  name: "또 잃어버렸어요"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 1/10"
+    - "귀 뒤요? 이미 봤어요. 두 분한테 제 연필 빌려 간"
+    - "적 있냐고 물어봐 주세요."
+  requires: {quests: [quest/main/ch6_trench_scholar], flags: [visited/ash_trench]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 연필 빌렸는지 묻기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 작업대에 연필 남았는지 묻기, waypoint: npc/artisan}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_002
+  name: "밑으로 쓰는 글씨"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 2/10"
+    - "지호 씨가 첫 측점에 뭘 적다 말았어요. 샛비늘치가"
+    - "지나갈 때 보였대요."
+  requires: {quests: [quest/region/tale_ash_trench_001]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: catch, target: fish/deep_lanternfish, count: 1, text: 잿빛 해구 · 심해 샛비늘치 1마리 낚기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_003
+  name: "손목 끈"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 3/10"
+    - "연필 끝에 끈을 달아 보자. 본인한테 손목 치수 좀"
+    - "재 달라고 해."
+  requires: {quests: [quest/region/tale_ash_trench_002]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 연필 끈 댈 손목 재기, waypoint: npc/morae}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_004
+  name: "번쩍이는 끝"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 4/10"
+    - "끝을 감아 보세요. 도끼고기처럼 빛나면 잃어버려도"
+    - "찾기 쉽겠죠?"
+  requires: {quests: [quest/region/tale_ash_trench_003]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_hatchetfish, count: 1, text: 잿빛 해구 · 은빛 도끼고기 1마리 낚기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 362, exp: 37, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_005
+  name: "줄에 걸린 물건"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 5/10"
+    - "해구에서 낚을 때 줄에 낀 걸 봐 둬. 학자 양반이"
+    - "잃어버린 건가?"
+  requires: {quests: [quest/region/tale_ash_trench_004]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 4, text: 잿빛 해구에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 줄에 낀 물건 보여 주기, waypoint: npc/morae}
+  rewards: {gold: 178, exp: 43, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_006
+  name: "분실물 봉투"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 6/10"
+    - "연필이 하도 많이 들어와서 주인별로 나누려고. 둘이"
+    - "쓰는 게 달라?"
+  requires: {quests: [quest/region/tale_ash_trench_005]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 쓰는 연필 구별하기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두 연필 표시 묻기, waypoint: npc/dockkeeper}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_007
+  name: "물컹한 바닥"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 7/10"
+    - "두 번째 측점에 떨어뜨리면 꼼치보다 더 푹"
+    - "가라앉겠지?"
+  requires: {quests: [quest/region/tale_ash_trench_006]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+    - {key: step2, type: catch, target: fish/soft_snailfish, count: 1, text: 잿빛 해구 · 물렁 꼼치 1마리 낚기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_008
+  name: "뾰족한 표식"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 8/10"
+    - "받침 하나 만들죠. 그 자리에 연필을 꽂아 두면"
+    - "다음엔 안 들고 가도 되겠어요."
+  requires: {quests: [quest/region/tale_ash_trench_007]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 연필 받침 놓을 자리 묻기, waypoint: npc/dockkeeper}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_009
+  name: "먹물 대안"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 9/10"
+    - "오징어 먹물로 쓰면 연필은 필요 없죠. 지호 씨한테"
+    - "직접 시연해 달라고 해요."
+  requires: {quests: [quest/region/tale_ash_trench_008]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/deep_squid, count: 1, text: 잿빛 해구 · 심해 오징어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 먹물로 글 쓰는 법 배우기, waypoint: npc/morae}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_010
+  name: "귀 한쪽에 둘"
+  type: region
+  description:
+    - "잿빛 해구 · 연필을 찾습니다 10/10"
+    - "찾았어요. 이제 빌린 걸 돌려드려야 하는데 누구"
+    - "거였죠?"
+  requires: {quests: [quest/region/tale_ash_trench_009]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 빌린 연필 확인하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 연필 돌려주기, waypoint: npc/artisan}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/morae, value: 6}]}
+  repeat: none
+
+
+# Story 2
+- id: quest/region/tale_ash_trench_011
+  name: "세 번 두드리면"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 1/10"
+    - "수면에서 배 밑을 세 번 두드렸는데 잠수한 사람한테"
+    - "들릴까?"
+  requires: {quests: [quest/main/ch6_trench_scholar], flags: [visited/ash_trench]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_012
+  name: "소리가 오는 쪽"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 2/10"
+    - "홍어가 납작 엎드릴 때 방향을 보세요. 소리가 나는"
+    - "쪽은 피할까요?"
+  requires: {quests: [quest/region/tale_ash_trench_011]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_skate, count: 1, text: 잿빛 해구 · 잿빛 홍어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 홍어가 움직인 방향 전하기, waypoint: npc/dockkeeper}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_013
+  name: "나무 망치"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 3/10"
+    - "쇠로 치면 판자가 상하잖아. 태석 아저씨도 허락하실"
+    - "만한 걸로 깎아 보자."
+  requires: {quests: [quest/region/tale_ash_trench_012]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 나무 망치 써도 될지 여쭙기, waypoint: npc/shipwright}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_014
+  name: "두 점 사이"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 4/10"
+    - "자리를 바꿔 들을 거야. 첫 번째랑 두 번째 중"
+    - "어디서 또렷했어?"
+  requires: {quests: [quest/region/tale_ash_trench_013]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_015
+  name: "길게 한 번"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 5/10"
+    - "해구 장어가 줄을 끌 듯이 길게 문질러 봐. 해솔은"
+    - "그 소리가 좋다네."
+  requires: {quests: [quest/region/tale_ash_trench_014]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/trench_eel, count: 1, text: 잿빛 해구 · 해구 장어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 줄 끄는 소리 들려주기, waypoint: npc/navigator}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_016
+  name: "하늘 쪽 답례"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 6/10"
+    - "위를 봐. 비행선에서 손을 흔들게. 잠수하는 사람은"
+    - "어떻게 답할래?"
+  requires: {quests: [quest/region/tale_ash_trench_015]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 손짓이 보이는지 묻기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 잠수 중 답할 방법 정하기, waypoint: npc/morae}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_017
+  name: "당기는 신호"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 7/10"
+    - "소리가 안 들리면 줄을 쓰죠. 강재 씨가 쥘 자리에"
+    - "한 겹 감아 주세요."
+  requires: {quests: [quest/region/tale_ash_trench_016]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 신호 줄 손잡이 확인하기, waypoint: npc/trapper}
+  rewards: {gold: 355, exp: 35, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_018
+  name: "물고기가 당기면"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 8/10"
+    - "다섯 마리쯤 잡으면 사람 손이랑 헷갈릴 거야."
+    - "소이한테 따로 쓸 줄을 부탁해."
+  requires: {quests: [quest/region/tale_ash_trench_017]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 5, text: 잿빛 해구에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 낚싯줄과 다른 줄 부탁하기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 185, exp: 45, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_019
+  name: "올라오라는 뜻"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 9/10"
+    - "두 번이면 올라오는 거예요. 두 번째 측점에서"
+    - "수면까지 같이 맞춰 볼까요?"
+  requires: {quests: [quest/region/tale_ash_trench_018]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_020
+  name: "세 번째 소리"
+  type: region
+  description:
+    - "잿빛 해구 · 안 들리는 노크 10/10"
+    - "마지막 한 번은 물 밖에서 들으면 돼. 두 사람한테"
+    - "배 옆으로 오라고 해 줘."
+  requires: {quests: [quest/region/tale_ash_trench_019]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 배 옆으로 부르기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 물 밖에서 들어 보자고 하기, waypoint: npc/shipwright}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/dockkeeper, value: 6}]}
+  repeat: none
+
+
+# Story 3
+- id: quest/region/tale_ash_trench_021
+  name: "반쪽짜리 주문"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 1/10"
+    - "지호 씨가 은대구 구이를 딱 반만 달라는데 좀 두툼한"
+    - "걸로 구워 볼래?"
+  requires: {quests: [quest/region/tale_ash_trench_010], flags: [visited/ash_trench]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_sablefish, count: 1, text: 잿빛 해구 · 잿빛 은대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sable_grill, count: 1, text: 항구 요리 화로 · 은대구 구이 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_022
+  name: "받는 분은 내일"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 2/10"
+    - "도시락에 ‘내일’이라고만 썼어. 대체 누굴까?"
+  requires: {quests: [quest/region/tale_ash_trench_021]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 도시락 글씨 확인하기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 내일이라고 적었는지 묻기, waypoint: npc/morae}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_023
+  name: "연구비 명세"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 3/10"
+    - "연구비에 밥값을 넣어도 될까? 해구 어획물 판 돈부터"
+    - "맞춰 보자."
+  requires: {quests: [quest/region/tale_ash_trench_022]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 4, text: 잿빛 해구에서 4마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 178, exp: 43, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_024
+  name: "사라진 영수증"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 4/10"
+    - "지호 씨 영수증을 찾고 있어요. 어시장에 맡겨 둔 게"
+    - "있대요?"
+  requires: {quests: [quest/region/tale_ash_trench_023]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 영수증 맡긴 곳 묻기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 어시장의 영수증 찾기, waypoint: npc/fish_market}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/iseul, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_025
+  name: "식사 기록지"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 5/10"
+    - "먹은 걸 그리면 증빙이 될까요? 꼼칫국이 식기 전에"
+    - "그려야겠어요."
+  requires: {quests: [quest/region/tale_ash_trench_024]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/soft_snailfish, count: 1, text: 잿빛 해구 · 물렁 꼼치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/abyss_pot, count: 1, text: 항구 요리 화로 · 해구 꼼칫국 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_026
+  name: "까만 손님"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 6/10"
+    - "이번엔 손에 묻는 걸로 하자. 한입만 먹어도 모른 척"
+    - "못 할걸."
+  requires: {quests: [quest/region/tale_ash_trench_025]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/deep_squid, count: 1, text: 잿빛 해구 · 심해 오징어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/ink_fritter, count: 1, text: 항구 요리 화로 · 먹물 한입튀김 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_027
+  name: "수염이 났어"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 7/10"
+    - "지호 오빠가 수염 기르는 줄 알았어! 보리 언니한테"
+    - "비누 좀 부탁해."
+  requires: {quests: [quest/region/tale_ash_trench_026]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 턱에 묻은 것 알려 주기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 비누 빌리기, waypoint: npc/cook}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/shore, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_028
+  name: "식권 꽂이"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 8/10"
+    - "연필 사이에 넣으니 못 찾지. 식권만 따로 꽂을"
+    - "자리를 만들어 줘."
+  requires: {quests: [quest/region/tale_ash_trench_027]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 178, exp: 43, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_029
+  name: "지금의 저에게"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 9/10"
+    - "오늘은 식기 전에 같이 먹어요. 저도 옆에서 딴짓 안"
+    - "할게요."
+  requires: {quests: [quest/region/tale_ash_trench_028]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_sablefish, count: 1, text: 잿빛 해구 · 잿빛 은대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sable_grill, count: 1, text: 항구 요리 화로 · 은대구 구이 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: eat, target: item/food/sable_grill, count: 1, text: 은대구 구이 먹기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_030
+  name: "완납 도장"
+  type: region
+  description:
+    - "잿빛 해구 · 해구의 저녁값 10/10"
+    - "이제 밀린 밥값도 없으니 명진이한테 도장 하나만"
+    - "부탁해."
+  requires: {quests: [quest/region/tale_ash_trench_029]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 밥값 정산 알리기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 완납 도장 받기, waypoint: npc/auctioneer}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/cook, value: 6}]}
+  repeat: none
+
+
+# Story 4
+- id: quest/region/tale_ash_trench_031
+  name: "부서진 빗살"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 1/10"
+    - "유적에서 회색도미를 보다가 빗살 같은 게 눈에"
+    - "띄었대요. 어디쯤인지 알려 주세요."
+  requires: {quests: [quest/region/tale_ash_trench_020, quest/main/ch6_sunken_crown], flags: [visited/ash_trench]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3150,19,450,8', count: 1, text: 해저 유적까지 잠수 · Y 19, waypoint: 'harbor_main,-3150,19,450'}
+    - {key: step2, type: catch, target: fish/ruin_grey_seabream, count: 1, text: 잿빛 해구 유적 · 유적 회색도미 1마리 낚기, waypoint: 'harbor_main,-3150,29,450'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_032
+  name: "머리를 빗던 사람"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 2/10"
+    - "궁에서 쓰던 빗엔 이름을 새겼다네. 태석이 어머니도"
+    - "하나 갖고 계셨지."
+  requires: {quests: [quest/region/tale_ash_trench_031]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 빗에 새긴 글씨 묻기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 어머니가 쓰시던 빗 여쭙기, waypoint: npc/shipwright}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_033
+  name: "휘어진 빗등"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 3/10"
+    - "곧게 자르면 머리에 안 맞으니 항구장님이 기억하시는"
+    - "모양대로 해 보자."
+  requires: {quests: [quest/region/tale_ash_trench_032]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 옛 빗 모양 여쭙기, waypoint: npc/hansol}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_034
+  name: "빗니 사이"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 4/10"
+    - "간격 좀 보여 줘. 바늘이빨고기처럼 촘촘하면 엉킨"
+    - "데는 못 써."
+  requires: {quests: [quest/region/tale_ash_trench_033]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fangtooth, count: 1, text: 잿빛 해구 · 해 질 녘/밤 · 심해 바늘이빨고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 빗살 간격 보여 주기, waypoint: npc/artisan}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_035
+  name: "두 동강"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 5/10"
+    - "옥좌 쪽에서 본 문양을 잊기 전에 물 위에서 한번"
+    - "그려 봐."
+  requires: {quests: [quest/region/tale_ash_trench_034]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3200,18,500,8', count: 1, text: 가라앉은 옥좌까지 잠수 · Y 18, waypoint: 'harbor_main,-3200,18,500'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_036
+  name: "바뀐 방향"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 6/10"
+    - "그림을 돌려 봐. 글씨로 보이지 않아? 두 사람은"
+    - "어떻게 읽어?"
+  requires: {quests: [quest/region/tale_ash_trench_035]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 거꾸로 쓴 글 읽기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 그림 판독 대조하기, waypoint: npc/iseul}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/navigator, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_037
+  name: "돌아오는 날"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 7/10"
+    - "먼바다 다녀와서 맨 먼저 누굴 만나? 태석"
+    - "아저씨한테도 물어봐."
+  requires: {quests: [quest/region/tale_ash_trench_036]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 4, text: 잿빛 해구에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 귀항 뒤 먼저 본 사람 여쭙기, waypoint: npc/shipwright}
+  rewards: {gold: 178, exp: 43, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_038
+  name: "작은 주머니"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 8/10"
+    - "안에 푹신한 걸 넣어요. 빗살이 부러지지 않게요."
+    - "저도 하나 갖고 싶네요."
+  requires: {quests: [quest/region/tale_ash_trench_037]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 171, exp: 41, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_039
+  name: "빗 옆의 물고기"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 9/10"
+    - "발견한 곳을 기억하려고요. 회색도미 한 마리를 맡겨"
+    - "주시겠어요?"
+  requires: {quests: [quest/region/tale_ash_trench_038]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ruin_grey_seabream, count: 1, text: 잿빛 해구 유적 · 유적 회색도미 1마리 낚기 · 보관, waypoint: 'harbor_main,-3150,29,450'}
+    - {key: step2, type: donate, target: fish/ruin_grey_seabream, count: 1, text: 유적 회색도미 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_040
+  name: "빗을 빌려 드립니다"
+  type: region
+  description:
+    - "잿빛 해구 · 왕관보다 작은 것 10/10"
+    - "전시만 하긴 아깝네. 새로 깎은 건 귀항한 사람이"
+    - "써도 되겠나?"
+  requires: {quests: [quest/region/tale_ash_trench_039]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 새 빗을 빌려줄지 묻기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 귀항한 사람에게 전하기, waypoint: npc/post}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none
+
+
+# Story 5
+- id: quest/region/tale_ash_trench_041
+  name: "물렁 대결"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 1/10"
+    - "물렁 꼼치랑 물렁 심해어. 누가 더 물렁해? 말로만"
+    - "하지 말고 보고 와."
+  requires: {quests: [quest/region/tale_ash_trench_030, quest/main/ch6_palace_ruins], flags: [visited/ash_trench]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/soft_snailfish, count: 1, text: 잿빛 해구 · 물렁 꼼치 1마리 낚기}
+    - {key: step2, type: catch, target: fish/blobfish, count: 1, text: 잿빛 해구 · 물렁 심해어 1마리 낚기}
+  rewards: {gold: 164, exp: 39, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_042
+  name: "논문 제목"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 2/10"
+    - "제목에 ‘물렁’을 두 번 넣어도 될까요? 저 질문이"
+    - "자꾸 생각나서요."
+  requires: {quests: [quest/region/tale_ash_trench_041]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 제목에 쓸 낱말 묻기, waypoint: npc/shore}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 같은 말 두 번 써도 될지 묻기, waypoint: npc/iseul}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_043
+  name: "저울 아닌 저울"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 3/10"
+    - "누르는 힘을 잴 거래. 내 손가락에 먼저 대 보고"
+    - "가져가 줘."
+  requires: {quests: [quest/region/tale_ash_trench_042]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 누르는 힘 재 보기, waypoint: npc/morae}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_044
+  name: "만지지 말고"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 4/10"
+    - "홍어랑 볼락이 움직일 때 몸이 얼마나 휘나 눈으로 재"
+    - "봐요. 할 수 있겠죠?"
+  requires: {quests: [quest/region/tale_ash_trench_043]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_skate, count: 1, text: 잿빛 해구 · 잿빛 홍어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/ash_rockfish, count: 1, text: 잿빛 해구 · 잿빛 볼락 1마리 낚기}
+  rewards: {gold: 164, exp: 39, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_045
+  name: "관찰자의 시선"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 5/10"
+    - "위에서 보면 다 납작하니까 첫 측점까지 내려가서"
+    - "꼼치를 옆에서 볼래?"
+  requires: {quests: [quest/region/tale_ash_trench_044]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: catch, target: fish/soft_snailfish, count: 1, text: 잿빛 해구 · 물렁 꼼치 1마리 낚기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_046
+  name: "제일 비싼 이름"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 6/10"
+    - "생선 이름에 물렁이 두 번 들어가면 값이 떨어질까?"
+    - "상인이랑 손님은 뭐래?"
+  requires: {quests: [quest/region/tale_ash_trench_045]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 생선값 달라질지 묻기, waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 손님 입장에서 이름 고르기, waypoint: npc/shore}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_047
+  name: "뜨거운 논문"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 7/10"
+    - "지호 씨가 주방에서까지 연구를 하겠다니 냄비 하나"
+    - "양보할까 봐."
+  requires: {quests: [quest/region/tale_ash_trench_046]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/soft_snailfish, count: 1, text: 잿빛 해구 · 물렁 꼼치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/abyss_pot, count: 1, text: 항구 요리 화로 · 해구 꼼칫국 만들기 + 감자 1개, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_048
+  name: "다섯 번의 확인"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 8/10"
+    - "해구에서 다섯 마리만 더 관찰해 주실래요? 전"
+    - "주방에서 재현할 게 있어서요."
+  requires: {quests: [quest/region/tale_ash_trench_047]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 5, text: 잿빛 해구에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 주방에서 촉감 비교하기, waypoint: npc/cook}
+  rewards: {gold: 185, exp: 45, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_049
+  name: "풀로 만든 상"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 9/10"
+    - "물렁물렁한 상을 주고 싶어. 풀을 돌돌 말아서 지호"
+    - "오빠 머리에 씌우면 돼."
+  requires: {quests: [quest/region/tale_ash_trench_048]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 풀로 만든 상 씌워 주기, waypoint: npc/morae}
+  rewards: {gold: 171, exp: 41, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_050
+  name: "첫 번째 공저자"
+  type: region
+  description:
+    - "잿빛 해구 · 물렁한 이름 10/10"
+    - "첫 질문을 누가 했는지 표지에 꼭 쓰라고 해 주세요."
+    - "아, 본인 동의도 받고요."
+  requires: {quests: [quest/region/tale_ash_trench_049]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 질문자 이름 실어도 될지 묻기, waypoint: npc/shore}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 표지에 이름 부탁하기, waypoint: npc/morae}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/iseul, value: 6}]}
+  repeat: none
+
+
+# Story 6
+- id: quest/region/tale_ash_trench_051
+  name: "전기 없는 등"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 1/10"
+    - "부두에 등 하나 달려고. 샛비늘치랑 도끼고기가 나란히"
+    - "있으면 얼마나 밝아?"
+  requires: {quests: [quest/region/tale_ash_trench_040, quest/main/ch6_palace_ruins], flags: [visited/ash_trench]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/deep_lanternfish, count: 1, text: 잿빛 해구 · 심해 샛비늘치 1마리 낚기}
+    - {key: step2, type: catch, target: fish/silver_hatchetfish, count: 1, text: 잿빛 해구 · 은빛 도끼고기 1마리 낚기}
+  rewards: {gold: 164, exp: 39, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_052
+  name: "오래된 거울"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 2/10"
+    - "태석네 창고에 금 간 거울이 있는데 유담이가 써도"
+    - "되나 알아봐."
+  requires: {quests: [quest/region/tale_ash_trench_051]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 필요한 거울 크기 묻기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 금 간 거울 빌리기, waypoint: npc/shipwright}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/trapper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_053
+  name: "모서리 조심"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 3/10"
+    - "도윤 씨가 틀을 맞추다 손 다치면 안 되니까 날카로운"
+    - "데부터 감아요."
+  requires: {quests: [quest/region/tale_ash_trench_052]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 거울 가장자리 확인하기, waypoint: npc/artisan}
+  rewards: {gold: 355, exp: 35, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_054
+  name: "밤눈"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 4/10"
+    - "어두워지면 아귀가 켠 불도 위에서 보이니? 난"
+    - "하늘에서 보니까 별이랑 자꾸 헷갈려."
+  requires: {quests: [quest/region/tale_ash_trench_053]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lantern_angler, count: 1, text: 잿빛 해구 · 해 질 녘/밤 · 초롱아귀 1마리 낚기}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_055
+  name: "배의 눈높이"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 5/10"
+    - "물에 반사되는 빛까지 그리니 등이 두 개야. 두"
+    - "사람은 어느 쪽을 따라와?"
+  requires: {quests: [quest/region/tale_ash_trench_054]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 배에서 보는 등 고르기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 하늘에서 보이는 등 묻기, waypoint: npc/aircrew}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/navigator, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_056
+  name: "돌아가는 축"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 6/10"
+    - "물결 따라 도는 거울을 만들자. 강재 부표에 달아도"
+    - "기울지 않을까?"
+  requires: {quests: [quest/region/tale_ash_trench_055]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 부표에 거울 달 곳 찾기, waypoint: npc/trapper}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_057
+  name: "빛에 낚인 날"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 7/10"
+    - "초롱아귀가 빛으로 뭘 부르는지 알지? 작은 놈들도 좀"
+    - "보고 와."
+  requires: {quests: [quest/region/tale_ash_trench_056]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/lantern_angler, count: 1, text: 잿빛 해구 · 해 질 녘/밤 · 초롱아귀 1마리 낚기}
+    - {key: step2, type: catch, target: fish/deep_lanternfish, count: 1, text: 잿빛 해구 · 심해 샛비늘치 1마리 낚기}
+  rewards: {gold: 164, exp: 39, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_058
+  name: "어두운 쪽 통로"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 8/10"
+    - "물고기가 피할 길을 남겨야 해요. 수조에 한 마리"
+    - "들이고 유담 씨께 구조를 보여 드려요."
+  requires: {quests: [quest/region/tale_ash_trench_057]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: donate, target: any, count: 1, text: 물고기 1마리 수족관에 기부하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 물고기 빠져나갈 길 보여 주기, waypoint: npc/dockkeeper}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_059
+  name: "반달 등"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 9/10"
+    - "해구에서 돌아올 때 내 부두 쪽을 보고 도윤이한테"
+    - "밝기가 어떤지 말해 줘."
+  requires: {quests: [quest/region/tale_ash_trench_058]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 4, text: 잿빛 해구에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 부두 밝기 알려 주기, waypoint: npc/artisan}
+  rewards: {gold: 178, exp: 43, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_060
+  name: "거울의 반쪽"
+  type: region
+  description:
+    - "잿빛 해구 · 빛을 빌리는 집 10/10"
+    - "아저씨한테 물어봐. 남은 조각은 어디 달았는지"
+    - "궁금하군."
+  requires: {quests: [quest/region/tale_ash_trench_059]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두의 거울 확인하기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 남은 조각 어디 달았는지 묻기, waypoint: npc/shipwright}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/trapper, value: 6}]}
+  repeat: none
+
+
+# Story 7
+- id: quest/region/tale_ash_trench_061
+  name: "잉크가 풀리기 전에"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 1/10"
+    - "주머니는 닫았지? 첫 측점까지 갔다 올라오는 동안"
+    - "쪽지가 얼마나 젖나 보자."
+  requires: {quests: [quest/region/tale_ash_trench_050], flags: [visited/ash_trench]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_062
+  name: "방수 안감"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 2/10"
+    - "두 겹이면 될 거예요. 다온 씨는 편지를 몇 번"
+    - "접나요?"
+  requires: {quests: [quest/region/tale_ash_trench_061]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 편지 접는 횟수 묻기, waypoint: npc/post}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_063
+  name: "장어처럼 길게"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 3/10"
+    - "둘째 측점에 내려갈 땐 종이를 장어처럼 길게 말아"
+    - "보세요."
+  requires: {quests: [quest/region/tale_ash_trench_062]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/trench_eel, count: 1, text: 잿빛 해구 · 해구 장어 1마리 낚기}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_064
+  name: "당길 꼬리"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 4/10"
+    - "끝에 작은 꼬리를 붙이면 되지. 지호 씨 장갑으로도"
+    - "잡히나 봐 줘."
+  requires: {quests: [quest/region/tale_ash_trench_063]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 장갑으로 꼬리 잡아 보기, waypoint: npc/morae}
+  rewards: {gold: 355, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_065
+  name: "첫 문장 부탁"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 5/10"
+    - "글씨는 내가 쓸게. 잠수부한테 꼭 해 주고 싶은 말"
+    - "한 줄씩만 받아 와."
+  requires: {quests: [quest/region/tale_ash_trench_064]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 잠수부에게 보낼 한마디 받기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 편지 한 줄 부탁드리기, waypoint: npc/hansol}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_066
+  name: "밥 먹고 가"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 6/10"
+    - "내가 말한 밥은 이거야. 옆에 생선 그림도 작게 넣어"
+    - "달라고 전해 줘."
+  requires: {quests: [quest/region/tale_ash_trench_065]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_sablefish, count: 1, text: 잿빛 해구 · 잿빛 은대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sable_grill, count: 1, text: 항구 요리 화로 · 은대구 구이 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 작은 생선 그림 부탁하기, waypoint: npc/post}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_067
+  name: "물 위로 오는 답장"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 7/10"
+    - "깊은 데서 보낸 답장은 물 위에서 읽는 거라더군."
+    - "천천히 다녀오게."
+  requires: {quests: [quest/region/tale_ash_trench_066]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3200,18,500,8', count: 1, text: 가라앉은 옥좌까지 잠수 · Y 18, waypoint: 'harbor_main,-3200,18,500'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_068
+  name: "기압 차이"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 8/10"
+    - "잠수복에서 꺼낸 봉투가 하늘에서 부풀었어. 터져도"
+    - "되는지 둘한테 물어봐."
+  requires: {quests: [quest/region/tale_ash_trench_067]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 봉투가 부푼 이유 묻기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 편지 상태 확인하기, waypoint: npc/post}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_069
+  name: "빈 봉투 돌려줘"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 9/10"
+    - "내가 풀 냄새를 넣어서 답장할게. 근데 하늘에선 무슨"
+    - "냄새 나?"
+  requires: {quests: [quest/region/tale_ash_trench_068]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 하늘 냄새 물어보기, waypoint: npc/aircrew}
+  rewards: {gold: 171, exp: 41, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_070
+  name: "읽지 않는 우편"
+  type: region
+  description:
+    - "잿빛 해구 · 잠수복 편지 10/10"
+    - "이번 건 글자가 없어. 잠수 끝나고 헬멧 벗을 때"
+    - "열어 보시라고 해."
+  requires: {quests: [quest/region/tale_ash_trench_069]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 5, text: 잿빛 해구에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 헬멧 벗고 편지 열라고 전하기, waypoint: npc/morae}
+  rewards: {gold: 275, exp: 63, reputation: 6, affinity: [{npc: npc/post, value: 6}]}
+  repeat: none
+
+
+# Story 8
+- id: quest/region/tale_ash_trench_071
+  name: "옛 노래 한 소절"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 1/10"
+    - "수면에 서면 생각나려나. 장어가 낚일 때 뱃사람들이"
+    - "길게 뽑던 가락이 있네."
+  requires: {quests: [quest/region/tale_ash_trench_060], flags: [visited/ash_trench]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+    - {key: step2, type: catch, target: fish/trench_eel, count: 1, text: 잿빛 해구 · 해구 장어 1마리 낚기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_072
+  name: "빠진 목소리"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 2/10"
+    - "그 노래는 둘이 불러야 한다. 누가 앞소리를 했는지"
+    - "물어보렴."
+  requires: {quests: [quest/region/tale_ash_trench_071]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 예전 앞소리 묻기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 함께 부르던 사람 확인하기, waypoint: npc/shipwright}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_073
+  name: "짧은 노 하나"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 3/10"
+    - "태석 아저씨한테 박자를 배워 와. 노 젓는 시늉이라도"
+    - "해 보자."
+  requires: {quests: [quest/region/tale_ash_trench_072]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 노 젓는 박자 배우기, waypoint: npc/shipwright}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_074
+  name: "물길 악보"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 4/10"
+    - "점 둘을 이으면 악보 한 줄이 돼. 그 사이 어디서"
+    - "물살이 바뀌어?"
+  requires: {quests: [quest/region/tale_ash_trench_073]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_075
+  name: "여덟 박자"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 5/10"
+    - "오징어 다리를 세다 보면 꼭 틀려. 차라리 볼락 꼬리"
+    - "움직임이 더 맞을지도."
+  requires: {quests: [quest/region/tale_ash_trench_074]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/deep_squid, count: 1, text: 잿빛 해구 · 심해 오징어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/ash_rockfish, count: 1, text: 잿빛 해구 · 잿빛 볼락 1마리 낚기}
+  rewards: {gold: 164, exp: 39, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_076
+  name: "주방의 합창"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 6/10"
+    - "여관에서 냄비 치는 소리가 그 노래라는데 어르신들도"
+    - "그렇게 기억하시는지 알아봐."
+  requires: {quests: [quest/region/tale_ash_trench_075]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 냄비 소리와 가락 비교하기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 기억하시는 노래 묻기, waypoint: npc/hermit}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_077
+  name: "소리 없는 노"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 7/10"
+    - "가오리가 지나가도 수면은 조용해. 북쪽에선 이럴 때"
+    - "노래를 멈춰."
+  requires: {quests: [quest/region/tale_ash_trench_076]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ghost_ray, count: 1, text: 잿빛 해구 · 새벽/밤 · 유령 가오리 1마리 낚기}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_078
+  name: "뒷배의 대답"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 8/10"
+    - "옛날엔 메아리인 줄 알았네. 뒷배에서 뭐라고 답했는지"
+    - "들어 봤나?"
+  requires: {quests: [quest/region/tale_ash_trench_077]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 메아리 들린 곳 묻기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 뒷배의 대답 듣기, waypoint: npc/seori}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_079
+  name: "돌아오는 가락"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 9/10"
+    - "오늘은 내가 뒷소릴 해 보려고. 항해 마치면 태석한테"
+    - "먼저 불러 달라고 전하게."
+  requires: {quests: [quest/region/tale_ash_trench_078]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 5, text: 잿빛 해구에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 앞소리 먼저 부탁드리기, waypoint: npc/shipwright}
+  rewards: {gold: 185, exp: 45, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_080
+  name: "숨 쉬는 자리"
+  type: region
+  description:
+    - "잿빛 해구 · 박자를 잃은 노 10/10"
+    - "‘허이, 같이 가세.’ 둘한테 이 가사를 전해 주렴."
+    - "그 뒤는 비워 두고."
+  requires: {quests: [quest/region/tale_ash_trench_079]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 첫 가사 전하기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 뒷부분 비워 두기, waypoint: npc/hansol}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/hermit, value: 6}]}
+  repeat: none
+
+
+# Story 9
+- id: quest/region/tale_ash_trench_081
+  name: "돌인 줄 알았어요"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 1/10"
+    - "측점 두 군데에 까만 돌멩이가 하나씩 있어요. 제가"
+    - "볼 땐 꼼짝도 않던데, 다리가 보이나요?"
+  requires: {quests: [quest/region/tale_ash_trench_070, quest/main/ch6_lord_wrath], flags: [visited/ash_trench]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_082
+  name: "관찰용 가림막"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 2/10"
+    - "초롱 양이 만든 탈이 있다던데 그걸로 제 얼굴만"
+    - "가리면 충분하겠죠?"
+  requires: {quests: [quest/region/tale_ash_trench_081]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 얼굴 가릴 방법 의논하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 관찰용 탈 빌리기, waypoint: npc/shore}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_083
+  name: "다리 많은 탈"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 3/10"
+    - "그럼 크게 만들자. 풀로 다리를 달면 구족충인 줄 알"
+    - "거야."
+  requires: {quests: [quest/region/tale_ash_trench_082]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 178, exp: 43, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_084
+  name: "빨간 손님"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 4/10"
+    - "이번 특별전에 볼락도 모실까? 불빛 아래서"
+    - "불그스름하니 예쁘던데. 이슬 씨는 뭐래?"
+  requires: {quests: [quest/region/tale_ash_trench_083]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_rockfish, count: 1, text: 잿빛 해구 · 잿빛 볼락 1마리 낚기}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 볼락 특별전 의논하기, waypoint: npc/iseul}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_085
+  name: "작은 이웃"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 5/10"
+    - "심해 오징어가 숨을 만한 틈을 내 뒀어요. 한 마리만"
+    - "데려와 주실래요?"
+  requires: {quests: [quest/region/tale_ash_trench_084]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/deep_squid, count: 1, text: 잿빛 해구 · 심해 오징어 1마리 낚기 · 보관}
+    - {key: step2, type: donate, target: fish/deep_squid, count: 1, text: 심해 오징어 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_086
+  name: "등에 지는 집"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 6/10"
+    - "저 수조를 보니 배 위에 오두막 하나 얹고 싶은데 두"
+    - "분이 말리실까?"
+  requires: {quests: [quest/region/tale_ash_trench_085]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 배 위 오두막 의논하기, waypoint: npc/shipwright}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 지붕 높이 묻기, waypoint: npc/artisan}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_087
+  name: "모양으로 나눈 칸"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 7/10"
+    - "넓적한 애, 흐물거리는 애. 그럼 넓적하고 흐물거리면"
+    - "어디로 갈까?"
+  requires: {quests: [quest/region/tale_ash_trench_086]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ash_skate, count: 1, text: 잿빛 해구 · 잿빛 홍어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/blobfish, count: 1, text: 잿빛 해구 · 물렁 심해어 1마리 낚기}
+  rewards: {gold: 164, exp: 39, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_088
+  name: "숨을 자리"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 8/10"
+    - "눈에 안 보여도 좀 둬. 자꾸 돌을 들추면 편히 못"
+    - "자잖아."
+  requires: {quests: [quest/region/tale_ash_trench_087]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 돌을 들추지 말라고 하기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 수조에 숨을 자리 부탁하기, waypoint: npc/iseul}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_089
+  name: "몇 걸음이나"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 9/10"
+    - "해구 다녀오실 때까지 걸음 수는 제가 셀게요. 기록은"
+    - "초롱 양한테 부탁하고요."
+  requires: {quests: [quest/region/tale_ash_trench_088]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/ash_trench', count: 5, text: 잿빛 해구에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 걸음 수 기록 부탁하기, waypoint: npc/shore}
+  rewards: {gold: 185, exp: 45, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_090
+  name: "쉬는 시간 안내"
+  type: region
+  description:
+    - "잿빛 해구 · 도감 바깥 식구들 10/10"
+    - "전시 일정에서 두 시간은 낮잠 자게 비워 주세요. 두"
+    - "분께 양해도 구해 주시고요."
+  requires: {quests: [quest/region/tale_ash_trench_089]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 관찰 두 시간 쉬자고 하기, waypoint: npc/morae}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 전시 일정에 낮잠 넣기, waypoint: npc/auctioneer}
+  rewards: {gold: 178, exp: 33, reputation: 6, affinity: [{npc: npc/iseul, value: 6}]}
+  repeat: none
+
+
+# Story 10
+- id: quest/region/tale_ash_trench_091
+  name: "돌계단 아래"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 1/10"
+    - "계단 아래가 궁금하네. 왕좌에 앉은 사람 눈에"
+    - "회색도미가 보였을까?"
+  requires: {quests: [quest/region/tale_ash_trench_080, quest/main/ch6_lord_wrath], flags: [visited/ash_trench]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3200,18,500,8', count: 1, text: 가라앉은 옥좌까지 잠수 · Y 18, waypoint: 'harbor_main,-3200,18,500'}
+    - {key: step2, type: catch, target: fish/ruin_grey_seabream, count: 1, text: 잿빛 해구 유적 · 유적 회색도미 1마리 낚기, waypoint: 'harbor_main,-3150,29,450'}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_092
+  name: "눈부신 방"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 2/10"
+    - "도끼고기 빛이 유적 안까지 닿았을까요? 어느 방향으로"
+    - "비추는지 봐 주세요."
+  requires: {quests: [quest/region/tale_ash_trench_091]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3150,19,450,8', count: 1, text: 해저 유적까지 잠수 · Y 19, waypoint: 'harbor_main,-3150,19,450'}
+    - {key: step2, type: catch, target: fish/silver_hatchetfish, count: 1, text: 잿빛 해구 · 은빛 도끼고기 1마리 낚기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_093
+  name: "배달되지 않은 명령"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 3/10"
+    - "왕명이 바뀐 날에도 우편물이 나갔을까? 기록엔 누가"
+    - "전달했는지 안 나와."
+  requires: {quests: [quest/region/tale_ash_trench_092]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 그날 우편 기록 찾기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 왕명을 전한 사람 여쭙기, waypoint: npc/hansol}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_094
+  name: "먹빛의 차이"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 4/10"
+    - "오징어 먹물을 종이에 묻히면 어느 쪽에 더"
+    - "가까울까요? 다온 씨 눈이 더 정확해요."
+  requires: {quests: [quest/region/tale_ash_trench_093]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/deep_squid, count: 1, text: 잿빛 해구 · 심해 오징어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 종이에 번진 먹물 대조하기, waypoint: npc/post}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_095
+  name: "나무로 판 도장"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 5/10"
+    - "글자를 거꾸로 파는 게 맞지? 석주 선생님이 쓰던 걸"
+    - "좀 보고 와."
+  requires: {quests: [quest/region/tale_ash_trench_094]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 거꾸로 새긴 글자 보기, waypoint: npc/bawi}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_096
+  name: "밥 먹던 손"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 6/10"
+    - "유적 위에서 은대구를 낚아 오게. 도장 쥔 손으로도"
+    - "밥은 먹었을 거야."
+  requires: {quests: [quest/region/tale_ash_trench_095]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3150,19,450,8', count: 1, text: 해저 유적까지 잠수 · Y 19, waypoint: 'harbor_main,-3150,19,450'}
+    - {key: step2, type: catch, target: fish/ash_sablefish, count: 1, text: 잿빛 해구 · 잿빛 은대구 1마리 낚기}
+  rewards: {gold: 157, exp: 37, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_097
+  name: "보내지 못한 말"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 7/10"
+    - "그날 받은 명령을 지금 고쳐 쓴다면 뭐라고 할지"
+    - "물어봐 주겠니?"
+  requires: {quests: [quest/region/tale_ash_trench_096]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 바꾸고 싶은 명령 묻기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 다시 전할 문구 정하기, waypoint: npc/post}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_098
+  name: "귀항로를 그리자"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 8/10"
+    - "측점을 이을 땐 꼭 수면도 넣어 줘. 지도에서 숨"
+    - "돌릴 데가 또 빠졌어."
+  requires: {quests: [quest/region/tale_ash_trench_097]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-3130,24,430,4', count: 1, text: 해구 첫 측점까지 잠수 · Y 24, waypoint: 'harbor_main,-3130,24,430'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+    - {key: step3, type: visit, target: 'point:harbor_main,-3180,19,475,4', count: 1, text: 해구 두 번째 측점까지 잠수 · Y 19, waypoint: 'harbor_main,-3180,19,475'}
+  rewards: {gold: 150, exp: 35, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_099
+  name: "항구장의 서명"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 9/10"
+    - "새 해도에 내가 서명해도 될까? 배 모는 사람부터"
+    - "이름을 올려야겠네."
+  requires: {quests: [quest/region/tale_ash_trench_098]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 해도 서명란 확인하기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 먼저 서명 부탁하기, waypoint: npc/aircrew}
+  rewards: {gold: 88, exp: 15, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_ash_trench_100
+  name: "계단 끝에서"
+  type: region
+  description:
+    - "잿빛 해구 · 왕명이 닿지 않는 곳 10/10"
+    - "회색도미가 보이던 자리에서 옥좌까지 갔다가 수면으로"
+    - "나와 주세요. 마지막 그림은 거기예요."
+  requires: {quests: [quest/region/tale_ash_trench_099]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/ruin_grey_seabream, count: 1, text: 잿빛 해구 유적 · 유적 회색도미 1마리 낚기, waypoint: 'harbor_main,-3150,29,450'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-3200,18,500,8', count: 1, text: 가라앉은 옥좌까지 잠수 · Y 18, waypoint: 'harbor_main,-3200,18,500'}
+    - {key: step3, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}
+  rewards: {gold: 247, exp: 55, reputation: 6, affinity: [{npc: npc/iseul, value: 6}]}
+  repeat: none

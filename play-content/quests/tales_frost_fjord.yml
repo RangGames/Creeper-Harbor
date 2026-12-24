@@ -1,0 +1,1723 @@
+# frost_fjord - Two paths with five ten-quest stories each.
+
+# Story 1
+- id: quest/region/tale_frost_fjord_001
+  name: "눈 위의 구멍"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 1/10"
+    - "동굴 앞에 동그란 구멍이 났으니 낚시하다 발 빠지지"
+    - "않게 잘 봐 둬."
+  requires: {quests: [quest/main/ch5_northern_hunter], flags: [visited/frost_fjord]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: catch, target: 'region:region/frost_fjord', count: 3, text: 서리 협만에서 3마리 낚기}
+  rewards: {gold: 152, exp: 36, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_002
+  name: "북쪽 지도 여백"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 2/10"
+    - "지도에 구멍 세 개를 그렸더니 태석 아저씨가 지우래."
+    - "왜 그러시는지 들어 볼래?"
+  requires: {quests: [quest/region/tale_frost_fjord_001]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 눈길 구멍 위치 짚기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 지도에서 지울 이유 묻기, waypoint: npc/shipwright}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/navigator, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_003
+  name: "얼음 밑 주차장"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 3/10"
+    - "배 돌릴 때 청어가 흩어지잖아. 그럼 바닥에 붙은"
+    - "가자미는?"
+  requires: {quests: [quest/region/tale_frost_fjord_002]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_004
+  name: "길쭉한 표식"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 4/10"
+    - "눈에 묻히면 끝이야. 마른 풀을 길게 묶어 표식 하나"
+    - "세우자."
+  requires: {quests: [quest/region/tale_frost_fjord_003]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 152, exp: 36, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_005
+  name: "낮게 날 때"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 5/10"
+    - "표식 옆에서 낚싯대를 올려 봐. 하늘에선 둘이 구별이"
+    - "잘 안 돼."
+  requires: {quests: [quest/region/tale_frost_fjord_004]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 낚싯대와 표식 구별하기, waypoint: npc/trapper}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_006
+  name: "꼿꼿한 사람"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 6/10"
+    - "구별을 못 하면 곤란해. 사람이 쓰러져도 표식으로"
+    - "알고 지나치겠어."
+  requires: {quests: [quest/region/tale_frost_fjord_005]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 위에서 보이는 모습 묻기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 사람과 다른 표식 의논하기, waypoint: npc/navigator}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_007
+  name: "빨간 꼬리"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 7/10"
+    - "빨강은 하얀 눈에 잘 보이죠? 줄 끝 좀 감아"
+    - "주세요. 바람에 풀릴까 봐요."
+  requires: {quests: [quest/region/tale_frost_fjord_006]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 빨간 줄이 풀리는지 확인하기, waypoint: npc/seori}
+  rewards: {gold: 336, exp: 30, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_008
+  name: "눈에 보이는 청록"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 8/10"
+    - "청어 등이랑 열빙어 배를 같은 종이에 그려 보자."
+    - "얼음에 대면 어느 쪽이 잘 보일까?"
+  requires: {quests: [quest/region/tale_frost_fjord_007]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/frost_capelin, count: 1, text: 서리 협만 · 새벽/낮/해 질 녘 · 서리 열빙어 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_009
+  name: "발자국은 빼"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 9/10"
+    - "동굴 앞까지 다시 가 봐. 발자국만 믿고 따라가면"
+    - "같은 데로 돌아와."
+  requires: {quests: [quest/region/tale_frost_fjord_008]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 되돌아온 길 표시하기, waypoint: npc/navigator}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_010
+  name: "무사히 왔다는 말"
+  type: region
+  description:
+    - "서리 협만 · 눈길의 규칙 10/10"
+    - "귀항 보고에 한 줄 더 적고 싶네. 두 사람은 무슨"
+    - "말을 듣고 싶을까?"
+  requires: {quests: [quest/region/tale_frost_fjord_009]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 귀항 때 듣고 싶은 말 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 보고 마지막 줄 고르기, waypoint: npc/aircrew}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none
+
+
+# Story 2
+- id: quest/region/tale_frost_fjord_011
+  name: "연기 냄새"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 1/10"
+    - "설아가 훈제청어 냄새만 맡아도 고개를 돌려. 내가 쓴"
+    - "나무가 잘못됐나 봐."
+  requires: {quests: [quest/main/ch5_northern_hunter], flags: [visited/frost_fjord]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/smoked_herring, count: 1, text: 항구 요리 화로 · 자작나무 훈제청어 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_012
+  name: "집집마다 달라"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 2/10"
+    - "우리 집은 꼬리부터 매달아. 항구에선 왜 죄다"
+    - "거꾸로지?"
+  requires: {quests: [quest/region/tale_frost_fjord_011]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 청어 매다는 법 묻기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 청어 거는 방향 대조하기, waypoint: npc/fish_market}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_013
+  name: "기름 한 병 값"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 3/10"
+    - "청어기름 한 병이 생선 네 마리보다 비싸대. 계산"
+    - "한번 해 볼래?"
+  requires: {quests: [quest/region/tale_frost_fjord_012]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_014
+  name: "병에 넣는 것"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 4/10"
+    - "보리가 작은 병을 찾는데 공방에서 빈 병을 전부"
+    - "가져갔대."
+  requires: {quests: [quest/region/tale_frost_fjord_013]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 빈 병 용도 묻기, waypoint: npc/artisan}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 찾는 병 크기 알아보기, waypoint: npc/cook}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_015
+  name: "따르는 입"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 5/10"
+    - "기름병 끝을 좁게 해 볼게. 설아 씨는 기름을 한"
+    - "번에 얼마나 쓰지?"
+  requires: {quests: [quest/region/tale_frost_fjord_014]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 기름 한 번 쓸 양 묻기, waypoint: npc/seori}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_016
+  name: "곁들이는 법"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 6/10"
+    - "대구포를 얇게 찢어. 기름은 네 손가락에 묻은"
+    - "만큼만."
+  requires: {quests: [quest/region/tale_frost_fjord_015]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_cod, count: 1, text: 서리 협만 · 협만 대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cod_fillet, count: 1, text: 항구 요리 화로 · 협만 대구포 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_017
+  name: "종이 봉지"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 7/10"
+    - "설아가 남은 대구포를 싸 달래. 어디 보낼 데라도"
+    - "있나?"
+  requires: {quests: [quest/region/tale_frost_fjord_016]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 대구포 보낼 곳 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 소포 주소 확인하기, waypoint: npc/post}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_018
+  name: "새지 않는 봉지"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 8/10"
+    - "내가 한 거 보리 언니한테 보여 줘. 종이 밑에 풀을"
+    - "깔면 기름이 덜 묻어."
+  requires: {quests: [quest/region/tale_frost_fjord_017]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 기름 안 새는 포장 보여 주기, waypoint: npc/cook}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_019
+  name: "화물칸의 유혹"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 9/10"
+    - "이왕 부치는 거 한 줄 더 넣자. 참, 부치는 사람"
+    - "이름도 빠뜨리지 마."
+  requires: {quests: [quest/region/tale_frost_fjord_018]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/smoked_herring, count: 1, text: 항구 요리 화로 · 자작나무 훈제청어 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 보내는 이름 적어 주기, waypoint: npc/post}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_020
+  name: "빈 병의 답장"
+  type: region
+  description:
+    - "서리 협만 · 청어 한 줄 10/10"
+    - "집에서 빈 병이 왔어. 또 보내 달란 소리지."
+    - "둘한테도 알려 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_019]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 빈 병 왔다고 알리기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 다음 배달 의논하기, waypoint: npc/aircrew}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/seori, value: 6}]}
+  repeat: none
+
+
+# Story 3
+- id: quest/region/tale_frost_fjord_021
+  name: "작은 부탁 하나"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 1/10"
+    - "설아 녀석이 별안간 내 뒤로 숨지 뭔가. 항구에 그"
+    - "애가 겁낼 게 있었나?"
+  requires: {quests: [quest/region/tale_frost_fjord_010], flags: [visited/frost_fjord]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 뒤에 숨은 이유 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 손톱만 한 것 여쭙기, waypoint: npc/hansol}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_022
+  name: "다리가 너무 많아"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 2/10"
+    - "협만 다녀오면 초롱이한테 바로 가. 미끼 통에 든"
+    - "거, 내 쪽으론 들이밀지 말고."
+  requires: {quests: [quest/region/tale_frost_fjord_021]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 3, text: 서리 협만에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 미끼 통 맡기기, waypoint: npc/shore}
+  rewards: {gold: 152, exp: 36, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_023
+  name: "새우 발 세기"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 3/10"
+    - "다리가 몇 개인지 세다 놓쳤어. 풀잎으로 표시하면 안"
+    - "헷갈릴 거야."
+  requires: {quests: [quest/region/tale_frost_fjord_022]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 새우 다리 세는 법 묻기, waypoint: npc/iseul}
+  rewards: {gold: 152, exp: 36, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_024
+  name: "다리가 짧은 쪽"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 4/10"
+    - "항구에 꼬마 오징어가 나올 시간에 들러 주실래요?"
+    - "다리가 짧은 쪽부터 보여 드리게요."
+  requires: {quests: [quest/region/tale_frost_fjord_023]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/little_squid, count: 1, text: 잔잔한 만 · 새벽/밤 · 꼬마 오징어 1마리 낚기 · 보관}
+    - {key: step2, type: donate, target: fish/little_squid, count: 1, text: 꼬마 오징어 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_025
+  name: "뒤로 가는 화살표"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 5/10"
+    - "설아가 내 그림에서 화살표만 지웠어. 초롱이가 뭘"
+    - "그렸지?"
+  requires: {quests: [quest/region/tale_frost_fjord_024]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 지운 화살표 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 그림의 방향 확인하기, waypoint: npc/shore}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/navigator, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_026
+  name: "앞이 보이는 놈"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 6/10"
+    - "가자미는 바닥, 청어는 앞으로. 저렇게 뻔한 놈들이"
+    - "좋아."
+  requires: {quests: [quest/region/tale_frost_fjord_025]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+    - {key: step2, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_027
+  name: "멀리서 보는 통"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 7/10"
+    - "뚜껑이 딱 닫히는 걸로 해 줘. 투명한 쪽은 설아"
+    - "씨가 직접 고르게 하고."
+  requires: {quests: [quest/region/tale_frost_fjord_026]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 투명한 뚜껑 고르기, waypoint: npc/seori}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_028
+  name: "한 뼘씩"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 8/10"
+    - "조그만 통 하나 더 만들자. 거기다 새우 한 마리만"
+    - "옮겨서 도윤 오빠가 들고 있으면 어때?"
+  requires: {quests: [quest/region/tale_frost_fjord_027]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 새우 통 좀 들어 달라고 하기, waypoint: npc/artisan}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_029
+  name: "비밀 단속"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 9/10"
+    - "이 얘기 몇 명이나 알아? 이슬이랑 보리한테 슬쩍"
+    - "물어봐."
+  requires: {quests: [quest/region/tale_frost_fjord_028]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 소문 어디까지 났는지 묻기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 새우 얘기 들었는지 묻기, waypoint: npc/cook}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/seori, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_030
+  name: "무서워도 할 일"
+  type: region
+  description:
+    - "서리 협만 · 겁 많은 사냥꾼 10/10"
+    - "북쪽 낚시 끝나면 초롱이를 데려와. 새우 통은 내가"
+    - "돌려줄게."
+  requires: {quests: [quest/region/tale_frost_fjord_029]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 새우 통 돌려준다고 전하기, waypoint: npc/shore}
+  rewards: {gold: 249, exp: 56, reputation: 6, affinity: [{npc: npc/seori, value: 6}]}
+  repeat: none
+
+
+# Story 4
+- id: quest/region/tale_frost_fjord_031
+  name: "외투 수선표"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 1/10"
+    - "북쪽에서 온 외투에 수선표가 둘이나 붙었어. 어느"
+    - "쪽부터 꿰매지?"
+  requires: {quests: [quest/region/tale_frost_fjord_020], flags: [visited/frost_fjord]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 북쪽 외투 보여 주기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 수선표 두 개 대조하기, waypoint: npc/dockkeeper}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_032
+  name: "썰매 덮개"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 2/10"
+    - "애들 썰매에 덮어 주던 옷 같아. 동굴 앞에 바람이"
+    - "얼마나 센지 좀 봐 줄래?"
+  requires: {quests: [quest/region/tale_frost_fjord_031]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 동굴 앞 바람 알려 주기, waypoint: npc/seori}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_033
+  name: "시린 바늘귀"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 3/10"
+    - "찬 천은 자꾸 갈라지니까 부드러운 걸 먼저 대고"
+    - "가장자리를 감아 봐요."
+  requires: {quests: [quest/region/tale_frost_fjord_032]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 357, exp: 36, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_034
+  name: "열빙어 자국"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 4/10"
+    - "소매에 작은 생선 모양이 남았지? 열빙어를 대고 그린"
+    - "거야. 누가 보낸 거야?"
+  requires: {quests: [quest/region/tale_frost_fjord_033]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/frost_capelin, count: 1, text: 서리 협만 · 새벽/낮/해 질 녘 · 서리 열빙어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 소매에 물고기 그린 사람 찾기, waypoint: npc/post}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_035
+  name: "업혀 온 날"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 5/10"
+    - "예전에 설아가 길 잃은 애를 업고 왔어. 초롱이"
+    - "또래였는데 기억할까?"
+  requires: {quests: [quest/region/tale_frost_fjord_034]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 길 잃은 아이 얘기 듣기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 썰매 기억하는지 묻기, waypoint: npc/shore}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_036
+  name: "어깨에 메는 고리"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 6/10"
+    - "어른 하나가 매달려도 버텨야 해. 유담이가 부두에"
+    - "묶는 고리 크기를 알아봐 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_035]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두 고리 크기 알아보기, waypoint: npc/dockkeeper}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_037
+  name: "팽팽한 순간"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 7/10"
+    - "대구가 당기는 힘을 손으로 느끼고 잘 기억해 둬."
+    - "도윤이랑 고리 휘는 것도 봐 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_036]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_cod, count: 2, text: 서리 협만 · 협만 대구 2마리 낚기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 고리가 휘는지 확인하기, waypoint: npc/artisan}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_038
+  name: "소매 속 편지"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 8/10"
+    - "바느질하다 종이가 나왔는데 비행선으로 부치기 전에"
+    - "설아한테 읽어 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_037]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 편지 부칠 시간 묻기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 소매 속 편지 읽어 주기, waypoint: npc/seori}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_039
+  name: "첫 출동"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 9/10"
+    - "협만 쪽에서 낚을 때 지나가는 썰매 봐 둬."
+    - "하늬한테도 위에서 봐 달라고 해."
+  requires: {quests: [quest/region/tale_frost_fjord_038]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 5, text: 서리 협만에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 위에서 썰매 찾아 달라고 하기, waypoint: npc/aircrew}
+  rewards: {gold: 166, exp: 40, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_040
+  name: "돌려받은 수선비"
+  type: region
+  description:
+    - "서리 협만 · 빈 소매 10/10"
+    - "수선비 대신 헌 소매가 왔어. 이걸 어떻게 나눠?"
+  requires: {quests: [quest/region/tale_frost_fjord_039]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 헌 소매 쓰임새 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 소매를 나눌 방법 의논하기, waypoint: npc/post}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/dockkeeper, value: 6}]}
+  repeat: none
+
+
+# Story 5
+- id: quest/region/tale_frost_fjord_041
+  name: "비치는 책장"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 1/10"
+    - "열빙어랑 청어를 그려서 얼음 속에 끼워 보려고요. 등"
+    - "비늘까지 비쳐 보일까요?"
+  requires: {quests: [quest/region/tale_frost_fjord_030, quest/main/ch5_ice_egg], flags: [visited/frost_fjord]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/frost_capelin, count: 1, text: 서리 협만 · 새벽/낮/해 질 녘 · 서리 열빙어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_042
+  name: "물에 쓰는 잉크"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 2/10"
+    - "얼음이 녹을 때도 읽히는 잉크라니요. 도윤 씨가 저"
+    - "몰래 개발했나요?"
+  requires: {quests: [quest/region/tale_frost_fjord_041]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 얼음에 쓸 잉크 확인하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 녹아도 읽히는지 묻기, waypoint: npc/artisan}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/morae, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_043
+  name: "납작한 끌"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 3/10"
+    - "날을 깎을 때 옆에서 봐 줘. 북방 가자미만큼 얇고"
+    - "넓으면 되려나."
+  requires: {quests: [quest/region/tale_frost_fjord_042]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_044
+  name: "그늘진 서가"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 4/10"
+    - "동굴 앞에서 햇볕이 덜 드는 데를 찾았어. 책 두께면"
+    - "거기 들어갈까?"
+  requires: {quests: [quest/region/tale_frost_fjord_043]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 그늘에 들어갈 책 두께 재기, waypoint: npc/iseul}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_045
+  name: "얼음 배달"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 5/10"
+    - "어시장에서 얼음을 어떻게 받는지 물어봐. 생선 팔고"
+    - "빈 수레는 언제 오는지도."
+  requires: {quests: [quest/region/tale_frost_fjord_044]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 얼음 수레 시간 확인하기, waypoint: npc/fish_market}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_046
+  name: "마른 풀 사이에"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 6/10"
+    - "얼음을 풀로 감싸면 늦게 녹는대. 태석 아저씬 배에"
+    - "얼마나 쌓았을까?"
+  requires: {quests: [quest/region/tale_frost_fjord_045]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 배에 싣던 얼음 양 묻기, waypoint: npc/shipwright}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_047
+  name: "어둠 속 활자"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 7/10"
+    - "명태가 올라올 때쯤엔 글씨가 안 보이니까 해솔이한테"
+    - "선을 굵게 그리라고 해."
+  requires: {quests: [quest/region/tale_frost_fjord_046]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/night_pollock, count: 1, text: 서리 협만 · 해 질 녘/밤 · 밤바다 명태 1마리 낚기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 글씨 획 굵게 부탁하기, waypoint: npc/navigator}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_048
+  name: "맨손 금지"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 8/10"
+    - "차가워서 손끝이 아파. 장갑 끼고도 읽을 수 있는"
+    - "그림으로 부탁해 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_047]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 장갑 끼고 읽을 그림 부탁하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 손끝이 시린지 확인하기, waypoint: npc/seori}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/shore, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_049
+  name: "두 번째 장"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 9/10"
+    - "대구랑 청어 꼬리 끝을 유심히 봐 주세요. 꼬리만"
+    - "만져도 구별될까요?"
+  requires: {quests: [quest/region/tale_frost_fjord_048]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_cod, count: 1, text: 서리 협만 · 협만 대구 1마리 낚기}
+    - {key: step2, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_050
+  name: "반납일은 봄"
+  type: region
+  description:
+    - "서리 협만 · 얼음 도서관 10/10"
+    - "책 놓을 자리를 마지막으로 확인해 주세요. 반납일은"
+    - "언제로 잡죠?"
+  requires: {quests: [quest/region/tale_frost_fjord_049]}
+  start_npc: npc/morae
+  end_npc: npc/morae
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 반납일 정하기, waypoint: npc/iseul}
+  rewards: {gold: 221, exp: 48, reputation: 6, affinity: [{npc: npc/morae, value: 6}]}
+  repeat: none
+
+
+# Story 6
+- id: quest/region/tale_frost_fjord_051
+  name: "취소한 승객"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 1/10"
+    - "북쪽으로 갈 손님이 줄었는데 짐은 그대로야. 취소한"
+    - "사람은 누구지?"
+  requires: {quests: [quest/region/tale_frost_fjord_040, quest/main/ch5_ice_egg], flags: [visited/frost_fjord]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 북쪽 배표 확인하기, waypoint: npc/hansol}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 승선 취소한 손님 찾기, waypoint: npc/seori}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_052
+  name: "대신 봐 줄 곳"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 2/10"
+    - "협만 물살이 어떤지 봐 줘. 강재가 부표를 다"
+    - "내렸는지도."
+  requires: {quests: [quest/region/tale_frost_fjord_051]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 부표 걷었는지 묻기, waypoint: npc/trapper}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_053
+  name: "꼬인 줄 두 가닥"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 3/10"
+    - "청어 떼가 훑고 간 자리는 줄이 꼬이니까 다 풀고"
+    - "나면 한쪽에 표시해 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_052]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 343, exp: 32, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_054
+  name: "핑계 두 번째"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 4/10"
+    - "부표가 다 멀쩡하면 뭘 핑계로 댈까? 두 사람한테"
+    - "미리 좀 물어볼래?"
+  requires: {quests: [quest/region/tale_frost_fjord_053]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 부표 상태 확인하기, waypoint: npc/trapper}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 출발 미룰 핑계 의논하기, waypoint: npc/aircrew}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_055
+  name: "짐 속 목도리"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 5/10"
+    - "보리가 짜 준 건 하나라는데 보따리에 목도리가 열두"
+    - "개나 있어."
+  requires: {quests: [quest/region/tale_frost_fjord_054]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 보따리 속 목도리 세기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 직접 짠 목도리 찾기, waypoint: npc/cook}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_056
+  name: "손에 들 짐"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 6/10"
+    - "먹을 걸 쥐여 주면 선물은 자연스레 놓게 돼. 포 좀"
+    - "같이 말리자."
+  requires: {quests: [quest/region/tale_frost_fjord_055]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_cod, count: 1, text: 서리 협만 · 협만 대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cod_fillet, count: 1, text: 항구 요리 화로 · 협만 대구포 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 대구포 권하기, waypoint: npc/seori}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_057
+  name: "꼬리표 달기"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 7/10"
+    - "다온 씨 글씨를 좀 빌릴까요? 이름표를 달면 말 안"
+    - "하고도 건넬 수 있잖아요."
+  requires: {quests: [quest/region/tale_frost_fjord_056]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 선물 이름표 부탁하기, waypoint: npc/post}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_058
+  name: "출발 전에"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 8/10"
+    - "열빙어가 올라올 때 돌아올 거야. 하늬한테 그때까지"
+    - "표를 맡아 달라고 해."
+  requires: {quests: [quest/region/tale_frost_fjord_057]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/frost_capelin, count: 1, text: 서리 협만 · 새벽/낮/해 질 녘 · 서리 열빙어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 남은 배표 맡기기, waypoint: npc/aircrew}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_059
+  name: "어디서 내릴까"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 9/10"
+    - "동굴 앞에서 맞으러 나온대. 길 상태만 먼저 보고 와"
+    - "줄래?"
+  requires: {quests: [quest/region/tale_frost_fjord_058]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 마중 나올 길 알려 주기, waypoint: npc/seori}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_060
+  name: "돌아오는 표"
+  type: region
+  description:
+    - "서리 협만 · 한 장 남은 표 10/10"
+    - "가던 배에 빈자리가 하나 남았잖아. 돌아오는 편은 왜"
+    - "꽉 찼지?"
+  requires: {quests: [quest/region/tale_frost_fjord_059]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 돌아오는 편 좌석 묻기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두에서 탄 사람 확인하기, waypoint: npc/dockkeeper}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/post, value: 6}]}
+  repeat: none
+
+
+# Story 7
+- id: quest/region/tale_frost_fjord_061
+  name: "북쪽의 큰소리"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 1/10"
+    - "설아가 명태는 눈 감고도 낚는다고? 한 마리 올리는"
+    - "데 얼마나 걸리나 보세."
+  requires: {quests: [quest/region/tale_frost_fjord_050], flags: [visited/frost_fjord]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/night_pollock, count: 1, text: 서리 협만 · 해 질 녘/밤 · 밤바다 명태 1마리 낚기}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 명태 걸린 시간 비교하기, waypoint: npc/seori}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_062
+  name: "종목 변경"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 2/10"
+    - "명태는 재미없어. 협만 아귀로 바꾸자고 해. 이빨"
+    - "조심하고."
+  requires: {quests: [quest/region/tale_frost_fjord_061]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_angler, count: 1, text: 서리 협만 · 새벽/밤 · 협만 아귀 1마리 낚기}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 아귀로 종목 바꾸자고 하기, waypoint: npc/bawi}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_063
+  name: "판돈 없는 내기"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 3/10"
+    - "돈은 걸면 안 돼. 그 대신 뭘 내놓을지 둘한테"
+    - "물어봐."
+  requires: {quests: [quest/region/tale_frost_fjord_062]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 돈 대신 걸 상품 묻기, waypoint: npc/tackle_keeper}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 시합 상품 추천받기, waypoint: npc/fish_market}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_064
+  name: "똑같은 채비"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 4/10"
+    - "공평하게 줄부터 맞춰 드릴 테니 협만에서 몇 번 써"
+    - "보고 감아 주세요."
+  requires: {quests: [quest/region/tale_frost_fjord_063]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 364, exp: 38, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_065
+  name: "심판석"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 5/10"
+    - "유담인 뒤에서 본대. 동굴 근처에 의자 놓을 만한"
+    - "데가 있나 봐 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_064]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 의자 둘 자리 알려 주기, waypoint: npc/dockkeeper}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_066
+  name: "엇갈린 초상화"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 6/10"
+    - "두 선수를 물고기로 그려 볼까? 청어랑 가자미, 어느"
+    - "쪽이 더 무뚝뚝해 보여?"
+  requires: {quests: [quest/region/tale_frost_fjord_065]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_067
+  name: "중간 휴식"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 7/10"
+    - "훈제한 거 좀 챙겨 가자. 어르신은 배가 고프면 말이"
+    - "짧아지시거든."
+  requires: {quests: [quest/region/tale_frost_fjord_066]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/smoked_herring, count: 1, text: 항구 요리 화로 · 자작나무 훈제청어 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 훈제 청어 챙겨 드리기, waypoint: npc/bawi}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_068
+  name: "위에서 본 점수"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 8/10"
+    - "네가 다섯 마리 낚는 동안 둘이 몇 마리를 놓쳤나 세"
+    - "볼게."
+  requires: {quests: [quest/region/tale_frost_fjord_067]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 5, text: 서리 협만에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 놓친 고기 수 확인하기, waypoint: npc/seori}
+  rewards: {gold: 166, exp: 40, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_069
+  name: "판정 시비"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 9/10"
+    - "먼저 올린 건 난데 설아 쪽이 더 크다네. 처음에"
+    - "뭘로 정했더라?"
+  requires: {quests: [quest/region/tale_frost_fjord_068]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 먼저 정한 규칙 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 승패 기준 확인하기, waypoint: npc/auctioneer}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_070
+  name: "비긴 날의 벌칙"
+  type: region
+  description:
+    - "서리 협만 · 밤낚시 시합 10/10"
+    - "자네, 찌 하나 골라 보게. …비슷해? 어르신은 내"
+    - "말투 잘하셔?"
+  requires: {quests: [quest/region/tale_frost_fjord_069]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 말투 흉내 들어 보기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 누가 더 닮았는지 묻기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/seori, value: 6}]}
+  repeat: none
+
+
+# Story 8
+- id: quest/region/tale_frost_fjord_071
+  name: "눈덩이 주먹밥"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 1/10"
+    - "납작한 가자미를 밥 위에 이불처럼 덮어 주면 어때?"
+    - "보리 언니한테도 물어봐 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_060], flags: [visited/frost_fjord]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 가자미 이불 제안하기, waypoint: npc/cook}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_072
+  name: "속에 숨길 것"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 2/10"
+    - "속까지 하얘야 한다는데 대구포를 잘게 찢어 넣어"
+    - "볼까?"
+  requires: {quests: [quest/region/tale_frost_fjord_071]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_cod, count: 1, text: 서리 협만 · 협만 대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cod_fillet, count: 1, text: 항구 요리 화로 · 협만 대구포 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_073
+  name: "한 알이 모자라"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 3/10"
+    - "도시락 일곱 개에 여섯 알씩. 하나가 비어. 세"
+    - "번이나 셌는데!"
+  requires: {quests: [quest/region/tale_frost_fjord_072]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 주먹밥 수 다시 세기, waypoint: npc/shore}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 빈칸 계산 확인하기, waypoint: npc/auctioneer}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_074
+  name: "시식의 대가"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 4/10"
+    - "생선값 받듯이 시식에도 표를 끊자. 보리는 몇 장이나"
+    - "필요하대?"
+  requires: {quests: [quest/region/tale_frost_fjord_073]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 시식표 개수 묻기, waypoint: npc/cook}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_075
+  name: "칸막이"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 5/10"
+    - "다온이가 들고 뛰어도 안 섞이게 한 칸씩 뚜껑을 달면"
+    - "어때?"
+  requires: {quests: [quest/region/tale_frost_fjord_074]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 도시락 들고 뛰어 보기, waypoint: npc/post}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_076
+  name: "가는 손잡이"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 6/10"
+    - "풀잎을 밑에 깔고 끝만 당겨 봐요. 유담 씨 손가락도"
+    - "들어갈까요?"
+  requires: {quests: [quest/region/tale_frost_fjord_075]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 풀잎 손잡이 크기 확인하기, waypoint: npc/dockkeeper}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_077
+  name: "분홍색 금지"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 7/10"
+    - "청어로 하자. 보리한테 그… 분홍색에 수염 길고 그건"
+    - "절대 넣지 말라고 해."
+  requires: {quests: [quest/region/tale_frost_fjord_076]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 새우 빼 달라고 하기, waypoint: npc/cook}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_078
+  name: "파란 얼음"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 8/10"
+    - "초롱이가 열빙어로 얼음을 대신하겠대요. 팔딱거리는 걸"
+    - "한번 보여 주실래요?"
+  requires: {quests: [quest/region/tale_frost_fjord_077]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/frost_capelin, count: 1, text: 서리 협만 · 새벽/낮/해 질 녘 · 서리 열빙어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 살아 있는 열빙어 보여 주기, waypoint: npc/shore}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_079
+  name: "쏟아지는 짐"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 9/10"
+    - "북쪽에서 도시락을 나눠 주다가 하나 놓쳤어. 눈밭에서"
+    - "어떻게 찾지?"
+  requires: {quests: [quest/region/tale_frost_fjord_078]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 눈에 띄는 도시락 표시 의논하기, waypoint: npc/post}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_080
+  name: "빈칸의 쓸모"
+  type: region
+  description:
+    - "서리 협만 · 하얀 도시락 10/10"
+    - "이번엔 하나 빼고 보낼 거야. 두 사람한테는 왜"
+    - "그런지 비밀로 해 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_079]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 도시락 하나 빼 두기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 보낼 수량만 전하기, waypoint: npc/cook}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/shore, value: 6}]}
+  repeat: none
+
+
+# Story 9
+- id: quest/region/tale_frost_fjord_081
+  name: "형의 치수"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 1/10"
+    - "형에게 장갑 한 켤레 해 주고 싶은데 손이 얼마나"
+    - "큰지 모르겠네."
+  requires: {quests: [quest/region/tale_frost_fjord_070, quest/main/ch5_brothers_coat], flags: [visited/frost_fjord]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 손 크기 여쭙기, waypoint: npc/hermit}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 편지지 크기 의논하기, waypoint: npc/post}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_082
+  name: "종이보다 큰 손"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 2/10"
+    - "동생 녀석이 내 손을 그려 오라는데 종이 두 장을"
+    - "붙여도 되겠지?"
+  requires: {quests: [quest/region/tale_frost_fjord_081]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 손 그릴 종이 부탁하기, waypoint: npc/hansol}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 장갑 본 맞춰 보기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_083
+  name: "손바닥만 비우기"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 3/10"
+    - "설아 씨 장갑은 손바닥에 다른 천을 대요. 바느질"
+    - "본을 같이 만들어 봐요."
+  requires: {quests: [quest/region/tale_frost_fjord_082]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 장갑 손바닥 본뜨기, waypoint: npc/seori}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 131, exp: 30, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_084
+  name: "얼면 풀리지 않아"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 4/10"
+    - "북쪽에서 대구 한 마리 낚는 동안 장갑에 물이 얼마나"
+    - "배는지 봐. 그거면 돼."
+  requires: {quests: [quest/region/tale_frost_fjord_083]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: catch, target: fish/fjord_cod, count: 1, text: 서리 협만 · 협만 대구 1마리 낚기}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_085
+  name: "꿰맨 자국"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 5/10"
+    - "겹친 데가 뻣뻣하지? 줄 감는 동안 눌러 뒀다가"
+    - "소이한테 만져 보라고 해."
+  requires: {quests: [quest/region/tale_frost_fjord_084]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 겹친 천 만져 보게 하기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 336, exp: 30, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_086
+  name: "왼쪽부터"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 6/10"
+    - "내 기억엔 형이 왼손잡이였는데 석주는 아니라네. 어느"
+    - "쪽이 닳았는지 보게."
+  requires: {quests: [quest/region/tale_frost_fjord_085]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 한결이 쓰던 손 묻기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 장갑 닳은 쪽 보기, waypoint: npc/hermit}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_087
+  name: "고맙다는 반찬"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 7/10"
+    - "동생이 청어를 좋아했는데 아직도 그런지 알아봐 주렴."
+  requires: {quests: [quest/region/tale_frost_fjord_086]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/smoked_herring, count: 1, text: 항구 요리 화로 · 자작나무 훈제청어 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 아직도 청어 좋아하는지 묻기, waypoint: npc/hansol}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/hermit, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_088
+  name: "가시 없는 저녁"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 8/10"
+    - "내가 청어 손보는 동안 형님이 드실 대구포를 챙겨"
+    - "줘."
+  requires: {quests: [quest/region/tale_frost_fjord_087]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/fjord_cod, count: 1, text: 서리 협만 · 협만 대구 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/cod_fillet, count: 1, text: 항구 요리 화로 · 협만 대구포 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 가시 없는 대구포 챙겨 드리기, waypoint: npc/hermit}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_089
+  name: "받는 이 칸"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 9/10"
+    - "장갑 한 켤레가 또 들어왔어. 발신인이 똑같은 이름을"
+    - "적어 놨는데?"
+  requires: {quests: [quest/region/tale_frost_fjord_088]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 주문한 사람 확인하기, waypoint: npc/tackle_keeper}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 발신인 이름 보여 드리기, waypoint: npc/hansol}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_090
+  name: "한 짝씩"
+  type: region
+  description:
+    - "서리 협만 · 한솔의 장갑 10/10"
+    - "형이랑 한 짝씩 바꾸면 안 될까? 설아가 보면 놀릴"
+    - "테지."
+  requires: {quests: [quest/region/tale_frost_fjord_089]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 장갑 한 짝 바꾸기, waypoint: npc/hermit}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 짝짝이 장갑 보여 주기, waypoint: npc/seori}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none
+
+
+# Story 10
+- id: quest/region/tale_frost_fjord_091
+  name: "서리 밑 발자국"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 1/10"
+    - "동굴 앞 가자미 낚는 자리까지 가 봐. 작은 발자국이"
+    - "이어져 있어."
+  requires: {quests: [quest/region/tale_frost_fjord_080, quest/main/ch5_brothers_coat], flags: [visited/frost_fjord]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
+    - {key: step2, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_092
+  name: "썰매 줄"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 2/10"
+    - "업은 사람은 없대. 썰매 자국이 눈에 덮였을까?"
+    - "태석한테 물어보자."
+  requires: {quests: [quest/region/tale_frost_fjord_091]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 업고 온 사람 묻기, waypoint: npc/seori}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 눈에 덮인 썰매 자국 묻기, waypoint: npc/shipwright}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/trapper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_093
+  name: "낡은 가죽 주머니"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 3/10"
+    - "그 썰매에 달렸던 주머니래. 속에 마른 풀을 채워서"
+    - "모양을 잡아 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_092]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_094
+  name: "숟가락의 주인"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 4/10"
+    - "여관에서 애들한테 주는 숟가락이랑 비슷한데 이름이"
+    - "새겨져 있을까?"
+  requires: {quests: [quest/region/tale_frost_fjord_093]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 아이들 숟가락 빌리기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 숟가락에 새긴 이름 확인하기, waypoint: npc/seori}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_095
+  name: "나도 작았어"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 5/10"
+    - "크기 좀 봐. 열빙어 하나, 청어 하나면 한참을 먹던"
+    - "때가 있었어."
+  requires: {quests: [quest/region/tale_frost_fjord_094]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/frost_capelin, count: 1, text: 서리 협만 · 새벽/낮/해 질 녘 · 서리 열빙어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/northern_herring, count: 1, text: 서리 협만 · 북방 청어 1마리 낚기}
+  rewards: {gold: 145, exp: 34, reputation: 0, affinity: [{npc: npc/seori, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_096
+  name: "녹기 전에"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 6/10"
+    - "그 집 애가 처음 배 타던 날 한솔이 뭘 맡았다네."
+    - "둘의 기억을 맞춰 보게."
+  requires: {quests: [quest/region/tale_frost_fjord_095]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 그날 맡은 물건 여쭙기, waypoint: npc/hansol}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 처음 배 탄 날 기억 맞추기, waypoint: npc/seori}
+  rewards: {gold: 76, exp: 13, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_097
+  name: "봄 한 줌"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 7/10"
+    - "그때 못 지킨 약속을 이제라도 지켜 보려네. 제일"
+    - "먼저 돋는 풀은 초롱이가 알겠지."
+  requires: {quests: [quest/region/tale_frost_fjord_096]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 봄에 먼저 돋는 풀 묻기, waypoint: npc/shore}
+    - {key: step2, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+  rewards: {gold: 159, exp: 38, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_098
+  name: "흰 종이의 자리"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 8/10"
+    - "가자미 배처럼 하얀 건 주변부터 칠하면 돼. 설아"
+    - "얼굴도 그렇게 그려 볼까?"
+  requires: {quests: [quest/region/tale_frost_fjord_097]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/northern_flounder, count: 1, text: 서리 협만 · 북방 가자미 1마리 낚기}
+    - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 얼굴 어디까지 그릴지 묻기, waypoint: npc/seori}
+  rewards: {gold: 138, exp: 32, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_099
+  name: "따뜻한 쪽으로"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 9/10"
+    - "북쪽에서 부는 바람이 바뀔 때쯤 데리러 올게."
+    - "항구장님은 어디서 기다리신대?"
+  requires: {quests: [quest/region/tale_frost_fjord_098]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 5, text: 서리 협만에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 봄에 만날 곳 정하기, waypoint: npc/hansol}
+  rewards: {gold: 166, exp: 40, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_frost_fjord_100
+  name: "가장 작은 삽"
+  type: region
+  description:
+    - "서리 협만 · 봄까지 맡아 줘 10/10"
+    - "화분에 쓸 삽이 필요한데 내가 뭘 가져왔는지 그"
+    - "꼬마한테 보여 줘."
+  requires: {quests: [quest/region/tale_frost_fjord_099]}
+  start_npc: npc/seori
+  end_npc: npc/seori
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 화분에 쓸 삽 확인하기, waypoint: npc/hansol}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 대신 가져온 물건 보여 주기, waypoint: npc/shore}
+  rewards: {gold: 166, exp: 31, reputation: 6, affinity: [{npc: npc/seori, value: 6}]}
+  repeat: none

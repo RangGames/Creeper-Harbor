@@ -1,0 +1,1726 @@
+# harbor - Two paths with five ten-quest stories each.
+
+# Story 1
+- id: quest/region/tale_harbor_001
+  name: "분실물 첫 줄"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 1/10"
+    - "네가 떠밀려 온 날 신발 하나 잃어버렸지? 초롱이가"
+    - "갯벌에서 뭘 건졌대."
+  requires: {quests: [quest/main/ch1_first_cast]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 신발을 주운 곳 묻기, waypoint: npc/shore}
+    - {key: step2, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_002
+  name: "범인은 옆걸음"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 2/10"
+    - "신발 안에 집게 자국 좀 봐. 빨간 꽃게가 부두"
+    - "밑에다 살림을 차렸나 봐."
+  requires: {quests: [quest/region/tale_harbor_001]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: red_crab, target: any, count: 1, text: 서쪽 해변에서 뜰채로 빨간 꽃게 잡기, waypoint: 'harbor_main,-148.1,29,114.1'}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 꽃게 굴 알려 주기, waypoint: npc/dockkeeper}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_003
+  name: "덜컹대는 널판"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 3/10"
+    - "태석 아저씨한테 연장 좀 빌려도 될까? 물때 맞춰서"
+    - "저 널빤지 한번 들춰 보자."
+  requires: {quests: [quest/region/tale_harbor_002]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 널빤지 들 연장 빌리기, waypoint: npc/shipwright}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_004
+  name: "모래 한 바가지"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 4/10"
+    - "밑창에 박힌 조개 좀 떼자. 다온 언니는 발 모양만"
+    - "봐도 주인을 안대."
+  requires: {quests: [quest/region/tale_harbor_003]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 신발 주인 묻기, waypoint: npc/post}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_005
+  name: "장화의 임자"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 5/10"
+    - "제일 큰 장화에 덕수 아저씨 이름이 있거든? 근데"
+    - "유담이는 자기 거래. 둘 다 만나 볼래?"
+  requires: {quests: [quest/region/tale_harbor_004]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 장화가 맞는지 묻기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 장화에 적힌 이름 확인하기, waypoint: npc/fish_market}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_006
+  name: "부두의 선장님"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 6/10"
+    - "그 장화 띄우던 자리에서 망둥어 좀 낚아 볼래?"
+    - "선장이 아직 거기 사나 보게."
+  requires: {quests: [quest/region/tale_harbor_005]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 망둥어 선장 소식 전하기, waypoint: npc/fish_market}
+    - {key: step2, type: catch, target: fish/dock_goby, count: 2, text: 잔잔한 만 · 낮 · 부두 망둥어 2마리 낚기}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_007
+  name: "낚싯줄 신발끈"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 7/10"
+    - "낚싯줄로 신발끈을 묶으시면 발등이 다 까져요. 도윤"
+    - "씨한테 줄 감쌀 걸 부탁해 봐요."
+  requires: {quests: [quest/region/tale_harbor_006]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 끈에 감을 천 부탁하기, waypoint: npc/artisan}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 260, exp: 10, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_008
+  name: "젖었을 때"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 8/10"
+    - "마른 줄로만 시험하면 또 풀려. 물가에서 낚시 좀"
+    - "하고 초롱이한테 매듭을 보여 줘."
+  requires: {quests: [quest/region/tale_harbor_007]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 3, text: 잔잔한 만에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 젖은 매듭 보여 주기, waypoint: npc/shore}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_009
+  name: "두 고리"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 9/10"
+    - "석주 아저씨가 한 손으로도 풀리는 매듭을 안다는데"
+    - "손에 흙이 이만큼 묻어도 될까?"
+  requires: {quests: [quest/region/tale_harbor_008]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 한 손 매듭 배우기, waypoint: npc/bawi}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_010
+  name: "오른발 손님"
+  type: region
+  description:
+    - "잔잔한 만 · 신발 한 짝 10/10"
+    - "우체국에 오른발 하나 찾으러 온 손님이 자네랑 발"
+    - "크기가 같다는군."
+  requires: {quests: [quest/region/tale_harbor_009]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 분실물 장부 확인하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 신발 짝 맞춰 보기, waypoint: npc/dockkeeper}
+  rewards: {gold: 118, exp: 23, reputation: 6, affinity: [{npc: npc/bawi, value: 6}]}
+  repeat: none
+
+
+# Story 2
+- id: quest/region/tale_harbor_011
+  name: "식어 버린 껍질"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 1/10"
+    - "막배 손님은 꼭 껍질을 남겨. 내가 구우면 질긴가?"
+    - "네 솜씨 좀 보자."
+  requires: {quests: [quest/main/ch1_first_cast]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_mackerel, count: 1, text: 잔잔한 만 · 항구 고등어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/salt_mackerel, count: 1, text: 항구 요리 화로 · 고등어 소금구이 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_012
+  name: "파란 도시락"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 2/10"
+    - "막배에서 내리는 파란 옷 아저씨? 태석 아저씨잖아."
+    - "매번 빈 통을 들고 타셔."
+  requires: {quests: [quest/region/tale_harbor_011]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 파란 옷 손님 알려 주기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 빈 통의 용도 묻기, waypoint: npc/shipwright}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_013
+  name: "국자로 한 번만"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 3/10"
+    - "오늘은 목에 술술 넘어가는 걸로 해 보자. 참, 멸치"
+    - "국물은 오래 끓이면 써."
+  requires: {quests: [quest/region/tale_harbor_012]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 2, text: 잔잔한 만 · 은빛 멸치 2마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/anchovy_broth, count: 1, text: 항구 요리 화로 · 멸치 맑은장국 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_014
+  name: "야근 명단"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 4/10"
+    - "내 통발 옆에 밥알이 떠다녀. 배 밑에서 밤새 일하는"
+    - "사람이 있나 알아봐."
+  requires: {quests: [quest/region/tale_harbor_013]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 야간 작업 묻기, waypoint: npc/shipwright}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 배 밑에서 본 것 묻기, waypoint: npc/dockkeeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/trapper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_015
+  name: "젖은 수염"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 5/10"
+    - "가자미가 납작 엎드리는 모래밭에 조그만 발자국이 나"
+    - "있어."
+  requires: {quests: [quest/region/tale_harbor_014]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sand_flounder, count: 1, text: 잔잔한 만 · 모래 가자미 1마리 낚기}
+    - {key: step2, type: gather, target: any, count: 2, text: 손 갈퀴로 풀숲·갯벌에서 2회 채집하기}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_016
+  name: "외상은 누가"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 6/10"
+    - "덕수 아저씨도 생선 한 토막씩 빼놓더라. 혹시 우리"
+    - "셋이 같은 고양이를 먹이나?"
+  requires: {quests: [quest/region/tale_harbor_015]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 남긴 생선 얘기 듣기, waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 고양이 생김새 확인하기, waypoint: npc/trapper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_017
+  name: "오늘 밥값"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 7/10"
+    - "고양이한테 외상을 달 수도 없으니 오늘 잡은 걸"
+    - "팔아서 사료값에 보태자."
+  requires: {quests: [quest/region/tale_harbor_016]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 4, text: 잔잔한 만에서 4마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_018
+  name: "이름이 셋"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 8/10"
+    - "통발이 앞으로 편지가 왔어. 보리랑 유담이는 고양이를"
+    - "뭐라고 불러?"
+  requires: {quests: [quest/region/tale_harbor_017]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 고양이 이름 묻기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 편지 받을 고양이 찾기, waypoint: npc/dockkeeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_019
+  name: "식탁 밑 의자"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 9/10"
+    - "버릴 재료로 낮은 자리 하나 짜 볼까? 통발이가 손님"
+    - "의자를 죄다 긁어 놔."
+  requires: {quests: [quest/region/tale_harbor_018]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_020
+  name: "이제 두 접시"
+  type: region
+  description:
+    - "잔잔한 만 · 막배 식탁 10/10"
+    - "고양이 밥은 따로 챙겼으니까 아저씨한테 사람 몫은"
+    - "뜨거울 때 드시라고 전해 줘."
+  requires: {quests: [quest/region/tale_harbor_019]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_mackerel, count: 1, text: 잔잔한 만 · 항구 고등어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/salt_mackerel, count: 1, text: 항구 요리 화로 · 고등어 소금구이 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 따뜻할 때 드시라고 전하기, waypoint: npc/shipwright}
+  rewards: {gold: 152, exp: 30, reputation: 6, affinity: [{npc: npc/cook, value: 6}]}
+  repeat: none
+
+
+# Story 3
+- id: quest/region/tale_harbor_021
+  name: "재채기도 입찰인가"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 1/10"
+    - "아까 소이가 손을 번쩍 들었어. 덕수 씨는"
+    - "재채기라는데 혹시 봤니?"
+  requires: {quests: [quest/region/tale_harbor_010]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 재채기 소리 확인하기, waypoint: npc/fish_market}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 입찰 의사 묻기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_022
+  name: "얼떨결에 낙찰"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 2/10"
+    - "제가 산 게 뭔지라도 알아야죠. 도윤 씨 공방에서"
+    - "나왔다던데요."
+  requires: {quests: [quest/region/tale_harbor_021]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 낙찰품 확인하기, waypoint: npc/auctioneer}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 물건의 쓰임새 묻기, waypoint: npc/artisan}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_023
+  name: "은빛 실감개"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 3/10"
+    - "멸치가 돌 때 비늘이 번쩍하지? 그 간격으로 실을"
+    - "감으면 반짝이는 찌가 돼."
+  requires: {quests: [quest/region/tale_harbor_022]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 3, text: 잔잔한 만 · 은빛 멸치 3마리 낚기}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 반짝이는 찌 설명하기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_024
+  name: "눈에 띄는 색"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 4/10"
+    - "찌를 바꿔 가며 낚아 보실래요? 해솔 씨는 지도에"
+    - "무슨 색을 쓰나 궁금해요."
+  requires: {quests: [quest/region/tale_harbor_023]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 4, text: 잔잔한 만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 지도에 쓰는 색 묻기, waypoint: npc/navigator}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_025
+  name: "물 위의 초록"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 5/10"
+    - "초록 쥐치랑 가자미를 나란히 그리는데 물 위에선 색이"
+    - "통 달라. 네 눈엔 어때?"
+  requires: {quests: [quest/region/tale_harbor_024]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/green_filefish, count: 1, text: 잔잔한 만 · 초록 쥐치 1마리 낚기}
+    - {key: step2, type: catch, target: fish/sand_flounder, count: 1, text: 잔잔한 만 · 모래 가자미 1마리 낚기}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_026
+  name: "반품 기한"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 6/10"
+    - "오늘 장 마감 전까지 취소할지 좀 물어봐 줘. 판매"
+    - "대금 정산할 때 같이 처리하게."
+  requires: {quests: [quest/region/tale_harbor_025]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 낙찰을 취소할지 묻기, waypoint: npc/tackle_keeper}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_027
+  name: "한 개의 값"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 7/10"
+    - "실패에 테이프를 감아 낚싯줄 수선통을 만들었어요. 이"
+    - "정도면 경매에 내도 될까요?"
+  requires: {quests: [quest/region/tale_harbor_026]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 수선통 출품 문의하기, waypoint: npc/auctioneer}
+  rewards: {gold: 260, exp: 10, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_028
+  name: "연습 경매"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 8/10"
+    - "숫자판을 들게 할까 해. 두 사람한테 제일 크게"
+    - "보이는 숫자를 골라 달라고 해 줘."
+  requires: {quests: [quest/region/tale_harbor_027]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 번호판 크기 의논하기, waypoint: npc/artisan}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 잘 보이는 숫자 고르기, waypoint: npc/bawi}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_029
+  name: "육 호 손님"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 9/10"
+    - "허허, 돋보기가 있어야겠어. 다섯 마리 낚는 동안 저"
+    - "녀석이 번호판 고쳤나 봐 줘."
+  requires: {quests: [quest/region/tale_harbor_028]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 5, text: 잔잔한 만에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 번호판 고쳤는지 묻기, waypoint: npc/auctioneer}
+  rewards: {gold: 90, exp: 20, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_030
+  name: "마지막 한 번"
+  type: region
+  description:
+    - "잔잔한 만 · 망가진 경매 10/10"
+    - "항구장님이 기념으로 첫 수선통을 사신대. 낙찰봉은"
+    - "소이한테 맡아 달라고 해 줘."
+  requires: {quests: [quest/region/tale_harbor_029]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 낙찰봉 맡기기, waypoint: npc/tackle_keeper}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 첫 수선통 소개하기, waypoint: npc/hansol}
+  rewards: {gold: 118, exp: 23, reputation: 6, affinity: [{npc: npc/auctioneer, value: 6}]}
+  repeat: none
+
+
+# Story 4
+- id: quest/region/tale_harbor_031
+  name: "빈 봉투"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 1/10"
+    - "이거 비행선에서 내려온 우편물 맞지? 밀봉은 멀쩡한데"
+    - "무게가 영 안 나가."
+  requires: {quests: [quest/region/tale_harbor_020]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 우편물 출처 묻기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 봉투의 무늬 보여 주기, waypoint: npc/navigator}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_032
+  name: "창가 자리"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 2/10"
+    - "봉투에 그려진 물결 세 줄이 만에서 낚을 때 보이는"
+    - "무늬랑 닮지 않았어?"
+  requires: {quests: [quest/region/tale_harbor_031]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 3, text: 잔잔한 만에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 봉투와 물결 비교하기, waypoint: npc/post}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_033
+  name: "두 갈래 꼬리"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 3/10"
+    - "한쪽은 전어고 한쪽은 멸치야. 물고기 꼬리가 가리키는"
+    - "곳을 지도에서 짚어 볼래?"
+  requires: {quests: [quest/region/tale_harbor_032]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/calm_bay_gizzard_shad, count: 1, text: 잔잔한 만 · 잔잔만 전어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/silver_anchovy, count: 1, text: 잔잔한 만 · 은빛 멸치 1마리 낚기}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_034
+  name: "옛 우체국"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 4/10"
+    - "한솔 님이 어릴 땐 우체국 자리에 뭐가 있었을까?"
+    - "유담이한텐 옛 부두 사진이 있어."
+  requires: {quests: [quest/region/tale_harbor_033]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 옛 우체국 터 묻기, waypoint: npc/hansol}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두 사진 빌리기, waypoint: npc/dockkeeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_035
+  name: "사진틀 뒷면"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 5/10"
+    - "액자 뒤에 낀 모래부터 털어 내고 태석 아저씨한테 이"
+    - "배 좀 보여 줘."
+  requires: {quests: [quest/region/tale_harbor_034]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 사진 속 배 보여 드리기, waypoint: npc/shipwright}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_036
+  name: "나보다 나이 많은 나"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 6/10"
+    - "배가 먼저인지 내가 먼저인지 물어보고 싶은데 엄마한테"
+    - "어떻게 말을 꺼내지?"
+  requires: {quests: [quest/region/tale_harbor_035]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 배의 나이 묻기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 어머니께 여쭐 말 의논하기, waypoint: npc/cook}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_037
+  name: "편지 쓰는 저녁"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 7/10"
+    - "다온이가 벌써 편지지를 세 장째 찢었어. 뭐라도 씹다"
+    - "보면 생각도 좀 풀릴 거야."
+  requires: {quests: [quest/region/tale_harbor_036]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/calm_bay_gizzard_shad, count: 1, text: 잔잔한 만 · 잔잔만 전어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/bay_slices, count: 1, text: 항구 요리 화로 · 잔잔만 전어회 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_038
+  name: "우편 자루의 매듭"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 8/10"
+    - "다온이 편지는 꼭대기에 두자. 강재한테 바람에 안"
+    - "풀리는 매듭을 배우고 와."
+  requires: {quests: [quest/region/tale_harbor_037]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 편지 실을 자리 알리기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 풀리지 않는 매듭 배우기, waypoint: npc/trapper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_039
+  name: "바람 부는 쪽"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 9/10"
+    - "줄이 어느 쪽으로 휘는지 봐 둬. 비행선 뜨기 전에"
+    - "하늬한테 알려 줘야 해."
+  requires: {quests: [quest/region/tale_harbor_038]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 4, text: 잔잔한 만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 줄이 휜 방향 전하기, waypoint: npc/aircrew}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_040
+  name: "답장 한 줄"
+  type: region
+  description:
+    - "잔잔한 만 · 바람 우편 10/10"
+    - "답장이 벌써 왔어! 하늬랑 항구장님도 내기를"
+    - "걸었다며? 둘 다 불러 줘."
+  requires: {quests: [quest/region/tale_harbor_039]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 답장 왔다고 전하기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 내기 결과 알리기, waypoint: npc/hansol}
+  rewards: {gold: 118, exp: 23, reputation: 6, affinity: [{npc: npc/post, value: 6}]}
+  repeat: none
+
+
+# Story 5
+- id: quest/region/tale_harbor_041
+  name: "뒤집힌 손잡이"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 1/10"
+    - "석주 선생님이 릴 손잡이를 반대로 바꿔 달래. 평생"
+    - "오른손만 쓰시던 분인데."
+  requires: {quests: [quest/region/tale_harbor_030, quest/main/ch1_harbor_rebuild]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 왼손잡이 릴 주문 확인하기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 예전 손잡이 물어보기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/artisan, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_042
+  name: "왼손 내기"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 2/10"
+    - "도윤이가 또 잔소릴 했지? 자네가 다섯 마리 잡는"
+    - "동안 나도 왼손으로 해 볼 테야."
+  requires: {quests: [quest/region/tale_harbor_041]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 5, text: 잔잔한 만에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 왼손 연습 소식 전하기, waypoint: npc/artisan}
+  rewards: {gold: 90, exp: 20, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_043
+  name: "손바닥 본"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 3/10"
+    - "부드러운 풀을 조금 구해 와요. 손잡이 어디에"
+    - "덧댈지는 도윤 씨가 짚어 줄 거예요."
+  requires: {quests: [quest/region/tale_harbor_042]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 손잡이 덧댈 곳 묻기, waypoint: npc/artisan}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_044
+  name: "나무 결 따라"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 4/10"
+    - "나무 다듬고 나면 꼭 태석 아저씨한테 맡겨. 눈 감고"
+    - "쥐면 가시가 다 느껴진대."
+  requires: {quests: [quest/region/tale_harbor_043]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 나무 가시 점검 부탁하기, waypoint: npc/shipwright}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_045
+  name: "입질이 두 가지"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 5/10"
+    - "고등어는 홱 끌고 쥐치는 잘게 쪼지. 새 손잡이로 둘"
+    - "다 느껴지는지 보세."
+  requires: {quests: [quest/region/tale_harbor_044]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_mackerel, count: 1, text: 잔잔한 만 · 항구 고등어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/green_filefish, count: 1, text: 잔잔한 만 · 초록 쥐치 1마리 낚기}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_046
+  name: "칭찬 배달"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 6/10"
+    - "선생님이 뭐라셨어? 직접 여쭤보면 ‘쓸 만해’"
+    - "한마디야. 다온이한테 받아 적어 달랠까?"
+  requires: {quests: [quest/region/tale_harbor_045]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 손잡이 감상 듣기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 평가 받아 적어 달라고 하기, waypoint: npc/post}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/artisan, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_047
+  name: "첫 주문서"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 7/10"
+    - "석주 님이 옛날에 맡긴 주문서가 남아 있어. 서명이"
+    - "흐릿하네. 누가 만들었지?"
+  requires: {quests: [quest/region/tale_harbor_046]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 주문서 서명 보여 주기, waypoint: npc/shipwright}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 만든 사람 확인하기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_048
+  name: "아이 손 크기"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 8/10"
+    - "부두 망둥어로 연습하던 애들 기억나요? 작은 손잡이도"
+    - "하나 감아 줘요."
+  requires: {quests: [quest/region/tale_harbor_047]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/dock_goby, count: 1, text: 잔잔한 만 · 낮 · 부두 망둥어 1마리 낚기}
+    - {key: step2, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 267, exp: 12, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_049
+  name: "내 자리 한쪽"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 9/10"
+    - "초롱이가 낚시를 배우고 싶다니 이번엔 도윤이한테 한번"
+    - "가르쳐 보라고 하게."
+  requires: {quests: [quest/region/tale_harbor_048]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 낚시 수업 약속 잡기, waypoint: npc/shore}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 첫 수업 맡기기, waypoint: npc/artisan}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/bawi, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_050
+  name: "선생님 소리"
+  type: region
+  description:
+    - "잔잔한 만 · 스승의 왼손 10/10"
+    - "첫마디부터 열 번이나 더듬었어. 네가 애 앞에서 시범"
+    - "좀 보여 줘."
+  requires: {quests: [quest/region/tale_harbor_049]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 3, text: 잔잔한 만에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 첫 시범 보여 주기, waypoint: npc/shore}
+  rewards: {gold: 166, exp: 34, reputation: 6, affinity: [{npc: npc/artisan, value: 6}]}
+  repeat: none
+
+
+# Story 6
+- id: quest/region/tale_harbor_051
+  name: "야간 손님"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 1/10"
+    - "문 닫을 무렵이면 우럭 한 마리가 유리 앞에서"
+    - "기다려요. 딱 덕수 씨가 지날 때죠."
+  requires: {quests: [quest/region/tale_harbor_040, quest/main/ch1_harbor_rebuild]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_rockfish, count: 1, text: 잔잔한 만 · 해 질 녘/밤 · 항구 우럭 1마리 낚기}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 우럭이 기다린다고 전하기, waypoint: npc/fish_market}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_052
+  name: "장화 한 켤레 값"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 2/10"
+    - "나무판을 만들어서 바닥을 두드리면 덕수 아저씨 걸음을"
+    - "흉내 낼 수 있겠지?"
+  requires: {quests: [quest/region/tale_harbor_051]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 걸음 소리 들어 보기, waypoint: npc/fish_market}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_053
+  name: "발소리 실험"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 3/10"
+    - "새로 온 아이들은 그 소릴 모를 텐데… 항구에서 몇"
+    - "마리 낚고 한 마리 기증해 주실래요?"
+  requires: {quests: [quest/region/tale_harbor_052]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 3, text: 잔잔한 만에서 3마리 낚기}
+    - {key: step2, type: donate, target: any, count: 1, text: 물고기 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_054
+  name: "먹구름 그림"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 4/10"
+    - "오징어가 먹물을 뿜을 때 모양을 그려 줬더니 이슬"
+    - "씨가 비 올까 봐 걱정해."
+  requires: {quests: [quest/region/tale_harbor_053]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/little_squid, count: 1, text: 잔잔한 만 · 새벽/밤 · 꼬마 오징어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 먹물 그림 설명하기, waypoint: npc/iseul}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_055
+  name: "유리 너머 집게"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 5/10"
+    - "빨간 꽃게가 자기 그림자랑 싸워. 수족관에서도"
+    - "그러는지 물어봐 줘."
+  requires: {quests: [quest/region/tale_harbor_054]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: red_crab, target: any, count: 1, text: 서쪽 해변에서 뜰채로 빨간 꽃게 잡기, waypoint: 'harbor_main,-148.1,29,114.1'}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 꽃게도 그림자와 싸우는지 묻기, waypoint: npc/iseul}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_056
+  name: "모래 베개"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 6/10"
+    - "바닥 높이를 맞춰야 해서요. 가자미랑 망둥어 중에"
+    - "누가 모래를 더 깊이 팔까요?"
+  requires: {quests: [quest/region/tale_harbor_055]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sand_flounder, count: 1, text: 잔잔한 만 · 모래 가자미 1마리 낚기}
+    - {key: step2, type: catch, target: fish/dock_goby, count: 1, text: 잔잔한 만 · 낮 · 부두 망둥어 1마리 낚기}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_057
+  name: "졸지 않는 법"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 7/10"
+    - "이슬이가 밤마다 수조 보느라 저녁을 걸러. 장국"
+    - "냄새로 한번 꾀어 내자."
+  requires: {quests: [quest/region/tale_harbor_056]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 1, text: 잔잔한 만 · 은빛 멸치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/anchovy_broth, count: 1, text: 항구 요리 화로 · 멸치 맑은장국 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 늦은 저녁 권하기, waypoint: npc/iseul}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_058
+  name: "삐걱 금지"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 8/10"
+    - "빈 의자가 하나 있긴 한데 삐걱거려. 공방에 들러"
+    - "수족관에 써도 될지 물어봐."
+  requires: {quests: [quest/region/tale_harbor_057]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 삐걱대는 의자 문의하기, waypoint: npc/artisan}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 수조 옆에 앉아도 될지 묻기, waypoint: npc/iseul}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_059
+  name: "폐관 뒤 초대장"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 9/10"
+    - "이슬 씨가 야간 개장 초대장을 한 장만 맡겼어. 누구"
+    - "건지 알 것 같지?"
+  requires: {quests: [quest/region/tale_harbor_058]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 초대장 주인 확인하기, waypoint: npc/iseul}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 야간 개장 초대하기, waypoint: npc/fish_market}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_060
+  name: "마지막 관람객"
+  type: region
+  description:
+    - "잔잔한 만 · 밤의 수족관 10/10"
+    - "우럭이 나오는 저녁에 맞춰 주세요. 유담 씨한테 의자"
+    - "하나 더 빌리고요."
+  requires: {quests: [quest/region/tale_harbor_059]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_rockfish, count: 1, text: 잔잔한 만 · 해 질 녘/밤 · 항구 우럭 1마리 낚기}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 의자 한 개 더 빌리기, waypoint: npc/dockkeeper}
+  rewards: {gold: 152, exp: 30, reputation: 6, affinity: [{npc: npc/iseul, value: 6}]}
+  repeat: none
+
+
+# Story 7
+- id: quest/region/tale_harbor_061
+  name: "음이 낮은 부표"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 1/10"
+    - "안개 낄 때 소리로 찾는 부표야. 태석이가 속을"
+    - "보자는데 재료가 좀 모자라."
+  requires: {quests: [quest/region/tale_harbor_050]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 부표 속 재료 확인하기, waypoint: npc/shipwright}
+    - {key: step2, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_062
+  name: "멸치 떼 박자"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 2/10"
+    - "멸치 떼가 지나갈 때마다 따닥따닥 소리가 나. 강재"
+    - "아저씨 부표도 그래?"
+  requires: {quests: [quest/region/tale_harbor_061]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 2, text: 잔잔한 만 · 은빛 멸치 2마리 낚기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 부표 소리 비교하기, waypoint: npc/trapper}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_063
+  name: "위에서 듣는 소리"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 3/10"
+    - "비행선 내려올 때 나는 쇳소리, 지도 그리는 해솔이랑"
+    - "부두에 있는 유담이도 들었을까?"
+  requires: {quests: [quest/region/tale_harbor_062]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 하늘에서 난 소리 묻기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두에서 들린 쇳소리 묻기, waypoint: npc/dockkeeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_064
+  name: "소리 나는 지도"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 4/10"
+    - "만에서 낚으면서 부표 소리를 들어 봐. 강재한테 높은"
+    - "소리 쪽을 표시해 달라고 해."
+  requires: {quests: [quest/region/tale_harbor_063]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 4, text: 잔잔한 만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 높은 소리 표시 부탁하기, waypoint: npc/trapper}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_065
+  name: "한 음만 쉬자"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 5/10"
+    - "갈매기가 어디 앉는지 초롱이한테 물어봐. 거기 감아"
+    - "둘 테이프가 필요해."
+  requires: {quests: [quest/region/tale_harbor_064]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 갈매기 앉는 곳 묻기, waypoint: npc/shore}
+  rewards: {gold: 260, exp: 10, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_066
+  name: "공연료"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 6/10"
+    - "두 사람한테 부표 공연을 경매에 올려도 되나 물어봐"
+    - "줘. 수익은 수리비로 쓰고."
+  requires: {quests: [quest/region/tale_harbor_065]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 공연 수리비 의논하기, waypoint: npc/trapper}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 공연 경매 허락받기, waypoint: npc/aircrew}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_067
+  name: "앞줄 두 자리"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 7/10"
+    - "부표 소리는 내 부두에 앉아야 제일 잘 들려."
+    - "도윤이한테 깔개 엮는 법을 물어보자."
+  requires: {quests: [quest/region/tale_harbor_066]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 깔개 엮는 방법 배우기, waypoint: npc/artisan}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_068
+  name: "표 대신 생선"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 8/10"
+    - "오늘은 생선 판 영수증이 입장권이야. 네 것도 한 장"
+    - "끊어 와."
+  requires: {quests: [quest/region/tale_harbor_067]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 3, text: 잔잔한 만에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_069
+  name: "바람이 멎으면"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 9/10"
+    - "큰일 났어. 바람이 뚝 그쳤어. 둘이 배를 살짝만"
+    - "움직여 줄 수 있대?"
+  requires: {quests: [quest/region/tale_harbor_068]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 배를 움직여 달라고 하기, waypoint: npc/trapper}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 부표에 물결 보내기, waypoint: npc/shipwright}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/aircrew, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_070
+  name: "한 박자 늦게"
+  type: region
+  description:
+    - "잔잔한 만 · 부표 합창단 10/10"
+    - "낚싯줄을 퉁, 한 번 튕겨서 시작을 알려 줘. 마지막"
+    - "소리는 초롱이한테 맡겼어."
+  requires: {quests: [quest/region/tale_harbor_069]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 5, text: 잔잔한 만에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 마지막 소리 맡기기, waypoint: npc/shore}
+  rewards: {gold: 180, exp: 38, reputation: 6, affinity: [{npc: npc/trapper, value: 6}]}
+  repeat: none
+
+
+# Story 8
+- id: quest/region/tale_harbor_071
+  name: "기름 얼룩"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 1/10"
+    - "엄마 조리법에서 하필 제일 중요한 줄만 기름에"
+    - "젖었어. 다온이는 읽을까? 덕수 아저씨도 먹어 봤을"
+    - "텐데."
+  requires: {quests: [quest/region/tale_harbor_060]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 조리법 판독 부탁하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 국 맛 기억하는지 묻기, waypoint: npc/fish_market}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_072
+  name: "세 마리 한 줌"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 2/10"
+    - "저울 말고 손으로 재 보재요. 멸치 세 마리를 보리"
+    - "씨 손에 올려 봐요."
+  requires: {quests: [quest/region/tale_harbor_071]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 3, text: 잔잔한 만 · 은빛 멸치 3마리 낚기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 손으로 멸치 양 재기, waypoint: npc/cook}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_073
+  name: "첫 숟갈"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 3/10"
+    - "네가 간 좀 봐. 난 하루 종일 맛을 봤더니 이젠"
+    - "물도 짜."
+  requires: {quests: [quest/region/tale_harbor_072]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: cook, target: item/food/anchovy_broth, count: 1, text: 항구 요리 화로 · 멸치 맑은장국 만들기 · 은빛 멸치 1마리, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step2, type: eat, target: item/food/anchovy_broth, count: 1, text: 멸치 맑은장국 먹기}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_074
+  name: "옛날 밥값"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 4/10"
+    - "그 국이라면 석주가 세 그릇씩 먹었네. 주방에선 그"
+    - "양반을 뭐라 불렀는지 아나?"
+  requires: {quests: [quest/region/tale_harbor_073]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 주방에서 부르던 별명 묻기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 한 끼에 몇 그릇 드셨는지 묻기, waypoint: npc/bawi}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_075
+  name: "솥바닥 형제"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 5/10"
+    - "그땐 고등어 두 마리로 열 명이 먹었어. 꼬리는 누가"
+    - "먹었는지 한솔한테 물어보게."
+  requires: {quests: [quest/region/tale_harbor_074]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_mackerel, count: 2, text: 잔잔한 만 · 항구 고등어 2마리 낚기}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 꼬리 먹은 사람 묻기, waypoint: npc/hansol}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_076
+  name: "종이를 비추면"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 6/10"
+    - "종이에 묻은 걸 살살 털고 빛에 비춰 봐. 저기,"
+    - "뒷면에도 뭔가 적혀 있어."
+  requires: {quests: [quest/region/tale_harbor_075]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 조리법 뒷장 보여 주기, waypoint: npc/cook}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_077
+  name: "갚은 줄 알았지"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 7/10"
+    - "한솔 옆에 동그라미가 세 개나 있네? 명진이한테 옛날"
+    - "장부 읽는 법 좀 물어봐."
+  requires: {quests: [quest/region/tale_harbor_076]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 장부 기호 읽는 법 배우기, waypoint: npc/auctioneer}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 동그라미 세 개 확인하기, waypoint: npc/hansol}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_078
+  name: "동그라미 연습"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 8/10"
+    - "오늘 생선값을 받아 보고 덕수 씨한테 동그라미 하나"
+    - "부탁해 봐. 그분도 그 표시를 쓰시니?"
+  requires: {quests: [quest/region/tale_harbor_077]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/fish_market, count: 1, text: 항구 · 덕수에게 장부에 동그라미 부탁하기, waypoint: npc/fish_market}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/auctioneer, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_079
+  name: "단골의 입맛"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 9/10"
+    - "그 양반 아직도 전어 뼈를 골라낼까? 먹기 편하게"
+    - "썰어서 여쭤봐 줘."
+  requires: {quests: [quest/region/tale_harbor_078]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/calm_bay_gizzard_shad, count: 1, text: 잔잔한 만 · 잔잔만 전어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/bay_slices, count: 1, text: 항구 요리 화로 · 잔잔만 전어회 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 전어 뼈 골라 드리기, waypoint: npc/bawi}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_080
+  name: "덧붙인 한 줄"
+  type: region
+  description:
+    - "잔잔한 만 · 반쪽 조리법 10/10"
+    - "이젠 내가 국을 낼 차롈세. 보리한테 조리법 맨 밑에"
+    - "한 줄 적어 달라고 하게."
+  requires: {quests: [quest/region/tale_harbor_079]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 1, text: 잔잔한 만 · 은빛 멸치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/anchovy_broth, count: 1, text: 항구 요리 화로 · 멸치 맑은장국 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 조리법 한 줄 부탁하기, waypoint: npc/cook}
+  rewards: {gold: 152, exp: 30, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none
+
+
+# Story 9
+- id: quest/region/tale_harbor_081
+  name: "초록 손도장"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 1/10"
+    - "지도에 쥐치 자국이 찍혔어. 초롱이가 손에 물감"
+    - "묻히고 다니던데 본 적 있어?"
+  requires: {quests: [quest/region/tale_harbor_070, quest/main/ch1_dark_lighthouse]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/green_filefish, count: 1, text: 잔잔한 만 · 초록 쥐치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 지도에 찍힌 자국 묻기, waypoint: npc/shore}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_082
+  name: "모래 물감"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 2/10"
+    - "해솔 언니가 갈색이 다 떨어졌대서 갯벌에서 주운 걸로"
+    - "색을 좀 내 보려고."
+  requires: {quests: [quest/region/tale_harbor_081]}
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 5, text: 손 갈퀴로 풀숲·갯벌에서 5회 채집하기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 갈색 물감 건네기, waypoint: npc/navigator}
+  rewards: {gold: 90, exp: 20, reputation: 0, affinity: [{npc: npc/shore, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_083
+  name: "접히는 화판"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 3/10"
+    - "다온이가 부탁한 화판이 우편 자루에 들어가야 해."
+    - "경첩을 어디에 달지 같이 봐 줘."
+  requires: {quests: [quest/region/tale_harbor_082]}
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 화판 경첩 자리 정하기, waypoint: npc/post}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/artisan, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_084
+  name: "돌아다니는 그림"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 4/10"
+    - "한 사람에 한 획씩이야. 하늘은 하늬가, 부두는"
+    - "유담이가 그려 주면 좋겠어."
+  requires: {quests: [quest/region/tale_harbor_083]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 하늘 한 획 부탁하기, waypoint: npc/aircrew}
+    - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두 그려 달라고 하기, waypoint: npc/dockkeeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_085
+  name: "갈매기 밑줄"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 5/10"
+    - "해솔이가 갈매기 발이 물에 잠겼대. 학공치가 얼마나"
+    - "높이 튀는지 재 봐."
+  requires: {quests: [quest/region/tale_harbor_084]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/gull_halfbeak, count: 1, text: 잔잔한 만 · 새벽/낮/해 질 녘 · 갈매기 학공치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 학공치 뛰는 높이 알려 주기, waypoint: npc/navigator}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_086
+  name: "모래 속 서명"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 6/10"
+    - "내 이름을 어디 숨길까? 가자미를 수족관에 보내기"
+    - "전에 무늬 좀 봐."
+  requires: {quests: [quest/region/tale_harbor_085]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/sand_flounder, count: 1, text: 잔잔한 만 · 모래 가자미 1마리 낚기 · 보관}
+    - {key: step2, type: donate, target: fish/sand_flounder, count: 1, text: 모래 가자미 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_087
+  name: "그림의 주인"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 7/10"
+    - "명진 씨는 서명만 세자는데 그림을 전시할 때 작가"
+    - "이름을 몇 명이나 적어야 할까요?"
+  requires: {quests: [quest/region/tale_harbor_086]}
+  start_npc: npc/iseul
+  end_npc: npc/iseul
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 작가 명단 묻기, waypoint: npc/navigator}
+    - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 서명 수 확인하기, waypoint: npc/auctioneer}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/iseul, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_088
+  name: "낙찰 취소"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 8/10"
+    - "전시 중인데 값을 묻는 사람이 있어. 낚시하고 온"
+    - "손님들 반응도 관장님께 물어봐 줘."
+  requires: {quests: [quest/region/tale_harbor_087]}
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 4, text: 잔잔한 만에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 전시 관람평 묻기, waypoint: npc/iseul}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/auctioneer, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_089
+  name: "작아진 항구"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 9/10"
+    - "엽서만큼 줄이면 소이의 빨간 찌가 안 보여."
+    - "도윤이한테 작은 도장을 부탁해 줄래?"
+  requires: {quests: [quest/region/tale_harbor_088]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 빨간 찌 위치 확인하기, waypoint: npc/tackle_keeper}
+    - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 작은 도장 부탁하기, waypoint: npc/artisan}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_090
+  name: "흰 칸 하나"
+  type: region
+  description:
+    - "잔잔한 만 · 거리의 화가 10/10"
+    - "멸치 떼만 마저 그리면 엽서는 끝이야. 첫 장은"
+    - "다온이한테 맡겨 줘."
+  requires: {quests: [quest/region/tale_harbor_089]}
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/silver_anchovy, count: 2, text: 잔잔한 만 · 은빛 멸치 2마리 낚기}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 첫 엽서 부치기, waypoint: npc/post}
+  rewards: {gold: 159, exp: 32, reputation: 6, affinity: [{npc: npc/navigator, value: 6}]}
+  repeat: none
+
+
+# Story 10
+- id: quest/region/tale_harbor_091
+  name: "지워진 날짜"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 1/10"
+    - "등대 불이 꺼진 뒤로도 당직표는 매일 썼는데 딱"
+    - "하루가 비었네. 누가 대신 섰나?"
+  requires: {quests: [quest/region/tale_harbor_080, quest/main/ch1_dark_lighthouse]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 빈 당직 날짜 여쭙기, waypoint: npc/bawi}
+    - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 당직 대신 선 사람 찾기, waypoint: npc/aircrew}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_092
+  name: "묶여 있던 배"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 2/10"
+    - "강재 아저씨가 그날은 부표까지 끌어다 묶었대. 저녁"
+    - "물결 좀 봐 줘."
+  requires: {quests: [quest/region/tale_harbor_091]}
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/harbor', count: 3, text: 잔잔한 만에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/trapper, count: 1, text: 항구 · 강재에게 그날 부표 위치 묻기, waypoint: npc/trapper}
+  rewards: {gold: 76, exp: 16, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_093
+  name: "손에 남은 올"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 3/10"
+    - "갈퀴에 걸리는 저 낡은 줄이 그때 쓴 줄이랑 굵기가"
+    - "비슷한지 태석한테 물어봐."
+  requires: {quests: [quest/region/tale_harbor_092]}
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 밧줄 굵기 대조하기, waypoint: npc/shipwright}
+  rewards: {gold: 83, exp: 18, reputation: 0, affinity: [{npc: npc/trapper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_094
+  name: "부두 끝 증인"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 4/10"
+    - "그 줄을 맨 사람은 태석 아저씨야. 다온이가 그날"
+    - "배달하다 보고 울었거든."
+  requires: {quests: [quest/region/tale_harbor_093]}
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 줄 맨 곳 묻기, waypoint: npc/shipwright}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 배달 중 본 일 듣기, waypoint: npc/post}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_095
+  name: "빌려 간 수건"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 5/10"
+    - "젖은 사람이 둘이었어. 보리가 수건을 주고 소이가"
+    - "옷을 말려 줬을 거야."
+  requires: {quests: [quest/region/tale_harbor_094]}
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 수건 빌린 사람 묻기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 젖은 옷 주인 묻기, waypoint: npc/tackle_keeper}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/post, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_096
+  name: "물 빠진 부두"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 6/10"
+    - "망둥어 올라오는 데서 초롱이가 신발을 봤다지. 그날"
+    - "물이 어디까지 찼다던가?"
+  requires: {quests: [quest/region/tale_harbor_095]}
+  start_npc: npc/bawi
+  end_npc: npc/bawi
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/dock_goby, count: 2, text: 잔잔한 만 · 낮 · 부두 망둥어 2마리 낚기}
+    - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 물이 얼마나 찼는지 묻기, waypoint: npc/shore}
+  rewards: {gold: 69, exp: 14, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_097
+  name: "찢긴 소맷단"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 7/10"
+    - "물에서 사람 끌어올리다 옷이 찢어진 분이 계세요."
+    - "도윤 씨 작업대에서 수선 좀 도와줘요."
+  requires: {quests: [quest/region/tale_harbor_096]}
+  start_npc: npc/tackle_keeper
+  end_npc: npc/tackle_keeper
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 찢어진 옷 수선 돕기, waypoint: npc/artisan}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 55, exp: 10, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_098
+  name: "못 들은 걸로"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 8/10"
+    - "그 친구들이 또 얘길 부풀렸구먼. 당직표에는 뭐라"
+    - "적겠다고 하던가?"
+  requires: {quests: [quest/region/tale_harbor_097]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 그날의 기록 확인하기, waypoint: npc/post}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 당직표에 쓸 말 여쭙기, waypoint: npc/bawi}
+  rewards: {gold: 28, exp: 5, reputation: 0, affinity: [{npc: npc/hansol, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_099
+  name: "두 사람 몫"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 9/10"
+    - "그날은 둘이서 한 접시도 못 비웠잖아. 이젠 따뜻한"
+    - "걸로 다시 차려 드리자."
+  requires: {quests: [quest/region/tale_harbor_098]}
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/harbor_mackerel, count: 1, text: 잔잔한 만 · 항구 고등어 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/salt_mackerel, count: 1, text: 항구 요리 화로 · 고등어 소금구이 만들기, waypoint: 'harbor_main,3.5,52,3.5'}
+    - {key: step3, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 따뜻한 식사 권하기, waypoint: npc/hansol}
+  rewards: {gold: 62, exp: 12, reputation: 0, affinity: [{npc: npc/cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_harbor_100
+  name: "오늘은 자네 차례"
+  type: region
+  description:
+    - "잔잔한 만 · 당직 교대 10/10"
+    - "부두부터 길드까지 한 바퀴 돌고 오게. 혹시 누가"
+    - "물에 빠졌거든 혼자 뛰어들지는 말고."
+  requires: {quests: [quest/region/tale_harbor_099]}
+  start_npc: npc/hansol
+  end_npc: npc/hansol
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두 안전 살피기, waypoint: npc/dockkeeper}
+    - {key: step2, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 길드에 순찰 결과 알리기, waypoint: npc/bawi}
+  rewards: {gold: 118, exp: 23, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
+  repeat: none

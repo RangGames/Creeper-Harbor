@@ -112,7 +112,14 @@ final class QuestNotifier {
         var messages = engine.api.messages();
         for (NotifyStyles.Style style : styles(def, kind)) {
             switch (style) {
-                case CHAT -> messages.send(player, chatKey, all);
+                case CHAT -> {
+                    messages.send(player, chatKey, all);
+                    // Optional NPC reply after a successful turn-in, following the chat preference.
+                    if (kind == Kind.COMPLETED) {
+                        String reply = "quest_reply." + def.id().id().path().replace('/', '.');
+                        if (messages.has(reply)) messages.send(player, reply);
+                    }
+                }
                 case TITLE ->
                         engine.api
                                 .ui()

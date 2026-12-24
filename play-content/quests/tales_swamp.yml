@@ -1,0 +1,1722 @@
+# swamp - Two paths with five ten-quest stories each.
+
+# Story 1
+- id: quest/region/tale_swamp_001
+  name: "한 조각의 눈치"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 1/10"
+    - "꼭 남는 강정 하나 있잖아. 다들 배부르다더니 내가"
+    - "돌아서면 없어져."
+  requires: {quests: [quest/main/ch2_swamp_path], flags: [visited/swamp]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_002
+  name: "기름종이 행방"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 2/10"
+    - "기름종이를 자꾸 더 달래. 연두가 싸 주는 사람이"
+    - "따로 있나 봐."
+  requires: {quests: [quest/region/tale_swamp_001]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 기름종이 어디 쓰는지 묻기, waypoint: npc/moss_cook}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 배에 오른 손님 묻기, waypoint: npc/moss_pilot}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_003
+  name: "노에 묻은 설탕"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 3/10"
+    - "배에 타던 아이가 손에 꼭 쥐고 있더군. 버들이라면"
+    - "알 게야."
+  requires: {quests: [quest/region/tale_swamp_002]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 3, text: 이끼 강·버섯 늪지에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 강정 쥔 아이 찾기, waypoint: npc/moss_guide}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_004
+  name: "작은 발자국"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 4/10"
+    - "풀을 헤쳐 봐. 조그만 발자국이 솔비 가게 앞에서 뚝"
+    - "끊겨."
+  requires: {quests: [quest/region/tale_swamp_003]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 가게 앞 발자국 묻기, waypoint: npc/moss_tackle}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_005
+  name: "쪼아 먹은 자리"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 5/10"
+    - "찌에 난 흠집이 붕어 입보다도 작네? 연두가 쓰는"
+    - "접시도 한번 봐 줘."
+  requires: {quests: [quest/region/tale_swamp_004]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 접시에 난 자국 확인하기, waypoint: npc/moss_cook}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_006
+  name: "범인의 몫"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 6/10"
+    - "잉어 낚는 데 모이는 새들 있잖아. 거기 어디에"
+    - "둥지를 틀었는지 버들한테 물어봐."
+  requires: {quests: [quest/region/tale_swamp_005]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 잉어 낚시터의 둥지 찾기, waypoint: npc/moss_guide}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_007
+  name: "풀씨 도시락"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 7/10"
+    - "달짝지근한 건 우리나 먹자. 풀씨를 털어 모으면"
+    - "어미가 가져갈 거야."
+  requires: {quests: [quest/region/tale_swamp_006]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 풀씨 줄 자리 정하기, waypoint: npc/moss_cook}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_008
+  name: "닫히는 뚜껑"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 8/10"
+    - "강정 통에 뚜껑을 달아야겠어. 솔비네 경첩을 쓰면 한"
+    - "손으로도 열릴까?"
+  requires: {quests: [quest/region/tale_swamp_007]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 한 손으로 열 경첩 부탁하기, waypoint: npc/moss_tackle}
+  rewards: {gold: 74, exp: 15, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_009
+  name: "낚싯찌 자물쇠"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 9/10"
+    - "버들치 입질에도 까딱하는 찌를 매달자. 무진"
+    - "아저씨한테 소리가 들리는지 물어봐."
+  requires: {quests: [quest/region/tale_swamp_008]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/upstream_chub, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮 · 상류 버들치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 찌 소리 들리는지 묻기, waypoint: npc/moss_pilot}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_010
+  name: "홀수여도 괜찮아"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 마지막 강정 10/10"
+    - "이젠 눈치 볼 일 없으니까 남은 한 조각은 네가"
+    - "먹어."
+  requires: {quests: [quest/region/tale_swamp_009]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+    - {key: step3, type: eat, target: item/food/sweet_crisp, count: 1, text: 여울 강정 먹기}
+  rewards: {gold: 171, exp: 35, reputation: 6, affinity: [{npc: npc/moss_cook, value: 6}]}
+  repeat: none
+
+
+# Story 2
+- id: quest/region/tale_swamp_011
+  name: "젖은 뱃삯"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 1/10"
+    - "강물에 장부를 빠뜨렸네. 온유한테 종이 좀 얻어다 배"
+    - "위에서 말려 보세."
+  requires: {quests: [quest/main/ch2_swamp_path], flags: [visited/swamp]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 장부 말릴 종이 빌리기, waypoint: npc/moss_trade}
+    - {key: step2, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_012
+  name: "지불한 사람"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 2/10"
+    - "여기 한 줄 봐. 뱃삯 대신 단추를 받았대. 그 옷을"
+    - "누가 입었더라?"
+  requires: {quests: [quest/region/tale_swamp_011]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 단추 달린 옷 묻기, waypoint: npc/moss_tackle}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 배에 탄 손님 확인하기, waypoint: npc/moss_guide}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_013
+  name: "어둠을 건넌 날"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 3/10"
+    - "장님고기가 낚일 때마다 그날 생각이 나. 아저씨는 날"
+    - "기억하실까?"
+  requires: {quests: [quest/region/tale_swamp_012]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/cave_blindfish, count: 1, text: 이끼 강·버섯 늪지 · 동굴 장님고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 장님고기 낚던 날 여쭙기, waypoint: npc/moss_pilot}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_014
+  name: "잎맥 탁본"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 4/10"
+    - "잎에 종이를 얹고 살살 문질러 봐. 이렇게 하면 젖은"
+    - "장부도 읽을 수 있을 거야."
+  requires: {quests: [quest/region/tale_swamp_013]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 5, text: 손 갈퀴로 풀숲·갯벌에서 5회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 잎에 문지른 장부 보여 주기, waypoint: npc/moss_trade}
+  rewards: {gold: 109, exp: 25, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_015
+  name: "오래된 빚"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 5/10"
+    - "붕어 두 마리 잡으면 갚겠다던 그 애 말이야. 지금도"
+    - "그게 마음에 걸리나?"
+  requires: {quests: [quest/region/tale_swamp_014]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 2, text: 이끼 강·버섯 늪지 · 이끼 붕어 2마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 붕어 두 마리 약속 묻기, waypoint: npc/moss_tackle}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_016
+  name: "여벌 한 알"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 6/10"
+    - "잃어버리지 않게 여분부터 만들자. 구멍이 몇 개인지"
+    - "물어봐 줘. 둘이야, 넷이야?"
+  requires: {quests: [quest/region/tale_swamp_015]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 단추 구멍 수 확인하기, waypoint: npc/moss_pilot}
+  rewards: {gold: 74, exp: 15, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_017
+  name: "갈대 목걸이"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 7/10"
+    - "갈대밭 송사리만 한 나무 구슬이야. 버들이 어릴 때"
+    - "목에 걸던 걸 기억해."
+  requires: {quests: [quest/region/tale_swamp_016]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/reed_killifish, count: 1, text: 이끼 강·버섯 늪지 · 낮/해 질 녘 · 갈대 송사리 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 어릴 적 목걸이 묻기, waypoint: npc/moss_guide}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_018
+  name: "아이들은 공짜"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 8/10"
+    - "옛날 배표 아직 통할까? 연두도 하나 갖고 있다고"
+    - "했어."
+  requires: {quests: [quest/region/tale_swamp_017]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 옛 배표 내밀기, waypoint: npc/moss_pilot}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 남은 표 비교하기, waypoint: npc/moss_cook}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_guide, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_019
+  name: "오랜만의 뱃삯"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 9/10"
+    - "아저씨한테 빈손으로 가긴 영 어색하니까 강정 좀 튀겨"
+    - "가자."
+  requires: {quests: [quest/region/tale_swamp_018]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+    - {key: step3, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 강정 들고 인사드리기, waypoint: npc/moss_pilot}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_020
+  name: "새 장부 첫날"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 무진의 수첩 10/10"
+    - "오늘 손님 수만큼 강고기를 낚아 보자고. 장부 첫"
+    - "줄은 온유가 써 준다네."
+  requires: {quests: [quest/region/tale_swamp_019]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 장부 첫 줄 맡기기, waypoint: npc/moss_trade}
+  rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_pilot, value: 6}]}
+  repeat: none
+
+
+# Story 3
+- id: quest/region/tale_swamp_021
+  name: "병 속의 아침"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 1/10"
+    - "안개 주문이 또 왔어. 버들이라면 뭘 담아 보낼까?"
+  requires: {quests: [quest/region/tale_swamp_010], flags: [visited/swamp]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 병에 담을 것 묻기, waypoint: npc/moss_guide}
+    - {key: step2, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_022
+  name: "녹색 한 방울"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 2/10"
+    - "버들치가 도는 아침엔 물도 푸르거든. 병을 물에 대"
+    - "보고 색을 골라 줘."
+  requires: {quests: [quest/region/tale_swamp_021]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/upstream_chub, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮 · 상류 버들치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 강물 빛깔 고르기, waypoint: npc/moss_trade}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_023
+  name: "물에 뜨는 병"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 3/10"
+    - "붕어 찌를 본떠서 마개를 깎아 볼래? 짐이 쏟아져도"
+    - "병은 떠 있어야 돼."
+  requires: {quests: [quest/region/tale_swamp_022]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_024
+  name: "뱃전에 닿는 소리"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 4/10"
+    - "병끼리 부딪히면 손님들이 깜짝 놀라. 솔비가 싸맨 건"
+    - "물살을 견디나 보세."
+  requires: {quests: [quest/region/tale_swamp_023]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 병 포장 점검하기, waypoint: npc/moss_tackle}
+    - {key: step2, type: catch, target: 'region:region/swamp', count: 3, text: 이끼 강·버섯 늪지에서 3마리 낚기}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_025
+  name: "얼마를 받을까"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 5/10"
+    - "안개에 값을 매기자니 좀 그렇지? 오늘 생선 값이랑"
+    - "강정 값을 한번 비교해 볼래?"
+  requires: {quests: [quest/region/tale_swamp_024]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 강정 값 비교하기, waypoint: npc/moss_cook}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/moss_trade}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_026
+  name: "안개 맛"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 6/10"
+    - "주문서에 맛이 써 있다며? 잉어 국물 맛을 원한다면"
+    - "내가 나설게."
+  requires: {quests: [quest/region/tale_swamp_025]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 주문서 글씨 다시 읽기, waypoint: npc/moss_trade}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_027
+  name: "주문자의 고향"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 7/10"
+    - "주소 끝에 큰 버드나무라고 적혀 있네. 뿌리 근처에"
+    - "뭐가 남았나 보고 무진한테 물어봐."
+  requires: {quests: [quest/region/tale_swamp_026]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 버드나무 아래 주소 묻기, waypoint: npc/moss_pilot}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_028
+  name: "빗살 두 줄"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 8/10"
+    - "피라미가 지나가면 빗금 하나, 송사리가 지나가면 둘."
+    - "그 집 애가 만든 지도였지."
+  requires: {quests: [quest/region/tale_swamp_027]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기}
+    - {key: step2, type: catch, target: fish/reed_killifish, count: 1, text: 이끼 강·버섯 늪지 · 낮/해 질 녘 · 갈대 송사리 1마리 낚기}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_029
+  name: "깨지기 쉬워요"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 9/10"
+    - "병목부터 단단히 감고 온유한테 종이를 안에 넣어"
+    - "달라고 해."
+  requires: {quests: [quest/region/tale_swamp_028]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 병 안에 종이 부탁하기, waypoint: npc/moss_trade}
+  rewards: {gold: 279, exp: 15, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_030
+  name: "받는 곳은 강 한복판"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개를 팝니다 10/10"
+    - "주문한 분이 직접 오신다니 물살 좀 보고 배를 부탁해"
+    - "줄래?"
+  requires: {quests: [quest/region/tale_swamp_029]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 손님 마중 갈 배 구하기, waypoint: npc/moss_pilot}
+  rewards: {gold: 192, exp: 41, reputation: 6, affinity: [{npc: npc/moss_trade, value: 6}]}
+  repeat: none
+
+
+# Story 4
+- id: quest/region/tale_swamp_031
+  name: "입질 없는 오후"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 1/10"
+    - "붕어도 잉어도 건드리는데 찌가 꼼짝을 안 해. 내"
+    - "눈이 잘못됐나?"
+  requires: {quests: [quest/region/tale_swamp_020], flags: [visited/swamp]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_032
+  name: "새빨간 열매"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 2/10"
+    - "저기 물가에 떠내려오는 빨간 열매, 솔비가 잃어버린"
+    - "거랑 꼭 닮았어."
+  requires: {quests: [quest/region/tale_swamp_031]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 잃어버린 찌와 열매 비교하기, waypoint: npc/moss_tackle}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_033
+  name: "식당의 새 명물"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 3/10"
+    - "어제 강정 꼬치에 꽂아 둔 장식도 솔비 건가? 내가"
+    - "그걸 어디서 샀더라?"
+  requires: {quests: [quest/region/tale_swamp_032]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 꼬치 장식 출처 묻기, waypoint: npc/moss_tackle}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 어디서 샀는지 확인하기, waypoint: npc/moss_trade}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_034
+  name: "잘못 붙인 값표"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 4/10"
+    - "생선 팔 때 장부 밑 좀 봐. ‘찌’ 앞 글자에"
+    - "얼룩이 묻었어."
+  requires: {quests: [quest/region/tale_swamp_033]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/moss_trade}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 장부 얼룩 살펴보기, waypoint: npc/moss_tackle}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_035
+  name: "세상에서 제일 무거운 찌"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 5/10"
+    - "남겨 둔 불량품 하나 있거든. 무게를 좀 덜어 내고"
+    - "강에서 시험해 보자."
+  requires: {quests: [quest/region/tale_swamp_034]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_036
+  name: "깊이 재는 추"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 6/10"
+    - "장님고기 사는 깊이를 재고 싶은데 그 무거운 놈 내게"
+    - "줄 수 없나?"
+  requires: {quests: [quest/region/tale_swamp_035]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/cave_blindfish, count: 1, text: 이끼 강·버섯 늪지 · 동굴 장님고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 깊이 잴 찌 빌리기, waypoint: npc/moss_tackle}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_037
+  name: "반납 사절"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 7/10"
+    - "내 찌 스무 개를 무진 아저씨가 다 가져갔어! 어디에"
+    - "쓰시나 슬쩍 보고 와."
+  requires: {quests: [quest/region/tale_swamp_036]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 찌 스무 개의 행방 묻기, waypoint: npc/moss_pilot}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 찌 쓰는 곳 확인하기, waypoint: npc/moss_guide}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_038
+  name: "무릎 아래"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 8/10"
+    - "송사리가 다니는 데서 추를 내렸더니 금세 바닥이야."
+    - "아저씨가 그린 선은 왜 저 위지?"
+  requires: {quests: [quest/region/tale_swamp_037]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/reed_killifish, count: 2, text: 이끼 강·버섯 늪지 · 낮/해 질 녘 · 갈대 송사리 2마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 수심 표시 여쭙기, waypoint: npc/moss_pilot}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_039
+  name: "노란 눈금"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 9/10"
+    - "아이들도 볼 수 있게 끝에 노란 끈을 달자. 마른"
+    - "풀을 꼬면 되겠지?"
+  requires: {quests: [quest/region/tale_swamp_038]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_040
+  name: "수심 선생님"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 쓸모없는 찌 10/10"
+    - "오늘은 버들이 수업한대. 낚으면서 물 깊이를 어떻게"
+    - "읽는지 나도 들을래."
+  requires: {quests: [quest/region/tale_swamp_039]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 물 깊이 읽는 법 배우기, waypoint: npc/moss_guide}
+  rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_tackle, value: 6}]}
+  repeat: none
+
+
+# Story 5
+- id: quest/region/tale_swamp_041
+  name: "국그릇만 한 붕어"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 1/10"
+    - "아저씨가 작은 붕어만 골랐다는데 누구 심부름인지"
+    - "알아봐 줘."
+  requires: {quests: [quest/region/tale_swamp_030, quest/main/ch2_the_thing], flags: [visited/swamp]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 붕어 심부름 누가 시켰는지 묻기, waypoint: npc/moss_pilot}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_042
+  name: "뱃길 도시락"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 2/10"
+    - "국을 배로 나르면 반은 쏟아져. 연두랑 온유가 꾀를"
+    - "하나 냈다던데."
+  requires: {quests: [quest/region/tale_swamp_041]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 국 나를 방법 묻기, waypoint: npc/moss_cook}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 그릇 고정할 방법 듣기, waypoint: npc/moss_trade}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_043
+  name: "시험 배달"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 3/10"
+    - "눅눅해지기 쉬운 강정부터 넣어 보자. 네가 흔들어도"
+    - "바삭해야 해."
+  requires: {quests: [quest/region/tale_swamp_042]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_044
+  name: "바닥에 깔 것"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 4/10"
+    - "풀을 좀 두껍게 깔까? 얼마나 깔지는 뱃전에 대 봐야"
+    - "알겠어."
+  requires: {quests: [quest/region/tale_swamp_043]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 뱃전에 풀 대 보기, waypoint: npc/moss_pilot}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_045
+  name: "누가 먹지"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 5/10"
+    - "잉어만큼 큰 그릇에 딱 한 숟갈? 연두가 양을 잘못"
+    - "잰 거 아냐?"
+  requires: {quests: [quest/region/tale_swamp_044]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 한 숟갈만 담은 이유 묻기, waypoint: npc/moss_cook}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_046
+  name: "사라진 국물"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 6/10"
+    - "누가 벌써 먹었어? 버들이 적어 둔 재료표라도 남았나"
+    - "물어봐."
+  requires: {quests: [quest/region/tale_swamp_045]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 누가 먹었는지 묻기, waypoint: npc/moss_tackle}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 재료표 찾기, waypoint: npc/moss_guide}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_cook, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_047
+  name: "쌉쌀한 끝맛"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 7/10"
+    - "버들치가 숨는 수풀 쪽 냄새를 기억해 둬. 할아버지가"
+    - "참 좋아하시던 냄새야."
+  requires: {quests: [quest/region/tale_swamp_046]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/upstream_chub, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮 · 상류 버들치 1마리 낚기}
+    - {key: step2, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_048
+  name: "먼 밥상"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 8/10"
+    - "항구에 가거든 어르신께 안부 좀 전해 드리게. 답장"
+    - "부칠 곳도 알아 오고."
+  requires: {quests: [quest/region/tale_swamp_047]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hermit, count: 1, text: 항구 · 늪지 은둔자에게 안부 전하기, waypoint: npc/hermit}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 답장 보낼 곳 묻기, waypoint: npc/post}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_049
+  name: "빈 그릇의 예의"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 9/10"
+    - "빈 그릇을 그냥 돌려주기가 뭣해서 말이다. 보리가 뭘"
+    - "담아 주라더냐?"
+  requires: {quests: [quest/region/tale_swamp_048]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 빈 그릇에 담을 것 묻기, waypoint: npc/cook}
+    - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 답장 쓰는 법 묻기, waypoint: npc/post}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_050
+  name: "짜다"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 은둔자의 밥그릇 10/10"
+    - "답장 왔다! 붕어부터 낚고 버들이랑 같이 뜯어 보자."
+    - "내 손은 젖었어."
+  requires: {quests: [quest/region/tale_swamp_049]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 함께 답장 뜯기, waypoint: npc/moss_guide}
+  rewards: {gold: 171, exp: 35, reputation: 6, affinity: [{npc: npc/moss_cook, value: 6}]}
+  repeat: none
+
+
+# Story 6
+- id: quest/region/tale_swamp_051
+  name: "주인공 모집"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 1/10"
+    - "갈대로 인형을 만들 건데 솔비한테 움직이는 팔을 달아"
+    - "달라고 할까?"
+  requires: {quests: [quest/region/tale_swamp_040, quest/main/ch2_the_thing], flags: [visited/swamp]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 5, text: 손 갈퀴로 풀숲·갯벌에서 5회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 인형 팔 달기 부탁하기, waypoint: npc/moss_tackle}
+  rewards: {gold: 109, exp: 25, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_052
+  name: "피라미의 퇴장"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 2/10"
+    - "무대에서 물고기가 튀어 올라야 한대. 얼마나 높이"
+    - "뛰는지 보고 용수철을 감아 줘."
+  requires: {quests: [quest/region/tale_swamp_051]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_053
+  name: "대사가 없는 나무"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 3/10"
+    - "내 역은 나무라네. 대사도 없는데 연습은 왜 오라는"
+    - "게야?"
+  requires: {quests: [quest/region/tale_swamp_052]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 나무 역할 묻기, waypoint: npc/moss_guide}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 연습 시간 확인하기, waypoint: npc/moss_cook}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_054
+  name: "입장료 한 줌"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 4/10"
+    - "작은 은빛 표가 필요한데 온유가 송사리 비늘 같은"
+    - "종이를 구해 줄까?"
+  requires: {quests: [quest/region/tale_swamp_053]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/reed_killifish, count: 1, text: 이끼 강·버섯 늪지 · 낮/해 질 녘 · 갈대 송사리 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 은빛 입장권 부탁하기, waypoint: npc/moss_trade}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_055
+  name: "손님은 몇 명"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 5/10"
+    - "오늘 장 보러 온 손님 수를 세야 해. 네가"
+    - "마지막으로 팔면 셈이 끝나."
+  requires: {quests: [quest/region/tale_swamp_054]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 3, text: 이끼 강·버섯 늪지에서 3마리 낚기}
+    - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/moss_trade}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_056
+  name: "맨 앞 돗자리"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 6/10"
+    - "앞줄은 앉아서 보자. 무진 아저씨 배에 돗자리 엮을"
+    - "만한 풀이 있을까?"
+  requires: {quests: [quest/region/tale_swamp_055]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 배에 돗자리 재료 있는지 묻기, waypoint: npc/moss_pilot}
+    - {key: step2, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_057
+  name: "깜깜한 무대"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 7/10"
+    - "장님고기는 어두워도 잘 다니지. 근데 우린 조명 끄면"
+    - "인형을 못 찾잖아."
+  requires: {quests: [quest/region/tale_swamp_056]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/cave_blindfish, count: 1, text: 이끼 강·버섯 늪지 · 동굴 장님고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 불 끈 뒤 인형 찾는 법 의논하기, waypoint: npc/moss_guide}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_058
+  name: "바스락 금지"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 8/10"
+    - "공연 중에 봉지 뜯는 소리 나면 혼난다니까 강정은"
+    - "미리 나눠 담아 두자."
+  requires: {quests: [quest/region/tale_swamp_057]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+    - {key: step3, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 간식 미리 나눠 주기, waypoint: npc/moss_trade}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_059
+  name: "나무의 첫마디"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 9/10"
+    - "아이들이 내게 대사를 줬네. 솔비는 짧게 하라는데"
+    - "버들은 길게 하래. 어느 장단에 맞추나?"
+  requires: {quests: [quest/region/tale_swamp_058]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 짧은 대사 듣기, waypoint: npc/moss_tackle}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 긴 대사와 맞춰 보기, waypoint: npc/moss_guide}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_060
+  name: "강물 위 커튼콜"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 갈대 극장 10/10"
+    - "네가 낚싯대를 들면 막이 올라가. 다 끝나면 나무"
+    - "선장님께 인사 좀 해 줘."
+  requires: {quests: [quest/region/tale_swamp_059]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 나무 선장님께 인사하기, waypoint: npc/moss_pilot}
+  rewards: {gold: 192, exp: 41, reputation: 6, affinity: [{npc: npc/moss_guide, value: 6}]}
+  repeat: none
+
+
+# Story 7
+- id: quest/region/tale_swamp_061
+  name: "우산이 넷"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 1/10"
+    - "돌려드릴 우산 네 개가 다 까매서 모르겠어. 두 사람"
+    - "건 어떻게 생겼는지 물어봐."
+  requires: {quests: [quest/region/tale_swamp_050], flags: [visited/swamp]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 우산 손잡이 묻기, waypoint: npc/moss_tackle}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 검은 우산 구별하기, waypoint: npc/moss_cook}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_062
+  name: "풀 냄새 나는 손잡이"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 2/10"
+    - "내 건 손잡이에서 파 냄새 나. 풀 만진 다음 맡아도"
+    - "확 알걸?"
+  requires: {quests: [quest/region/tale_swamp_061]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 파 냄새 나는 우산 찾기, waypoint: npc/moss_trade}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_063
+  name: "살 하나 모자라"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 3/10"
+    - "아저씨 좀 불러 줄래? 부러진 우산살을 갈다 보니"
+    - "끝이 노처럼 닳았어."
+  requires: {quests: [quest/region/tale_swamp_062]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 닳은 우산살 보여 드리기, waypoint: npc/moss_pilot}
+  rewards: {gold: 74, exp: 15, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_064
+  name: "삿대의 변명"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 4/10"
+    - "그날은 배가 바닥에 딱 붙었거든. 강이 얼마나"
+    - "얕아지는지 직접 봐 주게."
+  requires: {quests: [quest/region/tale_swamp_063]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 배가 걸렸던 곳 알려 주기, waypoint: npc/moss_tackle}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_065
+  name: "두 마리 그늘"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 5/10"
+    - "우리 우산 밑에 붕어도 송사리도 모여. 펼쳐 놓은"
+    - "채로 돌려달라면 안 될까?"
+  requires: {quests: [quest/region/tale_swamp_064]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/reed_killifish, count: 1, text: 이끼 강·버섯 늪지 · 낮/해 질 녘 · 갈대 송사리 1마리 낚기}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_066
+  name: "다섯 번째 사람"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 6/10"
+    - "네 개를 다 돌려줬는데 또 한 사람이 찾으러 왔네?"
+    - "저 둘이 같이 썼나?"
+  requires: {quests: [quest/region/tale_swamp_065]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 우산 빌린 날 묻기, waypoint: npc/moss_guide}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 둘이 함께 썼는지 확인하기, waypoint: npc/moss_pilot}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_067
+  name: "큰 잎 모양"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 7/10"
+    - "잉어 지느러미처럼 쫙 펴지는 우산을 그려 보자."
+    - "버들한테 색칠도 부탁해."
+  requires: {quests: [quest/region/tale_swamp_066]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 우산에 색칠 부탁하기, waypoint: npc/moss_guide}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_068
+  name: "머리 위의 배"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 8/10"
+    - "우산을 활짝 폈더니 이음새가 벌어지네. 틈을 감고"
+    - "온유한테 물을 부어 달라고 해."
+  requires: {quests: [quest/region/tale_swamp_067]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: item/tool/line_tape, count: 1, text: '줄 보강 테이프 제작 · 실 6, 슬라임볼 1, 200골드', waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 이음새에 물 부어 보기, waypoint: npc/moss_trade}
+  rewards: {gold: 279, exp: 15, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_069
+  name: "강 위 시운전"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 9/10"
+    - "우산 달고도 버들치 낚을 틈이 있는지 보자고. 연두가"
+    - "젖을 일은 없겠지?"
+  requires: {quests: [quest/region/tale_swamp_068]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/upstream_chub, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮 · 상류 버들치 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 배 위에 비 새는지 확인하기, waypoint: npc/moss_cook}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_070
+  name: "비 오는 날 가게"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 빚진 우산 10/10"
+    - "배에 안 맞으면 가게 앞에 세울래. 기둥 묶을 재료도"
+    - "구하고 솔비 손도 좀 빌리자."
+  requires: {quests: [quest/region/tale_swamp_069]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 우산 기둥 고정 부탁하기, waypoint: npc/moss_tackle}
+  rewards: {gold: 192, exp: 41, reputation: 6, affinity: [{npc: npc/moss_trade, value: 6}]}
+  repeat: none
+
+
+# Story 8
+- id: quest/region/tale_swamp_071
+  name: "빠른 물 찾기"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 1/10"
+    - "피라미 둘이 앞서거니 뒤서거니 하는구먼. 참, 버들이"
+    - "경주를 열겠다던데."
+  requires: {quests: [quest/region/tale_swamp_060], flags: [visited/swamp]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 2, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 2마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 경주 일정 묻기, waypoint: npc/moss_guide}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_072
+  name: "출발선"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 2/10"
+    - "연두가 이쑤시개를 주면 돛도 세울 거야. 풀잎"
+    - "배에다!"
+  requires: {quests: [quest/region/tale_swamp_071]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 돛대 쓸 이쑤시개 얻기, waypoint: npc/moss_cook}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_073
+  name: "반칙 논쟁"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 3/10"
+    - "가라앉을 때 건지려고 내 배에 실을 매달았는데 그게"
+    - "안 된대."
+  requires: {quests: [quest/region/tale_swamp_072]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 실 달아도 되는지 묻기, waypoint: npc/moss_guide}
+  rewards: {gold: 74, exp: 15, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_074
+  name: "꼬리 바람"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 4/10"
+    - "송사리가 꼬리만 흔들어도 배가 밀리는데 어느 쪽이"
+    - "공평한지 심판께 여쭤봐."
+  requires: {quests: [quest/region/tale_swamp_073]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/reed_killifish, count: 1, text: 이끼 강·버섯 늪지 · 낮/해 질 녘 · 갈대 송사리 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 경주 출발선 의논하기, waypoint: npc/moss_pilot}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_trade, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_075
+  name: "상품은 뜨겁게"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 5/10"
+    - "배가 도착할 때 맞춰 강정을 튀겨야지. 네가 옆에서"
+    - "한 번 해 봐."
+  requires: {quests: [quest/region/tale_swamp_074]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_076
+  name: "사라진 일등"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 6/10"
+    - "가장 빠른 배가 안 보여! 물고기 잡으면서 실이 어디"
+    - "걸렸나 찾아봐 줘."
+  requires: {quests: [quest/region/tale_swamp_075]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 사라진 배 찾기, waypoint: npc/moss_tackle}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_077
+  name: "재경기 신청서"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 7/10"
+    - "내가 당긴 거 아니야. 심판한테 말 좀 해 줘."
+    - "온유가 옆에서 봤어."
+  requires: {quests: [quest/region/tale_swamp_076]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 실을 당기지 않았다고 전하기, waypoint: npc/moss_pilot}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 옆에서 본 일 듣기, waypoint: npc/moss_trade}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_078
+  name: "잉어가 일으킨 파도"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 8/10"
+    - "큰 녀석과 작은 녀석이 지날 때 배가 얼마나"
+    - "흔들리는지 보세."
+  requires: {quests: [quest/region/tale_swamp_077]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+    - {key: step2, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_079
+  name: "끝까지 뜨는 배"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 9/10"
+    - "버들이한테 접는 법 배워 와. 젖어도 가라앉지 않는"
+    - "잎으로 하나 더 접자."
+  requires: {quests: [quest/region/tale_swamp_078]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 잎사귀 배 접는 법 배우기, waypoint: npc/moss_guide}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_080
+  name: "제일 늦은 배"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 안개 경주 10/10"
+    - "연두 배가 아직 오는 중이야. 낚시 한 바퀴 더 하는"
+    - "동안 끝까지 기다려 줘."
+  requires: {quests: [quest/region/tale_swamp_079]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 마지막 배 맞이하기, waypoint: npc/moss_cook}
+  rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_guide, value: 6}]}
+  repeat: none
+
+
+# Story 9
+- id: quest/region/tale_swamp_081
+  name: "물에 담그는 편지"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 1/10"
+    - "버들이 장님고기 낚을 때 건진 종이인데 어두운 데서만"
+    - "읽을 수 있대."
+  requires: {quests: [quest/region/tale_swamp_070, quest/main/ch2_hermit_riddle], flags: [visited/swamp]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/cave_blindfish, count: 1, text: 이끼 강·버섯 늪지 · 동굴 장님고기 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 물에서 건진 종이 보기, waypoint: npc/moss_guide}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_082
+  name: "버섯 아래 암호"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 2/10"
+    - "버섯 밑에 떨어진 종이랑 포개 봐. 그림이 나오지?"
+    - "온유가 쓰는 종이 같지 않아?"
+  requires: {quests: [quest/region/tale_swamp_081]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 종이 두 장 겹쳐 보기, waypoint: npc/moss_trade}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_083
+  name: "장부의 빈 모서리"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 3/10"
+    - "남는 종이는 두 사람한테 주는데 누가 구멍을 뚫어"
+    - "쓰는진 모르겠네."
+  requires: {quests: [quest/region/tale_swamp_082]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 남은 종이 쓰임새 묻기, waypoint: npc/moss_pilot}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 구멍 뚫은 사람 찾기, waypoint: npc/moss_cook}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_084
+  name: "설탕 별자리"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 4/10"
+    - "구멍 위로 설탕 뿌려 봐. 강정에 작은 별이 찍힐"
+    - "거야."
+  requires: {quests: [quest/region/tale_swamp_083]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/upstream_chub, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮 · 상류 버들치 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_085
+  name: "촛불이 꺼지면"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 5/10"
+    - "붕어 모양 등이 바람에 꺼질지 솔비한테 물어봐 주게."
+  requires: {quests: [quest/region/tale_swamp_084]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 붕어 등불 점검하기, waypoint: npc/moss_tackle}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_086
+  name: "그 애를 붙잡아 둬"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 6/10"
+    - "솔비가 벌써 눈치챘어. 풀밭에 찌가 떨어졌다고 해."
+    - "같이 찾아 달라고."
+  requires: {quests: [quest/region/tale_swamp_085]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 풀밭의 찌 찾으러 가자고 하기, waypoint: npc/moss_tackle}
+    - {key: step2, type: gather, target: any, count: 5, text: 손 갈퀴로 풀숲·갯벌에서 5회 채집하기}
+  rewards: {gold: 109, exp: 25, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_087
+  name: "영수증 뒷장"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 7/10"
+    - "생선 팔고 받은 종이 뒤에 축하 한마디만 써 줄래?"
+    - "연두가 모으고 있어."
+  requires: {quests: [quest/region/tale_swamp_086]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/moss_trade}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 종이 뒤에 축하 글 남기기, waypoint: npc/moss_cook}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_088
+  name: "초 한 개"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 8/10"
+    - "몇 살인지 아무도 모르니 큰 초 하나만 꽂을까? 아,"
+    - "아저씨는 아실지도 몰라."
+  requires: {quests: [quest/region/tale_swamp_087]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
+    - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
+    - {key: step3, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 생일 초 개수 묻기, waypoint: npc/moss_pilot}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_089
+  name: "다들 어디 갔어"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 9/10"
+    - "물고기 몇 마리 손질할 새 가게가 텅 비었어. 온유도"
+    - "안 보이니?"
+  requires: {quests: [quest/region/tale_swamp_088]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 3, text: 이끼 강·버섯 늪지에서 3마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 가게 사람들 행방 묻기, waypoint: npc/moss_trade}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_090
+  name: "편지 구멍 사이"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 사라지는 글씨 10/10"
+    - "종이 만든 사람들한테 내 대답 좀 전해 줘. 내년엔"
+    - "내가 구멍을 뚫어 주겠다고."
+  requires: {quests: [quest/region/tale_swamp_089]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 내년엔 돕겠다고 전하기, waypoint: npc/moss_guide}
+    - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 축하 편지에 답하기, waypoint: npc/moss_cook}
+  rewards: {gold: 130, exp: 25, reputation: 6, affinity: [{npc: npc/moss_tackle, value: 6}]}
+  repeat: none
+
+
+# Story 10
+- id: quest/region/tale_swamp_091
+  name: "빈칸 하나"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 1/10"
+    - "강을 거슬러 혼자 올라간 손님 말일세. 수첩에서 딱"
+    - "그 한 사람 이름을 못 읽겠네."
+  requires: {quests: [quest/region/tale_swamp_080, quest/main/ch2_hermit_riddle], flags: [visited/swamp]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 혼자 떠난 손님 묻기, waypoint: npc/moss_guide}
+    - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 번진 이름 읽어 보기, waypoint: npc/moss_trade}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_092
+  name: "물에 끌린 자국"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 2/10"
+    - "잉어가 튄 자리에 긴 홈이 남았는데 풀을 걷어 보면"
+    - "발자국도 보일까?"
+  requires: {quests: [quest/region/tale_swamp_091]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/river_carp, count: 1, text: 이끼 강·버섯 늪지 · 강 잉어 1마리 낚기}
+    - {key: step2, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+  rewards: {gold: 102, exp: 23, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_093
+  name: "저울추의 기억"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 3/10"
+    - "예전에 큰 상자 무게를 재려고 우리 저울을 빌려"
+    - "갔어. 둘이서도 못 들었다던데."
+  requires: {quests: [quest/region/tale_swamp_092]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 무거운 상자 여쭙기, waypoint: npc/moss_pilot}
+    - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 저울 빌려 간 사람 찾기, waypoint: npc/moss_tackle}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_trade, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_094
+  name: "물을 담은 이유"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 4/10"
+    - "버들이 키우던 애들 생각이 나네. 붕어를 살려서"
+    - "옮기려면 물이 얼마나 들까?"
+  requires: {quests: [quest/region/tale_swamp_093]}
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 2, text: 이끼 강·버섯 늪지 · 이끼 붕어 2마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 붕어 옮길 물의 양 묻기, waypoint: npc/moss_guide}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_tackle, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_095
+  name: "두 개의 웅덩이"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 5/10"
+    - "빛 싫어하는 놈이랑 해 뜰 때 나오는 놈을 따로"
+    - "옮겨야 했겠지. 한번 살펴봐."
+  requires: {quests: [quest/region/tale_swamp_094]}
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/cave_blindfish, count: 1, text: 이끼 강·버섯 늪지 · 동굴 장님고기 1마리 낚기}
+    - {key: step2, type: catch, target: fish/upstream_chub, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮 · 상류 버들치 1마리 낚기}
+  rewards: {gold: 88, exp: 19, reputation: 0, affinity: [{npc: npc/moss_cook, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_096
+  name: "적지 못한 손님"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 6/10"
+    - "그 무거운 통을 멘 뒷모습이 이제야 생각나네. 항구에"
+    - "그분이 계신지 알아봐 주게."
+  requires: {quests: [quest/region/tale_swamp_095]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/hermit, count: 1, text: 항구 · 늪지 은둔자에게 무진의 기억 전하기, waypoint: npc/hermit}
+    - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 통을 메던 사람 확인하기, waypoint: npc/hansol}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_097
+  name: "짐꾼 하나"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 7/10"
+    - "그때 내 팔로는 못 들었단다. 누가 같이 날랐는지"
+    - "배를 댄 사람한테 물어보렴."
+  requires: {quests: [quest/region/tale_swamp_096]}
+  start_npc: npc/hermit
+  end_npc: npc/hermit
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 짐 나른 사람 여쭙기, waypoint: npc/moss_pilot}
+    - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 또 누가 도왔는지 묻기, waypoint: npc/moss_guide}
+  rewards: {gold: 40, exp: 7, reputation: 0, affinity: [{npc: npc/hermit, value: 1}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_098
+  name: "지금도 헤엄쳐요"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 8/10"
+    - "그날 옮긴 애들 손자일지도 몰라. 한 마리는"
+    - "수족관에서도 볼 수 있게 해 줄래?"
+  requires: {quests: [quest/region/tale_swamp_097]}
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기 · 보관}
+    - {key: step2, type: donate, target: fish/moss_crucian, count: 1, text: 이끼 붕어 1마리 수족관에 기부하기, waypoint: npc/iseul}
+  rewards: {gold: 81, exp: 17, reputation: 0, affinity: [{npc: npc/moss_guide, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_099
+  name: "이름 대신 그려 둔 것"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 9/10"
+    - "수첩에 물통 도장 하나 찍으려네. 풀이랑 조각칼"
+    - "있으면 만들 만하겠지?"
+  requires: {quests: [quest/region/tale_swamp_098]}
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: gather, target: any, count: 3, text: 손 갈퀴로 풀숲·갯벌에서 3회 채집하기}
+    - {key: step2, type: craft, target: any, count: 1, text: 작업대에서 미끼나 도구 등 한 번 제작하기, waypoint: 'harbor_main,-3.5,52,-43.5'}
+  rewards: {gold: 95, exp: 21, reputation: 0, affinity: [{npc: npc/moss_pilot, value: 2}]}
+  repeat: none
+
+- id: quest/region/tale_swamp_100
+  name: "돌아오는 손님"
+  type: region
+  description:
+    - "이끼 강·버섯 늪지 · 잊지 않는 뱃길 10/10"
+    - "노 젓던 분이 오늘은 손님이래. 낚시 마치면"
+    - "아저씨한테 어디 가시는지 물어볼래?"
+  requires: {quests: [quest/region/tale_swamp_099]}
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives_mode: sequence
+  objectives:
+    - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
+    - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 오늘 가고 싶은 곳 여쭙기, waypoint: npc/moss_pilot}
+  rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_trade, value: 6}]}
+  repeat: none
