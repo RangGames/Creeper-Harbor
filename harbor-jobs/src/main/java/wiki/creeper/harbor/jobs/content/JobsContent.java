@@ -22,6 +22,14 @@ public final class JobsContent {
      */
     public static final ContentCheck<Balance> CURVE_CHECK =
             (balance, check) -> {
+                for (var track : wiki.creeper.harbor.jobs.api.Practice.values()) {
+                    try {
+                        Technique.read(balance, track);
+                    } catch (IllegalArgumentException invalid) {
+                        check.error(
+                                "jobs.techniques." + track.key() + " · " + invalid.getMessage());
+                    }
+                }
                 JobsBalance jobs = new JobsBalance(balance);
                 LevelCurve curve = LevelCurve.of(jobs);
                 for (int[] expected : jobs.curveChecks()) {

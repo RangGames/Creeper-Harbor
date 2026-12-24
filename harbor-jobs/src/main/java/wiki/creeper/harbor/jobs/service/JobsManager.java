@@ -77,6 +77,17 @@ public final class JobsManager implements JobsService, Listener {
     private final SkillResets resets = new SkillResets(this);
     private final SkillAllocator allocator = new SkillAllocator(this);
     private final JobProgression progression;
+    private final Techniques techniques;
+
+    public Techniques techniques() {
+        return techniques;
+    }
+
+    @Override
+    public void practice(UUID player, wiki.creeper.harbor.jobs.api.Practice activity, int units) {
+        techniques.record(player, activity, units);
+    }
+
     private final JoinRewards joinRewards = new JoinRewards(this);
 
     public JobsManager(Plugin plugin, HarborApi api, Tasks tasks, Logger log) {
@@ -86,6 +97,7 @@ public final class JobsManager implements JobsService, Listener {
         this.log = log;
         this.curve = LevelCurve.of(balance());
         this.progression = new JobProgression(this, api, advancement);
+        this.techniques = new Techniques(this);
     }
 
     /**
@@ -374,6 +386,7 @@ public final class JobsManager implements JobsService, Listener {
             }
         }
         sources.put(uuid, added);
+        techniques.sync(hp);
         if (capstones != null && !lobby) capstones.sync(hp);
     }
 
@@ -523,6 +536,7 @@ public final class JobsManager implements JobsService, Listener {
 
     @EventHandler
     public void onReload(ContentReloadedEvent event) {
+        techniques.reload();
         curve = LevelCurve.of(balance());
         api.players()
                 .online()

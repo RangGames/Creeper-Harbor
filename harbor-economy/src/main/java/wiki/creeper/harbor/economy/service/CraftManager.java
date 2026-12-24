@@ -553,6 +553,16 @@ public final class CraftManager implements CraftService {
                                 left -= n;
                             }
                             mail.giveOrMail(uuid, results, "craft_overflow", ref);
+                            if (recipe.category() == RecipeDef.Category.BAIT) {
+                                api.service(wiki.creeper.harbor.jobs.api.JobsService.class)
+                                        .ifPresent(
+                                                jobs ->
+                                                        jobs.practice(
+                                                                uuid,
+                                                                wiki.creeper.harbor.jobs.api
+                                                                        .Practice.PRODUCTION,
+                                                                1));
+                            }
                             log.info(
                                     "제작 {} {} x{} {}G ({})",
                                     player.getName(),

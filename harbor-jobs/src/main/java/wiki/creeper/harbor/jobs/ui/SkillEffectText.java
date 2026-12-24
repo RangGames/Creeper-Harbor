@@ -66,6 +66,9 @@ record SkillEffectText(String label, String value) {
         if (effect.op() == Modifier.Op.MULTIPLY) {
             return new SkillEffectText(label, "×" + amount.toPlainString());
         }
+        if (key.equals("feature_condition_hint") || key.equals("feature_storm_sailing")) {
+            return new SkillEffectText(label, "+" + amount.toPlainString() + "단계");
+        }
         if (key.startsWith("feature_")) {
             return new SkillEffectText(label, "해금");
         }

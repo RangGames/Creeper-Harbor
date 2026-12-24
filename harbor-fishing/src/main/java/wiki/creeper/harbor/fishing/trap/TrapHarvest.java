@@ -125,6 +125,14 @@ final class TrapHarvest {
                                 fishing.give(player, stack);
                             }
                             if (!given.isEmpty()) {
+                                api.service(wiki.creeper.harbor.jobs.api.JobsService.class)
+                                        .ifPresent(
+                                                jobs ->
+                                                        jobs.practice(
+                                                                uuid,
+                                                                wiki.creeper.harbor.jobs.api
+                                                                        .Practice.PRODUCTION,
+                                                                given.size()));
                                 api.messages()
                                         .send(
                                                 player,

@@ -19,6 +19,9 @@ import wiki.creeper.harbor.common.model.Quality;
  */
 public interface JobsService {
 
+    /** Credits completed gameplay only. The service checks the current job and seasonal limits. */
+    default void practice(UUID player, Practice activity, int units) {}
+
     /** Job state of an online player. */
     JobState state(UUID player);
 

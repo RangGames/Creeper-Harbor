@@ -297,6 +297,64 @@ public final class SkillMenu {
         };
     }
 
+    static String tip(SkillNode node) {
+        return "jobs.skill.tip." + node.id().id().name();
+    }
+
+    java.util.Optional<Component> gate(HarborPlayer hp, SkillNode node) {
+        var check = jobs.checkInvest(hp, node.id());
+        boolean ultimate = node.kind() == SkillNode.Kind.CAPSTONE;
+        if (check != InvestResult.TIER_LOCKED && check != InvestResult.JOB_LOCKED) {
+            return java.util.Optional.empty();
+        }
+        var msg = api.messages();
+        if (check == InvestResult.JOB_LOCKED && !ultimate) {
+            if (node.kind() == SkillNode.Kind.LINE_SECOND && hp.jobTier().level() == 3) {
+                long other =
+                        jobs.pointsIn(
+                                jobs.data(hp),
+                                n ->
+                                        n.kind() == SkillNode.Kind.LINE_SECOND
+                                                && n.line() != hp.jobLine().orElse(null));
+                return java.util.Optional.of(
+                        msg.get(
+                                "jobs.technique.other",
+                                Placeholder.unparsed("paid", String.valueOf(other)),
+                                Placeholder.unparsed(
+                                        "limit", String.valueOf(jobs.balance().otherLineLimit()))));
+            }
+            return java.util.Optional.of(
+                    msg.get(
+                            "jobs.technique.branch",
+                            Placeholder.unparsed("job", branchName(node))));
+        }
+        if (ultimate && (hp.jobTier().level() < 3 || node.line() != hp.jobLine().orElse(null))) {
+            return jobs.lineDef(node.line())
+                    .map(
+                            def ->
+                                    msg.get(
+                                            "jobs.technique.branch",
+                                            Placeholder.unparsed("job", def.name(3))));
+        }
+        long paid =
+                jobs.pointsIn(
+                        jobs.data(hp),
+                        n ->
+                                n.line() == node.line()
+                                        && (ultimate
+                                                ? n.kind() == SkillNode.Kind.LINE_THIRD
+                                                : n.tree().equals(node.tree())));
+        long required =
+                ultimate
+                        ? jobs.balance().capstoneRequires()
+                        : Math.max(jobs.balance().tierPoints(node.tier()), node.pointsInTree());
+        return java.util.Optional.of(
+                msg.get(
+                        ultimate ? "jobs.capstone.requirements" : "jobs.invest.tree_points",
+                        Placeholder.unparsed("paid", String.valueOf(paid)),
+                        Placeholder.unparsed("required", String.valueOf(required))));
+    }
+
     private ItemStack icon(HarborPlayer hp, SkillNode node) {
         JobsData data = jobs.data(hp);
         int rank = data.rank(node.id());
@@ -320,6 +378,7 @@ public final class SkillMenu {
                             Placeholder.unparsed("stat", text.label()),
                             Placeholder.unparsed("value", text.value())));
         }
+        lore.add(msg.get(tip(node)));
         if (node.isActive()) {
             lore.add(
                     msg.get(
@@ -327,7 +386,7 @@ public final class SkillMenu {
                             Placeholder.unparsed("minutes", String.valueOf(node.cooldown() / 60))));
         }
         if (check != InvestResult.OK && rank < node.maxRank()) {
-            lore.add(msg.get(check.messageKey()));
+            lore.add(gate(hp, node).orElseGet(() -> msg.get(check.messageKey())));
         }
         if (check == InvestResult.OK) {
             lore.add(Component.empty());

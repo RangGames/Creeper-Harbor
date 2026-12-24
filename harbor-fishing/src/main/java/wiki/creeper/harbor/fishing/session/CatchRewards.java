@@ -49,6 +49,7 @@ import wiki.creeper.harbor.fishing.roll.QualityRoller;
 import wiki.creeper.harbor.jobs.api.ExpGrant;
 import wiki.creeper.harbor.jobs.api.ExpSource;
 import wiki.creeper.harbor.jobs.api.JobsService;
+import wiki.creeper.harbor.jobs.api.Practice;
 
 /**
  * Catch result (docs 20 3.4 RESULT): size/quality, species item, legendary pity reset, junk and
@@ -300,6 +301,8 @@ final class CatchRewards {
                                 firstCatch,
                                 rolled.capped()));
 
+        jobs.practice(uuid, Practice.ROD, 1);
+        if (fish.grade().isAtLeast(Grade.RARE)) jobs.practice(uuid, Practice.RARE_CATCH, 1);
         // EXP: grade base × region multiplier × first-catch multiplier (first encounter +1 per
         // rank)
         double exp = b.gradeExp(fish.grade()) * b.regionExpMult(region.id().name());

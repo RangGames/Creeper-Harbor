@@ -14,6 +14,7 @@ final class SeaPassage {
     private double x = Double.NaN;
     private double z;
     private double remaining;
+    private double practiceDistance;
     private int until;
     private int event;
     private float initialYaw;
@@ -34,6 +35,22 @@ final class SeaPassage {
         x = at.getX();
         z = at.getZ();
         if (!Double.isFinite(sailed) || sailed > 20) sailed = 0;
+        // Count actual helm movement only. Never transfer fractional distance to the next driver.
+        if (sailed > 0.25) {
+            practiceDistance += sailed;
+            int blocks = (int) practiceDistance;
+            if (blocks > 0) {
+                practiceDistance -= blocks;
+                kit.api()
+                        .service(wiki.creeper.harbor.jobs.api.JobsService.class)
+                        .ifPresent(
+                                jobs ->
+                                        jobs.practice(
+                                                driver.getUniqueId(),
+                                                wiki.creeper.harbor.jobs.api.Practice.HELM,
+                                                blocks));
+            }
+        }
         var hull = a.row.type().name();
         var sea =
                 SeaConditions.at(
@@ -154,6 +171,7 @@ final class SeaPassage {
         BossBar bar = gauge;
         if (old != null && bar != null) old.hideBossBar(bar);
         viewer = null;
+        practiceDistance = 0;
         gauge = null;
         until = 0;
         x = Double.NaN;

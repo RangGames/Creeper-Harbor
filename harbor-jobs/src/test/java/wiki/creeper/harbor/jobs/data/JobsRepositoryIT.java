@@ -15,6 +15,7 @@ import org.testcontainers.mariadb.MariaDBContainer;
 import wiki.creeper.harbor.common.db.Migrations;
 import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.jobs.api.Practice;
 
 @Testcontainers(disabledWithoutDocker = true)
 class JobsRepositoryIT {
@@ -40,6 +41,14 @@ class JobsRepositoryIT {
                         () -> JobsRepository.setRank(c, uuid, season, skill, 2, 6));
                 assertEquals(10L, JobsRepository.load(c, uuid, season).invested().get(skill));
                 JobsRepository.useFreeReset(c, uuid, season);
+                var empty = PracticeTotals.load(c, uuid, season);
+                assertEquals(0, empty.units(Practice.SALE));
+                PracticeTotals.save(
+                        c,
+                        uuid,
+                        season,
+                        empty.advance(Practice.HELM, 200, 500).advance(Practice.SALE, 13, 50));
+                PracticeTotals.save(c, uuid, season, empty.advance(Practice.HELM, 90, 500));
                 JobsRepository.saveUse(c, uuid, season, JobsData.EMPTY.withCapstoneUse(at, 6, 1));
                 JobsRepository.saveState(
                         c, uuid, season, JobsData.EMPTY.withOverflow(112).withTierFirst(4));
@@ -66,6 +75,10 @@ class JobsRepositoryIT {
                 c.rollback();
                 var changed = JobsRepository.load(c, uuid, season);
                 assertEquals(0, changed.rank(skill));
+                var totals = PracticeTotals.load(c, uuid, season);
+                assertEquals(200, totals.units(Practice.HELM));
+                assertEquals(13, totals.units(Practice.SALE));
+                assertEquals(0, PracticeTotals.load(c, uuid, new SeasonId(2)).units(Practice.HELM));
                 assertNull(changed.capstoneUsedAt());
                 assertEquals(at.plusSeconds(1), changed.lineChangedAt());
                 assertEquals(1, changed.capstoneWeekUses());

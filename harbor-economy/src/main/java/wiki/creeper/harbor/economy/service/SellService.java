@@ -464,6 +464,14 @@ public final class SellService {
                             }
                             Bukkit.getPluginManager()
                                     .callEvent(new FishSoldEvent(uuid, sold, total));
+                            api.service(JobsService.class)
+                                    .ifPresent(
+                                            jobs ->
+                                                    jobs.practice(
+                                                            uuid,
+                                                            wiki.creeper.harbor.jobs.api.Practice
+                                                                    .SALE,
+                                                            count(lines)));
                             if (player.isOnline()) {
                                 api.messages()
                                         .send(

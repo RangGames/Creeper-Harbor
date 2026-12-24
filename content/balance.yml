@@ -286,6 +286,47 @@ jobs:
   tier_first_quality_bonus: 3   # '7. 밸런스' 7장 (회당 3, 시즌 6)
   tier_points: {2: 8, 3: 30}
   capstone_requires: 60
+  # 직업 기술과 활동 숙련 (제안값). 첫 단계부터 사용 가능하며 각 목표 달성 시 지속 시간이 늘어난다.
+  techniques:
+    common:
+      duration_s: 60
+      cooldown_s: 180
+      step_s: 10
+      goals: {first: 5, second: 25, master: 75}
+      active: {bite_wait: -0.20, tension_safe_zone: 0.10}
+      mastery: {bite_wait: -0.05}
+    explore:
+      duration_s: 90
+      cooldown_s: 300
+      step_s: 15
+      goals: {first: 500, second: 2500, master: 10000}
+      active: {boat_speed: 0.25, boat_damage: -0.30}
+      third: {debuff_damage: -0.25}
+      mastery: {boat_speed: 0.05}
+    collect:
+      duration_s: 90
+      cooldown_s: 300
+      step_s: 15
+      goals: {first: 3, second: 15, master: 50}
+      active: {uncaught_weight: 1.0, pattern_warn: 0.35}
+      third: {rare_weight: 0.15}
+      mastery: {uncaught_weight: 0.15}
+    produce:
+      duration_s: 60
+      cooldown_s: 300
+      step_s: 10
+      goals: {first: 5, second: 30, master: 100}
+      active: {trap_extra_chance: 0.25, bait_craft_bonus: 1}
+      third: {craft_material_save: 0.10}
+      mastery: {trap_extra_chance: 0.05}
+    economy:
+      duration_s: 45
+      cooldown_s: 300
+      step_s: 5
+      goals: {first: 10, second: 60, master: 200}
+      active: {sell_price: 0.06, bulk_sell_slip: -0.25}
+      third: {shop_buy_price: -0.05}
+      mastery: {sell_price: 0.02}
   other_line_limit: 40
   curve_check: {10: 620, 20: 5640, 30: 19940, 40: 48560, 50: 96650, 60: 169410, 70: 272120}
 

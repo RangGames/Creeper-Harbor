@@ -75,6 +75,7 @@ public final class JobCommands {
         var msg = api.messages();
         var data = jobs.data(hp);
         var def = jobs.lineDef(hp.jobLine().orElse(null)).orElse(null);
+        new TechniqueGuide(api, jobs).show(player);
         msg.send(
                 player,
                 "jobs.info.investment",
@@ -142,7 +143,8 @@ public final class JobCommands {
                             Placeholder.unparsed("exp", String.valueOf(state.exp())),
                             Placeholder.unparsed("need", String.valueOf(state.nextLevelExp())));
         }
-        sheet.area(
+        sheet.command(
+                player,
                 0,
                 9,
                 2,
@@ -152,8 +154,8 @@ public final class JobCommands {
                                 "jobs.info.job",
                                 Placeholder.unparsed("job", job),
                                 Placeholder.unparsed("tier", String.valueOf(hp.jobTier().level()))),
-                        List.of(growth)),
-                null);
+                        List.of(growth, msg.get("jobs.technique.open"))),
+                "직업 기술");
         sheet.area(
                 18,
                 3,

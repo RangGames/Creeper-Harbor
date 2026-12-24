@@ -40,6 +40,7 @@ public final class HarborJobsPlugin extends HarborModule {
         ctx.contentCheck(Balance.TYPE, JobsContent.CURVE_CHECK);
         ctx.contentCheck(JobLineDef.TYPE, JobsContent.CAPSTONE_CHECK);
         ctx.playerComponent(JobsManager.COMPONENT);
+        ctx.playerComponent(wiki.creeper.harbor.jobs.data.PracticeTotals.COMPONENT);
 
         JobsManager jobs = new JobsManager(this, api, ctx.tasks(), getSLF4JLogger());
         manager = jobs;
@@ -55,6 +56,7 @@ public final class HarborJobsPlugin extends HarborModule {
             jobs.lobby();
         }
         ctx.listen(jobs);
+        ctx.listen(jobs.techniques());
         ctx.listen(new wiki.creeper.harbor.jobs.service.TagPackets());
         ctx.listen(jobs.selectScreenListener());
         ctx.listen(catchUp);

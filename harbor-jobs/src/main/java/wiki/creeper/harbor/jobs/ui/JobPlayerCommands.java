@@ -43,6 +43,14 @@ record JobPlayerCommands(
     }
 
     void register(Commands commands, Consumer<Player> info, Consumer<Player> effects) {
+        var guide = new TechniqueGuide(api, jobs);
+        commands.register(
+                action("기술", guide::show)
+                        .then(action("공통", player -> jobs.techniques().activate(player, true)))
+                        .then(action("전용", player -> jobs.techniques().activate(player, false)))
+                        .build(),
+                "직업 기술과 숙련도",
+                List.of());
         var details = action("정보", info);
         for (JobLine line : JobLine.values()) {
             details.then(action(label(line), p -> describe(p, line)));
@@ -51,6 +59,8 @@ record JobPlayerCommands(
                 action("직업", info)
                         .then(action("도움말", p -> api.messages().send(p, "jobs.commands.help")))
                         .then(action("목록", this::list))
+                        .then(action("기술", guide::show))
+                        .then(action("숙련", guide::show))
                         .then(details)
                         .then(action("효과", effects))
                         .then(action("경험치", this::experience))
@@ -64,6 +74,8 @@ record JobPlayerCommands(
         commands.register(
                 action("스킬", p -> menu.open(p, 0))
                         .then(action("보유", this::learned))
+                        .then(action("추천", this::recommend))
+                        .then(action("기술", guide::show))
                         .then(action("포인트", this::points))
                         .then(skillCommand("검색", false))
                         .then(skillCommand("투자", true))
@@ -99,6 +111,14 @@ record JobPlayerCommands(
                                                                     "line", label(line)),
                                                             Placeholder.unparsed(
                                                                     "second", def.name(2)),
+                                                            Placeholder.component(
+                                                                    "focus",
+                                                                    api.messages()
+                                                                            .get(
+                                                                                    "jobs.technique."
+                                                                                            + line
+                                                                                                    .key()
+                                                                                            + ".focus")),
                                                             Placeholder.unparsed(
                                                                     "third", def.name(3)))
                                                     .clickEvent(
@@ -115,6 +135,7 @@ record JobPlayerCommands(
             return;
         }
         api.messages().send(player, "jobs.select.description." + line.key());
+        api.messages().send(player, "jobs.technique.trials");
         for (int tier : List.of(2, 3)) {
             var target = JobTier.of(tier);
             api.messages()
@@ -128,6 +149,7 @@ record JobPlayerCommands(
                                     "cost", String.valueOf(jobs.balance().advanceCost(target))));
             passives(api, player, def, tier);
         }
+        new TechniqueGuide(api, jobs).preview(player, line);
         var cap = def.capstone();
         if (cap != null) {
             var node = jobs.nodes().get(cap.node());
@@ -162,6 +184,58 @@ record JobPlayerCommands(
                                     Placeholder.unparsed("stat", display.label()),
                                     Placeholder.unparsed("amount", display.value()));
                 });
+    }
+
+    private void recommend(Player player) {
+        var hp = api.players().get(player);
+        var data = jobs.data(hp);
+        var msg = api.messages();
+        var track =
+                jobs.techniques().specialty(hp).orElse(wiki.creeper.harbor.jobs.api.Practice.ROD);
+        msg.send(player, "jobs.technique." + track.key() + ".route");
+        var nodes = jobs.nodes().values();
+        for (var target : List.of(InvestResult.OK, InvestResult.NOT_ENOUGH_MULBINEUL)) {
+            for (var kind :
+                    List.of(
+                            SkillNode.Kind.CAPSTONE,
+                            SkillNode.Kind.LINE_THIRD,
+                            SkillNode.Kind.LINE_SECOND,
+                            SkillNode.Kind.COMMON)) {
+                var picks =
+                        nodes.stream()
+                                .filter(
+                                        n ->
+                                                n.kind() == kind
+                                                        && (kind == SkillNode.Kind.COMMON
+                                                                || hp.jobLine()
+                                                                        .filter(l -> l == n.line())
+                                                                        .isPresent()))
+                                .filter(n -> jobs.checkInvest(hp, n.id()) == target)
+                                .sorted(
+                                        Comparator.comparingInt((SkillNode n) -> data.rank(n.id()))
+                                                .thenComparing(
+                                                        Comparator.comparingInt(SkillNode::tier)
+                                                                .reversed())
+                                                .thenComparingInt(SkillNode::cost)
+                                                .thenComparing(SkillNode::name))
+                                .toList();
+                if (picks.isEmpty()) continue;
+                msg.send(
+                        player,
+                        "jobs.technique.pick",
+                        Placeholder.unparsed(
+                                "points", String.valueOf(jobs.skillPoints(hp.uuid()))));
+                picks.stream()
+                        .limit(2)
+                        .forEach(
+                                n -> {
+                                    summary(player, n);
+                                    msg.send(player, SkillMenu.tip(n));
+                                });
+                return;
+            }
+        }
+        msg.send(player, "jobs.technique.complete");
     }
 
     private void experience(Player player) {
@@ -349,6 +423,8 @@ record JobPlayerCommands(
             return;
         }
         summary(player, node);
+        msg.send(player, SkillMenu.tip(node));
+        menu.gate(api.players().get(player), node).ifPresent(player::sendMessage);
         for (var effect : node.effects()) {
             var text = SkillEffectText.of(effect, node.name());
             msg.send(
@@ -367,6 +443,7 @@ record JobPlayerCommands(
             player.sendMessage(
                     msg.get("jobs.commands.invest", Placeholder.unparsed("name", node.name()))
                             .clickEvent(ClickEvent.suggestCommand("/스킬 투자 " + node.name())));
-        } else msg.send(player, check.messageKey());
+        } else if (check != InvestResult.TIER_LOCKED && check != InvestResult.JOB_LOCKED)
+            msg.send(player, check.messageKey());
     }
 }
