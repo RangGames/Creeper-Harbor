@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.RegionId;
@@ -126,23 +125,23 @@ public final class SeaEventScheduler {
             if (def == null) {
                 continue;
             }
-            if (row.state().equals("WARN") && !now.isBefore(row.startedAt())) {
-                if (SeaEventRepository.transition(
-                        c, row.runId(), List.of("WARN"), "ACTIVE", null)) {
-                    out.add(new Outgoing(signal(row, SeaEventSignal.START), def));
-                }
-            } else if (row.state().equals("ACTIVE") && !now.isBefore(row.endsAt())) {
-                if (SeaEventRepository.transition(
-                        c, row.runId(), List.of("ACTIVE"), "ENDED", null)) {
-                    out.add(new Outgoing(signal(row, SeaEventSignal.END), def));
-                }
+            String state = nextState(row, now);
+            if (state.equals(row.state())) continue;
+            if (SeaEventRepository.transition(c, row.runId(), List.of(row.state()), state, null)) {
+                String action =
+                        switch (state) {
+                            case "CANCELLED" -> SeaEventSignal.CANCEL;
+                            case "ACTIVE" -> SeaEventSignal.START;
+                            default -> SeaEventSignal.END;
+                        };
+                out.add(new Outgoing(signal(row, action), def));
             }
         }
         // 2) New runs (from 1 minute before the announcement)
         Map<String, Instant> last = SeaEventRepository.lastStarts(c);
         Map<String, Integer> counts = SeaEventRepository.seasonCounts(c, season);
         for (SeaEventDef def : defs) {
-            for (EventPlanner.Plan plan : EventPlanner.openPlans(def, now.plusSeconds(60), zone)) {
+            for (EventPlanner.Plan plan : EventPlanner.openPlans(def, now, zone, 60)) {
                 if (!now.isBefore(plan.endAt())) {
                     continue;
                 }
@@ -198,6 +197,15 @@ public final class SeaEventScheduler {
         return out;
     }
 
+    static String nextState(SeaEventRepository.Row row, Instant now) {
+        if (row.state().equals("WARN")) {
+            if (!now.isBefore(row.endsAt())) return "CANCELLED";
+            if (!now.isBefore(row.startedAt())) return "ACTIVE";
+        }
+        if (row.state().equals("ACTIVE") && !now.isBefore(row.endsAt())) return "ENDED";
+        return row.state();
+    }
+
     private static SeaEventSignal signal(SeaEventRepository.Row row, String state) {
         return new SeaEventSignal(
                 row.runId(),
@@ -218,31 +226,19 @@ public final class SeaEventScheduler {
         events.apply(signal, true);
         switch (signal.state()) {
             case SeaEventSignal.START -> {
-                kit.api()
-                        .bus()
-                        .publish(
-                                SeaEventMessage.CHANNEL,
-                                new SeaEventMessage(
-                                        signal.runId(),
-                                        SeaEventMessage.State.START,
-                                        signal.region(),
-                                        signal.endsAt(),
-                                        def.fishEffects()));
-                String regionName =
-                        Optional.ofNullable(signal.region())
-                                .flatMap(r -> HarborId.tryParse(r))
-                                .flatMap(r -> kit.index().get(r))
-                                .map(e -> e.def().name())
-                                .orElse("");
+                if (!Instant.now().isBefore(signal.endsAt())) return;
+                var region = signal.region();
                 String text =
                         MiniMessage.miniMessage()
                                 .serialize(
-                                        kit.api()
-                                                .messages()
-                                                .get(
-                                                        "world.event.announce",
-                                                        Placeholder.parsed("name", def.name()),
-                                                        Placeholder.parsed("region", regionName)));
+                                        new SeaGuide(kit)
+                                                .line(
+                                                        "announce",
+                                                        def.name(),
+                                                        region == null
+                                                                ? null
+                                                                : RegionId.parse(region),
+                                                        signal.endsAt()));
                 kit.api().bus().publish(Channels.ANNOUNCEMENTS, new Channels.Announcement(text));
             }
             case SeaEventSignal.END, SeaEventSignal.CANCEL -> {
@@ -340,7 +336,7 @@ public final class SeaEventScheduler {
                                         c, runId, List.of("WARN", "ACTIVE"), "CANCELLED", now))
                 .thenApplyAsync(
                         changed -> {
-                            if (e.isPresent() && def.isPresent()) {
+                            if (changed && e.isPresent() && def.isPresent()) {
                                 var a = e.get();
                                 String region =
                                         a.region() == null ? null : String.valueOf(a.region());

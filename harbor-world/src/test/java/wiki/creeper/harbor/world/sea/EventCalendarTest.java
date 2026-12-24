@@ -72,6 +72,63 @@ class EventCalendarTest {
         assertFalse(overnight.on(DAY.plusDays(2), ZONE));
     }
 
+    @Test
+    void lastMinuteAndDowntime() {
+        var def = event(1, 20, 30, EnumSet.allOf(DayOfWeek.class), 0);
+        var p = EventPlanner.plan(def, DAY, ZONE).orElseThrow();
+        assertTrue(EventPlanner.openPlans(def, p.warnAt().minusSeconds(61), ZONE, 60).isEmpty());
+        assertEquals(
+                List.of(p), EventPlanner.openPlans(def, p.warnAt().minusSeconds(60), ZONE, 60));
+        assertEquals(List.of(p), EventPlanner.openPlans(def, p.endAt().minusSeconds(1), ZONE, 60));
+        assertTrue(EventPlanner.openPlans(def, p.endAt(), ZONE, 60).isEmpty());
+        var row =
+                new SeaEventRepository.Row(
+                        p.runId(),
+                        def.id().toString(),
+                        null,
+                        p.warnAt(),
+                        p.startAt(),
+                        p.endAt(),
+                        "WARN");
+        assertEquals("WARN", SeaEventScheduler.nextState(row, p.startAt().minusSeconds(1)));
+        assertEquals("ACTIVE", SeaEventScheduler.nextState(row, p.startAt()));
+        assertEquals("CANCELLED", SeaEventScheduler.nextState(row, p.endAt()));
+        var active =
+                new SeaEventRepository.Row(
+                        p.runId(),
+                        def.id().toString(),
+                        null,
+                        p.warnAt(),
+                        p.startAt(),
+                        p.endAt(),
+                        "ACTIVE");
+        assertEquals("ACTIVE", SeaEventScheduler.nextState(active, p.endAt().minusSeconds(1)));
+        assertEquals("ENDED", SeaEventScheduler.nextState(active, p.endAt()));
+    }
+
+    @Test
+    void schoolsHaveExactPositionsAndRefreshTokens() {
+        var r = RegionId.parse("region/harbor");
+        var now = DAY.atStartOfDay(ZONE).toInstant();
+        var a =
+                new wiki.creeper.harbor.world.api.FishingSpot(
+                        "spot:1", r, "sea", -17.5, 64, 63, false, now.plusSeconds(120));
+        var b =
+                new wiki.creeper.harbor.world.api.FishingSpot(
+                        "spot:1", r, "sea", -17.5, 64, 63, false, now.plusSeconds(240));
+        var secret =
+                new wiki.creeper.harbor.world.api.FishingSpot(
+                        "secret", r, "sea", 7, 64, 20, true, java.time.Instant.MAX);
+        assertEquals("-17.5", SeaGuide.num(a.x()));
+        assertEquals("63", SeaGuide.num(a.z()));
+        assertTrue(SeaGuide.visible(a, now));
+        assertFalse(SeaGuide.visible(a, a.movesAt()));
+        assertFalse(SeaGuide.visible(secret, now));
+        assertFalse(SeaReport.token(a).equals(SeaReport.token(b)));
+        assertEquals(36.0, a.distanceSquared(-11.5, 63));
+        assertEquals(net.kyori.adventure.text.Component.text("폭풍"), SeaGuide.name("<dark_gray>폭풍"));
+    }
+
     private static SeaEventDef event(
             double chance, int gapHours, int duration, Set<DayOfWeek> days, int maxPerSeason) {
         return new SeaEventDef(

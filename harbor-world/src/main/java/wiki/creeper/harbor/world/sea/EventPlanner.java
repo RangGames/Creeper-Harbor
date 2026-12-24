@@ -85,10 +85,19 @@ public final class EventPlanner {
 
     /** Runs that should be open now (including yesterday's window continuing past midnight). */
     public static List<Plan> openPlans(SeaEventDef def, Instant now, ZoneId zone) {
+        return openPlans(def, now, zone, 0);
+    }
+
+    static List<Plan> openPlans(SeaEventDef def, Instant now, ZoneId zone, long lookAheadSeconds) {
         LocalDate today = now.atZone(zone).toLocalDate();
         List<Plan> result = new ArrayList<>();
         for (LocalDate d : List.of(today.minusDays(1), today, today.plusDays(1))) {
-            plan(def, d, zone).filter(p -> p.isOpen(now)).ifPresent(result::add);
+            plan(def, d, zone)
+                    .filter(
+                            p ->
+                                    !now.plusSeconds(lookAheadSeconds).isBefore(p.warnAt())
+                                            && now.isBefore(p.endAt()))
+                    .ifPresent(result::add);
         }
         return result;
     }

@@ -45,6 +45,8 @@ public final class VoyageGuide implements Listener {
         Component label;
         boolean waypoint;
         long expires;
+        java.util.function.BooleanSupplier schoolValid = () -> true;
+        boolean school;
         final BitSet skipped = new BitSet();
         final BossBar bar =
                 BossBar.bossBar(Component.empty(), 0, BossBar.Color.BLUE, BossBar.Overlay.PROGRESS);
@@ -111,7 +113,9 @@ public final class VoyageGuide implements Listener {
             else lines.add(messages.get("world.sail.here"));
         }
         for (var event : events.active(region.id())) {
-            lines.add(messages.get("world.sail.event", Placeholder.parsed("event", event.name())));
+            lines.add(
+                    new wiki.creeper.harbor.world.sea.SeaGuide(kit)
+                            .line("live", event.name(), event.region(), event.endsAt()));
         }
         return lines;
     }
@@ -197,6 +201,23 @@ public final class VoyageGuide implements Listener {
         begin(trip);
     }
 
+    public void school(
+            Player player,
+            WorldIndex.Entry region,
+            wiki.creeper.harbor.world.api.FishingSpot spot,
+            Component label,
+            wiki.creeper.harbor.world.spot.SpotManager spots) {
+        waypoint(player, region, new RegionExt.Point(spot.x(), spot.y(), spot.z(), 0), label);
+        Trip t = trips.get(player.getUniqueId());
+        if (t != null) {
+            t.school = true;
+            t.schoolValid =
+                    () ->
+                            java.time.Instant.now().isBefore(spot.movesAt())
+                                    && spots.spots(region.id()).contains(spot);
+        }
+    }
+
     public void survey(Player p) {
         var region = regions.currentEntry(p.getUniqueId()).orElse(null);
         if (region == null) {
@@ -260,6 +281,11 @@ public final class VoyageGuide implements Listener {
             clear(p);
             return;
         }
+        if (!t.schoolValid.getAsBoolean()) {
+            clear(p);
+            kit.send(p, "sea_guide.moved");
+            return;
+        }
         if (t.expires > 0 && System.currentTimeMillis() >= t.expires) {
             clear(p);
             kit.send(p, "islet.gone");
@@ -274,7 +300,9 @@ public final class VoyageGuide implements Listener {
                         || distance
                                 <= (t.expires > 0
                                         ? 10
-                                        : t.waypoint ? ships.trade().radius() : 24))) {
+                                        : t.school
+                                                ? kit.balance().spotRadius()
+                                                : t.waypoint ? ships.trade().radius() : 24))) {
             clear(p);
             kit.send(p, "world.sail.arrived", Placeholder.component("name", t.label));
             return;

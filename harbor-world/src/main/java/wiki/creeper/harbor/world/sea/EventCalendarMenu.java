@@ -27,7 +27,6 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -55,41 +54,13 @@ public final class EventCalendarMenu {
         LocalDate today = LocalDate.now(zone);
         LocalDate first = today.withDayOfMonth(1);
         LocalDate until = first.plusMonths(2);
-        int season = kit.season();
         Menu loading = new Menu(text("항구 달력 · 일정 불러오는 중"), 1).detached();
         loading.button(4, MenuIcons.of(Material.CLOCK, text("일정 확인 중", GOLD), List.of()), null);
         loading.open(player);
         var _ =
-                kit.tasks()
-                        .supplyAsync(
-                                () -> {
-                                    try {
-                                        return kit.api()
-                                                .database()
-                                                .tx(
-                                                        c ->
-                                                                new EventCalendar.History(
-                                                                        SeaEventRepository.calendar(
-                                                                                c,
-                                                                                first.minusMonths(1)
-                                                                                        .atStartOfDay(
-                                                                                                zone)
-                                                                                        .toInstant(),
-                                                                                until.atStartOfDay(
-                                                                                                zone)
-                                                                                        .toInstant()),
-                                                                        SeaEventRepository
-                                                                                .lastStarts(c),
-                                                                        SeaEventRepository
-                                                                                .seasonCounts(
-                                                                                        c,
-                                                                                        season)));
-                                    } catch (SQLException ex) {
-                                        throw new CompletionException(ex);
-                                    }
-                                })
+                load(kit, first, until)
                         .whenCompleteAsync(
-                                (history, error) -> {
+                                (entries, error) -> {
                                     if (!loading.showing(player)) return;
                                     if (error != null) {
                                         kit.log().warn("이벤트 일정 조회 실패", error);
@@ -100,32 +71,57 @@ public final class EventCalendarMenu {
                                                         YELLOW));
                                         return;
                                     }
-                                    var defs = new HashMap<String, SeaEventDef>();
-                                    var enabled = new HashSet<String>();
-                                    for (var def :
-                                            kit.api()
-                                                    .content()
-                                                    .snapshot()
-                                                    .all(SeaEventDef.TYPE)
-                                                    .values()) {
-                                        String id = def.id().toString();
-                                        defs.put(id, def);
-                                        var flag = def.requiresFlag();
-                                        if (flag == null || kit.api().flags().hasServer(flag))
-                                            enabled.add(id);
-                                    }
-                                    var entries =
-                                            EventCalendar.schedule(
-                                                    defs,
-                                                    enabled,
-                                                    history,
-                                                    Instant.now(),
-                                                    until,
-                                                    zone);
                                     new View(player, today, zone, entries)
                                             .month(YearMonth.from(today));
                                 },
                                 kit.tasks().main());
+    }
+
+    static java.util.concurrent.CompletableFuture<List<Entry>> load(
+            WorldKit kit, LocalDate first, LocalDate until) {
+        var zone = kit.api().time().zone();
+        int season = kit.season();
+        return kit.tasks()
+                .supplyAsync(
+                        () -> {
+                            try {
+                                return kit.api()
+                                        .database()
+                                        .tx(
+                                                c ->
+                                                        new EventCalendar.History(
+                                                                SeaEventRepository.calendar(
+                                                                        c,
+                                                                        first.minusMonths(1)
+                                                                                .atStartOfDay(zone)
+                                                                                .toInstant(),
+                                                                        until.atStartOfDay(zone)
+                                                                                .toInstant()),
+                                                                SeaEventRepository.lastStarts(c),
+                                                                SeaEventRepository.seasonCounts(
+                                                                        c, season)));
+                            } catch (SQLException ex) {
+                                throw new CompletionException(ex);
+                            }
+                        })
+                .thenApplyAsync(
+                        history -> {
+                            var defs = new HashMap<String, SeaEventDef>();
+                            var enabled = new HashSet<String>();
+                            for (var def :
+                                    kit.api().content().snapshot().all(SeaEventDef.TYPE).values()) {
+                                String id = def.id().toString();
+                                defs.put(id, def);
+                                var flag = def.requiresFlag();
+                                if (flag == null || kit.api().flags().hasServer(flag))
+                                    enabled.add(id);
+                            }
+                            var entries =
+                                    EventCalendar.schedule(
+                                            defs, enabled, history, Instant.now(), until, zone);
+                            return entries;
+                        },
+                        kit.tasks().main());
     }
 
     private final class View {
@@ -314,14 +310,18 @@ public final class EventCalendarMenu {
             var start = e.start().atZone(zone);
             var end = e.end().atZone(zone);
             boolean next = !start.toLocalDate().equals(end.toLocalDate());
+            String state = e.state();
+            Instant now = Instant.now();
+            if (!now.isBefore(e.end())) state = "ENDED";
+            else if (state.equals("WARN") && !now.isBefore(e.start())) state = "ACTIVE";
             String status =
-                    switch (e.state()) {
+                    switch (state) {
                         case "WARN" -> "예고";
                         case "ACTIVE" -> "진행 중";
                         case "ENDED" -> "종료";
                         default -> "예상";
                     };
-            return text(status + "  ", e.state().equals("ACTIVE") ? GREEN : GOLD)
+            return text(status + "  ", state.equals("ACTIVE") ? GREEN : GOLD)
                     .append(
                             text(
                                     (next ? start.getDayOfMonth() + "일 " : "")
@@ -331,7 +331,7 @@ public final class EventCalendarMenu {
                                             + TIME.format(end)
                                             + "  ",
                                     WHITE))
-                    .append(MiniMessage.miniMessage().deserialize(e.def().name()));
+                    .append(SeaGuide.name(e.def().name()));
         }
 
         void day(LocalDate date, int page) {
@@ -356,32 +356,12 @@ public final class EventCalendarMenu {
             for (int i = 0; i < size; i++) {
                 var e = list.get(offset + i);
                 var def = e.def();
-                var area = def.fx().zone();
-                var region = e.region();
-                if (region == null && area != null) region = area.region();
-                String location =
-                        region == null
-                                ? "서버 전체"
-                                : kit.index()
-                                        .get(region)
-                                        .map(r -> r.def().name())
-                                        .orElse(region.toString());
+                var sea = new SeaGuide(kit);
                 List<Component> lore = new ArrayList<>();
                 lore.add(line(e));
-                lore.add(
-                        text("장소  ", GRAY).append(MiniMessage.miniMessage().deserialize(location)));
-                if (area != null)
-                    lore.add(text("경기장 중심  X " + (int) area.x() + "  Z " + (int) area.z(), AQUA));
-                lore.add(
-                        text(
-                                switch (def.type()) {
-                                    case STORM -> "번개와 선박 내구도 피해에 대비하세요.";
-                                    case GHOST_SHIP -> "해골 해적과 싸울 장비를 준비하세요.";
-                                    case MIGRATION -> "대이동 해역에서 낚시해 보세요.";
-                                    case TOURNAMENT -> "낚시 점수로 순위를 겨루는 대회입니다.";
-                                    case SPECIAL -> "특별한 물고기를 만날 기회입니다.";
-                                },
-                                WHITE));
+                lore.add(sea.where(e.region()));
+                lore.addAll(sea.instructions(def.type(), e.region(), def.area()));
+                lore.add(sea.msg("help"));
                 if (e.state().equals("FORECAST"))
                     lore.add(text("예상 일정 · 시작 " + def.warnMinutes() + "분 전 예고", YELLOW));
                 Material icon =
@@ -394,8 +374,14 @@ public final class EventCalendarMenu {
                         };
                 menu.button(
                         9 + (9 - size) / 2 + i,
-                        MenuIcons.of(icon, MiniMessage.miniMessage().deserialize(def.name()), lore),
-                        null);
+                        MenuIcons.of(icon, SeaGuide.name(def.name()), lore),
+                        click ->
+                                menu.afterClick(
+                                        player,
+                                        () -> {
+                                            player.closeInventory();
+                                            var _ = player.performCommand("해상");
+                                        }));
             }
             if (page > 0)
                 button(menu, 18, Material.ARROW, "이전 일정", List.of(), () -> day(date, page - 1));

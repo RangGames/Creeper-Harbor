@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.WeatherType;
@@ -26,6 +25,8 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.StatKey;
+import wiki.creeper.harbor.fishing.api.FishingService;
+import wiki.creeper.harbor.fishing.api.SeaEventMessage;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.ActiveSeaEvent;
 import wiki.creeper.harbor.world.api.SeaEventService;
@@ -59,6 +60,10 @@ public final class SeaEventManager implements SeaEventService, Listener {
     private final RegionManager regions;
     private final Map<String, ActiveSeaEvent> events = new LinkedHashMap<>();
     private final Map<String, Set<UUID>> warned = new HashMap<>();
+    private final Map<String, Set<UUID>> informed = new HashMap<>();
+    private final Map<String, Instant> cancelled = new HashMap<>();
+    private final SeaGuide guide;
+    private int checks;
     private final Set<UUID> stormy = new HashSet<>();
 
     /** Looping sound while in storm waters (event.storm_loop, '15. sound' chapter 2). */
@@ -73,6 +78,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
 
     public SeaEventManager(WorldKit kit, RegionManager regions) {
         this.kit = kit;
+        guide = new SeaGuide(kit);
         this.regions = regions;
         this.fx = new SeaFx(kit, regions, this);
     }
@@ -161,6 +167,14 @@ public final class SeaEventManager implements SeaEventService, Listener {
             }
         }
         ActiveSeaEvent current = events.get(signal.runId());
+        if (signal.state().equals(SeaEventSignal.CANCEL))
+            cancelled.putIfAbsent(
+                    signal.runId(),
+                    current == null ? Instant.now().plusSeconds(120) : current.endsAt());
+        if ((signal.state().equals(SeaEventSignal.START)
+                        || signal.state().equals(SeaEventSignal.WARN))
+                && (cancelled.containsKey(signal.runId())
+                        || !Instant.now().isBefore(signal.endsAt()))) return;
         switch (signal.state()) {
             case SeaEventSignal.WARN -> {
                 if (current != null) {
@@ -211,6 +225,10 @@ public final class SeaEventManager implements SeaEventService, Listener {
     }
 
     private void begin(ActiveSeaEvent e, SeaEventDef def, boolean announce) {
+        kit.log()
+                .info("Sea event active: {} region={} until={}", e.runId(), e.region(), e.endsAt());
+        syncFishing(e);
+        inform(e);
         String source = "event:" + def.key();
         for (SeaEventDef.ModifierSpec m : def.modifiers()) {
             StatKey stat = StatKey.of(m.stat());
@@ -222,13 +240,6 @@ public final class SeaEventManager implements SeaEventService, Listener {
         }
         if (announce) {
             List<Player> players = affected(e);
-            for (Player p : players) {
-                kit.send(
-                        p,
-                        "world.event.start",
-                        Placeholder.parsed("name", def.name()),
-                        Placeholder.unparsed("minutes", String.valueOf(def.durationMinutes())));
-            }
             // Start sound (ghost ship appearance, great fish migration, '15. sound' 4.7)
             HarborSounds.play(players, def.startSound(), HarborSounds.Options.DEFAULT);
             fx.started(e);
@@ -244,12 +255,46 @@ public final class SeaEventManager implements SeaEventService, Listener {
         Bukkit.getPluginManager().callEvent(new SeaEventStartEvent(e));
     }
 
+    private void inform(ActiveSeaEvent e) {
+        var seen = informed.computeIfAbsent(e.runId(), r -> new HashSet<>());
+        for (Player p : affected(e))
+            if (seen.add(p.getUniqueId())) p.sendMessage(guide.notice(e, "live"));
+    }
+
+    private void syncFishing(ActiveSeaEvent e) {
+        if (kit.api()
+                .service(FishingService.class)
+                .map(f -> f.activeSeaEvents().contains(e.runId()))
+                .orElse(false)) return;
+        var r = e.region();
+        kit.api()
+                .bus()
+                .publish(
+                        SeaEventMessage.CHANNEL,
+                        new SeaEventMessage(
+                                e.runId(),
+                                SeaEventMessage.State.START,
+                                r == null ? null : r.toString(),
+                                e.endsAt(),
+                                e.fishEffects()));
+    }
+
     private void end(ActiveSeaEvent e, boolean finished) {
-        cleanup(e);
-        warned.remove(e.runId());
-        for (Player p : affected(e)) {
-            kit.send(p, "world.event.end", Placeholder.parsed("name", e.name()));
+        var seen = informed.remove(e.runId());
+        var pending = warned.remove(e.runId());
+        stormTicks.remove(e.runId());
+        if (e.phase() == ActiveSeaEvent.Phase.WARN) {
+            if (!finished && pending != null)
+                for (Player p : affected(e))
+                    if (pending.contains(p.getUniqueId())) p.sendMessage(guide.notice(e, "cancel"));
+            return;
         }
+        kit.log().info("Sea event closed: {} finished={}", e.runId(), finished);
+        cleanup(e);
+        if (seen != null)
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (seen.contains(p.getUniqueId()))
+                    p.sendMessage(guide.notice(e, finished ? "end" : "cancel"));
         TournamentManager t = tournaments;
         if (t != null && e.type() == SeaEventType.TOURNAMENT) {
             t.end(e, finished);
@@ -300,6 +345,8 @@ public final class SeaEventManager implements SeaEventService, Listener {
 
     private void tick() {
         Instant now = Instant.now();
+        cancelled.values().removeIf(end -> !now.isBefore(end));
+        boolean retry = ++checks % 10 == 0;
         for (ActiveSeaEvent e : List.copyOf(events.values())) {
             if (!now.isBefore(e.endsAt())) {
                 events.remove(e.runId());
@@ -307,8 +354,8 @@ public final class SeaEventManager implements SeaEventService, Listener {
                 continue;
             }
             if (e.phase() == ActiveSeaEvent.Phase.WARN) {
-                warn(e, now);
-                if (!now.isBefore(e.startsAt())) {
+                if (now.isBefore(e.startsAt())) warn(e, now);
+                else {
                     // START has not arrived yet (Redis delay): the time has passed, so start it
                     // ourselves
                     kit.api()
@@ -323,6 +370,9 @@ public final class SeaEventManager implements SeaEventService, Listener {
                                         begin(active, def, true);
                                     });
                 }
+            } else {
+                inform(e);
+                if (retry) syncFishing(e);
             }
         }
         storms();
@@ -334,8 +384,6 @@ public final class SeaEventManager implements SeaEventService, Listener {
      */
     private void warn(ActiveSeaEvent e, Instant now) {
         Set<UUID> done = warned.computeIfAbsent(e.runId(), r -> new HashSet<>());
-        long warnMinutes =
-                Math.max(1, (e.startsAt().getEpochSecond() - now.getEpochSecond() + 59) / 60);
         Instant warnAt =
                 e.startsAt()
                         .minusSeconds(
@@ -354,11 +402,8 @@ public final class SeaEventManager implements SeaEventService, Listener {
                 continue;
             }
             done.add(p.getUniqueId());
-            kit.send(
-                    p,
-                    forewarn > 0 ? "world.event.forewarn" : "world.event.warn",
-                    Placeholder.parsed("name", e.name()),
-                    Placeholder.unparsed("minutes", String.valueOf(warnMinutes)));
+            p.sendMessage(guide.notice(e, "warn"));
+            if (e.type() != SeaEventType.STORM) continue;
             if (fx.enabled(p)) {
                 // The shader draws the warning on the horizon in the event's direction instead
                 continue;
@@ -386,7 +431,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
             inStorm.add(p.getUniqueId());
             if (stormy.add(p.getUniqueId())) {
                 p.setPlayerWeather(WeatherType.DOWNFALL);
-                kit.actionBar(p, "world.event.storm_enter");
+                kit.actionBar(p, "sea_guide.enter");
                 String loop =
                         kit.api()
                                 .content()
@@ -406,6 +451,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
                 stopStormLoop(uuid);
                 Player p = Bukkit.getPlayer(uuid);
                 if (p != null) {
+                    kit.actionBar(p, "sea_guide.leave");
                     p.resetPlayerWeather();
                 }
             }
@@ -469,6 +515,7 @@ public final class SeaEventManager implements SeaEventService, Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        informed.values().forEach(set -> set.remove(event.getPlayer().getUniqueId()));
         stormy.remove(event.getPlayer().getUniqueId());
         stopStormLoop(event.getPlayer().getUniqueId());
     }

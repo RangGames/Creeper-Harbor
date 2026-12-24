@@ -18,6 +18,7 @@ import wiki.creeper.harbor.world.content.RegionExt;
 import wiki.creeper.harbor.world.region.RegionManager;
 import wiki.creeper.harbor.world.region.WorldIndex;
 import wiki.creeper.harbor.world.ride.RideManager;
+import wiki.creeper.harbor.world.sea.SeaGuide;
 import wiki.creeper.harbor.world.spot.SpotManager;
 
 final class SailingMap implements Listener {
@@ -176,31 +177,31 @@ final class SailingMap implements Listener {
         if (here.isPresent()) {
             var region = here.get();
             for (var s : spots.spots(region.id())) {
-                if (s.hidden() || i >= 45) continue;
+                if (!SeaGuide.visible(s, java.time.Instant.now()) || i >= 45) continue;
                 var label = msg("bank" + s.kind());
-                var where =
-                        kit.api()
-                                .messages()
-                                .get(
-                                        "world.atlas.approx",
-                                        Placeholder.unparsed(
-                                                "x", Long.toString(Math.round(s.x() / 32) * 32)),
-                                        Placeholder.unparsed(
-                                                "z", Long.toString(Math.round(s.z() / 32) * 32)));
+                var sea = new SeaGuide(kit);
+                var where = sea.position(p, s);
                 menu.button(
                         i++,
                         MenuIcons.of(
                                 Material.TROPICAL_FISH,
                                 label,
-                                List.of(where, bankFish(region, s.kind()), msg("sail"))),
+                                List.of(
+                                        where,
+                                        sea.radius(),
+                                        bankFish(region, s.kind()),
+                                        msg("sail"))),
                         e -> {
                             p.closeInventory();
-                            if (!spots.spots(region.id()).contains(s)) {
+                            if (!SeaGuide.visible(s, java.time.Instant.now())
+                                    || !spots.spots(region.id()).contains(s)
+                                    || !regions.current(p.getUniqueId())
+                                            .filter(region.id()::equals)
+                                            .isPresent()) {
                                 kit.send(p, "world.atlas.moved");
                                 return;
                             }
-                            guide.waypoint(
-                                    p, region, new RegionExt.Point(s.x(), s.y(), s.z(), 0), label);
+                            guide.school(p, region, s, label, spots);
                         });
             }
         }

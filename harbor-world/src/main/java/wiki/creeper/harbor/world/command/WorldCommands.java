@@ -58,6 +58,7 @@ public final class WorldCommands {
     private final DecorManager decor;
     private final RideManager rides;
     private final SailingMap sailing;
+    private final wiki.creeper.harbor.world.sea.SeaReport report;
     private final CommandSupport support;
     private final WorldAdminCommands admin;
 
@@ -80,6 +81,7 @@ public final class WorldCommands {
         this.housing = housing;
         this.decor = decor;
         this.rides = rides;
+        report = new wiki.creeper.harbor.world.sea.SeaReport(kit, regions, events, spots, guide);
         sailing = new SailingMap(kit, regions, guide, rides, spots);
         this.support = new CommandSupport(kit);
         this.admin =
@@ -90,6 +92,7 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ player commands
 
     public void registerPlayerCommands(Commands commands) {
+        report.register(commands);
         var help = new FieldHelp(kit, regions, housing);
         commands.register(
                 Commands.literal("철제련")
