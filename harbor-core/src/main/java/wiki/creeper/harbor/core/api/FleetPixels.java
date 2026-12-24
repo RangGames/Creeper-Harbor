@@ -14,6 +14,11 @@ public final class FleetPixels {
             new wiki.creeper.harbor.common.redis.Channel<>(
                     "harbor:social", FleetBadgeChanged.class);
 
+    // Explicit positive advances survive chat compaction and alternate space widths.
+    private static final Key SPACING = Key.key("harbor:status");
+    private static final Component ADVANCE = Component.text("\uE301").font(SPACING);
+    private static final Component GAP = Component.text("\uE302\uE301").font(SPACING);
+
     private FleetPixels() {}
 
     public static Component render(String grid) {
@@ -30,9 +35,8 @@ public final class FleetPixels {
             int last = 7;
             while (last >= 0 && grid.charAt((last * 8 + x) * 6) == '-') last--;
             if (last < 0) {
-                // A vanilla space advances four pixels. Rewind three for one transparent column.
-                out.append(Component.space().font(Key.key("minecraft:default")))
-                        .append(Component.text("" + ChatHeadPack.BACK_IN + ChatHeadPack.BACK_END));
+                out.append(ADVANCE);
+                continue;
             }
             for (int y = 0; y <= last; y++) {
                 int i = (y * 8 + x) * 6;
@@ -48,6 +52,6 @@ public final class FleetPixels {
                                 TextColor.color(ChatHeadPack.tint(rgb))));
             }
         }
-        return Component.empty().append(out.build()).append(Component.space());
+        return Component.empty().append(out.build()).append(GAP);
     }
 }
