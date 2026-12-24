@@ -4,7 +4,8 @@
 
 uniform sampler2D MainSampler;
 uniform sampler2D MdsSampler;
-layout(std140) uniform SamplerInfo { vec2 OutSize; vec2 MainSize; vec2 MdsSize; };
+uniform sampler2D MenuSampler;
+layout(std140) uniform SamplerInfo { vec2 OutSize; vec2 MainSize; vec2 MdsSize; vec2 MenuSize; };
 layout(location = 0) out vec4 fragColor;
 
 // Pixel coordinates in a virtual 1000-unit-high harbour. Positive y points down.
@@ -119,6 +120,24 @@ void arrow(vec2 p,int lane,bool outline){
     paint(d+0.1,c);
     paint(tip(q/.67),ivory);
 }
+int pairAt(int at){return readByte(at)+256*readByte(at+1);}
+void sprite(vec2 p,vec2 pos,vec2 src,vec2 size){
+    vec2 q=p-pos;
+    if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,size)))return;
+    vec4 v=texture(MenuSampler,(src+clamp(q,vec2(.5),size-.5))/vec2(1600,2048));
+    ink=mix(ink,v.rgb,v.a);
+}
+void selectSong(vec2 p,int track,int level){
+    sprite(p,vec2(0),vec2(0),vec2(1152,648));
+    numberAt(p-vec2(701,80),track+1,3.,foam);
+    int row=int(floor((p.y-113.)/64.));
+    if(row>=0&&row<5){
+        int song=(track+16+row)%18;
+        sprite(p,vec2(327,113+64*row),vec2(row==2?0:500,650+64*song),vec2(498,64));
+    }
+    sprite(p,vec2(425,440),vec2(0,1810+level*56),vec2(384,54));
+    sprite(p,vec2(872,187),vec2(1340,110*track),vec2(249,108));
+}
 void main(){
     float unit=min(OutSize.y/648.,OutSize.x/1152.);
     vec2 local=(gl_FragCoord.xy-.5*OutSize)*vec2(1,-1)/unit;
@@ -128,10 +147,11 @@ void main(){
     if(readByte(0)!=74){fragColor=vec4(ink+.025*texture(MainSampler,gl_FragCoord.xy/OutSize).rgb,1);return;}
     aa=.69/unit;
     vec2 p=local+vec2(576,324);
-    vec4 tick=texelFetch(MdsSampler,ivec2(340,0),0);
-    float elapsed=mod(GameTime*24000.-round(tick.g*255.)-256.*round(tick.b*255.)+24000.,24000.);
-    int state=readByte(2);
-    float t=.01*float(readByte(13)+256*readByte(14))+(state==1?min(.13,.05*elapsed):0.);
+    int state=readByte(2),track=readByte(26),level=readByte(27);
+    if(state==0){selectSong(p,track,level);fragColor=vec4(ink,1);return;}
+    float total=float(pairAt(24))*.01;
+    vec3 clockRGB=texelFetch(MdsSampler,ivec2(341,0),0).rgb;
+    float t=state==2?total:min(total,dot(round(clockRGB*255.),vec3(1,256,65536))*.0001);
     vec3 aqua=vec3(.46,1,.87);
     vec3 navy=vec3(.03,.09,.19);
     if(p.x<341.){
@@ -141,10 +161,12 @@ void main(){
             float h=4.+(1.+sin(i*1.6+t*6.))*7.+pow(1.-fract((t+.96)*2.),4.)*14.;
             paint(box(p-vec2(74.+i*12.,269.-h*.5),vec2(4,h*.5),2.),mod(i,3.)<.5?sun:aqua);
         }
-        label(p-vec2(171,298),3.0,ivory,8,12); label(p-vec2(171,342),3.0,sun,20,7);
-        paint(box(p-vec2(171,401),vec2(111,4),4.),p.x<60.+222.*t/32.?aqua:navy);
-        numberAt(p-vec2(122,431),int(t),2.,ivory);
-        label(p-vec2(202,424),2.0,ivory,27,7);
+        sprite(p,vec2(21,290),vec2(1010,650+42*track),vec2(300,40));
+        sprite(p,vec2(21,337),vec2(500,1820+44*level),vec2(300,40));
+        paint(box(p-vec2(171,401),vec2(111,4),4.),p.x<60.+222.*t/max(1.,total)?aqua:navy);
+        numberAt(p-vec2(115,431),int(min(t,round(total))),2.,ivory);
+        numberAt(p-vec2(221,431),int(round(total)),2.,ivory);
+        paint(box(p-vec2(171,430),vec2(11,1),0.),aqua);
     }else if(p.x>811.){
         label(p-vec2(970,150),3.0,aqua,34,5);
         int score=counter(4);
@@ -154,7 +176,7 @@ void main(){
             glyph(vec2(mod((p.x-865.)/6.,6.),(p.y-183.)/6.),score%10,ivory);
         }
         label(p-vec2(970,251),3.0,aqua,39,5);
-        numberAt(p-vec2(970,306),readByte(8),6.,sun);
+        numberAt(p-vec2(970,306),pairAt(8),6.,sun);
         int verdict=readByte(3);
         if(verdict>0){
             paint(box(p-vec2(970,498),vec2(115,31),15.),navy);
@@ -178,35 +200,30 @@ void main(){
         glyph((p-vec2(x-10.,565))/4.,ivec4(10,28,32,13)[lane],navy);
         if(state==1){
             if(p.x>=360.&&p.x<792.&&p.y>=44.&&p.y<=544.){
-                float pos=(t-.04+(491.-p.y)/216.)*4.;
-                if(abs(mod(pos+1.,2.)-1.)<.02)ink+=vec3(.06,.1,.12);
+                float speed=level==0?186.:level==1?216.:264.;
+                float pos=t+(491.-p.y)/speed;
+                if(abs(mod(pos+.25,.5)-.25)<.005)ink+=vec3(.06,.1,.12);
                 if(abs(p.y-491.)<2.)ink=mix(ink,ivory,.45);
                 arrow(p-vec2(x,491),lane,true);
-                int idx=int(floor(pos));
-                for(int j=0;j<=1;j++){
-                    int k=idx+j;
-                    if(k>=0&&k<128&&readByte(20+k)==lane+1)
-                        arrow(vec2(p.x-x,(float(k)-pos)*54.),lane,false);
+                int idx=int(floor(pos*10.));
+                for(int j=-2;j<=2;j++){
+                    int a=32+3*((idx+j+48)%48);
+                    if(readByte(a+2)==lane+1)
+                        arrow(vec2(p.x-x,(float(pairAt(a))*.01-pos)*speed),lane,false);
                 }
             }
             if(t<1.93)numberAt(p-vec2(576,441),4-int(t*2.),6.,sun);
         }else{
             paint(box(p-vec2(576,295),vec2(218,247),14.),navy);
             paint(box(p-vec2(576,464.5),vec2(162,32.5),12.),aqua);
-            if(state==0){
-                label(p-vec2(576,112),7.0,sun,70,5);
-                arrow(p-vec2(x,273),lane,false);
-                label(p-vec2(576,360),3.0,aqua,75,14);
-                label(p-vec2(576,450),4.0,navy,89,12);
-            }else{
+            sprite(p,vec2(426,391),vec2(500,1970),vec2(300,40));
                 vec3 rose=lanes[2];
                 label(p-vec2(576,112),7.0,sun,101,6);
-                label(p-vec2(524,225),4.0,aqua,107,7);numberAt(p-vec2(687,239),readByte(10),4.,aqua);
-                label(p-vec2(524,270),4.0,ivory,114,4);numberAt(p-vec2(687,284),readByte(11),4.,ivory);
-                label(p-vec2(524,315),4.0,rose,118,4);numberAt(p-vec2(687,329),readByte(12),4.,rose);
-                label(p-vec2(524,368),3.0,sun,122,10);numberAt(p-vec2(687,378),readByte(9),3.,sun);
+                label(p-vec2(524,225),4.0,aqua,107,7);numberAt(p-vec2(687,239),pairAt(12),4.,aqua);
+                label(p-vec2(524,270),4.0,ivory,114,4);numberAt(p-vec2(687,284),pairAt(14),4.,ivory);
+                label(p-vec2(524,315),4.0,rose,118,4);numberAt(p-vec2(687,329),pairAt(20),4.,rose);
+                label(p-vec2(524,368),3.0,sun,122,10);numberAt(p-vec2(687,378),pairAt(10),3.,sun);
                 label(p-vec2(576,450),4.0,navy,132,12);
-            }
         }
     }
     fragColor=vec4(ink,1);

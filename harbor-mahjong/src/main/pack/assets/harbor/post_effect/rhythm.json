@@ -17,12 +17,12 @@
       "height": 1
     },
     "mds": {
-      "width": 341,
+      "width": 342,
       "height": 1,
       "persistent": true
     },
     "mdp": {
-      "width": 341,
+      "width": 342,
       "height": 1
     },
     "swap": {},
@@ -113,7 +113,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screentriangle",
-      "fragment_shader": "mahjong:post/mj_keep",
+      "fragment_shader": "harbor:post/rhythm_clock",
       "inputs": [
         {
           "sampler_name": "Rd",
@@ -137,6 +137,13 @@
         {
           "sampler_name": "Mds",
           "target": "mds"
+        },
+        {
+          "sampler_name": "Menu",
+          "location": "harbor:rhythm_select",
+          "width": 1600,
+          "height": 2048,
+          "bilinear": true
         }
       ],
       "output": "swap"

@@ -6,34 +6,69 @@ import org.junit.jupiter.api.Test;
 
 class RhythmGameTest {
     @Test
-    void fullCombo() {
-        var g = new RhythmGame(0);
-        byte[] notes = g.frame(0, true);
-        int[] keys = {0, 2, 4, 1, 8};
-        for (int i = 0; i < 128; i++) {
-            int k = keys[notes[20 + i]];
-            if (k == 0) continue;
-            g.press(k, RhythmGame.time(i));
-            g.press(k, RhythmGame.time(i) + 10);
-            g.press(0, RhythmGame.time(i) + 100);
+    void allCharts() {
+        var library = RhythmTrack.load();
+        assertEquals(18, library.size());
+        for (var track : library) {
+            int count = 0;
+            for (int d = 0; d < 3; d++) {
+                var g = new RhythmGame(track, d);
+                for (var n : track.notes())
+                    if (n.level() <= d) {
+                        g.press((new int[] {2, 4, 1, 8})[n.lane()], n.time());
+                    }
+                g.advance(track.length());
+                assertTrue(g.finished);
+                assertTrue(g.best > count);
+                assertEquals(g.best * 1000, g.score());
+                assertEquals(0, g.missed);
+                if (track.index() == 0 && d == 1) assertEquals(71, g.best);
+                count = g.best;
+                var miss = new RhythmGame(track, d);
+                miss.advance(track.length());
+                assertEquals(count, miss.missed);
+                var b = g.frame(track.length(), false, 1);
+                assertEquals(count, read(b, 10));
+                assertEquals(count, read(b, 12));
+                assertEquals(track.length() / 10, read(b, 24));
+            }
         }
-        g.advance(32000);
-        assertTrue(g.finished);
-        assertEquals(71, g.best);
-        assertEquals(71000, g.score());
-        assertEquals(0, g.missed);
+    }
+
+    private static int read(byte[] b, int pos) {
+        return (b[pos] & 255) + 256 * (b[pos + 1] & 255);
     }
 
     @Test
-    void boundaryAndRelease() {
-        var g = new RhythmGame(0);
+    void rollingBoard() {
+        for (var track : RhythmTrack.load()) {
+            var g = new RhythmGame(track, 2);
+            for (int ms = 0; ms < track.length(); ms += 100) {
+                g.advance(ms);
+                byte[] b = g.frame(ms, false, ms / 100);
+                int sum = 0;
+                for (int i = 0; i < 338; i++) sum += b[i] & 255;
+                assertEquals(sum, read(b, 338));
+                for (var n : track.notes()) {
+                    if (n.time() > ms + 3000) break;
+                    if (n.time() < ms) continue;
+                    int slot = 32 + 3 * ((n.time() / 100) % 48);
+                    assertEquals(n.time() / 10, read(b, slot));
+                    assertEquals(n.lane() + 1, b[slot + 2]);
+                }
+            }
+        }
+    }
+
+    @Test
+    void boundaryAndWrongKey() {
+        var g = new RhythmGame(RhythmTrack.load().getFirst(), 1);
         g.press(2, 1962);
+        g.press(2, 1965);
         assertEquals(1, g.perfect);
-        g.press(0, 2100);
-        g.press(TideKeys.UP, 2695);
+        g.press(1, 2695);
         assertEquals(1, g.good);
-        g.press(0, 2800);
-        g.press(TideKeys.LEFT, 3196);
+        g.press(2, 3196);
         assertEquals(1, g.missed);
         assertEquals(0, g.combo);
         g.advance(32000);
@@ -41,24 +76,10 @@ class RhythmGameTest {
     }
 
     @Test
-    void noChordOrHeldKeyScoring() {
-        var g = new RhythmGame(2);
-        g.press(2, 2040);
-        g.press(0, 2050);
-        g.press(6, 2060);
-        g.advance(32000);
-        assertEquals(71, g.missed);
-        assertEquals(0, g.score());
-    }
-
-    @Test
-    void boardChecksum() {
-        var g = new RhythmGame(0);
-        g.advance(12340);
-        byte[] frame = g.frame(12340, false);
-        int sum = 0;
-        for (int i = 0; i < 338; i++) sum += frame[i] & 255;
-        assertEquals(sum, (frame[338] & 255) + 256 * (frame[339] & 255));
-        assertEquals(1234, (frame[13] & 255) + 256 * (frame[14] & 255));
+    void wrap() {
+        assertEquals(17, RhythmGame.selection(0, 1, 1, 4, 18));
+        assertEquals(0, RhythmGame.selection(17, 4, 1, 4, 18));
+        assertEquals(2, RhythmGame.selection(0, 2, 2, 8, 3));
+        assertEquals(1, RhythmGame.selection(1, 10, 2, 8, 3));
     }
 }

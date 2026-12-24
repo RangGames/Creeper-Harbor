@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
@@ -29,26 +30,31 @@ final class Rhythm implements Listener {
     // Proposed limit on simultaneous solo camera boards.
     private static final int MAX_VIEWS = 16;
     private static final Key POST = Key.key("harbor", "rhythm");
-    private static final String MUSIC = "harbor:rhythm.moonlit_pier";
+    private final CompletableFuture<List<RhythmTrack>> library;
     private static final HarborSounds.Options AUDIO =
             HarborSounds.Options.DEFAULT.withSource(Sound.Source.RECORD).withVolume(.78f);
 
     private static final class View extends CameraSeat {
-        RhythmGame game = new RhythmGame(0);
+        RhythmGame game;
+        final List<RhythmTrack> tracks;
+        int held, serial;
+        boolean mutedLobby;
         final TideCamera link = new TideCamera();
-        boolean attaching, ready, started, jump;
+        boolean attaching, ready, started;
         int delay = 3;
         int lag;
         long origin;
         byte @Nullable [] shown;
 
-        View(int slot) {
+        View(int slot, List<RhythmTrack> tracks) {
             super(slot, POST);
+            this.tracks = tracks;
+            game = new RhythmGame(tracks.getFirst(), 1);
         }
 
         int elapsed() {
             return started
-                    ? Math.clamp((System.nanoTime() - origin) / 1000000L, 0, RhythmGame.LENGTH)
+                    ? Math.clamp((System.nanoTime() - origin) / 1000000L, 0, game.track.length())
                     : 0;
         }
     }
@@ -62,7 +68,14 @@ final class Rhythm implements Listener {
     private final Map<UUID, View> views = new HashMap<>();
     private long now;
 
-    Rhythm(Plugin plugin, MessageService msg, Board board, Tables tables, Seating seating) {
+    Rhythm(
+            Plugin plugin,
+            MessageService msg,
+            Board board,
+            Tables tables,
+            Seating seating,
+            CompletableFuture<List<RhythmTrack>> library) {
+        this.library = library;
         this.plugin = plugin;
         this.msg = msg;
         this.board = board;
@@ -101,7 +114,8 @@ final class Rhythm implements Listener {
     private void open(Player p) {
         UUID id = p.getUniqueId();
         if (views.containsKey(id)) return;
-        if (HarborSounds.resolve(MUSIC, AUDIO).isEmpty()) {
+        var tracks = library.getNow(List.of());
+        if (tracks.isEmpty() || HarborSounds.resolve(tracks.getFirst().sound(), AUDIO).isEmpty()) {
             msg.send(p, "islet.unavailable");
             return;
         }
@@ -118,7 +132,7 @@ final class Rhythm implements Listener {
             msg.send(p, "islet.unavailable");
             return;
         }
-        View v = new View(slot);
+        View v = new View(slot, tracks);
         views.put(id, v);
         tables.puzzleSeat(id, true);
         try {
@@ -137,8 +151,8 @@ final class Rhythm implements Listener {
 
     private void render(View v) {
         int ms = v.elapsed();
-        v.game.advance(ms == RhythmGame.LENGTH ? ms : Math.max(0, ms - v.lag));
-        byte[] data = v.game.frame(ms, !v.started);
+        v.game.advance(ms == v.game.track.length() ? ms : Math.max(0, ms - v.lag));
+        byte[] data = v.game.frame(ms, !v.started, ++v.serial);
         board.write(v.slot, v.shown, data);
         v.shown = data;
     }
@@ -161,19 +175,35 @@ final class Rhythm implements Listener {
             leave(p, true);
             return;
         }
-        boolean start = in.isJump() && !v.jump;
-        v.jump = in.isJump();
-        if (!v.ready || v.delay > 0) return;
+        int current = mask(in);
+        int edges = current & ~v.held;
+        v.held = current;
+        if (!v.ready || v.delay > 0 || edges == 0) return;
         if (!v.started || v.game.finished) {
-            if (!start) return;
-            v.game = new RhythmGame(mask(in));
-            v.started = true;
-            v.lag = Math.clamp(p.getPing(), 0, 200);
-            v.origin = System.nanoTime();
-            HarborSounds.play(p, MUSIC, AUDIO);
-        } else {
-            v.game.press(mask(in), Math.max(0, v.elapsed() - v.lag));
-        }
+            int index =
+                    RhythmGame.selection(
+                            v.game.track.index(),
+                            edges,
+                            TideKeys.UP,
+                            TideKeys.DOWN,
+                            v.tracks.size());
+            int level = RhythmGame.selection(v.game.level, edges, TideKeys.LEFT, TideKeys.RIGHT, 3);
+            v.game = new RhythmGame(v.tracks.get(index), level);
+            v.started = false;
+            if ((edges & TideKeys.MENU) != 0) {
+                if (HarborSounds.resolve(v.game.track.sound(), AUDIO).isEmpty()) {
+                    msg.send(p, "islet.unavailable");
+                    render(v);
+                    return;
+                }
+                v.started = true;
+                v.lag = Math.clamp(p.getPing(), 0, 200);
+                HarborSounds.stop(p, "harbor:music.lobby");
+                v.mutedLobby = true;
+                v.origin = System.nanoTime();
+                HarborSounds.play(p, v.game.track.sound(), AUDIO);
+            }
+        } else v.game.press(edges, Math.max(0, v.elapsed() - v.lag));
         render(v);
     }
 
@@ -206,7 +236,7 @@ final class Rhythm implements Listener {
                 } finally {
                     v.attaching = false;
                 }
-                v.jump = p.getCurrentInput().isJump();
+                v.held = mask(p.getCurrentInput());
                 render(v);
             }
         }
@@ -228,7 +258,10 @@ final class Rhythm implements Listener {
                 v.delay--;
                 continue;
             }
-            if (v.started && !v.game.finished && now % 2 == 0) render(v);
+            if (v.started && !v.game.finished) {
+                if (now % 20 == 0) HarborSounds.stop(p, "harbor:music.lobby");
+                if (now % 2 == 0) render(v);
+            }
         }
     }
 
@@ -239,7 +272,11 @@ final class Rhythm implements Listener {
         tables.puzzleSeat(id, false);
         try {
             seating.exit(p, v, teleport);
-            if (v.started) HarborSounds.stop(p, MUSIC, AUDIO);
+            if (v.started) HarborSounds.stop(p, v.game.track.sound(), AUDIO);
+            if (v.mutedLobby && teleport) {
+                HarborSounds.stop(p, "harbor:music.lobby");
+                HarborSounds.play(p, "harbor:music.lobby");
+            }
         } finally {
             board.release(v.slot);
         }

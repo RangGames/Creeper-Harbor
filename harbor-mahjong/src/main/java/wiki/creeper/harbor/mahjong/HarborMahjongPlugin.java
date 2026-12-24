@@ -44,7 +44,15 @@ public final class HarborMahjongPlugin extends HarborModule {
         tables = t;
         TidePuzzle tide = new TidePuzzle(this, api.messages(), board, t, seating);
         puzzle = tide;
-        Rhythm beat = new Rhythm(this, api.messages(), board, t, seating);
+        var tracks =
+                ctx.tasks()
+                        .supplyAsync(RhythmTrack::load)
+                        .exceptionally(
+                                error -> {
+                                    getSLF4JLogger().error("Could not load rhythm charts", error);
+                                    return java.util.List.of();
+                                });
+        Rhythm beat = new Rhythm(this, api.messages(), board, t, seating, tracks);
         rhythm = beat;
         ctx.listen(beat);
         Bakery shops = new Bakery(this, board, t, seating, api.flags());
