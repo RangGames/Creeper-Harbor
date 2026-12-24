@@ -178,8 +178,9 @@ final class Rhythm implements Listener {
         int current = mask(in);
         int edges = current & ~v.held;
         v.held = current;
-        if (!v.ready || v.delay > 0 || edges == 0) return;
+        if (edges == 0) return;
         if (!v.started || v.game.finished) {
+            if (!v.ready || v.delay > 0) return;
             int index =
                     RhythmGame.selection(
                             v.game.track.index(),
@@ -203,7 +204,10 @@ final class Rhythm implements Listener {
                 v.origin = System.nanoTime();
                 HarborSounds.play(p, v.game.track.sound(), AUDIO);
             }
-        } else v.game.press(edges, Math.max(0, v.elapsed() - v.lag));
+        } else {
+            int ms = v.elapsed();
+            v.game.press(edges, Math.max(0, ms - v.lag), ms);
+        }
         render(v);
     }
 
@@ -236,7 +240,7 @@ final class Rhythm implements Listener {
                 } finally {
                     v.attaching = false;
                 }
-                v.held = mask(p.getCurrentInput());
+                if (!v.started) v.held = mask(p.getCurrentInput());
                 render(v);
             }
         }

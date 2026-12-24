@@ -138,6 +138,30 @@ void selectSong(vec2 p,int track,int level){
     sprite(p,vec2(425,440),vec2(0,1810+level*56),vec2(384,54));
     sprite(p,vec2(872,187),vec2(1340,110*track),vec2(249,108));
 }
+// Play one short burst per successful hit, using the same continuous clock as notes.
+void strike(vec2 q,vec3 tint,int lane,float time){
+    int a=176+3*lane;
+    int kind=readByte(a+2);
+    if(kind==0)return;
+    float t=max(0.,time-.01*float(pairAt(a)));
+    float u=t/(kind==1?.46:.32);
+    if(u>=1.||abs(q.y)>105.)return;
+    float fade=(1.-u)*(1.-u),r=length(q);
+    vec3 light=mix(tint,ivory,.36);
+    float radius=16.+34.*(1.-fade);
+    ink+=tint*fade*(.83*exp(-r*.034)+.84*exp(-abs(q.y)*.22));
+    ink+=light*(1.-u)*exp(-abs(r-radius)*.65);
+    if(kind==1){
+        ink+=ivory*fade*exp(-abs(r-radius+6.)*.77);
+        for(int i=0;i<7;i++){
+            float angle=2.4*float(i)+.45;
+            vec2 d=vec2(cos(angle),sin(angle));
+            vec2 s=abs(q-d*vec2(1.,1.05)*(20.+(1.-fade)*27.)+vec2(0,34.*u));
+            float star=min(s.x+.19*s.y,s.y+.19*s.x);
+            ink+=mix(tint,ivory,.66)*(1.-u)*(1.-smoothstep(.5,2.55,star));
+        }
+    }
+}
 void main(){
     float unit=min(OutSize.y/648.,OutSize.x/1152.);
     vec2 local=(gl_FragCoord.xy-.5*OutSize)*vec2(1,-1)/unit;
@@ -158,7 +182,7 @@ void main(){
         label(p-vec2(171,86),9.0,aqua,0,4); label(p-vec2(171,163),9.0,ivory,4,4);
         float i=round((p.x-74.)/12.);
         if(i>=0.&&i<=16.){
-            float h=4.+(1.+sin(i*1.6+t*6.))*7.+pow(1.-fract((t+.96)*2.),4.)*14.;
+            float h=4.+(1.+sin(i*1.6+t*6.))*7.+pow(clamp(1.-(t-.01*float(pairAt(284)))*3.,0.,1.),4.)*14.;
             paint(box(p-vec2(74.+i*12.,269.-h*.5),vec2(4,h*.5),2.),mod(i,3.)<.5?sun:aqua);
         }
         sprite(p,vec2(21,290),vec2(1010,650+42*track),vec2(300,40));
@@ -202,7 +226,11 @@ void main(){
             if(p.x>=360.&&p.x<792.&&p.y>=44.&&p.y<=544.){
                 float speed=level==0?186.:level==1?216.:264.;
                 float pos=t+(491.-p.y)/speed;
-                if(abs(mod(pos+.25,.5)-.25)<.005)ink+=vec3(.06,.1,.12);
+                int cell=int(floor((pos+.01)*10.));
+                for(int j=-1;j<=0;j++){
+                    int beat=pairAt(188+2*((cell+j+48)%48));
+                    if(beat>0 && abs(pos-.01*float(beat))*speed<1.)ink+=vec3(.06,.1,.12);
+                }
                 if(abs(p.y-491.)<2.)ink=mix(ink,ivory,.45);
                 arrow(p-vec2(x,491),lane,true);
                 int idx=int(floor(pos*10.));
@@ -212,6 +240,7 @@ void main(){
                         arrow(vec2(p.x-x,(float(pairAt(a))*.01-pos)*speed),lane,false);
                 }
             }
+            if(abs(p.x-x)<53.)strike(p-vec2(x,491),c,lane,t);
             if(t<1.93)numberAt(p-vec2(576,441),4-int(t*2.),6.,sun);
         }else{
             paint(box(p-vec2(576,295),vec2(218,247),14.),navy);

@@ -15,14 +15,14 @@ class RhythmGameTest {
                 var g = new RhythmGame(track, d);
                 for (var n : track.notes())
                     if (n.level() <= d) {
-                        g.press((new int[] {2, 4, 1, 8})[n.lane()], n.time());
+                        g.press((new int[] {2, 4, 1, 8})[n.lane()], n.time(), n.time());
                     }
                 g.advance(track.length());
                 assertTrue(g.finished);
                 assertTrue(g.best > count);
                 assertEquals(g.best * 1000, g.score());
                 assertEquals(0, g.missed);
-                if (track.index() == 0 && d == 1) assertEquals(71, g.best);
+                if (track.index() == 0 && d == 1) assertEquals(58, g.best);
                 count = g.best;
                 var miss = new RhythmGame(track, d);
                 miss.advance(track.length());
@@ -55,6 +55,8 @@ class RhythmGameTest {
                     int slot = 32 + 3 * ((n.time() / 100) % 48);
                     assertEquals(n.time() / 10, read(b, slot));
                     assertEquals(n.lane() + 1, b[slot + 2]);
+                    int beat = 188 + 2 * ((n.time() / 100) % 48);
+                    assertEquals(n.level() < 2 ? n.time() / 10 : 0, read(b, beat));
                 }
             }
         }
@@ -63,16 +65,46 @@ class RhythmGameTest {
     @Test
     void boundaryAndWrongKey() {
         var g = new RhythmGame(RhythmTrack.load().getFirst(), 1);
-        g.press(2, 1962);
-        g.press(2, 1965);
+        g.press(1 | 8, 2392, 2500);
+        g.press(1, 2465, 2570);
+        g.press(8, 2480, 2590);
         assertEquals(1, g.perfect);
-        g.press(1, 2695);
+        assertEquals(1, g.combo);
+        var b = g.frame(2590, false, 1);
+        assertEquals(1, b[3]);
+        assertEquals(250, read(b, 182));
+        assertEquals(1, b[184]);
+        g.press(4, 3125, 3210);
         assertEquals(1, g.good);
-        g.press(2, 3196);
+        assertEquals(2, g.frame(3210, false, 2)[181]);
+        g.press(8, 3470, 3550);
+        assertEquals(2, g.combo);
+        g.advance(3626);
         assertEquals(1, g.missed);
         assertEquals(0, g.combo);
         g.advance(32000);
-        assertEquals(69, g.missed);
+        assertEquals(56, g.missed);
+    }
+
+    @Test
+    void overlapChoosesNearestOnce() {
+        var track =
+                new RhythmTrack(
+                        0,
+                        "test",
+                        3200,
+                        java.util.List.of(
+                                new RhythmTrack.Note(2000, 0, 0),
+                                new RhythmTrack.Note(2180, 1, 0)));
+        var g = new RhythmGame(track, 2);
+        g.press(15, 2000, 2000);
+        assertEquals(0, g.score());
+        g.press(6, 2120, 2170);
+        g.advance(2350);
+        assertEquals(1, g.missed);
+        assertEquals(1, g.perfect);
+        assertEquals(1, g.combo);
+        assertEquals(1, g.frame(2350, false, 3)[3]);
     }
 
     @Test

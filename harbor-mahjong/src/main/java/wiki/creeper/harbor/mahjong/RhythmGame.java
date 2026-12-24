@@ -8,7 +8,8 @@ final class RhythmGame {
     private static final int[] PERFECT = {100, 78, 61}, GOOD = {190, 155, 120};
     private final int[] flash = {-1000, -1000, -1000, -1000};
     private final List<RhythmTrack.Note> notes;
-    private final boolean[] hit;
+    private final int[] burstTime = new int[4], burstKind = new int[4];
+    private int beatStart;
     private int next, last = -1000, verdict;
     int combo, best, perfect, good, missed;
     boolean finished;
@@ -19,7 +20,6 @@ final class RhythmGame {
         this.track = track;
         this.level = level;
         notes = track.notes().stream().filter(n -> n.level() <= level).toList();
-        hit = new boolean[notes.size()];
     }
 
     static int selection(int current, int edge, int prev, int next, int count) {
@@ -29,48 +29,51 @@ final class RhythmGame {
 
     void advance(int ms) {
         while (next < notes.size() && notes.get(next).time() + GOOD[level] < ms) {
-            if (!hit[next]) {
-                missed++;
-                combo = 0;
-                last = ms;
-                verdict = 3;
-            }
+            missed++;
+            combo = 0;
+            last = ms;
+            verdict = 3;
             next++;
         }
         finished = ms >= track.length();
     }
 
-    void press(int edges, int ms) {
+    void press(int edges, int ms, int visualMs) {
         advance(ms);
         edges &= 15;
-        if (finished || edges == 0) return;
-        int lane = -1;
-        for (int i = 0; i < 4; i++)
-            if ((edges & KEYS[i]) != 0) {
-                flash[i] = ms;
-                lane = i;
-            }
-        if (ms < notes.getFirst().time() - GOOD[level] || ms > notes.getLast().time() + GOOD[level])
-            return;
-        last = ms;
-        if (Integer.bitCount(edges) == 1) {
-            for (int i = next; i < notes.size() && notes.get(i).time() <= ms + GOOD[level]; i++) {
-                var n = notes.get(i);
-                if (hit[i] || n.lane() != lane) continue;
-                hit[i] = true;
-                best = Math.max(best, ++combo);
-                if (Math.abs(n.time() - ms) <= PERFECT[level]) {
-                    perfect++;
-                    verdict = 1;
-                } else {
-                    good++;
-                    verdict = 2;
-                }
-                return;
+        if (finished || edges == 0 || Integer.bitCount(edges) > 2) return;
+        for (int i = 0; i < 4; i++) {
+            if ((edges & KEYS[i]) != 0) flash[i] = visualMs;
+        }
+        // Two rising edges can share one client tick. Score only the nearest eligible note.
+        int match = -1, distance = GOOD[level] + 1;
+        for (int i = next; i < notes.size() && notes.get(i).time() <= ms + GOOD[level]; i++) {
+            var n = notes.get(i);
+            int delta = Math.abs(n.time() - ms);
+            if ((edges & KEYS[n.lane()]) != 0 && delta < distance) {
+                match = i;
+                distance = delta;
             }
         }
-        combo = 0;
-        verdict = 3;
+        // An extra key has no verdict. Only an unplayed note can break a streak.
+        if (match < 0) return;
+        if (match > next) {
+            missed += match - next;
+            combo = 0;
+        }
+        next = match + 1;
+        best = Math.max(best, ++combo);
+        last = visualMs;
+        if (distance <= PERFECT[level]) {
+            perfect++;
+            verdict = 1;
+        } else {
+            good++;
+            verdict = 2;
+        }
+        int lane = notes.get(match).lane();
+        burstTime[lane] = visualMs;
+        burstKind[lane] = verdict;
     }
 
     int score() {
@@ -89,6 +92,8 @@ final class RhythmGame {
         b[2] = (byte) (ready ? 0 : finished ? 2 : 1);
         b[3] = (byte) (ms - last < 480 ? verdict : 0);
         for (int i = 0; i < 4; i++) {
+            put(b, 176 + 3 * i, burstTime[i] / 10);
+            b[178 + 3 * i] = (byte) burstKind[i];
             b[4 + i] = (byte) (score() >>> (8 * i));
             b[16 + i] = (byte) Math.clamp(23 - (ms - flash[i]) / 10, 0, 23);
         }
@@ -105,10 +110,19 @@ final class RhythmGame {
         for (int i = next; !ready && i < notes.size(); i++) {
             var n = notes.get(i);
             if (n.time() > ms + 3600) break;
-            if (hit[i]) continue;
             int slot = 32 + 3 * ((n.time() / 100) % 48);
             put(b, slot, n.time() / 10);
             b[slot + 2] = (byte) (n.lane() + 1);
+        }
+        // The backing beat stays visible after a hit and on lower difficulties.
+        var all = track.notes();
+        while (beatStart < all.size() && all.get(beatStart).time() < ms - 800) beatStart++;
+        for (int i = beatStart; !ready && i < all.size(); i++) {
+            var n = all.get(i);
+            if (n.time() > ms + 3600) break;
+            if (n.level() > 1) continue;
+            put(b, 188 + 2 * ((n.time() / 100) % 48), n.time() / 10);
+            if (n.time() <= ms) put(b, 284, n.time() / 10);
         }
         int sum = 0;
         for (int i = 0; i < 338; i++) sum += b[i] & 255;
