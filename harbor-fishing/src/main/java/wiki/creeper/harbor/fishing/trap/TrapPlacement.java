@@ -25,7 +25,6 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Quality;
-import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -47,6 +46,7 @@ final class TrapPlacement {
     private final TrapManager traps;
     private final TrapBlocks blocks;
     private final TrapMenu menu;
+    private final TrapGuide guide;
 
     TrapPlacement(
             HarborApi api,
@@ -55,7 +55,9 @@ final class TrapPlacement {
             FishingManager fishing,
             TrapManager traps,
             TrapBlocks blocks,
-            TrapMenu menu) {
+            TrapMenu menu,
+            TrapGuide guide) {
+        this.guide = guide;
         this.api = api;
         this.tasks = tasks;
         this.log = log;
@@ -66,44 +68,6 @@ final class TrapPlacement {
     }
 
     private final Set<UUID> placing = new HashSet<>();
-
-    void guide() {
-        for (var player : Bukkit.getOnlinePlayers()) {
-            var stack = player.getInventory().getItemInMainHand();
-            if (stack.getType() == Material.BARREL
-                    && traps.fishingItem(stack)
-                            .filter(d -> d.type() == ItemDef.Type.TRAP)
-                            .isPresent()) guide(player);
-        }
-    }
-
-    void guide(Player player) {
-        var at = player.getLocation();
-        if (at == null) return;
-        var region = fishing.regionAt(at).orElse(null);
-        var buoy =
-                region == null
-                        ? null
-                        : TrapBlocks.nearestBuoy(region, at, Double.POSITIVE_INFINITY);
-        if (buoy == null) {
-            api.ui().actionBar(player, api.messages().get("fishing.trap.not_zone"));
-            return;
-        }
-        int x = (int) Math.floor(buoy.x()), z = (int) Math.floor(buoy.z());
-        long distance = Math.round(Math.hypot(buoy.x() - at.getX(), buoy.z() - at.getZ()));
-        api.ui()
-                .actionBar(
-                        player,
-                        ClickHints.text(
-                                "통발 부표  X "
-                                        + x
-                                        + "  Z "
-                                        + z
-                                        + "  ·  "
-                                        + distance
-                                        + "m  ·  부표 근처 수면이나 발판 우클릭",
-                                NamedTextColor.AQUA));
-    }
 
     /**
      * Places a trap near the buoy spot closest to the target block.
@@ -122,12 +86,14 @@ final class TrapPlacement {
         Location targetLoc = target.getLocation().add(0.5, 0, 0.5);
         Optional<RegionDef> region = fishing.regionAt(targetLoc);
         if (region.isEmpty() || region.get().trapZone().isEmpty()) {
-            api.messages().send(player, "fishing.trap.not_zone");
+            if (hand != null) guide.start(player);
+            else api.messages().send(player, "fishing.trap.not_zone");
             return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.NOT_ZONE));
         }
         RegionDef.Point buoy = TrapBlocks.nearestBuoy(region.get(), targetLoc, b.trapBuoyRadius());
         if (buoy == null) {
-            api.messages().send(player, "fishing.trap.not_zone");
+            if (hand != null) guide.start(player);
+            else api.messages().send(player, "fishing.trap.not_zone");
             return CompletableFuture.completedFuture(TrapAction.of(TrapAction.Outcome.NOT_ZONE));
         }
         World world = target.getWorld();
@@ -217,6 +183,7 @@ final class TrapPlacement {
                                                         ? TrapAction.Outcome.OCCUPIED
                                                         : TrapAction.Outcome.FAILED);
                             }
+                            guide.clear(uuid);
                             blocks.build(spot, id, def, player);
                             api.messages()
                                     .send(

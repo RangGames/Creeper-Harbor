@@ -146,6 +146,16 @@ final class TrapViews implements Listener {
         }
     }
 
+    boolean occupied(UUID owner, String world, int x, int z) {
+        Set<Long> ids = byOwner.get(owner);
+        if (ids == null) return false;
+        for (long id : ids) {
+            View v = views.get(id);
+            if (v != null && v.x == x && v.z == z && v.world.equals(world)) return true;
+        }
+        return false;
+    }
+
     /** ID of a trap shown at that block (any owner; empty if none). */
     @Nullable Long trapIdAt(Location at) {
         World w = at.getWorld();

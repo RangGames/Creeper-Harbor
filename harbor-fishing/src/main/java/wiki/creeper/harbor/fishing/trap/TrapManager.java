@@ -78,6 +78,7 @@ public final class TrapManager implements TrapService, Listener {
     private final TrapViews views;
     private final TrapBlocks blocks;
     private final TrapPlacement placement;
+    private final TrapGuide guide;
     private final TrapCalculator calculator;
     private final TrapHarvest harvests;
     private final TrapRetrieval retrieval;
@@ -96,7 +97,8 @@ public final class TrapManager implements TrapService, Listener {
         this.views = new TrapViews(plugin, api, log, this);
         this.blocks = new TrapBlocks(views);
         this.menu = new TrapMenu(api, this);
-        this.placement = new TrapPlacement(api, tasks, log, fishing, this, blocks, menu);
+        this.guide = new TrapGuide(plugin, api, fishing, this, views);
+        this.placement = new TrapPlacement(api, tasks, log, fishing, this, blocks, menu, guide);
         this.calculator = new TrapCalculator(api, tasks, jobs, log, fishing, this);
         this.harvests = new TrapHarvest(plugin, api, tasks, log, fishing, this, blocks, menu);
         this.retrieval = new TrapRetrieval(api, tasks, log, this, blocks, harvests);
@@ -105,7 +107,9 @@ public final class TrapManager implements TrapService, Listener {
     public void start() {
         views.start();
         retrieval.start();
-        var _ = tasks.timer(20, 20, placement::guide);
+        int ticks =
+                Math.max(1, balance().balance().integer("quest.tracker.waypoint_refresh_ticks", 5));
+        var _ = tasks.timer(ticks, ticks, guide::tick);
     }
 
     /** Listener that keeps the owner-only looks (register with the module). */
@@ -126,6 +130,7 @@ public final class TrapManager implements TrapService, Listener {
 
     public void shutdown() {
         inFlight.clear();
+        guide.shutdown();
         views.shutdown();
     }
 
@@ -288,12 +293,22 @@ public final class TrapManager implements TrapService, Listener {
         if (target == null || target.getType() != Material.WATER) {
             Block clicked = event.getClickedBlock();
             if (clicked == null) {
-                placement.guide(player);
+                guide.start(player);
                 return;
             }
             target = clicked.getRelative(event.getBlockFace());
         }
         var _ = placement.place(player, hand, def.get(), target);
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        guide.clear(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onChangeWorld(org.bukkit.event.player.PlayerChangedWorldEvent event) {
+        guide.clear(event.getPlayer().getUniqueId());
     }
 
     /** Right-clicking an owner-only look opens the trap (only its owner can see it). */
@@ -303,6 +318,19 @@ public final class TrapManager implements TrapService, Listener {
             return;
         }
         Entity clicked = event.getRightClicked();
+        Player player = event.getPlayer();
+        Block water = guide.clicked(player, clicked);
+        if (water != null) {
+            event.setCancelled(true);
+            var hand = player.getInventory().getItemInMainHand();
+            var def = fishingItem(hand).filter(d -> d.type() == ItemDef.Type.TRAP);
+            if (player.getGameMode() != GameMode.SPECTATOR
+                    && hand.getType() == Material.BARREL
+                    && def.isPresent()) {
+                var _ = placement.place(player, hand, def.get(), water);
+            }
+            return;
+        }
         Long id = views.trapIdOf(clicked);
         if (id == null) {
             return;

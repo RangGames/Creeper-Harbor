@@ -26,13 +26,22 @@ final class TrapBlocks {
     }
 
     static RegionDef.@Nullable Point nearestBuoy(RegionDef region, Location at, double radius) {
+        return nearest(region.trapZone(), at.getX(), at.getZ(), radius, p -> true);
+    }
+
+    static RegionDef.@Nullable Point nearest(
+            java.util.List<RegionDef.Point> points,
+            double x,
+            double z,
+            double radius,
+            java.util.function.Predicate<RegionDef.Point> eligible) {
         RegionDef.Point best = null;
         double bestDist = radius * radius;
-        for (RegionDef.Point p : region.trapZone()) {
-            double dx = p.x() - at.getX();
-            double dz = p.z() - at.getZ();
+        for (RegionDef.Point p : points) {
+            double dx = p.x() - x;
+            double dz = p.z() - z;
             double d = dx * dx + dz * dz;
-            if (d <= bestDist) {
+            if (d <= bestDist && eligible.test(p)) {
                 best = p;
                 bestDist = d;
             }
