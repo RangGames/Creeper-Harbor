@@ -42,7 +42,8 @@ final class CookRules {
         }
     }
 
-    record Dish(Method method, int required, String effect) {
+    record Dish(
+            Method method, int required, String effect, java.util.Optional<Sashimi.Style> style) {
         static Dish of(Balance balance, String key) {
             String path = "kitchen.recipes." + key.substring(key.lastIndexOf('/') + 1) + ".";
             Method method;
@@ -58,7 +59,10 @@ final class CookRules {
             return new Dish(
                     method,
                     wiki.creeper.harbor.economy.content.RecipeDef.cookingLevel(balance, key),
-                    balance.string(path + "effect").orElse("허기 회복"));
+                    balance.string(path + "effect").orElse("허기 회복"),
+                    method == Method.CUT
+                            ? Sashimi.Style.find(key.substring(key.lastIndexOf('/') + 1))
+                            : java.util.Optional.empty());
         }
     }
 

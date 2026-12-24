@@ -6087,3 +6087,17 @@ inventory_ui:
   objective: "목표 편집"
   prerequisites: "레벨 · 전직 · 주차 · 선행 퀘스트"
   requires: "선행 조건"
+
+sashimi:
+  label: "회뜨기"
+  hint: "A·D로 두께 조절 · Shift를 누르고 민트색에서 놓기"
+  ready: "<gold>주문 <goal>㎜  <white>칼 간격 <width>㎜  <aqua>A·D 조절 · Shift 당기기  <white><piece>/3"
+  draw: "<white>칼끝 <depth>%  <aqua><stop>%에서 놓기  <gold><piece>/3"
+  result: "<gold><comment>  <white><score>점"
+  perfect: "깔끔한 한 점!"
+  early: "칼이 덜 들어갔어요"
+  late: "너무 깊게 썰었어요"
+  thin: "조금 더 두껍게"
+  thick: "조금 더 얇게"
+  complete: "<gold>한 접시 완성!  <white>손질 <score>점  <gray>·  <aqua><widths>㎜"
+  timeout: "<gray>회뜨기 시간이 끝났습니다. 재료는 그대로입니다."

@@ -63,6 +63,19 @@ public final class Kitchen implements Listener {
         return CookRules.Dish.of(api.content().snapshot().single(Balance.TYPE), r.id().name());
     }
 
+    private String plain(String key) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                .serialize(api.messages().get("sashimi." + key));
+    }
+
+    String label(CookRules.Dish dish) {
+        return dish.style().isPresent() ? plain("label") : dish.method().label;
+    }
+
+    String hint(CookRules.Dish dish) {
+        return dish.style().isPresent() ? plain("hint") : dish.method().hint;
+    }
+
     void open(Player player) {
         UUID id = player.getUniqueId();
         if (active.containsKey(id)) {
@@ -230,7 +243,7 @@ public final class Kitchen implements Listener {
         Session session = new Session(player, selection, at);
         active.put(player.getUniqueId(), session);
         if (timer == null) timer = tasks.timer(1, 1, this::tick);
-        note(player, selection.dish().method().hint + " · 화로를 떠나면 재료를 쓰지 않고 취소됩니다.");
+        note(player, hint(selection.dish()) + " · 화로를 떠나면 재료를 쓰지 않고 취소됩니다.");
     }
 
     private void finish(Player p, Selection s, double performance) {
@@ -299,10 +312,33 @@ public final class Kitchen implements Listener {
                                 });
     }
 
+    @EventHandler
+    public void sliceInput(PlayerInputEvent event) {
+        var session = active.get(event.getPlayer().getUniqueId());
+        if (session == null || session.slicing == null) return;
+        var input = event.getInput();
+        session.slicing.input(input.isLeft(), input.isRight(), input.isSneak());
+    }
+
+    // A and D adjust the blade. Walking forward or back still lets the cook leave.
+    @EventHandler(ignoreCancelled = true)
+    public void sliceMove(PlayerMoveEvent event) {
+        if (event instanceof PlayerTeleportEvent || !event.hasChangedPosition()) return;
+        var session = active.get(event.getPlayer().getUniqueId());
+        if (session == null || session.slicing == null) return;
+        var input = event.getPlayer().getCurrentInput();
+        if ((input.isLeft() || input.isRight()) && !input.isForward() && !input.isBackward()) {
+            var to = event.getTo().clone();
+            to.setX(event.getFrom().getX());
+            to.setZ(event.getFrom().getZ());
+            event.setTo(to);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void sneak(PlayerToggleSneakEvent event) {
         Session s = active.get(event.getPlayer().getUniqueId());
-        if (s != null && event.isSneaking() && s.game.press()) {
+        if (s != null && s.slicing == null && event.isSneaking() && s.game.press()) {
             Player p = event.getPlayer();
             p.playSound(
                     java.util.Objects.requireNonNull(p.getLocation()),
@@ -340,6 +376,17 @@ public final class Kitchen implements Listener {
             if (!p.isOnline() || p.isDead() || !s.nearby()) {
                 remove(p);
                 if (p.isOnline()) note(p, "화로에서 멀어져 조리를 취소했습니다.");
+                continue;
+            }
+            var slicing = s.slicing;
+            if (slicing != null) {
+                if (slicing.expired()) {
+                    remove(p);
+                    api.messages().send(p, "sashimi.timeout");
+                } else if (slicing.done()) {
+                    remove(p);
+                    finish(p, s.selection, slicing.performance());
+                } else s.slice(slicing);
                 continue;
             }
             if (s.game.done()) {
@@ -388,6 +435,9 @@ public final class Kitchen implements Listener {
         final Player player;
         final Selection selection;
         final CookRules.Round game;
+        final @Nullable Sashimi slicing;
+        int shown;
+        int previousWidth = -1;
         final Location at;
         final ItemDisplay plate;
         final TextDisplay progress;
@@ -396,6 +446,16 @@ public final class Kitchen implements Listener {
             player = p;
             selection = s;
             game = new CookRules.Round(s.dish().method());
+            slicing =
+                    s.dish()
+                            .style()
+                            .map(
+                                    style ->
+                                            new Sashimi(
+                                                    style,
+                                                    api.content().snapshot().single(Balance.TYPE),
+                                                    p.getCurrentInput().isSneak()))
+                            .orElse(null);
             at = stove.clone();
             var pos = at.clone().add(0, 1.12, 0);
             var ingredient =
@@ -431,6 +491,10 @@ public final class Kitchen implements Listener {
                         org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Kitchen.class), plate);
             p.showEntity(
                     org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Kitchen.class), progress);
+            if (slicing != null) {
+                progress.text(Component.text(s.result().name(), NamedTextColor.GOLD));
+                return;
+            }
             p.playSound(at, Sound.BLOCK_CAMPFIRE_CRACKLE, .6f, 1.2f);
         }
 
@@ -445,6 +509,27 @@ public final class Kitchen implements Listener {
             return player.getWorld().equals(at.getWorld())
                     && java.util.Objects.requireNonNull(player.getLocation()).distanceSquared(at)
                             <= radius * radius;
+        }
+
+        void slice(Sashimi board) {
+            board.tick();
+            boolean cut = shown != board.count;
+            if (cut) {
+                shown = board.count;
+                player.playSound(
+                        at,
+                        board.lastScore == 100
+                                ? Sound.BLOCK_NOTE_BLOCK_CHIME
+                                : Sound.BLOCK_WOODEN_BUTTON_CLICK_ON,
+                        .55f,
+                        1.4f);
+                if (board.complete()) plate.setItemStack(api.items().create(selection.result(), 1));
+            }
+            if (cut || board.drawing() || previousWidth != board.width || game.elapsed % 4 == 0) {
+                SashimiView.show(player, board, api.messages());
+                previousWidth = board.width;
+            }
+            game.elapsed++;
         }
 
         void tick() {
@@ -492,7 +577,10 @@ public final class Kitchen implements Listener {
         void clear() {
             progress.remove();
             plate.remove();
-            if (player.isOnline()) player.sendActionBar(Component.empty());
+            if (player.isOnline()) {
+                if (slicing != null) player.clearTitle();
+                player.sendActionBar(Component.empty());
+            }
         }
     }
 }

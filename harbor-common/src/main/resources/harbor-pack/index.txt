@@ -38,6 +38,7 @@ assets/harbor/font/paper_menu.json
 assets/harbor/font/port.json
 assets/harbor/font/quick_menu.json
 assets/harbor/font/ranking.json
+assets/harbor/font/sashimi.json
 assets/harbor/font/settings.json
 assets/harbor/font/social.json
 assets/harbor/font/status.json
@@ -796,6 +797,19 @@ assets/harbor/textures/font/ranking/part_9.png
 assets/harbor/textures/font/ranking/ranks0.png
 assets/harbor/textures/font/ranking/ranks1.png
 assets/harbor/textures/font/ranking/stats.png
+assets/harbor/textures/font/sashimi/band.png
+assets/harbor/textures/font/sashimi/board0.png
+assets/harbor/textures/font/sashimi/board1.png
+assets/harbor/textures/font/sashimi/board2.png
+assets/harbor/textures/font/sashimi/board3.png
+assets/harbor/textures/font/sashimi/board4.png
+assets/harbor/textures/font/sashimi/cursor.png
+assets/harbor/textures/font/sashimi/knife.png
+assets/harbor/textures/font/sashimi/plate.png
+assets/harbor/textures/font/sashimi/ruler.png
+assets/harbor/textures/font/sashimi/slice.png
+assets/harbor/textures/font/sashimi/stop.png
+assets/harbor/textures/font/sashimi/width.png
 assets/harbor/textures/font/settings/audio_0_0.png
 assets/harbor/textures/font/settings/audio_0_1.png
 assets/harbor/textures/font/settings/audio_1_0.png

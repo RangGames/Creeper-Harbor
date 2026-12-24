@@ -112,7 +112,7 @@ final class KitchenMenu {
         var lore = new ArrayList<Component>();
         var old = item.getData(DataComponentTypes.LORE);
         if (old != null) lore.addAll(old.lines());
-        lore.add(line(dish.method().label + "  ·  " + dish.effect(), NamedTextColor.AQUA));
+        lore.add(line(kitchen.label(dish) + "  ·  " + dish.effect(), NamedTextColor.AQUA));
         lore.add(
                 line(
                         "숙련 Lv." + dish.required() + "  ·  " + history.count() + "회 조리",
@@ -158,7 +158,7 @@ final class KitchenMenu {
         if (!unlocked(r)) {
             item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
             return item;
-        } else if (prep) lore.add(line(dish.method().hint, NamedTextColor.GREEN));
+        } else if (prep) lore.add(line(kitchen.hint(dish), NamedTextColor.GREEN));
         else if (shelf.shortage(r) == 0)
             lore.add(line("재료 준비 완료  ·  클릭해서 고르기", NamedTextColor.GREEN));
         else lore.add(line("재료 부족  ·  클릭해서 살펴보기", NamedTextColor.GRAY));
@@ -404,7 +404,7 @@ final class KitchenMenu {
                                 ? "숙련도와 해금 조건을 확인하세요."
                                 : batch > 1
                                         ? "오른쪽 시계로 빠른 조리를 선택하세요."
-                                        : kitchen.dish(r).method().hint,
+                                        : kitchen.hint(kitchen.dish(r)),
                         "재료를 하나씩 넣어 주세요.",
                         "잠금 · 고유 번호 · 최고 품질 어종은 제외됩니다."),
                 e -> menu.afterClick(p, () -> cook(r, false)));
