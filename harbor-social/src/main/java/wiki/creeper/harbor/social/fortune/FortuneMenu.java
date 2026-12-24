@@ -65,16 +65,16 @@ final class FortuneMenu {
 
     /** The shell was clicked. */
     void open(Player player) {
-        fortunes.read(player, true, f -> finished(player, f), f -> shuffle(player, f));
+        fortunes.read(player, true, f -> finished(player, f), d -> shuffle(player, d));
     }
 
     void review(Player player) {
-        fortunes.read(player, false, f -> finished(player, f), f -> finished(player, f));
+        fortunes.read(player, false, f -> finished(player, f), d -> {});
     }
 
     // ------------------------------------------------------------------ shuffle → pick → flip
 
-    private void shuffle(Player player, Fortune f) {
+    private void shuffle(Player player, java.time.LocalDate day) {
         Menu menu = new Menu(msg().get("social.fortune.title_shuffle"), 6);
         SplittableRandom r = new SplittableRandom(System.nanoTime());
         frame(menu, r);
@@ -89,7 +89,7 @@ final class FortuneMenu {
                                     player,
                                     () -> {
                                         if (last) {
-                                            pick(player, f);
+                                            pick(player, day, r.nextLong());
                                             return;
                                         }
                                         frame(menu, r);
@@ -109,10 +109,10 @@ final class FortuneMenu {
         }
     }
 
-    private void pick(Player player, Fortune f) {
+    private void pick(Player player, java.time.LocalDate day, long shuffle) {
         Menu menu = new Menu(msg().get("social.fortune.title_pick"), 6);
         Set<Integer> taken = new HashSet<>();
-        int[] picked = {0};
+        List<Integer> picked = new ArrayList<>();
         for (int i = 0; i < SPREAD.length; i++) {
             menu.button(SPREAD[i], placeholder(i), null);
         }
@@ -128,13 +128,44 @@ final class FortuneMenu {
                     slot,
                     fortunes.text().back(),
                     e -> {
-                        if (taken.contains(slot) || picked[0] >= SPREAD.length) {
+                        if (taken.contains(slot) || picked.size() >= SPREAD.length) {
                             return;
                         }
                         taken.add(slot);
-                        int index = picked[0]++;
+                        int index = picked.size();
+                        picked.add(slot - FAN[0]);
                         menu.clear(slot);
-                        flip(player, menu, f, index, picked[0] == SPREAD.length);
+                        menu.button(SPREAD[index], fortunes.text().back(), null);
+                        if (picked.size() != SPREAD.length) return;
+                        if (!day.equals(fortunes.day())) {
+                            player.closeInventory();
+                            fortunes.social().send(player, "social.fortune.not_drawn");
+                            return;
+                        }
+                        var picks =
+                                new FortuneRoll.Picks(
+                                        picked.get(0), picked.get(1), picked.get(2), shuffle);
+                        fortunes.draw(
+                                player,
+                                day,
+                                picks,
+                                f -> {
+                                    if (!menu.showing(player) || !f.day().equals(fortunes.day()))
+                                        return;
+                                    flip(player, menu, f, 0, false);
+                                    var _ =
+                                            tasks.later(
+                                                    9,
+                                                    menu.ifOpen(
+                                                            player,
+                                                            () -> flip(player, menu, f, 1, false)));
+                                    var _ =
+                                            tasks.later(
+                                                    18,
+                                                    menu.ifOpen(
+                                                            player,
+                                                            () -> flip(player, menu, f, 2, true)));
+                                });
                     });
         }
         menu.open(player);

@@ -144,7 +144,7 @@ public final class FortuneService {
             Player player,
             boolean atShell,
             Consumer<Fortune> existingReading,
-            Consumer<Fortune> freshReading) {
+            Consumer<LocalDate> ready) {
         Optional<Fortune> known = cached(player.getUniqueId());
         if (known.isPresent()) {
             existingReading.accept(known.get());
@@ -167,29 +167,38 @@ public final class FortuneService {
                         social.send(player, "social.fortune.not_drawn");
                         return;
                     }
-                    CompletableFuture<Set<String>> caught =
-                            collection
-                                    ? CollectionPool.caught(social.api(), uuid)
-                                    : CompletableFuture.completedFuture(Set.of());
+                    ready.accept(d);
+                });
+    }
+
+    private record Context(Set<String> caught, boolean twoFair) {}
+
+    void draw(Player player, LocalDate d, FortuneRoll.Picks picks, Consumer<Fortune> reveal) {
+        if (!shellServer() || !d.equals(day())) {
+            social.send(player, "social.fortune.not_drawn");
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        CompletableFuture<Set<String>> caught =
+                collection
+                        ? CollectionPool.caught(social.api(), uuid)
+                        : CompletableFuture.completedFuture(Set.of());
+        social.then(
+                player,
+                caught.thenCombine(store.lastTwoFair(uuid, d), Context::new),
+                ctx -> {
+                    if (!d.equals(day())) return;
+                    Fortune rolled = roll(uuid, d, ctx.caught(), picks, ctx.twoFair());
                     social.then(
                             player,
-                            caught,
-                            ids -> {
+                            store.insert(uuid, rolled, bal().charmEvery()),
+                            drawn -> {
                                 if (!d.equals(day())) return;
-                                Fortune rolled = roll(uuid, d, ids);
-                                social.then(
-                                        player,
-                                        store.insert(uuid, rolled, bal().charmEvery()),
-                                        drawn -> {
-                                            if (!d.equals(day())) return;
-                                            remember(player, drawn.fortune());
-                                            if (drawn.fresh()) {
-                                                stamp(player, drawn.fortune(), drawn.stats());
-                                                freshReading.accept(drawn.fortune());
-                                            } else {
-                                                existingReading.accept(drawn.fortune());
-                                            }
-                                        });
+                                remember(player, drawn.fortune());
+                                if (drawn.fresh()) {
+                                    stamp(player, drawn.fortune(), drawn.stats());
+                                }
+                                reveal.accept(drawn.fortune());
                             });
                 });
     }
@@ -199,7 +208,8 @@ public final class FortuneService {
         apply(player);
     }
 
-    private Fortune roll(UUID uuid, LocalDate d, Set<String> caught) {
+    private Fortune roll(
+            UUID uuid, LocalDate d, Set<String> caught, FortuneRoll.Picks picks, boolean twoFair) {
         FortuneRoll.Target target =
                 FortuneRoll.target(
                         social.api().content().snapshot().all(FishDef.TYPE).values(),
@@ -216,7 +226,9 @@ public final class FortuneService {
                 List.of(target.region()),
                 FortuneRoll.firstHour(b.hourFrom(), social.api().time().now().getHour()),
                 b.hourTo(),
-                b.numberMax());
+                b.numberMax(),
+                picks,
+                twoFair);
     }
 
     /** A stamp for a fresh draw, and what the stamps give. */

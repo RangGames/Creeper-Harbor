@@ -13,10 +13,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.model.Grade;
 
-/**
- * Draws a fortune. The result depends only on (player, day) and the candidates, so drawing again
- * gives the same reading (the stored row is still the source of truth). No server API.
- */
+/** Each card has a separate stream. Only the committed row is used for reviews. */
 public final class FortuneRoll {
 
     /** Chance (percent) that an NPC adds a line. */
@@ -88,6 +85,26 @@ public final class FortuneRoll {
         return new SplittableRandom(seed);
     }
 
+    record Picks(int grade, int field, int luck, long shuffle) {
+        Picks {
+            if (grade < 0
+                    || grade >= 7
+                    || field < 0
+                    || field >= 7
+                    || luck < 0
+                    || luck >= 7
+                    || grade == field
+                    || field == luck
+                    || grade == luck)
+                throw new IllegalArgumentException("Expected three distinct positions");
+        }
+
+        SplittableRandom stream(UUID player, LocalDate day, int slot) {
+            long daily = random(player, day).nextLong();
+            return new SplittableRandom(daily ^ shuffle ^ ((slot + 1) * 0xD1342543DE82EF95L));
+        }
+    }
+
     /**
      * @param fish lucky fish candidates (ids, may be empty)
      * @param places lucky region candidates (ids, may be empty)
@@ -95,7 +112,7 @@ public final class FortuneRoll {
      * @param hourTo last lucky hour candidate
      * @param numberMax lucky numbers go 1..numberMax
      */
-    public static Fortune roll(
+    static Fortune roll(
             FortuneRules rules,
             UUID player,
             LocalDate day,
@@ -103,9 +120,15 @@ public final class FortuneRoll {
             List<String> places,
             int hourFrom,
             int hourTo,
-            int numberMax) {
-        SplittableRandom r = random(player, day);
-        FortuneRules.Grade grade = weighted(rules.grades(), r);
+            int numberMax,
+            Picks picks,
+            boolean twoFair) {
+        var gradeRandom = picks.stream(player, day, picks.grade());
+        FortuneRules.Grade grade = weighted(rules.grades(), gradeRandom);
+        // A third fair draw becomes good. Great and bad keep their original odds.
+        if (twoFair && grade.id().equals("fair"))
+            grade = rules.grade(FortuneRules.GOOD).orElse(grade);
+        var r = picks.stream(player, day, picks.field());
         boolean bad = grade.id().equals(FortuneRules.BAD);
         List<String> fieldIds = FortuneRules.FIELD_IDS;
         String focus = fieldIds.get(r.nextInt(fieldIds.size()));
@@ -121,6 +144,7 @@ public final class FortuneRoll {
             }
             stars.add(s);
         }
+        r = picks.stream(player, day, picks.luck());
         @Nullable String luckyFish = fish.isEmpty() ? null : fish.get(r.nextInt(fish.size()));
         @Nullable String place = places.isEmpty() ? null : places.get(r.nextInt(places.size()));
         int from = Math.clamp(hourFrom, 0, 23);

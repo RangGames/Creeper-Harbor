@@ -126,6 +126,23 @@ public final class FortuneStore {
      * Stores a fresh draw unless one exists (two servers or double clicks), then returns the stored
      * one; {@code fresh} tells whether this call stored it.
      */
+    CompletableFuture<Boolean> lastTwoFair(UUID player, LocalDate day) {
+        return db.async(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT grade FROM social_fortune WHERE uuid=? AND day<? ORDER BY day DESC LIMIT 2")) {
+                        ps.setObject(1, player);
+                        ps.setDate(2, Date.valueOf(day));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            for (int i = 0; i < 2; i++)
+                                if (!rs.next() || !"fair".equals(rs.getString(1))) return false;
+                            return true;
+                        }
+                    }
+                });
+    }
+
     public record Drawn(Fortune fortune, boolean fresh, Stats stats) {}
 
     public CompletableFuture<Drawn> insert(UUID player, Fortune f, int charmEvery) {

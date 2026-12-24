@@ -87,6 +87,69 @@ class FortuneTest {
                         .untilCharm(7));
     }
 
+    private static Fortune result(
+            FortuneRules rules, LocalDate date, int g, int f, int l, boolean streak) {
+        return FortuneRoll.roll(
+                rules,
+                new UUID(369, 48),
+                date,
+                List.of("fish/a", "fish/b"),
+                List.of("region/harbor"),
+                9,
+                23,
+                100,
+                new FortuneRoll.Picks(g, f, l, 17),
+                streak);
+    }
+
+    @Test
+    void choicesAndFairStreak() {
+        var card = new FortuneRules.Card("test", "minecraft:paper", "");
+        var weights = List.of(8, 27, 35, 22, 8);
+        var grades =
+                java.util.stream.IntStream.range(0, 5)
+                        .mapToObj(
+                                i ->
+                                        new FortuneRules.Grade(
+                                                FortuneRules.GRADE_IDS.get(i),
+                                                "name",
+                                                "#ffffff",
+                                                weights.get(i),
+                                                1,
+                                                card,
+                                                List.of()))
+                        .toList();
+        var rules = new FortuneRules(grades, List.of(), card, "", List.of(), List.of(), List.of());
+        var seen = new java.util.HashMap<String, Integer>();
+        int gradeDiff = 0, fieldDiff = 0, luckDiff = 0;
+        int streak = 0;
+        for (int i = 0; i < 10000; i++) {
+            var date = LocalDate.of(2026, 12, 24).plusDays(i);
+            var base = result(rules, date, 0, 1, 2, false);
+            seen.merge(base.grade(), 1, Integer::sum);
+            var safe = result(rules, date, 0, 1, 2, true);
+            assertEquals(base.grade().equals("fair") ? "good" : base.grade(), safe.grade());
+            var actual = result(rules, date, 0, 1, 2, streak == 2);
+            streak = actual.grade().equals("fair") ? streak + 1 : 0;
+            assertTrue(streak < 3);
+            var second = result(rules, date, 0, 3, 2, false);
+            var third = result(rules, date, 0, 1, 3, false);
+            assertEquals(base.grade(), second.grade());
+            assertEquals(base.grade(), third.grade());
+            assertEquals(base.focus(), third.focus());
+            assertEquals(base.number(), second.number());
+            if (!base.grade().equals(result(rules, date, 3, 1, 2, false).grade())) gradeDiff++;
+            if (!base.focus().equals(second.focus())) fieldDiff++;
+            if (base.number() != third.number()) luckDiff++;
+        }
+        for (int i = 0; i < 5; i++)
+            assertTrue(
+                    Math.abs(seen.get(FortuneRules.GRADE_IDS.get(i)) - weights.get(i) * 100) < 200);
+        assertTrue(gradeDiff > 5000 && fieldDiff > 5000 && luckDiff > 5000);
+        org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class, () -> new FortuneRoll.Picks(0, 0, 1, 17));
+    }
+
     @Test
     void eveningDrawsAndBadLuckRecovery() {
         var card = new FortuneRules.Card("test", "minecraft:paper", "");
@@ -110,7 +173,9 @@ class FortuneTest {
                             List.of("region/harbor"),
                             FortuneRoll.firstHour(9, h),
                             23,
-                            10);
+                            10,
+                            new FortuneRoll.Picks(0, 1, 2, 0),
+                            false);
             assertTrue(f.hour() >= Math.max(h, 9) && f.hour() <= 23);
             assertTrue(f.missionOpen());
             assertEquals("good", f.withProgress(3, true).effectiveGrade());
