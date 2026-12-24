@@ -77,7 +77,8 @@ final class Fieldwork {
             if (quest.isEmpty() || entry == null || entry.state() != QuestState.ACTIVE) continue;
             var def = quest.get();
             if (!engine.runsHere(def)) continue;
-            for (var objective : QuestMachine.current(def, entry.progress())) {
+            for (var base : QuestMachine.current(def, entry.progress())) {
+                var objective = TaleStories.action(engine, def, entry.progress(), base);
                 if (!objective.type().equals("fieldwork") || !near(player, def, objective))
                     continue;
                 Attempt next =
@@ -146,7 +147,7 @@ final class Fieldwork {
                     (def, o) -> def.id().equals(a.def.id()) && o.key().equals(a.objective.key()),
                     1,
                     false);
-            String key = QuestScenes.key(a.def, a.objective) + ".found";
+            String key = TaleStories.discovery(engine, a.def, a.entry.progress(), a.objective);
             if (messages.has(key)) {
                 var found = messages.get(key);
                 messages.send(

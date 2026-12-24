@@ -159,12 +159,12 @@ final class RewardGrants {
                             .thenApply(
                                     ok -> {
                                         if (player.isOnline()) {
-                                            grant(player, def, snap, ref, itemNames);
+                                            grant(player, def, progress, ref, itemNames);
                                         }
                                         return true;
                                     });
         } else {
-            grant(player, def, snap, ref, itemNames);
+            grant(player, def, progress, ref, itemNames);
             grantDone = CompletableFuture.completedFuture(true);
         }
         idempotent.add(grantDone);
@@ -235,20 +235,17 @@ final class RewardGrants {
     }
 
     /** Experience, affinity, hints and items (main thread, online). */
-    void grant(
-            Player player,
-            QuestDef def,
-            Progress.Snapshot snap,
-            String ref,
-            List<String> itemNames) {
+    void grant(Player player, QuestDef def, Progress progress, String ref, List<String> itemNames) {
         UUID uuid = player.getUniqueId();
         Rewards rewards = def.rewards();
+        var snap = progress.snap();
         if (snap.exp() > 0) {
             engine.deps.jobs().grantExp(uuid, new ExpGrant(ExpSource.QUEST, snap.exp(), null, ref));
         }
         for (Rewards.AffinityReward a : rewards.affinity()) {
             engine.deps.affinity().add(uuid, a.npc(), a.value(), AffinitySource.QUEST);
         }
+        TaleStories.grant(engine, player, def, progress);
         for (Rewards.HintReward h : rewards.hints()) {
             RegionId region =
                     h.region() != null ? h.region() : engine.highestRegion(uuid).orElse(null);

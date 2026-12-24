@@ -116,8 +116,7 @@ final class QuestNotifier {
                     messages.send(player, chatKey, all);
                     // Optional NPC reply after a successful turn-in, following the chat preference.
                     if (kind == Kind.COMPLETED) {
-                        String reply = "quest_reply." + def.id().id().path().replace('/', '.');
-                        if (messages.has(reply)) messages.send(player, reply);
+                        TaleStories.sendEnding(engine, player, def);
                     }
                 }
                 case TITLE ->

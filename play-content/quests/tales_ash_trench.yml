@@ -171,6 +171,7 @@
   end_npc: npc/morae
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 먹물 종이에 남은 흰 줄 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
     - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 빌린 연필 확인하기, waypoint: npc/post}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 다온 곁 · 분실물 봉투 끝 톡톡 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/post}
     - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 연필 돌려주기, waypoint: npc/artisan}
@@ -348,6 +349,7 @@
   end_npc: npc/dockkeeper
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 유담 곁 · 배 그림에 표시한 소리 자리 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/dockkeeper}
     - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 배 옆으로 부르기, waypoint: npc/morae}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 지호 곁 · 지호의 장갑에서 물방울 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/morae}
     - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 물 밖에서 들어 보자고 하기, waypoint: npc/shipwright}
@@ -530,6 +532,7 @@
   end_npc: npc/cook
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 보리의 식사 평 옆 빈칸 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
     - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 밥값 정산 알리기, waypoint: npc/morae}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 정산표 마지막 칸 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
     - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 완납 도장 받기, waypoint: npc/auctioneer}
@@ -709,6 +712,7 @@
   end_npc: npc/hansol
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 한솔이 든 빗에서 흩날린 머리칼 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
     - {key: step1, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 새 빗을 빌려줄지 묻기, waypoint: npc/iseul}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 새로 깎은 빗살 끝 만져 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 귀항한 사람에게 전하기, waypoint: npc/post}
@@ -888,6 +892,7 @@
   end_npc: npc/iseul
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 수첩 맨 위의 숫자 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
     - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 질문자 이름 실어도 될지 묻기, waypoint: npc/shore}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 초롱 곁 · 표지에 초롱의 이름 두 칸 잡기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shore}
     - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 표지에 이름 부탁하기, waypoint: npc/morae}
@@ -1066,6 +1071,7 @@
   end_npc: npc/trapper
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 강재 곁 · 반달 이름표를 틀에 대 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/trapper}
     - {key: step1, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두의 거울 확인하기, waypoint: npc/dockkeeper}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 유담 곁 · 부두 등 틀에 낀 톱밥 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/dockkeeper}
     - {key: step2, type: talk, target: npc/shipwright, count: 1, text: 항구 · 태석에게 남은 조각 어디 달았는지 묻기, waypoint: npc/shipwright}
@@ -1245,6 +1251,7 @@
   end_npc: npc/post
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 초롱이 그린 별 아래 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
     - {key: step1, type: catch, target: 'region:region/ash_trench', count: 5, text: 잿빛 해구에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 헬멧 벗고 편지 열라고 전하기, waypoint: npc/morae}
   rewards: {gold: 275, exp: 63, reputation: 6, affinity: [{npc: npc/post, value: 6}]}
@@ -1424,6 +1431,7 @@
   end_npc: npc/hermit
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한결 곁 · 한결 앞 문짝 살며시 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/hermit}
     - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 첫 가사 전하기, waypoint: npc/bawi}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 석주 곁 · 석주가 펼친 종이의 빈 줄 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/bawi}
     - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 뒷부분 비워 두기, waypoint: npc/hansol}
@@ -1604,6 +1612,7 @@
   end_npc: npc/iseul
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 관찰 일지에 적힌 첫 하품 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
     - {key: step1, type: talk, target: npc/morae, count: 1, text: 항구 · 지호에게 관찰 두 시간 쉬자고 하기, waypoint: npc/morae}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 관찰 일지 마지막 숫자 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
     - {key: step2, type: talk, target: npc/auctioneer, count: 1, text: 항구 · 명진에게 전시 일정에 낮잠 넣기, waypoint: npc/auctioneer}
@@ -1785,6 +1794,7 @@
   end_npc: npc/iseul
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 해도 뒷장의 마지막 줄 펴기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
     - {key: step1, type: catch, target: fish/ruin_grey_seabream, count: 1, text: 잿빛 해구 유적 · 유적 회색도미 1마리 낚기, waypoint: 'harbor_main,-3150,29,450'}
     - {key: step2, type: visit, target: 'point:harbor_main,-3200,18,500,8', count: 1, text: 가라앉은 옥좌까지 잠수 · Y 18, waypoint: 'harbor_main,-3200,18,500'}
     - {key: step3, type: visit, target: 'point:harbor_main,-3150,30,450,2.5', count: 1, text: 유적 위 수면으로 이동, waypoint: 'harbor_main,-3150,30,450'}

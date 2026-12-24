@@ -161,15 +161,23 @@ public final class QuestMachine {
     /** Grandfather a report already earned before the regional interludes were introduced. */
     public static Progress migrate(QuestDef quest, Progress progress, boolean readyBeforeUpdate) {
         Map<String, Integer> counts = new LinkedHashMap<>();
+        boolean tale = quest.id().id().path().startsWith("quest/region/tale_");
+        int prior = progress.count(TaleMemory.PRIOR);
+        if (tale && (prior == 1 || prior == 2)) counts.put(TaleMemory.PRIOR, prior);
         for (Objective o : quest.objectives()) {
+            int answer = TaleMemory.answer(progress, o.key());
+            if (tale && o.type().equals("talk") && answer != 0 && progress.count(o.key()) > 0)
+                counts.put(TaleMemory.ANSWER + o.key(), answer);
             for (var saved : progress.counts().entrySet()) {
                 if (saved.getKey().equals("@landed/" + o.key())
                         || saved.getKey().startsWith("@bite/" + o.key() + "/"))
                     counts.put(saved.getKey(), saved.getValue());
             }
             int value = progress.count(o.key());
+            if (tale && o.key().equals("promise") && (readyBeforeUpdate || prior == 0))
+                value = o.count();
             if (readyBeforeUpdate
-                    && quest.id().id().path().startsWith("quest/region/tale_")
+                    && tale
                     && (o.key().equals("interlude") || o.key().equals("home"))) {
                 value = o.count();
             }

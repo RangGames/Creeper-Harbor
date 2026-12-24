@@ -170,6 +170,7 @@
   end_npc: npc/dockkeeper
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 발밑 창문에 양말 커튼 걸기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
     - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 모형 집 입주 순서 묻기, waypoint: npc/artisan}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 도윤 곁 · 조그만 현관문을 경첩에 걸기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/artisan}
     - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 첫 입주자 고르기, waypoint: npc/shore}
@@ -353,6 +354,7 @@
   end_npc: npc/cook
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 빈자리 초대장을 잔 받침에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
     - {key: step1, type: catch, target: fish/end_rod_halfbeak, count: 1, text: 공허의 바다 · 엔드 막대 학꽁치 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/void_stock, count: 1, text: 항구 요리 화로 · 엔드 맑은차 만들기 + 설탕 1개, waypoint: 'harbor_main,3.5,52,3.5'}
     - {key: step3, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 마지막 한 잔 권하기, waypoint: npc/post}
@@ -533,6 +535,7 @@
   end_npc: npc/hermit
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한결 곁 · 답장 봉투 위에 손도장 찍기 (허공에 왼쪽 클릭 3번), waypoint: npc/hermit}
     - {key: step1, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 이름 불러 주기, waypoint: npc/post}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 다온의 들숨에 맞춰 대롱 떼기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
     - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 함께 불러 달라고 부탁하기, waypoint: npc/hansol}
@@ -714,6 +717,7 @@
   end_npc: npc/auctioneer
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 명진 곁 · 장부 귀퉁이에 보라색 손도장 남기기 (허공에 왼쪽 클릭 3번), waypoint: npc/auctioneer}
     - {key: step1, type: catch, target: 'region:region/void_sea', count: 5, text: 공허의 바다에서 5마리 낚기}
     - {key: step2, type: sell, target: any, count: 1, text: 어획물 한 번 팔기 (/판매), waypoint: npc/fish_market}
     - {key: step3, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 매상 옆 빈칸 물어보기, waypoint: npc/tackle_keeper}
@@ -891,6 +895,7 @@
   end_npc: npc/navigator
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 그림 가장자리에 종이 돛 펼치기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 큰 그림 보내는 법 묻기, waypoint: npc/post}
   rewards: {gold: 259, exp: 58, reputation: 6, affinity: [{npc: npc/navigator, value: 6}]}
@@ -1066,6 +1071,7 @@
   end_npc: npc/tackle_keeper
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 소이 곁 · 겹친 꼬리 위에 빗금 눌러 찍기 (허공에 왼쪽 클릭 3번), waypoint: npc/tackle_keeper}
     - {key: step1, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 고리에 달린 꽃 보여 주기, waypoint: npc/artisan}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 도윤 곁 · 해마 고리에 꽃대 끼우기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/artisan}
     - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 마지막 종이꽃 자랑하기, waypoint: npc/shore}
@@ -1244,6 +1250,7 @@
   end_npc: npc/hansol
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 잠자리 글씨를 등받이에 맞춰 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 3, text: 공허의 바다에서 3마리 낚기}
     - {key: home, type: talk, target: npc/hansol, count: 1, text: 한솔에게 돌아가 이야기 나누기, waypoint: npc/hansol}
@@ -1425,6 +1432,7 @@
   end_npc: npc/bawi
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 석주 곁 · 밤낚시 기록에서 기다린 시간 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/bawi}
     - {key: step1, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 빈 쪽에 그릴 것 묻기, waypoint: npc/shore}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 초롱 곁 · 뒷장 귀퉁이에 발도장 맞춰 찍기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shore}
     - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 교본 마지막 장 의논하기, waypoint: npc/artisan}
@@ -1601,6 +1609,7 @@
   end_npc: npc/post
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 종이 손바닥을 셋째 칸에 맞춰 넣기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
     - {key: step1, type: catch, target: 'region:region/void_sea', count: 5, text: 공허의 바다에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 가장 기억나는 물고기 얘기하기, waypoint: npc/hansol}
   rewards: {gold: 294, exp: 68, reputation: 6, affinity: [{npc: npc/post, value: 6}]}
@@ -1778,6 +1787,7 @@
   end_npc: npc/hermit
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 한결 곁 · 나란히 쓴 두 이름의 끝획 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hermit}
     - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 5, text: 공허의 바다에서 5마리 낚기}
     - {key: step3, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 아침에 뭘 드시고 싶은지 묻기, waypoint: npc/hansol}

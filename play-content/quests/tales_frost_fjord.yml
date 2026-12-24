@@ -172,6 +172,7 @@
   end_npc: npc/hansol
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 장화 뒤축을 반달 본에 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
     - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 귀항 때 듣고 싶은 말 묻기, waypoint: npc/seori}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 귀항자 명단에 장갑 짝 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
     - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 보고 마지막 줄 고르기, waypoint: npc/aircrew}
@@ -352,6 +353,7 @@
   end_npc: npc/seori
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 답장 끈에 달린 청어 그림 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
     - {key: step1, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 빈 병 왔다고 알리기, waypoint: npc/cook}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 돌아온 병목의 종이 펼쳐 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
     - {key: step2, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 다음 배달 의논하기, waypoint: npc/aircrew}
@@ -530,6 +532,7 @@
   end_npc: npc/seori
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 설아가 펼쳐 둔 식단 훑어보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
     - {key: step1, type: catch, target: 'region:region/frost_fjord', count: 4, text: 서리 협만에서 4마리 낚기}
     - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 새우 통 돌려준다고 전하기, waypoint: npc/shore}
   rewards: {gold: 249, exp: 56, reputation: 6, affinity: [{npc: npc/seori, value: 6}]}
@@ -705,6 +708,7 @@
   end_npc: npc/dockkeeper
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 소매 끈에 짧은 매듭 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
     - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 헌 소매 쓰임새 묻기, waypoint: npc/seori}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 헌 소매에 분필로 자를 곳 찍기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 소매를 나눌 방법 의논하기, waypoint: npc/post}
@@ -883,6 +887,7 @@
   end_npc: npc/morae
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 청어 꼬리의 갈라진 홈 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
     - {key: step1, type: visit, target: 'point:harbor_main,-200,30,-2950,10', count: 1, text: 협만 얼음 동굴 앞 찾아가기, waypoint: 'harbor_main,-200,30,-2950'}
     - {key: step2, type: talk, target: npc/iseul, count: 1, text: 항구 · 이슬에게 반납일 정하기, waypoint: npc/iseul}
   rewards: {gold: 221, exp: 48, reputation: 6, affinity: [{npc: npc/morae, value: 6}]}
@@ -1060,6 +1065,7 @@
   end_npc: npc/post
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 배표에 새로 그은 마중길 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
     - {key: step1, type: talk, target: npc/aircrew, count: 1, text: 항구 · 하늬에게 돌아오는 편 좌석 묻기, waypoint: npc/aircrew}
     - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 나란히 붙은 표 뒷면 들춰 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
     - {key: step2, type: talk, target: npc/dockkeeper, count: 1, text: 항구 · 유담에게 부두에서 탄 사람 확인하기, waypoint: npc/dockkeeper}
@@ -1238,6 +1244,7 @@
   end_npc: npc/seori
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 점수표의 긴 가로줄 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
     - {key: step1, type: talk, target: npc/bawi, count: 1, text: 항구 · 석주에게 말투 흉내 들어 보기, waypoint: npc/bawi}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 석주 곁 · 석주 앞 진열대를 손님처럼 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/bawi}
     - {key: step2, type: talk, target: npc/tackle_keeper, count: 1, text: 항구 · 소이에게 누가 더 닮았는지 묻기, waypoint: npc/tackle_keeper}
@@ -1413,6 +1420,7 @@
   end_npc: npc/shore
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 초롱 곁 · 초롱이 든 눈밭 그림 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/shore}
     - {key: step1, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 도시락 하나 빼 두기, waypoint: npc/seori}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 빈 도시락 뚜껑의 물기 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
     - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 보낼 수량만 전하기, waypoint: npc/cook}
@@ -1592,6 +1600,7 @@
   end_npc: npc/hansol
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 나란히 놓인 두 소포 덮개 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
     - {key: step1, type: talk, target: npc/hermit, count: 1, text: 항구 · 한결에게 장갑 한 짝 바꾸기, waypoint: npc/hermit}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한결 곁 · 빨간 왼짝 옆에 파란 오른짝 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hermit}
     - {key: step2, type: talk, target: npc/seori, count: 1, text: 항구 · 설아에게 짝짝이 장갑 보여 주기, waypoint: npc/seori}
@@ -1771,6 +1780,7 @@
   end_npc: npc/seori
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 화분 옆 빈자리에 발자국 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
     - {key: step1, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 화분에 쓸 삽 확인하기, waypoint: npc/hansol}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 작은 손잡이를 화분 흙에 대 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
     - {key: step2, type: talk, target: npc/shore, count: 1, text: 항구 · 초롱에게 대신 가져온 물건 보여 주기, waypoint: npc/shore}

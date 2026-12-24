@@ -61,6 +61,8 @@ final class QuestTexts {
     }
 
     private String baseText(Player viewer, QuestDef def, Objective o) {
+        String variant = TaleStories.actionLabel(engine, viewer, def, o);
+        if (variant != null) return variant;
         String text = o.text();
         if (text != null) {
             return text;

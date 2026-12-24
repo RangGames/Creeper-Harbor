@@ -1,0 +1,3496 @@
+- id: quest/region/tale_harbor_001
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_harbor_002
+  previous: quest/region/tale_harbor_001
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_harbor_003
+  previous: quest/region/tale_harbor_002
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_harbor_004
+  previous: quest/region/tale_harbor_003
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_harbor_005
+  previous: quest/region/tale_harbor_004
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/fish_market, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 장화 안감에 들뜬 솔기 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
+- id: quest/region/tale_harbor_006
+  previous: quest/region/tale_harbor_005
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_harbor_007
+  previous: quest/region/tale_harbor_006
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_harbor_008
+  previous: quest/region/tale_harbor_007
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_harbor_009
+  previous: quest/region/tale_harbor_008
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_harbor_010
+  previous: quest/region/tale_harbor_009
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 석주 곁 · 밑창 누르고 끈 잡아 빼기 (허공에 왼쪽 클릭 3번), waypoint: npc/bawi}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 장부 두 줄의 잃은 쪽 확인하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
+- id: quest/region/tale_harbor_011
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_harbor_012
+  previous: quest/region/tale_harbor_011
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/aircrew, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 식탁의 기름 자국을 냅킨으로 닦기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_harbor_013
+  previous: quest/region/tale_harbor_012
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/shipwright, value: 1}}
+- id: quest/region/tale_harbor_014
+  previous: quest/region/tale_harbor_013
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/trapper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 태석 곁 · 퇴근판 밑에 걸린 패 이름 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/shipwright}
+- id: quest/region/tale_harbor_015
+  previous: quest/region/tale_harbor_014
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_harbor_016
+  previous: quest/region/tale_harbor_015
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/trapper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 덕수 곁 · 앞치마의 입 닦은 자리 펼쳐 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/fish_market}
+- id: quest/region/tale_harbor_017
+  previous: quest/region/tale_harbor_016
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_harbor_018
+  previous: quest/region/tale_harbor_017
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 봉투의 발도장 번진 자리 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_harbor_019
+  previous: quest/region/tale_harbor_018
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_harbor_020
+  previous: quest/region/tale_harbor_019
+  decisions:
+    - {key: step3, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 밥상 밑에 상자 모서리 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
+- id: quest/region/tale_harbor_021
+  previous: quest/region/tale_harbor_010
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 덕수 곁 · 덕수 주머니의 흰 종이 빼내기 (허공에 왼쪽 클릭 3번), waypoint: npc/fish_market}
+- id: quest/region/tale_harbor_022
+  previous: quest/region/tale_harbor_021
+  decisions:
+    - {key: step1, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 명진 곁 · 꾸러미 옆면의 둥근 구멍 세기 (고개 숙여 1.5초 웅크리기), waypoint: npc/auctioneer}
+- id: quest/region/tale_harbor_023
+  previous: quest/region/tale_harbor_022
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_harbor_024
+  previous: quest/region/tale_harbor_023
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_harbor_025
+  previous: quest/region/tale_harbor_024
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/navigator, value: 2}}
+- id: quest/region/tale_harbor_026
+  previous: quest/region/tale_harbor_025
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_harbor_027
+  previous: quest/region/tale_harbor_026
+  decisions:
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_harbor_028
+  previous: quest/region/tale_harbor_027
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 도윤 곁 · 번호판 빈자리에 손등 대 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/artisan}
+- id: quest/region/tale_harbor_029
+  previous: quest/region/tale_harbor_028
+  decisions:
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_harbor_030
+  previous: quest/region/tale_harbor_029
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/auctioneer, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 명진 곁 · 받침선이 아래로 오게 번호판 돌리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/auctioneer}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 소이 곁 · 봉 끝을 받침 한가운데 세우기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_harbor_031
+  previous: quest/region/tale_harbor_020
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 하늬 곁 · 봉투 양쪽의 푸른 획 이어 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/aircrew}
+- id: quest/region/tale_harbor_032
+  previous: quest/region/tale_harbor_031
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_harbor_033
+  previous: quest/region/tale_harbor_032
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_harbor_034
+  previous: quest/region/tale_harbor_033
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 배표 위로 종이 대고 도장 문지르기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
+- id: quest/region/tale_harbor_035
+  previous: quest/region/tale_harbor_034
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_harbor_036
+  previous: quest/region/tale_harbor_035
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 생일 기록 옆의 배 이름 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
+- id: quest/region/tale_harbor_037
+  previous: quest/region/tale_harbor_036
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_harbor_038
+  previous: quest/region/tale_harbor_037
+  decisions:
+    - {key: step1, a: {npc: npc/trapper, value: 1}, b: {npc: npc/post, value: 2}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/trapper, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 다온 곁 · 머리끈으로 해진 올 쓸어 모으기 (허공에 왼쪽 클릭 3번), waypoint: npc/post}
+- id: quest/region/tale_harbor_039
+  previous: quest/region/tale_harbor_038
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_harbor_040
+  previous: quest/region/tale_harbor_039
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 다온 곁 · 두꺼운 답장 받침 두드려 풀기 (허공에 왼쪽 클릭 3번), waypoint: npc/post}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 하늬 곁 · 내기표의 배 그림에 하늬 서명 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/aircrew}
+- id: quest/region/tale_harbor_041
+  previous: quest/region/tale_harbor_030
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 찻잔 받침을 물자국에 대 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+- id: quest/region/tale_harbor_042
+  previous: quest/region/tale_harbor_041
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_harbor_043
+  previous: quest/region/tale_harbor_042
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_harbor_044
+  previous: quest/region/tale_harbor_043
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/shipwright, value: 2}}
+- id: quest/region/tale_harbor_045
+  previous: quest/region/tale_harbor_044
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_harbor_046
+  previous: quest/region/tale_harbor_045
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 석주 곁 · 먹 묻은 손바닥에 종이 눌러 찍기 (허공에 왼쪽 클릭 3번), waypoint: npc/bawi}
+- id: quest/region/tale_harbor_047
+  previous: quest/region/tale_harbor_046
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/artisan, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 태석 곁 · 옛 주문서에 끌 끝 자국 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shipwright}
+- id: quest/region/tale_harbor_048
+  previous: quest/region/tale_harbor_047
+  decisions:
+    - {key: home, a: {npc: npc/shore, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_harbor_049
+  previous: quest/region/tale_harbor_048
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/shore, value: 2}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/artisan, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 초롱 곁 · 초롱이 쥔 손잡이 끝 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/shore}
+- id: quest/region/tale_harbor_050
+  previous: quest/region/tale_harbor_049
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/artisan, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 도윤 곁 · 도윤 옆에서 수업 시작 신호 보내기 (허공에 왼쪽 클릭 3번), waypoint: npc/artisan}
+- id: quest/region/tale_harbor_051
+  previous: quest/region/tale_harbor_040
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/fish_market, value: 2}}
+- id: quest/region/tale_harbor_052
+  previous: quest/region/tale_harbor_051
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_harbor_053
+  previous: quest/region/tale_harbor_052
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_harbor_054
+  previous: quest/region/tale_harbor_053
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_harbor_055
+  previous: quest/region/tale_harbor_054
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_harbor_056
+  previous: quest/region/tale_harbor_055
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_harbor_057
+  previous: quest/region/tale_harbor_056
+  decisions:
+    - {key: step3, a: {npc: npc/iseul, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_harbor_058
+  previous: quest/region/tale_harbor_057
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/iseul, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 도윤 곁 · 의자 다리를 안쪽으로 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/artisan}
+- id: quest/region/tale_harbor_059
+  previous: quest/region/tale_harbor_058
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 1}, b: {npc: npc/fish_market, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 2}, b: {npc: npc/iseul, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 초대장 이름 옆에 둥근 붉은 점 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_harbor_060
+  previous: quest/region/tale_harbor_059
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/fish_market, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 이슬 곁 · 비늘 턴 굽 소리를 판으로 흉내 내기 (허공에 왼쪽 클릭 3번), waypoint: npc/iseul}
+- id: quest/region/tale_harbor_061
+  previous: quest/region/tale_harbor_050
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_harbor_062
+  previous: quest/region/tale_harbor_061
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_harbor_063
+  previous: quest/region/tale_harbor_062
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 쇳소리 난 곳에 연필로 점 찍기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_harbor_064
+  previous: quest/region/tale_harbor_063
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_harbor_065
+  previous: quest/region/tale_harbor_064
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_harbor_066
+  previous: quest/region/tale_harbor_065
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/trapper, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 강재 곁 · 밧줄 고리 양옆의 빈 폭 가늠하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/trapper}
+- id: quest/region/tale_harbor_067
+  previous: quest/region/tale_harbor_066
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/artisan, value: 2}}
+- id: quest/region/tale_harbor_068
+  previous: quest/region/tale_harbor_067
+  decisions:
+    - {key: home, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/auctioneer, value: 2}}
+- id: quest/region/tale_harbor_069
+  previous: quest/region/tale_harbor_068
+  decisions:
+    - {key: step1, a: {npc: npc/trapper, value: 1}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/aircrew, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 강재 곁 · 한 뼘 매듭 잡고 뱃전 밀어 보기 (허공에 왼쪽 클릭 3번), waypoint: npc/trapper}
+- id: quest/region/tale_harbor_070
+  previous: quest/region/tale_harbor_069
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 강재 곁 · 앞줄 시선에 맞춰 낚싯대 들기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/trapper}
+- id: quest/region/tale_harbor_071
+  previous: quest/region/tale_harbor_060
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 1}, b: {npc: npc/post, value: 2}}
+    - {key: step2, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 얼룩 위아래 글자 반쪽 이어 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_harbor_072
+  previous: quest/region/tale_harbor_071
+  decisions:
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_harbor_073
+  previous: quest/region/tale_harbor_072
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_harbor_074
+  previous: quest/region/tale_harbor_073
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 국자 손잡이의 검게 팬 획 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_harbor_075
+  previous: quest/region/tale_harbor_074
+  decisions:
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_harbor_076
+  previous: quest/region/tale_harbor_075
+  decisions:
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_harbor_077
+  previous: quest/region/tale_harbor_076
+  decisions:
+    - {key: step1, a: {npc: npc/auctioneer, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 명진 곁 · 단골 이름 적힌 종이를 한데 포개기 (허공에 왼쪽 클릭 3번), waypoint: npc/auctioneer}
+- id: quest/region/tale_harbor_078
+  previous: quest/region/tale_harbor_077
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/auctioneer, value: 2}}
+- id: quest/region/tale_harbor_079
+  previous: quest/region/tale_harbor_078
+  decisions:
+    - {key: step3, a: {npc: npc/bawi, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_harbor_080
+  previous: quest/region/tale_harbor_079
+  decisions:
+    - {key: step3, a: {npc: npc/cook, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 한솔의 전어 접시를 반으로 나누기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
+- id: quest/region/tale_harbor_081
+  previous: quest/region/tale_harbor_070
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_harbor_082
+  previous: quest/region/tale_harbor_081
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_harbor_083
+  previous: quest/region/tale_harbor_082
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_harbor_084
+  previous: quest/region/tale_harbor_083
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/aircrew, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 물기 스민 종이 뒷면 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
+- id: quest/region/tale_harbor_085
+  previous: quest/region/tale_harbor_084
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/navigator, value: 2}}
+- id: quest/region/tale_harbor_086
+  previous: quest/region/tale_harbor_085
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 1}, b: {npc: npc/iseul, value: 1}}
+- id: quest/region/tale_harbor_087
+  previous: quest/region/tale_harbor_086
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 1}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/iseul, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 가자미 그림 아래에 점 짚어 세기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_harbor_088
+  previous: quest/region/tale_harbor_087
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_harbor_089
+  previous: quest/region/tale_harbor_088
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 소이 곁 · 물결 사이 빨간 꼭지 폭 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_harbor_090
+  previous: quest/region/tale_harbor_089
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/navigator, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 찌가 움직이게 엽서 모서리 튕기기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_harbor_091
+  previous: quest/region/tale_harbor_080
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 석주 곁 · 막배 시각 적힌 뒷장 쓸어 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/bawi}
+- id: quest/region/tale_harbor_092
+  previous: quest/region/tale_harbor_091
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_harbor_093
+  previous: quest/region/tale_harbor_092
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 1}, b: {npc: npc/shipwright, value: 2}}
+- id: quest/region/tale_harbor_094
+  previous: quest/region/tale_harbor_093
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/post, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 태석 곁 · 매듭을 받친 태석의 손바닥 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/shipwright}
+- id: quest/region/tale_harbor_095
+  previous: quest/region/tale_harbor_094
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 수건 가장자리에서 소맷실 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_harbor_096
+  previous: quest/region/tale_harbor_095
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_harbor_097
+  previous: quest/region/tale_harbor_096
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/hansol, value: 2}}
+- id: quest/region/tale_harbor_098
+  previous: quest/region/tale_harbor_097
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/bawi, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 덧쓴 글자에 배달 일지 뒷장 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_harbor_099
+  previous: quest/region/tale_harbor_098
+  decisions:
+    - {key: step3, a: {npc: npc/hansol, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_harbor_100
+  previous: quest/region/tale_harbor_099
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 한솔의 빈 숟가락에 살점 나누기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 유담과 뱃줄의 느슨한 길이 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
+- id: quest/region/tale_swamp_001
+  decisions:
+    - {key: home, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+- id: quest/region/tale_swamp_002
+  previous: quest/region/tale_swamp_001
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_cook, value: 1}}
+    - {key: step2, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 연두 곁 · 접시 밑에 눌린 종잇조각 떼기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_cook}
+- id: quest/region/tale_swamp_003
+  previous: quest/region/tale_swamp_002
+  decisions:
+    - {key: step2, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_004
+  previous: quest/region/tale_swamp_003
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_005
+  previous: quest/region/tale_swamp_004
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_006
+  previous: quest/region/tale_swamp_005
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_007
+  previous: quest/region/tale_swamp_006
+  decisions:
+    - {key: step2, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_008
+  previous: quest/region/tale_swamp_007
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+- id: quest/region/tale_swamp_009
+  previous: quest/region/tale_swamp_008
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+- id: quest/region/tale_swamp_010
+  previous: quest/region/tale_swamp_009
+  decisions:
+    - {key: home, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 연두 곁 · 노에 찍힌 젖은 발자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_cook}
+- id: quest/region/tale_swamp_011
+  decisions:
+    - {key: step1, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_012
+  previous: quest/region/tale_swamp_011
+  decisions:
+    - {key: step1, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_guide, value: 1}}
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 솔비 곁 · 옷깃 맨 위 단추에 엉긴 실 풀기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_tackle}
+- id: quest/region/tale_swamp_013
+  previous: quest/region/tale_swamp_012
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_014
+  previous: quest/region/tale_swamp_013
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_015
+  previous: quest/region/tale_swamp_014
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+- id: quest/region/tale_swamp_016
+  previous: quest/region/tale_swamp_015
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+- id: quest/region/tale_swamp_017
+  previous: quest/region/tale_swamp_016
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_018
+  previous: quest/region/tale_swamp_017
+  decisions:
+    - {key: step1, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_pilot, value: 1}}
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 무진 곁 · 갈대 끈을 구슬 뒷면 홈에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_019
+  previous: quest/region/tale_swamp_018
+  decisions:
+    - {key: step3, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_020
+  previous: quest/region/tale_swamp_019
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 무진 곁 · 무진의 옷깃과 장부 얼룩 대조하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_021
+  previous: quest/region/tale_swamp_010
+  decisions:
+    - {key: step1, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+- id: quest/region/tale_swamp_022
+  previous: quest/region/tale_swamp_021
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+- id: quest/region/tale_swamp_023
+  previous: quest/region/tale_swamp_022
+  decisions:
+    - {key: home, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_024
+  previous: quest/region/tale_swamp_023
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_025
+  previous: quest/region/tale_swamp_024
+  decisions:
+    - {key: step1, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+- id: quest/region/tale_swamp_026
+  previous: quest/region/tale_swamp_025
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_027
+  previous: quest/region/tale_swamp_026
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_028
+  previous: quest/region/tale_swamp_027
+  decisions:
+    - {key: home, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+- id: quest/region/tale_swamp_029
+  previous: quest/region/tale_swamp_028
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_030
+  previous: quest/region/tale_swamp_029
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 온유 곁 · 빛에 비친 주름 위 손톱 자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_trade}
+- id: quest/region/tale_swamp_031
+  previous: quest/region/tale_swamp_020
+  decisions:
+    - {key: home, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+- id: quest/region/tale_swamp_032
+  previous: quest/region/tale_swamp_031
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_033
+  previous: quest/region/tale_swamp_032
+  decisions:
+    - {key: step1, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_trade, value: 1}}
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 솔비 곁 · 꼬치에 들러붙은 딱지 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_tackle}
+- id: quest/region/tale_swamp_034
+  previous: quest/region/tale_swamp_033
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+- id: quest/region/tale_swamp_035
+  previous: quest/region/tale_swamp_034
+  decisions:
+    - {key: home, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_036
+  previous: quest/region/tale_swamp_035
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_037
+  previous: quest/region/tale_swamp_036
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_guide, value: 1}}
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 무진 곁 · 가장 작은 매듭 둘을 나란히 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_038
+  previous: quest/region/tale_swamp_037
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_039
+  previous: quest/region/tale_swamp_038
+  decisions:
+    - {key: home, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_040
+  previous: quest/region/tale_swamp_039
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 솔비 곁 · 활짝 편 손 너머로 노란 끈 세기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_tackle}
+- id: quest/region/tale_swamp_041
+  previous: quest/region/tale_swamp_030
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/hermit, value: 2}}
+- id: quest/region/tale_swamp_042
+  previous: quest/region/tale_swamp_041
+  decisions:
+    - {key: step1, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_trade, value: 1}}
+    - {key: step2, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 연두 곁 · 작은 그릇 밑굽 두드려 자리 잡기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_cook}
+- id: quest/region/tale_swamp_043
+  previous: quest/region/tale_swamp_042
+  decisions:
+    - {key: home, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+- id: quest/region/tale_swamp_044
+  previous: quest/region/tale_swamp_043
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+- id: quest/region/tale_swamp_045
+  previous: quest/region/tale_swamp_044
+  decisions:
+    - {key: step2, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+- id: quest/region/tale_swamp_046
+  previous: quest/region/tale_swamp_045
+  decisions:
+    - {key: step1, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 솔비 곁 · 그릇 아래 비친 녹색 잎자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_tackle}
+- id: quest/region/tale_swamp_047
+  previous: quest/region/tale_swamp_046
+  decisions:
+    - {key: home, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_048
+  previous: quest/region/tale_swamp_047
+  decisions:
+    - {key: step1, a: {npc: npc/hermit, value: 1}, b: {npc: npc/moss_cook, value: 1}}
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/post, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 늪지 은둔자 곁 · 그릇 받침에 눌린 풀잎 털어 내기 (허공에 왼쪽 클릭 3번), waypoint: npc/hermit}
+- id: quest/region/tale_swamp_049
+  previous: quest/region/tale_swamp_048
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 1}, b: {npc: npc/moss_cook, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 반찬 그릇 안쪽에 종이 눌러 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_swamp_050
+  previous: quest/region/tale_swamp_049
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 연두 곁 · 짧은 답장에 숟가락 길이 대 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_cook}
+- id: quest/region/tale_swamp_051
+  previous: quest/region/tale_swamp_040
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+- id: quest/region/tale_swamp_052
+  previous: quest/region/tale_swamp_051
+  decisions:
+    - {key: home, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_053
+  previous: quest/region/tale_swamp_052
+  decisions:
+    - {key: step1, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_guide, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 버들 곁 · 종이 나무 뿌리의 접는 선 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_guide}
+- id: quest/region/tale_swamp_054
+  previous: quest/region/tale_swamp_053
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+- id: quest/region/tale_swamp_055
+  previous: quest/region/tale_swamp_054
+  decisions:
+    - {key: home, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_056
+  previous: quest/region/tale_swamp_055
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_057
+  previous: quest/region/tale_swamp_056
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_058
+  previous: quest/region/tale_swamp_057
+  decisions:
+    - {key: step3, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_trade, value: 2}}
+- id: quest/region/tale_swamp_059
+  previous: quest/region/tale_swamp_058
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+    - {key: step2, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 솔비 곁 · 첫소리에 맞춰 배 모형 놓아주기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_tackle}
+- id: quest/region/tale_swamp_060
+  previous: quest/region/tale_swamp_059
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 버들 곁 · 종이 인형의 손 낮게 두드려 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_guide}
+- id: quest/region/tale_swamp_061
+  previous: quest/region/tale_swamp_050
+  decisions:
+    - {key: step1, a: {npc: npc/moss_cook, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+    - {key: step2, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 솔비 곁 · 우산 두 개의 손잡이 나란히 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_tackle}
+- id: quest/region/tale_swamp_062
+  previous: quest/region/tale_swamp_061
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_063
+  previous: quest/region/tale_swamp_062
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+- id: quest/region/tale_swamp_064
+  previous: quest/region/tale_swamp_063
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_065
+  previous: quest/region/tale_swamp_064
+  decisions:
+    - {key: home, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_066
+  previous: quest/region/tale_swamp_065
+  decisions:
+    - {key: step1, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+    - {key: step2, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 버들 곁 · 손잡이 아래쪽 작은 손자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_guide}
+- id: quest/region/tale_swamp_067
+  previous: quest/region/tale_swamp_066
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_068
+  previous: quest/region/tale_swamp_067
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_069
+  previous: quest/region/tale_swamp_068
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_070
+  previous: quest/region/tale_swamp_069
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 온유 곁 · 우산 끝을 가게 처마에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_trade}
+- id: quest/region/tale_swamp_071
+  previous: quest/region/tale_swamp_060
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_072
+  previous: quest/region/tale_swamp_071
+  decisions:
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+- id: quest/region/tale_swamp_073
+  previous: quest/region/tale_swamp_072
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_074
+  previous: quest/region/tale_swamp_073
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+- id: quest/region/tale_swamp_075
+  previous: quest/region/tale_swamp_074
+  decisions:
+    - {key: home, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+- id: quest/region/tale_swamp_076
+  previous: quest/region/tale_swamp_075
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_077
+  previous: quest/region/tale_swamp_076
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_tackle, value: 1}}
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 무진 곁 · 노 젓는 손목에 실 한쪽 늘어뜨리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_078
+  previous: quest/region/tale_swamp_077
+  decisions:
+    - {key: home, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+- id: quest/region/tale_swamp_079
+  previous: quest/region/tale_swamp_078
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_080
+  previous: quest/region/tale_swamp_079
+  decisions:
+    - {key: step2, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 버들 곁 · 넓은 잎 가운데 강정 꾸러미 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_guide}
+- id: quest/region/tale_swamp_081
+  previous: quest/region/tale_swamp_070
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_082
+  previous: quest/region/tale_swamp_081
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_083
+  previous: quest/region/tale_swamp_082
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_cook, value: 1}}
+    - {key: step2, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 무진 곁 · 포갠 종이 틈의 흰 가루 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_084
+  previous: quest/region/tale_swamp_083
+  decisions:
+    - {key: home, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_cook, value: 2}}
+- id: quest/region/tale_swamp_085
+  previous: quest/region/tale_swamp_084
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_086
+  previous: quest/region/tale_swamp_085
+  decisions:
+    - {key: step1, a: {npc: npc/moss_tackle, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+- id: quest/region/tale_swamp_087
+  previous: quest/region/tale_swamp_086
+  decisions:
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_088
+  previous: quest/region/tale_swamp_087
+  decisions:
+    - {key: step3, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+- id: quest/region/tale_swamp_089
+  previous: quest/region/tale_swamp_088
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_guide, value: 2}}
+- id: quest/region/tale_swamp_090
+  previous: quest/region/tale_swamp_089
+  decisions:
+    - {key: step1, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_tackle, value: 2}}
+    - {key: step2, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_tackle, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 솔비 곁 · 축하 종이에 번진 물방울 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_tackle}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 버들 곁 · 비뚤게 찍힌 별 종이 차례로 펼치기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_guide}
+- id: quest/region/tale_swamp_091
+  previous: quest/region/tale_swamp_080
+  decisions:
+    - {key: step1, a: {npc: npc/moss_guide, value: 1}, b: {npc: npc/moss_pilot, value: 1}}
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 버들 곁 · 접힌 수첩의 이름 칸 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_guide}
+- id: quest/region/tale_swamp_092
+  previous: quest/region/tale_swamp_091
+  decisions:
+    - {key: home, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_trade, value: 1}}
+- id: quest/region/tale_swamp_093
+  previous: quest/region/tale_swamp_092
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/moss_trade, value: 1}}
+    - {key: step2, a: {npc: npc/moss_tackle, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 무진 곁 · 저울 끈에 남은 추 자국 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_094
+  previous: quest/region/tale_swamp_093
+  decisions:
+    - {key: step2, a: {npc: npc/moss_guide, value: 2}, b: {npc: npc/moss_cook, value: 1}}
+- id: quest/region/tale_swamp_095
+  previous: quest/region/tale_swamp_094
+  decisions:
+    - {key: home, a: {npc: npc/moss_cook, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+- id: quest/region/tale_swamp_096
+  previous: quest/region/tale_swamp_095
+  decisions:
+    - {key: step1, a: {npc: npc/hermit, value: 1}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/hermit, value: 2}, b: {npc: npc/moss_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 늪지 은둔자 곁 · 멜빵 접힌 반대편을 두드려 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/hermit}
+- id: quest/region/tale_swamp_097
+  previous: quest/region/tale_swamp_096
+  decisions:
+    - {key: step1, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/moss_pilot, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 무진 곁 · 무진 어깨에 닿은 막대 끝 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_pilot}
+- id: quest/region/tale_swamp_098
+  previous: quest/region/tale_swamp_097
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/moss_guide, value: 1}}
+- id: quest/region/tale_swamp_099
+  previous: quest/region/tale_swamp_098
+  decisions:
+    - {key: home, a: {npc: npc/moss_pilot, value: 1}, b: {npc: npc/hermit, value: 2}}
+- id: quest/region/tale_swamp_100
+  previous: quest/region/tale_swamp_099
+  decisions:
+    - {key: step2, a: {npc: npc/moss_trade, value: 1}, b: {npc: npc/moss_pilot, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 온유 곁 · 말린 도장 자국의 손잡이 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_trade}
+- id: quest/region/tale_coral_isles_001
+  decisions:
+    - {key: step1, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_trade, value: 1}}
+    - {key: step2, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 소라 곁 · 매듭 아래 접힌 천 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_002
+  previous: quest/region/tale_coral_isles_001
+  decisions:
+    - {key: home, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+- id: quest/region/tale_coral_isles_003
+  previous: quest/region/tale_coral_isles_002
+  decisions:
+    - {key: home, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+- id: quest/region/tale_coral_isles_004
+  previous: quest/region/tale_coral_isles_003
+  decisions:
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_005
+  previous: quest/region/tale_coral_isles_004
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_006
+  previous: quest/region/tale_coral_isles_005
+  decisions:
+    - {key: step1, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_cook, value: 1}}
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 소라 곁 · 투표지 맨 밑 규칙 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_007
+  previous: quest/region/tale_coral_isles_006
+  decisions:
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_008
+  previous: quest/region/tale_coral_isles_007
+  decisions:
+    - {key: step3, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_cook, value: 2}}
+- id: quest/region/tale_coral_isles_009
+  previous: quest/region/tale_coral_isles_008
+  decisions:
+    - {key: step2, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_010
+  previous: quest/region/tale_coral_isles_009
+  decisions:
+    - {key: step1, a: {npc: npc/coral_cook, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+    - {key: step2, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 해빈 곁 · 접시 사이 덧댄 천 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_trade}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 소라 곁 · 수저 놓을 식탁보 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_011
+  decisions:
+    - {key: step1, a: {npc: npc/coral_artisan, value: 1}, b: {npc: npc/coral_tackle, value: 1}}
+    - {key: step2, a: {npc: npc/coral_smith, value: 1}, b: {npc: npc/coral_artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 태오 곁 · 태오의 옛 종이에 널빤지 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_artisan}
+- id: quest/region/tale_coral_isles_012
+  previous: quest/region/tale_coral_isles_011
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_013
+  previous: quest/region/tale_coral_isles_012
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_artisan, value: 2}}
+- id: quest/region/tale_coral_isles_014
+  previous: quest/region/tale_coral_isles_013
+  decisions:
+    - {key: home, a: {npc: npc/coral_cook, value: 1}, b: {npc: npc/coral_artisan, value: 2}}
+- id: quest/region/tale_coral_isles_015
+  previous: quest/region/tale_coral_isles_014
+  decisions:
+    - {key: step1, a: {npc: npc/coral_trade, value: 1}, b: {npc: npc/coral_artisan, value: 1}}
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 해빈 곁 · 주문서 글씨의 받침 대조하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_016
+  previous: quest/region/tale_coral_isles_015
+  decisions:
+    - {key: step2, a: {npc: npc/coral_smith, value: 1}, b: {npc: npc/coral_artisan, value: 2}}
+- id: quest/region/tale_coral_isles_017
+  previous: quest/region/tale_coral_isles_016
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_018
+  previous: quest/region/tale_coral_isles_017
+  decisions:
+    - {key: step1, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 단비 곁 · 입찰표의 조건 칸 재 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_tackle}
+- id: quest/region/tale_coral_isles_019
+  previous: quest/region/tale_coral_isles_018
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_artisan, value: 2}}
+- id: quest/region/tale_coral_isles_020
+  previous: quest/region/tale_coral_isles_019
+  decisions:
+    - {key: step1, a: {npc: npc/coral_artisan, value: 1}, b: {npc: npc/coral_smith, value: 2}}
+    - {key: step2, a: {npc: npc/coral_smith, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 태오 곁 · 양산살에 낀 모래 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_artisan}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 소라 곁 · 돗자리 끝 바다 쪽으로 돌리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_021
+  previous: quest/region/tale_coral_isles_010
+  decisions:
+    - {key: step1, a: {npc: npc/coral, value: 1}, b: {npc: npc/coral_pilot, value: 1}}
+    - {key: step2, a: {npc: npc/coral, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 나루 곁 · 뱃머리 조개 안쪽 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_pilot}
+- id: quest/region/tale_coral_isles_022
+  previous: quest/region/tale_coral_isles_021
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral, value: 2}}
+- id: quest/region/tale_coral_isles_023
+  previous: quest/region/tale_coral_isles_022
+  decisions:
+    - {key: step2, a: {npc: npc/coral, value: 1}, b: {npc: npc/coral_auction, value: 2}}
+- id: quest/region/tale_coral_isles_024
+  previous: quest/region/tale_coral_isles_023
+  decisions:
+    - {key: step1, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+    - {key: step2, a: {npc: npc/coral, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 해빈 곁 · 나무 견본에 띠 너비 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_025
+  previous: quest/region/tale_coral_isles_024
+  decisions:
+    - {key: home, a: {npc: npc/coral_auction, value: 1}, b: {npc: npc/coral_artisan, value: 2}}
+- id: quest/region/tale_coral_isles_026
+  previous: quest/region/tale_coral_isles_025
+  decisions:
+    - {key: home, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+- id: quest/region/tale_coral_isles_027
+  previous: quest/region/tale_coral_isles_026
+  decisions:
+    - {key: step1, a: {npc: npc/coral_cook, value: 1}, b: {npc: npc/coral_pilot, value: 1}}
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 소라 곁 · 보자기의 작은 낙서 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_028
+  previous: quest/region/tale_coral_isles_027
+  decisions:
+    - {key: step1, a: {npc: npc/coral, value: 2}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/coral, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 모자 끝에 손가락 짚어 세기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
+- id: quest/region/tale_coral_isles_029
+  previous: quest/region/tale_coral_isles_028
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral, value: 1}}
+- id: quest/region/tale_coral_isles_030
+  previous: quest/region/tale_coral_isles_029
+  decisions:
+    - {key: step1, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_tackle, value: 2}}
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 해란 곁 · 단비가 덧댄 답장 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 나루 곁 · 앞줄에서 연설대 그림 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_pilot}
+- id: quest/region/tale_coral_isles_031
+  previous: quest/region/tale_coral_isles_020
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_032
+  previous: quest/region/tale_coral_isles_031
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_033
+  previous: quest/region/tale_coral_isles_032
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_034
+  previous: quest/region/tale_coral_isles_033
+  decisions:
+    - {key: step1, a: {npc: npc/coral_trade, value: 1}, b: {npc: npc/coral_pilot, value: 1}}
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해빈 곁 · 방석 앞 자리 표시 지우기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_035
+  previous: quest/region/tale_coral_isles_034
+  decisions:
+    - {key: home, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_tackle, value: 2}}
+- id: quest/region/tale_coral_isles_036
+  previous: quest/region/tale_coral_isles_035
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_auction, value: 2}}
+- id: quest/region/tale_coral_isles_037
+  previous: quest/region/tale_coral_isles_036
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+- id: quest/region/tale_coral_isles_038
+  previous: quest/region/tale_coral_isles_037
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_039
+  previous: quest/region/tale_coral_isles_038
+  decisions:
+    - {key: step1, a: {npc: npc/coral_smith, value: 1}, b: {npc: npc/coral_tackle, value: 2}}
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 단비 곁 · 손뼉에 맞춰 매듭 풀어 보기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_tackle}
+- id: quest/region/tale_coral_isles_040
+  previous: quest/region/tale_coral_isles_039
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 단비 곁 · 상장의 모래시계 그림 뒤집기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_tackle}
+- id: quest/region/tale_coral_isles_041
+  previous: quest/region/tale_coral_isles_030
+  decisions:
+    - {key: step1, a: {npc: npc/coral_auction, value: 1}, b: {npc: npc/coral_trade, value: 1}}
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 해빈 곁 · 번호판을 바람막이로 기울이기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_042
+  previous: quest/region/tale_coral_isles_041
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_pilot, value: 2}}
+- id: quest/region/tale_coral_isles_043
+  previous: quest/region/tale_coral_isles_042
+  decisions:
+    - {key: home, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+- id: quest/region/tale_coral_isles_044
+  previous: quest/region/tale_coral_isles_043
+  decisions:
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_045
+  previous: quest/region/tale_coral_isles_044
+  decisions:
+    - {key: step2, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_artisan, value: 2}}
+- id: quest/region/tale_coral_isles_046
+  previous: quest/region/tale_coral_isles_045
+  decisions:
+    - {key: step3, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+- id: quest/region/tale_coral_isles_047
+  previous: quest/region/tale_coral_isles_046
+  decisions:
+    - {key: step2, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+- id: quest/region/tale_coral_isles_048
+  previous: quest/region/tale_coral_isles_047
+  decisions:
+    - {key: step1, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+    - {key: step2, a: {npc: npc/coral_smith, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 태오 곁 · 반대편에서 테의 글씨 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_artisan}
+- id: quest/region/tale_coral_isles_049
+  previous: quest/region/tale_coral_isles_048
+  decisions:
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_050
+  previous: quest/region/tale_coral_isles_049
+  decisions:
+    - {key: step1, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 채운 곁 · 마지막 낙찰표의 초상 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_auction}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 나루 곁 · 식사권에 나루 자리 표시하기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_pilot}
+- id: quest/region/tale_coral_isles_051
+  previous: quest/region/tale_coral_isles_040
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_052
+  previous: quest/region/tale_coral_isles_051
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_053
+  previous: quest/region/tale_coral_isles_052
+  decisions:
+    - {key: step1, a: {npc: npc/coral_artisan, value: 1}, b: {npc: npc/coral_smith, value: 2}}
+- id: quest/region/tale_coral_isles_054
+  previous: quest/region/tale_coral_isles_053
+  decisions:
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_055
+  previous: quest/region/tale_coral_isles_054
+  decisions:
+    - {key: step1, a: {npc: npc/coral_cook, value: 1}, b: {npc: npc/coral_trade, value: 1}}
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 소라 곁 · 상자 바깥에 남은 물선 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_056
+  previous: quest/region/tale_coral_isles_055
+  decisions:
+    - {key: step3, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+- id: quest/region/tale_coral_isles_057
+  previous: quest/region/tale_coral_isles_056
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_058
+  previous: quest/region/tale_coral_isles_057
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_auction, value: 2}}
+- id: quest/region/tale_coral_isles_059
+  previous: quest/region/tale_coral_isles_058
+  decisions:
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+- id: quest/region/tale_coral_isles_060
+  previous: quest/region/tale_coral_isles_059
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 나루 곁 · 접은 종이에 모래 쓸어 담기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_pilot}
+- id: quest/region/tale_coral_isles_061
+  previous: quest/region/tale_coral_isles_050
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+- id: quest/region/tale_coral_isles_062
+  previous: quest/region/tale_coral_isles_061
+  decisions:
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_063
+  previous: quest/region/tale_coral_isles_062
+  decisions:
+    - {key: step1, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 해빈 곁 · 막차 시각 옆 영업 표시 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_064
+  previous: quest/region/tale_coral_isles_063
+  decisions:
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_trade, value: 1}}
+- id: quest/region/tale_coral_isles_065
+  previous: quest/region/tale_coral_isles_064
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 1}, b: {npc: npc/coral_smith, value: 2}}
+- id: quest/region/tale_coral_isles_066
+  previous: quest/region/tale_coral_isles_065
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_067
+  previous: quest/region/tale_coral_isles_066
+  decisions:
+    - {key: step1, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 소라 곁 · 빈 메뉴 칸에 끝 글자 쓰기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_068
+  previous: quest/region/tale_coral_isles_067
+  decisions:
+    - {key: home, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+- id: quest/region/tale_coral_isles_069
+  previous: quest/region/tale_coral_isles_068
+  decisions:
+    - {key: step2, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_070
+  previous: quest/region/tale_coral_isles_069
+  decisions:
+    - {key: step3, a: {npc: npc/coral_smith, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 소라 곁 · 화로 앞 빈 의자 돌려 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_071
+  previous: quest/region/tale_coral_isles_060
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_072
+  previous: quest/region/tale_coral_isles_071
+  decisions:
+    - {key: step2, a: {npc: npc/coral_smith, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_073
+  previous: quest/region/tale_coral_isles_072
+  decisions:
+    - {key: step1, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+    - {key: step2, a: {npc: npc/coral_cook, value: 1}, b: {npc: npc/coral_smith, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해빈 곁 · 파스 봉투 가장자리 눌러 보기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_074
+  previous: quest/region/tale_coral_isles_073
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_075
+  previous: quest/region/tale_coral_isles_074
+  decisions:
+    - {key: home, a: {npc: npc/coral_trade, value: 1}, b: {npc: npc/coral_smith, value: 2}}
+- id: quest/region/tale_coral_isles_076
+  previous: quest/region/tale_coral_isles_075
+  decisions:
+    - {key: step1, a: {npc: npc/coral_auction, value: 1}, b: {npc: npc/coral_pilot, value: 2}}
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 채운 곁 · 문턱의 빛과 종이 그림자 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_auction}
+- id: quest/region/tale_coral_isles_077
+  previous: quest/region/tale_coral_isles_076
+  decisions:
+    - {key: home, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_078
+  previous: quest/region/tale_coral_isles_077
+  decisions:
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_079
+  previous: quest/region/tale_coral_isles_078
+  decisions:
+    - {key: step3, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_smith, value: 2}}
+- id: quest/region/tale_coral_isles_080
+  previous: quest/region/tale_coral_isles_079
+  decisions:
+    - {key: step2, a: {npc: npc/coral_smith, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 유라 곁 · 접시 가장자리로 장단 맞추기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_smith}
+- id: quest/region/tale_coral_isles_081
+  previous: quest/region/tale_coral_isles_070
+  decisions:
+    - {key: step1, a: {npc: npc/coral, value: 1}, b: {npc: npc/post, value: 2}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/coral, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 다온의 두 편지 위쪽 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_coral_isles_082
+  previous: quest/region/tale_coral_isles_081
+  decisions:
+    - {key: step1, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral, value: 1}}
+    - {key: step2, a: {npc: npc/coral_artisan, value: 2}, b: {npc: npc/coral_trade, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 해빈 곁 · 창고 그림 속 의자 자리 짚기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_trade}
+- id: quest/region/tale_coral_isles_083
+  previous: quest/region/tale_coral_isles_082
+  decisions:
+    - {key: home, a: {npc: npc/coral_artisan, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+- id: quest/region/tale_coral_isles_084
+  previous: quest/region/tale_coral_isles_083
+  decisions:
+    - {key: step2, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_085
+  previous: quest/region/tale_coral_isles_084
+  decisions:
+    - {key: step2, a: {npc: npc/coral, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+- id: quest/region/tale_coral_isles_086
+  previous: quest/region/tale_coral_isles_085
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+- id: quest/region/tale_coral_isles_087
+  previous: quest/region/tale_coral_isles_086
+  decisions:
+    - {key: step3, a: {npc: npc/coral_pilot, value: 1}, b: {npc: npc/coral_cook, value: 2}}
+- id: quest/region/tale_coral_isles_088
+  previous: quest/region/tale_coral_isles_087
+  decisions:
+    - {key: step2, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_089
+  previous: quest/region/tale_coral_isles_088
+  decisions:
+    - {key: step1, a: {npc: npc/coral_cook, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+    - {key: step2, a: {npc: npc/coral_trade, value: 1}, b: {npc: npc/coral_auction, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 소라 곁 · 편지 두 장의 긴 선 이어 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_cook}
+- id: quest/region/tale_coral_isles_090
+  previous: quest/region/tale_coral_isles_089
+  decisions:
+    - {key: step1, a: {npc: npc/coral, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+    - {key: step2, a: {npc: npc/coral, value: 1}, b: {npc: npc/coral_trade, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 해란 곁 · 접힌 창고 그림 살살 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 태오 곁 · 빗장을 올려 문짝 밀어 보기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_artisan}
+- id: quest/region/tale_coral_isles_091
+  previous: quest/region/tale_coral_isles_080
+  decisions:
+    - {key: step2, a: {npc: npc/coral_pilot, value: 2}, b: {npc: npc/coral_trade, value: 1}}
+- id: quest/region/tale_coral_isles_092
+  previous: quest/region/tale_coral_isles_091
+  decisions:
+    - {key: step1, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+    - {key: step2, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_auction, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 단비 곁 · 단비가 꿴 실 끝 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_tackle}
+- id: quest/region/tale_coral_isles_093
+  previous: quest/region/tale_coral_isles_092
+  decisions:
+    - {key: step2, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_auction, value: 1}}
+- id: quest/region/tale_coral_isles_094
+  previous: quest/region/tale_coral_isles_093
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_cook, value: 1}}
+- id: quest/region/tale_coral_isles_095
+  previous: quest/region/tale_coral_isles_094
+  decisions:
+    - {key: step2, a: {npc: npc/coral_auction, value: 1}, b: {npc: npc/coral_tackle, value: 2}}
+- id: quest/region/tale_coral_isles_096
+  previous: quest/region/tale_coral_isles_095
+  decisions:
+    - {key: step2, a: {npc: npc/coral_smith, value: 2}, b: {npc: npc/coral_artisan, value: 1}}
+- id: quest/region/tale_coral_isles_097
+  previous: quest/region/tale_coral_isles_096
+  decisions:
+    - {key: home, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_smith, value: 1}}
+- id: quest/region/tale_coral_isles_098
+  previous: quest/region/tale_coral_isles_097
+  decisions:
+    - {key: home, a: {npc: npc/coral_trade, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_099
+  previous: quest/region/tale_coral_isles_098
+  decisions:
+    - {key: step2, a: {npc: npc/coral_tackle, value: 2}, b: {npc: npc/coral_pilot, value: 1}}
+- id: quest/region/tale_coral_isles_100
+  previous: quest/region/tale_coral_isles_099
+  decisions:
+    - {key: step1, a: {npc: npc/coral_tackle, value: 1}, b: {npc: npc/coral_pilot, value: 2}}
+    - {key: step2, a: {npc: npc/coral_auction, value: 2}, b: {npc: npc/coral_tackle, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 단비 곁 · 단비 손에 들린 표 아래 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_tackle}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 나루 곁 · 조종석에 붙일 답장 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_pilot}
+- id: quest/region/tale_lava_lake_001
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_lava_lake_002
+  previous: quest/region/tale_lava_lake_001
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 소이 곁 · 발 본에 엄지 자리 표시하기 (허공에 왼쪽 클릭 3번), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_lava_lake_003
+  previous: quest/region/tale_lava_lake_002
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_lava_lake_004
+  previous: quest/region/tale_lava_lake_003
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_lava_lake_005
+  previous: quest/region/tale_lava_lake_004
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_lava_lake_006
+  previous: quest/region/tale_lava_lake_005
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_lava_lake_007
+  previous: quest/region/tale_lava_lake_006
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_lava_lake_008
+  previous: quest/region/tale_lava_lake_007
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_lava_lake_009
+  previous: quest/region/tale_lava_lake_008
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 1}, b: {npc: npc/shipwright, value: 2}}
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 태석 곁 · 장화 본에 흙 높이 맞춰 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shipwright}
+- id: quest/region/tale_lava_lake_010
+  previous: quest/region/tale_lava_lake_009
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 소이 곁 · 장화 화분 뒤축의 흙 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_lava_lake_011
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_lava_lake_012
+  previous: quest/region/tale_lava_lake_011
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_lava_lake_013
+  previous: quest/region/tale_lava_lake_012
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/fish_market, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 덕수 곁 · 물병 끝을 두 잔 사이로 돌리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/fish_market}
+- id: quest/region/tale_lava_lake_014
+  previous: quest/region/tale_lava_lake_013
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_lava_lake_015
+  previous: quest/region/tale_lava_lake_014
+  decisions:
+    - {key: home, a: {npc: npc/auctioneer, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_lava_lake_016
+  previous: quest/region/tale_lava_lake_015
+  decisions:
+    - {key: step1, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/cook, value: 2}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 튀김 그림으로 간판 앞칸 덮기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
+- id: quest/region/tale_lava_lake_017
+  previous: quest/region/tale_lava_lake_016
+  decisions:
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_lava_lake_018
+  previous: quest/region/tale_lava_lake_017
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_lava_lake_019
+  previous: quest/region/tale_lava_lake_018
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 문 옆 부두의 짐 내릴 자리 짚기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_lava_lake_020
+  previous: quest/region/tale_lava_lake_019
+  decisions:
+    - {key: home, a: {npc: npc/bawi, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 바깥 상에 남은 먼지 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_lava_lake_021
+  previous: quest/region/tale_lava_lake_010
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_lava_lake_022
+  previous: quest/region/tale_lava_lake_021
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 두 선착장 그림의 연도 맞춰 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
+- id: quest/region/tale_lava_lake_023
+  previous: quest/region/tale_lava_lake_022
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_024
+  previous: quest/region/tale_lava_lake_023
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_lava_lake_025
+  previous: quest/region/tale_lava_lake_024
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 1}, b: {npc: npc/artisan, value: 2}}
+- id: quest/region/tale_lava_lake_026
+  previous: quest/region/tale_lava_lake_025
+  decisions:
+    - {key: home, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_lava_lake_027
+  previous: quest/region/tale_lava_lake_026
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 도면 귀에 얇은 종이 눌러 대기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_lava_lake_028
+  previous: quest/region/tale_lava_lake_027
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_lava_lake_029
+  previous: quest/region/tale_lava_lake_028
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_030
+  previous: quest/region/tale_lava_lake_029
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 두 사람의 탁본 나란히 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 석주 곁 · 두 먹선의 끝 너비 비교하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/bawi}
+- id: quest/region/tale_lava_lake_031
+  previous: quest/region/tale_lava_lake_020
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hansol, value: 2}}
+- id: quest/region/tale_lava_lake_032
+  previous: quest/region/tale_lava_lake_031
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 2}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 가려진 주소의 눌린 자국 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
+- id: quest/region/tale_lava_lake_033
+  previous: quest/region/tale_lava_lake_032
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_lava_lake_034
+  previous: quest/region/tale_lava_lake_033
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_lava_lake_035
+  previous: quest/region/tale_lava_lake_034
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 얇은 돌 조각을 편지 폭에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
+- id: quest/region/tale_lava_lake_036
+  previous: quest/region/tale_lava_lake_035
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_lava_lake_037
+  previous: quest/region/tale_lava_lake_036
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_038
+  previous: quest/region/tale_lava_lake_037
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_lava_lake_039
+  previous: quest/region/tale_lava_lake_038
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 1}, b: {npc: npc/hansol, value: 2}}
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/bawi, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 봉투를 기울여 주인 이름 맞춰 읽기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_lava_lake_040
+  previous: quest/region/tale_lava_lake_039
+  decisions:
+    - {key: home, a: {npc: npc/bawi, value: 2}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 주문 아래 감자 표시 세기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
+- id: quest/region/tale_lava_lake_041
+  previous: quest/region/tale_lava_lake_030
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 2}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_lava_lake_042
+  previous: quest/region/tale_lava_lake_041
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_lava_lake_043
+  previous: quest/region/tale_lava_lake_042
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 2}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 지호 곁 · 돌주머니 안감을 살살 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/morae}
+- id: quest/region/tale_lava_lake_044
+  previous: quest/region/tale_lava_lake_043
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_lava_lake_045
+  previous: quest/region/tale_lava_lake_044
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/artisan, value: 2}}
+- id: quest/region/tale_lava_lake_046
+  previous: quest/region/tale_lava_lake_045
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 2}, b: {npc: npc/iseul, value: 1}}
+- id: quest/region/tale_lava_lake_047
+  previous: quest/region/tale_lava_lake_046
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/seori, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 두 온도계 아래쪽 유리 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
+- id: quest/region/tale_lava_lake_048
+  previous: quest/region/tale_lava_lake_047
+  decisions:
+    - {key: home, a: {npc: npc/shore, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_lava_lake_049
+  previous: quest/region/tale_lava_lake_048
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 초롱 곁 · 이불 틈에 돌주머니 밀어 넣기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shore}
+- id: quest/region/tale_lava_lake_050
+  previous: quest/region/tale_lava_lake_049
+  decisions:
+    - {key: step3, a: {npc: npc/shore, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 설아와 초롱의 국그릇 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_lava_lake_051
+  previous: quest/region/tale_lava_lake_040
+  decisions:
+    - {key: home, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_lava_lake_052
+  previous: quest/region/tale_lava_lake_051
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 2}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 인수증 귀를 석주 손에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+- id: quest/region/tale_lava_lake_053
+  previous: quest/region/tale_lava_lake_052
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_lava_lake_054
+  previous: quest/region/tale_lava_lake_053
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_lava_lake_055
+  previous: quest/region/tale_lava_lake_054
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 1}, b: {npc: npc/fish_market, value: 2}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/fish_market, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 덕수 곁 · 장부 빗금 따라 다섯씩 짚기 (허공에 왼쪽 클릭 3번), waypoint: npc/fish_market}
+- id: quest/region/tale_lava_lake_056
+  previous: quest/region/tale_lava_lake_055
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_lava_lake_057
+  previous: quest/region/tale_lava_lake_056
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 2}, b: {npc: npc/trapper, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 펄럭이는 천을 아래에서 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+- id: quest/region/tale_lava_lake_058
+  previous: quest/region/tale_lava_lake_057
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_059
+  previous: quest/region/tale_lava_lake_058
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_lava_lake_060
+  previous: quest/region/tale_lava_lake_059
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 한솔의 어깨에 가볍게 신호 주기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 석주의 왼팔 높이에 팔꿈치 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+- id: quest/region/tale_lava_lake_061
+  previous: quest/region/tale_lava_lake_050
+  decisions:
+    - {key: step2, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_lava_lake_062
+  previous: quest/region/tale_lava_lake_061
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_lava_lake_063
+  previous: quest/region/tale_lava_lake_062
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_lava_lake_064
+  previous: quest/region/tale_lava_lake_063
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_lava_lake_065
+  previous: quest/region/tale_lava_lake_064
+  decisions:
+    - {key: step1, a: {npc: npc/trapper, value: 2}, b: {npc: npc/artisan, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 2}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 강재 곁 · 영수증 도장에 짧은 그림자 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/trapper}
+- id: quest/region/tale_lava_lake_066
+  previous: quest/region/tale_lava_lake_065
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_lava_lake_067
+  previous: quest/region/tale_lava_lake_066
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_lava_lake_068
+  previous: quest/region/tale_lava_lake_067
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 2}, b: {npc: npc/shore, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 쟁반 귀에 남은 부스러기 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_lava_lake_069
+  previous: quest/region/tale_lava_lake_068
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_lava_lake_070
+  previous: quest/region/tale_lava_lake_069
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 소이 곁 · 공지 밑 개미 그림 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_lava_lake_071
+  previous: quest/region/tale_lava_lake_060
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_lava_lake_072
+  previous: quest/region/tale_lava_lake_071
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_lava_lake_073
+  previous: quest/region/tale_lava_lake_072
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/artisan, value: 2}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/morae, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 도윤 곁 · 단추 구멍을 나침반 북쪽에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/artisan}
+- id: quest/region/tale_lava_lake_074
+  previous: quest/region/tale_lava_lake_073
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_lava_lake_075
+  previous: quest/region/tale_lava_lake_074
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_lava_lake_076
+  previous: quest/region/tale_lava_lake_075
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_lava_lake_077
+  previous: quest/region/tale_lava_lake_076
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_lava_lake_078
+  previous: quest/region/tale_lava_lake_077
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 묶인 대여 기록 한 장씩 펼치기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_lava_lake_079
+  previous: quest/region/tale_lava_lake_078
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_lava_lake_080
+  previous: quest/region/tale_lava_lake_079
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 2}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/morae, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 하늬 곁 · 굵은 선 끝에 멈출 자리 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/aircrew}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 해솔 곁 · 원고의 연구자 소개 줄 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/navigator}
+- id: quest/region/tale_lava_lake_081
+  previous: quest/region/tale_lava_lake_070
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_082
+  previous: quest/region/tale_lava_lake_081
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 1}, b: {npc: npc/iseul, value: 2}}
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/bawi, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 종이 속 손자리에 엄지 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_lava_lake_083
+  previous: quest/region/tale_lava_lake_082
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_lava_lake_084
+  previous: quest/region/tale_lava_lake_083
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_lava_lake_085
+  previous: quest/region/tale_lava_lake_084
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_lava_lake_086
+  previous: quest/region/tale_lava_lake_085
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_087
+  previous: quest/region/tale_lava_lake_086
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_lava_lake_088
+  previous: quest/region/tale_lava_lake_087
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/morae, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 물방울 밑의 번진 선 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
+- id: quest/region/tale_lava_lake_089
+  previous: quest/region/tale_lava_lake_088
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_lava_lake_090
+  previous: quest/region/tale_lava_lake_089
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 2}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 2}, b: {npc: npc/bawi, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 접부채 양쪽 물고기 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 쪽지의 손도장을 손잡이 본에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_lava_lake_091
+  previous: quest/region/tale_lava_lake_080
+  decisions:
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_lava_lake_092
+  previous: quest/region/tale_lava_lake_091
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_lava_lake_093
+  previous: quest/region/tale_lava_lake_092
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/auctioneer, value: 2}}
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 덕수 곁 · 열린 동그라미 끝의 먹물 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/fish_market}
+- id: quest/region/tale_lava_lake_094
+  previous: quest/region/tale_lava_lake_093
+  decisions:
+    - {key: home, a: {npc: npc/auctioneer, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_lava_lake_095
+  previous: quest/region/tale_lava_lake_094
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/shipwright, value: 2}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 태석 곁 · 식판을 무릎 높이에 기울여 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shipwright}
+- id: quest/region/tale_lava_lake_096
+  previous: quest/region/tale_lava_lake_095
+  decisions:
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_lava_lake_097
+  previous: quest/region/tale_lava_lake_096
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_098
+  previous: quest/region/tale_lava_lake_097
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 2}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 2}, b: {npc: npc/bawi, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 두 식판의 팔꿈치 자리 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_lava_lake_099
+  previous: quest/region/tale_lava_lake_098
+  decisions:
+    - {key: step3, a: {npc: npc/cook, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_lava_lake_100
+  previous: quest/region/tale_lava_lake_099
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 2}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 오늘 식사 명단 옆자리 확인하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 다온 곁 · 여관 도장 위 덧댄 종이 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/post}
+- id: quest/region/tale_frost_fjord_001
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_frost_fjord_002
+  previous: quest/region/tale_frost_fjord_001
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 1}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/shipwright, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 걸어온 길에 배 그림 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_003
+  previous: quest/region/tale_frost_fjord_002
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+- id: quest/region/tale_frost_fjord_004
+  previous: quest/region/tale_frost_fjord_003
+  decisions:
+    - {key: home, a: {npc: npc/trapper, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_frost_fjord_005
+  previous: quest/region/tale_frost_fjord_004
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_frost_fjord_006
+  previous: quest/region/tale_frost_fjord_005
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 밑그림에서 목도리 그림자 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
+- id: quest/region/tale_frost_fjord_007
+  previous: quest/region/tale_frost_fjord_006
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_008
+  previous: quest/region/tale_frost_fjord_007
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_009
+  previous: quest/region/tale_frost_fjord_008
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_frost_fjord_010
+  previous: quest/region/tale_frost_fjord_009
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/seori, value: 2}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 지도에 겹쳐 그린 길 문지르기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 장갑을 한 짝씩 포개어 세기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_011
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_frost_fjord_012
+  previous: quest/region/tale_frost_fjord_011
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 청어 밑에 접시 옮겨 받치기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
+- id: quest/region/tale_frost_fjord_013
+  previous: quest/region/tale_frost_fjord_012
+  decisions:
+    - {key: home, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_frost_fjord_014
+  previous: quest/region/tale_frost_fjord_013
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 1}, b: {npc: npc/artisan, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 2}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 도윤 곁 · 작은 병을 빛에 비춰 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/artisan}
+- id: quest/region/tale_frost_fjord_015
+  previous: quest/region/tale_frost_fjord_014
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_016
+  previous: quest/region/tale_frost_fjord_015
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_frost_fjord_017
+  previous: quest/region/tale_frost_fjord_016
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 2}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 봉투에 설아네 도장 본 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_018
+  previous: quest/region/tale_frost_fjord_017
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_frost_fjord_019
+  previous: quest/region/tale_frost_fjord_018
+  decisions:
+    - {key: step3, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_020
+  previous: quest/region/tale_frost_fjord_019
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/seori, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 소포의 이름 띠를 병목에 두르기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 병목 매듭을 톡톡 쳐 풀기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_frost_fjord_021
+  previous: quest/region/tale_frost_fjord_010
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 설아의 소매 끝에서 물기 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_022
+  previous: quest/region/tale_frost_fjord_021
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_frost_fjord_023
+  previous: quest/region/tale_frost_fjord_022
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_frost_fjord_024
+  previous: quest/region/tale_frost_fjord_023
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 1}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_025
+  previous: quest/region/tale_frost_fjord_024
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 2}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 문지른 종이 뒷면 만져 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_026
+  previous: quest/region/tale_frost_fjord_025
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_027
+  previous: quest/region/tale_frost_fjord_026
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_frost_fjord_028
+  previous: quest/region/tale_frost_fjord_027
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_029
+  previous: quest/region/tale_frost_fjord_028
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 식단 그림 위에 빈 종이 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_frost_fjord_030
+  previous: quest/region/tale_frost_fjord_029
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 설아 장갑의 분필 가루 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_031
+  previous: quest/region/tale_frost_fjord_020
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 외투의 양쪽 소맷단 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_032
+  previous: quest/region/tale_frost_fjord_031
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_033
+  previous: quest/region/tale_frost_fjord_032
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_034
+  previous: quest/region/tale_frost_fjord_033
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_035
+  previous: quest/region/tale_frost_fjord_034
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 2}, b: {npc: npc/shore, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 줄 끝에 남은 손자국 헤아리기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_036
+  previous: quest/region/tale_frost_fjord_035
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_frost_fjord_037
+  previous: quest/region/tale_frost_fjord_036
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_frost_fjord_038
+  previous: quest/region/tale_frost_fjord_037
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/aircrew, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 하늬 곁 · 편지에 물린 실가닥 털어 내기 (허공에 왼쪽 클릭 3번), waypoint: npc/aircrew}
+- id: quest/region/tale_frost_fjord_039
+  previous: quest/region/tale_frost_fjord_038
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_frost_fjord_040
+  previous: quest/region/tale_frost_fjord_039
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 유담 곁 · 헌 천의 꼬리 무늬 들춰 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/dockkeeper}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 헌 소매에서 긴 띠 한 줄 접기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_041
+  previous: quest/region/tale_frost_fjord_030
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_frost_fjord_042
+  previous: quest/region/tale_frost_fjord_041
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/iseul, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/iseul, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 흰 획 밑에 밴 물기 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
+- id: quest/region/tale_frost_fjord_043
+  previous: quest/region/tale_frost_fjord_042
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_frost_fjord_044
+  previous: quest/region/tale_frost_fjord_043
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/iseul, value: 1}}
+- id: quest/region/tale_frost_fjord_045
+  previous: quest/region/tale_frost_fjord_044
+  decisions:
+    - {key: step2, a: {npc: npc/auctioneer, value: 2}, b: {npc: npc/fish_market, value: 1}}
+- id: quest/region/tale_frost_fjord_046
+  previous: quest/region/tale_frost_fjord_045
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+- id: quest/region/tale_frost_fjord_047
+  previous: quest/region/tale_frost_fjord_046
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_048
+  previous: quest/region/tale_frost_fjord_047
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 1}, b: {npc: npc/iseul, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 이슬 곁 · 장갑 가장자리에 윤곽 점 찍기 (허공에 왼쪽 클릭 3번), waypoint: npc/iseul}
+- id: quest/region/tale_frost_fjord_049
+  previous: quest/region/tale_frost_fjord_048
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_frost_fjord_050
+  previous: quest/region/tale_frost_fjord_049
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/morae, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 지호 곁 · 두 번째 장에 자 모서리 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/morae}
+- id: quest/region/tale_frost_fjord_051
+  previous: quest/region/tale_frost_fjord_040
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/aircrew, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 배표 뒷면의 취소 표시 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+- id: quest/region/tale_frost_fjord_052
+  previous: quest/region/tale_frost_fjord_051
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_053
+  previous: quest/region/tale_frost_fjord_052
+  decisions:
+    - {key: home, a: {npc: npc/trapper, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_054
+  previous: quest/region/tale_frost_fjord_053
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/trapper, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 강재 곁 · 나뭇조각을 난간 색 견본에 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/trapper}
+- id: quest/region/tale_frost_fjord_055
+  previous: quest/region/tale_frost_fjord_054
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 짧은 목도리에서 첫 코 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_056
+  previous: quest/region/tale_frost_fjord_055
+  decisions:
+    - {key: step3, a: {npc: npc/seori, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_frost_fjord_057
+  previous: quest/region/tale_frost_fjord_056
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_frost_fjord_058
+  previous: quest/region/tale_frost_fjord_057
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_frost_fjord_059
+  previous: quest/region/tale_frost_fjord_058
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_frost_fjord_060
+  previous: quest/region/tale_frost_fjord_059
+  decisions:
+    - {key: step1, a: {npc: npc/seori, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 다온 곁 · 다온의 짐표에서 눈 털어 내기 (허공에 왼쪽 클릭 3번), waypoint: npc/post}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 하늬 곁 · 하늬의 표 뭉치에서 실밥 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/aircrew}
+- id: quest/region/tale_frost_fjord_061
+  previous: quest/region/tale_frost_fjord_050
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_frost_fjord_062
+  previous: quest/region/tale_frost_fjord_061
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_frost_fjord_063
+  previous: quest/region/tale_frost_fjord_062
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/fish_market, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 소이 곁 · 소이가 적은 말버릇 쪽지 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_frost_fjord_064
+  previous: quest/region/tale_frost_fjord_063
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_065
+  previous: quest/region/tale_frost_fjord_064
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_frost_fjord_066
+  previous: quest/region/tale_frost_fjord_065
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_067
+  previous: quest/region/tale_frost_fjord_066
+  decisions:
+    - {key: step3, a: {npc: npc/bawi, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_frost_fjord_068
+  previous: quest/region/tale_frost_fjord_067
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_069
+  previous: quest/region/tale_frost_fjord_068
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 1}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/bawi, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 설아 곁 · 규칙표 양쪽 기름 자국 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_070
+  previous: quest/region/tale_frost_fjord_069
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 1}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/bawi, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 석주의 모자에서 눈가루 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 석주의 목도리를 입가까지 올리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+- id: quest/region/tale_frost_fjord_071
+  previous: quest/region/tale_frost_fjord_060
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_frost_fjord_072
+  previous: quest/region/tale_frost_fjord_071
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_frost_fjord_073
+  previous: quest/region/tale_frost_fjord_072
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 2}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/post, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 초롱 곁 · 빈 도시락 칸에 두 손가락 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/shore}
+- id: quest/region/tale_frost_fjord_074
+  previous: quest/region/tale_frost_fjord_073
+  decisions:
+    - {key: step2, a: {npc: npc/auctioneer, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_frost_fjord_075
+  previous: quest/region/tale_frost_fjord_074
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_frost_fjord_076
+  previous: quest/region/tale_frost_fjord_075
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_frost_fjord_077
+  previous: quest/region/tale_frost_fjord_076
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_frost_fjord_078
+  previous: quest/region/tale_frost_fjord_077
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_frost_fjord_079
+  previous: quest/region/tale_frost_fjord_078
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_frost_fjord_080
+  previous: quest/region/tale_frost_fjord_079
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 초롱 곁 · 도시락 바깥의 빨간 끈 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/shore}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 설아 곁 · 빈 통 안쪽의 물방울 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_081
+  previous: quest/region/tale_frost_fjord_070
+  decisions:
+    - {key: step1, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/hermit, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한결 곁 · 한결이 펴 보인 손금 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hermit}
+- id: quest/region/tale_frost_fjord_082
+  previous: quest/region/tale_frost_fjord_081
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 해도 용지 양 귀를 나란히 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
+- id: quest/region/tale_frost_fjord_083
+  previous: quest/region/tale_frost_fjord_082
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_084
+  previous: quest/region/tale_frost_fjord_083
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_frost_fjord_085
+  previous: quest/region/tale_frost_fjord_084
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_frost_fjord_086
+  previous: quest/region/tale_frost_fjord_085
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hermit, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 낚싯대 엄지 홈에 왼손 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+- id: quest/region/tale_frost_fjord_087
+  previous: quest/region/tale_frost_fjord_086
+  decisions:
+    - {key: step3, a: {npc: npc/hansol, value: 2}, b: {npc: npc/hermit, value: 1}}
+- id: quest/region/tale_frost_fjord_088
+  previous: quest/region/tale_frost_fjord_087
+  decisions:
+    - {key: step3, a: {npc: npc/hansol, value: 1}, b: {npc: npc/hermit, value: 2}}
+- id: quest/region/tale_frost_fjord_089
+  previous: quest/region/tale_frost_fjord_088
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+    - {key: step2, a: {npc: npc/hermit, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 소이 곁 · 주문표를 받는 이 칸끼리 겹치기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_frost_fjord_090
+  previous: quest/region/tale_frost_fjord_089
+  decisions:
+    - {key: step1, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 2}, b: {npc: npc/seori, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 소포 끈과 장갑 색 견주기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 한결 곁 · 장갑 손목의 털실 두 올 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/hermit}
+- id: quest/region/tale_frost_fjord_091
+  previous: quest/region/tale_frost_fjord_080
+  decisions:
+    - {key: home, a: {npc: npc/trapper, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_092
+  previous: quest/region/tale_frost_fjord_091
+  decisions:
+    - {key: step1, a: {npc: npc/trapper, value: 1}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/trapper, value: 2}, b: {npc: npc/shipwright, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 썰매 줄 끝에 붙은 눈 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
+- id: quest/region/tale_frost_fjord_093
+  previous: quest/region/tale_frost_fjord_092
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_frost_fjord_094
+  previous: quest/region/tale_frost_fjord_093
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 젖은 숟가락 뒷면 글씨 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_frost_fjord_095
+  previous: quest/region/tale_frost_fjord_094
+  decisions:
+    - {key: home, a: {npc: npc/bawi, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_frost_fjord_096
+  previous: quest/region/tale_frost_fjord_095
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 2}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/seori, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 작은 손 그림에 잎사귀 끼워 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
+- id: quest/region/tale_frost_fjord_097
+  previous: quest/region/tale_frost_fjord_096
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 1}, b: {npc: npc/hansol, value: 2}}
+- id: quest/region/tale_frost_fjord_098
+  previous: quest/region/tale_frost_fjord_097
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_frost_fjord_099
+  previous: quest/region/tale_frost_fjord_098
+  decisions:
+    - {key: step2, a: {npc: npc/hansol, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_frost_fjord_100
+  previous: quest/region/tale_frost_fjord_099
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/shore, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 설아 곁 · 화분 밑 흙을 손바닥으로 모으기 (허공에 왼쪽 클릭 3번), waypoint: npc/seori}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 숟가락 아래 흙 토닥이기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
+- id: quest/region/tale_ash_trench_001
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/morae, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 영수증의 찢어진 끝 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_ash_trench_002
+  previous: quest/region/tale_ash_trench_001
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_ash_trench_003
+  previous: quest/region/tale_ash_trench_002
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_ash_trench_004
+  previous: quest/region/tale_ash_trench_003
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_ash_trench_005
+  previous: quest/region/tale_ash_trench_004
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_ash_trench_006
+  previous: quest/region/tale_ash_trench_005
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/morae, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 곧은 홈과 앞니 자국 대조하기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_007
+  previous: quest/region/tale_ash_trench_006
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+- id: quest/region/tale_ash_trench_008
+  previous: quest/region/tale_ash_trench_007
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_ash_trench_009
+  previous: quest/region/tale_ash_trench_008
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_ash_trench_010
+  previous: quest/region/tale_ash_trench_009
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/morae, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 지호 곁 · 지호의 먹물 통 밑 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/morae}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 안경 그림 밑의 물건 목록 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
+- id: quest/region/tale_ash_trench_011
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_ash_trench_012
+  previous: quest/region/tale_ash_trench_011
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_ash_trench_013
+  previous: quest/region/tale_ash_trench_012
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_ash_trench_014
+  previous: quest/region/tale_ash_trench_013
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_ash_trench_015
+  previous: quest/region/tale_ash_trench_014
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_ash_trench_016
+  previous: quest/region/tale_ash_trench_015
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/aircrew, value: 1}}
+    - {key: step2, a: {npc: npc/morae, value: 1}, b: {npc: npc/aircrew, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 유담 곁 · 물통 가장자리에 파문 내기 (허공에 왼쪽 클릭 3번), waypoint: npc/dockkeeper}
+- id: quest/region/tale_ash_trench_017
+  previous: quest/region/tale_ash_trench_016
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_ash_trench_018
+  previous: quest/region/tale_ash_trench_017
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_ash_trench_019
+  previous: quest/region/tale_ash_trench_018
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_ash_trench_020
+  previous: quest/region/tale_ash_trench_019
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/morae, value: 2}}
+    - {key: step2, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 유담 손에 손바닥 높이 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 지호의 열린 손바닥 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_021
+  previous: quest/region/tale_ash_trench_010
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_ash_trench_022
+  previous: quest/region/tale_ash_trench_021
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 1}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/morae, value: 2}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 도시락 종이의 지우개 가루 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_ash_trench_023
+  previous: quest/region/tale_ash_trench_022
+  decisions:
+    - {key: home, a: {npc: npc/auctioneer, value: 2}, b: {npc: npc/iseul, value: 1}}
+- id: quest/region/tale_ash_trench_024
+  previous: quest/region/tale_ash_trench_023
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 1}, b: {npc: npc/fish_market, value: 1}}
+    - {key: step2, a: {npc: npc/iseul, value: 2}, b: {npc: npc/fish_market, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 받침 뒷면 눌린 획 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_025
+  previous: quest/region/tale_ash_trench_024
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_ash_trench_026
+  previous: quest/region/tale_ash_trench_025
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_ash_trench_027
+  previous: quest/region/tale_ash_trench_026
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/morae, value: 2}, b: {npc: npc/shore, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 지호 곁 · 지호가 내민 숟가락의 김 닦기 (허공에 왼쪽 클릭 3번), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_028
+  previous: quest/region/tale_ash_trench_027
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+- id: quest/region/tale_ash_trench_029
+  previous: quest/region/tale_ash_trench_028
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_ash_trench_030
+  previous: quest/region/tale_ash_trench_029
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/morae, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 빈 접시를 보리의 쟁반에 올리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 지호 곁 · 정산표 마지막 칸에 본 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_031
+  previous: quest/region/tale_ash_trench_020
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_ash_trench_032
+  previous: quest/region/tale_ash_trench_031
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 2}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 빗등의 갈고리 끝 따라 읽기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
+- id: quest/region/tale_ash_trench_033
+  previous: quest/region/tale_ash_trench_032
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_ash_trench_034
+  previous: quest/region/tale_ash_trench_033
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_ash_trench_035
+  previous: quest/region/tale_ash_trench_034
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_ash_trench_036
+  previous: quest/region/tale_ash_trench_035
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 1}, b: {npc: npc/iseul, value: 1}}
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/iseul, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 동그라미 두 개에 탁본 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_ash_trench_037
+  previous: quest/region/tale_ash_trench_036
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_ash_trench_038
+  previous: quest/region/tale_ash_trench_037
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/iseul, value: 1}}
+- id: quest/region/tale_ash_trench_039
+  previous: quest/region/tale_ash_trench_038
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_ash_trench_040
+  previous: quest/region/tale_ash_trench_039
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/iseul, value: 2}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 뱃사람 모자에 눌린 자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 빗 두 쪽을 홈에 맞춰 끼우기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_ash_trench_041
+  previous: quest/region/tale_ash_trench_030
+  decisions:
+    - {key: home, a: {npc: npc/shore, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_ash_trench_042
+  previous: quest/region/tale_ash_trench_041
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 2}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 초롱 곁 · 손가락 옆의 빈 글자 칸 세기 (고개 숙여 1.5초 웅크리기), waypoint: npc/shore}
+- id: quest/region/tale_ash_trench_043
+  previous: quest/region/tale_ash_trench_042
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/iseul, value: 1}}
+- id: quest/region/tale_ash_trench_044
+  previous: quest/region/tale_ash_trench_043
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_ash_trench_045
+  previous: quest/region/tale_ash_trench_044
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_ash_trench_046
+  previous: quest/region/tale_ash_trench_045
+  decisions:
+    - {key: step1, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/shore, value: 1}}
+    - {key: step2, a: {npc: npc/fish_market, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 덕수 곁 · 값표에 초롱의 낙서 맞춰 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/fish_market}
+- id: quest/region/tale_ash_trench_047
+  previous: quest/region/tale_ash_trench_046
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/cook, value: 2}}
+- id: quest/region/tale_ash_trench_048
+  previous: quest/region/tale_ash_trench_047
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_ash_trench_049
+  previous: quest/region/tale_ash_trench_048
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_ash_trench_050
+  previous: quest/region/tale_ash_trench_049
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 2}, b: {npc: npc/iseul, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/morae, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 지호의 안경을 수첩 글씨에 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 초롱 곁 · 표지에 이름 쓸 곳 두드려 짚기 (허공에 왼쪽 클릭 3번), waypoint: npc/shore}
+- id: quest/region/tale_ash_trench_051
+  previous: quest/region/tale_ash_trench_040
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_ash_trench_052
+  previous: quest/region/tale_ash_trench_051
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/shipwright, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 유담 곁 · 유담의 본에 귀퉁이 접어 누르기 (허공에 왼쪽 클릭 3번), waypoint: npc/dockkeeper}
+- id: quest/region/tale_ash_trench_053
+  previous: quest/region/tale_ash_trench_052
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_ash_trench_054
+  previous: quest/region/tale_ash_trench_053
+  decisions:
+    - {key: home, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_ash_trench_055
+  previous: quest/region/tale_ash_trench_054
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/aircrew, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 배 그림 위로 돛 모양 종이 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
+- id: quest/region/tale_ash_trench_056
+  previous: quest/region/tale_ash_trench_055
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 1}, b: {npc: npc/artisan, value: 2}}
+- id: quest/region/tale_ash_trench_057
+  previous: quest/region/tale_ash_trench_056
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_ash_trench_058
+  previous: quest/region/tale_ash_trench_057
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+- id: quest/region/tale_ash_trench_059
+  previous: quest/region/tale_ash_trench_058
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_ash_trench_060
+  previous: quest/region/tale_ash_trench_059
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/trapper, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/shipwright, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 강재 곁 · 거울 밑그림의 빈 반쪽 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/trapper}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 유담 곁 · 거울과 틀 사이의 톱밥 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/dockkeeper}
+- id: quest/region/tale_ash_trench_061
+  previous: quest/region/tale_ash_trench_050
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_ash_trench_062
+  previous: quest/region/tale_ash_trench_061
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+- id: quest/region/tale_ash_trench_063
+  previous: quest/region/tale_ash_trench_062
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_ash_trench_064
+  previous: quest/region/tale_ash_trench_063
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 1}, b: {npc: npc/artisan, value: 2}}
+- id: quest/region/tale_ash_trench_065
+  previous: quest/region/tale_ash_trench_064
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 보리 곁 · 보리 손가락 아래 문장 훑기 (고개 숙여 1.5초 웅크리기), waypoint: npc/cook}
+- id: quest/region/tale_ash_trench_066
+  previous: quest/region/tale_ash_trench_065
+  decisions:
+    - {key: step3, a: {npc: npc/post, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_ash_trench_067
+  previous: quest/region/tale_ash_trench_066
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 1}, b: {npc: npc/hansol, value: 2}}
+- id: quest/region/tale_ash_trench_068
+  previous: quest/region/tale_ash_trench_067
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/shore, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 팽팽한 봉투 입구에 귀 기울이기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_069
+  previous: quest/region/tale_ash_trench_068
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_ash_trench_070
+  previous: quest/region/tale_ash_trench_069
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 2}, b: {npc: npc/shore, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 접힌 잎을 봉투의 잎맥에 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_ash_trench_071
+  previous: quest/region/tale_ash_trench_060
+  decisions:
+    - {key: home, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hermit, value: 1}}
+- id: quest/region/tale_ash_trench_072
+  previous: quest/region/tale_ash_trench_071
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/bawi, value: 2}}
+    - {key: step2, a: {npc: npc/hermit, value: 1}, b: {npc: npc/shipwright, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 석주 곁 · 옛 노에 묻은 나뭇가루 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/bawi}
+- id: quest/region/tale_ash_trench_073
+  previous: quest/region/tale_ash_trench_072
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_ash_trench_074
+  previous: quest/region/tale_ash_trench_073
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_ash_trench_075
+  previous: quest/region/tale_ash_trench_074
+  decisions:
+    - {key: home, a: {npc: npc/trapper, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_ash_trench_076
+  previous: quest/region/tale_ash_trench_075
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hermit, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 석주 곁 · 석주의 국자 끝을 뚜껑에 대 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/bawi}
+- id: quest/region/tale_ash_trench_077
+  previous: quest/region/tale_ash_trench_076
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_ash_trench_078
+  previous: quest/region/tale_ash_trench_077
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/bawi, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 흰 물살 그림자 끝 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
+- id: quest/region/tale_ash_trench_079
+  previous: quest/region/tale_ash_trench_078
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_ash_trench_080
+  previous: quest/region/tale_ash_trench_079
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hermit, value: 2}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/hermit, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한결 곁 · 한결의 손에 옛 대패 자루 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hermit}
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 종이 맨 아래에 빈 줄 맞춰 긋기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+- id: quest/region/tale_ash_trench_081
+  previous: quest/region/tale_ash_trench_070
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_ash_trench_082
+  previous: quest/region/tale_ash_trench_081
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 1}, b: {npc: npc/iseul, value: 1}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/morae, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 지호의 턱 밑 가림막 길이 재기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
+- id: quest/region/tale_ash_trench_083
+  previous: quest/region/tale_ash_trench_082
+  decisions:
+    - {key: home, a: {npc: npc/shore, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_ash_trench_084
+  previous: quest/region/tale_ash_trench_083
+  decisions:
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/iseul, value: 2}}
+- id: quest/region/tale_ash_trench_085
+  previous: quest/region/tale_ash_trench_084
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_ash_trench_086
+  previous: quest/region/tale_ash_trench_085
+  decisions:
+    - {key: step1, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 태석 곁 · 모형 사람의 무릎을 눌러 앉히기 (허공에 왼쪽 클릭 3번), waypoint: npc/shipwright}
+- id: quest/region/tale_ash_trench_087
+  previous: quest/region/tale_ash_trench_086
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_ash_trench_088
+  previous: quest/region/tale_ash_trench_087
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/morae, value: 1}, b: {npc: npc/iseul, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 유담 곁 · 관람창 모서리에 천 너비 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/dockkeeper}
+- id: quest/region/tale_ash_trench_089
+  previous: quest/region/tale_ash_trench_088
+  decisions:
+    - {key: step2, a: {npc: npc/morae, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_ash_trench_090
+  previous: quest/region/tale_ash_trench_089
+  decisions:
+    - {key: step1, a: {npc: npc/morae, value: 2}, b: {npc: npc/iseul, value: 1}}
+    - {key: step2, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/shore, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 초롱이 든 안경을 안경집에 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 지호 곁 · 지호 책상 위에 천을 접어 깔기 (허공에 왼쪽 클릭 3번), waypoint: npc/morae}
+- id: quest/region/tale_ash_trench_091
+  previous: quest/region/tale_ash_trench_080
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/hansol, value: 2}}
+- id: quest/region/tale_ash_trench_092
+  previous: quest/region/tale_ash_trench_091
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_ash_trench_093
+  previous: quest/region/tale_ash_trench_092
+  decisions:
+    - {key: step1, a: {npc: npc/iseul, value: 2}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/iseul, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 이슬 곁 · 우편 장부 두 장의 도장 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/iseul}
+- id: quest/region/tale_ash_trench_094
+  previous: quest/region/tale_ash_trench_093
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_ash_trench_095
+  previous: quest/region/tale_ash_trench_094
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_ash_trench_096
+  previous: quest/region/tale_ash_trench_095
+  decisions:
+    - {key: home, a: {npc: npc/hermit, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_ash_trench_097
+  previous: quest/region/tale_ash_trench_096
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 2}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 석주 곁 · 석주가 적다 만 이름 살펴보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/bawi}
+- id: quest/region/tale_ash_trench_098
+  previous: quest/region/tale_ash_trench_097
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_ash_trench_099
+  previous: quest/region/tale_ash_trench_098
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/navigator, value: 2}}
+    - {key: step2, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/iseul, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 항로 밑 접힌 종이 눌러 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_ash_trench_100
+  previous: quest/region/tale_ash_trench_099
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 이슬 곁 · 해도에 빼곡한 이름들 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/iseul}
+- id: quest/region/tale_void_sea_001
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_void_sea_002
+  previous: quest/region/tale_void_sea_001
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 1}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_void_sea_003
+  previous: quest/region/tale_void_sea_002
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 1}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_void_sea_004
+  previous: quest/region/tale_void_sea_003
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_void_sea_005
+  previous: quest/region/tale_void_sea_004
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/shipwright, value: 1}}
+- id: quest/region/tale_void_sea_006
+  previous: quest/region/tale_void_sea_005
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_void_sea_007
+  previous: quest/region/tale_void_sea_006
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_void_sea_008
+  previous: quest/region/tale_void_sea_007
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/aircrew, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/aircrew, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 유담 곁 · 우편함 위쪽 손자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/dockkeeper}
+- id: quest/region/tale_void_sea_009
+  previous: quest/region/tale_void_sea_008
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_void_sea_010
+  previous: quest/region/tale_void_sea_009
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/artisan, value: 2}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 유담 곁 · 길게 낸 유리창 틈 살펴보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/dockkeeper}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 도윤 곁 · 오른손 끝으로 작은 문 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/artisan}
+- id: quest/region/tale_void_sea_011
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_void_sea_012
+  previous: quest/region/tale_void_sea_011
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 1}, b: {npc: npc/fish_market, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/fish_market, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 멸치 바구니를 메뉴판에 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
+- id: quest/region/tale_void_sea_013
+  previous: quest/region/tale_void_sea_012
+  decisions:
+    - {key: home, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_void_sea_014
+  previous: quest/region/tale_void_sea_013
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 2}, b: {npc: npc/seori, value: 1}}
+- id: quest/region/tale_void_sea_015
+  previous: quest/region/tale_void_sea_014
+  decisions:
+    - {key: step1, a: {npc: npc/cook, value: 1}, b: {npc: npc/seori, value: 1}}
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 보리 곁 · 외투 단추를 단춧구멍에 끼우기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/cook}
+- id: quest/region/tale_void_sea_016
+  previous: quest/region/tale_void_sea_015
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_void_sea_017
+  previous: quest/region/tale_void_sea_016
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_void_sea_018
+  previous: quest/region/tale_void_sea_017
+  decisions:
+    - {key: home, a: {npc: npc/artisan, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_void_sea_019
+  previous: quest/region/tale_void_sea_018
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/navigator, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 등잔 밑에 비친 별 헤아리기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
+- id: quest/region/tale_void_sea_020
+  previous: quest/region/tale_void_sea_019
+  decisions:
+    - {key: step3, a: {npc: npc/post, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 보리 곁 · 앞치마에 묻은 국물 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/cook}
+- id: quest/region/tale_void_sea_021
+  previous: quest/region/tale_void_sea_010
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_void_sea_022
+  previous: quest/region/tale_void_sea_021
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/hermit, value: 1}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 다온 곁 · 표 귀퉁이를 편지 끝에 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/post}
+- id: quest/region/tale_void_sea_023
+  previous: quest/region/tale_void_sea_022
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/hermit, value: 1}}
+- id: quest/region/tale_void_sea_024
+  previous: quest/region/tale_void_sea_023
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_void_sea_025
+  previous: quest/region/tale_void_sea_024
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_void_sea_026
+  previous: quest/region/tale_void_sea_025
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/aircrew, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 눈 두 점 사이에 종이 대 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
+- id: quest/region/tale_void_sea_027
+  previous: quest/region/tale_void_sea_026
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_void_sea_028
+  previous: quest/region/tale_void_sea_027
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 2}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/morae, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 하늬 곁 · 손잡이에 댄 손등 떨림 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/aircrew}
+- id: quest/region/tale_void_sea_029
+  previous: quest/region/tale_void_sea_028
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/hermit, value: 2}}
+- id: quest/region/tale_void_sea_030
+  previous: quest/region/tale_void_sea_029
+  decisions:
+    - {key: step1, a: {npc: npc/post, value: 2}, b: {npc: npc/hansol, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 한결 곁 · 문지방에 남은 신발 자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hermit}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 다온 곁 · 우편선 신호처럼 대롱 끝 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/post}
+- id: quest/region/tale_void_sea_031
+  previous: quest/region/tale_void_sea_020
+  decisions:
+    - {key: home, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/auctioneer, value: 2}}
+- id: quest/region/tale_void_sea_032
+  previous: quest/region/tale_void_sea_031
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_void_sea_033
+  previous: quest/region/tale_void_sea_032
+  decisions:
+    - {key: step1, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 태석 곁 · 모형 갑판 밑 수건 자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/shipwright}
+- id: quest/region/tale_void_sea_034
+  previous: quest/region/tale_void_sea_033
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/artisan, value: 2}}
+- id: quest/region/tale_void_sea_035
+  previous: quest/region/tale_void_sea_034
+  decisions:
+    - {key: home, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/trapper, value: 2}}
+- id: quest/region/tale_void_sea_036
+  previous: quest/region/tale_void_sea_035
+  decisions:
+    - {key: step1, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/trapper, value: 1}}
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/aircrew, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 강재 곁 · 도르래 아랫줄에 고리 두 번 감기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/trapper}
+- id: quest/region/tale_void_sea_037
+  previous: quest/region/tale_void_sea_036
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/auctioneer, value: 2}}
+- id: quest/region/tale_void_sea_038
+  previous: quest/region/tale_void_sea_037
+  decisions:
+    - {key: step1, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/cook, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 명진 곁 · 주소표 뒷면에 연필 가루 털기 (허공에 왼쪽 클릭 3번), waypoint: npc/auctioneer}
+- id: quest/region/tale_void_sea_039
+  previous: quest/region/tale_void_sea_038
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_void_sea_040
+  previous: quest/region/tale_void_sea_039
+  decisions:
+    - {key: step3, a: {npc: npc/auctioneer, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 명진 곁 · 상자 돌려 해파리 다리 이어 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/auctioneer}
+- id: quest/region/tale_void_sea_041
+  previous: quest/region/tale_void_sea_030
+  decisions:
+    - {key: home, a: {npc: npc/post, value: 1}, b: {npc: npc/navigator, value: 2}}
+- id: quest/region/tale_void_sea_042
+  previous: quest/region/tale_void_sea_041
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/hermit, value: 2}, b: {npc: npc/iseul, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 빈 눈에 작은 거울 대 보기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
+- id: quest/region/tale_void_sea_043
+  previous: quest/region/tale_void_sea_042
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 2}, b: {npc: npc/post, value: 1}}
+- id: quest/region/tale_void_sea_044
+  previous: quest/region/tale_void_sea_043
+  decisions:
+    - {key: step2, a: {npc: npc/shipwright, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_void_sea_045
+  previous: quest/region/tale_void_sea_044
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/aircrew, value: 2}}
+- id: quest/region/tale_void_sea_046
+  previous: quest/region/tale_void_sea_045
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 1}, b: {npc: npc/seori, value: 2}}
+- id: quest/region/tale_void_sea_047
+  previous: quest/region/tale_void_sea_046
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_void_sea_048
+  previous: quest/region/tale_void_sea_047
+  decisions:
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/morae, value: 2}}
+- id: quest/region/tale_void_sea_049
+  previous: quest/region/tale_void_sea_048
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 나란히 세운 인형의 소매 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+- id: quest/region/tale_void_sea_050
+  previous: quest/region/tale_void_sea_049
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/navigator, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 해솔 곁 · 맞잡은 손 둘레의 접힌 자국 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/navigator}
+- id: quest/region/tale_void_sea_051
+  previous: quest/region/tale_void_sea_040
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_void_sea_052
+  previous: quest/region/tale_void_sea_051
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_void_sea_053
+  previous: quest/region/tale_void_sea_052
+  decisions:
+    - {key: home, a: {npc: npc/cook, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_void_sea_054
+  previous: quest/region/tale_void_sea_053
+  decisions:
+    - {key: step1, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/cook, value: 1}}
+    - {key: step2, a: {npc: npc/cook, value: 1}, b: {npc: npc/trapper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 소이 곁 · 두 봉투 입구를 나란히 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/tackle_keeper}
+- id: quest/region/tale_void_sea_055
+  previous: quest/region/tale_void_sea_054
+  decisions:
+    - {key: step2, a: {npc: npc/iseul, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_void_sea_056
+  previous: quest/region/tale_void_sea_055
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_void_sea_057
+  previous: quest/region/tale_void_sea_056
+  decisions:
+    - {key: step2, a: {npc: npc/trapper, value: 1}, b: {npc: npc/aircrew, value: 1}}
+- id: quest/region/tale_void_sea_058
+  previous: quest/region/tale_void_sea_057
+  decisions:
+    - {key: step2, a: {npc: npc/shore, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_void_sea_059
+  previous: quest/region/tale_void_sea_058
+  decisions:
+    - {key: home, a: {npc: npc/navigator, value: 1}, b: {npc: npc/shore, value: 1}}
+- id: quest/region/tale_void_sea_060
+  previous: quest/region/tale_void_sea_059
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+    - {key: step2, a: {npc: npc/shore, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 소이 곁 · 보랏빛 꽃잎 뒤 꼬리 끝 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/tackle_keeper}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 도윤 곁 · 고리 끝을 두드려 꽃잎에 감기 (허공에 왼쪽 클릭 3번), waypoint: npc/artisan}
+- id: quest/region/tale_void_sea_061
+  previous: quest/region/tale_void_sea_050
+  decisions:
+    - {key: home, a: {npc: npc/hansol, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_void_sea_062
+  previous: quest/region/tale_void_sea_061
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/post, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 그릇 굽에 눌린 자국 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+- id: quest/region/tale_void_sea_063
+  previous: quest/region/tale_void_sea_062
+  decisions:
+    - {key: home, a: {npc: npc/hansol, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_void_sea_064
+  previous: quest/region/tale_void_sea_063
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 2}, b: {npc: npc/bawi, value: 1}}
+    - {key: step2, a: {npc: npc/bawi, value: 1}, b: {npc: npc/hermit, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 명단 아래에 손가락 받쳐 읽기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
+- id: quest/region/tale_void_sea_065
+  previous: quest/region/tale_void_sea_064
+  decisions:
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/bawi, value: 2}}
+- id: quest/region/tale_void_sea_066
+  previous: quest/region/tale_void_sea_065
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_void_sea_067
+  previous: quest/region/tale_void_sea_066
+  decisions:
+    - {key: step2, a: {npc: npc/seori, value: 1}, b: {npc: npc/dockkeeper, value: 2}}
+- id: quest/region/tale_void_sea_068
+  previous: quest/region/tale_void_sea_067
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/hansol, value: 2}}
+- id: quest/region/tale_void_sea_069
+  previous: quest/region/tale_void_sea_068
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/dockkeeper, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한결 곁 · 굵은 붓끝으로 쓴 획 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hermit}
+- id: quest/region/tale_void_sea_070
+  previous: quest/region/tale_void_sea_069
+  decisions:
+    - {key: home, a: {npc: npc/hansol, value: 2}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 한솔 곁 · 의자 옆 등불 덮개 두드리기 (허공에 왼쪽 클릭 3번), waypoint: npc/hansol}
+- id: quest/region/tale_void_sea_071
+  previous: quest/region/tale_void_sea_060
+  decisions:
+    - {key: home, a: {npc: npc/bawi, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_void_sea_072
+  previous: quest/region/tale_void_sea_071
+  decisions:
+    - {key: step1, a: {npc: npc/bawi, value: 1}, b: {npc: npc/tackle_keeper, value: 1}}
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/tackle_keeper, value: 2}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 석주 곁 · 책 아래 깨알 글씨 들여다보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/bawi}
+- id: quest/region/tale_void_sea_073
+  previous: quest/region/tale_void_sea_072
+  decisions:
+    - {key: home, a: {npc: npc/tackle_keeper, value: 2}, b: {npc: npc/artisan, value: 1}}
+- id: quest/region/tale_void_sea_074
+  previous: quest/region/tale_void_sea_073
+  decisions:
+    - {key: home, a: {npc: npc/shore, value: 1}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_void_sea_075
+  previous: quest/region/tale_void_sea_074
+  decisions:
+    - {key: home, a: {npc: npc/trapper, value: 2}, b: {npc: npc/morae, value: 1}}
+- id: quest/region/tale_void_sea_076
+  previous: quest/region/tale_void_sea_075
+  decisions:
+    - {key: home, a: {npc: npc/morae, value: 1}, b: {npc: npc/navigator, value: 1}}
+- id: quest/region/tale_void_sea_077
+  previous: quest/region/tale_void_sea_076
+  decisions:
+    - {key: step1, a: {npc: npc/navigator, value: 1}, b: {npc: npc/morae, value: 1}}
+    - {key: step2, a: {npc: npc/navigator, value: 2}, b: {npc: npc/artisan, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 지호 곁 · 네 점 중 가장 짙은 한 점 찾기 (고개 숙여 1.5초 웅크리기), waypoint: npc/morae}
+- id: quest/region/tale_void_sea_078
+  previous: quest/region/tale_void_sea_077
+  decisions:
+    - {key: step2, a: {npc: npc/bawi, value: 2}, b: {npc: npc/auctioneer, value: 1}}
+- id: quest/region/tale_void_sea_079
+  previous: quest/region/tale_void_sea_078
+  decisions:
+    - {key: home, a: {npc: npc/seori, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_void_sea_080
+  previous: quest/region/tale_void_sea_079
+  decisions:
+    - {key: step1, a: {npc: npc/shore, value: 2}, b: {npc: npc/artisan, value: 1}}
+    - {key: step2, a: {npc: npc/navigator, value: 1}, b: {npc: npc/artisan, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 석주 곁 · 비늘 그림을 빛에 비스듬히 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/bawi}
+    - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 초롱 곁 · 빈 종이 귀퉁이를 손끝으로 다지기 (허공에 왼쪽 클릭 3번), waypoint: npc/shore}
+- id: quest/region/tale_void_sea_081
+  previous: quest/region/tale_void_sea_070
+  decisions:
+    - {key: step2, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/post, value: 2}}
+- id: quest/region/tale_void_sea_082
+  previous: quest/region/tale_void_sea_081
+  decisions:
+    - {key: step1, a: {npc: npc/artisan, value: 2}, b: {npc: npc/dockkeeper, value: 1}}
+- id: quest/region/tale_void_sea_083
+  previous: quest/region/tale_void_sea_082
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_void_sea_084
+  previous: quest/region/tale_void_sea_083
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/trapper, value: 1}}
+- id: quest/region/tale_void_sea_085
+  previous: quest/region/tale_void_sea_084
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/hermit, value: 1}}
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/post, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 젖은 두 이름의 획 나눠 대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
+- id: quest/region/tale_void_sea_086
+  previous: quest/region/tale_void_sea_085
+  decisions:
+    - {key: home, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_void_sea_087
+  previous: quest/region/tale_void_sea_086
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 1}, b: {npc: npc/shore, value: 2}}
+- id: quest/region/tale_void_sea_088
+  previous: quest/region/tale_void_sea_087
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 1}, b: {npc: npc/navigator, value: 2}}
+- id: quest/region/tale_void_sea_089
+  previous: quest/region/tale_void_sea_088
+  decisions:
+    - {key: step2, a: {npc: npc/artisan, value: 1}, b: {npc: npc/hermit, value: 2}}
+- id: quest/region/tale_void_sea_090
+  previous: quest/region/tale_void_sea_089
+  decisions:
+    - {key: step2, a: {npc: npc/hansol, value: 1}, b: {npc: npc/post, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 다온 곁 · 두 형제의 손금 옆 빈칸 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/post}
+- id: quest/region/tale_void_sea_091
+  previous: quest/region/tale_void_sea_080
+  decisions:
+    - {key: step2, a: {npc: npc/aircrew, value: 1}, b: {npc: npc/hermit, value: 2}}
+- id: quest/region/tale_void_sea_092
+  previous: quest/region/tale_void_sea_091
+  decisions:
+    - {key: step2, a: {npc: npc/post, value: 2}, b: {npc: npc/tackle_keeper, value: 1}}
+- id: quest/region/tale_void_sea_093
+  previous: quest/region/tale_void_sea_092
+  decisions:
+    - {key: step2, a: {npc: npc/tackle_keeper, value: 1}, b: {npc: npc/aircrew, value: 2}}
+- id: quest/region/tale_void_sea_094
+  previous: quest/region/tale_void_sea_093
+  decisions:
+    - {key: home, a: {npc: npc/iseul, value: 2}, b: {npc: npc/bawi, value: 1}}
+- id: quest/region/tale_void_sea_095
+  previous: quest/region/tale_void_sea_094
+  decisions:
+    - {key: step1, a: {npc: npc/hansol, value: 2}, b: {npc: npc/shipwright, value: 1}}
+    - {key: step2, a: {npc: npc/shipwright, value: 1}, b: {npc: npc/bawi, value: 1}}
+  variants:
+    - {key: interlude, type: fieldwork, target: gesture/look, count: 1, text: 한솔 곁 · 난간 밑에 끌린 밧줄 자국 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hansol}
+- id: quest/region/tale_void_sea_096
+  previous: quest/region/tale_void_sea_095
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 2}, b: {npc: npc/shipwright, value: 1}}
+- id: quest/region/tale_void_sea_097
+  previous: quest/region/tale_void_sea_096
+  decisions:
+    - {key: home, a: {npc: npc/dockkeeper, value: 1}, b: {npc: npc/navigator, value: 2}}
+- id: quest/region/tale_void_sea_098
+  previous: quest/region/tale_void_sea_097
+  decisions:
+    - {key: step3, a: {npc: npc/bawi, value: 2}, b: {npc: npc/cook, value: 1}}
+- id: quest/region/tale_void_sea_099
+  previous: quest/region/tale_void_sea_098
+  decisions:
+    - {key: step1, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 1}}
+- id: quest/region/tale_void_sea_100
+  previous: quest/region/tale_void_sea_099
+  decisions:
+    - {key: step3, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 2}}
+  variants:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한결 곁 · 구겨진 당직표 끝을 펴서 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hermit}

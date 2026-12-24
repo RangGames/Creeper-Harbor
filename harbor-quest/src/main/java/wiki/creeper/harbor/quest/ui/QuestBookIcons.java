@@ -24,6 +24,7 @@ import wiki.creeper.harbor.quest.logic.QuestMachine;
 import wiki.creeper.harbor.quest.logic.TrackerLine;
 import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestServices;
+import wiki.creeper.harbor.quest.service.TaleStories;
 
 /**
  * Quest book icons: name with progress, and a tooltip in short sections (summary, objectives with
@@ -67,7 +68,7 @@ final class QuestBookIcons {
                                 "quest.book.type",
                                 Placeholder.component(
                                         "type", msg().get("quest.type." + def.type().key()))));
-        for (String line : def.description()) {
+        for (String line : TaleStories.description(engine(), player, def)) {
             lore.add(
                     msg().get(
                                     "quest.book.description",

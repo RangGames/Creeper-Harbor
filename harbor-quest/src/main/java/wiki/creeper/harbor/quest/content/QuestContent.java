@@ -22,6 +22,7 @@ public final class QuestContent {
     public static final List<ContentType<?>> TYPES =
             List.of(
                     QuestDef.TYPE,
+                    TaleBranch.TYPE,
                     BoardRules.TYPE,
                     ChronicleDef.TYPE,
                     AchievementDef.TYPE,
@@ -37,6 +38,7 @@ public final class QuestContent {
     public static void register(ContentLoader loader) {
         TYPES.forEach(loader::register);
         loader.addCheck(QuestDef.TYPE, QUEST_CHECK);
+        loader.addCheck(TaleBranch.TYPE, TaleBranch.CHECK);
         loader.addCheck(QuestDef.TYPE, objectiveTypes(Objective.BUILTIN));
         loader.addCheck(ChronicleDef.TYPE, CHRONICLE_CHECK);
         loader.addCheck(AchievementDef.TYPE, achievementCheck(Objective.BUILTIN));

@@ -92,6 +92,12 @@ final class QuestScenes {
                         return;
                     }
                     if (choice > 1 || !current(player, scene)) return;
+                    if (!engine.progressor()
+                            .answer(
+                                    player,
+                                    scene.quest().id(),
+                                    scene.objective().key(),
+                                    choice + 1)) return;
                     Component reply = messages.get(path + (choice == 0 ? ".reply_a" : ".reply_b"));
                     messages.send(
                             player,
@@ -104,14 +110,6 @@ final class QuestScenes {
                             Placeholder.component(
                                     "speaker", engine.deps.npcs().displayName(player, npc)),
                             Placeholder.component("line", reply));
-                    engine.progressWith(
-                            player,
-                            "talk",
-                            (def, o) ->
-                                    def.id().equals(scene.quest().id())
-                                            && o.key().equals(scene.objective().key()),
-                            1,
-                            false);
                     // A closing exchange takes place at the actual recipient. Use the ordinary
                     // payout path.
                     if (scene.objective().key().equals("home")

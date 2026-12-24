@@ -71,7 +71,12 @@ final class QuestLifecycle {
         }
         Progress.Snapshot snap = engine.payer().snapshot(hp, def);
         String cycle = engine.cycleOf(def);
-        Progress progress = Progress.start(def.hash(), cycle, snap, System.currentTimeMillis());
+        Progress progress =
+                TaleStories.start(
+                        engine,
+                        def,
+                        hp.get(QuestEngine.COMPONENT),
+                        Progress.start(def.hash(), cycle, snap, System.currentTimeMillis()));
         int rowSeason = engine.season();
         engine.cancelPending(uuid, quest);
         var boardWrite = def.type().board() ? engine.board().chooseWrite(hp, def) : null;

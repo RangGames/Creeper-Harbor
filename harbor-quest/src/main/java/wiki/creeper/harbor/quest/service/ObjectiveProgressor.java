@@ -25,6 +25,7 @@ import wiki.creeper.harbor.quest.content.Target;
 import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.logic.QuestMachine;
+import wiki.creeper.harbor.quest.logic.TaleMemory;
 
 /**
  * Objective progress (docs 20 6.4 applying progress): looks only at quests of that type in the
@@ -72,6 +73,30 @@ final class ObjectiveProgressor {
             BiPredicate<QuestDef, Objective> match,
             int amount,
             boolean gauge) {
+        return progressQuest(player, hp, id, type, match, amount, gauge, 0);
+    }
+
+    boolean answer(Player player, QuestId id, String key, int side) {
+        return progressQuest(
+                player,
+                engine.api.players().get(player),
+                id,
+                "talk",
+                (d, o) -> o.key().equals(key),
+                1,
+                false,
+                side);
+    }
+
+    private boolean progressQuest(
+            Player player,
+            HarborPlayer hp,
+            QuestId id,
+            String type,
+            BiPredicate<QuestDef, Objective> match,
+            int amount,
+            boolean gauge,
+            int side) {
         QuestEntry entry = hp.get(QuestEngine.COMPONENT).entries().get(id);
         Optional<QuestDef> found = engine.def(id);
         if (entry == null || found.isEmpty() || entry.state() != QuestState.ACTIVE) {
@@ -92,7 +117,8 @@ final class ObjectiveProgressor {
             if (!step.changed()) {
                 continue;
             }
-            progress = step.progress();
+            progress =
+                    side == 0 ? step.progress() : TaleMemory.record(step.progress(), o.key(), side);
             changed = true;
             completedKeys.addAll(step.completedKeys());
             int value = progress.count(o.key());

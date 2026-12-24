@@ -168,6 +168,7 @@
   end_npc: npc/moss_cook
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 연두 곁 · 무진이 잡고 있는 통 뚜껑 밀기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_cook}
     - {key: step1, type: catch, target: fish/riffle_minnow, count: 1, text: 이끼 강·버섯 늪지 · 새벽/낮/해 질 녘 · 여울 피라미 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/sweet_crisp, count: 1, text: 늪지 요리 화로 · 여울 강정 만들기 + 설탕 1개, waypoint: 'harbor_main,973.5,48,-897.5'}
     - {key: step3, type: eat, target: item/food/sweet_crisp, count: 1, text: 여울 강정 먹기}
@@ -345,6 +346,7 @@
   end_npc: npc/moss_pilot
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 무진 곁 · 봉지를 가볍게 쳐 강정 흩어 놓기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_pilot}
     - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/moss_trade, count: 1, text: 이끼 강 · 온유에게 장부 첫 줄 맡기기, waypoint: npc/moss_trade}
   rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_pilot, value: 6}]}
@@ -518,6 +520,7 @@
   end_npc: npc/moss_trade
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 온유 곁 · 병 돌려 두 물굽이 한가운데 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_trade}
     - {key: step1, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
     - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 손님 마중 갈 배 구하기, waypoint: npc/moss_pilot}
   rewards: {gold: 192, exp: 41, reputation: 6, affinity: [{npc: npc/moss_trade, value: 6}]}
@@ -695,6 +698,7 @@
   end_npc: npc/moss_tackle
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 솔비 곁 · 눈 감은 솔비 손에 매듭 짚어 주기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_tackle}
     - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 물 깊이 읽는 법 배우기, waypoint: npc/moss_guide}
   rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_tackle, value: 6}]}
@@ -873,6 +877,7 @@
   end_npc: npc/moss_cook
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 연두 곁 · 답장 봉투의 접힌 자국 살펴보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_cook}
     - {key: step1, type: catch, target: fish/moss_crucian, count: 1, text: 이끼 강·버섯 늪지 · 이끼 붕어 1마리 낚기}
     - {key: step2, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 함께 답장 뜯기, waypoint: npc/moss_guide}
   rewards: {gold: 171, exp: 35, reputation: 6, affinity: [{npc: npc/moss_cook, value: 6}]}
@@ -1050,6 +1055,7 @@
   end_npc: npc/moss_guide
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 버들 곁 · 무대 끝 종이 나뭇잎의 떨림 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_guide}
     - {key: step1, type: catch, target: 'region:region/swamp', count: 4, text: 이끼 강·버섯 늪지에서 4마리 낚기}
     - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 나무 선장님께 인사하기, waypoint: npc/moss_pilot}
   rewards: {gold: 192, exp: 41, reputation: 6, affinity: [{npc: npc/moss_guide, value: 6}]}
@@ -1225,6 +1231,7 @@
   end_npc: npc/moss_trade
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 온유 곁 · 접어 온 우산의 긴 살 밀어 내기 (허공에 왼쪽 클릭 3번), waypoint: npc/moss_trade}
     - {key: step1, type: gather, target: any, count: 4, text: 손 갈퀴로 풀숲·갯벌에서 4회 채집하기}
     - {key: step2, type: talk, target: npc/moss_tackle, count: 1, text: 이끼 강 · 솔비에게 우산 기둥 고정 부탁하기, waypoint: npc/moss_tackle}
   rewards: {gold: 192, exp: 41, reputation: 6, affinity: [{npc: npc/moss_trade, value: 6}]}
@@ -1400,6 +1407,7 @@
   end_npc: npc/moss_guide
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 버들 곁 · 뾰족한 뱃머리의 물 빠지는 틈 보기 (고개 숙여 1.5초 웅크리기), waypoint: npc/moss_guide}
     - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 마지막 배 맞이하기, waypoint: npc/moss_cook}
   rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_guide, value: 6}]}
@@ -1574,6 +1582,7 @@
   end_npc: npc/moss_tackle
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 솔비 곁 · 붕어 입 구멍에 별무늬 겹치기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_tackle}
     - {key: step1, type: talk, target: npc/moss_guide, count: 1, text: 이끼 강 · 버들에게 내년엔 돕겠다고 전하기, waypoint: npc/moss_guide}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 버들 곁 · 삐뚤어진 별이 있는 종이 포개기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_guide}
     - {key: step2, type: talk, target: npc/moss_cook, count: 1, text: 이끼 강 · 연두에게 축하 편지에 답하기, waypoint: npc/moss_cook}
@@ -1755,6 +1764,7 @@
   end_npc: npc/moss_trade
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 온유 곁 · 막대를 새긴 두 고리 사이에 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/moss_trade}
     - {key: step1, type: catch, target: 'region:region/swamp', count: 5, text: 이끼 강·버섯 늪지에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/moss_pilot, count: 1, text: 이끼 강 · 무진에게 오늘 가고 싶은 곳 여쭙기, waypoint: npc/moss_pilot}
   rewards: {gold: 199, exp: 43, reputation: 6, affinity: [{npc: npc/moss_trade, value: 6}]}

@@ -28,6 +28,7 @@ import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestServices;
+import wiki.creeper.harbor.quest.service.TaleStories;
 
 /**
  * Quest screens (docs 20 6.4 quest list): the /퀘스트 목록 Dialog (in progress, available, completed),
@@ -428,7 +429,7 @@ public final class QuestDialogs {
             Player player, QuestDef def, NpcId npc, DialogStyle style, Consumer<Boolean> result) {
         List<Component> pages = new ArrayList<>();
         pages.add(msg().get("quest.offer.intro", Placeholder.unparsed("name", def.name())));
-        for (String line : def.description()) {
+        for (String line : TaleStories.description(engine(), player, def)) {
             pages.add(
                     msg().get(
                                     "quest.dialog.description",
@@ -439,7 +440,11 @@ public final class QuestDialogs {
                                                             line)))));
         }
         List<Component> rest = describe(player, def, Optional.empty());
-        rest = rest.subList(Math.min(def.description().size(), rest.size()), rest.size());
+        rest =
+                rest.subList(
+                        Math.min(
+                                TaleStories.description(engine(), player, def).size(), rest.size()),
+                        rest.size());
         pages.add(Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), rest));
         q.npcDialogs()
                 .present(
@@ -486,7 +491,7 @@ public final class QuestDialogs {
     List<Component> describe(
             Player player, QuestDef def, Optional<Progress> progress, boolean completed) {
         List<Component> body = new ArrayList<>();
-        for (String line : def.description()) {
+        for (String line : TaleStories.description(engine(), player, def)) {
             body.add(
                     msg().get(
                                     "quest.dialog.description",

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,6 +16,7 @@ import wiki.creeper.harbor.common.content.ContentLoader;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.CoreContent;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.util.Result;
 import wiki.creeper.harbor.common.util.ValidationErrors;
 import wiki.creeper.harbor.quest.content.BoardRules;
@@ -24,9 +26,12 @@ import wiki.creeper.harbor.quest.content.ProgressRules;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.QuestType;
+import wiki.creeper.harbor.quest.content.Rewards.AffinityReward;
+import wiki.creeper.harbor.quest.content.TaleBranch;
 import wiki.creeper.harbor.quest.content.Target;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.logic.QuestMachine;
+import wiki.creeper.harbor.quest.logic.TaleMemory;
 
 class QuestContentTest {
 
@@ -354,5 +359,74 @@ class QuestContentTest {
         assertFalse(load().isOk());
         writeTale("target: gesture/tap");
         assertFalse(load().isOk());
+    }
+
+    @Test
+    void answersStayWithEachObjectiveThroughSaveAndVersionMigration() throws IOException {
+        writeTale("target: gesture/look, waypoint: npc/first");
+        var q =
+                load().orThrow()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/region/tale_test"))
+                        .orElseThrow();
+        var a = new AffinityReward(new NpcId(HarborId.parse("npc/first")), 1);
+        var b = new AffinityReward(new NpcId(HarborId.parse("npc/second")), 2);
+        var story =
+                new TaleBranch(
+                        q.id(),
+                        null,
+                        List.of(
+                                new TaleBranch.Decision("step1", a, b),
+                                new TaleBranch.Decision("step2", a, b)),
+                        List.of());
+        var start = Progress.start(0, "once", Progress.Snapshot.NONE, 1L);
+        assertEquals(start, TaleMemory.record(start, "step1", 2));
+        var first =
+                TaleMemory.record(QuestMachine.add(q, start, "step1", 1).progress(), "step1", 2);
+        assertEquals(first, TaleMemory.record(first, "step1", 1));
+        assertEquals(2, TaleMemory.route(story, "interlude", first, 0));
+        assertEquals(0, TaleMemory.ending(story, first));
+        var field = QuestMachine.add(q, first, "interlude", 1).progress();
+        var second =
+                TaleMemory.record(QuestMachine.add(q, field, "step2", 1).progress(), "step2", 1);
+        var saved =
+                QuestMachine.migrate(
+                        q, Progress.fromJson(second.withPaid(Progress.PAID_GRANT).toJson()));
+        assertEquals(1, TaleMemory.ending(story, saved));
+        assertEquals(2, TaleMemory.route(story, "interlude", saved, 0));
+        assertEquals(List.of(b, a), TaleMemory.bonuses(story, saved));
+        assertTrue(saved.paid(Progress.PAID_GRANT));
+        assertTrue(TaleMemory.bonuses(story, start).isEmpty());
+    }
+
+    @Test
+    void oldPlayersNeverHaveToHonorAnUnmadePromise() throws IOException {
+        write(
+                "quests/finale.yml",
+                """
+                 - id: quest/region/tale_finale
+                   name: Finale
+                   type: region
+                   objectives_mode: sequence
+                   objectives:
+                     - {key: promise, type: fieldwork, target: gesture/fit, waypoint: npc/first}
+                     - {key: step1, type: talk, target: npc/second}
+                 """);
+        var q =
+                load().orThrow()
+                        .get(QuestDef.TYPE, HarborId.parse("quest/region/tale_finale"))
+                        .orElseThrow();
+        var old = Progress.start(0, "once", Progress.Snapshot.NONE, 1L);
+        var migrated = QuestMachine.migrate(q, old, false);
+        assertEquals("step1", QuestMachine.current(q, migrated).getFirst().key());
+        assertEquals(1, TaleMemory.start(q, old, 0).count("promise"));
+        for (int prior : List.of(1, 2)) {
+            var active =
+                    QuestMachine.migrate(
+                            q, Progress.fromJson(TaleMemory.start(q, old, prior).toJson()));
+            assertEquals(prior, active.count(TaleMemory.PRIOR));
+            assertEquals("promise", QuestMachine.current(q, active).getFirst().key());
+        }
+        var earned = old.withCounts(java.util.Map.of("step1", 1), 1);
+        assertTrue(QuestMachine.ready(q, QuestMachine.migrate(q, earned, true)));
     }
 }

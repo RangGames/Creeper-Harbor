@@ -18,6 +18,7 @@ import wiki.creeper.harbor.quest.bridge.WorldRegionProgress;
 import wiki.creeper.harbor.quest.content.ChronicleDef;
 import wiki.creeper.harbor.quest.content.QuestContent;
 import wiki.creeper.harbor.quest.content.QuestDef;
+import wiki.creeper.harbor.quest.content.TaleBranch;
 import wiki.creeper.harbor.quest.service.FirstVoyage;
 import wiki.creeper.harbor.quest.service.NpcLink;
 import wiki.creeper.harbor.quest.service.QuestEngine;
@@ -56,6 +57,7 @@ public final class HarborQuestPlugin extends HarborModule {
         services = s;
         QuestEngine engine = s.engine();
         ctx.contentCheck(QuestDef.TYPE, QuestContent.QUEST_CHECK);
+        ctx.contentCheck(TaleBranch.TYPE, TaleBranch.CHECK);
         // Objective types: the built-in types + types other modules registered through
         // ObjectiveTypeRegistry (each check looks at the current list)
         ctx.contentCheck(

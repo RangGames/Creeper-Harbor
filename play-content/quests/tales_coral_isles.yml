@@ -171,6 +171,7 @@
   end_npc: npc/coral_trade
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 해빈 곁 · 파란 접시의 날개 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_trade}
     - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 빈 밥통 의논하기, waypoint: npc/coral_cook}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 소라 곁 · 마주 보는 자리에 수저 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_cook}
     - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 밥통 돌려주기, waypoint: npc/coral_pilot}
@@ -351,6 +352,7 @@
   end_npc: npc/coral_artisan
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 태오 곁 · 모래에 써 둔 이름 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_artisan}
     - {key: step1, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 내일 자리 부탁하기, waypoint: npc/coral_cook}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 소라 곁 · 유라가 앉을 돗자리 펴기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_cook}
     - {key: step2, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 쉬는 날 알려 주기 (웅크리고 대화), waypoint: npc/coral_smith}
@@ -531,6 +533,7 @@
   end_npc: npc/coral
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 해란 곁 · 먹이 봉지의 접은 귀 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral}
     - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 앞자리 맡아 달라고 하기, waypoint: npc/coral_pilot}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 나루 곁 · 맨 앞자리 이름표 높이 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_pilot}
     - {key: step2, type: talk, target: npc/coral_tackle, count: 1, text: 산호 선착장 · 단비에게 첫 줄로 초대하기, waypoint: npc/coral_tackle}
@@ -710,6 +713,7 @@
   end_npc: npc/coral_tackle
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 단비 곁 · 상장 아래 비어 있는 줄 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral_tackle}
     - {key: step1, type: catch, target: 'region:region/coral_isles', count: 5, text: 산호 군도에서 5마리 낚기}
     - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 첫 손님 자청하기, waypoint: npc/coral_pilot}
   rewards: {gold: 218, exp: 48, reputation: 6, affinity: [{npc: npc/coral_tackle, value: 6}]}
@@ -887,6 +891,7 @@
   end_npc: npc/coral_auction
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 채운 곁 · 채운이 센 종잇장 펼치기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_auction}
     - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 식사권 함께 쓸 사람 묻기, waypoint: npc/coral_pilot}
     - {key: interlude, type: fieldwork, target: gesture/tap, count: 1, text: 나루 곁 · 식사권에 동행 이름 눌러 쓰기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_pilot}
     - {key: step2, type: talk, target: npc/coral_cook, count: 1, text: 산호 선착장 · 소라에게 저녁 자리 잡기, waypoint: npc/coral_cook}
@@ -1065,6 +1070,7 @@
   end_npc: npc/coral_pilot
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 나루 곁 · 양쪽 신발 무게 맞춰 들기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_pilot}
     - {key: step1, type: catch, target: fish/sandbar_wrasse, count: 1, text: 산호 군도 · 모래톱 놀래기 1마리 낚기}
     - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 좌판 자리 괜찮은지 묻기, waypoint: npc/coral_trade}
   rewards: {gold: 190, exp: 40, reputation: 6, affinity: [{npc: npc/coral_pilot, value: 6}]}
@@ -1242,6 +1248,7 @@
   end_npc: npc/coral_cook
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/tap, count: 1, text: 소라 곁 · 접시 밑에 수건 깔기 (허공에 왼쪽 클릭 3번), waypoint: npc/coral_cook}
     - {key: step1, type: catch, target: fish/tropical_trevally, count: 1, text: 산호 군도 · 열대 전갱이 1마리 낚기 · 보관}
     - {key: step2, type: cook, target: item/food/island_sashimi, count: 1, text: 산호 군도 요리 화로 · 군도식 전갱이회 만들기, waypoint: 'harbor_main,9.5,30,2006.5'}
     - {key: step3, type: talk, target: npc/coral_smith, count: 1, text: 산호 선착장 · 유라에게 옆자리에 앉아 야식 권하기 (웅크리고 대화), waypoint: npc/coral_smith}
@@ -1423,6 +1430,7 @@
   end_npc: npc/coral_smith
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 유라 곁 · 유라 손의 젓가락 방향 돌리기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_smith}
     - {key: step1, type: catch, target: 'region:region/coral_isles', count: 4, text: 산호 군도에서 4마리 낚기}
     - {key: step2, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 오늘도 길 잘 찾았는지 묻기, waypoint: npc/coral_pilot}
   rewards: {gold: 211, exp: 46, reputation: 6, affinity: [{npc: npc/coral_smith, value: 6}]}
@@ -1600,6 +1608,7 @@
   end_npc: npc/coral
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 해란 곁 · 해란이 받은 돌 상자 그림 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/coral}
     - {key: step1, type: talk, target: npc/coral_artisan, count: 1, text: 산호 선착장 · 태오에게 방을 비우지 말라고 전하기, waypoint: npc/coral_artisan}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 태오 곁 · 문이 걸리지 않게 빗장 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_artisan}
     - {key: step2, type: talk, target: npc/coral_trade, count: 1, text: 산호 선착장 · 해빈에게 문만 열어 달라고 부탁하기, waypoint: npc/coral_trade}
@@ -1777,6 +1786,7 @@
   end_npc: npc/coral_tackle
   objectives_mode: sequence
   objectives:
+    - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 단비 곁 · 나루가 그린 입에 표 끝 맞추기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_tackle}
     - {key: step1, type: talk, target: npc/coral_pilot, count: 1, text: 산호 선착장 · 나루에게 답장 받기, waypoint: npc/coral_pilot}
     - {key: interlude, type: fieldwork, target: gesture/fit, count: 1, text: 나루 곁 · 답장 옆에 표 한 장 자리 내기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/coral_pilot}
     - {key: step2, type: talk, target: npc/coral_auction, count: 1, text: 산호 선착장 · 채운에게 표 가져오라고 전하기, waypoint: npc/coral_auction}
