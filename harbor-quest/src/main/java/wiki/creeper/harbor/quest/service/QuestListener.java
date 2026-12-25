@@ -56,12 +56,15 @@ import wiki.creeper.harbor.season.api.event.WeeklyResetEvent;
  */
 public final class QuestListener implements Listener {
 
+    private final wiki.creeper.harbor.quest.ui.QuestDialogs dialogs;
     private final QuestServices services;
     private final QuestEngine engine;
     private final QuestScenes scenes;
     private final Map<UUID, Long> lastUse = new HashMap<>();
 
-    public QuestListener(QuestServices services) {
+    public QuestListener(
+            QuestServices services, wiki.creeper.harbor.quest.ui.QuestDialogs dialogs) {
+        this.dialogs = dialogs;
         this.services = services;
         this.engine = services.engine();
         this.scenes = new QuestScenes(engine);
@@ -246,7 +249,12 @@ public final class QuestListener implements Listener {
         var ready = engine.npcTurnIn(player, hp, npc);
         if (ready.isPresent()) {
             event.setCancelled(true);
-            var _ = engine.turnIn(player, ready.get().id());
+            QuestDef def = ready.get();
+            if (def.objectives().stream().anyMatch(o -> o.type().equals("deliver"))) {
+                dialogs.npcProgress(player, def, npc, true);
+            } else {
+                var _ = engine.turnIn(player, def.id());
+            }
         } else if (scenes.open(player, hp, npc)) {
             event.setCancelled(true);
         }

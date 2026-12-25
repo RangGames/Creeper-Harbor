@@ -93,7 +93,7 @@ public final class HarborQuestPlugin extends HarborModule {
             ctx.handoffBlocker(s::handoff);
         } else {
             new NpcLink(s, dialogs).register(this);
-            ctx.listen(new QuestListener(s));
+            ctx.listen(new QuestListener(s, dialogs));
             ctx.listen(new wiki.creeper.harbor.quest.service.StoryFishing(s));
             if (getServer().getPluginManager().isPluginEnabled("Harbor-Boss")) {
                 ctx.listen(new wiki.creeper.harbor.quest.service.BossHudBridge(engine, guide));

@@ -2,7 +2,6 @@ package wiki.creeper.harbor.quest.service;
 
 import java.util.List;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -100,21 +99,7 @@ final class QuestScenes {
                                     scene.objective().key(),
                                     choice + 1)) return;
                     Component reply = messages.get(path + (choice == 0 ? ".reply_a" : ".reply_b"));
-                    var answer =
-                            messages.get(
-                                    "quest_scene.you",
-                                    Placeholder.component("line", choices.get(choice).label()));
-                    player.sendMessage(answer);
-                    engine.api.ui().actionBar(player, answer);
-                    dialogs.sayWithChat(
-                            player,
-                            npc,
-                            reply,
-                            messages.get(
-                                    "quest_scene.reply",
-                                    Placeholder.component(
-                                            "speaker", engine.deps.npcs().displayName(player, npc)),
-                                    Placeholder.component("line", reply)));
+                    dialogs.say(player, npc, reply, DialogStyle.HOLOGRAM);
                     // A closing exchange takes place at the actual recipient. Use the ordinary
                     // payout path.
                     if (scene.objective().key().equals("home")

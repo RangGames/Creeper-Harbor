@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.quest.service;
 
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
@@ -12,6 +13,8 @@ import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.StarterTools;
+import wiki.creeper.harbor.npc.api.Speech;
+import wiki.creeper.harbor.npc.api.SpeechChoice;
 import wiki.creeper.harbor.npc.api.event.NpcInteractEvent;
 import wiki.creeper.harbor.quest.api.QuestState;
 import wiki.creeper.harbor.quest.content.QuestDef;
@@ -200,18 +203,24 @@ final class ReoIntro {
                                                                                                             .text(
                                                                                                                     line)))))
                                                     .toList();
-                                    if (!engine.tracker().guides.covers(hp.uuid(), quest)) {
-                                        engine.api.dialogs().notice(p, title, body);
-                                        return;
-                                    }
-                                    engine.api
+                                    boolean guided =
+                                            engine.tracker().guides.covers(hp.uuid(), quest);
+                                    List<SpeechChoice> choices =
+                                            guided
+                                                    ? List.of(
+                                                            SpeechChoice.of(
+                                                                    messages.get(
+                                                                            "voyage.action."
+                                                                                    + next.key())))
+                                                    : List.of();
+                                    engine.deps
                                             .dialogs()
-                                            .notice(
+                                            .present(
                                                     p,
-                                                    title,
-                                                    body,
-                                                    messages.get("voyage.action." + next.key()),
-                                                    () -> {
+                                                    REO,
+                                                    new Speech(null, title, body, choices),
+                                                    choice -> {
+                                                        if (!guided || choice != 0) return;
                                                         if (!p.isOnline()
                                                                 || engine.api
                                                                         .players()

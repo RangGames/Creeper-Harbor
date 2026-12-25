@@ -751,6 +751,20 @@ public final class NpcManager implements NpcService, NpcMarkerRegistry, Listener
         return def(id).map(d -> mini(nameFor(viewer, d))).orElse(Component.text(id.toString()));
     }
 
+    /** The role paired with the currently visible variant, without the overhead NPC prefix. */
+    public String dialogTitle(Player player, NpcId id) {
+        var definition = def(id);
+        if (definition.isEmpty()) return "";
+        NpcDef d = definition.get();
+        int index = variantIndex(player, d);
+        String title = index == 0 ? null : d.nameVariants().get(index - 1).title();
+        if (title == null) title = d.title();
+        return title == null
+                ? ""
+                : net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize(mini(title));
+    }
+
     /** Raw name shown to this player (MiniMessage). */
     public String nameFor(Player viewer, NpcDef def) {
         int i = variantIndex(viewer, def);

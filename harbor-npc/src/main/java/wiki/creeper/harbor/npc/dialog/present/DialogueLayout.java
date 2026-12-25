@@ -1,0 +1,230 @@
+package wiki.creeper.harbor.npc.dialog.present;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.core.api.Dialogs;
+import wiki.creeper.harbor.core.api.GlyphText;
+
+/** Action bar coordinates are GUI pixels. Every layer returns the pen to the center. */
+final class DialogueLayout {
+    private static final Key ART = Key.key("harbor:speech/art");
+    private static final TextColor WHITE = TextColor.color(0xffffff);
+    private static final TextColor AQUA = TextColor.color(0x7ff5fc);
+    private static final TextColor SOFT = TextColor.color(0xc8d4e0);
+    private static final TextColor GOLD = TextColor.color(0xffdf91);
+    private static final int VISIBLE = 5;
+    private static final float MAX = 262;
+    private final List<String> lines;
+    private final List<String> labels;
+    private final List<String> tips;
+    private final String name;
+    private final String title;
+    private final boolean side;
+    private final String confirm;
+    private final String next;
+    private final boolean nextOnly;
+    private final String select;
+    private final String close;
+    private int page;
+    private int selected;
+
+    DialogueLayout(
+            String title,
+            Component speaker,
+            @Nullable Component body,
+            List<Dialogs.Choice> choices,
+            String next,
+            String select,
+            String close,
+            String confirm,
+            boolean nextOnly) {
+        this.nextOnly = nextOnly;
+        this.confirm = confirm;
+        this.name = plain(speaker);
+        this.title = title;
+        this.next = next;
+        this.select = select;
+        this.close = close;
+        lines = wrap(plain(body), MAX);
+        labels = choices.stream().map(c -> plain(c.label()).replace('\n', ' ')).toList();
+        tips = choices.stream().map(c -> plain(c.tooltip()).replace('\n', ' ')).toList();
+        side = labels.size() > 3 || labels.stream().mapToDouble(s -> width(s, 8) + 24).sum() > MAX;
+    }
+
+    static String plain(@Nullable Component c) {
+        return c == null ? "" : PlainTextComponentSerializer.plainText().serialize(c).strip();
+    }
+
+    // The pack's Pretendard advances are measured at size 7. Mouse bitmap advances are fixed.
+    static float width(String text, int size) {
+        float w = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp >= 0xeba0 && cp <= 0xeba2) w += cp == 0xeba0 ? 8 : 7;
+            else if (cp >= 0xac00 && cp <= 0xd7a3) w += size - 1;
+            else
+                w +=
+                        Math.round(
+                                        GlyphText.width(Component.text(Character.toString(cp)))
+                                                * 2
+                                                * size
+                                                / 7f)
+                                / 2f;
+        }
+        return w;
+    }
+
+    static List<String> wrap(String text, float limit) {
+        List<String> result = new ArrayList<>();
+        for (String paragraph : text.split("\\R", -1)) {
+            String rest = paragraph.strip();
+            while (!rest.isEmpty()) {
+                int end = 0, space = -1;
+                float used = 0;
+                while (end < rest.length()) {
+                    int cp = rest.codePointAt(end);
+                    used += width(Character.toString(cp), 8);
+                    if (used > limit && end > 0) break;
+                    if (cp == ' ') space = end;
+                    end += Character.charCount(cp);
+                }
+                if (end < rest.length() && space > 0) end = space;
+                result.add(rest.substring(0, end).strip());
+                rest = rest.substring(end).stripLeading();
+            }
+        }
+        return result;
+    }
+
+    private static String fit(String s, int size, float max) {
+        if (width(s, size) <= max) return s;
+        int end = 0;
+        float used = width("…", size);
+        while (end < s.length()) {
+            int cp = s.codePointAt(end);
+            used += width(Character.toString(cp), size);
+            if (used > max) break;
+            end += Character.charCount(cp);
+        }
+        return s.substring(0, end) + "…";
+    }
+
+    int pages() {
+        return Math.max(1, (lines.size() + 1) / 2);
+    }
+
+    boolean last() {
+        return page + 1 >= pages();
+    }
+
+    int index() {
+        return selected;
+    }
+
+    boolean forward() {
+        if (last()) return false;
+        page++;
+        return true;
+    }
+
+    boolean rotate(int delta) {
+        if (!last() || labels.size() < 2) return false;
+        selected = Math.floorMod(selected + delta, labels.size());
+        return true;
+    }
+
+    private static Component move(float x) {
+        return Component.text(GlyphText.space(x)).font(GlyphText.SPACE_FONT);
+    }
+
+    private static Component art(int glyph, int left, int advance) {
+        return move(left)
+                .append(
+                        Component.text(Character.toString(glyph), WHITE)
+                                .font(ART)
+                                .shadowColor(ShadowColor.none()))
+                .append(move(-left - advance));
+    }
+
+    private static Component row(int y, float center, String text, TextColor color) {
+        int size = y == -40 ? 9 : y == 20 ? 7 : 8;
+        float w = width(text, size);
+        float start = Math.round(2 * center - w) / 2f;
+        return move(start)
+                .append(Component.text(text, color).font(Key.key("harbor:speech/row" + (100 + y))))
+                .append(move(-start - w));
+    }
+
+    Component render() {
+        var out = Component.text().append(art(0xe100, -504, 1009));
+        String heading = title.isBlank() ? name : title + " " + name;
+        if (!heading.isBlank()) {
+            out.append(art(0xe101, -48, 97));
+            String clipped = fit(heading, 9, 91);
+            if (!title.isBlank() && clipped.equals(heading)) {
+                out.append(row(-40, -width(" " + name, 9) / 2, title, AQUA));
+                out.append(row(-40, width(title + " ", 9) / 2, name, WHITE));
+            } else out.append(row(-40, 0, clipped, WHITE));
+        }
+        boolean two = page * 2 + 1 < lines.size();
+        if (page * 2 < lines.size())
+            out.append(row(two ? -26 : -14, 0, lines.get(page * 2), WHITE));
+        if (two) out.append(row(-14, 0, lines.get(page * 2 + 1), WHITE));
+        if (labels.isEmpty()) return out.build();
+        boolean many = last() && labels.size() > 1;
+        String hint = next;
+        if (many) {
+            if (side) {
+                int start = Math.max(0, Math.min(selected - 2, labels.size() - VISIBLE));
+                out.append(art(0xe102, 34, 121));
+                out.append(art(0xe103 + selected - start, 34, 121));
+                for (int i = start; i < Math.min(labels.size(), start + VISIBLE); i++) {
+                    String value = fit((i == selected ? "› " : "") + labels.get(i), 8, 111);
+                    out.append(
+                            row(-100 + 12 * (i - start), 94, value, i == selected ? AQUA : WHITE));
+                }
+                out.append(row(-2, 0, fit(labels.get(selected), 8, MAX), AQUA));
+            } else {
+                List<String> items = new ArrayList<>();
+                float len = 0;
+                for (int i = 0; i < labels.size(); i++) {
+                    String item = i == selected ? "› " + labels.get(i) + " ‹" : labels.get(i);
+                    items.add(item);
+                    len += width(item, 8) + 12;
+                }
+                float left = -(len - 12) / 2;
+                for (int i = 0; i < items.size(); i++) {
+                    float w = width(items.get(i), 8);
+                    out.append(row(-2, left + w / 2, items.get(i), i == selected ? AQUA : WHITE));
+                    left += w + 12;
+                }
+            }
+            if (!tips.get(selected).isBlank())
+                out.append(row(10, 0, fit(tips.get(selected), 8, MAX), GOLD));
+        } else if (last()) {
+            hint = nextOnly ? next : labels.getFirst();
+            if (!tips.getFirst().isBlank())
+                out.append(row(10, 0, fit(tips.getFirst(), 8, MAX), GOLD));
+        }
+        String count =
+                !last() || (pages() > 1 && !many)
+                        ? (page + 1) + " / " + pages() + "    "
+                        : many && side ? (selected + 1) + " / " + labels.size() + "    " : "";
+        String footer =
+                count
+                        + (many ? "\ueba2 " + select + "    " : "")
+                        + "\ueba1 "
+                        + (many ? confirm : hint)
+                        + "    F "
+                        + close;
+        out.append(row(20, 0, fit(footer, 7, MAX), SOFT));
+        return out.build();
+    }
+}

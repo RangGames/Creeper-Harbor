@@ -1,0 +1,78 @@
+package wiki.creeper.harbor.npc.dialog.present;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.stream.IntStream;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.core.api.Dialogs;
+
+class DialogueLayoutTest {
+    private static DialogueLayout layout(String body, int count) {
+        return new DialogueLayout(
+                "항구장",
+                Component.text("한솔"),
+                Component.text(body),
+                IntStream.range(0, count)
+                        .mapToObj(
+                                i ->
+                                        new Dialogs.Choice(
+                                                Component.text("선택" + i), Component.empty()))
+                        .toList(),
+                "대화 이어가기",
+                "휠로 선택",
+                "닫기",
+                "선택 확정",
+                false);
+    }
+
+    @Test
+    void cannotAcceptBeforeReadingAllPages() {
+        var d = layout("첫 장\n둘째 줄\n마지막 줄", 2);
+        assertEquals(2, d.pages());
+        assertFalse(d.rotate(1));
+        assertFalse(DialogueLayout.plain(d.render()).contains("선택0"));
+        assertTrue(d.forward());
+        assertFalse(d.forward());
+        assertTrue(d.rotate(-1));
+        assertEquals(1, d.index());
+        String text = DialogueLayout.plain(d.render());
+        assertTrue(text.contains("마지막 줄"));
+        assertTrue(text.contains("\ueba2 휠로 선택"));
+        assertTrue(text.contains("\ueba1 선택 확정"));
+    }
+
+    @Test
+    void wrapsLongWordsAndMouseHints() {
+        var text = "한솔".repeat(120) + "\ueba0\ueba1";
+        var lines = DialogueLayout.wrap(text, 262);
+        assertEquals(text, String.join("", lines));
+        assertTrue(lines.stream().allMatch(s -> DialogueLayout.width(s, 8) <= 262));
+    }
+
+    @Test
+    void sideMenuScrollsAcrossAllOptions() {
+        var d = layout("", 17);
+        assertTrue(d.rotate(-1));
+        assertEquals(16, d.index());
+        String text = DialogueLayout.plain(d.render());
+        assertTrue(text.contains("선택16"));
+        assertFalse(text.contains("선택0"));
+        assertTrue(text.contains("17 / 17"));
+        assertTrue(d.rotate(1));
+        assertEquals(0, d.index());
+    }
+
+    @Test
+    void threeChoicesRemainHorizontalAndSingleChoiceNeedsNoWheel() {
+        var d = layout("무슨 일인가?", 3);
+        String text = MiniMessage.miniMessage().serialize(d.render());
+        assertTrue(text.contains("speech/row60"));
+        assertTrue(text.contains("speech/row86"));
+        assertTrue(text.contains("speech/row120"));
+        assertFalse(text.contains("\ue102"));
+        assertTrue(DialogueLayout.plain(layout("대답", 4).render()).contains("\ue102"));
+        assertFalse(DialogueLayout.plain(layout("대답", 1).render()).contains("\ueba2"));
+    }
+}

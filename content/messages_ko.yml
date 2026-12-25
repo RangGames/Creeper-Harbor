@@ -1839,6 +1839,10 @@ npc:
     encounter: "<yellow>보스전 중에는 대화할 수 없습니다."
     dungeon: "<yellow>던전 안에서는 대화할 수 없습니다."
   dialog:
+    affinity_hud: "<name> 호감도 +<amount>"
+    continue_hud: "대화 이어가기"
+    confirm_hud: "선택 확정"
+    wheel_hud: "휠로 선택"
     next: "<gray>다음 ▶"
     close: "<gray>닫기"
     expired: "<gray>대화가 끝났습니다. 다시 말을 걸어 주세요."

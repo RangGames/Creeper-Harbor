@@ -52,8 +52,15 @@ final class QuestNotifier {
     void accepted(Player player, QuestDef def) {
         if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
         send(player, def, Kind.ACCEPTED, Kind.ACCEPTED.chatKey, List.of());
-        if (def.id().equals(CRAB)) engine.api.messages().send(player, "quest.bawi_crab");
-        if (def.id().equals(GATHER)) engine.api.messages().send(player, "quest.bawi_gather");
+        if (def.id().equals(CRAB) || def.id().equals(GATHER)) {
+            var tip =
+                    engine.api
+                            .messages()
+                            .get(def.id().equals(CRAB) ? "quest.bawi_crab" : "quest.bawi_gather");
+            engine.deps
+                    .dialogs()
+                    .say(player, wiki.creeper.harbor.common.id.NpcId.parse("npc/bawi"), tip, null);
+        }
         player.playSound(player, Sound.UI_TOAST_IN, 1f, 1.2f);
     }
 

@@ -1,110 +1,232 @@
 package wiki.creeper.harbor.npc.dialog.present;
 
-import java.time.Duration;
-import java.util.EnumMap;
+import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.task.Tasks;
+import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 
-/**
- * Screens per dialog style (proposed). DialogManager only decides pages and buttons and leaves
- * drawing to this. Session-less one-liners (say) are handled here too. Main thread only.
- */
+/** One player-local action bar for all conversation styles, including external quest speech. */
 public final class Presenters {
-
     private final HarborApi api;
+    private final Plugin plugin;
     private final NpcManager npcs;
-    private final Map<DialogStyle, DialogPresenter> byStyle = new EnumMap<>(DialogStyle.class);
-    private final ChatPresenter chat;
-    private final TitlePresenter title;
-    private final ActionBarPresenter actionBar;
-    private final HologramPresenter hologram;
+    private final Map<UUID, View> views = new HashMap<>();
 
-    public Presenters(Plugin plugin, HarborApi api, Tasks tasks, NpcManager npcs) {
-        this.api = api;
-        this.npcs = npcs;
-        ChatButtons buttons =
-                new ChatButtons(
-                        api,
-                        tasks.main(),
-                        () -> Duration.ofSeconds(npcs.balance().dialogTimeoutSeconds()));
-        this.chat = new ChatPresenter(api.messages(), buttons);
-        this.title =
-                new TitlePresenter(
-                        api,
-                        buttons,
-                        chat,
-                        () -> npcs.balance().titleMaxChars(),
-                        () -> npcs.balance().titleStaySeconds());
-        this.actionBar =
-                new ActionBarPresenter(api, buttons, () -> npcs.balance().actionBarRefreshTicks());
-        this.hologram = new HologramPresenter(plugin, api, tasks, npcs, buttons, chat);
-        byStyle.put(DialogStyle.DIALOG, new DialogScreenPresenter(api));
-        byStyle.put(DialogStyle.CHAT, chat);
-        byStyle.put(DialogStyle.TITLE, title);
-        byStyle.put(DialogStyle.ACTIONBAR, actionBar);
-        byStyle.put(DialogStyle.HOLOGRAM, hologram);
-    }
+    private static final class View {
+        final DialogueLayout layout;
+        final @Nullable Frame frame;
+        final ArrayDeque<DialogueLayout> queue = new ArrayDeque<>();
+        @Nullable Interaction target;
+        Component cached;
+        int until;
 
-    public DialogPresenter of(DialogStyle style) {
-        DialogPresenter p = byStyle.get(style);
-        return p == null ? chat : p;
-    }
+        View(DialogueLayout layout, @Nullable Frame frame) {
+            this.layout = layout;
+            this.frame = frame;
+            cached = layout.render();
+        }
 
-    /**
-     * Removes the style's leftover display (session end). Does not close the Dialog screen
-     * (DialogManager decides).
-     */
-    public void clear(Player player, DialogStyle style) {
-        of(style).clear(player);
-    }
-
-    /** A player who quit (without a Player object). */
-    public void forget(UUID uuid) {
-        hologram.remove(uuid);
-    }
-
-    /** Watch timer: handles what to resend or remove per style. */
-    public void refresh(Player player) {
-        actionBar.refresh(player);
-        hologram.refresh(player);
-    }
-
-    /** Whether the player has a speech bubble or action bar up that needs refresh. */
-    public boolean needsRefresh(UUID uuid) {
-        return hologram.has(uuid);
-    }
-
-    /** A session-less one-liner (say). DIALOG shows a notice screen. */
-    public void say(
-            Player player, NpcId npc, Component speaker, Component line, DialogStyle style) {
-        switch (style) {
-            case DIALOG -> api.dialogs().notice(player, speaker, List.of(line));
-            case HOLOGRAM -> hologram.bark(player, npc, speaker, line, chat.line(speaker, line));
-            case TITLE -> title.title(player, speaker, line, npcs.balance().barkSeconds());
-            case ACTIONBAR -> actionBar.send(player, actionBar.line(speaker, line));
-            case CHAT -> player.sendMessage(chat.line(speaker, line));
+        void remove() {
+            if (target != null) target.remove();
         }
     }
 
-    public void sayWithChat(Player player, NpcId npc, Component line, Component transcript) {
-        hologram.bark(player, npc, npcs.displayName(player, npc), line, transcript);
+    public Presenters(Plugin plugin, HarborApi api, Tasks tasks, NpcManager npcs) {
+        this.api = api;
+        this.plugin = plugin;
+        this.npcs = npcs;
+        var _ = tasks.timer(2, 2, this::follow);
     }
 
-    /** Plugin shutdown. */
+    private String label(String key) {
+        return DialogueLayout.plain(api.messages().get("npc.dialog." + key));
+    }
+
+    public void show(Player player, Frame frame) {
+        View previous = views.remove(player.getUniqueId());
+        String title =
+                frame.speaker().equals(npcs.displayName(player, frame.npc()))
+                        ? npcs.dialogTitle(player, frame.npc())
+                        : "";
+        var layout =
+                new DialogueLayout(
+                        title,
+                        frame.speaker(),
+                        frame.text(),
+                        frame.choices(),
+                        label("continue_hud"),
+                        label("wheel_hud"),
+                        label("close"),
+                        label("confirm_hud"),
+                        frame.nextOnly());
+        View view = new View(layout, frame);
+        if (previous != null) {
+            view.target = previous.target;
+            view.queue.addAll(previous.queue);
+        }
+        views.put(player.getUniqueId(), view);
+        anchor(player, view);
+        send(player, view);
+    }
+
+    private void send(Player player, View view) {
+        api.ui().actionBar(player, view.cached);
+    }
+
+    private void redraw(Player p, View view) {
+        view.cached = view.layout.render();
+        send(p, view);
+    }
+
+    public boolean confirm(Player player) {
+        View view = views.get(player.getUniqueId());
+        if (view == null) return false;
+        if (view.layout.forward()) redraw(player, view);
+        else if (view.frame != null) view.frame.onClick().accept(view.layout.index());
+        else nextRemark(player, view);
+        return true;
+    }
+
+    public void scroll(Player p, int delta) {
+        View view = views.get(p.getUniqueId());
+        if (view != null && view.layout.rotate(delta)) redraw(p, view);
+    }
+
+    // An empty hand sends no air-use packet. Keep a private, invisible click target in reach.
+    private void anchor(Player p, View view) {
+        Location eye = p.getEyeLocation();
+        Location at = eye.clone().add(eye.getDirection().multiply(1.35)).subtract(0, .55, 0);
+        Interaction current = view.target;
+        if (current != null && current.isValid() && current.getWorld().equals(p.getWorld())) {
+            if (current.getLocation().distanceSquared(at) > .025) {
+                var _ = current.teleport(at);
+            }
+            return;
+        }
+        view.remove();
+        Interaction hit =
+                p.getWorld()
+                        .spawn(
+                                at,
+                                Interaction.class,
+                                e -> {
+                                    e.setVisibleByDefault(false);
+                                    e.setPersistent(false);
+                                    e.setInteractionWidth(1.1f);
+                                    e.setInteractionHeight(1.1f);
+                                    e.setResponsive(true);
+                                    NpcKeys.tag(e, NpcKeys.SPEECH, p.getUniqueId().toString());
+                                });
+        view.target = hit;
+        p.showEntity(plugin, hit);
+    }
+
+    private void follow() {
+        for (var entry : views.entrySet()) {
+            if (entry.getValue().frame == null) continue;
+            Player p = Bukkit.getPlayer(entry.getKey());
+            if (p != null && !p.isDead()) anchor(p, entry.getValue());
+        }
+    }
+
+    public void finish(Player p) {
+        View view = views.get(p.getUniqueId());
+        if (view != null && !view.queue.isEmpty()) {
+            view.remove();
+            nextRemark(p, view);
+        } else clear(p, DialogStyle.HOLOGRAM);
+    }
+
+    public void clear(Player p, DialogStyle style) {
+        if (views.containsKey(p.getUniqueId())) {
+            forget(p.getUniqueId());
+            api.ui().actionBar(p, Component.empty());
+        }
+    }
+
+    public void forget(UUID id) {
+        View view = views.remove(id);
+        if (view != null) view.remove();
+    }
+
+    public boolean needsRefresh(UUID id) {
+        return views.containsKey(id);
+    }
+
+    public void refresh(Player p) {
+        View view = views.get(p.getUniqueId());
+        if (view == null) return;
+        if (view.frame == null && Bukkit.getCurrentTick() - view.until >= 0) {
+            if (view.layout.forward()) {
+                view.until = deadline();
+                redraw(p, view);
+            } else nextRemark(p, view);
+        } else send(p, view);
+    }
+
+    private int deadline() {
+        return Bukkit.getCurrentTick()
+                + Math.max(80, (int) Math.ceil(npcs.balance().barkSeconds() * 20));
+    }
+
+    private void nextRemark(Player p, View previous) {
+        DialogueLayout next = previous.queue.poll();
+        if (next == null) clear(p, DialogStyle.HOLOGRAM);
+        else {
+            View view = new View(next, null);
+            view.queue.addAll(previous.queue);
+            view.until = deadline();
+            views.put(p.getUniqueId(), view);
+            send(p, view);
+        }
+    }
+
+    public void say(Player p, NpcId npc, Component speaker, Component line, DialogStyle style) {
+        String text = DialogueLayout.plain(line).replace("\ue000\ue001", "").strip();
+        String prefix = DialogueLayout.plain(speaker) + " ";
+        if (text.startsWith(prefix)) text = text.substring(prefix.length()).stripLeading();
+        if (text.startsWith("»")) text = text.substring(1).stripLeading();
+        var layout =
+                new DialogueLayout(
+                        npcs.dialogTitle(p, npc),
+                        speaker,
+                        Component.text(text),
+                        List.of(),
+                        "",
+                        "",
+                        "",
+                        "",
+                        false);
+        View active = views.get(p.getUniqueId());
+        if (active != null) {
+            active.queue.add(layout);
+            return;
+        }
+        View view = new View(layout, null);
+        view.until = deadline();
+        views.put(p.getUniqueId(), view);
+        send(p, view);
+    }
+
     public void shutdown() {
-        hologram.clearAll();
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            actionBar.clear(p);
+        for (UUID id : List.copyOf(views.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) forget(id);
+            else clear(p, DialogStyle.HOLOGRAM);
         }
     }
 }

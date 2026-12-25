@@ -184,7 +184,21 @@ public final class FirstVoyage implements Listener {
             }
             if (!display.equals(g.last) || g.bar == null) {
                 if (g.shouldPrompt(next)) {
-                    p.sendMessage(text("tip." + next.key()));
+                    Component tip = text("tip." + next.key());
+                    // Preserve clickable shortcuts and system notices; spoken directions use the
+                    // HUD.
+                    var speaker =
+                            next == TutorialStep.CAST
+                                    ? TutorialStep.BAWI.destination()
+                                    : next.destination();
+                    if (speaker != null
+                            && (next == TutorialStep.MEET
+                                    || next == TutorialStep.TOOLS
+                                    || next == TutorialStep.HANSOL
+                                    || next == TutorialStep.BAWI
+                                    || next == TutorialStep.CAST)) {
+                        engine.deps.dialogs().say(p, speaker, tip, null);
+                    } else p.sendMessage(tip);
                 }
                 g.last = display;
                 Component title =

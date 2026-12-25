@@ -11,9 +11,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -117,6 +120,25 @@ public final class InteractionListener implements Listener {
             return;
         }
         click(player, npc.get(), false);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onHeld(PlayerItemHeldEvent event) {
+        Player p = event.getPlayer();
+        if (dialogs.speaking(p).isEmpty()) return;
+        event.setCancelled(true);
+        int delta = Math.floorMod(event.getNewSlot() - event.getPreviousSlot(), 9);
+        if (delta != 0) dialogs.scroll(p, delta <= 4 ? 1 : -1);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        if (dialogs.dismiss(event.getPlayer())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        dialogs.close(event.getEntity());
     }
 
     @EventHandler

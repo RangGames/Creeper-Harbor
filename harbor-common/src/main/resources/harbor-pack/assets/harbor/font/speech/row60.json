@@ -1,0 +1,23 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/mouse47.png",
+      "height": 47,
+      "ascent": 47,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "ttf",
+      "file": "minecraft:pretendard.ttf",
+      "size": 9,
+      "oversample": 8,
+      "shift": [
+        0,
+        -40.5
+      ]
+    }
+  ]
+}

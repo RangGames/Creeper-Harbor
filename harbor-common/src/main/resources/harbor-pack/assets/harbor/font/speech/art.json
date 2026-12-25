@@ -1,0 +1,76 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/shade.png",
+      "height": 160,
+      "ascent": 95,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/name.png",
+      "height": 51,
+      "ascent": 51,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu.png",
+      "height": 111,
+      "ascent": 111,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/focus.png",
+      "height": 111,
+      "ascent": 109,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/focus.png",
+      "height": 111,
+      "ascent": 97,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/focus.png",
+      "height": 111,
+      "ascent": 85,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/focus.png",
+      "height": 111,
+      "ascent": 73,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/focus.png",
+      "height": 111,
+      "ascent": 61,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

@@ -49,14 +49,13 @@ import wiki.creeper.harbor.npc.dialog.present.Frame;
 import wiki.creeper.harbor.npc.dialog.present.Presenters;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 import wiki.creeper.harbor.npc.logic.DialogEval;
-import wiki.creeper.harbor.npc.logic.SpeechText;
 
 /**
  * Dialog engine (docs 20 5.4 interaction and dialog flow steps 4-6). Decides pages and buttons and
- * delegates drawing to the per-style {@link Presenters} (DIALOG = Core Dialog wrapper). Every
- * button carries the session nonce so stale screens and forged clicks are ignored. On click, checks
- * session time and NPC distance, re-evaluates choice conditions, then runs actions in order ({@link
- * ActionRunner}). Main thread only.
+ * delegates the lower HUD to {@link Presenters}. Every button carries the session nonce so stale
+ * screens and forged clicks are ignored. On click, checks session time and NPC distance,
+ * re-evaluates choice conditions, then runs actions in order ({@link ActionRunner}). Main thread
+ * only.
  */
 public final class DialogManager implements DialogService, Listener {
 
@@ -172,22 +171,29 @@ public final class DialogManager implements DialogService, Listener {
     /** Air and block clicks are only captured during a real, non-modal conversation. */
     public Optional<NpcId> speaking(Player player) {
         ActiveSession s = sessions.get(player.getUniqueId());
-        return s != null
-                        && s.style == DialogStyle.HOLOGRAM
-                        && !s.preview
-                        && api.messages().has("world_speech.reply")
-                ? Optional.of(s.npc)
-                : Optional.empty();
+        return s == null ? Optional.empty() : Optional.of(s.npc);
     }
 
     public boolean advance(Player player, NpcId npc) {
         ActiveSession s = sessions.get(player.getUniqueId());
-        if (s == null || !s.npc.equals(npc) || s.style.modal()) return false;
-        if (s.busy) return true;
-        if (s.buttons.size() == 1
-                && (s.buttons.getFirst() instanceof Next || speaking(player).isPresent())) {
-            onClick(player, s.nonce, s.buttons.getFirst());
-        } else render(player, s);
+        if (s == null || !s.npc.equals(npc)) return false;
+        if (!s.busy) presenters.confirm(player);
+        return true;
+    }
+
+    public void scroll(Player player, int delta) {
+        ActiveSession s = sessions.get(player.getUniqueId());
+        if (s != null && !s.busy) presenters.scroll(player, delta);
+    }
+
+    public boolean dismiss(Player p) {
+        ActiveSession s = sessions.get(p.getUniqueId());
+        if (s != null) {
+            if (!s.busy) end(s, DialogEndReason.CLOSED);
+            return true;
+        }
+        if (!presenters.needsRefresh(p.getUniqueId())) return false;
+        presenters.clear(p, DialogStyle.HOLOGRAM);
         return true;
     }
 
@@ -197,6 +203,7 @@ public final class DialogManager implements DialogService, Listener {
         if (s != null) {
             end(s, DialogEndReason.CLOSED);
         }
+        presenters.clear(player, DialogStyle.HOLOGRAM);
         player.closeDialog();
     }
 
@@ -318,7 +325,7 @@ public final class DialogManager implements DialogService, Listener {
 
     @Override
     public void sayWithChat(Player player, NpcId npc, Component line, Component transcript) {
-        presenters.sayWithChat(player, npc, line, transcript);
+        say(player, npc, line, DialogStyle.HOLOGRAM);
     }
 
     /** A single condition. Unregistered keys are false (hide the choice). */
@@ -359,11 +366,9 @@ public final class DialogManager implements DialogService, Listener {
                 buttons.add(new CloseButton());
             }
         }
-        DialogStyle style = node.style() != null ? node.style() : styleOf(s.npc);
         show(
                 player,
                 s,
-                style,
                 SpeechPage.tree(api, player, npcs, s, node, choices, buttons),
                 node.autoSeconds());
     }
@@ -375,37 +380,13 @@ public final class DialogManager implements DialogService, Listener {
             return;
         }
         var page = SpeechPage.of(api, player, npcs, s, speech);
-        DialogStyle style = speech.style() != null ? speech.style() : styleOf(s.npc);
-        show(player, s, style, page, 0);
+        show(player, s, page, 0);
     }
 
-    private void show(
-            Player player,
-            ActiveSession s,
-            DialogStyle style,
-            SpeechPage page,
-            double autoSeconds) {
-        var messages = api.messages();
-        if (style == DialogStyle.HOLOGRAM && !s.preview && messages.has("world_speech.reply")) {
-            if (page.body() == null) style = DialogStyle.DIALOG;
-            else {
-                // The single review button just hands off to the accept/later screen.
-                boolean review =
-                        s.speech != null
-                                && page.choices().size() == 1
-                                && page.choices()
-                                        .getFirst()
-                                        .label()
-                                        .equals(messages.get("world_speech.review"));
-                page = page.bubble(messages.get("world_speech.reply"), review);
-            }
-        }
+    private void show(Player player, ActiveSession s, SpeechPage page, double autoSeconds) {
+        // Keep the existing non-modal session semantics regardless of legacy content style.
+        DialogStyle style = DialogStyle.HOLOGRAM;
         List<Button> buttons = page.buttons();
-        if (style != s.style) {
-            presenters.clear(
-                    player,
-                    s.style); // The style can change per node (speech bubble → Dialog screen)
-        }
         s.cancelAuto();
         long nonce = ++nonceSeq;
         s.nonce = nonce;
@@ -426,13 +407,7 @@ public final class DialogManager implements DialogService, Listener {
                                 onClick(player, nonce, buttons.get(index));
                             }
                         });
-        if (s.preview && style == DialogStyle.HOLOGRAM)
-            presenters.of(DialogStyle.CHAT).show(player, frame);
-        else presenters.of(style).show(player, frame);
-        long autoTicks = SpeechText.autoTicks(autoSeconds);
-        if (!style.modal() && nextOnly && autoTicks > 0) {
-            s.auto = tasks.later(autoTicks, () -> onClick(player, nonce, new Next()));
-        }
+        presenters.show(player, frame);
     }
 
     private Dialogs.Choice choice(String label, @Nullable String tooltip) {
@@ -468,7 +443,7 @@ public final class DialogManager implements DialogService, Listener {
             return;
         }
         switch (button) {
-            case ActiveSession.Replies(var page) -> show(player, s, DialogStyle.DIALOG, page, 0);
+            case ActiveSession.Replies(var page) -> show(player, s, page, 0);
             case Next() -> {
                 s.page++;
                 render(player, s);
@@ -532,7 +507,8 @@ public final class DialogManager implements DialogService, Listener {
         if (player == null) {
             presenters.forget(s.player);
         } else {
-            presenters.clear(player, s.style);
+            if (reason == DialogEndReason.CLOSED) presenters.finish(player);
+            else presenters.clear(player, s.style);
             DialogDef def = s.def;
             if (def != null) {
                 Bukkit.getPluginManager()

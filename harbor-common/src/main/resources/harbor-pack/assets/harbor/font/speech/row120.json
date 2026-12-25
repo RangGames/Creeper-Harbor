@@ -1,0 +1,23 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/mouse9.png",
+      "height": 9,
+      "ascent": -13,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "ttf",
+      "file": "minecraft:pretendard.ttf",
+      "size": 7,
+      "oversample": 8,
+      "shift": [
+        0,
+        19.5
+      ]
+    }
+  ]
+}

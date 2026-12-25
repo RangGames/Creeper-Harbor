@@ -119,8 +119,10 @@ public final class Tracker {
                 continue;
             }
             Player player = Bukkit.getPlayer(e.getKey());
-            if (player != null && engine.deps.cutscenes().isPlaying(player)) {
-                continue; // sent after it ends so it does not cover cutscene lines (action bar)
+            if (player != null
+                    && (engine.deps.cutscenes().isPlaying(player)
+                            || engine.deps.dialogs().session(player).isPresent())) {
+                continue; // Do not cover speech or cutscene lines.
             }
             pendingBar.remove(e.getKey());
             if (player != null) {

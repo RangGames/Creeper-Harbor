@@ -1,6 +1,5 @@
 package wiki.creeper.harbor.quest.ui;
 
-import com.destroystokyo.paper.ClientOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -275,10 +274,7 @@ public final class QuestDialogs {
                                                         "quest.npc.turn_in",
                                                         Placeholder.unparsed("name", def.name())),
                                         Component.empty()));
-                        actions.add(
-                                () -> {
-                                    var _ = engine().turnIn(player, def.id());
-                                });
+                        actions.add(() -> npcProgress(player, def, npc, true));
                     }
                 }
                 case AVAILABLE -> {
@@ -302,7 +298,7 @@ public final class QuestDialogs {
                                                         "quest.npc.active",
                                                         Placeholder.unparsed("name", def.name())),
                                         Component.empty()));
-                        actions.add(() -> detail(player, def));
+                        actions.add(() -> npcProgress(player, def, npc, false));
                     }
                 }
                 case LOCKED -> {
@@ -355,6 +351,55 @@ public final class QuestDialogs {
         return true;
     }
 
+    /** Keep NPC progress and hand-in actions in the same conversation as the offer. */
+    public void npcProgress(Player player, QuestDef def, NpcId npc, boolean ready) {
+        var snapshot = engine().data(player.getUniqueId()).entry(def.id());
+        if (snapshot.isEmpty()) return;
+        List<Component> summary = new ArrayList<>();
+        appendDetails(player, def, snapshot.map(QuestEntry::progress), false, summary);
+        var actions = new ArrayList<SpeechChoice>();
+        actions.add(
+                SpeechChoice.of(msg().get(ready ? "quest.dialog.turn_in" : "quest.dialog.track")));
+        boolean abandon = !ready && !def.main() && def.abandonable();
+        if (abandon) actions.add(SpeechChoice.of(msg().get("quest.dialog.abandon")));
+        actions.add(SpeechChoice.of(msg().get("quest.dialog.back")));
+        q.npcDialogs()
+                .present(
+                        player,
+                        npc,
+                        new Speech(
+                                DialogStyle.HOLOGRAM,
+                                Component.text(def.name()),
+                                List.of(
+                                        Component.join(
+                                                net.kyori.adventure.text.JoinConfiguration
+                                                        .newlines(),
+                                                summary)),
+                                actions),
+                        i -> {
+                            if (i < 0
+                                    || engine().def(def.id()).filter(def::equals).isEmpty()
+                                    || !engine().runsHere(def)) return;
+                            if (i == actions.size() - 1) {
+                                npcList(player, npc);
+                                return;
+                            }
+                            var now = engine().data(player.getUniqueId()).entry(def.id());
+                            if (now.isEmpty()
+                                    || !now.get()
+                                            .progress()
+                                            .snap()
+                                            .equals(snapshot.get().progress().snap())) return;
+                            if (i == 0
+                                    && ready
+                                    && now.get().state() == QuestState.READY
+                                    && def.turnInNpc().filter(npc::equals).isPresent()) {
+                                var _ = engine().turnIn(player, def.id());
+                            } else if (i == 0 && !ready) engine().track(player, def.id());
+                            else if (i == 1 && abandon) confirmAbandon(player, def);
+                        });
+    }
+
     private static boolean involves(QuestDef def, NpcId npc) {
         for (Objective o : def.objectives()) {
             if (QuestEngine.npcOf(def, o).map(npc::equals).orElse(false)) {
@@ -380,22 +425,8 @@ public final class QuestDialogs {
 
     public void offer(Player player, QuestDef def, @Nullable NpcId npc, Consumer<Boolean> result) {
         if (npc != null) {
-            String raw = def.offerStyle();
-            DialogStyle style =
-                    raw == null
-                            ? q.npcDialogs().styleOf(npc)
-                            : DialogStyle.parse(raw).orElse(DialogStyle.HOLOGRAM);
-            // In-world controls must remain usable even when chat buttons are invisible.
-            if (msg().has("world_speech.reply")
-                    && (style.modal()
-                            || player.getClientOption(ClientOption.CHAT_VISIBILITY)
-                                    == ClientOption.ChatVisibility.HIDDEN)) {
-                style = DialogStyle.HOLOGRAM;
-            }
-            if (!style.modal()) {
-                speakOffer(player, def, npc, style, result);
-                return;
-            }
+            speakOffer(player, def, npc, DialogStyle.HOLOGRAM, result);
+            return;
         }
         api.dialogs()
                 .confirm(
@@ -550,6 +581,13 @@ public final class QuestDialogs {
                                 Placeholder.unparsed("exp", String.valueOf(snap.exp())),
                                 Placeholder.unparsed(
                                         "reputation", String.valueOf(snap.reputation()))));
+        for (var bonus : def.rewards().affinity()) {
+            body.add(
+                    msg().get(
+                                    "npc.dialog.affinity_hud",
+                                    Placeholder.component("name", q.npcName(player, bonus.npc())),
+                                    Placeholder.unparsed("amount", String.valueOf(bonus.value()))));
+        }
         if (!def.rewards().items().isEmpty()
                 || !def.rewards().furniture().isEmpty()
                 || def.rewards().title() != null

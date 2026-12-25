@@ -24,7 +24,10 @@ import wiki.creeper.harbor.npc.api.AffinityChange;
 import wiki.creeper.harbor.npc.api.AffinityLevel;
 import wiki.creeper.harbor.npc.api.AffinityService;
 import wiki.creeper.harbor.npc.api.AffinitySource;
+import wiki.creeper.harbor.npc.api.DialogService;
 import wiki.creeper.harbor.npc.api.GiftReaction;
+import wiki.creeper.harbor.npc.api.Speech;
+import wiki.creeper.harbor.npc.api.SpeechChoice;
 import wiki.creeper.harbor.npc.api.event.AffinityChangedEvent;
 import wiki.creeper.harbor.npc.api.event.AffinityLevelUpEvent;
 import wiki.creeper.harbor.npc.api.event.GiftGivenEvent;
@@ -45,14 +48,17 @@ public final class AffinityManager implements AffinityService {
     private final HarborApi api;
     private final Tasks tasks;
     private final NpcManager npcs;
+    private final DialogService dialogs;
     private final Logger log;
     private final PlayerComponent<NpcData> component;
     private final GiftMenu giftMenu;
 
-    public AffinityManager(HarborApi api, Tasks tasks, NpcManager npcs, Logger log) {
+    public AffinityManager(
+            HarborApi api, Tasks tasks, NpcManager npcs, DialogService dialogs, Logger log) {
         this.api = api;
         this.tasks = tasks;
         this.npcs = npcs;
+        this.dialogs = dialogs;
         this.log = log;
         this.giftMenu = new GiftMenu(api, this);
         this.component =
@@ -255,23 +261,24 @@ public final class AffinityManager implements AffinityService {
         if (item instanceof HarborItem.Fish fish && fish.uid() != null) {
             // Items with a unique ID go through a confirmation Dialog
             player.closeInventory();
-            api.dialogs()
-                    .confirm(
-                            player,
-                            npcs.displayName(player, def.id()),
+            var message =
+                    api.messages()
+                            .get(
+                                    "npc.gift.confirm_unique",
+                                    Placeholder.component("item", stack.effectiveName()));
+            dialogs.present(
+                    player,
+                    def.id(),
+                    new Speech(
+                            null,
+                            null,
+                            List.of(message),
                             List.of(
-                                    api.messages()
-                                            .get(
-                                                    "npc.gift.confirm_unique",
-                                                    Placeholder.component(
-                                                            "item", stack.effectiveName()))),
-                            api.messages().get("npc.gift.confirm_yes"),
-                            api.messages().get("npc.gift.confirm_no"),
-                            yes -> {
-                                if (yes) {
-                                    give(player, def, item, slot);
-                                }
-                            });
+                                    SpeechChoice.of(api.messages().get("npc.gift.confirm_yes")),
+                                    SpeechChoice.of(api.messages().get("npc.gift.confirm_no")))),
+                    choice -> {
+                        if (choice == 0) give(player, def, item, slot);
+                    });
             return;
         }
         player.closeInventory();
@@ -375,21 +382,23 @@ public final class AffinityManager implements AffinityService {
         Bukkit.getPluginManager()
                 .callEvent(new GiftGivenEvent(player, def.id(), id, reaction, points));
         String line = def.giftLines().getOrDefault(reaction, "npc.gift.reaction." + reaction.key());
-        api.dialogs()
-                .notice(
-                        player,
-                        npcs.displayName(player, def.id()),
+        var reply = api.messages().get(line, Placeholder.unparsed("player", player.getName()));
+        var pointsLine =
+                api.messages()
+                        .get(
+                                "npc.gift.result",
+                                Placeholder.unparsed("points", (points >= 0 ? "+" : "") + points));
+        dialogs.present(
+                player,
+                def.id(),
+                new Speech(
+                        null,
+                        null,
                         List.of(
-                                api.messages()
-                                        .get(
-                                                line,
-                                                Placeholder.unparsed("player", player.getName())),
-                                api.messages()
-                                        .get(
-                                                "npc.gift.result",
-                                                Placeholder.unparsed(
-                                                        "points",
-                                                        (points >= 0 ? "+" : "") + points))));
+                                reply.append(net.kyori.adventure.text.Component.newline())
+                                        .append(pointsLine)),
+                        List.of()),
+                ignored -> {});
     }
 
     /** /harbor npc affinity set. */

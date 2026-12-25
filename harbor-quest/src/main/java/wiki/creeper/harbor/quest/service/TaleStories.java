@@ -192,31 +192,27 @@ public final class TaleStories {
                 Component line = messages.get(story.path() + ".end" + suffix(side));
                 var dialogs = engine.deps.dialogs();
                 var npc = def.turnInNpc();
-                boolean nearby =
-                        npc.isPresent()
-                                && dialogs.session(player).isEmpty()
-                                && !engine.deps.cutscenes().isPlaying(player)
-                                && engine.deps
-                                        .npcs()
-                                        .isNear(
-                                                player,
-                                                npc.get(),
-                                                engine.balance()
-                                                        .number("npc.dialog.option_distance", 6));
-                if (chat) {
-                    Component transcript =
-                            messages.get(
-                                    story.path() + ".outro", Placeholder.component("line", line));
-                    if (nearby) dialogs.sayWithChat(player, npc.orElseThrow(), line, transcript);
-                    else player.sendMessage(transcript);
-                } else if (nearby) {
-                    dialogs.say(player, npc.orElseThrow(), line, DialogStyle.HOLOGRAM);
+                if (npc.isPresent() && !engine.deps.cutscenes().isPlaying(player)) {
+                    dialogs.say(player, npc.get(), line, DialogStyle.HOLOGRAM);
                 }
                 return;
             }
         }
         String reply = "quest_reply." + def.id().id().path().replace('/', '.');
-        if (chat && engine.api.messages().has(reply)) engine.api.messages().send(player, reply);
+        if (chat
+                && engine.api.messages().has(reply)
+                && !engine.deps.cutscenes().isPlaying(player)) {
+            def.turnInNpc()
+                    .ifPresent(
+                            npc ->
+                                    engine.deps
+                                            .dialogs()
+                                            .say(
+                                                    player,
+                                                    npc,
+                                                    engine.api.messages().get(reply),
+                                                    DialogStyle.HOLOGRAM));
+        }
     }
 
     /** Called only by the existing paid-grant path, including recovery, never while choosing. */
