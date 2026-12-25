@@ -128,17 +128,18 @@ final class InventoryPanels {
                         yield c.label("branch");
                     }
                     case QUESTS -> {
-                        c.grid(9, 44);
-                        String[] names = {
-                            c.label("active"), c.label("available"), c.label("finished")
-                        };
-                        for (int i = 0; i < 3; i++)
-                            c.btn(i + 3, 16, c.selected(i + 3) ? "a" : "b", names[i]);
+                        for (int row = 0; row < 5; row++) {
+                            int first = row * 9;
+                            if (!c.has(first)) continue;
+                            c.tile("card", 8, y(first) - 8, 160, 16);
+                            c.text(78, y(first), 101, c.value(first + 1, c.name(first)), INK);
+                            c.text(147, y(first), 37, c.value(first + 2, ""), TEAL);
+                            for (int i = first; i < first + 9; i++) c.keep(i);
+                            var owner = c.menu;
+                            if (owner != null) owner.extendRow(first);
+                        }
                         c.arrows();
-                        c.button(47, c.label("board"));
-                        c.btn(49, 32, "a", c.label("story"));
-                        c.button(51, c.label("track"));
-                        yield c.label("quests") + "   " + c.value(0, "");
+                        yield c.label("quests") + "  ·  " + c.value(0, "");
                     }
                     case CHRONICLE -> {
                         if (c.count(9, 17) == 0) c.note(49, c.label("story_hint"));

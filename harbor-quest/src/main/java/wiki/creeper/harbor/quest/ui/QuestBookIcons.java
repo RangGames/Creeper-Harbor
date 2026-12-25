@@ -53,7 +53,9 @@ final class QuestBookIcons {
         return api.content().snapshot().single(Balance.TYPE);
     }
 
-    ItemStack icon(Player player, HarborPlayer hp, QuestDef def, QuestBook.Tab tab) {
+    record Row(ItemStack item, String status) {}
+
+    Row icon(Player player, HarborPlayer hp, QuestDef def, QuestBook.Tab tab) {
         Optional<QuestEntry> entry = hp.get(QuestEngine.COMPONENT).entry(def.id());
         QuestState state = engine().avail(hp, def).state();
         QuestId tracked = hp.get(QuestEngine.COMPONENT).tracked();
@@ -68,6 +70,13 @@ final class QuestBookIcons {
                                 "quest.book.type",
                                 Placeholder.component(
                                         "type", msg().get("quest.type." + def.type().key()))));
+        var npc = def.startNpc();
+        if (npc != null && tab != QuestBook.Tab.AVAILABLE) {
+            lore.add(
+                    msg().get(
+                                    "quest.journal.start_npc",
+                                    Placeholder.component("npc", q.npcName(player, npc))));
+        }
         for (String line : TaleStories.description(engine(), player, def)) {
             lore.add(
                     msg().get(
@@ -80,6 +89,7 @@ final class QuestBookIcons {
         }
 
         // Objectives: done count in the header, the current one with its bar
+        String status = "";
         int done = 0;
         List<Component> objectiveLines = new ArrayList<>();
         var values =
@@ -97,6 +107,7 @@ final class QuestBookIcons {
                             && !isDone
                             && (current.contains(o)
                                     || (!o.tracked() && current.isEmpty() && progress.isPresent()));
+            if (status.isEmpty() && !isDone) status = Math.max(0, value) + "/" + o.count();
             objectiveLines.addAll(objective(player, def, o, value, isDone, now));
         }
         if (state == QuestState.READY && done < def.objectives().size()) state = QuestState.ACTIVE;
@@ -135,8 +146,17 @@ final class QuestBookIcons {
         if (isTracked) {
             name = name.append(msg().get("quest.book.name_tracked"));
         }
-        return MenuIcons.icon(
-                material(def, state), name, lore, isTracked || state == QuestState.READY);
+        var item =
+                MenuIcons.icon(
+                        material(def, state), name, lore, isTracked || state == QuestState.READY);
+        if (def.type() == wiki.creeper.harbor.quest.content.QuestType.REGION
+                && state != QuestState.READY) {
+            wiki.creeper.harbor.core.api.ItemModels.apply(item, "harbor:ui/reef_log");
+        }
+        if (tab == QuestBook.Tab.COMPLETED) status = "완료";
+        else if (tab == QuestBook.Tab.AVAILABLE) status = "수락 가능";
+        else if (state == QuestState.READY) status = "보고 가능";
+        return new Row(item, status);
     }
 
     /** One objective: ✔ done · ▶ current (with a progress bar for counted goals) · upcoming. */
@@ -175,6 +195,8 @@ final class QuestBookIcons {
         reward(lines, "quest.book.reward.mulbineul", snap.mulbineul());
         reward(lines, "quest.book.reward.exp", snap.exp());
         reward(lines, "quest.book.reward.reputation", snap.reputation());
+        if (def.rewards().jobAdvance() > 0)
+            lines.add(Component.text("  " + def.rewards().jobAdvance() + "차 전직"));
         if (!def.rewards().items().isEmpty()
                 || !def.rewards().furniture().isEmpty()
                 || def.rewards().title() != null
@@ -241,6 +263,9 @@ final class QuestBookIcons {
                                                         "npc", q.npcName(player, start))));
             }
             case COMPLETED -> lines.add(msg().get("quest.book.hint.completed"));
+        }
+        if (tab != QuestBook.Tab.ACTIVE) {
+            lines.add(msg().get("quest.book.hint.detail"));
         }
         return lines;
     }

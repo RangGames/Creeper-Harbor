@@ -117,11 +117,21 @@ class InventoryPanelsTest {
     }
 
     @Test
+    void questCardsKeepAllNineSlotsAndLeaveTheFooterSeparate() {
+        for (int count = 0; count <= 5; count++) {
+            var sample = new Sample(InventoryPage.QUESTS);
+            if (count == 0) sample.slots.set(18);
+            for (int row = 0; row < count; row++) sample.slots.set(row * 9, row * 9 + 9);
+            sample.slots.set(47, 53);
+            InventoryPanels.render(sample);
+            assertEquals(6, sample.cells.cardinality());
+            assertEquals(47, sample.cells.nextSetBit(0));
+        }
+    }
+
+    @Test
     void onlyTheSelectedTabIsHighlighted() {
-        for (var page :
-                new InventoryPage[] {
-                    InventoryPage.QUESTS, InventoryPage.RECORD, InventoryPage.RANKING
-                }) {
+        for (var page : new InventoryPage[] {InventoryPage.RECORD, InventoryPage.RANKING}) {
             for (int i = 3; i <= 5; i++) {
                 var sample = new Sample(page);
                 sample.slots.set(3, 6);

@@ -2,7 +2,6 @@ package wiki.creeper.harbor.quest.ui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
@@ -31,11 +30,7 @@ import wiki.creeper.harbor.quest.service.QuestLines;
 import wiki.creeper.harbor.quest.service.QuestServices;
 import wiki.creeper.harbor.quest.service.TaleStories;
 
-/**
- * Quest screens (docs 20 6.4 quest list): the /퀘스트 목록 Dialog (in progress, available, completed),
- * details (track, abandon), quest:list in NPC dialogs, accept offers, the board. Screens use only
- * the Core Dialog wrapper.
- */
+/** Quest details, NPC dialogs, offers and board actions. */
 public final class QuestDialogs {
 
     private final HarborApi api;
@@ -59,108 +54,15 @@ public final class QuestDialogs {
     // ------------------------------------------------------------------ /퀘스트
 
     public void journal(Player player) {
-        HarborPlayer hp = api.players().get(player);
-        List<QuestDef> active = new ArrayList<>();
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        for (Map.Entry<QuestDef, QuestEntry> e : q.open(hp)) {
-            active.add(e.getKey());
-            choices.add(
-                    new Dialogs.Choice(
-                            label(
-                                    e.getKey(),
-                                    engine().visibleState(
-                                                    player, e.getKey(), e.getValue().state())),
-                            Component.text(e.getKey().type().key())));
-        }
-        int tabs = choices.size();
-        choices.add(
-                new Dialogs.Choice(msg().get("quest.journal.tab_available"), Component.empty()));
-        choices.add(
-                new Dialogs.Choice(msg().get("quest.journal.tab_completed"), Component.empty()));
-        List<Component> body = new ArrayList<>();
-        body.add(
-                msg().get(
-                                active.isEmpty() ? "quest.journal.empty" : "quest.journal.header",
-                                Placeholder.unparsed("count", String.valueOf(active.size()))));
-        ChoiceMenu.show(
-                api,
-                ChoiceMenu.Theme.JOURNAL,
-                player,
-                msg().get("quest.journal.title"),
-                body,
-                choices,
-                index -> {
-                    if (index < tabs) {
-                        detail(player, active.get(index));
-                    } else if (index == tabs) {
-                        list(player, QuestState.AVAILABLE);
-                    } else {
-                        list(player, QuestState.COMPLETED);
-                    }
-                });
-    }
-
-    /** Available and completed lists (excluding board requests, up to 20). */
-    void list(Player player, QuestState state) {
-        HarborPlayer hp = api.players().get(player);
-        List<QuestDef> found = new ArrayList<>();
-        for (QuestDef def : engine().defs()) {
-            if (def.type().board()
-                    || (def.type() == QuestType.HIDDEN && state == QuestState.AVAILABLE)) {
-                continue;
-            }
-            if (engine().avail(hp, def).state() == state) {
-                found.add(def);
-            }
-        }
-        if (state == QuestState.AVAILABLE)
-            found.sort(wiki.creeper.harbor.quest.service.Lessons.ORDER);
-        else found.sort(java.util.Comparator.comparing(d -> d.id().id()));
-        List<QuestDef> shown = found.subList(0, Math.min(20, found.size()));
-        List<Dialogs.Choice> choices = new ArrayList<>();
-        for (QuestDef d : shown) {
-            Component where =
-                    d.startNpc() == null
-                            ? Component.empty()
-                            : api.messages()
-                                    .get(
-                                            "quest.journal.start_npc",
-                                            Placeholder.component(
-                                                    "npc", q.npcName(player, d.startNpc())));
-            choices.add(new Dialogs.Choice(Component.text(d.name()), where));
-        }
-        choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
-        ChoiceMenu.show(
-                api,
-                state == QuestState.AVAILABLE
-                        ? ChoiceMenu.Theme.AVAILABLE
-                        : ChoiceMenu.Theme.COMPLETED,
-                player,
-                msg().get(
-                                state == QuestState.AVAILABLE
-                                        ? "quest.journal.tab_available"
-                                        : "quest.journal.tab_completed"),
-                List.of(
-                        msg().get(
-                                        shown.isEmpty()
-                                                ? "quest.journal.none"
-                                                : "quest.journal.list_hint")),
-                choices,
-                index -> {
-                    if (index < shown.size()) {
-                        info(
-                                player,
-                                shown.get(index),
-                                state == QuestState.COMPLETED,
-                                () -> list(player, state));
-                    } else {
-                        journal(player);
-                    }
-                });
+        new QuestBook(api, q, this).open(player);
     }
 
     /** Details of a quest in progress: objective progress, rewards, track and abandon. */
     public void detail(Player player, QuestDef def) {
+        detail(player, def, () -> journal(player));
+    }
+
+    void detail(Player player, QuestDef def, Runnable back) {
         HarborPlayer hp = api.players().get(player);
         Optional<QuestEntry> entry = hp.get(QuestEngine.COMPONENT).entry(def.id());
         List<Component> body = describe(player, def, entry.map(QuestEntry::progress));
@@ -188,7 +90,7 @@ public final class QuestDialogs {
             }
         }
         choices.add(new Dialogs.Choice(msg().get("quest.dialog.back"), Component.empty()));
-        actions.add(() -> journal(player));
+        actions.add(back);
         var counts = engine().visibleCounts(player, def, entry.map(QuestEntry::progress));
         long total = 0, done = 0;
         String objective = "";
@@ -234,7 +136,7 @@ public final class QuestDialogs {
      * View only (completed and available lists). Completed quests are shown with all objectives
      * filled (progress records are cleared on completion).
      */
-    private void info(Player player, QuestDef def, boolean completed, Runnable back) {
+    void info(Player player, QuestDef def, boolean completed, Runnable back) {
         ChoiceMenu.show(
                 api,
                 completed ? ChoiceMenu.Theme.ARCHIVE : ChoiceMenu.Theme.PREVIEW,
@@ -594,15 +496,5 @@ public final class QuestDialogs {
                 || def.rewards().chronicle() != null) {
             body.add(msg().get("quest.dialog.rewards_extra"));
         }
-    }
-
-    private Component label(QuestDef def, QuestState state) {
-        String key =
-                switch (state) {
-                    case READY -> "quest.journal.ready";
-                    case COMPLETING -> "quest.journal.completing";
-                    default -> def.main() ? "quest.journal.main" : "quest.journal.active";
-                };
-        return msg().get(key, Placeholder.unparsed("name", def.name()));
     }
 }

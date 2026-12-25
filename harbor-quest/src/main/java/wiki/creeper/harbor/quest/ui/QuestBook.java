@@ -9,7 +9,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -22,22 +21,7 @@ import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.service.QuestEngine;
 import wiki.creeper.harbor.quest.service.QuestServices;
 
-/**
- * Quest book (chest GUI, proposed). Opened with /퀘스트. The top row has the tabs with their quest
- * counts (in progress · available · completed) in the middle, the selected one glinting; the middle
- * 4 rows hold quest icons in 7 columns with a margin on both sides; the bottom row has the
- * shortcuts (board · chronicle · tracker display) between the paging arrows. The page is in the
- * title. Icons come from {@link QuestBookIcons}.
- *
- * <ul>
- *   <li>In progress: left click track · right click details (Dialog) · Shift+right click abandon ·
- *       left click turns in a READY quest without a turn-in NPC
- *   <li>Available: left click shows the accept offer if there is no start NPC; otherwise tells
- *       which NPC
- * </ul>
- *
- * Main thread only. Redrawing creates a new Menu (the only state is tab and page).
- */
+/** Five rows share the question board layout, with navigation in the last row. */
 public final class QuestBook {
 
     /** Tab. */
@@ -50,7 +34,7 @@ public final class QuestBook {
     private static final int ROWS = 6;
 
     private static final int COLUMNS = 9;
-    private static final int PER_PAGE = 4 * COLUMNS;
+    private static final int PER_PAGE = ROWS - 1;
     private static final int NAV = 45;
 
     private final HarborApi api;
@@ -71,10 +55,6 @@ public final class QuestBook {
 
     private QuestEngine engine() {
         return q.engine();
-    }
-
-    private Balance balance() {
-        return api.content().snapshot().single(Balance.TYPE);
     }
 
     public void open(Player player) {
@@ -100,22 +80,30 @@ public final class QuestBook {
                                         Placeholder.unparsed("page", String.valueOf(shownPage + 1)),
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         ROWS);
-        menu.band(0).band(ROWS - 1);
+        menu.design(wiki.creeper.harbor.core.gui.InventoryPage.QUESTS);
         menu.selected(slot(tab), true);
         tabs(menu, player, hp, tab);
-        shortcuts(menu, player, tab);
+        shortcuts(menu, player, tab, shownPage);
         int start = shownPage * PER_PAGE;
-        menu.caption(0, (shownPage + 1) + " / " + pages);
+        menu.caption(
+                0,
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                                .serialize(msg().get("quest.book.tab." + key(tab)))
+                        + "  ·  "
+                        + (shownPage + 1)
+                        + "/"
+                        + pages);
         for (int i = 0; i < PER_PAGE && start + i < quests.size(); i++) {
             QuestDef def = quests.get(start + i);
-            menu.button(
-                    9 + i,
-                    icons.icon(player, hp, def, tab),
-                    e -> click(player, def, tab, shownPage, e.getClick()));
+            int first = i * COLUMNS;
+            var row = icons.icon(player, hp, def, tab);
+            menu.caption(first + 1, def.name());
+            menu.caption(first + 2, row.status());
+            menu.button(first, row.item(), e -> click(player, def, tab, shownPage, e.getClick()));
         }
         if (quests.isEmpty()) {
             menu.button(
-                    22,
+                    18,
                     MenuIcons.icon(
                             Material.PAPER,
                             msg().get("quest.book.empty." + key(tab)),
@@ -138,59 +126,41 @@ public final class QuestBook {
         menu.open(player);
     }
 
-    // ------------------------------------------------------------------ Top row
-
     private void tabs(Menu menu, Player player, HarborPlayer hp, Tab current) {
-        Balance b = balance();
-        tab(
-                menu,
-                player,
-                hp,
-                Tab.ACTIVE,
-                current,
-                MenuIcons.material(b, "tab_active", Material.BOOK));
-        tab(
-                menu,
-                player,
-                hp,
-                Tab.AVAILABLE,
-                current,
-                MenuIcons.material(b, "tab_available", Material.WRITABLE_BOOK));
-        tab(
-                menu,
-                player,
-                hp,
-                Tab.COMPLETED,
-                current,
-                MenuIcons.material(b, "tab_completed", Material.ENCHANTED_BOOK));
+        tab(menu, player, hp, Tab.ACTIVE, current, Material.WRITABLE_BOOK);
+        tab(menu, player, hp, Tab.AVAILABLE, current, Material.SPYGLASS);
+        tab(menu, player, hp, Tab.COMPLETED, current, Material.MAP);
     }
 
     // ------------------------------------------------------------------ Bottom row
 
-    private void shortcuts(Menu menu, Player player, Tab current) {
-        Balance b = balance();
+    private void shortcuts(Menu menu, Player player, Tab current, int page) {
+
         if (engine().isViewOnly()) {
-            chronicle(menu, player, b);
+            chronicle(menu, player);
             return;
         }
-        menu.button(
-                NAV + 2,
+        var board =
                 MenuIcons.icon(
-                        MenuIcons.material(b, "board", Material.OAK_HANGING_SIGN),
+                        Material.CHEST,
                         msg().get("quest.book.board"),
                         List.of(msg().get("quest.book.board_hint")),
-                        false),
+                        false);
+        wiki.creeper.harbor.core.api.ItemModels.apply(board, "harbor:ui/reef_chest");
+        menu.button(
+                NAV + 5,
+                board,
                 e -> {
                     player.closeInventory();
                     dialogs.boardRoot(player);
                 });
-        chronicle(menu, player, b);
+        chronicle(menu, player);
         boolean barOn = q.trackerBar().alwaysOn(player.getUniqueId());
-        menu.selected(NAV + 6, barOn);
+        menu.selected(NAV + 7, barOn);
         menu.button(
-                NAV + 6,
+                NAV + 7,
                 MenuIcons.icon(
-                        MenuIcons.material(b, "tracker", Material.COMPASS),
+                        Material.BELL,
                         msg().get(barOn ? "quest.book.tracker_on" : "quest.book.tracker_off"),
                         List.of(msg().get("quest.book.tracker_hint")),
                         barOn),
@@ -201,17 +171,17 @@ public final class QuestBook {
                                     .thenAccept(
                                             on -> {
                                                 if (Menu.anyOpen(player)) {
-                                                    open(player, current, 0);
+                                                    open(player, current, page);
                                                 }
                                             });
                 });
     }
 
-    private void chronicle(Menu menu, Player player, Balance b) {
+    private void chronicle(Menu menu, Player player) {
         menu.button(
-                NAV + 4,
+                NAV + 6,
                 MenuIcons.icon(
-                        MenuIcons.material(b, "chronicle", Material.FILLED_MAP),
+                        Material.CLOCK,
                         msg().get("quest.book.chronicle"),
                         List.of(msg().get("quest.book.chronicle_hint")),
                         false),
@@ -240,12 +210,11 @@ public final class QuestBook {
                 tab == current ? null : e -> open(player, tab, 0));
     }
 
-    /** Top-row slot of a tab. */
     private static int slot(Tab tab) {
         return switch (tab) {
-            case ACTIVE -> 3;
-            case AVAILABLE -> 4;
-            case COMPLETED -> 5;
+            case ACTIVE -> NAV + 2;
+            case AVAILABLE -> NAV + 3;
+            case COMPLETED -> NAV + 4;
         };
     }
 
@@ -294,11 +263,17 @@ public final class QuestBook {
     private void click(Player player, QuestDef def, Tab tab, int page, @Nullable ClickType click) {
         HarborPlayer hp = api.players().get(player);
         QuestState state = engine().avail(hp, def).state();
+        Runnable back = () -> open(player, tab, page);
+        if (tab == Tab.COMPLETED
+                || (tab == Tab.AVAILABLE
+                        && (!engine().runsHere(def) || (click != null && click.isRightClick())))) {
+            player.closeInventory();
+            dialogs.info(player, def, tab == Tab.COMPLETED, back);
+            return;
+        }
         if (!engine().runsHere(def)) {
-            if (tab != Tab.COMPLETED) {
-                player.closeInventory();
-                dialogs.detail(player, def);
-            }
+            player.closeInventory();
+            dialogs.detail(player, def, back);
             return;
         }
         boolean right = click != null && click.isRightClick();
@@ -312,7 +287,7 @@ public final class QuestBook {
                     }
                 } else if (right) {
                     player.closeInventory();
-                    dialogs.detail(player, def);
+                    dialogs.detail(player, def, back);
                 } else if (state == QuestState.READY && def.turnInNpc().isEmpty()) {
                     player.closeInventory();
                     var _ = engine().turnIn(player, def.id());

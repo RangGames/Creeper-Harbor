@@ -9,7 +9,6 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
 import org.bukkit.entity.Player;
@@ -71,6 +70,7 @@ public final class QuestCommands {
                                         src.getExecutor() instanceof Player
                                                 && src.getSender().hasPermission(PERM))
                         .executes(ctx -> run(ctx, book::open))
+                        .then(Commands.literal("목록").executes(ctx -> run(ctx, book::open)))
                         .build(),
                 "퀘스트 목록",
                 List.of());
@@ -127,7 +127,7 @@ public final class QuestCommands {
 
     /**
      * /퀘스트: quest book (GUI). A Dialog list if balance.yml quest.journal.style is dialog.
-     * Subcommands: 목록 (Dialog list) · 표시 (toggle the tracker boss bar) · 추적 &lt;quest&gt; (track) ·
+     * Subcommands: 목록 (quest book) · 표시 (toggle the tracker boss bar) · 추적 &lt;quest&gt; (track) ·
      * 포기 &lt;quest&gt; (abandon).
      */
     private LiteralCommandNode<CommandSourceStack> questCommand() {
@@ -136,8 +136,8 @@ public final class QuestCommands {
                         src ->
                                 src.getExecutor() instanceof Player
                                         && src.getSender().hasPermission(PERM))
-                .executes(ctx -> run(ctx, this::openJournal))
-                .then(Commands.literal("목록").executes(ctx -> run(ctx, dialogs::journal)))
+                .executes(ctx -> run(ctx, book::open))
+                .then(Commands.literal("목록").executes(ctx -> run(ctx, book::open)))
                 .then(Commands.literal("표시").executes(ctx -> run(ctx, this::toggleBar)))
                 .then(
                         Commands.literal("추적")
@@ -162,19 +162,6 @@ public final class QuestCommands {
                                                                                 abandonCommand(
                                                                                         ctx, p)))))
                 .build();
-    }
-
-    private void openJournal(Player player) {
-        String style =
-                engine().balance()
-                        .string("quest.journal.style")
-                        .orElse("gui")
-                        .toLowerCase(Locale.ROOT);
-        if (style.equals("dialog")) {
-            dialogs.journal(player);
-        } else {
-            book.open(player);
-        }
     }
 
     private void toggleBar(Player player) {
