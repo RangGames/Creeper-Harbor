@@ -31,33 +31,16 @@ def generate(out):
 
     key = "item/rig/ship/fleet_badge"
     write("textures/" + key + ".png", white())
-    parts = []
+    write("items/boat/starlight.json", {"model": {"type": "minecraft:model", "model": "minecraft:item/birch_chest_boat"}})
 
     from rowboat import badge as rowboat_badge
     write("models/item/rig/ship/rowboat/badge.json", rowboat_badge())
 
     write("models/item/rig/ship/harbor_trawler/badge.json", rowboat_badge(flat=True))
 
-    # 12 x 7 cloth on the 2.5-scale flag bone. Keep the square 8 x 8 grid intact.
-    def patch(side, x, y, width, height, index):
-        z = 8.5 + (x if side == "west" else 6 - x - width)
-        parts.append(
-            {
-                "from": [8.25, 8 - y - height, z],
-                "to": [8.25, 8 - y, z + width],
-                "faces": {side: {"texture": "#cloth", "uv": [0, 0, 16, 16], "tintindex": index}},
-            }
-        )
-
-    for side in ("west", "east"):
-        for edge in (0, 4.75):
-            patch(side, edge, 0, 1.25, 3.5, 64)
-        for i in range(64):
-            patch(side, 1.25 + (i % 8) * 0.4375, (i // 8) * 0.4375, 0.4375, 0.4375, i)
-    write(
-        "models/" + key + ".json",
-        {"textures": {"cloth": "harbor:" + key, "particle": "#cloth"}, "elements": parts},
-    )
+    for ship in ("starlight", "icebreaker", "ocean_explorer"):
+        write(f"models/item/rig/ship/{ship}/badge.json", rowboat_badge())
+    write("models/item/rig/ship/ocean_explorer/sail_badge.json", sail_badge())
     badge = {
         "type": "minecraft:model",
         "model": "harbor:" + key,
@@ -65,14 +48,12 @@ def generate(out):
             {"type": "minecraft:custom_model_data", "index": i, "default": 16777215} for i in range(65)
         ],
     }
-    for ship in ("rowboat", "harbor_trawler", "icebreaker", "ocean_explorer"):
-        path = "rig/ship/" + ship + "/flag"
-        selected = badge
-        if ship in ("rowboat", "harbor_trawler"):
-            selected = {**badge, "model": f"harbor:item/rig/ship/{ship}/badge"}
-        write(
-            "items/" + path + ".json",
-            {
+    for ship in ("rowboat", "harbor_trawler", "starlight", "icebreaker", "ocean_explorer"):
+        for part in (("flag", "sail") if ship == "ocean_explorer" else ("flag",)):
+            path = "rig/ship/" + ship + "/" + part
+            variant = "sail_badge" if part == "sail" else "badge"
+            selected = {**badge, "model": f"harbor:item/rig/ship/{ship}/{variant}"}
+            write("items/" + path + ".json", {
                 "model": {
                     "type": "minecraft:select",
                     "property": "minecraft:custom_model_data",
@@ -80,8 +61,27 @@ def generate(out):
                     "cases": [{"when": "fleet_badge", "model": selected}],
                     "fallback": {"type": "minecraft:model", "model": "harbor:item/" + path},
                 }
-            },
-        )
+            })
+
+
+def sail_badge():
+    """Triple the badge, then continue the edge colours across both five-pixel margins."""
+    parts = []
+    for row in range(8):
+        for col in range(8):
+            left = 0 if col == 0 else 5 + 3 * col
+            right = 34 if col == 7 else 8 + 3 * col
+            faces = {}
+            for side in ("north", "south"):
+                index = row * 8 + (7 - col if side == "north" else col)
+                faces[side] = dict(texture="#ink", uv=[0, 0, 16, 16], tintindex=index)
+            parts.append({
+                "from": [round(8+(left-17)/2.5, 4), round(8+(9-3*row)/2.5, 4), 8],
+                "to": [round(8+(right-17)/2.5, 4), round(8+(12-3*row)/2.5, 4), 8],
+                "faces": faces,
+            })
+    tex = "harbor:item/rig/ship/fleet_badge"
+    return {"textures": {"ink": tex, "particle": tex}, "elements": parts}
 
 
 if __name__ == "__main__":

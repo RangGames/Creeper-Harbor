@@ -23,6 +23,17 @@
   tradeable: false
   season_reset: true
 
+- id: item/boat/starlight
+  name: 별빛호 증서
+  lore: "청록빛 지붕 아래 등불 세 개가 밤바다를 밝힌다."
+  type: boat
+  grade: rare
+  base_item: minecraft:birch_chest_boat
+  model: harbor:boat/starlight
+  buy_price: 16000
+  tradeable: false
+  season_reset: true
+
 - id: item/boat/icebreaker
   name: 쇄빙선 증서
   lore: "뱃머리에 강철을 덧댄 배. 서리 협만의 얼음을 가르고 나아간다."

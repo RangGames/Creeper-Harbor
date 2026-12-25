@@ -74,7 +74,7 @@ public final class MarineTrade {
 
     static boolean standardHull(String hull) {
         return switch (hull) {
-            case "rowboat", "harbor_trawler", "icebreaker", "ocean_explorer" -> true;
+            case "rowboat", "harbor_trawler", "starlight", "icebreaker", "ocean_explorer" -> true;
             default -> false;
         };
     }

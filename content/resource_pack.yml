@@ -2,6 +2,7 @@
 # 손으로 고치지 않는다. 팩을 바꾸면 다시 만든다: ./gradlew packIndex -Ppack=<리소스팩 폴더 또는 zip>
 # 만든 팩: resourcepack
 models:
+  - harbor:boat/starlight
   - harbor:decor/coral_tank
   - harbor:decor/coral_tank_placed
   - harbor:decor/glass_tank
@@ -1641,6 +1642,17 @@ models:
   - harbor:rig/ship/ocean_explorer/hull
   - harbor:rig/ship/ocean_explorer/mast
   - harbor:rig/ship/ocean_explorer/sail
+  - harbor:rig/ship/icebreaker/lamp0
+  - harbor:rig/ship/icebreaker/lamp1
+  - harbor:rig/ship/ocean_explorer/lamp0
+  - harbor:rig/ship/ocean_explorer/lamp1
+  - harbor:rig/ship/ocean_explorer/left
+  - harbor:rig/ship/ocean_explorer/right
+  - harbor:rig/ship/starlight/flag
+  - harbor:rig/ship/starlight/hull
+  - harbor:rig/ship/starlight/lamp0
+  - harbor:rig/ship/starlight/lamp1
+  - harbor:rig/ship/starlight/lamp2
   - harbor:rig/ship/rowboat/flag
   - harbor:rig/ship/rowboat/hull
 sounds:

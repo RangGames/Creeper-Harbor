@@ -247,7 +247,16 @@ final class ShipFx {
             rig.setOffset(0, lift, along);
         }
         String anim = rig.animation();
-        if (storm && !"storm".equals(anim)) {
+        if ("ocean_explorer".equals(a.row.type().name())) {
+            double radians = Math.toRadians(yaw);
+            double travel = a.vz * Math.cos(radians) - a.vx * Math.sin(radians);
+            String target = paddleMode(travel, storm);
+            if (!target.equals(anim)) {
+                var _ = rig.play(target, 2);
+            }
+            double rate = paddleRate(travel, storm);
+            if (Math.abs(rig.speed() - rate) > 0.04) rig.setSpeed(rate);
+        } else if (storm && !"storm".equals(anim)) {
             var _ = rig.play("storm");
         } else if (!storm && "storm".equals(anim)) {
             var _ = rig.play("sail");
@@ -269,6 +278,19 @@ final class ShipFx {
             return i == 0 ? 0.2 : -0.6;
         }
         return a.boat instanceof ChestBoat ? 0.15 : 0.0;
+    }
+
+    static String paddleMode(double travel, boolean storm) {
+        if (travel > 0.012) return storm ? "rough" : "cruise";
+        if (travel < -0.012) return storm ? "backstorm" : "reverse";
+        return storm ? "storm" : "sail";
+    }
+
+    static double paddleRate(double travel, boolean storm) {
+        if (Math.abs(travel) <= 0.012) return 1.0;
+        // One turn per paddle circumference, limited to avoid aliasing at high speed.
+        return Math.clamp(Math.abs(travel) * 40 / (2 * Math.PI * 15 / 16), 0.45, 2.0)
+                * (storm ? 0.5 : 1);
     }
 
     // ------------------------------------------------------------------ wake

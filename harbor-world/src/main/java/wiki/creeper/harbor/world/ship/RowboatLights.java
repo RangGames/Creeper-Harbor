@@ -9,13 +9,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
-import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.world.WorldKit;
 
 /** Send light sources only to nearby viewers. Never edit the world or load distant chunks. */
 final class RowboatLights {
-    private static final HarborId ROWBOAT = HarborId.parse("ship/rowboat");
-    private static final HarborId TRAWLER = HarborId.parse("ship/harbor_trawler");
     private final BlockData light = Bukkit.createBlockData("minecraft:light[level=15]");
     private Map<UUID, Set<Location>> shown = new HashMap<>();
     private Map<UUID, Set<Location>> next = new HashMap<>();
@@ -23,23 +20,43 @@ final class RowboatLights {
 
     void collect(Afloat a, Location at) {
         if (tick % 3 != 0) return;
-        boolean trawler = TRAWLER.equals(a.row.type());
-        if (!trawler && !ROWBOAT.equals(a.row.type())) return;
         var rig = a.rig;
         if (rig == null || !rig.isValid()) return;
+        double angle = Math.toRadians(rig.yaw());
+        double base = WorldKit.loc(rig.root()).getY() + (Double.isFinite(a.lift) ? a.lift : 0);
+        switch (a.row.type().name()) {
+            case "rowboat" -> lamp(a, at, base, angle, 4, 13, 4.5);
+            case "harbor_trawler" -> lamp(a, at, base, angle, 8, 3, 6.5);
+            case "starlight" -> {
+                lamp(a, at, base, angle, 18, 3, 11.5);
+                lamp(a, at, base, angle, 3, 3, 11.5);
+                lamp(a, at, base, angle, -18, 3, 11.5);
+            }
+            case "icebreaker" -> {
+                lamp(a, at, base, angle, 16, 7, 17.5);
+                lamp(a, at, base, angle, -16, 7, 17.5);
+            }
+            case "ocean_explorer" -> {
+                lamp(a, at, base, angle, 19, 23, 11.5);
+                lamp(a, at, base, angle, -19, 23, 11.5);
+            }
+            default -> {}
+        }
+    }
+
+    private void lamp(
+            Afloat a,
+            Location at,
+            double base,
+            double angle,
+            double port,
+            double stern,
+            double height) {
         var world = at.getWorld();
         if (world == null) return;
-        // Lantern centres in model pixels. Use the mean position for the small chain swing.
-        double port = trawler ? 8 : 4;
-        double stern = trawler ? 3 : 13;
-        double height = trawler ? 6.5 : 4.5;
-        double angle = Math.toRadians(rig.yaw());
         double x = at.getX() + (port * Math.cos(angle) + stern * Math.sin(angle)) / 16;
         double z = at.getZ() + (port * Math.sin(angle) - stern * Math.cos(angle)) / 16;
-        double y =
-                WorldKit.loc(rig.root()).getY()
-                        + (Double.isFinite(a.lift) ? a.lift : 0)
-                        + height / 16;
+        double y = base + height / 16;
         Location cell = new Location(world, Math.floor(x), Math.floor(y), Math.floor(z));
         if (!world.isChunkLoaded(cell.getBlockX() >> 4, cell.getBlockZ() >> 4)
                 || cell.getY() < world.getMinHeight()

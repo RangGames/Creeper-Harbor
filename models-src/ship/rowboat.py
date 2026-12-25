@@ -1,4 +1,4 @@
-"""After boatgen and fleet_flags.py, run rowboat.py <bbmodel> <assets/harbor> [harbor_trawler]."""
+"""After boatgen and fleet_flags.py, run rowboat.py <bbmodel> <assets/harbor> [ship_id]."""
 import base64
 import json
 import sys
@@ -35,15 +35,60 @@ def badge(flat=False):
                           "particle": "harbor:item/rig/ship/fleet_badge"}, elements=cells)
 
 
+LARGE = {
+    "starlight": ((-4.95, 38, 18), ["Fishing lamp 1", "Fishing lamp 2", "Fishing lamp 3"],
+                  [(-18, 20.5, 3), (-3, 20.5, 3), (18, 20.5, 3)]),
+    "icebreaker": ((-7.95, 53, 20), ["Port lantern", "Starboard lantern"],
+                   [(-16, 26.5, 7), (16, 26.5, 7)]),
+    "ocean_explorer": ((0.05, 55, 27), ["Pendant 1", "Pendant 2"],
+                       [(-19, 20.5, 23), (19, 20.5, 23)]),
+}
+
+
+def wheel_rotation(item, angle):
+    # Bake quarter turns into geometry and UV orientation, leaving at most 45 degrees.
+    turns = round(angle / 90)
+    for _ in range(turns % 4):
+        x, y, z = item["from"]
+        X, Y, Z = item["to"]
+        item["from"], item["to"] = [x, round(16-Z, 6), y], [X, round(16-z, 6), Y]
+        faces = item["faces"]
+        item["faces"] = {}
+        for old, new, rot in (("west","west",90),("east","east",-90),
+                              ("up","south",0),("south","down",0),
+                              ("down","north",180),("north","up",180)):
+            if old in faces:
+                f = faces[old]
+                f["rotation"] = (f.get("rotation", 0) + rot) % 360
+                item["faces"][new] = f
+    if angle != turns * 90:
+        item["rotation"] = dict(origin=[8,8,8], axis="x", angle=angle-turns*90)
+
+
 def generate(source, out, ship="rowboat"):
-    if ship not in ("rowboat", TRAWLER):
+    if ship not in ("rowboat", TRAWLER, *LARGE):
         raise ValueError(ship)
     prefix = f"item/rig/ship/{ship}/"
     parts = {"hull": (0, 0, 0), "flag": PIVOT}
     if ship == TRAWLER:
         parts.update(flag=(-5, 34, 20), sail=(-8, 15.5, 3))
 
+    lamps = {}
+    if ship in LARGE:
+        flag, names, pivots = LARGE[ship]
+        parts["flag"] = flag
+        lamps = {name: f"lamp{i}" for i, name in enumerate(names)}
+        parts.update(zip(lamps.values(), pivots))
+        if ship == "ocean_explorer":
+            parts.update(sail=(0,35,20.1), left=(-28,-2,10), right=(28,0,10))
+
     def part_of(e, group):
+        if group["name"] in lamps and not e["name"].startswith("chain_top"):
+            return lamps[group["name"]]
+        if group["name"].endswith("paddle wheel"):
+            return group["name"].split()[0].lower()
+        if e["name"] == "compass_sail":
+            return "sail"
         if e["name"] == "pennant":
             return "flag"
         if ship == TRAWLER and group["name"] == "Canopy lantern":
@@ -82,7 +127,7 @@ def generate(source, out, ship="rowboat"):
             if any(group["rotation"]):
                 assert group["rotation"] == [10, 0, 0]
                 item["rotation"] = dict(origin=points(group["origin"], pivot), axis="x", angle=10)
-            if group["name"] in ("Deck lantern", "Canopy lantern"):
+            if group["name"] in ("Deck lantern", "Canopy lantern", *lamps):
                 item.update(shade=False, light_emission=15)
             faces = item["faces"] = {}
             for side, face in e["faces"].items():
@@ -101,7 +146,13 @@ def generate(source, out, ship="rowboat"):
                 faces[side] = dict(texture="#"+str(i), uv=uv)
                 if face.get("rotation"):
                     faces[side]["rotation"] = face["rotation"]
+            if part in ("left", "right"):
+                assert tuple(e["origin"]) == pivot
+                wheel_rotation(item, e.get("rotation", [0])[0])
             elements.append(item)
+        if ship in LARGE and part != "flag" and not (ship == "ocean_explorer" and part == "sail"):
+            write(f"items/rig/ship/{ship}/{part}.json",
+                  dict(model=dict(type="minecraft:model", model="harbor:"+prefix+part)))
         textures["particle"] = next(iter(textures.values()))
         write("models/" + prefix + part + ".json", dict(textures=textures, elements=elements))
 

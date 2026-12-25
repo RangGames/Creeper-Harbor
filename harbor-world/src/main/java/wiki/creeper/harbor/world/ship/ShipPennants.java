@@ -23,8 +23,10 @@ final class ShipPennants {
             Map.of(
                     "harbor:rig/ship/rowboat/flag", 0xA42524,
                     "harbor:rig/ship/harbor_trawler/flag", 0x254A96,
-                    "harbor:rig/ship/icebreaker/flag", 0xA42524,
-                    "harbor:rig/ship/ocean_explorer/flag", 0x1A3465);
+                    "harbor:rig/ship/starlight/flag", 0x245964,
+                    "harbor:rig/ship/icebreaker/flag", 0x921E1E,
+                    "harbor:rig/ship/ocean_explorer/sail", 0xFFFFFF,
+                    "harbor:rig/ship/ocean_explorer/flag", 0x224F97);
     private final WorldKit kit;
     private final ShipFleet fleet;
     private boolean queued;
