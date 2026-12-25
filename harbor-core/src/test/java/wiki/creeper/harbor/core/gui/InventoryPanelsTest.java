@@ -21,7 +21,7 @@ class InventoryPanelsTest {
         3, 3, 2, 4, 6, 6, 6, 4, 3, 6, 6
     };
 
-    private static final class Sample extends PanelCanvas {
+    private static class Sample extends PanelCanvas {
         final BitSet slots = new BitSet();
         final BitSet cells = new BitSet();
 
@@ -230,6 +230,50 @@ class InventoryPanelsTest {
             c.slots.set(45, 54);
             CatalogPanels.draw(c, "CollectionMenu#open");
             assertEquals(36, c.cells.get(9, 45).cardinality());
+        }
+    }
+
+    @Test
+    void dayBookMatchesEveryClickableColumn() {
+        for (boolean lobby : new boolean[] {true, false}) {
+            for (boolean weather : new boolean[] {true, false}) {
+                var c =
+                        new Sample(5) {
+                            @Override
+                            String value(int index, String fallback) {
+                                return index == 90 && lobby ? "lobby" : fallback;
+                            }
+
+                            @Override
+                            Material type(int s) {
+                                return s == 13 && weather ? Material.FISHING_ROD : Material.PAPER;
+                            }
+
+                            @Override
+                            void btn(int s, int w, String style, String caption) {
+                                assertEquals(52, w);
+                                assertEquals(1, s % 3);
+                                for (int j = s - 1; j <= s + 1; j++) {
+                                    assertTrue(has(j));
+                                    assertTrue(Math.abs(x(j) - x(s)) + 8 <= w / 2);
+                                }
+                                super.btn(s, w, style, caption);
+                            }
+                        };
+                c.slots.set(0);
+                c.slots.set(9, lobby ? 27 : 45);
+                c.slots.set(39, 42);
+                var result = c.finish(CatalogPanels.draw(c, "DayBook#open"));
+                var labels = PanelCanvas.plain(result);
+                assertTrue(labels.contains(lobby ? "도감 정리" : weather ? "추천 어종" : "오늘의 일감"), labels);
+                assertTrue(labels.contains(lobby ? "친구 목록" : "동행 구하기"));
+                assertTrue(labels.contains(lobby ? "경매장" : "보스 수첩"));
+                assertEquals(!lobby, labels.contains("낚시 대회"));
+                assertTrue(labels.contains("전투 보상"));
+                assertTrue(c.cells.isEmpty());
+                assertEquals(1, c.highlights.cardinality());
+                assertTrue(c.highlights.get(22));
+            }
         }
     }
 }

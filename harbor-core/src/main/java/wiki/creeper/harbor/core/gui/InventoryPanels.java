@@ -93,7 +93,7 @@ final class InventoryPanels {
                     case ROUTES -> {
                         c.band(0, c.label("routes_hint"));
                         c.note(66, c.label("routes_check"));
-                        c.btn(31, 70, "a", c.label("notebook"));
+                        c.btn(31, 52, "a", c.label("notebook"));
                         yield c.label("routes");
                     }
                     case NOTES -> {

@@ -47,15 +47,17 @@ final class DayBook {
 
     private static void tile(
             Menu m, Player p, int slot, Material icon, String title, String hint, Runnable action) {
-        m.button(
-                slot,
+        var item =
                 MenuIcons.of(
                         icon,
                         Component.text(title, NamedTextColor.GOLD),
                         Arrays.stream(hint.split("\\|"))
                                 .map(line -> (Component) Component.text(line, NamedTextColor.GRAY))
-                                .toList()),
-                e -> m.afterClick(p, action));
+                                .toList());
+        // The journal owns complete three-slot buttons, including delayed count updates.
+        int radius = m.size() == 45 && slot != 0 ? 1 : 0;
+        for (int i = slot - radius; i <= slot + radius; i++)
+            m.button(i, item.clone(), e -> m.afterClick(p, action));
     }
 
     private static void link(
@@ -77,7 +79,9 @@ final class DayBook {
         var hp = api.players().get(p);
         UUID id = p.getUniqueId();
         var m = new Menu(Component.text("오늘의 항구수첩"), 5);
-        m.band(0).band(4);
+        m.caption(90, lobby ? "lobby" : "play");
+        m.onBack(() -> open(p));
+        boolean boss = org.bukkit.Bukkit.getPluginManager().isPluginEnabled("Harbor-Boss");
         var current =
                 q.engine().active(id).stream().filter(v -> v.type().equals("main")).findFirst();
         String title =
@@ -111,7 +115,7 @@ final class DayBook {
             tile(
                     m,
                     p,
-                    11,
+                    10,
                     Material.WRITABLE_BOOK,
                     route.title(),
                     route.reason()
@@ -126,7 +130,7 @@ final class DayBook {
             link(
                     m,
                     p,
-                    11,
+                    10,
                     Material.WRITABLE_BOOK,
                     "한솔  ·  " + title,
                     task + (lobby ? "|항구 이야기와 보상을 미리 읽어요." : ""),
@@ -148,33 +152,47 @@ final class DayBook {
                     rain ? "비 오는 항구예요. 농어를 노려 봐요!" : "밤이네요. 등대 아래에서 줄을 내려 봐요.",
                     "도감");
         else link(m, p, 13, Material.PAPER, "석주  ·  오늘의 일감", "한 번 나가는 길에 두 가지 일을 해내 봐.", "의뢰");
-        if (lobby) link(m, p, 15, Material.PLAYER_HEAD, "동행에게 인사하기", "출항하기 전에 친구와 시간을 맞춰요.", "친구");
-        else link(m, p, 15, Material.OAK_BOAT, "동행 구하기", "초행도 환영해요. 항구에서 일행을 찾아요.", "동행");
-        tile(m, p, 20, Material.COMPASS, "해역별 준비물", "레벨 · 장비 · 첫 항해 조건", () -> routes(p));
+        if (lobby) link(m, p, 16, Material.PLAYER_HEAD, "동행에게 인사하기", "출항하기 전에 친구와 시간을 맞춰요.", "친구");
+        else if (boss) link(m, p, 16, Material.OAK_BOAT, "동행 구하기", "초행도 환영해요. 항구에서 일행을 찾아요.", "동행");
+        tile(m, p, 19, Material.COMPASS, "해역별 준비물", "레벨 · 장비 · 첫 항해 조건", () -> routes(p));
         link(m, p, 22, Material.CHEST, "우편함", "편지와 선물 수를 확인하고 있어요.", "우편함");
         if (!lobby) {
-            link(m, p, 24, Material.SHIELD, "보스 연구 수첩", "전투 기록과 갑판 회피 연습", "보스수첩");
-            link(m, p, 29, Material.COD, "물고기 사용처", "손에 든 어종의 요리와 납품처", "사용처");
-            link(m, p, 31, Material.SPRUCE_SIGN, "부두 둘러보기", "이웃 부두를 찾아 오늘의 전시를 살펴봐요.", "어획전시");
-            link(m, p, 33, Material.COOKED_COD, "여관의 한 끼", "배운 요리와 오늘의 주문을 확인해요.", "요리");
-        } else link(m, p, 24, Material.SPYGLASS, "경매 둘러보기", "출항하기 전 가격을 비교해요.", "경매");
+            if (boss) link(m, p, 25, Material.SHIELD, "보스 연구 수첩", "전투 기록과 갑판 회피 연습", "보스수첩");
+            link(m, p, 28, Material.COD, "물고기 사용처", "손에 든 어종의 요리와 납품처", "사용처");
+            link(m, p, 31, Material.SPRUCE_SIGN, "부두 둘러보기", "이웃 부두 목록에서 방문할 곳을 골라요.", "부두 둘러보기");
+            link(m, p, 34, Material.COOKED_COD, "여관의 한 끼", "배운 요리와 오늘의 주문을 확인해요.", "요리");
+        } else link(m, p, 25, Material.SPYGLASS, "경매 둘러보기", "출항하기 전 가격을 비교해요.", "경매");
         if (!lobby) {
-            link(m, p, 30, Material.GOLDEN_CARROT, "낚시 대회", "이번 시즌 개인 도전 확인", "대회기록");
-            link(m, p, 32, Material.EMERALD, "재료 주문", "필요한 재료와 어종을 찾아요.", "경매 주문");
+            link(m, p, 37, Material.GOLDEN_CARROT, "낚시 대회", "이번 시즌 개인 도전 확인", "대회기록");
+            link(m, p, 43, Material.EMERALD, "재료 주문", "필요한 재료와 어종을 찾아요.", "경매 주문");
         }
         tile(
                 m,
                 p,
-                4,
+                0,
                 Material.NAUTILUS_SHELL,
                 "이슬의 주간 특별전",
                 "이번 주 기증 명판 · 갯벌 표본첩",
                 () -> HarborExhibit.show(api, q, p, m));
+        reward(p, m, boss, "전투 보상 · 수량 확인 중");
         m.open(p);
-        counts(p, m, id);
+        counts(p, m, id, boss);
     }
 
-    private void counts(Player p, Menu m, UUID id) {
+    private void reward(Player p, Menu m, boolean boss, String title) {
+        if (lobby || !boss)
+            tile(
+                    m,
+                    p,
+                    40,
+                    Material.GOLD_INGOT,
+                    title,
+                    "항구에서 /보스 보상으로 받아요.|클릭해서 수량 새로 고침",
+                    () -> open(p));
+        else link(m, p, 40, Material.GOLD_INGOT, title, "클릭해서 보스·던전 보상 받기", "보스 보상");
+    }
+
+    private void counts(Player p, Menu m, UUID id, boolean boss) {
         var _ =
                 api.database()
                         .async(
@@ -187,11 +205,11 @@ final class DayBook {
                                             rs.next();
                                             int letters = rs.getInt(1), gifts = rs.getInt(2);
                                             int pending = 0;
-                                            try (var boss =
+                                            try (var pendingRewards =
                                                     c.prepareStatement(
                                                             "SELECT COUNT(*) FROM boss_reward_pending WHERE uuid=? AND delivered_at IS NULL")) {
-                                                boss.setString(1, id.toString());
-                                                try (var rewards = boss.executeQuery()) {
+                                                pendingRewards.setString(1, id.toString());
+                                                try (var rewards = pendingRewards.executeQuery()) {
                                                     rewards.next();
                                                     pending = rewards.getInt(1);
                                                 }
@@ -211,29 +229,13 @@ final class DayBook {
                                             "새 편지 " + a[0] + "통 · 선물 " + a[1] + "개",
                                             lobby ? "편지를 읽고 선물을 미리 확인해요." : "편지를 읽거나 선물을 받아요.",
                                             "우편함");
-                                    if (lobby)
-                                        tile(
-                                                m,
-                                                p,
-                                                31,
-                                                Material.GOLD_INGOT,
-                                                "전투 보상 " + a[2] + "건",
-                                                "항구에서 /보스 보상으로 받아요.|클릭해서 수량 새로 고침",
-                                                () -> open(p));
-                                    else
-                                        link(
-                                                m,
-                                                p,
-                                                40,
-                                                Material.GOLD_INGOT,
-                                                "전투 보상 " + a[2] + "건",
-                                                "클릭해서 보스·던전 보상 받기",
-                                                "보스 보상");
+                                    reward(p, m, boss, "전투 보상 " + a[2] + "건");
                                 },
                                 q.engine().mainExecutor())
                         .exceptionallyAsync(
                                 err -> {
-                                    if (m.showing(p))
+                                    if (m.showing(p)) {
+                                        reward(p, m, boss, "전투 보상 · 수량 확인 실패");
                                         link(
                                                 m,
                                                 p,
@@ -242,6 +244,7 @@ final class DayBook {
                                                 "우편함",
                                                 "수량을 불러오지 못했어요. 우편함을 열어 봐요.",
                                                 "우편함");
+                                    }
                                     return null;
                                 },
                                 q.engine().mainExecutor());

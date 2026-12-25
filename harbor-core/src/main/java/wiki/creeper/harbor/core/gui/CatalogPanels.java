@@ -153,19 +153,37 @@ final class CatalogPanels {
                 back(c);
             }
             case "DayBook#open" -> {
-                line(c, 4, "d", "이슬의 주간 특별전");
-                boolean lobby = c.has(30) || c.has(32);
-                labels(
-                        c,
-                        new int[] {11, 13, 15, 20, 24},
-                        "추천 의뢰",
-                        lobby ? "도감 정리" : "오늘 일감",
-                        lobby ? "친구 목록" : "동행 찾기",
-                        "해역 준비",
-                        lobby ? "경매장" : "보스 수첩");
-                c.btn(22, 34, "a", "우편함");
-                if (lobby) labels(c, new int[] {30, 32}, "낚시 대회", "재료 주문");
-                else labels(c, new int[] {29, 31, 33}, "사용처", "이웃 부두", "여관 요리");
+                boolean lobby = c.value(90, "play").equals("lobby");
+                heading = lobby ? "오늘의 항구수첩 · 로비" : "오늘의 항구수첩";
+                if (c.has(0)) {
+                    c.tile("d", 8, 23, 160, 16);
+                    c.text(62, 31, 72, "이슬의 주간 특별전", PAPER);
+                    c.text(150, 31, 34, "살펴보기", PAPER);
+                    c.keep(0);
+                    var menu = c.menu;
+                    if (menu != null) menu.extendRow(0);
+                }
+                String[] entries = {
+                    "추천 의뢰",
+                    lobby ? "도감 정리" : c.type(13) == Material.FISHING_ROD ? "추천 어종" : "오늘의 일감",
+                    lobby ? "친구 목록" : "동행 구하기",
+                    "해역 준비물",
+                    "우편함",
+                    lobby ? "경매장" : "보스 수첩",
+                    "물고기 용도",
+                    "이웃 부두",
+                    "여관 요리",
+                    "낚시 대회",
+                    "전투 보상",
+                    "재료 주문"
+                };
+                for (int i = 0; i < entries.length; i++) {
+                    int center = 10 + 3 * i;
+                    if (!c.has(center)) continue;
+                    c.btn(center, 52, center == 22 ? "a" : "card", entries[i]);
+                    c.hide(center - 1);
+                    c.hide(center + 1);
+                }
             }
             case "DockTool#choose" -> {
                 c.band(0, "부두 건축 도구   ·   " + c.value(1, "1단계"));
