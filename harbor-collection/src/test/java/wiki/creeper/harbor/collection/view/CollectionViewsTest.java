@@ -96,6 +96,12 @@ class CollectionViewsTest {
         assertFalse(steps.get(2).reached());
         assertEquals(50, MilestoneTrack.next(steps, MilestoneTrack.Kind.TOTAL_TITLE).getAsInt());
         assertEquals(20, MilestoneTrack.next(steps, MilestoneTrack.Kind.SEASON_BUFF).getAsInt());
+        var boundary = MilestoneTrack.steps(rules, 24.99, 20);
+        assertFalse(boundary.get(0).reached());
+        assertTrue(boundary.get(2).reached());
+        assertTrue(
+                MilestoneTrack.steps(rules, 50, 20).stream()
+                        .allMatch(MilestoneTrack.Step::reached));
     }
 
     @Test

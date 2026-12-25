@@ -165,7 +165,9 @@ final class InventoryPanels {
                         c.btn(0, 16, "d", c.label("total"));
                         c.btn(9, 16, "d", c.label("season"));
                         c.btn(18, 16, "d", c.label("record"));
-                        for (int i : new int[] {1, 2, 10, 11, 19, 20}) c.box(i, "a", 16);
+                        for (int i = 1; i < c.bottom; i++) {
+                            if (i % 9 != 0 && c.selected(i)) c.box(i, "a", 16);
+                        }
                         c.arrows();
                         c.note(85, c.label("reward_hint"));
                         yield c.label("milestones");

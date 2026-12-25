@@ -82,8 +82,10 @@ final class MilestoneMenu {
         int seasonSlot = 10;
         for (MilestoneTrack.Step step : steps) {
             if (step.kind() == MilestoneTrack.Kind.TOTAL_TITLE && totalSlot < 9) {
+                menu.selected(totalSlot, step.reached());
                 menu.button(totalSlot++, titleStep(owner, step), null);
             } else if (step.kind() == MilestoneTrack.Kind.SEASON_BUFF && seasonSlot < 18) {
+                menu.selected(seasonSlot, step.reached());
                 menu.button(seasonSlot++, buffStep(step), null);
             }
         }
@@ -115,6 +117,7 @@ final class MilestoneMenu {
             double p = collection.percent(owner, CollectionScope.SEASON, region.id());
             boolean done = p >= 100;
             String title = CollectionTitles.regionTitle(rules.regionTitlePrefix(), region.id());
+            menu.selected(slot, done);
             menu.button(
                     slot++,
                     MenuItems.icon(

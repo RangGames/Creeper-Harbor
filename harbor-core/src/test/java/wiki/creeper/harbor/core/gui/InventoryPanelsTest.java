@@ -156,6 +156,35 @@ class InventoryPanelsTest {
     }
 
     @Test
+    void milestonesOnlyHighlightReachedRewards() {
+        for (int[] reached :
+                new int[][] {
+                    {}, {1, 10, 25}, {1, 2, 3, 4, 10, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25}
+                }) {
+            var c =
+                    new Sample(InventoryPage.MILESTONES) {
+                        @Override
+                        void box(int slot, String style, int width) {
+                            if (has(slot) && style.equals("a")) highlights.set(slot);
+                            super.box(slot, style, width);
+                        }
+                    };
+            c.slots.set(0, 5);
+            c.slots.set(9, 14);
+            c.slots.set(18, 26);
+            c.slots.set(27);
+            var expected = new BitSet();
+            for (int s : reached) expected.set(s);
+            c.selections.or(expected);
+            for (int s : new int[] {0, 9, 18, 26, 27}) c.selections.set(s);
+            InventoryPanels.render(c);
+            assertEquals(expected, c.highlights);
+            for (int s : new int[] {1, 2, 3, 4, 10, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25})
+                assertEquals(!expected.get(s), c.cells.get(s));
+        }
+    }
+
+    @Test
     void soundSwitchesShowOnlyAudibleChannels() {
         for (int mask = 0; mask < 16; mask++) {
             var state = new SoundPreferences(mask);
