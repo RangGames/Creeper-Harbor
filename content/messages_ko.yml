@@ -3919,6 +3919,7 @@ world:
     enter_subtitle: "<gray><owner> · <light_purple>♥ <likes></light_purple> · <aqua>방문 <visits>"
     enter_greeting: "<white><greeting>"
     fleet_exit_hint: "<gray>선단 부두에서 나가려면 <click:run_command:'/부두 나가기'><aqua><u>/부두 나가기</u></aqua></click>를 누르세요. 입장 전 위치로 돌아갑니다."
+    personal_exit_hint: "<gray>개인 부두에서 나가려면 <click:run_command:'/부두 나가기'><aqua><u>/부두 나가기</u></aqua></click>를 누르세요. 입장 전 위치로 돌아갑니다."
     visitor: "<aqua>⚓ <name>님이 부두에 들렀습니다"
     text_too_long: "<red><max>자까지 쓸 수 있습니다."
     name_set: "<green>부두 이름: <white><text>"

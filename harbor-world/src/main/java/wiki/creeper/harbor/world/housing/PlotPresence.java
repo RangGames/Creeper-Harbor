@@ -346,10 +346,11 @@ final class PlotPresence implements Listener {
                                 Duration.ofMillis(2200),
                                 Duration.ofMillis(600))));
         player.playSound(player, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.5f, 1.4f);
-        // Only fleet docks have crew builders. Visitors get the same exit as crew members.
-        if (!state.info.builders().isEmpty()) {
-            kit.send(player, "world.housing.fleet_exit_hint");
-        }
+        kit.send(
+                player,
+                state.info.builders().isEmpty()
+                        ? "world.housing.personal_exit_hint"
+                        : "world.housing.fleet_exit_hint");
         countVisit(player, state);
     }
 
