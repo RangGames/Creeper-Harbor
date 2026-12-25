@@ -191,4 +191,80 @@ class DialogueLayoutTest {
         }
         assertEquals(0f, layout("", 2).takePitch());
     }
+
+    @Test
+    void completedQuestUsesAvailableFontSymbols() {
+        var d = layout("목표\n✔ 고급 이상 1마리 낚기 (1/1)", 1);
+        d.completeText();
+        assertTrue(visible(d).contains("✓ 고급 이상 1마리 낚기 (1/1)"));
+        assertEquals("▶—★", DialogueLayout.plain(Component.text("▸─✦")));
+    }
+
+    @Test
+    void packFontAdvancesIncludeFractionalPixels() {
+        assertEquals(6.875f, DialogueLayout.width("한", 8));
+        assertEquals(7.75f, DialogueLayout.width("솔", 9));
+        assertEquals(1.75f, DialogueLayout.width(" ", 8));
+        assertEquals(76.25f, DialogueLayout.width("어떤 의뢰를 확인하겠나?", 8));
+        assertEquals(185f, DialogueLayout.width("등대가 다시 켜졌네. 형님과 함께 보는 불빛이라니, 꿈만 같군.", 8));
+    }
+
+    @Test
+    void formsReturnToTheSameOrigin() {
+        for (var d :
+                java.util.List.of(
+                        layout("어떤 의뢰를 확인하겠나?", 2),
+                        layout("등대가 다시 켜졌네. 형님과 함께 보는 불빛이라니, 꿈만 같군.", 4),
+                        layout("첫 줄부터 부탁하네", 1),
+                        layout("목표\n✔ 고급 이상 1마리 낚기 (1/1)", 1),
+                        layout("한솔", 17))) {
+            do {
+                float pen = 0;
+                for (var layer : d.render().children()) {
+                    float left = pen;
+                    for (var part :
+                            layer.iterable(
+                                    net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST)) {
+                        if (!(part instanceof net.kyori.adventure.text.TextComponent text)
+                                || text.content().isEmpty()) continue;
+                        var font = java.util.Objects.requireNonNull(part.font()).value();
+                        if (font.startsWith("speech/row")) {
+                            pen +=
+                                    DialogueLayout.width(
+                                            text.content(),
+                                            font.endsWith("120") ? 7 : font.endsWith("60") ? 9 : 8);
+                            continue;
+                        }
+                        for (int cp : text.content().codePoints().toArray()) {
+                            if (cp == 0xeba4) assertEquals(-21f, pen);
+                            if (cp == 0xeba3) assertEquals(38f, pen);
+                            if (cp == 0xe101) assertEquals(-30f, pen);
+                            pen += advance(cp);
+                        }
+                    }
+                    assertEquals(left, pen);
+                }
+                assertEquals(0f, pen);
+            } while (d.revealNext());
+        }
+    }
+
+    private static float advance(int cp) {
+        if (cp >= 0xe200 && cp <= 0xe219) {
+            if (cp == 0xe20f) return .5f;
+            return (cp >= 0xe210 ? -1 : 1) * (1 << (cp & 15));
+        }
+        if (cp == 0xe21f) return -.5f;
+        if (cp >= 0xe151 && cp <= 0xe153) return (cp - 0xe150) / 8f;
+        if (cp >= 0xe121 && cp <= 0xe136) return 121;
+        if (cp >= 0xe141 && cp <= 0xe146) return 4;
+        return switch (cp) {
+            case 0xe100, 0xe110 -> 253;
+            case 0xe101 -> 61;
+            case 0xe111 -> 97;
+            case 0xeba2, 0xeba4 -> 8;
+            case 0xeba3 -> 9;
+            default -> throw new AssertionError(Integer.toHexString(cp));
+        };
+    }
 }

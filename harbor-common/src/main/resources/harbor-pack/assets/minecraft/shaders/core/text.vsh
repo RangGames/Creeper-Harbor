@@ -221,6 +221,8 @@ void main() {
     bool hbGui = ProjMat[3][3] == 1.0;
 #endif
     harborGui = hbGui ? 1.0 : 0.0;
+    // Keep the faint end of the NPC gradient below the default glyph alpha cutoff.
+    if (hbGui && ivec3(Color.rgb * 255.0 + 0.5) == ivec3(253, 251, 250)) harborHud = 1.0;
     // Reserved upper menu illustration tint. Carry a slow phase in the GUI flag.
     if (hbGui && ivec3(Color.rgb * 255.0 + 0.5) == ivec3(255, 253, 250)) {
         harborGui = 2.0 + fract(GameTime * 120.0);

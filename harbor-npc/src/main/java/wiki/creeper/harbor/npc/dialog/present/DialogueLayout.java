@@ -15,6 +15,7 @@ import wiki.creeper.harbor.core.api.GlyphText;
 /** Action bar coordinates are GUI pixels. Every layer returns the pen to the center. */
 final class DialogueLayout {
     private static final Key ART = Key.key("harbor:speech/art");
+    private static final TextColor GRADIENT = TextColor.color(0xfdfbfa);
     private static final TextColor WHITE = TextColor.color(0xffffff);
     private static final TextColor AQUA = TextColor.color(0x7ff5fc);
     private static final TextColor SOFT = TextColor.color(0xc8d4e0);
@@ -55,8 +56,8 @@ final class DialogueLayout {
         this.nextOnly = nextOnly;
         this.confirm = confirm;
         this.name = plain(speaker);
-        this.title = title;
-        this.menuTitle = menuTitle;
+        this.title = supported(title);
+        this.menuTitle = supported(menuTitle);
         this.next = next;
         this.select = select;
         this.close = close;
@@ -66,27 +67,23 @@ final class DialogueLayout {
     }
 
     static String plain(@Nullable Component c) {
-        return c == null ? "" : PlainTextComponentSerializer.plainText().serialize(c).strip();
+        return c == null
+                ? ""
+                : supported(PlainTextComponentSerializer.plainText().serialize(c).strip());
     }
 
-    // The pack's Pretendard advances are measured at size 7. Mouse bitmap advances are fixed.
+    private static String supported(String text) {
+        return text.replace('✔', '✓').replace('▸', '▶').replace('─', '—').replace('✦', '★');
+    }
+
     static float width(String text, int size) {
-        float w = 0;
+        int sum = 0;
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             i += Character.charCount(cp);
-            if (cp >= 0xeba0 && cp <= 0xeba2) w += cp == 0xeba0 ? 8 : 7;
-            else if (cp >= 0xac00 && cp <= 0xd7a3) w += size - 1;
-            else
-                w +=
-                        Math.round(
-                                        GlyphText.width(Component.text(Character.toString(cp)))
-                                                * 2
-                                                * size
-                                                / 7f)
-                                / 2f;
+            sum += DialogueMetrics.eighths(cp, size);
         }
-        return w;
+        return sum / 8f;
     }
 
     static List<String> wrap(String text, float limit) {
@@ -199,13 +196,22 @@ final class DialogueLayout {
     }
 
     private static Component move(float x) {
-        return Component.text(GlyphText.space(x)).font(GlyphText.SPACE_FONT);
+        // Waypoint stops at half pixels. Preserve the remaining eighths after each row.
+        int units = Math.round(x * 8);
+        int fraction = Math.floorMod(units, 4);
+        Component base =
+                Component.text(GlyphText.space((units - fraction) / 8f)).font(GlyphText.SPACE_FONT);
+        return fraction == 0
+                ? base
+                : base.append(Component.text(Character.toString(0xe150 + fraction)).font(ART));
     }
 
     private static Component art(int glyph, int left, int advance) {
         return move(left)
                 .append(
-                        Component.text(Character.toString(glyph), WHITE)
+                        Component.text(
+                                        Character.toString(glyph),
+                                        glyph == 0xe100 || glyph == 0xe110 ? GRADIENT : WHITE)
                                 .font(ART)
                                 .shadowColor(ShadowColor.none()))
                 .append(move(-left - advance));
@@ -214,7 +220,7 @@ final class DialogueLayout {
     private static Component row(int id, float center, String text, TextColor color) {
         int size = id == 60 ? 9 : id == 120 ? 7 : 8;
         float w = width(text, size);
-        float start = Math.round(2 * center - w) / 2f;
+        float start = Math.round((center - w / 2) * 8) / 8f;
         return move(start)
                 .append(Component.text(text, color).font(Key.key("harbor:speech/row" + id)))
                 .append(move(-start - w));
@@ -239,7 +245,7 @@ final class DialogueLayout {
                 full.offsetByCodePoints(
                         0, Math.clamp(visible, 0, full.codePointCount(0, full.length())));
         float w = width(full, 8);
-        float start = Math.round(-w) / 2f;
+        float start = Math.round(-w * 4) / 8f;
         Key font = Key.key("harbor:speech/row" + id);
         return move(start)
                 .append(Component.text(full.substring(0, split), WHITE).font(font))
