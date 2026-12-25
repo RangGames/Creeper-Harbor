@@ -14,6 +14,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Messages;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.CommandClicks;
 import wiki.creeper.harbor.core.api.MessageService;
@@ -96,7 +97,8 @@ public final class MessageManager implements MessageService {
 
     @Override
     public void send(Audience audience, String key, TagResolver... resolvers) {
-        audience.sendMessage(get(key, resolvers));
+        Component message = get(key, resolvers);
+        if (!ActivityFeed.notice(audience, key, message)) audience.sendMessage(message);
     }
 
     @Override

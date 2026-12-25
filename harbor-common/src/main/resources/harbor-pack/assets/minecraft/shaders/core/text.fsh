@@ -185,6 +185,7 @@ void main() {
     #endif
 
     vec4 color = texColor * vertexColor * ColorModulator;
+    if (harborFace.z < -0.5) color.rgb = vec3(1.0, 0.80, 0.42);
     // Harbor: name tag backgrounds at about 45% black. They write depth (not see-through, see
     // NameTagManager), so the post effect keeps the vanilla sky behind them instead of its painted
     // one; the vanilla sky is paler, and at 25% the tag came out lighter than the sky around it.

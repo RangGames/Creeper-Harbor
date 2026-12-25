@@ -1608,8 +1608,8 @@ fish_demo:
 #   <display_name>은 Shop의 이름 색이 들어간 이름 (Shop이 없으면 계정 이름)
 chat:
   delivery_failed: "<gray>채팅 전달을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.</gray>"
-  format: "<gray>[<server>]</gray> <chat_icon><title><fleet_flag><head><white><display_name></white><gray>:</gray> <message>"
-  party_format: "<aqua>[파티]</aqua> <chat_icon><title><fleet_flag><head><white><display_name></white><gray>:</gray> <message>"
+  format: "<white>[일반]</white> <chat_icon><title><fleet_flag><white><display_name></white><gray>:</gray> <message>"
+  party_format: "<aqua>[파티]</aqua> <chat_icon><title><fleet_flag><white><display_name></white><gray>:</gray> <message>"
 
 inventory:
   bag_maintenance: "<yellow>개인 가방 확장 중이에요. 잠시 후 다시 열어 주세요."

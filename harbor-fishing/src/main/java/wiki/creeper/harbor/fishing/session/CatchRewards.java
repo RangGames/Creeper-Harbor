@@ -26,6 +26,7 @@ import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.Quality;
 import wiki.creeper.harbor.common.redis.Channels;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -211,6 +212,7 @@ final class CatchRewards {
         Instant now = Instant.now();
         HarborItem.Fish caught;
         ItemStack visual = null;
+        boolean notified = false;
         if (fish.releaseOnly()) {
             caught =
                     new HarborItem.Fish(
@@ -239,7 +241,16 @@ final class CatchRewards {
             caught = readFish(stack, fish, qualityEvent, hp, now);
             // Inventory insertion can mutate the stack. Never animate a live inventory item.
             if (s.settings.intensity() > 0) visual = stack.clone();
-            gear.give(player, stack);
+            notified =
+                    ActivityFeed.offer(
+                            player,
+                            new ActivityFeed.Entry(
+                                    "낚시",
+                                    fish.name(),
+                                    1,
+                                    caught.sizeCm(),
+                                    caught.quality().stars()));
+            gear.give(player, stack, notified);
             if (fish.grade().compareTo(Grade.LEGENDARY) >= 0) {
                 // The legendary pity reset and mythic server count are written immediately, so save
                 // the caught fish soon too (if the server dies, only the fish is lost)
@@ -313,7 +324,7 @@ final class CatchRewards {
         if (qualityEvent.quality().stars() >= 4) {
             jobs.claimTierFirstQuality(uuid, qualityEvent.quality());
         }
-        celebrate(player, s, fish, caught, firstCatch, rolled.capped(), hookLoc, visual);
+        celebrate(player, s, fish, caught, firstCatch, rolled.capped(), hookLoc, visual, notified);
     }
 
     /**
@@ -356,7 +367,8 @@ final class CatchRewards {
             boolean firstCatch,
             boolean capped,
             @Nullable Location hookLoc,
-            @Nullable ItemStack visual) {
+            @Nullable ItemStack visual,
+            boolean notified) {
         String size = String.format(Locale.ROOT, "%.1f", caught.sizeCm());
         Component line =
                 api.messages()
@@ -369,7 +381,7 @@ final class CatchRewards {
                                         QualityStars.of(
                                                 caught.quality(),
                                                 api.content().snapshot().single(Balance.TYPE))));
-        player.sendMessage(line);
+        if (!notified) player.sendMessage(line);
         // Size reveal (action bar / title / measuring animation) follows the grade preset measure
         presenter.caught(
                 player,

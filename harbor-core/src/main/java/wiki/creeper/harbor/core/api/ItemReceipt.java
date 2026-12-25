@@ -13,6 +13,7 @@ public final class ItemReceipt {
     public static void show(
             MessageService messages, Player player, String key, Component name, int amount) {
         if (amount > 0 && player.isOnline()) {
+            if ("receipt.inventory".equals(key) && ActivityFeed.item(player, name, amount)) return;
             messages.send(
                     player,
                     key,

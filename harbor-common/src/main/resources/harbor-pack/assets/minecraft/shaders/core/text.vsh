@@ -102,6 +102,17 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     int dy = lane / 256;
     if (dy > 25) return false;
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
+    // Activity rows use the otherwise stationary profile lanes with a nonzero row index.
+    if (e <= 2 && dy >= 1 && dy <= 3) {
+        float x = guiH >= 474.0 ? 7.0 : 116.0;
+        float scale = min(1.0, (2.0 / ProjMat[0][0] - x - 6.0) / 232.0);
+        float bottom = max(145.0, guiH - 134.0);
+        vec2 local = e == 1 ? q + vec2(0.0, 2.0) : vec2(q.x * (e == 2 ? 2.0 : 232.0) / 103.0, q.y);
+        dest = vec2(x, bottom) + (local - vec2(0.0, 12.0 * float(dy))) * scale;
+        alpha = float(a) / 15.0;
+        if (e == 2) face.z = -1.0;
+        return true;
+    }
     // Wallet starts just beyond the profile. Quest rows share the same half-scale artwork.
     // The spare two lanes encode a vertical offset instead of notice opacity and slide.
     // Codes 32..88 are the independent right-hand clock rows. Keep the

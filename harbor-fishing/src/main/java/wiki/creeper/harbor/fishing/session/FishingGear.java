@@ -89,7 +89,22 @@ final class FishingGear {
      * seconds.
      */
     void give(Player player, ItemStack stack) {
-        for (ItemStack left : ItemReceipt.withDrop(api.messages(), player, stack).values()) {
+        give(player, stack, false);
+    }
+
+    void give(Player player, ItemStack stack, boolean notified) {
+        var remainder =
+                notified
+                        ? player.getInventory().addItem(stack)
+                        : ItemReceipt.withDrop(api.messages(), player, stack);
+        for (ItemStack left : remainder.values()) {
+            if (notified)
+                ItemReceipt.show(
+                        api.messages(),
+                        player,
+                        "receipt.ground",
+                        left.effectiveName(),
+                        left.getAmount());
             Item dropped = player.getWorld().dropItem(loc(player), left);
             dropped.setOwner(player.getUniqueId());
             var _ =

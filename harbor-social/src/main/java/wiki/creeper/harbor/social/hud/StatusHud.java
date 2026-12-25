@@ -29,6 +29,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HudBars;
 import wiki.creeper.harbor.core.api.event.NetworkJoinEvent;
@@ -59,6 +60,7 @@ public final class StatusHud implements Listener {
     private static final class Hud {
         final ServerBossEvent bar;
         volatile boolean added;
+        final ActivityRows feed = new ActivityRows();
         final NoticeRows notices = new NoticeRows();
         final int titlePhase;
         @Nullable Component title;
@@ -115,6 +117,14 @@ public final class StatusHud implements Listener {
     }
 
     public void start(Tasks tasks) {
+        ActivityFeed.register(
+                (player, entry) -> {
+                    Hud hud = huds.get(player.getUniqueId());
+                    return hud != null
+                            && hud.added
+                            && !social.api().fx().hudSuppressed(player)
+                            && hud.feed.add(entry, tick);
+                });
         Bukkit.getOnlinePlayers().forEach(this::attach);
         var _ = tasks.timer(1, 1, this::step);
         var _ =
@@ -125,6 +135,7 @@ public final class StatusHud implements Listener {
     }
 
     public void stop() {
+        ActivityFeed.register(null);
         for (Player player : Bukkit.getOnlinePlayers()) {
             detach(player);
         }
@@ -244,6 +255,7 @@ public final class StatusHud implements Listener {
                     hud.sent = null;
                     packet(player, ClientboundBossEventPacket.createRemovePacket(hud.bar.getId()));
                 }
+                hud.feed.advance(tick);
                 hud.notices.advance(tick, life);
                 continue;
             }
@@ -259,7 +271,8 @@ public final class StatusHud implements Listener {
                 hud.worldStatus = current;
             }
             // Advance even on refresh ticks. Recheck the face and name with the title.
-            if (hud.notices.advance(tick, life) || refresh || worldChanged) {
+            boolean feedChanged = hud.feed.advance(tick);
+            if (hud.notices.advance(tick, life) || feedChanged || refresh || worldChanged) {
                 send(player, hud);
             }
         }
@@ -286,6 +299,7 @@ public final class StatusHud implements Listener {
         Journal.draw(line, hud.cards, hud.notices.occupied() + (pass == null ? 0 : 1));
         WorldStatus right = hud.worldStatus;
         if (right != null) right.draw(line);
+        hud.feed.draw(line);
         Component built =
                 line.face(
                                 Component.object(ObjectContents.playerHead(player))
