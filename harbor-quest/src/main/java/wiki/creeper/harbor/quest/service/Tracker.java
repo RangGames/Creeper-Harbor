@@ -18,6 +18,7 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -47,7 +48,7 @@ public final class Tracker {
 
     private record Pos(String world, int x, int y, int z) {}
 
-    private record ProgressBar(QuestId quest, Component text) {}
+    private record ProgressBar(QuestId quest, Component text, ActivityFeed.Entry notice) {}
 
     private final QuestEngine engine;
     final Map<UUID, QuestId> offers = new HashMap<>();
@@ -108,7 +109,12 @@ public final class Tracker {
                                         "objective", engine.objectiveText(player, def, o)),
                                 Placeholder.unparsed("value", String.valueOf(value)),
                                 Placeholder.unparsed("count", String.valueOf(o.count())));
-        pendingBar.put(id, new ProgressBar(def.id(), text));
+        pendingBar.put(
+                id,
+                new ProgressBar(
+                        def.id(),
+                        text,
+                        new ActivityFeed.Entry("진행", def.name(), value, 0, 0, 0, o.count())));
     }
 
     /** Every 20 ticks: the batched progress action bar. */
@@ -125,7 +131,7 @@ public final class Tracker {
                 continue; // Do not cover speech or cutscene lines.
             }
             pendingBar.remove(e.getKey());
-            if (player != null) {
+            if (player != null && !ActivityFeed.offer(player, e.getValue().notice())) {
                 engine.api.ui().actionBar(player, e.getValue().text());
             }
         }

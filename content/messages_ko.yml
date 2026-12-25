@@ -1266,7 +1266,7 @@ economy:
     daily_limit: "<gray>하루 <limit>개까지"
     choose: "몇 개 살까요?"
     amount: "<amount>개 · <price>G"
-    bought: "<gray>구매 금액 <gold><price>G"
+    bought: "<gray><aqua>[구매]</aqua> <white><name> ×<amount></white> · <gold>-<price>G"
     no_gold: "<red>골드가 모자랍니다."
     limit: "<red>오늘 구매 한도를 넘었습니다."
     failed: "<red>구매하지 못했습니다."

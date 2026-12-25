@@ -242,15 +242,16 @@ final class CatchRewards {
             // Inventory insertion can mutate the stack. Never animate a live inventory item.
             if (s.settings.intensity() > 0) visual = stack.clone();
             notified =
-                    ActivityFeed.offer(
-                            player,
-                            new ActivityFeed.Entry(
-                                    "낚시",
-                                    fish.name(),
-                                    1,
-                                    caught.sizeCm(),
-                                    caught.quality().stars()));
-            gear.give(player, stack, notified);
+                    !fish.grade().isAtLeast(Grade.LEGENDARY)
+                            && ActivityFeed.offer(
+                                    player,
+                                    new ActivityFeed.Entry(
+                                            "낚시",
+                                            fish.name(),
+                                            1,
+                                            caught.sizeCm(),
+                                            caught.quality().stars()));
+            gear.give(player, stack, true);
             if (fish.grade().compareTo(Grade.LEGENDARY) >= 0) {
                 // The legendary pity reset and mythic server count are written immediately, so save
                 // the caught fish soon too (if the server dies, only the fish is lost)
@@ -320,7 +321,8 @@ final class CatchRewards {
         if (firstCatch) {
             exp *= b.firstCatchMult(fish.grade()) + ctx.stat(uuid, "first_catch_exp_bonus");
         }
-        jobs.grantExp(uuid, new ExpGrant(ExpSource.FISHING, exp, region, null));
+        long gained = jobs.grantExp(uuid, new ExpGrant(ExpSource.FISHING, exp, region, null));
+        if (gained > 0) ActivityFeed.offer(player, ActivityFeed.Entry.amount("경험치", "낚시", gained));
         if (qualityEvent.quality().stars() >= 4) {
             jobs.claimTierFirstQuality(uuid, qualityEvent.quality());
         }

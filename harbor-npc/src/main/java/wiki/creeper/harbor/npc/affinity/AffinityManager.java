@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -164,6 +165,18 @@ public final class AffinityManager implements AffinityService {
             Bukkit.getPluginManager()
                     .callEvent(
                             new AffinityChangedEvent(hp.uuid(), npc, oldPoints, newPoints, source));
+        }
+        if (newPoints > oldPoints) {
+            Player viewer = Bukkit.getPlayer(hp.uuid());
+            if (viewer != null)
+                ActivityFeed.offer(
+                        viewer,
+                        ActivityFeed.Entry.amount(
+                                "호감도",
+                                net.kyori.adventure.text.serializer.plain
+                                        .PlainTextComponentSerializer.plainText()
+                                        .serialize(npcs.displayName(viewer, npc)),
+                                newPoints - oldPoints));
         }
         if (newLevel > oldLevel) {
             Bukkit.getPluginManager()

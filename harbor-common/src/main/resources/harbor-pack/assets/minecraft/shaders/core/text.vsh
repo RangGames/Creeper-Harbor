@@ -103,10 +103,12 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     if (dy > 25) return false;
     vec2 q = vec2(rx - laneF * 256.0, mod(p.y - 1.0, 19.0) - 2.0);
     // Activity rows use the otherwise stationary profile lanes with a nonzero row index.
-    if (e <= 2 && dy >= 1 && dy <= 3) {
-        float x = guiH >= 474.0 ? 7.0 : 116.0;
-        float scale = min(1.0, (2.0 / ProjMat[0][0] - x - 6.0) / 232.0);
-        float bottom = max(145.0, guiH - 134.0);
+    if (e <= 2 && dy >= 1 && dy <= 5) {
+        float w = ceil(2.0 / ProjMat[0][0] - 0.01);
+        // Lift above the hotbar on narrow screens, leaving the journal clear.
+        float scale = min(1.0, (w - 122.0) / 232.0);
+        float x = w - 7.0 - 232.0 * scale;
+        float bottom = guiH - (x < w * 0.5 + 98.0 ? 48.0 : 7.0);
         vec2 local = e == 1 ? q + vec2(0.0, 2.0) : vec2(q.x * (e == 2 ? 2.0 : 232.0) / 103.0, q.y);
         dest = vec2(x, bottom) + (local - vec2(0.0, 12.0 * float(dy))) * scale;
         alpha = float(a) / 15.0;

@@ -31,6 +31,7 @@ import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.HarborSounds;
@@ -473,7 +474,8 @@ public final class ShopManager implements ShopService {
                                                     entry.key(),
                                                     amount,
                                                     price));
-                            if (player.isOnline()) {
+                            if (player.isOnline()
+                                    && !ActivityFeed.purchase(player, name(entry), amount, price)) {
                                 api.messages()
                                         .send(
                                                 player,

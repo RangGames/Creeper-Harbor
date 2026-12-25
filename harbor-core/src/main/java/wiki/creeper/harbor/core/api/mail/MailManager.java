@@ -273,7 +273,9 @@ public final class MailManager implements MailService, org.bukkit.event.Listener
             if (online != null && online.isOnline() && !api.players().frozen(player)) {
                 boolean earned = source.equals("shop_overflow") || source.equals("craft_overflow");
                 var remainder =
-                        earned
+                        // The shop issues a single priced receipt. Still report mailed remainders
+                        // below.
+                        source.equals("craft_overflow")
                                 ? ItemReceipt.insert(api.messages(), online, item.clone())
                                 : online.getInventory().addItem(item.clone());
                 for (ItemStack left : remainder.values()) {

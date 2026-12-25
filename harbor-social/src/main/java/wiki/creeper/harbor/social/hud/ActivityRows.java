@@ -33,30 +33,50 @@ final class ActivityRows {
             if (row.until() <= tick
                     || !old.category().equals(incoming.category())
                     || !old.text().equals(text)) continue;
-            if (incoming.count() > 0) {
+            if (incoming.count() > 0 && incoming.target() == 0) {
+                if (old.count() > Long.MAX_VALUE - incoming.count()
+                        || (incoming.gold() > 0 && old.gold() > Long.MAX_VALUE - incoming.gold())
+                        || (incoming.gold() < 0 && old.gold() < Long.MIN_VALUE - incoming.gold()))
+                    return false;
                 next =
                         new Entry(
                                 old.category(),
                                 text,
                                 old.count() + incoming.count(),
                                 Math.max(old.size(), incoming.size()),
-                                Math.max(old.stars(), incoming.stars()));
+                                Math.max(old.stars(), incoming.stars()),
+                                old.gold() + incoming.gold(),
+                                0);
             }
             match = i;
             break;
         }
-        if (GlyphText.width(Component.text(format(next)).font(GlyphText.SMALL_FONT)) > 193)
-            return false;
+        if (GlyphText.width(Component.text(format(next)).font(GlyphText.SMALL_FONT))
+                > available(next)) return false;
         if (match >= 0) rows.remove(match);
-        if (rows.size() == 3) rows.removeFirst();
-        rows.add(new Row(next, tick + 140));
+        if (rows.size() == 5) rows.removeFirst();
+        rows.add(new Row(next, tick + 100));
         dirty = true;
         return true;
     }
 
+    private static Component price(Entry entry) {
+        return Component.text(
+                (entry.gold() > 0 ? "+" : "") + String.format(Locale.ROOT, "%,dG", entry.gold()),
+                TextColor.color(0xffda75));
+    }
+
+    private static float available(Entry entry) {
+        return entry.gold() == 0 ? 191 : 185 - GlyphText.width(price(entry));
+    }
+
     static String format(Entry entry) {
         String result = entry.text();
-        if (entry.count() > 0) result += " ×" + entry.count();
+        if (entry.target() > 0) return result + " " + entry.count() + "/" + entry.target();
+        if (entry.count() > 0)
+            result +=
+                    (entry.category().equals("호감도") || entry.category().equals("경험치") ? " +" : " ×")
+                            + entry.count();
         if (entry.size() > 0)
             result +=
                     String.format(
@@ -83,8 +103,8 @@ final class ActivityRows {
             int color =
                     switch (entry.category()) {
                         case "낚시" -> 0x70ebff;
-                        case "획득", "도감" -> 0x90f2be;
-                        case "우편", "친밀도" -> 0xffbadc;
+                        case "획득", "채집", "구매", "판매", "협동" -> 0x90f2be;
+                        case "호감도" -> 0xffbadc;
                         default -> 0xffd477;
                     };
             line.sprite(0, code, 0, '\ue349', 104);
@@ -94,7 +114,12 @@ final class ActivityRows {
                     1,
                     code,
                     35,
-                    Journal.fit(format(entry), 193, false).color(TextColor.color(0xfff9ed)));
+                    Journal.fit(format(entry), available(entry), false)
+                            .color(TextColor.color(0xfff9ed)));
+            if (entry.gold() != 0) {
+                Component cost = price(entry);
+                line.label(1, code, 226 - GlyphText.width(cost), cost);
+            }
         }
     }
 }

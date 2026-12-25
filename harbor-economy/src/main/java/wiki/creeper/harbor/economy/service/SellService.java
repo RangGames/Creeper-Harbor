@@ -25,6 +25,7 @@ import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerException;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
+import wiki.creeper.harbor.core.api.ActivityFeed;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.StatKey;
@@ -472,7 +473,8 @@ public final class SellService {
                                                             wiki.creeper.harbor.jobs.api.Practice
                                                                     .SALE,
                                                             count(lines)));
-                            if (player.isOnline()) {
+                            if (player.isOnline()
+                                    && (bigDeal || !saleNotice(player, lines, total))) {
                                 api.messages()
                                         .send(
                                                 player,
@@ -486,6 +488,22 @@ public final class SellService {
                             }
                             return TradeResult.ok(total, count(lines));
                         });
+    }
+
+    private boolean saleNotice(Player player, List<Line> lines, long total) {
+        var species = lines.getFirst().fish().species();
+        String label =
+                lines.stream().allMatch(line -> line.fish().species().equals(species))
+                        ? api.content()
+                                .snapshot()
+                                .get(
+                                        wiki.creeper.harbor.common.content.type.FishDef.TYPE,
+                                        species.id())
+                                .map(wiki.creeper.harbor.common.content.type.FishDef::name)
+                                .orElse("물고기")
+                        : "물고기";
+        return ActivityFeed.offer(
+                player, new ActivityFeed.Entry("판매", label, count(lines), 0, 0, total, 0));
     }
 
     // ------------------------------------------------------------------ Bulk-buyer trade
