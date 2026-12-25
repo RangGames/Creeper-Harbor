@@ -42,6 +42,7 @@ final class Rhythm implements Listener {
         int held, serial;
         boolean mutedLobby;
         final TideCamera link = new TideCamera();
+        final RhythmSeat seat = new RhythmSeat();
         boolean attaching, ready, started;
         int delay = 3;
         int lag;
@@ -240,6 +241,12 @@ final class Rhythm implements Listener {
                 try {
                     if (p.getSpectatorTarget() != null) p.setSpectatorTarget(null);
                     p.setSpectatorTarget(camera);
+                    v.seat.attach(p, camera.getLocation());
+                } catch (RuntimeException ex) {
+                    plugin.getSLF4JLogger().warn("Could not attach rhythm seat", ex);
+                    leave(p, true);
+                    msg.send(p, "islet.unavailable");
+                    return false;
                 } finally {
                     v.attaching = false;
                 }
@@ -278,7 +285,11 @@ final class Rhythm implements Listener {
         if (v == null) return;
         tables.puzzleSeat(id, false);
         try {
-            seating.exit(p, v, teleport);
+            try {
+                v.seat.detach(p);
+            } finally {
+                seating.exit(p, v, teleport);
+            }
             if (v.started) HarborSounds.stop(p, v.game.track.sound(), AUDIO);
             if (v.mutedLobby && teleport) {
                 HarborSounds.stop(p, "harbor:music.lobby");
