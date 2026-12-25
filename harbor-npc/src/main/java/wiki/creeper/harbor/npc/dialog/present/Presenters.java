@@ -57,7 +57,7 @@ public final class Presenters {
         this.api = api;
         this.plugin = plugin;
         this.npcs = npcs;
-        var _ = tasks.timer(2, 2, this::follow);
+        var _ = tasks.timer(1, 1, this::follow);
     }
 
     private String label(String key) {
@@ -131,7 +131,7 @@ public final class Presenters {
     public boolean confirm(Player player) {
         View view = views.get(player.getUniqueId());
         if (view == null) return false;
-        if (view.layout.forward()) redraw(player, view);
+        if (view.layout.completeText() || view.layout.forward()) redraw(player, view);
         else if (view.frame != null) view.frame.onClick().accept(view.layout.index());
         else nextRemark(player, view);
         return true;
@@ -180,10 +180,18 @@ public final class Presenters {
     }
 
     private void follow() {
+        boolean updateAnchor = (Bukkit.getCurrentTick() & 1) == 0;
         for (var entry : views.entrySet()) {
-            if (entry.getValue().frame == null) continue;
+            View view = entry.getValue();
+            boolean anchorDue = updateAnchor && view.frame != null;
+            if (!anchorDue && !view.layout.typing()) continue;
             Player p = Bukkit.getPlayer(entry.getKey());
-            if (p != null && !p.isDead()) anchor(p, entry.getValue());
+            if (p == null || p.isDead()) continue;
+            if (anchorDue) anchor(p, view);
+            if (view.layout.revealNext()) {
+                if (view.frame == null && !view.layout.typing()) view.until = deadline();
+                redraw(p, view);
+            }
         }
     }
 
@@ -227,7 +235,7 @@ public final class Presenters {
 
     public void refresh(Player p) {
         View view = views.get(p.getUniqueId());
-        if (view == null) return;
+        if (view == null || view.layout.typing()) return;
         if (view.frame == null && Bukkit.getCurrentTick() - view.until >= 0) {
             if (view.layout.forward()) {
                 view.until = deadline();

@@ -38,6 +38,7 @@ class DialogueLayoutTest {
         assertFalse(d.forward());
         assertTrue(d.rotate(-1));
         assertEquals(1, d.index());
+        assertTrue(d.completeText());
         String text = DialogueLayout.plain(d.render());
         assertTrue(text.contains("마지막 줄"));
         assertTrue(text.contains("휠로 선택"));
@@ -99,5 +100,40 @@ class DialogueLayoutTest {
             assertEquals(1L, text.chars().filter(c -> c >= 0xe141 && c <= 0xe146).count());
             assertTrue(d.rotate(1));
         }
+    }
+
+    @Test
+    void typeBothLinesInOrderAndSkipOnlyTheCurrentPage() {
+        var d = layout("등대\n바다\n마을", 2);
+        assertTrue(d.typing());
+        assertTrue(DialogueLayout.plain(d.render()).contains("등"));
+        assertFalse(DialogueLayout.plain(d.render()).contains("등대"));
+        assertTrue(d.revealNext());
+        String first = DialogueLayout.plain(d.render());
+        assertTrue(first.contains("등대"));
+        assertFalse(first.contains("바"));
+        assertTrue(d.revealNext());
+        assertTrue(DialogueLayout.plain(d.render()).contains("바"));
+        assertTrue(d.completeText());
+        assertTrue(DialogueLayout.plain(d.render()).contains("바다"));
+        assertFalse(d.last());
+        assertFalse(d.completeText());
+        assertTrue(d.forward());
+        assertTrue(d.typing());
+        assertTrue(d.rotate(1));
+        assertTrue(d.completeText());
+        assertEquals(1, d.index());
+        assertFalse(d.revealNext());
+        assertTrue(DialogueLayout.plain(d.render()).contains("마을"));
+    }
+
+    @Test
+    void singleCodePointAndEmptyMenusAreAlreadyComplete() {
+        assertFalse(layout("", 3).completeText());
+        assertFalse(layout("한", 1).typing());
+        var d = layout("🌊물", 1);
+        assertTrue(DialogueLayout.plain(d.render()).contains("🌊"));
+        assertTrue(d.revealNext());
+        assertFalse(d.typing());
     }
 }

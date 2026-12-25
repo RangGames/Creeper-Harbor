@@ -31,6 +31,7 @@ final class DialogueLayout {
     private final boolean nextOnly;
     private final String select;
     private final String close;
+    private int revealed = 1;
     private int page;
     private int selected;
 
@@ -132,6 +133,32 @@ final class DialogueLayout {
     boolean forward() {
         if (last()) return false;
         page++;
+        revealed = 1;
+        return true;
+    }
+
+    private int pageLength() {
+        int count = 0;
+        for (int i = page * 2; i < Math.min(page * 2 + 2, lines.size()); i++) {
+            String line = lines.get(i);
+            count += line.codePointCount(0, line.length());
+        }
+        return count;
+    }
+
+    boolean typing() {
+        return revealed < pageLength();
+    }
+
+    boolean revealNext() {
+        if (!typing()) return false;
+        revealed++;
+        return true;
+    }
+
+    boolean completeText() {
+        if (!typing()) return false;
+        revealed = pageLength();
         return true;
     }
 
@@ -172,6 +199,14 @@ final class DialogueLayout {
     private static final int LEFT = 118;
     private static final int CENTER = LEFT + 60;
 
+    // Reserve the final line width before revealing its first character.
+    private static Component speechRow(int id, String full, int visible) {
+        if (visible <= 0) return Component.empty();
+        if (visible >= full.codePointCount(0, full.length())) return row(id, 0, full, WHITE);
+        String prefix = full.substring(0, full.offsetByCodePoints(0, visible));
+        return row(id, (width(prefix, 8) - width(full, 8)) / 2, prefix, WHITE);
+    }
+
     Component render() {
         var out = Component.text();
         // Tile at native GUI resolution. Keep icons ahead of all variable-width text.
@@ -210,8 +245,16 @@ final class DialogueLayout {
             } else out.append(row(60, 0, clipped, WHITE));
         }
         boolean two = page * 2 + 1 < lines.size();
-        if (page * 2 < lines.size()) out.append(row(two ? 74 : 86, 0, lines.get(page * 2), WHITE));
-        if (two) out.append(row(98, 0, lines.get(page * 2 + 1), WHITE));
+        if (page * 2 < lines.size()) {
+            String firstLine = lines.get(page * 2);
+            out.append(speechRow(two ? 74 : 86, firstLine, revealed));
+            if (two)
+                out.append(
+                        speechRow(
+                                98,
+                                lines.get(page * 2 + 1),
+                                revealed - firstLine.codePointCount(0, firstLine.length())));
+        }
         if (labels.isEmpty()) return out.build();
         if (menu) {
             if (header) out.append(row(MENU_ROWS[first - 1], CENTER, fit(menuTitle, 8, 110), GOLD));
