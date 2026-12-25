@@ -36,6 +36,10 @@ public final class Presenters {
     private final Plugin plugin;
     private final NpcManager npcs;
     private final Map<UUID, View> views = new HashMap<>();
+
+    private record TurnFor(NpcId npc, DialogueTurn turn) {}
+
+    private final Map<UUID, TurnFor> turns = new HashMap<>();
     private final Set<UUID> openWindows = new HashSet<>();
     private static final String PAGE = "minecraft:item.book.page_turn";
 
@@ -50,6 +54,7 @@ public final class Presenters {
             UUID id = iterator.next();
             if (views.containsKey(id)) continue;
             iterator.remove();
+            turns.remove(id);
             Player p = Bukkit.getPlayer(id);
             if (p != null && !p.isDead()) cue(p, PAGE, .14f, .82f);
         }
@@ -61,6 +66,8 @@ public final class Presenters {
         final ArrayDeque<DialogueLayout> queue = new ArrayDeque<>();
         @Nullable Interaction target;
         @Nullable Location focus;
+        @Nullable DialogueTurn turn;
+        double zoomAmount;
         @Nullable AttributeModifier lens;
         Component cached;
         int until;
@@ -131,20 +138,25 @@ public final class Presenters {
             double range = focus.distance(player.getEyeLocation());
             if (range > .35) {
                 view.focus = focus;
-                var speed = player.getAttribute(Attribute.MOVEMENT_SPEED);
-                if (speed != null
-                        && range > 1.05
-                        && !player.isInsideVehicle()
-                        && !player.isFlying()) {
-                    var lens =
-                            new AttributeModifier(
-                                    zoom,
-                                    -Math.min(.44, (range - 1.05) * .6),
-                                    AttributeModifier.Operation.MULTIPLY_SCALAR_1);
-                    speed.removeModifier(zoom);
-                    speed.addTransientModifier(lens);
-                    view.lens = lens;
+                Location eye = player.getEyeLocation();
+                Location target =
+                        eye.clone().setDirection(focus.toVector().subtract(eye.toVector()));
+                TurnFor prior = turns.get(player.getUniqueId());
+                if (prior == null || !prior.npc().equals(frame.npc())) {
+                    prior =
+                            new TurnFor(
+                                    frame.npc(),
+                                    DialogueTurn.begin(
+                                            eye.getYaw(),
+                                            eye.getPitch(),
+                                            target.getYaw(),
+                                            target.getPitch(),
+                                            Bukkit.getCurrentTick()));
+                    turns.put(player.getUniqueId(), prior);
                 }
+                view.turn = prior.turn();
+                if (range > 1.05 && !player.isInsideVehicle() && !player.isFlying())
+                    view.zoomAmount = -Math.min(.44, (range - 1.05) * .6);
             }
         }
         views.put(player.getUniqueId(), view);
@@ -201,8 +213,34 @@ public final class Presenters {
                 && face.getWorld().equals(eye.getWorld())
                 && face.distanceSquared(eye) > .12) {
             var direction = face.toVector().subtract(eye.toVector()).normalize();
-            if (eye.getDirection().dot(direction) < .99985) p.lookAt(face, LookAnchor.EYES);
-            eye.setDirection(direction);
+            DialogueTurn turn = view.turn;
+            int tick = Bukkit.getCurrentTick();
+            float progress = turn == null ? 1 : turn.progress(tick);
+            if (turn != null && progress < 1) {
+                Location target = eye.clone().setDirection(direction);
+                eye.setYaw(turn.yawAt(target.getYaw(), tick));
+                eye.setPitch(turn.pitchAt(target.getPitch(), tick));
+                if (progress > 0)
+                    p.lookAt(eye.clone().add(eye.getDirection().multiply(4)), LookAnchor.EYES);
+            } else {
+                if (turn != null || eye.getDirection().dot(direction) < .99985)
+                    p.lookAt(face, LookAnchor.EYES);
+                eye.setDirection(direction);
+                view.turn = null;
+            }
+            if (turn != null && view.zoomAmount != 0 && progress > 0) {
+                var speed = p.getAttribute(Attribute.MOVEMENT_SPEED);
+                if (speed != null) {
+                    var lens =
+                            new AttributeModifier(
+                                    zoom,
+                                    view.zoomAmount * progress,
+                                    AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+                    speed.removeModifier(zoom);
+                    speed.addTransientModifier(lens);
+                    view.lens = lens;
+                }
+            }
         }
         Location at = eye.clone().add(eye.getDirection().multiply(1.35)).subtract(0, .55, 0);
         Interaction current = view.target;
@@ -235,7 +273,7 @@ public final class Presenters {
         boolean updateAnchor = (Bukkit.getCurrentTick() & 1) == 0;
         for (var entry : views.entrySet()) {
             View view = entry.getValue();
-            boolean anchorDue = updateAnchor && view.frame != null;
+            boolean anchorDue = (updateAnchor || view.turn != null) && view.frame != null;
             if (!anchorDue && !view.layout.typing()) continue;
             Player p = Bukkit.getPlayer(entry.getKey());
             if (p == null || p.isDead()) continue;
@@ -344,6 +382,7 @@ public final class Presenters {
 
     public void shutdown() {
         openWindows.clear();
+        turns.clear();
         for (UUID id : List.copyOf(views.keySet())) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) forget(id);

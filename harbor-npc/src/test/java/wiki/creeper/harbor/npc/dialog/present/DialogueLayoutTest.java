@@ -107,20 +107,40 @@ class DialogueLayoutTest {
         }
     }
 
+    private static String visible(DialogueLayout d) {
+        return DialogueLayout.plain(d.render())
+                .replaceAll(DialogueLayout.HIDE + ".*?" + DialogueLayout.RETURN, "");
+    }
+
+    @Test
+    void everyFrameReservesIdenticalGlyphsForBothLines() {
+        var d = layout("등대가 다시 켜졌네. 형님과 함께\n보는 불빛이라니, 꿈만 같군.", 4);
+        String fixed = null;
+        do {
+            String text =
+                    DialogueLayout.plain(d.render())
+                            .replace(DialogueLayout.HIDE, "")
+                            .replace(DialogueLayout.RETURN, "");
+            if (fixed == null) fixed = text;
+            assertEquals(fixed, text);
+        } while (d.revealNext());
+        assertTrue(visible(d).contains("꿈만 같군."));
+    }
+
     @Test
     void typeBothLinesInOrderAndSkipOnlyTheCurrentPage() {
         var d = layout("등대\n바다\n마을", 2);
         assertTrue(d.typing());
-        assertTrue(DialogueLayout.plain(d.render()).contains("등"));
-        assertFalse(DialogueLayout.plain(d.render()).contains("등대"));
+        assertTrue(visible(d).contains("등"));
+        assertFalse(visible(d).contains("등대"));
         assertTrue(d.revealNext());
-        String first = DialogueLayout.plain(d.render());
+        String first = visible(d);
         assertTrue(first.contains("등대"));
         assertFalse(first.contains("바"));
         assertTrue(d.revealNext());
-        assertTrue(DialogueLayout.plain(d.render()).contains("바"));
+        assertTrue(visible(d).contains("바"));
         assertTrue(d.completeText());
-        assertTrue(DialogueLayout.plain(d.render()).contains("바다"));
+        assertTrue(visible(d).contains("바다"));
         assertFalse(d.last());
         assertFalse(d.completeText());
         assertTrue(d.forward());
@@ -129,7 +149,7 @@ class DialogueLayoutTest {
         assertTrue(d.completeText());
         assertEquals(1, d.index());
         assertFalse(d.revealNext());
-        assertTrue(DialogueLayout.plain(d.render()).contains("마을"));
+        assertTrue(visible(d).contains("마을"));
     }
 
     @Test
@@ -137,7 +157,7 @@ class DialogueLayoutTest {
         assertFalse(layout("", 3).completeText());
         assertFalse(layout("한", 1).typing());
         var d = layout("🌊물", 1);
-        assertTrue(DialogueLayout.plain(d.render()).contains("🌊"));
+        assertTrue(visible(d).contains("🌊"));
         assertTrue(d.revealNext());
         assertFalse(d.typing());
     }

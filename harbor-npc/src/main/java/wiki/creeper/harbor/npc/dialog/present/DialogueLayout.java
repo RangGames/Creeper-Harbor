@@ -229,12 +229,24 @@ final class DialogueLayout {
     private static final int LEFT = 118;
     private static final int CENTER = LEFT + 60;
 
-    // Reserve the final line width before revealing its first character.
+    // Keep the exact same client glyph advances on every tick. A balanced pair of
+    // space runs moves only the unrevealed suffix outside the viewport.
+    static final String HIDE = GlyphText.space(512).repeat(16);
+    static final String RETURN = GlyphText.space(-512).repeat(16);
+
     private static Component speechRow(int id, String full, int visible) {
-        if (visible <= 0) return Component.empty();
-        if (visible >= full.codePointCount(0, full.length())) return row(id, 0, full, WHITE);
-        String prefix = full.substring(0, full.offsetByCodePoints(0, visible));
-        return row(id, (width(prefix, 8) - width(full, 8)) / 2, prefix, WHITE);
+        int split =
+                full.offsetByCodePoints(
+                        0, Math.clamp(visible, 0, full.codePointCount(0, full.length())));
+        float w = width(full, 8);
+        float start = Math.round(-w) / 2f;
+        Key font = Key.key("harbor:speech/row" + id);
+        return move(start)
+                .append(Component.text(full.substring(0, split), WHITE).font(font))
+                .append(Component.text(HIDE).font(GlyphText.SPACE_FONT))
+                .append(Component.text(full.substring(split), WHITE).font(font))
+                .append(Component.text(RETURN).font(GlyphText.SPACE_FONT))
+                .append(move(-start - w));
     }
 
     Component render() {
