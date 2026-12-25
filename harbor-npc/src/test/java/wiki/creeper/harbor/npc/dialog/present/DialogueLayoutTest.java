@@ -12,6 +12,7 @@ class DialogueLayoutTest {
     private static DialogueLayout layout(String body, int count) {
         return new DialogueLayout(
                 "항구장",
+                "",
                 Component.text("한솔"),
                 Component.text(body),
                 IntStream.range(0, count)
@@ -39,8 +40,8 @@ class DialogueLayoutTest {
         assertEquals(1, d.index());
         String text = DialogueLayout.plain(d.render());
         assertTrue(text.contains("마지막 줄"));
-        assertTrue(text.contains("\ueba2 휠로 선택"));
-        assertTrue(text.contains("\ueba1 선택 확정"));
+        assertTrue(text.contains("휠로 선택"));
+        assertTrue(text.contains("선택 확정"));
     }
 
     @Test
@@ -65,14 +66,26 @@ class DialogueLayoutTest {
     }
 
     @Test
-    void threeChoicesRemainHorizontalAndSingleChoiceNeedsNoWheel() {
+    void allChoicesUseOneSideMenuAndSingleChoiceNeedsNoWheel() {
         var d = layout("무슨 일인가?", 3);
         String text = MiniMessage.miniMessage().serialize(d.render());
         assertTrue(text.contains("speech/row60"));
         assertTrue(text.contains("speech/row86"));
         assertTrue(text.contains("speech/row120"));
-        assertFalse(text.contains("\ue102"));
-        assertTrue(DialogueLayout.plain(layout("대답", 4).render()).contains("\ue102"));
+        assertTrue(text.contains("\ue123"));
+        assertTrue(DialogueLayout.plain(layout("대답", 4).render()).contains("\ue124"));
         assertFalse(DialogueLayout.plain(layout("대답", 1).render()).contains("\ueba2"));
+    }
+
+    @Test
+    void fixedControlsAndNoRepeatedChoice() {
+        for (int count : new int[] {2, 3, 6, 17}) {
+            String text = DialogueLayout.plain(layout("말", count).render());
+            assertEquals(text.indexOf("선택0"), text.lastIndexOf("선택0"));
+            assertTrue(text.contains("선택0"));
+            assertTrue(text.contains("\ueba1"));
+            assertTrue(text.contains("\ueba2"));
+            assertTrue(text.contains("\ueba3"));
+        }
     }
 }

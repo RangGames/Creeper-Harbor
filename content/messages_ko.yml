@@ -1843,6 +1843,7 @@ npc:
     continue_hud: "대화 이어가기"
     confirm_hud: "선택 확정"
     wheel_hud: "휠로 선택"
+    quest_hud: "어떤 의뢰를 확인하겠나?"
     next: "<gray>다음 ▶"
     close: "<gray>닫기"
     expired: "<gray>대화가 끝났습니다. 다시 말을 걸어 주세요."

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.npc.dialog.present;
 
+import io.papermc.paper.entity.LookAnchor;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
@@ -8,6 +9,9 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -21,6 +25,7 @@ import wiki.creeper.harbor.npc.entity.NpcManager;
 
 /** One player-local action bar for all conversation styles, including external quest speech. */
 public final class Presenters {
+    private final NamespacedKey zoom;
     private final HarborApi api;
     private final Plugin plugin;
     private final NpcManager npcs;
@@ -31,6 +36,8 @@ public final class Presenters {
         final @Nullable Frame frame;
         final ArrayDeque<DialogueLayout> queue = new ArrayDeque<>();
         @Nullable Interaction target;
+        @Nullable Location focus;
+        @Nullable AttributeModifier lens;
         Component cached;
         int until;
 
@@ -46,6 +53,7 @@ public final class Presenters {
     }
 
     public Presenters(Plugin plugin, HarborApi api, Tasks tasks, NpcManager npcs) {
+        zoom = new NamespacedKey(plugin, "dialogue_zoom");
         this.api = api;
         this.plugin = plugin;
         this.npcs = npcs;
@@ -58,15 +66,18 @@ public final class Presenters {
 
     public void show(Player player, Frame frame) {
         View previous = views.remove(player.getUniqueId());
+        boolean quests = frame.speaker().equals(api.messages().get("npc.dialog.option.quests"));
+        Component speaker = quests ? npcs.displayName(player, frame.npc()) : frame.speaker();
         String title =
-                frame.speaker().equals(npcs.displayName(player, frame.npc()))
+                speaker.equals(npcs.displayName(player, frame.npc()))
                         ? npcs.dialogTitle(player, frame.npc())
                         : "";
         var layout =
                 new DialogueLayout(
                         title,
-                        frame.speaker(),
-                        frame.text(),
+                        quests ? label("option.quests") : "",
+                        speaker,
+                        quests ? api.messages().get("npc.dialog.quest_hud") : frame.text(),
                         frame.choices(),
                         label("continue_hud"),
                         label("wheel_hud"),
@@ -77,6 +88,31 @@ public final class Presenters {
         if (previous != null) {
             view.target = previous.target;
             view.queue.addAll(previous.queue);
+            release(player, previous);
+        }
+        Location home = npcs.home(frame.npc());
+        if (home != null
+                && home.getWorld().equals(player.getWorld())
+                && wiki.creeper.harbor.npc.Worlds.loc(player).distanceSquared(home) <= 36) {
+            Location focus = home.add(0, 1.65, 0);
+            double range = focus.distance(player.getEyeLocation());
+            if (range > .35) {
+                view.focus = focus;
+                var speed = player.getAttribute(Attribute.MOVEMENT_SPEED);
+                if (speed != null
+                        && range > 1.05
+                        && !player.isInsideVehicle()
+                        && !player.isFlying()) {
+                    var lens =
+                            new AttributeModifier(
+                                    zoom,
+                                    -Math.min(.44, (range - 1.05) * .6),
+                                    AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+                    speed.removeModifier(zoom);
+                    speed.addTransientModifier(lens);
+                    view.lens = lens;
+                }
+            }
         }
         views.put(player.getUniqueId(), view);
         anchor(player, view);
@@ -109,6 +145,14 @@ public final class Presenters {
     // An empty hand sends no air-use packet. Keep a private, invisible click target in reach.
     private void anchor(Player p, View view) {
         Location eye = p.getEyeLocation();
+        Location face = view.focus;
+        if (face != null
+                && face.getWorld().equals(eye.getWorld())
+                && face.distanceSquared(eye) > .12) {
+            var direction = face.toVector().subtract(eye.toVector()).normalize();
+            if (eye.getDirection().dot(direction) < .99985) p.lookAt(face, LookAnchor.EYES);
+            eye.setDirection(direction);
+        }
         Location at = eye.clone().add(eye.getDirection().multiply(1.35)).subtract(0, .55, 0);
         Interaction current = view.target;
         if (current != null && current.isValid() && current.getWorld().equals(p.getWorld())) {
@@ -143,9 +187,19 @@ public final class Presenters {
         }
     }
 
+    private void release(Player player, View view) {
+        if (view.lens != null) {
+            var speed = player.getAttribute(Attribute.MOVEMENT_SPEED);
+            if (speed != null) speed.removeModifier(zoom);
+            view.lens = null;
+        }
+        view.focus = null;
+    }
+
     public void finish(Player p) {
         View view = views.get(p.getUniqueId());
         if (view != null && !view.queue.isEmpty()) {
+            release(p, view);
             view.remove();
             nextRemark(p, view);
         } else clear(p, DialogStyle.HOLOGRAM);
@@ -160,7 +214,11 @@ public final class Presenters {
 
     public void forget(UUID id) {
         View view = views.remove(id);
-        if (view != null) view.remove();
+        if (view != null) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) release(p, view);
+            view.remove();
+        }
     }
 
     public boolean needsRefresh(UUID id) {
@@ -203,6 +261,7 @@ public final class Presenters {
         var layout =
                 new DialogueLayout(
                         npcs.dialogTitle(p, npc),
+                        "",
                         speaker,
                         Component.text(text),
                         List.of(),

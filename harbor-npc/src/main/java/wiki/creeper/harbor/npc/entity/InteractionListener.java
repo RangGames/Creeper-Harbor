@@ -12,6 +12,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
@@ -129,6 +130,17 @@ public final class InteractionListener implements Listener {
         event.setCancelled(true);
         int delta = Math.floorMod(event.getNewSlot() - event.getPreviousSlot(), 9);
         if (delta != 0) dialogs.scroll(p, delta <= 4 ? 1 : -1);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onMovement(PlayerInputEvent event) {
+        var keys = event.getInput();
+        if (keys.isForward()
+                || keys.isBackward()
+                || keys.isLeft()
+                || keys.isRight()
+                || keys.isSneak()
+                || keys.isJump()) dialogs.dismiss(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

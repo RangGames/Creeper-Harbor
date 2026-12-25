@@ -2,9 +2,9 @@
   "providers": [
     {
       "type": "bitmap",
-      "file": "harbor:font/speech/mouse9.png",
-      "height": 9,
-      "ascent": 9,
+      "file": "harbor:font/speech/mousehigh.png",
+      "height": 153,
+      "ascent": 12,
       "chars": [
         ""
       ]
@@ -16,7 +16,7 @@
       "oversample": 8,
       "shift": [
         0,
-        -2.5
+        -5.5
       ]
     }
   ]

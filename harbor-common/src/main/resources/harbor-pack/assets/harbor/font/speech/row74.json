@@ -4,7 +4,7 @@
       "type": "bitmap",
       "file": "harbor:font/speech/mouse33.png",
       "height": 33,
-      "ascent": 33,
+      "ascent": 23,
       "chars": [
         ""
       ]
@@ -16,7 +16,7 @@
       "oversample": 8,
       "shift": [
         0,
-        -26.5
+        -16.5
       ]
     }
   ]

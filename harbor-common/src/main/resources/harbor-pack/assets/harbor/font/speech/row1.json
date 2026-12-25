@@ -1,0 +1,23 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/mousehigh.png",
+      "height": 153,
+      "ascent": 153,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "ttf",
+      "file": "minecraft:pretendard.ttf",
+      "size": 8,
+      "oversample": 8,
+      "shift": [
+        0,
+        -146.5
+      ]
+    }
+  ]
+}

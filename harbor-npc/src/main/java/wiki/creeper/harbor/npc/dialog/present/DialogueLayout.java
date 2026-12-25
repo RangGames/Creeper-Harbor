@@ -18,14 +18,14 @@ final class DialogueLayout {
     private static final TextColor AQUA = TextColor.color(0x7ff5fc);
     private static final TextColor SOFT = TextColor.color(0xc8d4e0);
     private static final TextColor GOLD = TextColor.color(0xffdf91);
-    private static final int VISIBLE = 5;
+    private static final int VISIBLE = 6;
     private static final float MAX = 262;
     private final List<String> lines;
     private final List<String> labels;
     private final List<String> tips;
     private final String name;
     private final String title;
-    private final boolean side;
+    private final String menuTitle;
     private final String confirm;
     private final String next;
     private final boolean nextOnly;
@@ -36,6 +36,7 @@ final class DialogueLayout {
 
     DialogueLayout(
             String title,
+            String menuTitle,
             Component speaker,
             @Nullable Component body,
             List<Dialogs.Choice> choices,
@@ -48,13 +49,13 @@ final class DialogueLayout {
         this.confirm = confirm;
         this.name = plain(speaker);
         this.title = title;
+        this.menuTitle = menuTitle;
         this.next = next;
         this.select = select;
         this.close = close;
         lines = wrap(plain(body), MAX);
         labels = choices.stream().map(c -> plain(c.label()).replace('\n', ' ')).toList();
         tips = choices.stream().map(c -> plain(c.tooltip()).replace('\n', ' ')).toList();
-        side = labels.size() > 3 || labels.stream().mapToDouble(s -> width(s, 8) + 24).sum() > MAX;
     }
 
     static String plain(@Nullable Component c) {
@@ -153,78 +154,95 @@ final class DialogueLayout {
                 .append(move(-left - advance));
     }
 
-    private static Component row(int y, float center, String text, TextColor color) {
-        int size = y == -40 ? 9 : y == 20 ? 7 : 8;
+    private static Component row(int id, float center, String text, TextColor color) {
+        int size = id == 60 ? 9 : id == 120 ? 7 : 8;
         float w = width(text, size);
         float start = Math.round(2 * center - w) / 2f;
         return move(start)
-                .append(Component.text(text, color).font(Key.key("harbor:speech/row" + (100 + y))))
+                .append(Component.text(text, color).font(Key.key("harbor:speech/row" + id)))
                 .append(move(-start - w));
     }
 
+    private static Component instruction(int x, String text, int limit) {
+        String label = fit(text, 7, limit);
+        return row(120, x + width(label, 7) / 2, label, WHITE);
+    }
+
+    private static final int[] MENU_ROWS = {1, 2, 0, 12, 24, 36, 48};
+    private static final int LEFT = 118;
+    private static final int CENTER = LEFT + 60;
+
     Component render() {
-        var out = Component.text().append(art(0xe100, -504, 1009));
+        var out = Component.text();
+        // Tile at native GUI resolution. Keep icons ahead of all variable-width text.
+        for (int tile = -504; tile < 504; tile += 252) {
+            out.append(art(0xe100, tile, 253));
+            out.append(art(0xe110, tile, 253));
+        }
+        boolean many = last() && labels.size() > 1;
+        boolean menu =
+                many
+                        || (last()
+                                && !nextOnly
+                                && labels.size() == 1
+                                && width(labels.getFirst(), 7) > 46);
+        int visible = Math.min(VISIBLE, labels.size());
+        int start = Math.max(0, Math.min(selected - 2, labels.size() - visible));
+        int first = MENU_ROWS.length - visible;
+        boolean header = menu && !menuTitle.isBlank();
+        if (menu) {
+            out.append(art(0xe120 + visible + (header ? 1 : 0), LEFT, 121));
+            out.append(art(0xe130 + first + selected - start, LEFT, 121));
+        }
+        if (!labels.isEmpty()) {
+            if (many) out.append(art(0xeba2, -75, 8));
+            out.append(art(0xeba1, -21, 8));
+            out.append(art(0xeba3, 38, 10));
+        }
         String heading = title.isBlank() ? name : title + " " + name;
         if (!heading.isBlank()) {
-            out.append(art(0xe101, -48, 97));
+            boolean wide = width(heading, 9) > 54;
+            out.append(wide ? art(0xe111, -48, 97) : art(0xe101, -30, 61));
             String clipped = fit(heading, 9, 91);
             if (!title.isBlank() && clipped.equals(heading)) {
-                out.append(row(-40, -width(" " + name, 9) / 2, title, AQUA));
-                out.append(row(-40, width(title + " ", 9) / 2, name, WHITE));
-            } else out.append(row(-40, 0, clipped, WHITE));
+                out.append(row(60, -width(" " + name, 9) / 2, title, AQUA));
+                out.append(row(60, width(title + " ", 9) / 2, name, WHITE));
+            } else out.append(row(60, 0, clipped, WHITE));
         }
         boolean two = page * 2 + 1 < lines.size();
-        if (page * 2 < lines.size())
-            out.append(row(two ? -26 : -14, 0, lines.get(page * 2), WHITE));
-        if (two) out.append(row(-14, 0, lines.get(page * 2 + 1), WHITE));
+        if (page * 2 < lines.size()) out.append(row(two ? 74 : 86, 0, lines.get(page * 2), WHITE));
+        if (two) out.append(row(98, 0, lines.get(page * 2 + 1), WHITE));
         if (labels.isEmpty()) return out.build();
-        boolean many = last() && labels.size() > 1;
-        String hint = next;
-        if (many) {
-            if (side) {
-                int start = Math.max(0, Math.min(selected - 2, labels.size() - VISIBLE));
-                out.append(art(0xe102, 34, 121));
-                out.append(art(0xe103 + selected - start, 34, 121));
-                for (int i = start; i < Math.min(labels.size(), start + VISIBLE); i++) {
-                    String value = fit((i == selected ? "› " : "") + labels.get(i), 8, 111);
-                    out.append(
-                            row(-100 + 12 * (i - start), 94, value, i == selected ? AQUA : WHITE));
-                }
-                out.append(row(-2, 0, fit(labels.get(selected), 8, MAX), AQUA));
-            } else {
-                List<String> items = new ArrayList<>();
-                float len = 0;
-                for (int i = 0; i < labels.size(); i++) {
-                    String item = i == selected ? "› " + labels.get(i) + " ‹" : labels.get(i);
-                    items.add(item);
-                    len += width(item, 8) + 12;
-                }
-                float left = -(len - 12) / 2;
-                for (int i = 0; i < items.size(); i++) {
-                    float w = width(items.get(i), 8);
-                    out.append(row(-2, left + w / 2, items.get(i), i == selected ? AQUA : WHITE));
-                    left += w + 12;
-                }
+        if (menu) {
+            if (header) out.append(row(MENU_ROWS[first - 1], CENTER, fit(menuTitle, 8, 110), GOLD));
+            for (int i = start; i < start + visible; i++) {
+                String label = labels.get(i);
+                if (header) label = label.replaceFirst("^[?!◀] +", "");
+                String value = fit((i == selected ? "› " : "") + label, 8, 111);
+                out.append(
+                        row(
+                                MENU_ROWS[first + i - start],
+                                CENTER,
+                                value,
+                                i == selected ? AQUA : WHITE));
             }
-            if (!tips.get(selected).isBlank())
-                out.append(row(10, 0, fit(tips.get(selected), 8, MAX), GOLD));
-        } else if (last()) {
-            hint = nextOnly ? next : labels.getFirst();
-            if (!tips.getFirst().isBlank())
-                out.append(row(10, 0, fit(tips.getFirst(), 8, MAX), GOLD));
+        }
+        if (last()) {
+            String tip = tips.get(selected);
+            if (menu && width(labels.get(selected), 8) > 103)
+                tip = labels.get(selected) + (tip.isBlank() ? "" : " · " + tip);
+            if (!tip.isBlank()) out.append(row(110, 0, fit(tip, 8, MAX), GOLD));
         }
         String count =
-                !last() || (pages() > 1 && !many)
-                        ? (page + 1) + " / " + pages() + "    "
-                        : many && side ? (selected + 1) + " / " + labels.size() + "    " : "";
-        String footer =
-                count
-                        + (many ? "\ueba2 " + select + "    " : "")
-                        + "\ueba1 "
-                        + (many ? confirm : hint)
-                        + "    F "
-                        + close;
-        out.append(row(20, 0, fit(footer, 7, MAX), SOFT));
+                many
+                        ? (selected + 1) + " / " + labels.size()
+                        : pages() > 1 ? (page + 1) + " / " + pages() : "";
+        if (!count.isEmpty()) out.append(row(120, -87 - width(count, 7) / 2, count, SOFT));
+        if (many) out.append(instruction(-65, select, 40));
+        out.append(
+                instruction(
+                        -11, menu ? confirm : !last() || nextOnly ? next : labels.getFirst(), 46));
+        out.append(instruction(50, close, 52));
         return out.build();
     }
 }

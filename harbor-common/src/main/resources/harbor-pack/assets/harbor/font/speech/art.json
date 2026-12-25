@@ -3,73 +3,181 @@
     {
       "type": "bitmap",
       "file": "harbor:font/speech/shade.png",
-      "height": 160,
-      "ascent": 95,
+      "height": 212,
+      "ascent": 212,
       "chars": [
         ""
       ]
     },
     {
       "type": "bitmap",
+      "file": "harbor:font/speech/shadebottom.png",
+      "height": 140,
+      "ascent": 72,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "harbor:font/speech/name.png",
-      "height": 51,
-      "ascent": 51,
+      "height": 46,
+      "ascent": 46,
       "chars": [
         ""
       ]
     },
     {
       "type": "bitmap",
+      "file": "harbor:font/speech/namewide.png",
+      "height": 46,
+      "ascent": 46,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu1.png",
+      "height": 78,
+      "ascent": 78,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu2.png",
+      "height": 92,
+      "ascent": 92,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu3.png",
+      "height": 106,
+      "ascent": 106,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu4.png",
+      "height": 120,
+      "ascent": 120,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu5.png",
+      "height": 134,
+      "ascent": 134,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "harbor:font/speech/menu.png",
-      "height": 111,
-      "ascent": 111,
+      "height": 148,
+      "ascent": 148,
       "chars": [
-        ""
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/menu7.png",
+      "height": 162,
+      "ascent": 162,
+      "chars": [
+        ""
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/speech/focus.png",
-      "height": 111,
-      "ascent": 109,
+      "height": 145,
+      "ascent": 145,
       "chars": [
-        ""
+        ""
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/speech/focus.png",
-      "height": 111,
-      "ascent": 97,
+      "height": 145,
+      "ascent": 131,
       "chars": [
-        ""
+        ""
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/speech/focus.png",
-      "height": 111,
-      "ascent": 85,
+      "height": 145,
+      "ascent": 117,
       "chars": [
-        ""
+        ""
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/speech/focus.png",
-      "height": 111,
-      "ascent": 73,
+      "height": 145,
+      "ascent": 103,
       "chars": [
-        ""
+        ""
       ]
     },
     {
       "type": "bitmap",
       "file": "harbor:font/speech/focus.png",
-      "height": 111,
-      "ascent": 61,
+      "height": 145,
+      "ascent": 89,
       "chars": [
-        ""
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/focus.png",
+      "height": 145,
+      "ascent": 75,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/right.png",
+      "height": 9,
+      "ascent": -9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/wheel.png",
+      "height": 9,
+      "ascent": -9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/keyf.png",
+      "height": 9,
+      "ascent": -9,
+      "chars": [
+        ""
       ]
     }
   ]

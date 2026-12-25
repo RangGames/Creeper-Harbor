@@ -189,7 +189,10 @@ public final class DialogManager implements DialogService, Listener {
     public boolean dismiss(Player p) {
         ActiveSession s = sessions.get(p.getUniqueId());
         if (s != null) {
-            if (!s.busy) end(s, DialogEndReason.CLOSED);
+            if (!s.busy) {
+                presenters.clear(p, DialogStyle.HOLOGRAM);
+                end(s, DialogEndReason.CLOSED);
+            }
             return true;
         }
         if (!presenters.needsRefresh(p.getUniqueId())) return false;
