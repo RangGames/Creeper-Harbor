@@ -18,6 +18,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -342,6 +343,12 @@ public final class ShipManager implements ShipService, Listener {
     @EventHandler(ignoreCancelled = true)
     public void onVehicleMove(VehicleMoveEvent event) {
         navigator.onVehicleMove(event);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDeckClick(PlayerInteractAtEntityEvent event) {
+        if (event.getRightClicked() instanceof org.bukkit.entity.Shulker)
+            navigator.onInteract(event);
     }
 
     /** Boarding a ship whose free seat holds its decoration. */

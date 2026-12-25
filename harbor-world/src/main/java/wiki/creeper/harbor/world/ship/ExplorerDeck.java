@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -25,7 +27,8 @@ import wiki.creeper.harbor.world.WorldKit;
 
 /** Walkable main deck for the 48 by 64 pixel explorer. All state belongs to one launch. */
 final class ExplorerDeck {
-    static final double SIZE = 1.54;
+    // Use an exactly representable scale and height on both sides of the network.
+    static final double SIZE = 1.5625;
     static final List<Double> ACROSS = List.of(-0.75, 0.75);
     static final List<Double> ALONG = List.of(-1.25, 0.0, 1.25);
 
@@ -34,6 +37,12 @@ final class ExplorerDeck {
     private static final class Surface extends Shulker {
         Surface(ServerLevel world) {
             super(EntityTypes.SHULKER, world);
+        }
+
+        @Override
+        protected AABB makeBoundingBox(Vec3 position) {
+            // Allow for position packet rounding when crossing a seam on the client.
+            return super.makeBoundingBox(position).contract(0, 1.0 / 512, 0);
         }
 
         @Override
@@ -109,6 +118,29 @@ final class ExplorerDeck {
 
     ExplorerDeck(Plugin plugin) {
         this.plugin = plugin;
+    }
+
+    boolean owns(org.bukkit.entity.Entity clicked) {
+        for (Tile tile : tiles) {
+            if (tile.floor().equals(clicked) || tile.base().equals(clicked)) return true;
+        }
+        return false;
+    }
+
+    void hideFrom(Player player) {
+        if (viewers.remove(player.getUniqueId())) {
+            for (Tile tile : tiles) player.hideEntity(plugin, tile.floor());
+        }
+    }
+
+    static double level(double visualY, double boatTop) {
+        // Leave the top of the real helm exposed even at low tide.
+        return Math.floor(16 * Math.min(visualY, boatTop - 0.015625)) / 16;
+    }
+
+    static boolean travelling(Pose old, Pose next) {
+        return Math.hypot(next.x() - old.x(), next.z() - old.z()) >= 0.003
+                || Math.abs(Math.IEEEremainder(next.yaw() - old.yaw(), Math.PI * 2)) >= 0.002;
     }
 
     void clear() {
@@ -187,7 +219,8 @@ final class ExplorerDeck {
             return;
         }
         CraftWorld world = (CraftWorld) a.boat.getWorld();
-        double top = WorldKit.loc(rig.root()).getY() + a.lift;
+        double top =
+                level(WorldKit.loc(rig.root()).getY() + a.lift, a.boat.getBoundingBox().getMaxY());
         Pose pose = new Pose(at.getX(), top, at.getZ(), Math.toRadians(rig.yaw()));
         Pose old = previous;
         if (old != null
@@ -221,6 +254,10 @@ final class ExplorerDeck {
                     }
                 }
         }
+        boolean travel = old != null && travelling(old, pose);
+        if (old != null && !travel && Math.abs(top - old.y()) <= 0.0625) {
+            pose = old;
+        }
         boolean moved = old != null && !old.equals(pose);
         for (Tile tile : tiles) {
             if (!tile.valid()
@@ -244,7 +281,11 @@ final class ExplorerDeck {
             active.add(p.getUniqueId());
             if (viewers.add(p.getUniqueId())) {
                 for (Tile tile : tiles) p.showEntity(plugin, tile.floor());
-            } else if (old != null && moved && !p.isFlying() && !p.isGliding() && !p.isSwimming()) {
+            } else if (old != null
+                    && travel
+                    && !p.isFlying()
+                    && !p.isGliding()
+                    && !p.isSwimming()) {
                 carry(p, old, pose);
             }
         }
@@ -265,7 +306,8 @@ final class ExplorerDeck {
         if (!handle.onGround()) return;
         double side = old.side(x, z), forward = old.forward(x, z);
         double dx = next.worldX(side, forward) - x, dz = next.worldZ(side, forward) - z;
-        double dy = next.y() - old.y();
+        // Leave vertical movement and jumping entirely to the client.
+        double dy = 0;
         double turn = Math.IEEEremainder(next.yaw() - old.yaw(), Math.PI * 2);
         if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) + Math.abs(turn) < 0.0001) return;
         Location to = from.clone().add(dx, dy, dz);

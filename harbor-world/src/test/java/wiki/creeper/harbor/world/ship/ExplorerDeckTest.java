@@ -8,6 +8,22 @@ import org.junit.jupiter.api.Test;
 
 class ExplorerDeckTest {
     @Test
+    void stableDeckKeepsHelmExposedAndDoesNotCarryOnBob() {
+        double y = ExplorerDeck.level(29.129, 29.08576431274414);
+        assertEquals(29.0625, y);
+        assertEquals(y, ExplorerDeck.level(29.12899364546, 29.08576431274414));
+        assertEquals(y, y - ExplorerDeck.SIZE + (float) ExplorerDeck.SIZE);
+        var old = new ExplorerDeck.Pose(-126.5, y, -39.5, 0);
+        assertFalse(
+                ExplorerDeck.travelling(old, new ExplorerDeck.Pose(-126.5, y + 0.0625, -39.5, 0)));
+        assertFalse(
+                ExplorerDeck.travelling(
+                        old, new ExplorerDeck.Pose(-126.4999, y, -39.5, 2 * Math.PI)));
+        assertTrue(ExplorerDeck.travelling(old, new ExplorerDeck.Pose(-126.4, y, -39.5, 0)));
+        assertTrue(ExplorerDeck.travelling(old, new ExplorerDeck.Pose(-126.5, y, -39.5, 0.25)));
+    }
+
+    @Test
     void sixTilesSupportPlayerFootprintAtAllHeadings() {
         assertEquals(6, ExplorerDeck.ACROSS.size() * ExplorerDeck.ALONG.size());
         double reach = ExplorerDeck.SIZE / 2 + 0.3;

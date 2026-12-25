@@ -440,10 +440,23 @@ final class ShipNavigator {
      * keeps the vanilla action (a chest boat opens its cargo).
      */
     void onInteract(PlayerInteractEntityEvent event) {
-        Long id = fleet.shipIdOf(event.getRightClicked().getUniqueId());
         Player player = event.getPlayer();
-        if (id == null || player.isSneaking() || player.getVehicle() != null) {
-            return;
+        if (player.isSneaking() || player.getVehicle() != null) return;
+        Entity clicked = event.getRightClicked();
+        Long id = fleet.shipIdOf(clicked.getUniqueId());
+        boolean deckClick = id == null;
+        if (id == null) {
+            if (!(clicked instanceof org.bukkit.entity.Shulker)
+                    || !clicked.getScoreboardTags().contains("harbor_explorer_deck")) return;
+            for (Afloat ship : fleet.afloatList()) {
+                if (ship.deck != null && ship.deck.owns(clicked)) {
+                    id = ship.row.shipId();
+                    break;
+                }
+            }
+            if (id == null) return;
+            event.setCancelled(true);
+            if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
         }
         Afloat a = fleet.afloat(id);
         RigInstance rig = a == null ? null : a.rig;
@@ -453,7 +466,7 @@ final class ShipNavigator {
         List<Entity> passengers = a.boat.getPassengers();
         int seats = a.boat instanceof ChestBoat ? 1 : 2;
         long riders = passengers.stream().filter(e -> !e.equals(rig.root())).count();
-        if (passengers.size() < seats || riders >= seats) {
+        if ((!deckClick && passengers.size() < seats) || riders >= seats) {
             return; // vanilla boarding works, or the boat is really full
         }
         event.setCancelled(true);
@@ -473,6 +486,9 @@ final class ShipNavigator {
         RigInstance rig = a == null ? null : a.rig;
         if (a == null || rig == null || a.follow) {
             return;
+        }
+        if (a.deck != null && event.getEntered() instanceof Player driver) {
+            a.deck.hideFrom(driver);
         }
         // The first passenger is the driver, so dismount the decoration and remount it into the
         // second
