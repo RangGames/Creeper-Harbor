@@ -51,7 +51,7 @@ final class ActivityRows {
             match = i;
             break;
         }
-        if (GlyphText.width(Component.text(format(next)).font(GlyphText.SMALL_FONT))
+        if (GlyphText.width(Component.text(body(next)).font(GlyphText.SMALL_FONT))
                 > available(next)) return false;
         if (match >= 0) rows.remove(match);
         if (rows.size() == 5) rows.removeFirst();
@@ -60,31 +60,40 @@ final class ActivityRows {
         return true;
     }
 
-    private static Component price(Entry entry) {
-        return Component.text(
-                (entry.gold() > 0 ? "+" : "") + String.format(Locale.ROOT, "%,dG", entry.gold()),
-                TextColor.color(0xffda75));
+    private static Component value(Entry e) {
+        String text;
+        int color = 0xffda75;
+        if (e.gold() != 0) text = String.format(Locale.ROOT, "%+,dG", e.gold());
+        else if (e.target() > 0) text = e.count() + "/" + e.target();
+        else if (e.size() > 0) text = "★".repeat(Math.clamp(e.stars(), 0, 5));
+        else if (points(e) && e.count() > 0) text = "+" + e.count();
+        else return Component.empty();
+        return Component.text(text, TextColor.color(color));
+    }
+
+    private static boolean points(Entry e) {
+        return switch (e.category()) {
+            case "호감도", "경험치", "평판", "우정", "골드" -> true;
+            default -> false;
+        };
     }
 
     private static float available(Entry entry) {
-        return entry.gold() == 0 ? 191 : 185 - GlyphText.width(price(entry));
+        float width = GlyphText.width(value(entry));
+        return 166 - (ActivityIcon.forItem(entry) == null ? 29 : 42) - (width > 0 ? width + 4 : 0);
     }
 
-    static String format(Entry entry) {
+    private static String body(Entry entry) {
         String result = entry.text();
-        if (entry.target() > 0) return result + " " + entry.count() + "/" + entry.target();
-        if (entry.count() > 0)
-            result +=
-                    (entry.category().equals("호감도") || entry.category().equals("경험치") ? " +" : " ×")
-                            + entry.count();
+        if (entry.target() == 0 && entry.count() > 0 && !points(entry))
+            result += " ×" + entry.count();
         if (entry.size() > 0)
             result +=
                     String.format(
                             Locale.ROOT,
-                            " · %s%.1fcm %s",
+                            " · %s%.1fcm",
                             entry.count() > 1 ? "최대 " : "",
-                            entry.size(),
-                            "★".repeat(Math.clamp(entry.stars(), 0, 5)));
+                            entry.size());
         return result;
     }
 
@@ -104,22 +113,24 @@ final class ActivityRows {
                     switch (entry.category()) {
                         case "낚시" -> 0x70ebff;
                         case "획득", "채집", "구매", "판매", "협동" -> 0x90f2be;
-                        case "호감도" -> 0xffbadc;
+                        case "호감도" -> 0xfface2;
+                        case "거래", "잠금" -> 0xffbe89;
                         default -> 0xffd477;
                     };
             line.sprite(0, code, 0, '\ue349', 104);
             line.sprite(2, code, 0, '\ue349', 104);
             line.label(1, code, 6, Component.text(entry.category(), TextColor.color(color)));
+            ActivityIcon icon = ActivityIcon.forItem(entry);
+            if (icon != null) line.sprite(1, code, 29, icon.glyph(), icon.advance());
             line.label(
                     1,
                     code,
-                    35,
-                    Journal.fit(format(entry), available(entry), false)
+                    icon == null ? 29 : 42,
+                    Journal.fit(body(entry), available(entry), false)
                             .color(TextColor.color(0xfff9ed)));
-            if (entry.gold() != 0) {
-                Component cost = price(entry);
-                line.label(1, code, 226 - GlyphText.width(cost), cost);
-            }
+            Component suffix = value(entry);
+            float width = GlyphText.width(suffix);
+            if (width > 0) line.label(1, code, 166 - width, suffix);
         }
     }
 }

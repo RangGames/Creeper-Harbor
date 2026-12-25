@@ -20,7 +20,8 @@ class ActivityRowsTest {
         assertTrue(rows.add(new Entry("획득", "미끼", 2, 0, 0), 1));
         assertTrue(rows.add(new Entry("낚시", "고등어", 1, 21, 3), 40));
         assertTrue(rows.advance(40));
-        assertTrue(render(rows).contains("고등어 ×2 · 최대 32.5cm ★★★"));
+        assertTrue(render(rows).contains("고등어 ×2 · 최대 32.5cm"));
+        assertTrue(render(rows).contains("★★★"));
         assertFalse(rows.advance(41));
         assertTrue(rows.advance(101));
         assertFalse(render(rows).contains("미끼"));
@@ -53,5 +54,26 @@ class ActivityRowsTest {
         assertTrue(text.contains("+10G"));
         assertFalse(text.contains("1/3"));
         assertTrue(text.contains("2/3"));
+    }
+
+    @Test
+    void onlyItemsWithFlatSpritesUseIcons() {
+        ActivityRows rows = new ActivityRows();
+        for (String name : new String[] {"감자", "설탕", "양파"}) {
+            Entry e = Entry.amount("구매", name, 1);
+            assertTrue(rows.add(e, 0));
+            assertTrue(
+                    render(rows)
+                            .contains(
+                                    String.valueOf(
+                                            java.util.Objects.requireNonNull(
+                                                            ActivityIcon.forItem(e))
+                                                    .glyph())));
+        }
+        assertNull(ActivityIcon.forItem(Entry.amount("판매", "항구 고등어", 1)));
+        assertNull(ActivityIcon.forItem(Entry.amount("진행", "양파", 1)));
+        assertTrue(rows.add(Entry.amount("거래", "거래 처리 중이에요. 잠시만 기다려 주세요.", 0), 1));
+        assertTrue(rows.add(Entry.amount("잠금", "일괄 판매·경매·제작·납품·기부·방류 제외", 0), 2));
+        assertTrue(rows.add(new Entry("낚시", "항구 고등어", 2, 32.5, 3), 3));
     }
 }

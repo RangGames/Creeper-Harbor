@@ -106,12 +106,13 @@ bool hbStatus(vec2 p, float cx, float guiH, out vec2 dest, out float alpha, out 
     if (e <= 2 && dy >= 1 && dy <= 5) {
         float w = ceil(2.0 / ProjMat[0][0] - 0.01);
         // Lift above the hotbar on narrow screens, leaving the journal clear.
-        float scale = min(1.0, (w - 122.0) / 232.0);
-        float x = w - 7.0 - 232.0 * scale;
+        float scale = min(1.0, (w - 122.0) / 172.0);
+        float x = w - 7.0 - 172.0 * scale;
         float bottom = guiH - (x < w * 0.5 + 98.0 ? 48.0 : 7.0);
-        vec2 local = e == 1 ? q + vec2(0.0, 2.0) : vec2(q.x * (e == 2 ? 2.0 : 232.0) / 103.0, q.y);
+        vec2 local = e == 1 ? q + vec2(0.0, 2.0) : vec2(q.x * (e == 2 ? 2.0 : 172.0) / 103.0, q.y);
         dest = vec2(x, bottom) + (local - vec2(0.0, 12.0 * float(dy))) * scale;
         alpha = float(a) / 15.0;
+        if (e == 0) alpha *= 128.0 / 179.0;
         if (e == 2) face.z = -1.0;
         return true;
     }
@@ -355,7 +356,8 @@ void main() {
         // Tutorial chat: the 2 px glyph starts at -3 and advances back to zero.
         // The first vertex can have any index modulo four. The atlas inset identifies
         // the right edge even when chat batches start partway through a buffer.
-        if (c.rgb == ivec3(82, 206, 253) && p.x >= -4.0 && p.x <= 5.0) {
+        bool chatBand = c.rgb == ivec3(82, 206, 253) || c.rgb == ivec3(255, 48, 48);
+        if (chatBand && p.x >= -4.0 && p.x <= 5.0) {
             float rightEdge = step(0.5, fract(UV0.x * 256.0));
             // Match the chat fill from -4 to 320 + 8, including the scrollbar margin.
             move.x = -1.0 + 330.0 * rightEdge;

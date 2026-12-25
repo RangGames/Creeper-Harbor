@@ -102,11 +102,9 @@ public final class ActivityFeed {
                     case "gather.got" -> "채집";
                     case "gather.bonus" -> "협동";
                     case "gather.pair" -> "우정";
-                    case "economy.busy",
-                            "economy.sell.nothing",
-                            "economy.lock.locked",
-                            "economy.lock.unlocked" ->
-                            "상태";
+                    case "economy.busy" -> "거래";
+                    case "economy.sell.nothing" -> "판매";
+                    case "economy.lock.locked", "economy.lock.unlocked" -> "잠금";
                     default -> "";
                 };
         if (category.isEmpty() || !simple(message)) return null;
@@ -119,6 +117,42 @@ public final class ActivityFeed {
                     text.substring(0, text.length() - suffix.length()).replace("[협동 보너스] ", ""),
                     1);
         }
-        return Entry.amount(category, text, 0);
+        if (key.equals("fishing.result.released")) {
+            String suffix = "을(를) 도감에 기록하고 바다로 돌려보냈습니다.";
+            if (!text.endsWith(suffix)) return null;
+            text = text.substring(0, text.length() - suffix.length()) + " · 도감 기록 후 방류";
+        }
+        if (key.equals("npc.reputation.gained") || key.equals("rpg.crab_gold")) {
+            boolean gold = key.equals("rpg.crab_gold");
+            String prefix = gold ? "꽃게 사냥 · +" : "항구 평판 +";
+            String suffix = gold ? " 골드" : "";
+            if (!text.startsWith(prefix) || !text.endsWith(suffix)) return null;
+            try {
+                long amount =
+                        Long.parseLong(
+                                text.substring(prefix.length(), text.length() - suffix.length())
+                                        .replace(",", ""));
+                if (amount <= 0) return null;
+                return gold
+                        ? new Entry(category, "꽃게 사냥", 1, 0, 0, amount, 0)
+                        : Entry.amount(category, "항구", amount);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        if (key.equals("gather.pair")) return Entry.amount(category, "함께 채집", 1);
+        if (key.equals("fishing.cleanup")) return Entry.amount(category, "바다 청소 · 쓰레기", 1);
+        return Entry.amount(
+                category,
+                switch (key) {
+                    case "economy.busy" -> "거래 처리 중이에요. 잠시만 기다려 주세요.";
+                    case "economy.sell.nothing" -> "팔 수 있는 물고기가 없어요.";
+                    case "economy.lock.locked" -> "일괄 판매·경매·제작·납품·기부·방류 제외";
+                    case "economy.lock.unlocked" -> "아이템 잠금 해제";
+                    case "fishing.result.line_broke" -> "낚싯줄이 끊어졌어요.";
+                    case "fishing.result.escaped" -> "물고기가 달아났어요.";
+                    default -> text;
+                },
+                0);
     }
 }
