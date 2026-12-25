@@ -13,9 +13,10 @@ import wiki.creeper.harbor.core.gui.SettingsMenu;
 class SoundSettingsTest {
     @Test
     void allCombinationsPersistAndRestore() {
-        for (int bits = 0; bits < 8; bits++) {
+        for (int bits = 0; bits < 16; bits++) {
             var prefs = SoundPreferences.read(Integer.toString(bits));
             assertEquals(bits, prefs.muted());
+            assertEquals((bits & 9) == 0, prefs.audible(SoundPreferences.NPC));
             assertEquals((bits & 1) == 0, prefs.accepts("minecraft:block.bell.use"));
             assertEquals((bits & 3) == 0, prefs.accepts("harbor:ship.engine_loop"));
             assertEquals((bits & 3) == 0, prefs.accepts("minecraft:entity.boat.paddle_water"));
@@ -24,6 +25,25 @@ class SoundSettingsTest {
         }
         assertEquals(SoundPreferences.DEFAULT, SoundPreferences.read(null));
         assertEquals(SoundPreferences.DEFAULT, SoundPreferences.read("invalid"));
+    }
+
+    @Test
+    void mutedArrivalPreservesChatAndOtherAnnouncements() {
+        var muted = SoundPreferences.DEFAULT.toggle(SoundPreferences.NPC);
+        var arrival = new Channels.Announcement("market", false, null, true);
+        var gson = new com.google.gson.Gson();
+        var copy = gson.fromJson(gson.toJson(arrival), Channels.Announcement.class);
+        assertEquals(arrival, copy);
+        assertFalse(muted.audible(SoundCues.group(copy)));
+        assertTrue(SoundPreferences.DEFAULT.audible(SoundCues.group(copy)));
+        var old = gson.fromJson("{\"message\":\"market\"}", Channels.Announcement.class);
+        assertEquals(SoundPreferences.ALL, SoundCues.group(old));
+        assertTrue(muted.audible(SoundCues.group(old)));
+        assertTrue(muted.accepts("harbor:event.announce"));
+        assertEquals(
+                SoundPreferences.RECORD,
+                SoundCues.group(new Channels.Announcement("record", true, "id")));
+        assertEquals(SoundPreferences.DEFAULT, SoundPreferences.read("16"));
     }
 
     @Test

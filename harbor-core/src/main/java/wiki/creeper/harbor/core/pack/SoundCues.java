@@ -100,12 +100,16 @@ public final class SoundCues implements Listener {
         return announcement.firstPlace() ? 1f / 3f : 1f;
     }
 
+    static int group(Channels.Announcement announcement) {
+        if (announcement.npcArrival()) return SoundPreferences.NPC;
+        return announcement.fishingRecord() == null
+                ? SoundPreferences.ALL
+                : SoundPreferences.RECORD;
+    }
+
     private void announce(Channels.Announcement announcement) {
         if (!shouldPlay(announcement, System.currentTimeMillis())) return;
-        int group =
-                announcement.fishingRecord() == null
-                        ? SoundPreferences.ALL
-                        : SoundPreferences.RECORD;
+        int group = group(announcement);
         HarborSounds.play(
                 Bukkit.getOnlinePlayers().stream()
                         .filter(p -> SoundPreferences.current(p.getUniqueId()).audible(group))

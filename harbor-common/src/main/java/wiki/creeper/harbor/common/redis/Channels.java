@@ -18,7 +18,15 @@ public final class Channels {
     public record Announcement(
             String message,
             boolean firstPlace,
-            @org.jspecify.annotations.Nullable String fishingRecord) {
+            @org.jspecify.annotations.Nullable String fishingRecord,
+            boolean npcArrival) {
+        public Announcement(
+                String message,
+                boolean firstPlace,
+                @org.jspecify.annotations.Nullable String fishingRecord) {
+            this(message, firstPlace, fishingRecord, false);
+        }
+
         public Announcement(String message) {
             this(message, false, null);
         }

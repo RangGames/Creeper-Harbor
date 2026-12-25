@@ -253,7 +253,11 @@ public final class WandererManager implements WandererService, NpcManager.Placem
                         .publish(
                                 Channels.ANNOUNCEMENTS,
                                 new Channels.Announcement(
-                                        MiniMessage.miniMessage().serialize(msg)));
+                                        MiniMessage.miniMessage().serialize(msg),
+                                        false,
+                                        null,
+                                        def.id().equals(NpcId.parse("npc/peddler"))
+                                                && "market_square".equals(state.candidate)));
             } catch (RuntimeException e) {
                 log.warn("떠돌이 도착 공지 실패 ({})", def.id(), e);
             }

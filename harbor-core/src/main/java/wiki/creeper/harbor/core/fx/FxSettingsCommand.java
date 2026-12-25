@@ -98,14 +98,16 @@ public final class FxSettingsCommand {
                 5,
                 Material.NAUTILUS_SHELL,
                 "소리 설정",
-                "전체 소리와 선박·낚시 알림을 조절합니다.",
+                "전체 소리와 선박·낚시·NPC 등장 효과음을 조절합니다.",
                 () -> audio(player));
         menu.open(player);
     }
 
     private void audio(Player player) {
         var state = SoundPreferences.current(player.getUniqueId());
-        var menu = new SettingsMenu(SettingsMenu.panel(0xe104 + 2 * state.displayMuted()));
+        int mask = state.displayMuted();
+        int glyph = mask < 8 ? 0xe104 + 2 * mask : 0xe160 + 2 * (mask - 8);
+        var menu = new SettingsMenu(SettingsMenu.panel(glyph));
         menu.onBack(() -> audio(player));
         soundRow(
                 player,
@@ -120,7 +122,7 @@ public final class FxSettingsCommand {
                 menu,
                 state,
                 SoundPreferences.SHIP,
-                9,
+                18,
                 "선박 소리",
                 "내 배와 근처 배의 엔진, 출항, 충돌, 수리 소리입니다.");
         soundRow(
@@ -131,6 +133,14 @@ public final class FxSettingsCommand {
                 27,
                 "낚시 신기록",
                 "개인 신기록, 서버 최대어, 낚시 1위 알림음입니다. 기록과 채팅은 유지됩니다.");
+        soundRow(
+                player,
+                menu,
+                state,
+                SoundPreferences.NPC,
+                36,
+                "NPC 등장 효과음",
+                "만복이가 광장에 나타날 때 나는 소리입니다. 꺼도 채팅 공지는 보여요.");
         menu.link(45, 3, 1, Material.COMPASS, "환경 설정", "설정 목록으로 돌아갑니다.", () -> home(player));
         menu.link(
                 48,
@@ -138,7 +148,7 @@ public final class FxSettingsCommand {
                 1,
                 Material.BELL,
                 "모두 켜기",
-                "세 항목을 모두 켭니다.",
+                "모든 소리를 켭니다.",
                 () -> saveAudio(player, menu, SoundPreferences.DEFAULT));
         menu.link(51, 3, 1, Material.SPYGLASS, "쉐이더 설정", "화질과 화면 연출을 조절합니다.", () -> open(player));
         menu.open(player);
@@ -162,7 +172,7 @@ public final class FxSettingsCommand {
         menu.area(
                 slot,
                 9,
-                bit == SoundPreferences.ALL ? 1 : 2,
+                bit == SoundPreferences.ALL ? 2 : 1,
                 MenuIcons.of(
                         on ? Material.LIME_DYE : Material.GRAY_DYE,
                         Component.text(
@@ -294,7 +304,7 @@ public final class FxSettingsCommand {
                 1,
                 Material.NAUTILUS_SHELL,
                 "소리 설정",
-                "전체 소리와 선박·낚시 알림을 조절합니다.",
+                "전체 소리와 선박·낚시·NPC 등장 효과음을 조절합니다.",
                 () -> audio(player));
         menu.open(player);
     }

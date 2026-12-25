@@ -11,6 +11,8 @@ public record SoundPreferences(int muted) {
     public static final int ALL = 1;
     public static final int SHIP = 2;
     public static final int RECORD = 4;
+    public static final int NPC = 8;
+    private static final int MASK = ALL | SHIP | RECORD | NPC;
     public static final SoundPreferences DEFAULT = new SoundPreferences(0);
     private static final ConcurrentMap<UUID, SoundPreferences> ACTIVE = new ConcurrentHashMap<>();
 
@@ -18,7 +20,7 @@ public record SoundPreferences(int muted) {
         if (value == null) return DEFAULT;
         try {
             int bits = Integer.parseInt(value);
-            return bits >= 0 && bits <= 7 ? new SoundPreferences(bits) : DEFAULT;
+            return bits >= 0 && bits <= MASK ? new SoundPreferences(bits) : DEFAULT;
         } catch (NumberFormatException ignored) {
             return DEFAULT;
         }
@@ -38,7 +40,7 @@ public record SoundPreferences(int muted) {
     }
 
     public int displayMuted() {
-        return selected(ALL) ? muted : ALL | SHIP | RECORD;
+        return selected(ALL) ? muted : MASK;
     }
 
     public boolean audible(int bit) {

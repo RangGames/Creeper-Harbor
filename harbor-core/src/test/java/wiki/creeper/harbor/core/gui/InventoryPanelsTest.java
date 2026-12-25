@@ -157,10 +157,10 @@ class InventoryPanelsTest {
 
     @Test
     void soundSwitchesShowOnlyAudibleChannels() {
-        for (int mask = 0; mask < 8; mask++) {
+        for (int mask = 0; mask < 16; mask++) {
             var state = new SoundPreferences(mask);
-            assertEquals((mask & 1) == 0 ? mask : 7, state.displayMuted());
-            for (int bit : new int[] {1, 2, 4})
+            assertEquals((mask & 1) == 0 ? mask : 15, state.displayMuted());
+            for (int bit : new int[] {1, 2, 4, 8})
                 assertEquals(state.audible(bit), (state.displayMuted() & bit) == 0);
             assertEquals(
                     mask, state.toggle(SoundPreferences.ALL).toggle(SoundPreferences.ALL).muted());
