@@ -65,9 +65,35 @@ class SkillEffectTextTest {
             assertEquals(plain.indexOf("15,000"), plain.lastIndexOf("15,000"), plain);
             assertFalse(plain.contains("</"), plain);
             if (line.contains("전직 퀘스트"))
-                assertTrue(plain.contains("Lv.30 · 15,000G · 전직 퀘스트"), plain);
+                assertTrue(plain.contains("Lv.30 · 전직 퀘스트\n전직 확정 시 15,000골드 차감"), plain);
             checked++;
         }
         assertEquals(5, checked);
+    }
+
+    @Test
+    void confirmationShowsTheActualChargeBeforeTheJob() throws IOException {
+        String messages = Files.readString(Path.of("../content/messages_ko.yml"));
+        String body =
+                messages.lines()
+                        .filter(
+                                line ->
+                                        line.contains("confirm_body:")
+                                                && line.contains("<job>")
+                                                && line.contains("<cost>"))
+                        .findFirst()
+                        .orElseThrow();
+        for (String cost : java.util.List.of("15000", "90000")) {
+            var component =
+                    MiniMessage.miniMessage()
+                            .deserialize(
+                                    body,
+                                    Placeholder.unparsed("job", "항해사"),
+                                    Placeholder.unparsed("cost", cost));
+            String text = PlainTextComponentSerializer.plainText().serialize(component);
+            assertTrue(text.lines().findFirst().orElseThrow().contains(cost + "골드가 차감됩니다."), text);
+            assertTrue(text.contains("항해사"), text);
+            assertEquals(text.indexOf(cost), text.lastIndexOf(cost), text);
+        }
     }
 }
