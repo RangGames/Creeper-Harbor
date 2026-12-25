@@ -3,8 +3,10 @@ package wiki.creeper.harbor.jobs.service;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.HashedStack;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
@@ -53,6 +55,35 @@ public final class TagPackets implements Listener {
 
         Filter(UUID id) {
             this.id = id;
+        }
+
+        // Click predictions describe the stack the client saw. Compare them against the same
+        // badge projection used on output, otherwise vanilla replays an old pickup over a newer
+        // placement. The actual items and the server's click logic stay untouched.
+        @Override
+        public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+            if (msg instanceof ServerboundContainerClickPacket click) {
+                var changed = new Int2ObjectOpenHashMap<HashedStack>(click.changedSlots().size());
+                for (var entry : click.changedSlots().int2ObjectEntrySet()) {
+                    changed.put(entry.getIntKey(), prediction(entry.getValue()));
+                }
+                msg =
+                        new ServerboundContainerClickPacket(
+                                click.containerId(),
+                                click.stateId(),
+                                click.slotNum(),
+                                click.buttonNum(),
+                                click.containerInput(),
+                                changed,
+                                prediction(click.carriedItem()));
+            }
+            super.channelRead(ctx, msg);
+        }
+
+        private static HashedStack prediction(HashedStack seen) {
+            return seen.equals(HashedStack.EMPTY)
+                    ? seen
+                    : (actual, hasher) -> seen.matches(tag(actual), hasher);
         }
 
         @Override
