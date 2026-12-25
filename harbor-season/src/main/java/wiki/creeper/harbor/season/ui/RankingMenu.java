@@ -100,7 +100,7 @@ public final class RankingMenu {
                     0,
                     Icons.model(
                             Icons.icon(
-                                    Material.SPYGLASS,
+                                    Material.ARROW,
                                     msg.get(
                                             "season.ranking.prev_board",
                                             Placeholder.parsed("board", prev.name())),
@@ -112,7 +112,7 @@ public final class RankingMenu {
                     8,
                     Icons.model(
                             Icons.icon(
-                                    Material.SPYGLASS,
+                                    Material.ARROW,
                                     msg.get(
                                             "season.ranking.next_board",
                                             Placeholder.parsed("board", next.name())),

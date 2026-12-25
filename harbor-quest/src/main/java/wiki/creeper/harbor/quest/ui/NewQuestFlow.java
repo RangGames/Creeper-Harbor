@@ -56,7 +56,7 @@ final class NewQuestFlow {
         }
         menu.button(
                 17,
-                MenuIcons.icon(Material.ARROW, msg().get("quest.dialog.back")),
+                MenuIcons.icon(Material.BARRIER, msg().get("quest.dialog.back")),
                 e -> editor.list(admin, 0));
         menu.open(admin);
     }

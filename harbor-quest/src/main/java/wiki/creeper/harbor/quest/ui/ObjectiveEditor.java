@@ -287,7 +287,7 @@ final class ObjectiveEditor {
         menu.button(
                 29,
                 MenuIcons.icon(
-                        Material.SPECTRAL_ARROW,
+                        Material.ARROW,
                         text("objective.move_up"),
                         List.of(text("objective.move_hint")),
                         false),
@@ -309,7 +309,7 @@ final class ObjectiveEditor {
         menu.button(
                 35,
                 MenuIcons.icon(
-                        Material.TNT,
+                        Material.BARRIER,
                         text("objective.delete"),
                         List.of(text("objective.delete_hint")),
                         false),

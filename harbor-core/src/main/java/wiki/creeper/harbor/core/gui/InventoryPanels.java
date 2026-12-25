@@ -224,8 +224,8 @@ final class InventoryPanels {
                         c.guide(c.name(4));
                         c.arrows();
                         c.button(47, c.label("write"));
-                        c.btn(49, 34, "a", c.label("reload"));
-                        c.button(51, c.label("mine"));
+                        c.btn(49, 34, "a", c.label("auction_list"));
+                        c.button(51, c.label("remove_post"));
                         yield c.label("wanted");
                     }
                     case CRAFT, TITLES, PICK_FISH, FURNITURE -> {
