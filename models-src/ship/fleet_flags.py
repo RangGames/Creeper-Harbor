@@ -36,6 +36,8 @@ def generate(out):
     from rowboat import badge as rowboat_badge
     write("models/item/rig/ship/rowboat/badge.json", rowboat_badge())
 
+    write("models/item/rig/ship/harbor_trawler/badge.json", rowboat_badge(flat=True))
+
     # 12 x 7 cloth on the 2.5-scale flag bone. Keep the square 8 x 8 grid intact.
     def patch(side, x, y, width, height, index):
         z = 8.5 + (x if side == "west" else 6 - x - width)
@@ -66,8 +68,8 @@ def generate(out):
     for ship in ("rowboat", "harbor_trawler", "icebreaker", "ocean_explorer"):
         path = "rig/ship/" + ship + "/flag"
         selected = badge
-        if ship == "rowboat":
-            selected = {**badge, "model": "harbor:item/rig/ship/rowboat/badge"}
+        if ship in ("rowboat", "harbor_trawler"):
+            selected = {**badge, "model": f"harbor:item/rig/ship/{ship}/badge"}
         write(
             "items/" + path + ".json",
             {

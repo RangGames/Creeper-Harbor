@@ -6,9 +6,16 @@ from rowboat import badge
 
 class PennantTest(unittest.TestCase):
     def test_edge_extension(self):
+        for flat in (False, True):
+            self.check_faces(flat)
+
+    def check_faces(self, flat):
         for side in ("west", "east"):
             grid = [[None] * 12 for _ in range(8)]
-            for cell in badge()["elements"]:
+            for cell in badge(flat)["elements"]:
+                if flat:
+                    self.assertEqual(cell["from"][0], cell["to"][0])
+                    self.assertEqual(set(cell["faces"]), {"east", "west"})
                 y = round((8 - cell["to"][1]) * 2.5)
                 self.assertAlmostEqual(cell["to"][1] - cell["from"][1], 0.4)
                 start = round((cell["from"][2] - 8) * 2.5)

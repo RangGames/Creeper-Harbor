@@ -40,15 +40,15 @@
             - {t: 20, v: [0, -30, 0]}
 
 - id: rig/ship/harbor_trawler
-  length: 3.5938
+  length: 3.0
   forward: -z
   view_range: 4.0
   default_animation: sail
   bones:
     - {name: hull, part: {item_model: "harbor:rig/ship/harbor_trawler/hull", scale: 2.5}}
-    - {name: mast, parent: hull, pivot: [0, -0.2344, 0.625], part: {item_model: "harbor:rig/ship/harbor_trawler/mast", scale: 2.5}}
-    - {name: sail, parent: mast, pivot: [0, 2.5, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 2.5}}
-    - {name: flag, parent: mast, pivot: [0, 3.125, 0], part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 2.5}}
+    # The legacy sail item slot carries the lantern below the fixed upper link.
+    - {name: lantern, parent: hull, pivot: [-0.5, 0.96875, 0.1875], part: {item_model: "harbor:rig/ship/harbor_trawler/sail", scale: 2.5}}
+    - {name: flag, parent: hull, pivot: [-0.3125, 2.125, 1.25], part: {item_model: "harbor:rig/ship/harbor_trawler/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
@@ -59,11 +59,11 @@
             - {t: 0, v: [0, -12, 0], ease: ease_in_out}
             - {t: 20, v: [0, 12, 0], ease: ease_in_out}
             - {t: 40, v: [0, -12, 0]}
-        sail:
+        lantern:
           rotation:
-            - {t: 0, v: [0, -4, 0], ease: ease_in_out}
-            - {t: 20, v: [0, 4, 0], ease: ease_in_out}
-            - {t: 40, v: [0, -4, 0]}
+            - {t: 0, v: [0, 0, -3], ease: ease_in_out}
+            - {t: 20, v: [0, 0, 3], ease: ease_in_out}
+            - {t: 40, v: [0, 0, -3]}
     storm:
       length: 20
       mode: loop
@@ -80,11 +80,11 @@
             - {t: 10, v: [0, -30, 0]}
             - {t: 15, v: [0, 30, 0]}
             - {t: 20, v: [0, -30, 0]}
-        sail:
+        lantern:
           rotation:
-            - {t: 0, v: [6, 0, 0], ease: ease_in_out}
-            - {t: 10, v: [-4, 0, 0], ease: ease_in_out}
-            - {t: 20, v: [6, 0, 0]}
+            - {t: 0, v: [0, 0, -5], ease: ease_in_out}
+            - {t: 10, v: [0, 0, 5], ease: ease_in_out}
+            - {t: 20, v: [0, 0, -5]}
 
 - id: rig/ship/icebreaker
   length: 4.0625
