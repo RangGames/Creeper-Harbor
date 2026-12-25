@@ -66,6 +66,7 @@ assets/harbor/font/speech/row74.json
 assets/harbor/font/speech/row86.json
 assets/harbor/font/speech/row98.json
 assets/harbor/font/status.json
+assets/harbor/font/storage.json
 assets/harbor/font/story_panels.json
 assets/harbor/font/talk.json
 assets/harbor/font/talk_hud.json
@@ -202,6 +203,7 @@ assets/harbor/items/ui/reef_chest.json
 assets/harbor/items/ui/reef_filter.json
 assets/harbor/items/ui/reef_log.json
 assets/harbor/items/ui/reef_shell.json
+assets/harbor/items/ui/storage_panel.json
 assets/harbor/items/ui/toggle_off.json
 assets/harbor/items/ui/toggle_on.json
 assets/harbor/items/ui/undiscovered.json
@@ -940,6 +942,8 @@ assets/harbor/textures/font/status_row_bottom_right.png
 assets/harbor/textures/font/status_row_top_left.png
 assets/harbor/textures/font/status_row_top_right.png
 assets/harbor/textures/font/status_wallet.png
+assets/harbor/textures/font/storage_bag.png
+assets/harbor/textures/font/storage_view.png
 assets/harbor/textures/font/story/affinity.png
 assets/harbor/textures/font/story/airship.png
 assets/harbor/textures/font/story/archive.png

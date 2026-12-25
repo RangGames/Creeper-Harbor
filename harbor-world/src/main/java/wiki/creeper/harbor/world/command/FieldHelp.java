@@ -46,7 +46,7 @@ final class FieldHelp {
             p.sendMessage("일반 해역에서 개인 가방을 열어 주세요.");
             return;
         }
-        p.openInventory(p.getEnderChest());
+        BagCounter.open(kit, p);
     }
 
     void escape(Player p) {

@@ -25,7 +25,7 @@ public final class ChestPanel implements Listener {
     private static final Key FONT = Key.key("harbor", "chest");
 
     /** Rows of each chest menu type; the glyph of n rows is U+E000 + n. */
-    private static final Map<MenuType, Integer> ROWS =
+    private final Map<MenuType, Integer> rowsByType =
             Map.of(
                     MenuType.GENERIC_9X1, 1,
                     MenuType.GENERIC_9X2, 2,
@@ -39,7 +39,7 @@ public final class ChestPanel implements Listener {
         if (event.getInventory().getHolder(false) instanceof BareScreen) {
             return;
         }
-        Integer rows = ROWS.get(event.getView().getMenuType());
+        Integer rows = rowsByType.get(event.getView().getMenuType());
         if (rows == null) {
             return;
         }
@@ -48,10 +48,13 @@ public final class ChestPanel implements Listener {
             title = event.getView().title();
         }
         // Back to the window's left edge (the title starts 8 px in), the panel, back to the title
-        Component panel =
-                Component.text("\uE000" + (char) (0xE000 + rows) + "\uE007", NamedTextColor.WHITE)
-                        .font(FONT)
-                        .shadowColor(ShadowColor.none());
+        if (rows == 6
+                && StoragePanels.openingBag(event.getPlayer(), event.getInventory())
+                && StoragePanels.available()) {
+            event.titleOverride(StoragePanels.bag(StoragePanels.used(event.getInventory())));
+            return;
+        }
+        Component panel = background(rows);
         event.titleOverride(
                 MenuArt.decorate(
                         event.getInventory().getHolder(false),
@@ -60,5 +63,11 @@ public final class ChestPanel implements Listener {
                         panel,
                         event.getPlayer() instanceof Player viewer
                                 && Harbor.api().fx().enabled(viewer)));
+    }
+
+    static Component background(int rows) {
+        return Component.text("\uE000" + (char) (0xE000 + rows) + "\uE007", NamedTextColor.WHITE)
+                .font(FONT)
+                .shadowColor(ShadowColor.none());
     }
 }

@@ -34,6 +34,7 @@ import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.PlayerComponent;
 import wiki.creeper.harbor.core.api.event.CurrencyChangedEvent;
+import wiki.creeper.harbor.core.gui.StoragePanels;
 import wiki.creeper.harbor.core.player.PlayerManager;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -395,7 +396,11 @@ public final class InventorySync implements Listener {
                 Bukkit.createInventory(
                         holder,
                         54,
-                        messages.get("inventory.view_title", Placeholder.unparsed("player", name)));
+                        StoragePanels.available()
+                                ? StoragePanels.inspection(name)
+                                : messages.get(
+                                        "inventory.view_title",
+                                        Placeholder.unparsed("player", name)));
         holder.set(inv);
         ItemStack[] items = ItemStack.deserializeItemsFromBytes(data.contents());
         int[] armor = {39, 38, 37, 36, 40};

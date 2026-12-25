@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "harbor:font/storage_bag.png",
+      "height": 141,
+      "ascent": 18,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/storage_view.png",
+      "height": 141,
+      "ascent": 18,
+      "chars": [
+        "\ue002"
+      ]
+    }
+  ]
+}
