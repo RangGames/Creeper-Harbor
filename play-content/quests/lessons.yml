@@ -914,7 +914,7 @@
   name: "별이 비치는 항로"
   type: "region"
   description:
-    - "공허의 지도를 펴기 전에 이슬이 준 공허 낚싯대를 챙겨. /항해 공허로 출발하고 돌아올 때는 /항해 귀항이야."
+    - "이슬이 준 낚싯대 챙겼어? 배를 타고 /항해 공허를 치면 남서쪽 부두까지 길이 떠. 돌아올 땐 /항해 귀항이야."
     - "그 바다에선 월식 낚싯대도 드물게 낚여."
   requires: {quests: [quest/main/ch7_ask_the_sea]}
   start_npc: "npc/navigator"

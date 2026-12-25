@@ -371,7 +371,7 @@
   end_npc: npc/navigator
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step1, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: step2, type: catch, target: 'region:region/lava_lake', count: 3, text: 용암 호수에서 3마리 낚기}
     - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 133, exp: 31, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
@@ -458,7 +458,7 @@
   end_npc: npc/aircrew
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step1, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: step2, type: catch, target: fish/ash_sky_ray, count: 1, text: 용암 호수 · 잿빛 하늘가오리 1마리 낚기}
     - {key: home, type: talk, target: npc/aircrew, count: 1, text: 하늬에게 돌아가 이야기 나누기, waypoint: npc/aircrew}
   rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
@@ -655,7 +655,7 @@
   end_npc: npc/navigator
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step1, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 우체국 표식 알아보기, waypoint: npc/post}
   rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
@@ -909,7 +909,7 @@
   end_npc: npc/bawi
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step1, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: step2, type: catch, target: fish/ember_minnow, count: 1, text: 용암 호수 · 잿불 피라미 1마리 낚기}
     - {key: home, type: talk, target: npc/bawi, count: 1, text: 석주에게 돌아가 이야기 나누기, waypoint: npc/bawi}
   rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/bawi, value: 2}]}
@@ -962,7 +962,7 @@
   end_npc: npc/tackle_keeper
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: catch, target: fish/gunpowder_catfish, count: 1, text: 용암 호수 · 화약고 메기 1마리 낚기 (화약 떡밥), waypoint: 'harbor_nether,-18,94,14'}
+    - {key: step1, type: catch, target: fish/gunpowder_catfish, count: 1, text: 용암 호수 · 화약고 메기 1마리 낚기 (화약 떡밥), waypoint: 'harbor_main,2382,29,14'}
     - {key: step2, type: talk, target: npc/artisan, count: 1, text: 항구 · 도윤에게 메기 입질 시간 알려 주기, waypoint: npc/artisan}
   rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/tackle_keeper, value: 2}]}
   repeat: none
@@ -1267,7 +1267,7 @@
   end_npc: npc/aircrew
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step1, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: step2, type: talk, target: npc/navigator, count: 1, text: 항구 · 해솔에게 지도 위에서 나침반 보기, waypoint: npc/navigator}
   rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/aircrew, value: 2}]}
   repeat: none
@@ -1407,7 +1407,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/blaze_rod_eel, count: 1, text: 용암 호수 · 화염막대 장어 1마리 낚기}
-    - {key: step2, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step2, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 119, exp: 27, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
   repeat: none
@@ -1624,7 +1624,7 @@
   end_npc: npc/hansol
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_nether,-18,94,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_nether,-18,94,8'}
+    - {key: step1, type: visit, target: 'point:harbor_main,2382,30,8,8', count: 1, text: 화약 창고 터 찾아가기, waypoint: 'harbor_main,2382,30,8'}
     - {key: step2, type: talk, target: npc/cook, count: 1, text: 항구 · 보리에게 창고 뒤 빈터 얘기 묻기, waypoint: npc/cook}
   rewards: {gold: 112, exp: 25, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
   repeat: none

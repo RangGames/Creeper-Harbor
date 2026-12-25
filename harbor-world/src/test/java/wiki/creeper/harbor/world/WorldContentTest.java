@@ -97,6 +97,29 @@ class WorldContentTest {
                                                 "region/harbor"))
                                 .isPresent());
                 WorldIndex index = WorldIndex.build(snapshot);
+                assertEquals(7, index.regions().size());
+                for (var entry : index.regions()) {
+                    assertEquals("harbor_main", entry.def().world());
+                    var spawn = entry.ext().spawn();
+                    assertEquals(
+                            entry.id(),
+                            index.at("harbor_main", spawn.x(), spawn.z()).orElseThrow().id());
+                }
+                for (String key : List.of("lava_lake", "void_sea")) {
+                    var entry = index.get(HarborId.parse("region/" + key)).orElseThrow();
+                    var pier = entry.ext().dock(RegionExt.DockKind.PIER).orElseThrow().at();
+                    assertEquals(
+                            entry.id(),
+                            index.at("harbor_main", pier.x(), pier.z()).orElseThrow().id());
+                    assertEquals(29.0, pier.y());
+                    for (var site : entry.ext().treasureSites()) {
+                        assertEquals(
+                                entry.id(),
+                                index.at("harbor_main", site.at().x(), site.at().z())
+                                        .orElseThrow()
+                                        .id());
+                    }
+                }
                 var messages =
                         snapshot.single(wiki.creeper.harbor.common.content.type.Messages.TYPE);
                 for (var event : snapshot.all(SeaEventDef.TYPE).values()) {

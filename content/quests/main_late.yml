@@ -1,5 +1,5 @@
 # 메인 스토리 4~7장 · 최종장 ('5. 서버 스토리' 3·4장, docs 20 6.4). 규칙은 main.yml(프롤로그~3장)과 같다.
-# 주차 잠금 ('7. 밸런스 기획' 2장): 5장 2주차, 6장 4주차. 레벨·전직 조건은 지역 해금과 맞춘다 (네더 Lv30·2차, 협만 Lv40, 해구 Lv50, 엔드 Lv60·3차).
+# 주차 잠금 ('7. 밸런스 기획' 2장): 5장 2주차, 6장 4주차. 레벨·전직 조건은 지역 해금과 맞춘다 (용암 호수 Lv30·2차, 협만 Lv40, 해구 Lv50, 공허 Lv60·3차).
 # 장 마지막 보상: 진실의 조각 1, 물비늘 3, 평판 +150, 다음 지역 진입 플래그 (world/regions.yml unlock, shops.yml 진입 장비 requires).
 # 7장 final(ch7_sea_remembers) 클리어 인원이 클라이맥스 개방 조건이다 (progress.yml climax.chapter = 7, chronicle.yml 7장 final).
 # 지점 좌표는 world/regions.yml의 세부 구역·보물 위치에 맞춘 제안값이다. 보상 수치(골드·경험치)는 제안값 (추가 제안: 지역 주간 의뢰 골드의 1~1.5배, 지역 시간당 EXP의 25~40%).
@@ -10,7 +10,7 @@
   type: main
   chapter: 4
   description:
-    - 이슬이 항해일지 1권의 마지막 장을 해독했다. "화약을 가득 실은 배 세 척이 네더의 용암 호수로 떠났다."
+    - 이슬이 항해일지 1권의 마지막 장을 해독했다. "화약을 가득 실은 배 세 척이 동쪽 용암 호수로 떠났다."
     - 그 시절 함대를 기억하는 사람은 항구에 한 명뿐이다. 길드 마스터 석주.
   requires: {quests: [quest/main/ch3_kept_promise], level: 30, job_tier: 2}
   start_npc: npc/iseul
@@ -20,7 +20,7 @@
   rewards:
     gold: 1000
     exp: 600
-    # 용암 호수 진입 장비 ('3. 아이템 목록' 1·6장: 획득처 네더 진입 퀘스트). 잃어버리거나 시즌이 바뀌면
+    # 용암 호수 진입 장비 ('3. 아이템 목록' 1·6장: 획득처 용암 호수 진입 퀘스트). 잃어버리거나 시즌이 바뀌면
     # 어부 길드 작업대(recipe/heatproof_rod)·낚시용품점(내열 장화)에서 다시 얻는다 (추가 제안)
     items:
       - {item: item/rod/heatproof, amount: 1}
@@ -38,8 +38,8 @@
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: lava_lake, type: visit, target: region:region/lava_lake, text: 항구 지상에서 내열 낚싯대와 내열 장화를 챙겨 /항해 용암}
-    - {key: lava_fish, type: catch, target: "grade:uncommon+", region: region/lava_lake, count: 6, text: 용암 낚시터에서 고급 이상 6마리 낚고 /항해 귀항}
+    - {key: lava_lake, type: visit, target: region:region/lava_lake, text: 내열 낚싯대와 내열 장화를 챙겨 배로 동쪽 용암 호수까지 항해하기 · /항해 용암}
+    - {key: lava_fish, type: catch, target: "grade:uncommon+", region: region/lava_lake, count: 6, text: 용암 낚시터에서 고급 이상 6마리 낚고 배로 돌아오기 · /항해 귀항}
   rewards: {gold: 1400, exp: 900}
 
 - id: quest/main/ch4_missing_cargo
@@ -70,9 +70,9 @@
   start_npc: npc/bawi
   end_npc: npc/bawi
   objectives:
-    - {key: depot, type: visit, target: "point:harbor_nether,-18,94,8,8", waypoint: "harbor_nether,-18,94,8", text: 화약 떡밥을 준비하고 /항해 용암으로 화약 창고 터에 가기}
-    - {key: catfish, type: catch, target: fish/gunpowder_catfish, count: 1, waypoint: "harbor_nether,-18,94,14", text: 화약 떡밥을 미끼로 화약고 메기 1마리 낚기}
-    - {key: survey_book, type: collection, target: region:region/lava_lake, count: 20, text: 용암 호수 시즌 도감 20% 채우기 (기존 등록 포함 · 이후 /항해 귀항)}
+    - {key: depot, type: visit, target: "point:harbor_main,2382,30,8,8", waypoint: "harbor_main,2382,30,8", text: 화약 떡밥을 챙겨 /항해 용암을 따라간 뒤 부두 북쪽 화약 창고 터에 내리기}
+    - {key: catfish, type: catch, target: fish/gunpowder_catfish, count: 1, waypoint: "harbor_main,2382,29,14", text: 화약 떡밥을 미끼로 화약고 메기 1마리 낚기}
+    - {key: survey_book, type: collection, target: region:region/lava_lake, count: 20, text: 용암 호수 시즌 도감 20% 채우기 (기존 등록 포함 · 귀항 안내는 /항해 귀항)}
   rewards: {gold: 1600, exp: 1100}
 
 - id: quest/main/ch4_carbon_copy
@@ -365,7 +365,7 @@
   rewards:
     gold: 2200
     exp: 1400
-    # 공허의 바다 진입 장비 ('3. 아이템 목록' 1장: 획득처 엔드 진입 퀘스트). 다시 얻기는 recipe/void_rod (추가 제안)
+    # 공허의 바다 진입 장비 ('3. 아이템 목록' 1장: 획득처 공허의 바다 진입 퀘스트). 다시 얻기는 recipe/void_rod (추가 제안)
     items:
       - {item: item/rod/void, amount: 1}
 
@@ -374,15 +374,15 @@
   type: main
   chapter: 7
   description:
-    - 엔드 너머 공허의 바다. 기록에는 '모든 기억을 삼킨 고래'가 산다고 적혀 있다.
+    - 항구에서 남서쪽으로 멀리 나가면 공허의 바다가 펼쳐진다. 기록에는 '모든 기억을 삼킨 고래'가 산다고 적혀 있다.
     - 공허의 물고기들이 모여드는 바다 한가운데에서 고래가 기억을 보여준다고 한다.
     - 보통 낚싯대로는 끝없는 바다에 줄이 닿지 않는다. 이슬이 기록과 함께 건넨 공허 낚싯대를 챙기자.
   requires: {quests: [quest/main/ch7_ask_the_sea]}
   start_npc: npc/iseul
   objectives:
-    - {key: void_sea, type: visit, target: region:region/void_sea, text: 항구 지상에서 공허 낚싯대를 챙겨 /항해 공허}
+    - {key: void_sea, type: visit, target: region:region/void_sea, text: 공허 낚싯대를 챙겨 배로 남서쪽 공허의 바다까지 항해하기 · /항해 공허}
     - {key: void_fish, type: catch, target: "grade:rare+", region: region/void_sea, count: 4, text: 공허의 바다에서 희귀 이상 어종 4마리를 낚는다}
-    - {key: heart, type: visit, target: "point:harbor_end,0,61,0,24", waypoint: "harbor_end,0,61,0", text: 낚시터 중앙에 접근해 기억을 보고 /항해 귀항}
+    - {key: heart, type: visit, target: "point:harbor_main,-1920,30,1920,24", waypoint: "harbor_main,-1920,30,1920", text: 공허 부두에 내려 낚시터 중앙으로 가기 · 기억을 본 뒤 /항해 귀항}
     - {key: memory, type: cutscene, target: cutscene/void_memory, text: 공허의 고래가 보여주는 기억을 본다}
   rewards: {gold: 2800, exp: 2000}   # 보고 NPC 없음: 기억을 보고 나면 바로 완료
 

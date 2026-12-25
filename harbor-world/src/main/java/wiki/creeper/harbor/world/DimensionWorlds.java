@@ -7,11 +7,8 @@ import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
 
 /**
- * Loads or creates the region worlds other than the main sea (balance.yml {@code world.dimensions},
- * proposed): the lava lake and the void sea are other dimensions, reached by a voyage (airship,
- * nautilus) rather than by sailing, so they live in their own worlds while every sea region shares
- * the main world. Each entry is loaded on the server it names (or on every main server when no
- * server is set). Vanilla terrain of the environment until the maps are built.
+ * Loads optional worlds declared in world.dimensions on their configured server. All seven sailing
+ * regions share the main ocean and need no extra world.
  */
 final class DimensionWorlds {
 

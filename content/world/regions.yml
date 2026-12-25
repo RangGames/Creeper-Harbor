@@ -1,7 +1,7 @@
 # Harbor-World 지역 확장 (docs 20 8.3, 모두 추가 제안). 지역 경계·진입 레벨·아이템은 regions.yml (Core RegionDef), 여기에는
 # 같은 지역 ID로 World만 쓰는 필드를 둔다. 좌표는 맵 확정 전 제안값이다.
 #
-#   order            해금 순서 (1 항구 … 7 엔드). '해금한 가장 높은 지역'(의뢰 보상·통발 상한) 판정에 쓴다
+#   order            해금 순서 (1 항구 … 7 공허). '해금한 가장 높은 지역'(의뢰 보상·통발 상한) 판정에 쓴다
 #   hourly_gold      수동 낚시 시간당 골드 ('7. 밸런스 기획' 3.2). 해도 단계 보상 = 이 값 × world.chart.step_gold_ratio
 #   server           이 지역 월드를 돌리는 서버 ID (비우면 지금 서버). 다른 서버면 ProxyBridge.requestMove로 옮긴다
 #   spawn            안전 지점 (막힌 지역에서 접속했을 때, 정류장 도착 기본값)
@@ -104,20 +104,22 @@
 - id: region/lava_lake
   order: 4
   hourly_gold: 2800
-  spawn: {x: -17.5, y: 94, z: 8.5, yaw: 0}
+  spawn: {x: 2382.5, y: 30, z: 8.5, yaw: 0}
   unlock: {job_tier: 2}                         # 2차 전직 퀘스트
+  docks:
+    - {id: lava_lake_pier, kind: pier, x: 2374.5, y: 29, z: 14.5, yaw: -90}
   areas:
-    - {id: basalt_shore, bounds: [[-750, -750], [0, -750], [0, 0], [-750, 0]]}
+    - {id: basalt_shore, bounds: [[1650, -750], [2400, -750], [2400, 0], [1650, 0]]}
   treasure_sites:
-    - {id: obsidian_shelf, x: 300, y: 35, z: -200, type: ruin}
-    - {id: ash_island, x: -420, y: 33, z: 380, type: cliff}
-    - {id: magma_vent, x: 120, y: 31, z: 520, type: shoal}
+    - {id: obsidian_shelf, x: 2700, y: 17, z: -200, type: ruin}
+    - {id: ash_island, x: 1980, y: 17, z: 380, type: cliff}
+    - {id: magma_vent, x: 2520, y: 17, z: 520, type: shoal}
   spot_candidates: [
-    [-19, 93, 14], [-17, 93, 14]
+    [2381, 29, 14], [2383, 29, 14]
   ]
   hidden_spots:
-    - {id: lava_glass_pool, x: -700, y: 31, z: -700}
-    - {id: lava_fortress_moat, x: 690, y: 31, z: 640}
+    - {id: lava_glass_pool, x: 1700, y: 28, z: -700}
+    - {id: lava_fortress_moat, x: 3090, y: 28, z: 640}
   env:
     - {type: heat}
 
@@ -182,16 +184,18 @@
 - id: region/void_sea
   order: 7
   hourly_gold: 4500
-  spawn: {x: 0.5, y: 66, z: -5.5, yaw: 0}
+  spawn: {x: -1919.5, y: 30, z: 1914.5, yaw: 0}
   unlock: {job_tier: 3}                         # 3차 전직 퀘스트
+  docks:
+    - {id: void_sea_pier, kind: pier, x: -1919.5, y: 29, z: 1912.5, yaw: 0}
   areas:
-    - {id: floating_isles, bounds: [[-300, -300], [300, -300], [300, 300], [-300, 300]]}
+    - {id: floating_isles, bounds: [[-2220, 1620], [-1620, 1620], [-1620, 2220], [-2220, 2220]]}
   treasure_sites:
-    - {id: chorus_grove, x: 250, y: 72, z: -180, type: cliff}
-    - {id: broken_gate, x: -320, y: 66, z: 260, type: ruin}
-    - {id: star_shore, x: 60, y: 61, z: 420, type: beach}
+    - {id: chorus_grove, x: -1670, y: 17, z: 1740, type: cliff}
+    - {id: broken_gate, x: -2240, y: 17, z: 2180, type: ruin}
+    - {id: star_shore, x: -1860, y: 17, z: 2340, type: beach}
   spot_candidates: [
-    [-1, 65, 0], [1, 65, 0]
+    [-1921, 29, 1920], [-1919, 29, 1920]
   ]
   hidden_spots:
-    - {id: void_eye, x: -480, y: 60, z: -480}
+    - {id: void_eye, x: -2400, y: 28, z: 1440}

@@ -275,93 +275,93 @@
   special: glide   # No.057 무지개 산호 가오리 · 날개를 크게 쳐 미끄러지듯 활공
 
 
-# ---------------------------------------------------------------- 4. 용암 호수 (네더, medium lava)
+# ---------------------------------------------------------------- 4. 용암 호수 (메인 해역, medium water)
 # 고유 동작은 리소스팩 어종 목록(fish-list.md)의 특수 애니메이션, 템플릿은 시연 데이터팩의 뇌 몹(squid → ceph/jelly) 기준 (제안값)
 - id: wild/ember_minnow
   fish_id: fish/ember_minnow
-  medium: lava
+  medium: water
   special: jump   # No.111 잿불 피라미 · 수면 위로 점프
 
 - id: wild/basalt_goby
   fish_id: fish/basalt_goby
-  medium: lava
+  medium: water
   special: startle   # No.112 현무암 망둑 · 겁먹고 뒤로 튀기
 
 - id: wild/crimson_crucian
   fish_id: fish/crimson_crucian
-  medium: lava
+  medium: water
   special: bask   # No.113 진홍 버섯 붕어 · 옆으로 누워 햇빛에 비늘 반짝이기
 
 - id: wild/warped_trout
   fish_id: fish/warped_trout
-  medium: lava
+  medium: water
   special: dart   # No.114 뒤틀린 숲 송어 · 순간 돌진
 
 - id: wild/quartz_stickleback
   fish_id: fish/quartz_stickleback
-  medium: lava
+  medium: water
   special: flare   # No.115 석영 가시고기 · 지느러미를 활짝 펴 위협
 
 - id: wild/magma_puffer
   fish_id: fish/magma_puffer
-  medium: lava
+  medium: water
   special: puff   # No.116 마그마 공 복어 · 쉬익- 소리와 함께 부풀기
 
 - id: wild/ash_sky_ray
   fish_id: fish/ash_sky_ray
   template: ray
-  medium: lava
+  medium: water
   special: glide   # No.117 잿빛 하늘가오리 · 날개를 크게 쳐 미끄러지듯 활공
 
 - id: wild/lava_loach
   fish_id: fish/lava_loach
-  medium: lava
+  medium: water
   special: coil   # No.118 용암 미꾸라지 · 몸을 똬리처럼 감았다 풀기
 
 - id: wild/basalt_carp
   fish_id: fish/basalt_carp
-  medium: lava
+  medium: water
   special: turn   # No.119 현무암 잉어 · 떼지어 한 바퀴 선회
 
 - id: wild/gunpowder_catfish
   fish_id: fish/gunpowder_catfish
-  medium: lava
+  medium: water
   special: whisker   # No.120 화약고 메기 · 수염으로 바닥을 더듬기
 
 - id: wild/blaze_rod_eel
   fish_id: fish/blaze_rod_eel
-  medium: lava
+  medium: water
   special: spin   # No.121 화염막대 장어 · 꼬리 막대를 빙글빙글 돌리기
 
 - id: wild/magma_catfish
   fish_id: fish/magma_catfish
-  medium: lava
+  medium: water
   special: whisker   # No.122 마그마 메기 · 수염으로 바닥을 더듬기
 
 - id: wild/soul_eel
   fish_id: fish/soul_eel
-  medium: lava
+  medium: water
   special: coil   # No.123 영혼 장어 · 몸을 똬리처럼 감았다 풀기
 
 - id: wild/debris_sturgeon
   fish_id: fish/debris_sturgeon
-  medium: lava
+  medium: water
   special: turn   # No.124 고대 잔해 철갑상어 · 떼지어 한 바퀴 선회
 
 - id: wild/skeleton_angler
   fish_id: fish/skeleton_angler
-  medium: lava
+  medium: water
   special: lure   # No.125 검은 해골 아귀 · 초롱을 흔들어 꾀어낸 뒤 덥석
 
 - id: wild/golden_greed
   fish_id: fish/golden_greed
-  medium: lava
+  medium: water
   special: bask   # No.127 황금 탐욕어 · 옆으로 누워 햇빛에 비늘 반짝이기 (전설·신화: 자연 스폰 없음)
 
 - id: wild/crying_ray
   fish_id: fish/crying_ray
   template: ray
-  medium: lava
+  medium: water
   special: weep   # No.128 울음 가오리 · 고개 숙여 눈물 결정 흘리기 (전설·신화: 자연 스폰 없음)
 
 
@@ -655,7 +655,7 @@
 # ---------------------------------------------------------------- 전설 (자연 스폰 없음, 연출 spawnScripted용)
 - id: wild/flame_king_carp
   fish_id: fish/flame_king_carp
-  medium: lava
+  medium: water
   special: leap
 
 - id: wild/void_nebula_fish
@@ -822,32 +822,32 @@
 - id: wild/orange_jellyfish
   fish_id: fish/orange_jellyfish   # No.177 주황 해파리
   template: jelly
-  medium: lava
+  medium: water
 
 - id: wild/orange_fat_jellyfish
   fish_id: fish/orange_fat_jellyfish   # No.178 통통 주황 해파리
   template: jelly
-  medium: lava
+  medium: water
 
 - id: wild/orange_long_jellyfish
   fish_id: fish/orange_long_jellyfish   # No.179 긴촉수 주황 해파리
   template: jelly
-  medium: lava
+  medium: water
 
 - id: wild/red_jellyfish
   fish_id: fish/red_jellyfish   # No.180 붉은 해파리
   template: jelly
-  medium: lava
+  medium: water
 
 - id: wild/red_fat_jellyfish
   fish_id: fish/red_fat_jellyfish   # No.181 통통 붉은 해파리
   template: jelly
-  medium: lava
+  medium: water
 
 - id: wild/red_long_jellyfish
   fish_id: fish/red_long_jellyfish   # No.182 긴촉수 붉은 해파리
   template: jelly
-  medium: lava
+  medium: water
 
 - id: wild/tug_jellyfish
   fish_id: fish/tug_jellyfish   # No.183 꼬마 해파리

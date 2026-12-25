@@ -179,6 +179,11 @@ public final class RegionBarrier implements Listener {
                         .filter(e -> e.def().world().equals(targetWorld))
                         .findFirst();
         if (target.isEmpty()) {
+            // Retired sea portals must not fall through to the vanilla Nether or End.
+            if (fromWorld.equals("harbor_main")) {
+                event.setCancelled(true);
+                kit.send(player, "world.sail.passage_origin");
+            }
             return;
         }
         WorldIndex.Entry region = target.get();

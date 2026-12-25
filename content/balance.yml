@@ -903,12 +903,8 @@ world:
     board_radius: 6
   nautilus:
     return_after_s: 30
-  # 바다 지역 5곳은 한 월드(harbor_main)에 이어져 있어 배로 건너간다. 다른 차원 지역만 따로 월드를 둔다 (추가 제안).
-  # World 모듈이 시작할 때 없으면 만든다: environment normal·nether·the_end, server가 있으면 그 서버만(없으면 main 역할 서버마다),
-  # structures 바닐라 구조물 생성 (기본 꺼짐). 맵을 만들기 전에는 그 차원의 바닐라 지형이다.
-  dimensions:
-    harbor_nether: {environment: nether, server: play}    # 용암 호수
-    harbor_end: {environment: the_end, server: play}      # 공허의 바다
+  # 일곱 해역은 모두 메인 월드에서 배로 연결된다.
+  dimensions: {}
   housing:
     world: harbor_islands
     server: island
@@ -1024,14 +1020,12 @@ wildlife:
   air:
     band_below: 10               # 섬 높이 −10 ~ +20
     band_above: 20
-    base_y: {default: 64, void_sea: 64}
+    base_y: {default: 64, void_sea: 30}
     bob_speed: 0.35
     bob_period_s: 4
   grid:
     default: {min_y: 0, max_y: 96}
     harbor_main: {min_y: 10, max_y: 80}   # 이 맵의 바다는 수면 y28, 바닥 y16 안팎
-    harbor_nether: {min_y: 10, max_y: 60}
-    harbor_end: {min_y: 30, max_y: 120}
     chunks_per_tick: 4
   light:
     lava: 15                     # 용암 속 어종이 어둡지 않게 밝기 고정

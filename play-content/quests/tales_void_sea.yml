@@ -13,7 +13,7 @@
   end_npc: npc/dockkeeper
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
     - {key: home, type: talk, target: npc/dockkeeper, count: 1, text: 유담에게 돌아가 이야기 나누기, waypoint: npc/dockkeeper}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/dockkeeper, value: 2}]}
@@ -152,7 +152,7 @@
   end_npc: npc/morae
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: fish/void_killifish, count: 1, text: 공허의 바다 · 공허 송사리 1마리 낚기}
     - {key: home, type: talk, target: npc/morae, count: 1, text: 지호에게 돌아가 이야기 나누기, waypoint: npc/morae}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
@@ -375,7 +375,7 @@
   end_npc: npc/post
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 3, text: 공허의 바다에서 3마리 낚기}
     - {key: home, type: talk, target: npc/post, count: 1, text: 다온에게 돌아가 이야기 나누기, waypoint: npc/post}
   rewards: {gold: 190, exp: 46, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
@@ -447,7 +447,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
-    - {key: step2, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: home, type: talk, target: npc/post, count: 1, text: 다온에게 돌아가 이야기 나누기, waypoint: npc/post}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/post, value: 2}]}
   repeat: none
@@ -738,7 +738,7 @@
   end_npc: npc/navigator
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: fish/levitating_jellyfish, count: 1, text: 공허의 바다 · 공중부양 해파리어 1마리 낚기}
     - {key: home, type: talk, target: npc/navigator, count: 1, text: 해솔에게 돌아가 이야기 나누기, waypoint: npc/navigator}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/navigator, value: 2}]}
@@ -896,7 +896,7 @@
   objectives_mode: sequence
   objectives:
     - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 해솔 곁 · 그림 가장자리에 종이 돛 펼치기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/navigator}
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: talk, target: npc/post, count: 1, text: 항구 · 다온에게 큰 그림 보내는 법 묻기, waypoint: npc/post}
   rewards: {gold: 259, exp: 58, reputation: 6, affinity: [{npc: npc/navigator, value: 6}]}
   repeat: none
@@ -1093,7 +1093,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
-    - {key: step2, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: home, type: talk, target: npc/hansol, count: 1, text: 한솔에게 돌아가 이야기 나누기, waypoint: npc/hansol}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/hansol, value: 2}]}
   repeat: none
@@ -1251,7 +1251,7 @@
   objectives_mode: sequence
   objectives:
     - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한솔 곁 · 잠자리 글씨를 등받이에 맞춰 놓기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hansol}
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 3, text: 공허의 바다에서 3마리 낚기}
     - {key: home, type: talk, target: npc/hansol, count: 1, text: 한솔에게 돌아가 이야기 나누기, waypoint: npc/hansol}
   rewards: {gold: 280, exp: 64, reputation: 6, affinity: [{npc: npc/hansol, value: 6}]}
@@ -1361,7 +1361,7 @@
   end_npc: npc/morae
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 4, text: 공허의 바다에서 4마리 낚기}
     - {key: home, type: talk, target: npc/morae, count: 1, text: 지호에게 돌아가 이야기 나누기, waypoint: npc/morae}
   rewards: {gold: 197, exp: 48, reputation: 0, affinity: [{npc: npc/morae, value: 2}]}
@@ -1540,7 +1540,7 @@
   end_npc: npc/hermit
   objectives_mode: sequence
   objectives:
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: fish/endstone_goby, count: 1, text: 공허의 바다 · 엔드석 망둑 1마리 낚기}
     - {key: home, type: talk, target: npc/hermit, count: 1, text: 한결에게 돌아가 이야기 나누기, waypoint: npc/hermit}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/hermit, value: 2}]}
@@ -1681,7 +1681,7 @@
   objectives_mode: sequence
   objectives:
     - {key: step1, type: catch, target: fish/pearl_eye_fish, count: 1, text: 공허의 바다 · 밤 · 진주눈 물고기 1마리 낚기}
-    - {key: step2, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step2, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: home, type: talk, target: npc/iseul, count: 1, text: 이슬에게 돌아가 이야기 나누기, waypoint: npc/iseul}
   rewards: {gold: 176, exp: 42, reputation: 0, affinity: [{npc: npc/iseul, value: 2}]}
   repeat: none
@@ -1788,7 +1788,7 @@
   objectives_mode: sequence
   objectives:
     - {key: promise, type: fieldwork, target: gesture/look, count: 1, text: 한결 곁 · 나란히 쓴 두 이름의 끝획 살피기 (고개 숙여 1.5초 웅크리기), waypoint: npc/hermit}
-    - {key: step1, type: visit, target: 'point:harbor_end,0,61,0,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_end,0,61,0'}
+    - {key: step1, type: visit, target: 'point:harbor_main,-1920,30,1920,24', count: 1, text: 공허 낚시터 중앙 찾아가기, waypoint: 'harbor_main,-1920,30,1920'}
     - {key: step2, type: catch, target: 'region:region/void_sea', count: 5, text: 공허의 바다에서 5마리 낚기}
     - {key: step3, type: talk, target: npc/hansol, count: 1, text: 항구 · 한솔에게 아침에 뭘 드시고 싶은지 묻기, waypoint: npc/hansol}
   rewards: {gold: 294, exp: 68, reputation: 6, affinity: [{npc: npc/hermit, value: 6}]}

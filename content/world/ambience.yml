@@ -12,7 +12,7 @@
 #                셰이더 없이(연출 강도 0) 보는 플레이어의 기본 연출이기도 하다
 #   phases       시간대 [{id, time: [시작틱, 끝틱](오버월드 시간, 24000을 넘으면 이어짐), fade(앞뒤로 서서히 바뀌는 틱),
 #                particles, shader(이 시간대에 바꿀 셰이더 값만. 시간대 세기만큼 섞인다)}]
-#                네더·엔드 지역도 오버월드 시간으로 판정한다 (해·달 위치도 오버월드 시간)
+#                용암 호수와 공허의 바다도 오버월드 시간으로 판정한다 (해·달 위치도 오버월드 시간)
 #
 # shader (값은 모두 추가 제안, 비우면 괄호 안 기본값):
 #   style        셰이더가 그리는 지역 연출 (필수)
@@ -127,6 +127,7 @@
 - id: region/lava_lake                 # 붉은 조명 + 재 파티클
   music: "harbor:music.lava_lake"
   ambient: "harbor:ambient.lava_lake"
+  weather: clear
   shader:
     style: lava
     sky_blend: 0.9
@@ -188,6 +189,7 @@
 - id: region/void_sea
   music: "harbor:music.void_sea"
   ambient: "harbor:ambient.void_sea"
+  weather: clear
   shader:
     style: void
     sky_blend: 1.0

@@ -3694,7 +3694,7 @@ world:
   sail:
     islet: "<gold>무인도"
     islet_hint: "<gray>떠오른 섬의 소문과 탐험 기록을 확인합니다."
-    passage_origin: "<yellow>탈것에서 내려 항구 땅 위에서 출발하세요. 차원에서 돌아올 때는 발판 위에서 /항해 귀항을 입력하세요."
+    passage_origin: "<yellow>항구에서 배를 타세요. <white>/항해 용암</white> 또는 <white>/항해 공허</white>로 부두까지 길을 안내받을 수 있어요."
     trade: "<gold>섬과 포구 · 해상 무역"
     trade_hint: "<gray>발견 기록과 오늘의 특산품 운임을 확인합니다."
     map: "<gold>좌클릭 <gray>· 지도 받기"
