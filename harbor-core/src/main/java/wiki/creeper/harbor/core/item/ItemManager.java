@@ -287,7 +287,11 @@ public final class ItemManager implements ItemService {
                 if (StarterTools.prepare(stack, plain.id())) fixed = true;
                 fixed |= UsageTags.apply(stack, plain.id());
                 var def = snapshot.get(ItemDef.TYPE, plain.id().id());
-                if (def.isPresent() && plain.id().id().hasPrefix("item/food/")) {
+                if (def.isPresent()
+                        && (plain.id().id().hasPrefix("item/food/")
+                                || sharedIsletModel(
+                                        plain.id(),
+                                        stack.getData(DataComponentTypes.ITEM_MODEL)))) {
                     var expected = def.get().model();
                     if (ItemModels.available(snapshot, expected)
                             && !Key.key(expected)
@@ -366,6 +370,20 @@ public final class ItemManager implements ItemService {
         if (updated.size() > 256 || updated.equals(current.lines())) return false;
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(updated));
         return true;
+    }
+
+    // Replace only the previous shared icon. A different model may be a deliberate skin.
+    static boolean sharedIsletModel(ItemId id, @Nullable Key current) {
+        if (current == null) return false;
+        String model = current.asString();
+        return switch (id.id().path()) {
+            case "item/islet/key" -> model.equals("minecraft:tripwire_hook");
+            case "item/islet/shell" -> model.equals("harbor:material/clam");
+            case "item/islet/coral" -> model.equals("harbor:material/coral_fragment");
+            case "item/islet/tablet" -> model.equals("harbor:tool/sea_chart");
+            case "item/islet/relic" -> model.equals("harbor:material/boss_scale");
+            default -> false;
+        };
     }
 
     static int matchingPrefix(List<Component> current, List<Component> legacy) {

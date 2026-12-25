@@ -34,7 +34,7 @@
   type: material
   grade: uncommon
   base_item: minecraft:paper
-  model: harbor:material/coral_fragment
+  model: harbor:islet/coral
   tradeable: false
   season_reset: true
 
@@ -44,7 +44,7 @@
   type: material
   grade: uncommon
   base_item: minecraft:paper
-  model: harbor:material/clam
+  model: harbor:islet/shell
   tradeable: false
   season_reset: true
 
@@ -94,7 +94,7 @@
   type: material
   grade: rare
   base_item: minecraft:tripwire_hook
-  model: minecraft:tripwire_hook
+  model: harbor:islet/key
   tradeable: false
   season_reset: true
 
@@ -184,7 +184,7 @@
   type: material
   grade: legendary
   base_item: minecraft:paper
-  model: harbor:tool/sea_chart
+  model: harbor:islet/tablet
   tradeable: false
   season_reset: true
 
@@ -194,7 +194,7 @@
   type: material
   grade: legendary
   base_item: minecraft:paper
-  model: harbor:material/boss_scale
+  model: harbor:islet/relic
   tradeable: false
   season_reset: true
 
