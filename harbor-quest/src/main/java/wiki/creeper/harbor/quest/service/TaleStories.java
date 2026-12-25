@@ -191,25 +191,27 @@ public final class TaleStories {
                 var messages = engine.api.messages();
                 Component line = messages.get(story.path() + ".end" + suffix(side));
                 var dialogs = engine.deps.dialogs();
-                if (dialogs.session(player).isEmpty()
-                        && !engine.deps.cutscenes().isPlaying(player)) {
-                    def.turnInNpc()
-                            .filter(
-                                    npc ->
-                                            engine.deps
-                                                    .npcs()
-                                                    .isNear(
-                                                            player,
-                                                            npc,
-                                                            engine.balance()
-                                                                    .number(
-                                                                            "npc.dialog.option_distance",
-                                                                            6)))
-                            .ifPresent(npc -> dialogs.say(player, npc, line, DialogStyle.HOLOGRAM));
+                var npc = def.turnInNpc();
+                boolean nearby =
+                        npc.isPresent()
+                                && dialogs.session(player).isEmpty()
+                                && !engine.deps.cutscenes().isPlaying(player)
+                                && engine.deps
+                                        .npcs()
+                                        .isNear(
+                                                player,
+                                                npc.get(),
+                                                engine.balance()
+                                                        .number("npc.dialog.option_distance", 6));
+                if (chat) {
+                    Component transcript =
+                            messages.get(
+                                    story.path() + ".outro", Placeholder.component("line", line));
+                    if (nearby) dialogs.sayWithChat(player, npc.orElseThrow(), line, transcript);
+                    else player.sendMessage(transcript);
+                } else if (nearby) {
+                    dialogs.say(player, npc.orElseThrow(), line, DialogStyle.HOLOGRAM);
                 }
-                if (chat)
-                    messages.send(
-                            player, story.path() + ".outro", Placeholder.component("line", line));
                 return;
             }
         }

@@ -19,6 +19,7 @@ import wiki.creeper.harbor.collection.display.DisplayCaseManager.PlotView;
 import wiki.creeper.harbor.collection.display.DisplayCaseManager.SlotRef;
 import wiki.creeper.harbor.collection.display.DisplayCaseManager.SlotView;
 import wiki.creeper.harbor.collection.service.Locs;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.world.api.HousingService;
 import wiki.creeper.harbor.world.api.PlotPermission;
 
@@ -66,6 +67,7 @@ final class DisplayCaseClicks implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onClickBlock(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         Block block = event.getClickedBlock();
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK
                 || event.getHand() != EquipmentSlot.HAND

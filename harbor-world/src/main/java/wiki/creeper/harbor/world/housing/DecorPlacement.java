@@ -30,6 +30,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.event.FurnitureRemoveEvent;
 import wiki.creeper.harbor.world.WorldKit;
@@ -368,6 +369,7 @@ public final class DecorPlacement implements Listener {
     /** Furniture placement: right-click a block inside a plot while holding furniture decor. */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getHand() != EquipmentSlot.HAND
                 || event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;

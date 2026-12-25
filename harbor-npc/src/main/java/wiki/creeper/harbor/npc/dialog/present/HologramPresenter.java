@@ -31,6 +31,8 @@ import wiki.creeper.harbor.npc.logic.SpeechText;
  */
 final class HologramPresenter implements DialogPresenter {
 
+    private record Remark(Component speaker, Component text, Component chat) {}
+
     /** One player's speech bubble. */
     private static final class Bubble {
         final NpcId npc;
@@ -39,7 +41,13 @@ final class HologramPresenter implements DialogPresenter {
         @Nullable BukkitTask expire;
         @Nullable Frame frame;
         @Nullable Interaction target;
-        @Nullable Component followUp;
+        @Nullable Remark followUp;
+
+        void flush(Player player) {
+            Remark pending = followUp;
+            followUp = null;
+            if (pending != null && player.isOnline()) player.sendMessage(pending.chat());
+        }
 
         Bubble(NpcId npc, TextDisplay display) {
             this.npc = npc;
@@ -92,6 +100,8 @@ final class HologramPresenter implements DialogPresenter {
             return;
         }
         Bubble b = bubbles.get(player.getUniqueId());
+        // Echo the whole page once, independently of the typewriter and watch timers.
+        fallback.transcript(player, frame);
         if (b != null) b.frame = frame;
         if (!api.messages().has("world_speech.reply")) {
             buttons.send(player, frame);
@@ -136,48 +146,52 @@ final class HologramPresenter implements DialogPresenter {
                 Placeholder.component("label", frame.choices().getFirst().label()));
     }
 
-    /**
-     * A session-less one-liner. Disappears after a few seconds. False if there is no NPC (the
-     * caller falls back to another style).
-     */
-    boolean bark(Player player, NpcId npc, Component speaker, Component line) {
+    /** A turn-in may finish on the same tick as the NPC's answer. Keep both channels in order. */
+    void bark(Player player, NpcId npc, Component speaker, Component line, Component chat) {
         Bubble active = bubbles.get(player.getUniqueId());
         if (active != null && active.display.isValid()) {
-            if (active.frame != null) return false;
-            // A turn-in may finish on the same tick as the NPC's last answer.
+            if (active.frame != null) {
+                player.sendMessage(chat);
+                return;
+            }
             if (active.npc.equals(npc) && active.expire != null) {
-                active.followUp = line;
-                return true;
+                active.flush(player);
+                active.followUp = new Remark(speaker, line, chat);
+                return;
             }
         }
-        if (!bubble(player, npc, speaker, line, null)) {
-            return false;
+        showRemark(player, npc, new Remark(speaker, line, chat));
+    }
+
+    private void showRemark(Player player, NpcId npc, Remark remark) {
+        boolean shown = bubble(player, npc, remark.speaker(), remark.text(), null);
+        player.sendMessage(remark.chat());
+        if (!shown) {
+            clear(player);
+            return;
         }
         Bubble b = bubbles.get(player.getUniqueId());
-        if (b != null) {
-            long ticks =
-                    SpeechText.autoTicks(balance().barkSeconds())
-                            + SpeechText.typewriterTicks(
-                                    SpeechText.length(line), balance().typewriterCharsPerTick());
-            b.expire =
-                    tasks.later(
-                            ticks,
-                            () -> {
-                                if (bubbles.get(player.getUniqueId()) == b) {
-                                    Component next = b.followUp;
-                                    if (next == null
-                                            || !player.isOnline()
-                                            || !npcs.isNear(
-                                                    player, npc, balance().optionDistance())) {
-                                        clear(player);
-                                    } else {
-                                        b.expire = null;
-                                        if (!bark(player, npc, speaker, next)) clear(player);
-                                    }
-                                }
-                            });
-        }
-        return true;
+        if (b == null) return;
+        long ticks =
+                SpeechText.autoTicks(balance().barkSeconds())
+                        + SpeechText.typewriterTicks(
+                                SpeechText.length(remark.text()),
+                                balance().typewriterCharsPerTick());
+        b.expire =
+                tasks.later(
+                        ticks,
+                        () -> {
+                            if (bubbles.get(player.getUniqueId()) != b) return;
+                            Remark next = b.followUp;
+                            if (next == null
+                                    || !player.isOnline()
+                                    || !npcs.isNear(player, npc, balance().optionDistance())) {
+                                clear(player);
+                                return;
+                            }
+                            b.followUp = null;
+                            showRemark(player, npc, next);
+                        });
     }
 
     private boolean bubble(
@@ -198,7 +212,7 @@ final class HologramPresenter implements DialogPresenter {
         }
         b.cancelTasks();
         b.frame = null;
-        b.followUp = null;
+        b.flush(player);
         Component body = text == null ? Component.empty() : text;
         int length = SpeechText.length(body);
         int perTick = balance().typewriterCharsPerTick();
@@ -287,6 +301,8 @@ final class HologramPresenter implements DialogPresenter {
 
     @Override
     public void clear(Player player) {
+        Bubble b = bubbles.get(player.getUniqueId());
+        if (b != null) b.flush(player);
         remove(player.getUniqueId());
     }
 

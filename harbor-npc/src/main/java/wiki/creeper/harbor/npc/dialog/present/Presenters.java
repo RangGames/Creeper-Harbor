@@ -37,7 +37,7 @@ public final class Presenters {
                         api,
                         tasks.main(),
                         () -> Duration.ofSeconds(npcs.balance().dialogTimeoutSeconds()));
-        this.chat = new ChatPresenter(api, buttons);
+        this.chat = new ChatPresenter(api.messages(), buttons);
         this.title =
                 new TitlePresenter(
                         api,
@@ -89,15 +89,15 @@ public final class Presenters {
             Player player, NpcId npc, Component speaker, Component line, DialogStyle style) {
         switch (style) {
             case DIALOG -> api.dialogs().notice(player, speaker, List.of(line));
-            case HOLOGRAM -> {
-                if (!hologram.bark(player, npc, speaker, line)) {
-                    player.sendMessage(chat.line(speaker, line));
-                }
-            }
+            case HOLOGRAM -> hologram.bark(player, npc, speaker, line, chat.line(speaker, line));
             case TITLE -> title.title(player, speaker, line, npcs.balance().barkSeconds());
             case ACTIONBAR -> actionBar.send(player, actionBar.line(speaker, line));
             case CHAT -> player.sendMessage(chat.line(speaker, line));
         }
+    }
+
+    public void sayWithChat(Player player, NpcId npc, Component line, Component transcript) {
+        hologram.bark(player, npc, npcs.displayName(player, npc), line, transcript);
     }
 
     /** Plugin shutdown. */

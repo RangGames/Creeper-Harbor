@@ -78,4 +78,10 @@ public interface DialogService {
      * @param style null for the NPC default style. DIALOG shows a notice screen
      */
     void say(Player player, NpcId npc, Component line, @Nullable DialogStyle style);
+
+    /** One hologram line with a preformatted transcript, e.g. a quest ending with the next lead. */
+    default void sayWithChat(Player player, NpcId npc, Component line, Component transcript) {
+        say(player, npc, line, DialogStyle.HOLOGRAM);
+        player.sendMessage(transcript);
+    }
 }

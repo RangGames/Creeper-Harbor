@@ -25,6 +25,7 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 import wiki.creeper.harbor.boss.api.event.DungeonEndEvent;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 
 /**
@@ -97,6 +98,7 @@ public final class DungeonListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK
                 || event.getHand() != EquipmentSlot.HAND) {
             return;

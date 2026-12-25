@@ -45,6 +45,7 @@ import wiki.creeper.harbor.common.ledger.LedgerError;
 import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.MailService;
 import wiki.creeper.harbor.core.api.WaypointService;
 import wiki.creeper.harbor.fishing.api.TreasureDropHook;
@@ -353,6 +354,7 @@ public final class TreasureManager implements TreasureService, TreasureDropHook,
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getHand() == null
                 || (event.getAction() != Action.RIGHT_CLICK_AIR
                         && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {

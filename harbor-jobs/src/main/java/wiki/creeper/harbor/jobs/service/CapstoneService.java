@@ -28,6 +28,7 @@ import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
 import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
@@ -269,6 +270,7 @@ public final class CapstoneService implements Listener {
 
     @EventHandler
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getAction() != Action.RIGHT_CLICK_AIR
                 && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;

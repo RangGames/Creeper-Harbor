@@ -12,6 +12,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -88,6 +89,7 @@ public final class TalkBarListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         ItemStack item = event.getItem();
         if (event.getHand() != EquipmentSlot.HAND
                 || !event.getAction().isRightClick()

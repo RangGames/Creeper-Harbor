@@ -39,6 +39,7 @@ import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.common.model.Currency;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.util.Result;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
@@ -274,6 +275,7 @@ public final class TrapManager implements TrapService, Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_BLOCK && action != Action.RIGHT_CLICK_AIR) return;
         var held = event.getItem();

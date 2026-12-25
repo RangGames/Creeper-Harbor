@@ -1,10 +1,7 @@
 package wiki.creeper.harbor.npc.entity;
 
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.BiConsumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -17,8 +14,8 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import wiki.creeper.harbor.common.id.NpcId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.Worlds;
@@ -39,7 +36,7 @@ public final class InteractionListener implements Listener {
     private final NpcManager npcs;
     private final DialogManager dialogs;
     private final AffinityManager affinity;
-    private final Map<UUID, Integer> lastClick = new HashMap<>();
+    private final ConversationClicks clicks = new ConversationClicks();
     private final BiConsumer<Player, NpcId> adminSelect;
 
     /**
@@ -60,15 +57,15 @@ public final class InteractionListener implements Listener {
     }
 
     // In 26.x precise entity clicks inherit this event's handler list. Register only once.
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
         if (event.getRightClicked() instanceof Interaction hit) {
             String owner = NpcKeys.get(hit, NpcKeys.SPEECH);
             if (owner != null) {
                 event.setCancelled(true);
                 Player player = event.getPlayer();
-                if (event.getHand() == EquipmentSlot.HAND
-                        && owner.equals(player.getUniqueId().toString())) {
+                if (owner.equals(player.getUniqueId().toString())) {
+                    clicks.markUse(player.getUniqueId(), Bukkit.getCurrentTick());
                     dialogs.speaking(player).ifPresent(id -> advance(player, id));
                 }
                 return;
@@ -79,35 +76,28 @@ public final class InteractionListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND) {
-            click(event.getPlayer(), npc.get(), true);
-        }
+        Player player = event.getPlayer();
+        clicks.markUse(player.getUniqueId(), Bukkit.getCurrentTick());
+        click(player, npc.get(), true);
     }
 
     /** Air use may already be cancelled by the server. Ignore unrelated item use outside speech. */
-    @EventHandler(priority = EventPriority.LOW)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR
                 && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Player player = event.getPlayer();
         var speaker = dialogs.speaking(player);
-        if (speaker.isEmpty()) return;
-        event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND) advance(player, speaker.get());
-    }
-
-    private boolean debounce(Player player, int cooldown) {
-        int tick = Bukkit.getCurrentTick();
-        Integer last = lastClick.get(player.getUniqueId());
-        if (last != null && tick - last < cooldown) return true;
-        lastClick.put(player.getUniqueId(), tick);
-        return false;
+        if (!clicks.captureUse(
+                player.getUniqueId(), Bukkit.getCurrentTick(), speaker.isPresent())) {
+            return;
+        }
+        DialogClicks.consume(event);
+        speaker.ifPresent(id -> advance(player, id));
     }
 
     private void advance(Player player, NpcId id) {
-        // Proposed short duplicate packet guard for page turns. New NPC interactions retain the
-        // configured cooldown.
-        if (debounce(player, 2)
+        if (!clicks.turn(player.getUniqueId(), Bukkit.getCurrentTick())
                 || player.isDead()
                 || api.players().frozen(player.getUniqueId())
                 || npcs.busyReason(player).isPresent()) return;
@@ -131,7 +121,7 @@ public final class InteractionListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        lastClick.remove(event.getPlayer().getUniqueId());
+        clicks.forget(event.getPlayer().getUniqueId());
     }
 
     private void click(Player player, NpcId id, boolean right) {
@@ -143,7 +133,12 @@ public final class InteractionListener implements Listener {
             advance(player, id);
             return;
         }
-        if (debounce(player, npcs.balance().clickCooldownTicks())) return;
+        if (player.isDead()
+                || api.players().frozen(player.getUniqueId())
+                || clicks.duplicate(
+                        player.getUniqueId(),
+                        Bukkit.getCurrentTick(),
+                        npcs.balance().clickCooldownTicks())) return;
         Location home = npcs.home(id);
         double r = def.get().interactRadius();
         if (home == null

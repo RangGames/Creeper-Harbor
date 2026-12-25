@@ -31,6 +31,7 @@ import wiki.creeper.harbor.boss.data.BossRepository;
 import wiki.creeper.harbor.boss.logic.Qte;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.ItemId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 
@@ -77,6 +78,7 @@ public final class EncounterListener implements Listener {
     /** Summon bait use (right-click) · repair kit on a deck without repair spots. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getHand() != EquipmentSlot.HAND
                 || (event.getAction() != Action.RIGHT_CLICK_AIR
                         && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {

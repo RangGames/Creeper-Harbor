@@ -87,11 +87,9 @@ public final class DialogManager implements DialogService, Listener {
     }
 
     public void start() {
-        // Clean up expired sessions (the server does not know about screens closed with ESC, so end
-        // them by time)
+        // Expire sessions even when the client closed its screen with ESC.
         var _ = tasks.timer(600, 600, this::expireSessions);
-        // Non-DIALOG styles: end when the player moves away, and keep the speech bubble and action
-        // bar up
+        // Refresh non-modal displays and close distant conversations.
         int watch = balance().watchTicks();
         var _ = tasks.timer(watch, watch, this::watch);
     }
@@ -111,8 +109,6 @@ public final class DialogManager implements DialogService, Listener {
     Map<UUID, ActiveSession> sessions() {
         return sessions;
     }
-
-    // ------------------------------------------------------------------ DialogService
 
     @Override
     public boolean open(Player player, NpcId npc) {
@@ -320,7 +316,10 @@ public final class DialogManager implements DialogService, Listener {
                 style == null ? styleOf(npc) : style);
     }
 
-    // ------------------------------------------------------------------ evaluation
+    @Override
+    public void sayWithChat(Player player, NpcId npc, Component line, Component transcript) {
+        presenters.sayWithChat(player, npc, line, transcript);
+    }
 
     /** A single condition. Unregistered keys are false (hide the choice). */
     boolean test(DialogContext ctx, DialogRef ref) {

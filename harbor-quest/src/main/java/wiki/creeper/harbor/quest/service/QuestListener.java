@@ -23,6 +23,7 @@ import wiki.creeper.harbor.collection.api.event.CollectionRegisteredEvent;
 import wiki.creeper.harbor.collection.api.event.FishReleasedEvent;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
@@ -262,6 +263,7 @@ public final class QuestListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         // Empty air clicks may be pre-cancelled by the server. Never count hitting a block.
         if (event.getHand() == EquipmentSlot.HAND && event.getAction() == Action.LEFT_CLICK_AIR) {
             services.fieldwork.tap(event.getPlayer());

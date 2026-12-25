@@ -34,6 +34,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.ItemId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.world.WorldKit;
 import wiki.creeper.harbor.world.api.SeaEventService;
@@ -416,6 +417,7 @@ public final class ShipManager implements ShipService, Listener {
     /** Using a deed or repair kit. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getHand() != EquipmentSlot.HAND
                 || (event.getAction() != Action.RIGHT_CLICK_AIR
                         && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {

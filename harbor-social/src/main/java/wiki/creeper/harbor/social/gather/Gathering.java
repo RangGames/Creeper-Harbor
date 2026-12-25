@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.content.type.ItemDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.GatheringDrops;
 import wiki.creeper.harbor.core.api.HarborApi;
@@ -259,6 +260,7 @@ public final class Gathering implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void pick(PlayerInteractEvent e) {
+        if (DialogClicks.consumed(e)) return;
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND) return;
         Player p = e.getPlayer();
         UUID id = p.getUniqueId();

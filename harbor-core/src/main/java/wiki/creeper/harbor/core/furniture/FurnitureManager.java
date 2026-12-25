@@ -55,6 +55,7 @@ import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.content.ContentSnapshot;
 import wiki.creeper.harbor.common.content.type.FurnitureDef;
 import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.core.api.DialogClicks;
 import wiki.creeper.harbor.core.api.FurnitureService;
 import wiki.creeper.harbor.core.api.FurnitureService.PlaceResult;
 import wiki.creeper.harbor.core.api.ItemModels;
@@ -240,6 +241,7 @@ public final class FurnitureManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
+        if (DialogClicks.consumed(event)) return;
         if (event.getHand() != EquipmentSlot.HAND
                 || event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;

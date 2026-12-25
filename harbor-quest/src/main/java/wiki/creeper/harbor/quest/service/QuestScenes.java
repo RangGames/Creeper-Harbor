@@ -106,13 +106,15 @@ final class QuestScenes {
                                     Placeholder.component("line", choices.get(choice).label()));
                     player.sendMessage(answer);
                     engine.api.ui().actionBar(player, answer);
-                    dialogs.say(player, npc, reply, DialogStyle.HOLOGRAM);
-                    messages.send(
+                    dialogs.sayWithChat(
                             player,
-                            "quest_scene.reply",
-                            Placeholder.component(
-                                    "speaker", engine.deps.npcs().displayName(player, npc)),
-                            Placeholder.component("line", reply));
+                            npc,
+                            reply,
+                            messages.get(
+                                    "quest_scene.reply",
+                                    Placeholder.component(
+                                            "speaker", engine.deps.npcs().displayName(player, npc)),
+                                    Placeholder.component("line", reply)));
                     // A closing exchange takes place at the actual recipient. Use the ordinary
                     // payout path.
                     if (scene.objective().key().equals("home")
