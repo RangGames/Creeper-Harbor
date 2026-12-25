@@ -222,16 +222,15 @@ final class CatalogPanels {
             case "MailMenu#show", "LetterMenu#show" -> {
                 boolean gifts = key.startsWith("Mail");
                 boolean archive = c.value(98, "").equals("archive");
-                c.btn(2, 34, gifts ? "a" : "b", "선물");
-                c.btn(4, 34, !gifts && !archive ? "a" : "b", "편지");
-                c.btn(6, 34, archive ? "a" : "b", "보관함");
-                if (c.count(9, 44) == 1
-                        && c.type(22) == Material.PAPER
-                        && c.value(97, "").equals("empty")) line(c, 22, "card", c.name(22));
+                c.btn(1, 52, gifts ? "a" : "b", "선물");
+                c.btn(4, 52, !gifts && !archive ? "a" : "b", "편지");
+                c.btn(7, 52, archive ? "a" : "b", "보관함");
+                if (c.count(9, 44) == 1 && c.value(97, "").equals("empty"))
+                    line(c, 22, "card", c.name(22));
                 c.arrows();
                 c.btn(
                         49,
-                        gifts ? 70 : 34,
+                        52,
                         "a",
                         gifts ? (c.type(49) == Material.CLOCK ? "새로고침" : "모두 받기") : "모두 읽기");
             }

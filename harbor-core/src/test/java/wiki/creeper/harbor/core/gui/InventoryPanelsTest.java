@@ -276,4 +276,40 @@ class InventoryPanelsTest {
             }
         }
     }
+
+    @Test
+    void mailTabsAndEmptyStateMatchTheActiveView() {
+        for (int view = 0; view < 3; view++) {
+            boolean archive = view == 2;
+            for (int count : new int[] {0, 1, 7, 27, 28}) {
+                var c =
+                        new Sample(6) {
+                            @Override
+                            String value(int index, String fallback) {
+                                if (index == 97 && count == 0) return "empty";
+                                if (index == 98 && archive) return "archive";
+                                return fallback;
+                            }
+
+                            @Override
+                            void btn(int s, int width, String style, String caption) {
+                                if (has(s)) {
+                                    assertEquals(52, width);
+                                    assertEquals(1, s % 3);
+                                }
+                                super.btn(s, width, style, caption);
+                            }
+                        };
+                c.slots.set(1);
+                c.slots.set(4);
+                c.slots.set(7);
+                if (count == 0) c.slots.set(22);
+                for (int i = 0; i < count; i++) c.slots.set(MenuGrid.slot(i, count, 1, 4, 7));
+                c.finish(CatalogPanels.draw(c, view == 0 ? "MailMenu#show" : "LetterMenu#show"));
+                assertTrue(c.highlights.get(1 + 3 * view));
+                assertEquals(1, c.highlights.cardinality());
+                assertEquals(count, c.cells.get(9, 45).cardinality());
+            }
+        }
+    }
 }

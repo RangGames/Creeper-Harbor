@@ -50,11 +50,20 @@ final class MailMenu {
         menu.band(0).band(5);
         if (mails.isEmpty()) menu.caption(97, "empty");
         menu.button(
-                2,
-                named(Material.CHEST, api.messages().get("economy.mail.gifts"), List.of()),
-                null);
+                1,
+                named(
+                        Material.CHEST,
+                        api.messages().get("economy.mail.gifts"),
+                        List.of(
+                                api.messages()
+                                        .get(
+                                                "economy.mail.info",
+                                                Placeholder.unparsed(
+                                                        "count", String.valueOf(mails.size()))),
+                                api.messages().get("economy.mail.info_hint"))),
+                e -> mail.post.open(player));
         menu.button(
-                6,
+                4,
                 named(
                         Material.WRITTEN_BOOK,
                         api.messages()
@@ -73,16 +82,9 @@ final class MailMenu {
                     e -> mail.post.letters(player, false, 0));
         }
         menu.button(
-                4,
-                named(
-                        Material.PAPER,
-                        api.messages()
-                                .get(
-                                        "economy.mail.info",
-                                        Placeholder.unparsed(
-                                                "count", String.valueOf(mails.size()))),
-                        List.of(api.messages().get("economy.mail.info_hint"))),
-                null);
+                7,
+                named(Material.BOOKSHELF, api.messages().get("economy.mail.archive"), List.of()),
+                e -> mail.post.letters(player, true, 0));
         int start = shown * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < mails.size(); i++) {
             MailManager.Mail m = mails.get(start + i);
@@ -100,7 +102,7 @@ final class MailMenu {
             menu.button(
                     45,
                     named(Material.ARROW, api.messages().get("economy.mail.previous"), List.of()),
-                    e -> show(player, mails, unread, shown - 1));
+                    e -> menu.afterClick(player, () -> show(player, mails, unread, shown - 1)));
         }
         long claimable = mails.stream().filter(m -> !m.held()).count();
         if (claimable == 0) {
@@ -130,7 +132,7 @@ final class MailMenu {
             menu.button(
                     53,
                     named(Material.ARROW, api.messages().get("economy.mail.next"), List.of()),
-                    e -> show(player, mails, unread, shown + 1));
+                    e -> menu.afterClick(player, () -> show(player, mails, unread, shown + 1)));
         }
         menu.open(player);
     }

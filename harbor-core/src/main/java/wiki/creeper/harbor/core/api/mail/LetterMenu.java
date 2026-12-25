@@ -38,13 +38,13 @@ final class LetterMenu {
         if (archive) menu.caption(98, "archive");
         if (rows.isEmpty()) menu.caption(97, "empty");
         if (post.friendMailEnabled()) addFriendMail(menu, p);
-        menu.button(2, MailMenu.named(Material.CHEST, text("gifts"), List.of()), e -> post.open(p));
+        menu.button(1, MailMenu.named(Material.CHEST, text("gifts"), List.of()), e -> post.open(p));
         menu.button(
                 4,
                 MailMenu.named(Material.WRITABLE_BOOK, text("letters"), List.of()),
                 e -> post.letters(p, false, 0));
         menu.button(
-                6,
+                7,
                 MailMenu.named(Material.BOOKSHELF, text("archive"), List.of()),
                 e -> post.letters(p, true, 0));
         if (rows.isEmpty())
