@@ -31,13 +31,28 @@ def verify(play, lobby):
         assert home["type"] == "talk" and home["key"] == "home"
         assert row["start_npc"] == row["end_npc"] == home["target"]
         assert row["repeat"] == "none" and row["objectives_mode"] == "sequence"
-        assert all(quests[q]["type"] == "main" for q in row["requires"]["quests"])
+        required = row["requires"]["quests"]
+        assert sum(quests[q]["type"] == "main" for q in required) == 1, key
+        assert all(quests[q]["type"] == "main" or q.startswith("quest/region/lesson_")
+                   for q in required), key
         options = set(questions[key]["home"])
         assert options - {"line", "a", "b"} in ({"reply_a", "retry_b"}, {"reply_b", "retry_a"}), key
         assert {"line", "a", "b"} <= options
         for obj in row["objectives"]:
             if obj["type"] == "talk":
                 assert obj["target"] in npcs
+    # Only a direct narrative handoff should gate another lesson. Other lessons can overlap.
+    links = {
+        "2_06_soup": "2_05_echo",
+        "3_09_frame": "3_08_reef",
+        "3_13_dish": "1_05_fire",
+        "4_10_fair": "4_05_bid",
+    }
+    for name, lesson in lessons.items():
+        prior = [k[20:] for k in lesson["requires"]["quests"] if k.startswith("quest/region/lesson_")]
+        assert prior == ([links[name]] if name in links else []), (name, prior)
+    assert set(links) <= lessons.keys()
+    assert "quest/region/bawi_gather" in quests["quest/region/shore_intro"]["requires"]["quests"]
     plaza = [q for q in index(lobby, "quests").values() if q["id"].startswith("quest/region/plaza_")]
     assert {n for n in index(lobby, "npcs") if n.startswith("npc/plaza_")} == {q["start_npc"] for q in plaza}
     assert len(plaza) == 4 and all(q["lobby"] for q in plaza)
@@ -73,9 +88,15 @@ def verify(play, lobby):
                 xp = need(level)  # Discard even the permitted one-level overflow.
         done.add(key)
         xp += row["rewards"].get("exp", 0)
-        for name, lesson in lessons.items():
-            if name not in skip and lesson["requires"]["quests"] == [key]:
-                assert not lesson["requires"].get("flags")
+        # Resolve independent branches in any file order. Never count a reward twice.
+        while True:
+            ready = [q for name, q in lessons.items()
+                     if name not in skip and q["id"] not in done
+                     and set(q["requires"]["quests"]) <= done and not q["requires"].get("flags")]
+            if not ready:
+                break
+            for lesson in ready:
+                done.add(lesson["id"])
                 xp += lesson["rewards"]["exp"]
     assert gates == [5, 12, 20, 30, 40, 50, 60]
 

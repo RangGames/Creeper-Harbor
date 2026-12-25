@@ -235,9 +235,9 @@
   name: "노래를 잊은 저녁"
   type: "region"
   description:
-    - "그 악보를 부르던 손님이 생각나. /요리에서 지금 만들 수 있는 따뜻한 한 끼를 골라 봐."
+    - "무진이 찾던 악보, 하늬한테 물어봤다며? 그 곡을 흥얼거리던 손님이 있었어. /요리에서 지금 만들 수 있는 따뜻한 한 끼를 골라 봐."
     - "풀숲에서 채소를 주워도 좋고 항구 여관에 다녀와도 좋아."
-  requires: {quests: [quest/main/ch2_drowned_notes]}
+  requires: {quests: [quest/main/ch2_drowned_notes, quest/region/lesson_2_05_echo]}
   start_npc: "npc/moss_cook"
   end_npc: "npc/moss_cook"
   objectives_mode: "sequence"
@@ -469,9 +469,9 @@
   name: "빈 명패 하나"
   type: "region"
   description:
-    - "네 물고기의 이름 옆에 누구 이름을 적을까? /어획전시와 /수족관을 한번 들여다봐."
+    - "해란이랑 얘기하고 맡긴 그 물고기 말이야. 명패에 네 이름도 새겨 줄까? /어획전시와 /수족관을 한번 들여다봐."
     - "기부할 수 있는 물고기가 또 생기면 한 마리만 부탁해."
-  requires: {quests: [quest/main/ch3_first_fish_rite], flags: ['server:aquarium_stage_2']}
+  requires: {quests: [quest/main/ch3_first_fish_rite, quest/region/lesson_3_08_reef], flags: ['server:aquarium_stage_2']}
   start_npc: "npc/aquarium_keeper"
   end_npc: "npc/aquarium_keeper"
   objectives_mode: "sequence"
@@ -1105,9 +1105,9 @@
   name: "여관 벽의 주문표"
   type: "region"
   description:
-    - "이번엔 내 부탁을 진짜 손님에게 전해 보자. /요리납품에서 주문을 먼저 보고 /요리로 재료를 알아봐."
+    - "먼저 네 몫부터 해 먹으랬던 거 기억나지? 오늘은 손님 몫도 하나 부탁할게. /요리납품에서 주문을 먼저 보고 /요리로 재료를 알아봐."
     - "준비된 접시는 먹지 말고 주문에 맞춰 내면 돼."
-  requires: {quests: [quest/main/ch3_first_fish_rite]}
+  requires: {quests: [quest/main/ch3_first_fish_rite, quest/region/lesson_1_05_fire]}
   start_npc: "npc/cook"
   end_npc: "npc/cook"
   objectives_mode: "sequence"
@@ -1138,9 +1138,9 @@
   name: "거래 내역에 남은 이름"
   type: "region"
   description:
-    - "판매한 날을 기억 못 해도 /거래내역이 있어. 경매는 /경매 내목록과 /경매 기록에서 따로 봐."
+    - "화약 상자 옆에 적어 둔 그 매상, 날짜가 빠졌어. /거래내역에서 찾아줄래? 경매는 /경매 내목록과 /경매 기록에서 따로 봐."
     - "/경매 검색 뒤에 이름을 붙여 찾아봐. 직접 등록할 땐 손에 들고 /경매 등록 뒤에 가격을 적지."
-  requires: {quests: [quest/main/ch4_powder_depot]}
+  requires: {quests: [quest/main/ch4_powder_depot, quest/region/lesson_4_05_bid]}
   start_npc: "npc/auctioneer"
   end_npc: "npc/auctioneer"
   objectives_mode: "sequence"

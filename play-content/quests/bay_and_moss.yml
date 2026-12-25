@@ -1,0 +1,292 @@
+- id: quest/region/cook_intro
+  name: 막배의 저녁상
+  type: region
+  description:
+  - 고등어가 익을 때 껍질이 살짝 말리는 거 봤어? 오늘은 네가 한 접시 구워 봐.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/cook
+  end_npc: npc/cook
+  objectives:
+  - key: task
+    type: cook
+    target: item/food/salt_mackerel
+    count: 1
+    text: 고등어 소금구이 한 접시 만들기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/artisan_intro
+  name: 내 손으로 만든 한 벌
+  type: region
+  description:
+  - 손에 익히려면 하나쯤 직접 만들어 봐야지. 미끼도 좋고 장비도 좋아.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/artisan
+  end_npc: npc/artisan
+  objectives:
+  - key: task
+    type: craft
+    target: any
+    count: 1
+    text: 요리를 제외한 제작 한 번 하기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/post_intro
+  name: 물에 젖은 소인
+  type: region
+  description:
+  - 편지에 찍힌 배 이름 좀 봐. 어느 배인지 한솔 님께 여쭤보고 와 줄래?
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/post
+  end_npc: npc/post
+  objectives:
+  - key: task
+    type: talk
+    target: npc/hansol
+    count: 1
+    text: 항구장 한솔에게 배 이름 묻기
+    waypoint: npc/hansol
+  rewards:
+    gold: 60
+    exp: 10
+
+- id: quest/region/auctioneer_intro
+  name: 첫 매상 장부
+  type: region
+  description:
+  - 장부 첫 줄을 채워 볼까? 항구에서 두 마리를 낚은 다음 덕수에게 어획물을 팔아 보고 여기로 와.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/auctioneer
+  end_npc: npc/auctioneer
+  objectives:
+  - key: stock
+    type: catch
+    target: region:region/harbor
+    count: 2
+    text: 크리퍼 항구에서 낚싯대로 물고기 2마리 낚기
+  - key: task
+    type: sell
+    target: any
+    count: 1
+    text: 어시장에서 어획물 한 번 판매하기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/navigator_intro
+  name: 은빛 물길
+  type: region
+  description:
+  - 멸치 떼가 돌아왔는지 궁금해. 잔잔한 만에서 은빛 멸치를 두 마리 낚아 봐.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/navigator
+  end_npc: npc/navigator
+  objectives:
+  - key: task
+    type: catch
+    target: fish/silver_anchovy
+    count: 2
+    text: 은빛 멸치 두 마리 낚기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/dockkeeper_intro
+  name: 기둥 밑 세입자
+  type: region
+  description:
+  - 부두 기둥 밑에 사는 작은 이웃을 소개할게. 망둥어를 낚으면 배 쪽을 한번 봐.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/dockkeeper
+  end_npc: npc/dockkeeper
+  objectives:
+  - key: task
+    type: catch
+    target: fish/dock_goby
+    count: 1
+    text: 부두 망둥어 한 마리 낚기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/shore_intro
+  name: 물방울을 세며
+  type: region
+  description:
+  - 석주 아저씨랑 갯벌에서 뭐 캤어? 이번엔 나랑 풀숲도 살펴보자. 손 갈퀴로 재료를 다섯 번 모은 뒤 어디가 더 재미있었는지 들려줘.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+    - quest/region/bawi_gather
+  start_npc: npc/shore
+  end_npc: npc/shore
+  objectives:
+  - key: task
+    type: gather
+    target: any
+    count: 5
+    text: 손 갈퀴로 다섯 번 채집하기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/trapper_intro
+  name: 부표의 매듭
+  type: region
+  description:
+  - 나무 통발을 사기 전에 태석한테 매듭부터 배워 와. 오늘은 구경만 해도 돼.
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/trapper
+  end_npc: npc/trapper
+  objectives:
+  - key: task
+    type: talk
+    target: npc/shipwright
+    count: 1
+    text: 조선공 태석과 대화하기
+    waypoint: npc/shipwright
+  rewards:
+    gold: 60
+    exp: 10
+
+- id: quest/region/aircrew_intro
+  name: 하늘에서 본 만
+  type: region
+  description:
+  - 위에서 보니 전어 떼가 꼭 리본 같더라. 오늘 잔잔만 전어를 한 마리 낚아 볼래?
+  requires:
+    quests:
+    - quest/main/ch1_first_cast
+  start_npc: npc/aircrew
+  end_npc: npc/aircrew
+  objectives:
+  - key: task
+    type: catch
+    target: fish/calm_bay_gizzard_shad
+    count: 1
+    text: 잔잔만 전어 한 마리 낚기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/moss_cook_intro
+  name: 강물 위의 간식
+  type: region
+  description:
+  - 강정을 하나 만들어 봐. 여울 피라미나 상류 버들치 한 마리와 설탕 하나가 필요해.
+  requires:
+    flags:
+    - visited/swamp
+  start_npc: npc/moss_cook
+  end_npc: npc/moss_cook
+  objectives:
+  - key: task
+    type: cook
+    target: item/food/sweet_crisp
+    count: 1
+    text: 여울 강정 한 접시 만들기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/moss_trade_intro
+  name: 안개 속 장날
+  type: region
+  description:
+  - 늪지에서 두 마리를 낚아 봐. /판매로 팔 물고기를 고르고 거래를 마쳐 봐.
+  requires:
+    flags:
+    - visited/swamp
+  start_npc: npc/moss_trade
+  end_npc: npc/moss_trade
+  objectives:
+  - key: stock
+    type: catch
+    target: region:region/swamp
+    count: 2
+    text: 이끼 강과 버섯 늪지에서 낚싯대로 물고기 2마리 낚기
+  - key: task
+    type: sell
+    target: any
+    count: 1
+    text: 어획물 한 번 판매하기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/moss_tackle_intro
+  name: 수리공의 시험 낚시
+  type: region
+  description:
+  - 줄이 고르게 감기는지 보자. 아무 물고기나 두 마리 낚고 돌아와 줘.
+  requires:
+    flags:
+    - visited/swamp
+  start_npc: npc/moss_tackle
+  end_npc: npc/moss_tackle
+  objectives:
+  - key: task
+    type: catch
+    target: any
+    count: 2
+    text: 물고기 두 마리 낚기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/moss_pilot_intro
+  name: 물살을 읽는 법
+  type: region
+  description:
+  - 여울 피라미 한 마리만 낚아 봐. 녀석이 차고 나갈 때 줄이 당기는 방향을 잘 봐 둬.
+  requires:
+    flags:
+    - visited/swamp
+  start_npc: npc/moss_pilot
+  end_npc: npc/moss_pilot
+  objectives:
+  - key: task
+    type: catch
+    target: fish/riffle_minnow
+    count: 1
+    text: 여울 피라미 한 마리 낚기
+  rewards:
+    gold: 120
+    exp: 30
+
+- id: quest/region/moss_guide_intro
+  name: 버섯 그늘의 기록
+  type: region
+  description:
+  - 풀숲과 물가의 반짝임을 찾아봐. 손 갈퀴로 세 번 채집하고 돌아오면 내 수첩을 보여 줄게.
+  requires:
+    flags:
+    - visited/swamp
+  start_npc: npc/moss_guide
+  end_npc: npc/moss_guide
+  objectives:
+  - key: task
+    type: gather
+    target: any
+    count: 3
+    text: 손 갈퀴로 세 번 채집하기
+  rewards:
+    gold: 120
+    exp: 30
