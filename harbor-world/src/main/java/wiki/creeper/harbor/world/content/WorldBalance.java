@@ -1,6 +1,7 @@
 package wiki.creeper.harbor.world.content;
 
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.id.RegionId;
 
 /**
  * The world section of balance.yml (docs 20 8.4). Missing values fall back to the documented value
@@ -292,6 +293,18 @@ public record WorldBalance(Balance b) {
     /** Flight speed (blocks/tick). */
     public double airshipSpeed() {
         return b.number("world.airship.speed", 1.2);
+    }
+
+    /** Proposed minimum for both crossings of the ridge south of the harbor. */
+    public double airshipAltitude(RegionId from, RegionId to) {
+        RegionId harbor = RegionId.parse("region/harbor");
+        RegionId coral = RegionId.parse("region/coral_isles");
+        if ((from.equals(harbor) && to.equals(coral))
+                || (from.equals(coral) && to.equals(harbor))) {
+            return Math.max(
+                    airshipAltitude(), b.number("world.airship.harbor_coral_altitude", 130));
+        }
+        return airshipAltitude();
     }
 
     public double airshipAltitude() {

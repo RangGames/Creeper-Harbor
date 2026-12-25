@@ -77,6 +77,7 @@ public final class RideManager implements RideService, Listener {
 
     private static final class Flight {
         final HappyGhast ghast;
+        final AirshipSeats seats = new AirshipSeats();
         final List<Location> path;
         final Location arrival;
         final RegionId dest;
@@ -317,18 +318,21 @@ public final class RideManager implements RideService, Listener {
         }
         WorldBalance b = kit.balance();
         int capacity = Math.max(1, b.airshipCapacity());
+        boolean launched = false;
         for (int i = 0; i < boarding.size(); i += capacity) {
-            launch(
-                    origin,
-                    to.get(),
-                    boarding.subList(i, Math.min(boarding.size(), i + capacity)),
-                    b);
+            launched |=
+                    launch(
+                            origin,
+                            fromId,
+                            to.get(),
+                            boarding.subList(i, Math.min(boarding.size(), i + capacity)),
+                            b);
         }
-        return true;
+        return launched;
     }
 
     private Optional<Flight> flightOf(Player player) {
-        return flights.stream().filter(f -> f.ghast.getPassengers().contains(player)).findFirst();
+        return flights.stream().filter(f -> f.seats.carries(player)).findFirst();
     }
 
     @Override
@@ -360,13 +364,13 @@ public final class RideManager implements RideService, Listener {
         Flight f = flight.get();
         leaving.add(uuid);
         try {
-            f.ghast.removePassenger(player);
+            f.seats.release(player);
         } finally {
             leaving.remove(uuid);
         }
         var _ = player.teleport(f.arrival);
         kit.send(player, "world.airship.arrived");
-        if (f.ghast.getPassengers().isEmpty()) {
+        if (f.seats.empty()) {
             land(f);
         }
         return true;
@@ -495,6 +499,7 @@ public final class RideManager implements RideService, Listener {
                         for (int i = 0; i < riders.size(); i += capacity) {
                             launch(
                                     origin,
+                                    from.region().id(),
                                     dest.get(),
                                     riders.subList(i, Math.min(riders.size(), i + capacity)),
                                     b);
@@ -503,15 +508,18 @@ public final class RideManager implements RideService, Listener {
         }
     }
 
-    private void launch(Location origin, Stop dest, List<Player> riders, WorldBalance b) {
+    private boolean launch(
+            Location origin, RegionId from, Stop dest, List<Player> riders, WorldBalance b) {
         World world = origin.getWorld();
         if (world == null) {
-            return;
+            return false;
         }
         RegionExt.Point d = dest.dock().at();
         Location arrival = new Location(world, d.x(), d.y(), d.z(), d.yaw(), 0);
         double altitude =
-                Math.max(b.airshipAltitude(), Math.max(origin.getY(), arrival.getY()) + 20);
+                Math.max(
+                        b.airshipAltitude(from, dest.region().id()),
+                        Math.max(origin.getY(), arrival.getY()) + 20);
         List<Location> path = new ArrayList<>();
         path.add(origin.clone().add(0, 2, 0));
         path.add(new Location(world, origin.getX(), altitude, origin.getZ()));
@@ -524,6 +532,7 @@ public final class RideManager implements RideService, Listener {
                         g -> {
                             g.setPersistent(false);
                             g.setAI(false);
+                            g.setGravity(false);
                             g.setInvulnerable(true);
                             g.setSilent(true);
                             g.getPersistentDataContainer()
@@ -531,14 +540,21 @@ public final class RideManager implements RideService, Listener {
                             EntityEquipment eq = g.getEquipment();
                             eq.setItem(EquipmentSlot.BODY, ItemStack.of(Material.WHITE_HARNESS));
                         });
+        Flight flight = new Flight(ghast, path, arrival, dest.region().id());
         for (Player p : riders) {
-            ghast.addPassenger(p);
+            if (!flight.seats.board(ghast, p)) {
+                kit.send(p, "world.airship.cancelled");
+                continue;
+            }
             kit.send(
                     p,
                     "world.airship.departed",
                     Placeholder.parsed("name", dest.region().def().name()));
         }
-        Flight flight = new Flight(ghast, path, arrival, dest.region().id());
+        if (flight.seats.empty()) {
+            ghast.remove();
+            return false;
+        }
         flight.sound =
                 HarborSounds.loopFrom(
                         kit.tasks(),
@@ -546,6 +562,7 @@ public final class RideManager implements RideService, Listener {
                         AIRSHIP_SOUND,
                         HarborSounds.Options.DEFAULT.withSource(Sound.Source.NEUTRAL));
         flights.add(flight);
+        return true;
     }
 
     /** Every tick: moves along the path (teleport, passengers come along). */
@@ -553,9 +570,7 @@ public final class RideManager implements RideService, Listener {
         double speed = kit.balance().airshipSpeed();
         for (Flight f : List.copyOf(flights)) {
             if (!f.ghast.isValid()) {
-                flights.remove(f);
-                f.sound.stop();
-                releaseTickets(f);
+                land(f);
                 continue;
             }
             if (f.segment >= f.path.size() - 1) {
@@ -631,14 +646,11 @@ public final class RideManager implements RideService, Listener {
     private void land(Flight f) {
         flights.remove(f);
         f.sound.stop();
-        List<Entity> passengers = List.copyOf(f.ghast.getPassengers());
-        f.ghast.eject();
+        List<Player> riders = f.seats.releaseAll();
         f.ghast.remove();
-        for (Entity e : passengers) {
-            var _ = e.teleport(f.arrival);
-            if (e instanceof Player p) {
-                kit.send(p, "world.airship.arrived");
-            }
+        for (Player p : riders) {
+            var _ = p.teleport(f.arrival);
+            kit.send(p, "world.airship.arrived");
         }
         releaseTickets(f);
     }
@@ -649,7 +661,7 @@ public final class RideManager implements RideService, Listener {
             return;
         }
         for (Flight f : flights) {
-            if (f.ghast.equals(event.getDismounted()) && f.segment < f.path.size() - 1) {
+            if (f.seats.owns(event.getDismounted())) {
                 event.setCancelled(true);
                 if (event.getEntity() instanceof Player p) {
                     kit.actionBar(p, "world.airship.no_dismount");
@@ -729,17 +741,20 @@ public final class RideManager implements RideService, Listener {
             r.nautilus.remove();
         }
         for (Flight f : List.copyOf(flights)) {
-            if (f.ghast.getPassengers().contains(event.getPlayer())) {
+            if (f.seats.carries(event.getPlayer())) {
                 // If the dismount block (onDismount) catches it, the player quits while still
                 // riding the
                 // non-persistent ghast
                 leaving.add(uuid);
                 try {
-                    f.ghast.removePassenger(event.getPlayer());
+                    f.seats.release(event.getPlayer());
                 } finally {
                     leaving.remove(uuid);
                 }
                 var _ = event.getPlayer().teleport(f.arrival);
+                if (f.seats.empty()) {
+                    land(f);
+                }
             }
         }
     }
@@ -750,7 +765,7 @@ public final class RideManager implements RideService, Listener {
     public HandoffBlocker handoffBlocker() {
         return (player, destination) -> {
             for (Flight f : flights) {
-                if (f.ghast.getPassengers().contains(player)) {
+                if (f.seats.carries(player)) {
                     return new HandoffBlocker.Deny("airship");
                 }
             }

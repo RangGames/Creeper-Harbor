@@ -899,6 +899,7 @@ world:
     capacity: 4
     speed: 1.2                # 블록/틱
     altitude: 110
+    harbor_coral_altitude: 130  # 항구 ↔ 산호 군도 산악 구간 최저 순항 고도 (제안값)
     board_radius: 6
   nautilus:
     return_after_s: 30
