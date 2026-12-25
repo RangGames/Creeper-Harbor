@@ -6,6 +6,8 @@ import static wiki.creeper.harbor.mahjong.BoutiqueControls.*;
 
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
@@ -60,7 +62,7 @@ final class Bakery implements Listener {
         }
     }
 
-    void register(Commands commands) {
+    LiteralCommandNode<CommandSourceStack> register(Commands commands) {
         var root =
                 Commands.literal("부띠끄")
                         .requires(
@@ -129,7 +131,9 @@ final class Bakery implements Listener {
                                                                     }
                                                                     return 1;
                                                                 })));
-        commands.register(root.build(), "크리퍼 부띠끄", List.of("bakery", "빵집", "부티크"));
+        var cmd = root.build();
+        commands.register(cmd, "크리퍼 부띠끄", List.of("bakery", "빵집", "부티크"));
+        return cmd;
     }
 
     boolean playing(Player p) {
@@ -386,7 +390,7 @@ final class Bakery implements Listener {
                                                 + game.phase.title
                                                 + " · "
                                                 + summary
-                                                + "   /부띠끄",
+                                                + "   /미니게임 크리퍼부띠끄",
                                         AQUA));
                     }
                 }
@@ -454,7 +458,7 @@ final class Bakery implements Listener {
                 plugin.getSLF4JLogger()
                         .warn("Boutique camera tracking timed out for {}", p.getName());
                 detach(p, true);
-                p.sendMessage(Component.text("카메라 연결 지연 · /부띠끄 로 다시 열어 주세요", YELLOW));
+                p.sendMessage(Component.text("카메라 연결 지연 · /미니게임 크리퍼부띠끄 로 다시 열어 주세요", YELLOW));
             }
             case ATTACH -> {
                 // The server can retain a target that the client has already discarded.

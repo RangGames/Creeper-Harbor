@@ -1,6 +1,8 @@
 package wiki.creeper.harbor.mahjong;
 
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.dialog.Dialog;
@@ -79,7 +81,7 @@ final class TidePuzzle implements Listener {
         saveKey = new NamespacedKey(plugin, "tide_v1");
     }
 
-    void register(Commands commands) {
+    LiteralCommandNode<CommandSourceStack> register(Commands commands) {
         var cmd =
                 Commands.literal("2048")
                         .requires(
@@ -101,6 +103,7 @@ final class TidePuzzle implements Listener {
                                                 }))
                         .build();
         commands.register(cmd, "항구의 밀물 퍼즐", List.of("밀물", "tide"));
+        return cmd;
     }
 
     boolean playing(Player p) {

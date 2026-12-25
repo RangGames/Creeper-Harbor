@@ -1,6 +1,8 @@
 package wiki.creeper.harbor.mahjong;
 
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.HashMap;
 import java.util.List;
@@ -83,7 +85,7 @@ final class Rhythm implements Listener {
         this.seating = seating;
     }
 
-    void register(Commands commands) {
+    LiteralCommandNode<CommandSourceStack> register(Commands commands) {
         var cmd =
                 Commands.literal("리듬")
                         .requires(
@@ -105,6 +107,7 @@ final class Rhythm implements Listener {
                                                 }))
                         .build();
         commands.register(cmd, "Tide Beat", List.of("ddr", "rhythm"));
+        return cmd;
     }
 
     boolean playing(Player p) {

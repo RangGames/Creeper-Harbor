@@ -74,10 +74,13 @@ public final class HarborMahjongPlugin extends HarborModule {
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> {
-                            commands.register(event.registrar());
-                            tide.register(event.registrar());
-                            beat.register(event.registrar());
-                            shops.register(event.registrar());
+                            var registry = event.registrar();
+                            MiniGames.register(
+                                    registry,
+                                    shops.register(registry),
+                                    tide.register(registry),
+                                    beat.register(registry),
+                                    commands.register(registry));
                         });
         var _ =
                 ctx.tasks()

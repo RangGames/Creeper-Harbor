@@ -29,7 +29,7 @@ final class MahjongCommands {
         this.msg = msg;
     }
 
-    void register(Commands commands) {
+    LiteralCommandNode<CommandSourceStack> register(Commands commands) {
         LiteralCommandNode<CommandSourceStack> root =
                 Commands.literal("마작")
                         .requires(
@@ -71,6 +71,7 @@ final class MahjongCommands {
                 root,
                 "마작 (메뉴: /마작, 혼자: /마작 혼자 하|중|상, 친구와: /마작 방만들기 · /마작 참가 <코드>, 전적: /마작 기록, 랭크전: /마작 랭크 · /마작 순위)",
                 List.of("mahjong"));
+        return root;
     }
 
     /** {@code /마작 <name>} with the normal bots, or {@code /마작 <name> 하|중|상}. */
