@@ -89,7 +89,9 @@ public final class InteractionListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR
-                && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+                && event.getAction() != Action.RIGHT_CLICK_BLOCK
+                && event.getAction() != Action.LEFT_CLICK_AIR
+                && event.getAction() != Action.LEFT_CLICK_BLOCK) return;
         Player player = event.getPlayer();
         var speaker = dialogs.speaking(player);
         if (!clicks.captureUse(
@@ -110,6 +112,14 @@ public final class InteractionListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent event) {
+        Player attacker = event.getPlayer();
+        var speaker = dialogs.speaking(attacker);
+        if (speaker.isPresent()) {
+            event.setCancelled(true);
+            clicks.markUse(attacker.getUniqueId(), Bukkit.getCurrentTick());
+            advance(attacker, speaker.get());
+            return;
+        }
         Optional<NpcId> npc = npcs.npcOf(event.getAttacked());
         if (npc.isEmpty()) {
             return;

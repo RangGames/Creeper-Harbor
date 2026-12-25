@@ -196,8 +196,8 @@ final class DialogueLayout {
         }
         if (!labels.isEmpty()) {
             if (many) out.append(art(0xeba2, -75, 8));
-            out.append(art(0xeba1, -21, 8));
-            out.append(art(0xeba3, 38, 10));
+            out.append(art(0xeba4, -21, 8));
+            out.append(art(0xeba3, 38, 9));
         }
         String heading = title.isBlank() ? name : title + " " + name;
         if (!heading.isBlank()) {
@@ -218,7 +218,14 @@ final class DialogueLayout {
             for (int i = start; i < start + visible; i++) {
                 String label = labels.get(i);
                 if (header) label = label.replaceFirst("^[?!◀] +", "");
-                String value = fit((i == selected ? "› " : "") + label, 8, 111);
+                String value = fit(label, 8, 103);
+                if (i == selected) {
+                    out.append(
+                            art(
+                                    0xe140 + first + i - start,
+                                    CENTER - Math.round(width(value, 8) / 2) - 5,
+                                    4));
+                }
                 out.append(
                         row(
                                 MENU_ROWS[first + i - start],

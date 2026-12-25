@@ -900,6 +900,7 @@ assets/harbor/textures/font/settings/scale_7.png
 assets/harbor/textures/font/settings/scale_8.png
 assets/harbor/textures/font/settings/shader0.png
 assets/harbor/textures/font/settings/shader1.png
+assets/harbor/textures/font/speech/both.png
 assets/harbor/textures/font/speech/focus.png
 assets/harbor/textures/font/speech/keyf.png
 assets/harbor/textures/font/speech/menu.png
@@ -921,6 +922,7 @@ assets/harbor/textures/font/speech/mouse95.png
 assets/harbor/textures/font/speech/mousehigh.png
 assets/harbor/textures/font/speech/name.png
 assets/harbor/textures/font/speech/namewide.png
+assets/harbor/textures/font/speech/pointer.png
 assets/harbor/textures/font/speech/right.png
 assets/harbor/textures/font/speech/shade.png
 assets/harbor/textures/font/speech/shadebottom.png

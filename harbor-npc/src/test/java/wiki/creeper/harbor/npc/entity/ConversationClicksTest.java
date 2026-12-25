@@ -48,7 +48,13 @@ class ConversationClicksTest {
     void equippedHandCannotUseAnItemOrBlockOnTheSameClick() {
         var held = new ItemStack() {};
         for (var hand : new EquipmentSlot[] {EquipmentSlot.HAND, EquipmentSlot.OFF_HAND}) {
-            for (var target : new Action[] {Action.RIGHT_CLICK_AIR, Action.RIGHT_CLICK_BLOCK}) {
+            for (var target :
+                    new Action[] {
+                        Action.RIGHT_CLICK_AIR,
+                        Action.RIGHT_CLICK_BLOCK,
+                        Action.LEFT_CLICK_AIR,
+                        Action.LEFT_CLICK_BLOCK
+                    }) {
                 var event = new PlayerInteractEvent(null, target, held, null, BlockFace.SELF, hand);
                 var unrelated =
                         new PlayerInteractEvent(null, target, held, null, BlockFace.SELF, hand);

@@ -83,9 +83,21 @@ class DialogueLayoutTest {
             String text = DialogueLayout.plain(layout("말", count).render());
             assertEquals(text.indexOf("선택0"), text.lastIndexOf("선택0"));
             assertTrue(text.contains("선택0"));
-            assertTrue(text.contains("\ueba1"));
+            assertTrue(text.contains("\ueba4"));
             assertTrue(text.contains("\ueba2"));
             assertTrue(text.contains("\ueba3"));
+        }
+    }
+
+    @Test
+    void pointerFollowsHighlightedRowThroughScrollAndWrap() {
+        var d = layout("말", 8);
+        for (int row : new int[] {1, 2, 3, 3, 3, 4, 5, 6, 1}) {
+            String text = DialogueLayout.plain(d.render());
+            assertTrue(text.contains(Character.toString(0xe130 + row)));
+            assertTrue(text.contains(Character.toString(0xe140 + row)));
+            assertEquals(1L, text.chars().filter(c -> c >= 0xe141 && c <= 0xe146).count());
+            assertTrue(d.rotate(1));
         }
     }
 }

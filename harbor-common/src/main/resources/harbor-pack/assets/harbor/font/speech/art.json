@@ -179,6 +179,69 @@
       "chars": [
         ""
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/both.png",
+      "height": 9,
+      "ascent": -9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/pointer.png",
+      "height": 140,
+      "ascent": 140,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/pointer.png",
+      "height": 140,
+      "ascent": 126,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/pointer.png",
+      "height": 140,
+      "ascent": 112,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/pointer.png",
+      "height": 140,
+      "ascent": 98,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/pointer.png",
+      "height": 140,
+      "ascent": 84,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "harbor:font/speech/pointer.png",
+      "height": 140,
+      "ascent": 70,
+      "chars": [
+        ""
+      ]
     }
   ]
 }
