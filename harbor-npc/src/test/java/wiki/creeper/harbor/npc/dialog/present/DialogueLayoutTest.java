@@ -10,6 +10,10 @@ import wiki.creeper.harbor.core.api.Dialogs;
 
 class DialogueLayoutTest {
     private static DialogueLayout layout(String body, int count) {
+        return layout(body, count, false);
+    }
+
+    private static DialogueLayout layout(String body, int count, boolean high) {
         return new DialogueLayout(
                 "항구장",
                 "",
@@ -25,7 +29,8 @@ class DialogueLayoutTest {
                 "휠로 선택",
                 "닫기",
                 "선택 확정",
-                false);
+                false,
+                high);
     }
 
     @Test
@@ -135,5 +140,35 @@ class DialogueLayoutTest {
         assertTrue(DialogueLayout.plain(d.render()).contains("🌊"));
         assertTrue(d.revealNext());
         assertFalse(d.typing());
+    }
+
+    @Test
+    void onlyNewSpokenCharactersHaveSound() {
+        for (boolean high : new boolean[] {false, true}) {
+            var d = layout("한 솔!\n항구\n등대", 3, high);
+            float factor = high ? 1.27f : 1;
+            float first = d.takePitch();
+            assertTrue(first >= .99f * factor && first <= 1.13f * factor);
+            assertFalse(d.rotate(1));
+            assertEquals(0f, d.takePitch());
+            assertTrue(d.revealNext());
+            assertEquals(0f, d.takePitch());
+            assertTrue(d.revealNext());
+            float second = d.takePitch();
+            assertTrue(second >= 1.15f * factor && second <= 1.31f * factor);
+            assertTrue(d.revealNext());
+            assertEquals(0f, d.takePitch());
+            assertTrue(d.revealNext());
+            assertTrue(d.takePitch() > 0);
+            assertTrue(d.completeText());
+            assertEquals(0f, d.takePitch());
+            assertTrue(d.forward());
+            assertTrue(d.takePitch() > 0);
+            assertTrue(d.rotate(1));
+            assertEquals(0f, d.takePitch());
+            assertTrue(d.completeText());
+            assertEquals(0f, d.takePitch());
+        }
+        assertEquals(0f, layout("", 2).takePitch());
     }
 }

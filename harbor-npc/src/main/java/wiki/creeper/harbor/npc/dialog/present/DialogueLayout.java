@@ -2,6 +2,7 @@ package wiki.creeper.harbor.npc.dialog.present;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.ShadowColor;
@@ -31,6 +32,9 @@ final class DialogueLayout {
     private final boolean nextOnly;
     private final String select;
     private final String close;
+    private final boolean higherVoice;
+    private boolean upper;
+    private int sounded;
     private int revealed = 1;
     private int page;
     private int selected;
@@ -45,7 +49,9 @@ final class DialogueLayout {
             String select,
             String close,
             String confirm,
-            boolean nextOnly) {
+            boolean nextOnly,
+            boolean higherVoice) {
+        this.higherVoice = higherVoice;
         this.nextOnly = nextOnly;
         this.confirm = confirm;
         this.name = plain(speaker);
@@ -134,6 +140,7 @@ final class DialogueLayout {
         if (last()) return false;
         page++;
         revealed = 1;
+        sounded = 0;
         return true;
     }
 
@@ -159,7 +166,30 @@ final class DialogueLayout {
     boolean completeText() {
         if (!typing()) return false;
         revealed = pageLength();
+        sounded = revealed;
         return true;
+    }
+
+    // Consume a cue once, even when the same page is resent for scrolling or HUD refresh.
+    float takePitch() {
+        if (sounded == revealed) return 0;
+        sounded = revealed;
+        int index = revealed - 1;
+        for (int i = page * 2; i < Math.min(page * 2 + 2, lines.size()); i++) {
+            String line = lines.get(i);
+            int count = line.codePointCount(0, line.length());
+            if (index < count) {
+                int cp = line.codePointAt(line.offsetByCodePoints(0, index));
+                if (!Character.isLetterOrDigit(cp)) return 0;
+                float pitch =
+                        (upper ? 1.15f : .99f)
+                                + ThreadLocalRandom.current().nextFloat() * (upper ? .16f : .14f);
+                upper = !upper;
+                return higherVoice ? pitch * 1.27f : pitch;
+            }
+            index -= count;
+        }
+        return 0;
     }
 
     boolean rotate(int delta) {

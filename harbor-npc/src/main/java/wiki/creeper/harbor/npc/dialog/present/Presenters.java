@@ -3,9 +3,12 @@ package wiki.creeper.harbor.npc.dialog.present;
 import io.papermc.paper.entity.LookAnchor;
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -18,9 +21,12 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.HarborApi;
+import wiki.creeper.harbor.core.api.HarborSounds;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.npc.NpcKeys;
 import wiki.creeper.harbor.npc.api.DialogStyle;
+import wiki.creeper.harbor.npc.content.NpcDef;
+import wiki.creeper.harbor.npc.content.Skin;
 import wiki.creeper.harbor.npc.entity.NpcManager;
 
 /** One player-local action bar for all conversation styles, including external quest speech. */
@@ -30,6 +36,24 @@ public final class Presenters {
     private final Plugin plugin;
     private final NpcManager npcs;
     private final Map<UUID, View> views = new HashMap<>();
+    private final Set<UUID> openWindows = new HashSet<>();
+    private static final String PAGE = "minecraft:item.book.page_turn";
+
+    private static void cue(Player p, String key, float volume, float pitch) {
+        HarborSounds.play(p, key, HarborSounds.Options.DEFAULT.withVolume(volume).withPitch(pitch));
+    }
+
+    // A quest handoff may close and reopen a view in the same tick.
+    private void closeEndedWindows() {
+        var iterator = openWindows.iterator();
+        while (iterator.hasNext()) {
+            UUID id = iterator.next();
+            if (views.containsKey(id)) continue;
+            iterator.remove();
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && !p.isDead()) cue(p, PAGE, .14f, .82f);
+        }
+    }
 
     private static final class View {
         final DialogueLayout layout;
@@ -60,6 +84,14 @@ public final class Presenters {
         var _ = tasks.timer(1, 1, this::follow);
     }
 
+    private static final String TALK = "harbor_dialogue:talk";
+    private static final HarborSounds.Options VOICE =
+            HarborSounds.Options.DEFAULT.withSource(Sound.Source.NEUTRAL).withVolume(.23f);
+
+    private boolean higherVoice(NpcId npc) {
+        return npcs.def(npc).map(NpcDef::skin).map(Skin::slim).orElse(false);
+    }
+
     private String label(String key) {
         return DialogueLayout.plain(api.messages().get("npc.dialog." + key));
     }
@@ -83,7 +115,8 @@ public final class Presenters {
                         label("wheel_hud"),
                         label("close"),
                         label("confirm_hud"),
-                        frame.nextOnly());
+                        frame.nextOnly(),
+                        higherVoice(frame.npc()));
         View view = new View(layout, frame);
         if (previous != null) {
             view.target = previous.target;
@@ -116,11 +149,16 @@ public final class Presenters {
         }
         views.put(player.getUniqueId(), view);
         anchor(player, view);
+        if (openWindows.add(player.getUniqueId())) cue(player, PAGE, .13f, 1.32f);
         send(player, view);
     }
 
     private void send(Player player, View view) {
         api.ui().actionBar(player, view.cached);
+        float pitch = view.layout.takePitch();
+        if (pitch > 0 && HarborSounds.available(api.content().snapshot(), TALK)) {
+            HarborSounds.play(player, TALK, VOICE.withPitch(pitch));
+        }
     }
 
     private void redraw(Player p, View view) {
@@ -131,15 +169,28 @@ public final class Presenters {
     public boolean confirm(Player player) {
         View view = views.get(player.getUniqueId());
         if (view == null) return false;
-        if (view.layout.completeText() || view.layout.forward()) redraw(player, view);
-        else if (view.frame != null) view.frame.onClick().accept(view.layout.index());
-        else nextRemark(player, view);
+        if (view.layout.completeText()) {
+            cue(player, "harbor:ui.click", .16f, 1.35f);
+            redraw(player, view);
+        } else if (view.layout.forward()) {
+            cue(player, PAGE, .10f, 1.55f);
+            redraw(player, view);
+        } else if (view.frame != null) {
+            view.frame.onClick().accept(view.layout.index());
+            if (views.containsKey(player.getUniqueId())) {
+                if (view.frame.nextOnly()) cue(player, PAGE, .10f, 1.55f);
+                else cue(player, "harbor:ui.click", .36f, 1.08f);
+            }
+        } else nextRemark(player, view);
         return true;
     }
 
     public void scroll(Player p, int delta) {
         View view = views.get(p.getUniqueId());
-        if (view != null && view.layout.rotate(delta)) redraw(p, view);
+        if (view != null && delta != 0 && view.layout.rotate(delta)) {
+            cue(p, "harbor:ui.click", .19f, delta > 0 ? 1.55f : 1.72f);
+            redraw(p, view);
+        }
     }
 
     // An empty hand sends no air-use packet. Keep a private, invisible click target in reach.
@@ -180,6 +231,7 @@ public final class Presenters {
     }
 
     private void follow() {
+        closeEndedWindows();
         boolean updateAnchor = (Bukkit.getCurrentTick() & 1) == 0;
         for (var entry : views.entrySet()) {
             View view = entry.getValue();
@@ -277,7 +329,8 @@ public final class Presenters {
                         "",
                         "",
                         "",
-                        false);
+                        false,
+                        higherVoice(npc));
         View active = views.get(p.getUniqueId());
         if (active != null) {
             active.queue.add(layout);
@@ -290,6 +343,7 @@ public final class Presenters {
     }
 
     public void shutdown() {
+        openWindows.clear();
         for (UUID id : List.copyOf(views.keySet())) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) forget(id);
