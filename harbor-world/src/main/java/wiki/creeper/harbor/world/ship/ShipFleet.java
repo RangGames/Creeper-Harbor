@@ -25,12 +25,15 @@ import wiki.creeper.harbor.world.content.ShipDef;
 final class ShipFleet {
 
     private final WorldKit kit;
+    private final ShipPennants pennants;
     private final Map<UUID, List<ShipRepository.Row>> owned = new HashMap<>();
     private final Map<Long, Afloat> afloat = new HashMap<>();
     private final Map<UUID, Long> byBoat = new HashMap<>();
 
     ShipFleet(WorldKit kit) {
         this.kit = kit;
+        pennants = new ShipPennants(kit, this);
+        pennants.start();
     }
 
     // ------------------------------------------------------------------ lookup
@@ -116,6 +119,7 @@ final class ShipFleet {
     void launch(Afloat a) {
         afloat.put(a.row.shipId(), a);
         byBoat.put(a.boat.getUniqueId(), a.row.shipId());
+        pennants.request();
     }
 
     /** Recall: dismounts passengers, removes the entity, then saves durability and state. */
