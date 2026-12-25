@@ -91,6 +91,7 @@ final class ShipFx {
 
     private final WorldKit kit;
     private final ShipFleet fleet;
+    private final RowboatLights lights = new RowboatLights();
 
     /** Drivers whose sailing gauge is on → their ship. */
     private final Map<UUID, Long> gauges = new HashMap<>();
@@ -122,6 +123,7 @@ final class ShipFx {
         WorldBalance.ShipFx cfg = kit.balance().shipFx();
         double top = Math.max(cfg.topSpeed() * speedMult, 0.05);
         decor(a, at, cfg, top, storm);
+        lights.collect(a, at);
         wake(a, at, cfg, def.orElse(null), storm);
         if (driver != null) {
             gauge(a, driver, forward, top, storm);
@@ -130,6 +132,7 @@ final class ShipFx {
 
     /** After all ships ticked: turns off the gauge of players who stopped driving. */
     void endTick() {
+        lights.endTick();
         Iterator<Map.Entry<UUID, Long>> it = gauges.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Long> e = it.next();
@@ -147,6 +150,7 @@ final class ShipFx {
 
     /** Plugin shutdown: turns every gauge off. */
     void clearAll() {
+        lights.clear();
         for (UUID uuid : gauges.keySet()) {
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {

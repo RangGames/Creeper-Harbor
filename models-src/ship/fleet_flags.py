@@ -33,6 +33,9 @@ def generate(out):
     write("textures/" + key + ".png", white())
     parts = []
 
+    from rowboat import badge as rowboat_badge
+    write("models/item/rig/ship/rowboat/badge.json", rowboat_badge())
+
     # 12 x 7 cloth on the 2.5-scale flag bone. Keep the square 8 x 8 grid intact.
     def patch(side, x, y, width, height, index):
         z = 8.5 + (x if side == "west" else 6 - x - width)
@@ -62,6 +65,9 @@ def generate(out):
     }
     for ship in ("rowboat", "harbor_trawler", "icebreaker", "ocean_explorer"):
         path = "rig/ship/" + ship + "/flag"
+        selected = badge
+        if ship == "rowboat":
+            selected = {**badge, "model": "harbor:item/rig/ship/rowboat/badge"}
         write(
             "items/" + path + ".json",
             {
@@ -69,7 +75,7 @@ def generate(out):
                     "type": "minecraft:select",
                     "property": "minecraft:custom_model_data",
                     "index": 0,
-                    "cases": [{"when": "fleet_badge", "model": badge}],
+                    "cases": [{"when": "fleet_badge", "model": selected}],
                     "fallback": {"type": "minecraft:model", "model": "harbor:item/" + path},
                 }
             },

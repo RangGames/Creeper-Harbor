@@ -11,7 +11,7 @@
   default_animation: sail
   bones:
     - {name: hull, part: {item_model: "harbor:rig/ship/rowboat/hull", scale: 2.5}}
-    - {name: flag, parent: hull, pivot: [-0.4688, 1.25, 1.1719], part: {item_model: "harbor:rig/ship/rowboat/flag", scale: 2.5}}
+    - {name: flag, parent: hull, pivot: [0.440625, 0.8125, 1.1875], part: {item_model: "harbor:rig/ship/rowboat/flag", scale: 2.5}}
   animations:
     sail:
       length: 40
