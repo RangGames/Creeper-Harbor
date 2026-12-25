@@ -9,6 +9,7 @@ import wiki.creeper.harbor.core.api.RigInstance;
 final class Afloat {
     ShipRepository.Row row;
     final Boat boat;
+    @Nullable ExplorerDeck deck;
     @Nullable RigInstance rig;
     final boolean follow;
     final SeaPassage passage = new SeaPassage();

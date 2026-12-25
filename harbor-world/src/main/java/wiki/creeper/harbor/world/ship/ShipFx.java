@@ -123,6 +123,7 @@ final class ShipFx {
         WorldBalance.ShipFx cfg = kit.balance().shipFx();
         double top = Math.max(cfg.topSpeed() * speedMult, 0.05);
         decor(a, at, cfg, top, storm);
+        if (a.deck != null) a.deck.tick(a, at);
         lights.collect(a, at);
         wake(a, at, cfg, def.orElse(null), storm);
         if (driver != null) {

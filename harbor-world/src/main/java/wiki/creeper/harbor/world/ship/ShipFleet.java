@@ -119,6 +119,9 @@ final class ShipFleet {
     void launch(Afloat a) {
         afloat.put(a.row.shipId(), a);
         byBoat.put(a.boat.getUniqueId(), a.row.shipId());
+        if (a.rig != null && "ocean_explorer".equals(a.row.type().name())) {
+            a.deck = new ExplorerDeck(kit.plugin());
+        }
         pennants.request();
     }
 
@@ -126,6 +129,10 @@ final class ShipFleet {
     CompletableFuture<Void> recall(Afloat a, ShipState state) {
         a.passage.reset();
         a.engine.stop();
+        if (a.deck != null) {
+            a.deck.clear();
+            a.deck = null;
+        }
         afloat.remove(a.row.shipId());
         byBoat.remove(a.boat.getUniqueId());
         RigInstance rig = a.rig;
