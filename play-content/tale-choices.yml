@@ -3494,3 +3494,192 @@
     - {key: step3, a: {npc: npc/hermit, value: 2}, b: {npc: npc/hansol, value: 2}}
   variants:
     - {key: promise, type: fieldwork, target: gesture/fit, count: 1, text: 한결 곁 · 구겨진 당직표 끝을 펴서 맞대기 (웅크리고 초록 글씨에 일어나기), waypoint: npc/hermit}
+- id: quest/region/tale_cinder_001
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_wright
+      value: 1
+    b:
+      npc: npc/lava_signal
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_signal
+      value: 2
+    b:
+      npc: npc/lava_wright
+      value: 2
+  variants:
+  - key: interlude
+    type: fieldwork
+    target: gesture/tap
+    count: 1
+    text: 강록 곁에서 등 뚜껑을 세 번 두드리기 (허공에 왼쪽 클릭 3번)
+    waypoint: npc/lava_wright
+- id: quest/region/tale_cinder_002
+  previous: quest/region/tale_cinder_001
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_scribe
+      value: 1
+    b:
+      npc: npc/lava_wright
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_wright
+      value: 2
+    b:
+      npc: npc/lava_scribe
+      value: 2
+  variants:
+  - key: promise
+    type: fieldwork
+    target: gesture/tap
+    count: 1
+    text: 강록 곁에서 수리비가 비어 있는 판자 두드리기 (허공에 왼쪽 클릭 3번)
+    waypoint: npc/lava_wright
+  - key: interlude
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 여진 곁에서 칠이 벗겨진 모서리 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_scribe
+- id: quest/region/tale_cinder_003
+  previous: quest/region/tale_cinder_002
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_smith
+      value: 1
+    b:
+      npc: npc/lava_scribe
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_scribe
+      value: 2
+    b:
+      npc: npc/lava_smith
+      value: 2
+  variants:
+  - key: promise
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 여진 곁에서 동판 뒷면 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_scribe
+  - key: interlude
+    type: fieldwork
+    target: gesture/tap
+    count: 1
+    text: 담철 곁에서 누이가 쓰던 신호 박자 짚기 (허공에 왼쪽 클릭 3번)
+    waypoint: npc/lava_smith
+- id: quest/region/tale_cinder_004
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_smith
+      value: 1
+    b:
+      npc: npc/lava_tackle
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_smith
+      value: 2
+    b:
+      npc: npc/lava_tackle
+      value: 2
+  variants:
+  - key: interlude
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 담철 곁에서 문 아래를 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_smith
+- id: quest/region/tale_cinder_005
+  previous: quest/region/tale_cinder_004
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_tackle
+      value: 1
+    b:
+      npc: npc/lava_smith
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_tackle
+      value: 2
+    b:
+      npc: npc/lava_smith
+      value: 2
+  variants:
+  - key: promise
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 담철 곁에서 가장 깊은 발자국 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_smith
+  - key: interlude
+    type: fieldwork
+    target: gesture/tap
+    count: 1
+    text: 미루 곁에서 뒤축을 세 번 굴리기 (허공에 왼쪽 클릭 3번)
+    waypoint: npc/lava_tackle
+- id: quest/region/tale_cinder_006
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_cook
+      value: 1
+    b:
+      npc: npc/lava_trade
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_trade
+      value: 2
+    b:
+      npc: npc/lava_cook
+      value: 2
+  variants:
+  - key: interlude
+    type: fieldwork
+    target: gesture/tap
+    count: 1
+    text: 주란 곁에서 양철통 옆면 두드리기 (허공에 왼쪽 클릭 3번)
+    waypoint: npc/lava_cook
+- id: quest/region/tale_cinder_007
+  previous: quest/region/tale_cinder_006
+  decisions:
+  - key: step1
+    a:
+      npc: npc/lava_signal
+      value: 1
+    b:
+      npc: npc/lava_cook
+      value: 2
+  - key: home
+    a:
+      npc: npc/lava_cook
+      value: 2
+    b:
+      npc: npc/lava_signal
+      value: 2
+  variants:
+  - key: promise
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 주란 곁에서 감자 자루에 붙은 종잇조각 맞추기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_cook
+  - key: interlude
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 연하 곁에서 선반 받침 자리 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_signal

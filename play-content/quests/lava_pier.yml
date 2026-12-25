@@ -1,0 +1,588 @@
+- id: quest/region/lesson_4_11_lamp
+  name: 등불을 끄는 순서
+  type: region
+  description:
+  - 교대까지 한참 남았는데 벌써 신호를 꺼 달래. 다들 배 탔다고.
+  - 저기 낚시하는 사람도 세 봤어? 나도 낚싯줄 걷다가 막배 놓친 적 있거든.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_signal
+  end_npc: npc/lava_signal
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: catch
+    target: region:region/lava_lake
+    count: 2
+    text: 용암 호수에서 두 마리 낚고 연하에게 돌아가기
+  - key: home
+    type: talk
+    target: npc/lava_signal
+    waypoint: npc/lava_signal
+    count: 1
+    text: 연하에게 돌아가기 · 등불을 끄는 순서
+  rewards:
+    gold: 190
+    exp: 55
+    affinity:
+    - npc: npc/lava_signal
+      value: 2
+  repeat: none
+- id: quest/region/lesson_4_12_knot
+  name: 매듭 하나 더
+  type: region
+  description:
+  - 손목에 이 끈 묶어 줄게. 미끼 사러 올 때마다 한 매듭씩.
+  - 다섯 매듭이나 있는 분이 방금 빈 통을 들고 가셨어. 산 걸 통에만 두면 어떡해.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_tackle
+  end_npc: npc/lava_tackle
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: practice
+    target: purchase
+    count: 1
+    text: 미루의 낚시용품점에서 물건 한 번 사기 · 밀가루 떡밥 추천
+    waypoint: npc/lava_tackle
+  - key: work2
+    type: catch
+    target: region:region/lava_lake
+    count: 1
+    text: /미끼로 쓸 미끼를 확인한 뒤 용암 호수에서 한 마리 낚기
+  - key: home
+    type: talk
+    target: npc/lava_tackle
+    waypoint: npc/lava_tackle
+    count: 1
+    text: 미루에게 돌아가기 · 매듭 하나 더
+  rewards:
+    gold: 260
+    exp: 80
+    affinity:
+    - npc: npc/lava_tackle
+      value: 2
+  repeat: none
+- id: quest/region/lesson_4_13_scoop
+  name: 손잡이 없는 국자
+  type: region
+  description:
+  - 국자 찾으러 왔어? 주란이한테 이건 못 돌려준다고 해. 벌써 화약을 두 번이나 떴거든.
+  - 미루한테 밀가루 떡밥 다섯 개, 무겸이한테 화약 두 개. 내 작업대에서 섞어 봐. 품삯은 오십 골드야.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_wright
+  end_npc: npc/lava_wright
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: craft
+    target: item/bait/gunpowder_paste
+    count: 1
+    text: 강록의 작업대에서 화약 떡밥 만들기 · 밀가루 떡밥 5개, 화약 2개, 50골드
+    waypoint: npc/lava_wright
+  - key: home
+    type: talk
+    target: npc/lava_wright
+    waypoint: npc/lava_wright
+    count: 1
+    text: 강록에게 돌아가기 · 손잡이 없는 국자
+  rewards:
+    gold: 190
+    exp: 55
+    affinity:
+    - npc: npc/lava_wright
+      value: 2
+  repeat: none
+- id: quest/region/lesson_4_14_heel
+  name: 바삭한 꼬리
+  type: region
+  description:
+  - 무겸이가 머리부터 먹다 나한테 혼난 얘기 했지? 왜 그랬는지는 쏙 빼고.
+  - 피라미 한 마리 낚아 와. 감자는 무겸이한테 사 오고. 네가 직접 튀겨 보면 안다니까.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_cook
+  end_npc: npc/lava_cook
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: catch
+    target: fish/ember_minnow
+    count: 1
+    text: 잿불 피라미 한 마리 낚아 두기
+  - key: work2
+    type: cook
+    target: item/food/cinder_crisp
+    count: 1
+    text: 주란의 화로에서 잿불 피라미와 감자 한 개로 튀김 만들기
+    waypoint: npc/lava_cook
+  - key: home
+    type: talk
+    target: npc/lava_cook
+    waypoint: npc/lava_cook
+    count: 1
+    text: 주란에게 돌아가기 · 바삭한 꼬리
+  rewards:
+    gold: 260
+    exp: 80
+    affinity:
+    - npc: npc/lava_cook
+      value: 2
+  repeat: none
+- id: quest/region/lesson_4_15_bag
+  name: 어머니 몫
+  type: region
+  description:
+  - 어머니한테 보낼 것까지 팔았더니 다음 날 아침에 빈 도시락이 왔어.
+  - 두 마리 잡아 오면 한 마리는 네가 챙겨. 손에 들고 /잠금부터 해.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_trade
+  end_npc: npc/lava_trade
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: catch
+    target: region:region/lava_lake
+    count: 2
+    text: 용암 호수에서 두 마리 낚기
+  - key: work2
+    type: sell
+    target: any
+    count: 1
+    text: 남길 생선을 손에 들고 /잠금 후 다른 생선 한 번 팔기
+    waypoint: npc/lava_trade
+  - key: home
+    type: talk
+    target: npc/lava_trade
+    waypoint: npc/lava_trade
+    count: 1
+    text: 무겸에게 돌아가기 · 어머니 몫
+  rewards:
+    gold: 260
+    exp: 80
+    affinity:
+    - npc: npc/lava_trade
+      value: 2
+  repeat: none
+- id: quest/region/lesson_4_16_footnote
+  name: 붉은 얼룩
+  type: region
+  description:
+  - 제가 명부에 국물을 흘렸다고요? 세상에, 그것까지 적어 뒀어요?
+  - 진홍 버섯 붕어 한 마리만 보여 주세요. 종이 귀퉁이에 붙은 걸 한번 대 보게요.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_scribe
+  end_npc: npc/lava_scribe
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: catch
+    target: fish/crimson_crucian
+    count: 1
+    text: 용암 호수에서 진홍 버섯 붕어 한 마리 낚기
+  - key: home
+    type: talk
+    target: npc/lava_scribe
+    waypoint: npc/lava_scribe
+    count: 1
+    text: 여진에게 돌아가기 · 붉은 얼룩
+  rewards:
+    gold: 190
+    exp: 55
+    affinity:
+    - npc: npc/lava_scribe
+      value: 2
+  repeat: none
+- id: quest/region/lesson_4_17_wrist
+  name: 손에 익은 무게
+  type: region
+  description:
+  - 내열 낚싯대는 무겁지? 내 손엔 이만해야 딱 맞는데. 내 손이 좀 크긴 해.
+  - 한 마리만 걸어 봐. 당길 때 손목이 어디로 꺾이나 좀 보자.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_smith
+  end_npc: npc/lava_smith
+  objectives_mode: sequence
+  objectives:
+  - key: work1
+    type: catch
+    target: region:region/lava_lake
+    count: 1
+    text: 내열 낚싯대로 용암 호수에서 한 마리 낚기
+  - key: home
+    type: talk
+    target: npc/lava_smith
+    waypoint: npc/lava_smith
+    count: 1
+    text: 담철에게 돌아가기 · 손에 익은 무게
+  rewards:
+    gold: 190
+    exp: 55
+    affinity:
+    - npc: npc/lava_smith
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_001
+  name: 대답이 하나 더 왔어
+  type: region
+  description:
+  - 용암 호수 · 세 번째 불빛 1/3
+  - 등을 두 번 가렸어. 건너편에서 두 번 답이 오면 끝이거든.
+  - 근데 물 밑에서 한 번 더 켜졌어. 강록이한테 얘기했더니 내 등부터 뜯겠대.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_signal
+  end_npc: npc/lava_signal
+  objectives_mode: sequence
+  objectives:
+  - key: work
+    type: catch
+    target: region:region/lava_lake
+    count: 2
+    text: 용암 호수에서 물고기 두 마리 낚으며 수면 확인하기
+  - key: step1
+    type: talk
+    target: npc/lava_wright
+    waypoint: npc/lava_wright
+    count: 1
+    text: 강록에게 연하가 본 세 번째 빛 물어보기
+  - key: interlude
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 강록 곁에서 수면에 비친 빛 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_wright
+  - key: home
+    type: talk
+    target: npc/lava_signal
+    waypoint: npc/lava_signal
+    count: 1
+    text: 연하에게 조사한 내용 전하기
+  rewards:
+    gold: 270
+    exp: 70
+    affinity:
+    - npc: npc/lava_signal
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_002
+  name: 못대가리 두 개
+  type: region
+  description:
+  - 용암 호수 · 세 번째 불빛 2/3
+  - 저기 난간에 못대가리 둘이 반짝이지? 눈을 감고 박아도 저렇게 나란히는 못 박아.
+  - 여진이한테 옛날 배에 뭘 달았는지 좀 물어봐.
+  requires:
+    quests:
+    - quest/region/tale_cinder_001
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_wright
+  end_npc: npc/lava_wright
+  objectives_mode: sequence
+  objectives:
+  - key: promise
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 강록 곁에서 당직표 뒷장에 눌린 글씨 살피기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_wright
+  - key: step1
+    type: talk
+    target: npc/lava_scribe
+    waypoint: npc/lava_scribe
+    count: 1
+    text: 여진에게 같은 간격으로 난 못 자국을 설명하기
+  - key: interlude
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 여진 곁에서 종이 폭을 못 자국에 맞추기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_scribe
+  - key: home
+    type: talk
+    target: npc/lava_wright
+    waypoint: npc/lava_wright
+    count: 1
+    text: 강록에게 조사한 내용 전하기
+  rewards:
+    gold: 190
+    exp: 70
+    affinity:
+    - npc: npc/lava_wright
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_003
+  name: 짐꾼의 서명
+  type: region
+  description:
+  - 용암 호수 · 세 번째 불빛 3/3
+  - 이 사람은 매번 이름 대신 손을 그렸어요. 엄지만 유난히 길어요.
+  - 담철 어르신이 보시더니 얼른 주머니에 손을 넣으시던데요.
+  requires:
+    quests:
+    - quest/region/tale_cinder_002
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_scribe
+  end_npc: npc/lava_scribe
+  objectives_mode: sequence
+  objectives:
+  - key: promise
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 여진 곁에서 탁본을 하역 명부에 맞추기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_scribe
+  - key: step1
+    type: talk
+    target: npc/lava_smith
+    waypoint: npc/lava_smith
+    count: 1
+    text: 담철에게 손바닥 서명을 그린 사람 물어보기
+  - key: interlude
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 담철 곁에서 엄지 그림을 장갑에 맞추기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_smith
+  - key: home
+    type: talk
+    target: npc/lava_scribe
+    waypoint: npc/lava_scribe
+    count: 1
+    text: 여진에게 조사한 내용 전하기
+  rewards:
+    gold: 190
+    exp: 70
+    affinity:
+    - npc: npc/lava_scribe
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_004
+  name: 내 가게 문만 열면
+  type: region
+  description:
+  - 용암 호수 · 물고기 재우는 종 1/2
+  - 내 가게 문만 열면 낚시꾼들이 날 째려봐. 종소리에 고기가 달아난다나.
+  - 내가 종 칠 때 진홍 버섯 붕어 한 마리만 낚아 봐. 담철 아저씨가 옆에서 봐 주신대.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_tackle
+  end_npc: npc/lava_tackle
+  objectives_mode: sequence
+  objectives:
+  - key: work
+    type: catch
+    target: fish/crimson_crucian
+    count: 1
+    text: 진홍 버섯 붕어 한 마리 낚기
+  - key: step1
+    type: talk
+    target: npc/lava_smith
+    waypoint: npc/lava_smith
+    count: 1
+    text: 담철에게 붕어가 도망간 순간 물어보기
+  - key: interlude
+    type: fieldwork
+    target: gesture/tap
+    count: 1
+    text: 담철 곁에서 발판을 세 번 두드리기 (허공에 왼쪽 클릭 3번)
+    waypoint: npc/lava_smith
+  - key: home
+    type: talk
+    target: npc/lava_tackle
+    waypoint: npc/lava_tackle
+    count: 1
+    text: 미루에게 조사한 내용 전하기
+  rewards:
+    gold: 270
+    exp: 70
+    affinity:
+    - npc: npc/lava_tackle
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_005
+  name: 누구 발이 무거워
+  type: region
+  description:
+  - 용암 호수 · 물고기 재우는 종 2/2
+  - 내가 지나다닐 때마다 못이 조금씩 들썩이더군. 쇳조각을 받치면 더 시끄러울 게야.
+  - 작업대에서 줄 보강 테이프 좀 만들어 오게. 어디다 감을지는 미루한테 물어보고.
+  requires:
+    quests:
+    - quest/region/tale_cinder_004
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_smith
+  end_npc: npc/lava_smith
+  objectives_mode: sequence
+  objectives:
+  - key: promise
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 담철 곁에서 문과 문틀의 높이 맞추기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_smith
+  - key: work
+    type: craft
+    target: item/tool/line_tape
+    count: 1
+    text: 무겸에게 실 6개와 슬라임볼 1개 구매 후 강록의 작업대에서 줄 보강 테이프 제작 · 200골드
+    waypoint: npc/lava_wright
+  - key: step1
+    type: talk
+    target: npc/lava_tackle
+    waypoint: npc/lava_tackle
+    count: 1
+    text: 미루에게 테이프를 감을 자리 묻기
+  - key: interlude
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 미루 곁에서 테이프 양 끝을 겹치기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_tackle
+  - key: home
+    type: talk
+    target: npc/lava_smith
+    waypoint: npc/lava_smith
+    count: 1
+    text: 담철에게 조사한 내용 전하기
+  rewards:
+    gold: 270
+    exp: 70
+    affinity:
+    - npc: npc/lava_smith
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_006
+  name: 저울에서 한 마리
+  type: region
+  description:
+  - 용암 호수 · 사라진 야식 1/2
+  - 저울 위에서 피라미가 딱 한 마리씩 없어져. 아침에 세면 꼭 그래.
+  - 네가 낚은 두 마리로 해 보자. 저기 주란 누나가 나보다 먼저 일어나거든.
+  requires:
+    quests:
+    - quest/main/ch4_fire_ship_rumor
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_trade
+  end_npc: npc/lava_trade
+  objectives_mode: sequence
+  objectives:
+  - key: work
+    type: catch
+    target: fish/ember_minnow
+    count: 2
+    text: 잿불 피라미 두 마리 낚기 · 다음 의뢰에 한 마리 남겨 두기
+  - key: step1
+    type: talk
+    target: npc/lava_cook
+    waypoint: npc/lava_cook
+    count: 1
+    text: 주란에게 아침마다 빈 저울을 봤는지 묻기
+  - key: interlude
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 주란 곁에서 양철통 안쪽 확인하기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_cook
+  - key: home
+    type: talk
+    target: npc/lava_trade
+    waypoint: npc/lava_trade
+    count: 1
+    text: 무겸에게 조사한 내용 전하기
+  rewards:
+    gold: 270
+    exp: 70
+    affinity:
+    - npc: npc/lava_trade
+      value: 2
+  repeat: none
+- id: quest/region/tale_cinder_007
+  name: 식권 뒷면의 한 줄
+  type: region
+  description:
+  - 용암 호수 · 사라진 야식 2/2
+  - 교대할 때마다 저녁을 거르는 애가 딱 하나 있어. 연하.
+  - 튀김 냄새가 나면 내려올까? 잿불 피라미에 감자 하나면 돼.
+  requires:
+    quests:
+    - quest/region/tale_cinder_006
+    flags:
+    - visited/lava_lake
+  start_npc: npc/lava_cook
+  end_npc: npc/lava_cook
+  objectives_mode: sequence
+  objectives:
+  - key: promise
+    type: fieldwork
+    target: gesture/look
+    count: 1
+    text: 주란 곁에서 식권 칸의 번진 글씨 읽기 (고개 숙여 1.5초 웅크리기)
+    waypoint: npc/lava_cook
+  - key: work
+    type: cook
+    target: item/food/cinder_crisp
+    count: 1
+    text: 잿불 피라미 1마리와 무겸이 파는 감자 1개로 주란의 화로에서 잿불 피라미튀김 만들기
+    waypoint: npc/lava_cook
+  - key: step1
+    type: talk
+    target: npc/lava_signal
+    waypoint: npc/lava_signal
+    count: 1
+    text: 연하에게 교대 시간과 저녁 사정 묻기
+  - key: interlude
+    type: fieldwork
+    target: gesture/fit
+    count: 1
+    text: 연하 곁에서 덮개 고리를 걸기 (웅크리고 초록 글씨에 일어나기)
+    waypoint: npc/lava_signal
+  - key: home
+    type: talk
+    target: npc/lava_cook
+    waypoint: npc/lava_cook
+    count: 1
+    text: 주란에게 조사한 내용 전하기
+  rewards:
+    gold: 270
+    exp: 70
+    affinity:
+    - npc: npc/lava_cook
+      value: 2
+  repeat: none

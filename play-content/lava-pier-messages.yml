@@ -1,0 +1,384 @@
+lava_staff:
+  signal:
+    hello: 연기 사이로 등불이 몇 번 보였어?
+    mail: 함대 소식과 항구의 편지
+    read: 항구에서 온 전갈이야. 지금 네가 받아 갈 수 있는 것부터 읽어 줄게.
+    senders:
+      lesson_4_01_fuse: 석주의 편지 · 열기에 흔들린 손
+      lesson_4_06_signal: 하늬의 편지 · 검은 연기 위로
+      ch4_fire_ship_rumor: 이슬의 편지 · 불을 실은 배의 소문
+      ch4_into_the_nether: 석주의 편지 · 용암 호수로
+      ch4_missing_cargo: 석주의 편지 · 장부에서 지운 한 상자
+      ch4_powder_depot: 석주의 편지 · 화약 창고 잔해
+      ch4_carbon_copy: 석주의 편지 · 종이에 남은 한 발
+      ch4_logbook_2: 석주의 편지 · 왕국 항해일지 2권
+    returning: 항구로 돌아가려면?
+    home: 서쪽에 배를 대 뒀지? /항해 귀항을 치면 항구 부두 쪽으로 화살표가 떠. 항구에 닿으면 석주 아저씨한테 안부 좀 전해 줘.
+    service0: 해도 펼치기
+  tackle:
+    hello: 잠깐, 그 장화 오른발 좀 줘 봐.
+    mail: 항구에서 온 편지
+    read: 다들 글씨를 왜 이렇게 작게 쓰지? 잠깐만, 나도 좀 가까이서 볼게.
+    senders:
+      lesson_4_02_boot: 소이의 편지 · 두 짝의 발자국
+      lesson_4_07_net: 강재의 편지 · 매듭이 풀리는 시간
+    service0: 미끼와 장화 사기
+  wright:
+    hello: 내가 잘못 박은 못은 내가 뽑아야지.
+    mail: 항구에서 온 편지
+    read: 바닷물 먹은 종이는 이렇게 살살 펴야 돼. 자, 내가 읽어 줄게.
+    senders:
+      lesson_4_08_ice: 태석의 편지 · 선수에 덧댄 철판
+      lesson_4_09_visitor: 유담의 편지 · 방명록의 첫 손님
+    service0: 작업대 쓰기
+  cook:
+    hello: 식기 전에 앉아. 얘긴 먹고 해.
+    service0: 화로에 불 올리기
+  trade:
+    hello: 저울 좀 봐. 또 한 마리가 비잖아.
+    mail: 항구에서 온 편지
+    read: 명진 씨가 네 앞으론 편지를 꼭 직접 읽어 주랬어. 장부 사이에 뒀는데…
+    senders:
+      lesson_4_05_bid: 명진의 편지 · 봉인된 상자의 값
+      lesson_4_10_fair: 명진의 편지 · 거래 내역에 남은 이름
+    service0: 어획물 팔기
+    service1: 식재료와 잡화 사기
+  scribe:
+    hello: 그 줄은 지우지 말아 주세요.
+    mail: 항구에서 온 편지
+    read: 오늘자 우편을 추렸어요. 답장을 기다리는 분들 이름이 앞에 있어요.
+    senders:
+      lesson_4_03_ash: 이슬의 편지 · 타지 않은 비늘
+      tale_lava_lake_001: 소이의 편지 · 발뒤꿈치
+      tale_lava_lake_002: 도윤의 편지 · 장화 본뜨기
+      tale_lava_lake_003: 석주의 편지 · 미끄러운 녀석
+      tale_lava_lake_004: 도윤의 편지 · 한 겹 더
+      tale_lava_lake_005: 소이의 편지 · 양쪽으로 한 번씩
+      tale_lava_lake_006: 초롱의 편지 · 조그만 깔창
+      tale_lava_lake_007: 명진의 편지 · 반값의 기준
+      tale_lava_lake_008: 하늬의 편지 · 높은 데서 신는 것
+      tale_lava_lake_009: 도윤의 편지 · 제일 작은 손님
+      tale_lava_lake_010: 소이의 편지 · 돌아온 장화
+      tale_lava_lake_011: 보리의 편지 · 불 조절
+      tale_lava_lake_012: 도윤의 편지 · 새 뒤집개
+      tale_lava_lake_013: 보리의 편지 · 시식단 두 명
+      tale_lava_lake_014: 이슬의 편지 · 어느 쪽이 매울까
+      tale_lava_lake_015: 보리의 편지 · 메뉴판에 붙일 값
+      tale_lava_lake_016: 명진의 편지 · 불티나는 광고
+      tale_lava_lake_017: 다온의 편지 · 그림 메뉴판
+      tale_lava_lake_018: 소이의 편지 · 한입의 용기
+      tale_lava_lake_019: 석주의 편지 · 단체 예약
+      tale_lava_lake_020: 보리의 편지 · 바깥 자리
+      tale_lava_lake_021: 해솔의 편지 · 접힌 모서리
+      tale_lava_lake_022: 유담의 편지 · 없는 선착장
+      tale_lava_lake_023: 석주의 편지 · 그을린 판자
+      tale_lava_lake_024: 강재의 편지 · 하얀 점
+      tale_lava_lake_025: 해솔의 편지 · 구멍 뚫린 자
+      tale_lava_lake_026: 하늬의 편지 · 내려다본 지붕
+      tale_lava_lake_027: 이슬의 편지 · 검은 잉크
+      tale_lava_lake_028: 다온의 편지 · 얇은 종이 한 장
+      tale_lava_lake_029: 석주의 편지 · 잊은 줄 알았지
+      tale_lava_lake_030: 해솔의 편지 · 두 손의 지도
+      tale_lava_lake_031: 다온의 편지 · 흐르는 주소
+      tale_lava_lake_032: 한솔의 편지 · 옛날 내기
+      tale_lava_lake_033: 소이의 편지 · 두 개의 우산
+      tale_lava_lake_034: 강재의 편지 · 흘려보낸 쪽지
+      tale_lava_lake_035: 다온의 편지 · 봉투 없는 편지
+      tale_lava_lake_036: 도윤의 편지 · 속을 비우면
+      tale_lava_lake_037: 해솔의 편지 · 찾는 사람이 읽게
+      tale_lava_lake_038: 석주의 편지 · 세 번 튀는 곳
+      tale_lava_lake_039: 한솔의 편지 · 오래 묵은 주문
+      tale_lava_lake_040: 다온의 편지 · 배달 완료
+      tale_lava_lake_041: 초롱의 편지 · 주머니가 따끈해
+      tale_lava_lake_042: 지호의 편지 · 열기 대조
+      tale_lava_lake_043: 설아의 편지 · 북쪽에 가져가면
+      tale_lava_lake_044: 소이의 편지 · 손에 쥘 만하게
+      tale_lava_lake_045: 도윤의 편지 · 열이 새는 틈
+      tale_lava_lake_046: 지호의 편지 · 가오리의 배
+      tale_lava_lake_047: 이슬의 편지 · 두꺼운 장갑
+      tale_lava_lake_048: 초롱의 편지 · 돌 이불
+      tale_lava_lake_049: 설아의 편지 · 빌리는 대신
+      tale_lava_lake_050: 보리의 편지 · 손바닥 두 개
+      tale_lava_lake_051: 석주의 편지 · 빈 귀
+      tale_lava_lake_052: 한솔의 편지 · 당번표의 얼룩
+      tale_lava_lake_053: 도윤의 편지 · 검게 된 손톱
+      tale_lava_lake_054: 소이의 편지 · 냄새를 따라
+      tale_lava_lake_055: 이슬의 편지 · 옆으로 쓴 숫자
+      tale_lava_lake_056: 강재의 편지 · 뒤로 밀린 배
+      tale_lava_lake_057: 하늬의 편지 · 눈으로 듣는 신호
+      tale_lava_lake_058: 해솔의 편지 · 반짝이는 사각형
+      tale_lava_lake_059: 석주의 편지 · 총 없는 연습
+      tale_lava_lake_060: 한솔의 편지 · 나란히 설 사람
+      tale_lava_lake_061: 소이의 편지 · 꿈틀대는 소문
+      tale_lava_lake_062: 명진의 편지 · 소문의 가격
+      tale_lava_lake_063: 초롱의 편지 · 꿈틀거리는 끈
+      tale_lava_lake_064: 강재의 편지 · 탄력 시험
+      tale_lava_lake_065: 도윤의 편지 · 목격담 섞기
+      tale_lava_lake_066: 해솔의 편지 · 색 고르기
+      tale_lava_lake_067: 보리의 편지 · 꼬불꼬불한 것
+      tale_lava_lake_068: 소이의 편지 · 바닥을 기는 튀김
+      tale_lava_lake_069: 명진의 편지 · 정정 공고
+      tale_lava_lake_070: 소이의 편지 · 진짜는 이렇게
+      tale_lava_lake_071: 하늬의 편지 · 빙글빙글
+      tale_lava_lake_072: 해솔의 편지 · 하늘의 기준점
+      tale_lava_lake_073: 지호의 편지 · 주머니 검사
+      tale_lava_lake_074: 도윤의 편지 · 나무 단추
+      tale_lava_lake_075: 하늬의 편지 · 바늘이 가리키는 것
+      tale_lava_lake_076: 소이의 편지 · 바늘통 하나
+      tale_lava_lake_077: 강재의 편지 · 멀찍이 두기
+      tale_lava_lake_078: 유담의 편지 · 나침반 대여료
+      tale_lava_lake_079: 해솔의 편지 · 곧게 그은 선
+      tale_lava_lake_080: 하늬의 편지 · 첫 안내 방송
+      tale_lava_lake_081: 이슬의 편지 · 전시 첫날
+      tale_lava_lake_082: 석주의 편지 · 빌려줄 낚싯대
+      tale_lava_lake_083: 도윤의 편지 · 부러진 채로
+      tale_lava_lake_084: 다온의 편지 · 입장권 도안
+      tale_lava_lake_085: 명진의 편지 · 기부함 무게
+      tale_lava_lake_086: 유담의 편지 · 조개 전시대
+      tale_lava_lake_087: 이슬의 편지 · 사라지는 크기
+      tale_lava_lake_088: 지호의 편지 · 아이의 질문
+      tale_lava_lake_089: 초롱의 편지 · 부채가 필요해
+      tale_lava_lake_090: 석주의 편지 · 전시 마지막 날
+      tale_lava_lake_091: 한솔의 편지 · 창고 뒤 작은 터
+      tale_lava_lake_092: 보리의 편지 · 두 번 튀겨서
+      tale_lava_lake_093: 다온의 편지 · 식비 영수증
+      tale_lava_lake_094: 명진의 편지 · 다섯 명의 몫
+      tale_lava_lake_095: 유담의 편지 · 식판의 흠
+      tale_lava_lake_096: 도윤의 편지 · 옛날 그릇
+      tale_lava_lake_097: 이슬의 편지 · 남은 가시
+      tale_lava_lake_098: 석주의 편지 · 밥 먹던 사람
+      tale_lava_lake_099: 보리의 편지 · 나머지 반 국자
+      tale_lava_lake_100: 한솔의 편지 · 식사 명단
+    service0: 경매장 열기
+    service1: 오늘과 이번 주 의뢰
+    service2: 수집 의뢰
+  smith:
+    hello: 나도 저 종소리는 썩 반갑지 않아.
+    mail: 항구에서 온 편지
+    read: 항구에서 자네 앞으로 온 게 있나 보세. 내가 대신 읽어 주지.
+    senders:
+      lesson_4_04_embers: 모루의 편지 · 물통 바닥의 별
+      lava_lake_journal: 석주의 편지 · 두 번 울리는 종
+    service0: 장비 강화하기
+quest_lesson:
+  4_11_lamp:
+    home:
+      line: 이제 너만 가면 나도 퇴근이네. 항구 쪽으로 뱃머리 돌릴 줄 알지?
+      a: /항해 귀항을 치고 화살표 따라갈게.
+      b: 이 등불이 안 보일 때까지 동쪽으로 가면 되지?
+      reply_a: 그래. 항구 불빛 보이면 그때 돛 내려. 마지막까지 지켜보다가 끌게.
+      retry_b: 동쪽은 더 먼바다야. /항해 귀항으로 방향부터 확인해 봐.
+  4_12_knot:
+    home:
+      line: 또 같은 분 오셨다! 바늘에 뭘 달지 고르는 법 좀 알려 드려.
+      a: 통 맨 위에 올려놓으세요.
+      b: /미끼에서 쓸 걸 고르세요.
+      reply_b: 저분 웃는 거 처음 봐. 네 끈에도 매듭 하나 더 묶어 줄까?
+      retry_a: 그럼 오늘 아침에도 됐겠지. /미끼를 열어 봐.
+  4_13_scoop:
+    home:
+      line: 국자 손잡이에 눈금을 새기려는데, 밀가루 떡밥 다섯 개에 화약이 몇 개였지?
+      a: 두 개. 손잡이는 새로 달았어?
+      b: 다섯 개. 넉넉하게 넣자.
+      reply_a: 이제 달아야지. 맨 처음엔 나도 설마 손잡이가 빠질 줄 몰랐거든.
+      retry_b: 그건 너무 세. 무겸이가 종이에 두 개씩 싸 줬잖아.
+  4_14_heel:
+    home:
+      line: 이리 줘 봐. 꼬리만 유난히 얇지? 어디가 제일 먼저 눅눅해질까?
+      a: 두툼한 배부터요.
+      b: 저 얇은 꼬리요.
+      reply_b: 그치. 걔는 맨날 꼬리를 아껴 뒀다 내 접시에 올려 줘. 나 바삭할 때 먹으라고. 그 마음도 모르고 혼냈지.
+      retry_a: 그쪽은 아직 김이 나잖아. 꼬리 좀 봐. 벌써 축 처졌지?
+  4_15_bag:
+    home:
+      line: 어머니 몫에다 내가 뭘 해 뒀어야 했더라?
+      a: 종이 봉투에 이름부터 썼어야지.
+      b: 한 마리를 들고 /잠금부터 했어야지.
+      reply_b: 그래서 오늘은 잠갔어. 이번엔 내가 도시락을 싸 드릴까 해.
+      retry_a: 이름은 썼어. 내 글씨를 나도 못 알아봐서 이러지. /잠금이 제일 낫더라.
+  4_16_footnote:
+    home:
+      line: 종이도 비늘도 이렇게 붉어요. 방금 낚은 물고기 이름을 한 번만 더 불러 주시겠어요?
+      a: 진홍 버섯 붕어요.
+      b: 잿불 피라미요.
+      reply_a: 받아 적었습니다. 아, 뒤에 감자 조각도 붙었네요. …그건 다음 장에 적죠.
+      retry_b: 피라미는 저만큼 작고요. 방금 그 붉은 붕어 있잖아요.
+  4_17_wrist:
+    home:
+      line: 나중에 낚싯대를 잃어버리면 어디로 갈 텐가? 내가 거기 치수를 적어 두지.
+      a: 미루한테 가서 완성품을 살게요.
+      b: 강록의 작업대에서 다시 만들게요.
+      reply_b: 거기다 손잡이 치수를 적어 두마. 내 것보다 손가락 하나만큼 짧게.
+      retry_a: 미루한테는 장화를 사게. 낚싯대는 강록이 작업대에서 만들 수 있네.
+quest_scene:
+  quest:
+    region:
+      tale_cinder_001:
+        step1:
+          line: 네가 보기에도 내 등이 고장 났어? 난 어젯밤에 심지도 갈았는데.
+          a: 등을 가려 놓고 물부터 보자.
+          reply_a: 그래, 헝겊은 내가 잡을게. 물에 비친 저 선, 보이니?
+          b: 등 뚜껑이 한 번 더 튀는 거 아냐?
+          reply_b: 내 손은 여기 둘게. 네가 뚜껑을 살짝 눌러 봐.
+        interlude:
+          found: 물결이 가라앉아도 네모난 빛 하나가 꺼지지 않는다.
+        home:
+          line: 강록이 또 나더러 눈이 나쁘대? …아니라고? 그럼 당직표에 뭐라고 쓰지?
+          a: 네가 처음 발견했다고 쓰자.
+          reply_a: 내 이름? 오보면 내일 아침에 내가 혼나겠네. 좋아, 줘 봐.
+          b: 강록이 확인한 것부터 적자.
+          reply_b: 심지 교체, 뚜껑 이상 없음. 쟤 글씨는 내가 제일 잘 읽어.
+      tale_cinder_002:
+        step1:
+          line: 못 사이에 새끼손가락 두 개가 들어가요? 그럼 이 명부하고 폭이 같은데요.
+          a: 종이를 얹고 자국을 떠 볼까요?
+          reply_a: 제가 종이 잡을게요. 글씨가 거꾸로 나올 테니 뒤집어 보세요.
+          b: 가장자리에 남은 칠부터 볼래요.
+          reply_b: 칠이 잘 벗겨져요. 손톱 말고 옆에서 빛을 비춰 봐요.
+        interlude:
+          found: 종이 뒷면에 ‘야간 하역’ 네 글자가 오목하게 패였다.
+        home:
+          line: 야간 하역패였어? 이걸 뒤집어 달아서 배에서 보게 한 거야. 떼어 줄까?
+          a: 놔둬. 아직 길을 알려 주잖아.
+          reply_a: 그럼 못 하나만 새로 갈아야겠다. 바람이 흔들어도 안 떨어지게.
+          b: 여진에게 맡겨서 주인을 찾자.
+          reply_b: 모서리 날카로워. 내 장갑에 싸서 전해 줄게.
+      tale_cinder_003:
+        step1:
+          line: 손바닥을 그렸다니, 엄지는 이만했나? 우리 단옥 누이가 날 놀릴 때 꼭 저렇게 그렸는데.
+          a: 어르신 손이랑 맞춰 봐도 돼요?
+          reply_a: 그래. 기름 좀 닦고. …이제 와서 이걸 또 해 보네.
+          b: 누님도 밤에 짐을 나르셨어요?
+          reply_b: 단옥 누이가 내 몫까지 날랐지. 자던 내가 깰까 봐 종 대신 등으로 신호했어.
+        interlude:
+          found: 그림 속 엄지가 장갑보다 한 마디나 길다. 담철이 소리 없이 웃는다.
+        home:
+          line: 누님 성함은 단옥이래요. 명부 칸이 좁아서 글자랑 손을 다 넣을 수가 없네요.
+          a: 명부에 단옥 씨 이름을 써요.
+          reply_a: 첫 줄을 조금 좁히면 돼요. 잉크가 마를 때까지만 잡아 주실래요?
+          b: 손 그림을 남기고 밑에 쪽지를 붙여요.
+          reply_b: 그럼 접었다 펴게 만들죠. 어르신한테 엄지 길이도 확인받을게요.
+      tale_cinder_004:
+        step1:
+          line: 종이 울릴 땐 꼼짝도 않던데. 내가 발을 옮기니까 쏜살같이 사라지더군.
+          a: 발판이 울리는지 볼게요.
+          reply_a: 여기 내 뒤꿈치 닿던 데. 난 손잡이를 잡고 있을 테니 쳐 보게.
+          b: 종을 떼고 문을 움직여 봐요.
+          reply_b: 쇠고리는 내게 맡겨. 문 밑을 잘 보게나.
+        interlude:
+          found: 발판이 울릴 때마다 못 하나가 아래로 쑥 들어간다.
+        home:
+          line: 못 하나 때문에 내가 이틀이나 눈치를 봤어? 아저씨한텐 뭐라고 하지?
+          a: 같이 고치자고 해. 네가 문을 잡고.
+          reply_a: 나 힘세. 저 문쯤이야 한 손으로도 버티지!
+          b: 낚시하는 분들한테 먼저 말해 둘게.
+          reply_b: 아, 그럼 내가 종부터 달아 놓을게. 손님이 와도 모르겠더라.
+      tale_cinder_005:
+        step1:
+          line: 이건 낚싯줄에 쓰는 거잖아. 못에다 감을 거야, 아저씨 장화에다 감을 거야?
+          a: 못을 감싸서 틈을 메우자.
+          reply_a: 좁으니까 두 겹이면 돼. 끝을 포개 봐.
+          b: 장화 뒤축에 붙여서 걸어 보자.
+          reply_b: 양쪽 다 붙이면 아저씨가 눈치채. 한 발씩 시험해 봐.
+        interlude:
+          found: 못이 틈에 꼭 들어맞는다.
+        home:
+          line: 다 됐나? 그럼 내일도 저 문으로 들어가 봐야겠구먼.
+          a: 먼저 문을 열고 미루를 불러 보세요.
+          reply_a: 미루야! …이런, 종보다 내 목소리가 더 크군.
+          b: 문 앞에 조각을 두고 손님한테도 나눠 줘요.
+          reply_b: 남은 게 꽤 있네. 자네 장화에 붙일 몫도 떼 두겠네.
+      tale_cinder_006:
+        step1:
+          line: 내가 훔쳤냐고? 너도 참. 오늘 아침엔 꼬리만 삐죽 나와 있길래 다시 넣어 줬지.
+          a: 어디에 다시 넣었어요?
+          reply_a: 저울 밑 양철통에. 뚜껑은 무거우니 모서리만 들춰 봐.
+          b: 꼬리가 움직이던가요?
+          reply_b: 아니. 근데 통이 덜컹대더라. 거기다 손은 넣지 마.
+        interlude:
+          found: 피라미 한 마리가 그려진 종이 식권이다. 물기가 배어 저울에 붙어 있었다.
+        home:
+          line: 식권이라고? …아, 내가 야간조 몫을 생선으로 세고 있었어?
+          a: 장부에 식권 칸을 따로 그어 줘.
+          reply_a: 직선은 좀 약한데. 저울추로 종이 좀 눌러 줘.
+          b: 주란한테 솔직히 말하고 사과해.
+          reply_b: 혼자? 하아. 알았어. 저기, 누나…
+      tale_cinder_007:
+        step1:
+          line: 배고픈데… 양손으로 등 덮개를 잡아야 해서 접시를 놓을 곳이 없어.
+          a: 내가 등 덮개 한쪽을 잡을게.
+          reply_a: 내가 손 떼면 여기 고리부터 맞춰. 불 들어오면 바로 알려 줘.
+          b: 기둥에 작은 선반을 놓자.
+          reply_b: 좋지. 저 못 두 개가 같은 높이인지 확인해 줄래?
+        interlude:
+          found: 한 손이 빈 연하가 뜨거운 감자를 호호 분다.
+        home:
+          line: 잘 먹었대? 내일부턴 애초에 안 식게 해 줘야겠네. 어떻게 할까?
+          a: 교대 종이 울리면 같이 앉아 먹어요.
+          reply_a: 좋다. 그때까진 나도 불 끄고 기다려야지.
+          b: 한 손에 들 수 있게 종이에 싸 줘요.
+          reply_b: 기름 안 배게 두 겹. 감자는 맨 위에. 그래야 먼저 집어 먹지.
+quest_reply:
+  quest:
+    region:
+      tale_cinder_001: <aqua>연하</aqua> <white>내 이름 밑에 강록이가 조그맣게 ‘나도 봄’이라고 썼어. 치, 처음부터 믿어 주지.</white> <gray>› 강록 · 못대가리 두 개</gray>
+      tale_cinder_002: <aqua>강록</aqua> <white>못 하나만 갈았는데 저렇게 잘 보이네. 오늘 막배는 불 하나 덜 켜도 되겠어.</white> <gray>› 여진 · 짐꾼의 서명</gray>
+      tale_cinder_003: <aqua>여진</aqua> <white>단옥. 한 번 적고 나니까 다른 장에도 같은 손이 보여요. 오늘 밤은 길겠네요.</white>
+      tale_cinder_004: <aqua>미루</aqua> <white>…문이 무겁긴 하더라. 아저씨가 슬쩍 어깨로 받쳐 주셨어.</white> <gray>› 담철 · 누구 발이 무거워</gray>
+      tale_cinder_005: <aqua>담철</aqua> <white>녀석이 물고기 놀란다고 입에 떡을 쑤셔 넣었어. 내일도 이 문으로 다녀야겠네.</white>
+      tale_cinder_006: <aqua>무겸</aqua> <white>이제 딱 맞아! …잠깐, 그럼 이 식권 주인은 아직 저녁을 못 먹었잖아.</white> <gray>› 주란 · 식권 뒷면의 한 줄</gray>
+      tale_cinder_007: <aqua>주란</aqua> <white>오늘은 연하가 내 자리까지 빼 놨더라. 누구랑 앉아서 먹는 게 얼마 만인지 몰라.</white>
+quest_fork:
+  quest:
+    region:
+      tale_cinder_001:
+        end_a: 내 이름 밑에 강록이가 조그맣게 ‘나도 봄’이라고 썼어. 치, 처음부터 믿어 주지.
+        end_b: 고장 난 물건 적는 칸을 통째로 비워 뒀어. 강록이가 오늘은 수리비 안 받겠대.
+        interlude_b: 뚜껑은 꼭 닫혔다. 아래에서 같은 간격으로 빛이 세 번 튄다.
+        outro: <aqua>연하</aqua> <white><line></white> <gray>› 강록 · 못대가리 두 개</gray>
+      tale_cinder_002:
+        end_a: 못 하나만 갈았는데 저렇게 잘 보이네. 오늘 막배는 불 하나 덜 켜도 되겠어.
+        end_b: 여진이 장갑째 품에 안고 가 버렸어. 잠깐, 저거 내일 아침에도 써야 하는데.
+        intro_a: 연하 이름만 두기엔 좀 그렇잖아. 내가 봤으니 나도 썼지.
+        intro_b: 수리비는 됐고. 저 아래에 내가 박은 적 없는 못이 있어.
+        promise_a: ‘나도 봄’ 아래에 난간 기둥 그림이 눌려 있다.
+        promise_b: 나무 소리 사이로 얇은 쇳소리가 섞인다.
+        interlude_b: 검은 칠 밑에서 짐꾼들이 쓰던 노란 줄무늬가 드러난다.
+        outro: <aqua>강록</aqua> <white><line></white> <gray>› 여진 · 짐꾼의 서명</gray>
+      tale_cinder_003:
+        end_a: 단옥. 한 번 적고 나니까 다른 장에도 같은 손이 보여요. 오늘 밤은 길겠네요.
+        end_b: 담철 어르신이 쪽지를 열 때마다 웃으세요. 내일은 그 옆에 누님 손도 그려 오시겠대요.
+        intro_a: 패를 달아 둔 덕에 어제 막배가 무사히 닿았대요. 오늘은 제가 탁본을 떴어요.
+        intro_b: 장갑은 빨아서 돌려줬어요. 그 속에 작은 동판이 하나 더 있더군요.
+        promise_a: 줄 사이에 작은 손을 그린 서명이 맞물린다.
+        promise_b: 이름 대신 손바닥을 새긴 자리에 구릿가루가 묻었다.
+        interlude_b: 담철이 셋째 박자에 맞춰 손바닥으로 불빛을 가린다.
+        outro: <aqua>여진</aqua> <white><line></white>
+      tale_cinder_004:
+        end_a: …문이 무겁긴 하더라. 아저씨가 슬쩍 어깨로 받쳐 주셨어.
+        end_b: 아까 날 째려보던 아저씨가 왔어. 종이 안 울리길래 가게 닫은 줄 알았대.
+        interlude_b: 긁힌 나무 사이로 흔들리는 못 끝이 보인다.
+        outro: <aqua>미루</aqua> <white><line></white> <gray>› 담철 · 누구 발이 무거워</gray>
+      tale_cinder_005:
+        end_a: 녀석이 물고기 놀란다고 입에 떡을 쑤셔 넣었어. 내일도 이 문으로 다녀야겠네.
+        end_b: 문턱에다 쪽지를 써 뒀어. 발걸음 큰 사람, 한 조각씩 가져가시오.
+        intro_a: 미루 녀석이 문을 들겠다고 덤비는 통에, 웃음 참느라 혼났어.
+        intro_b: 다들 사정을 들었는지 오늘은 사뿐사뿐 걷더군. 정작 내 발이 문젠데.
+        promise_a: 문 아래 손가락 한 마디만큼 틈이 생겼다.
+        promise_b: 발뒤꿈치 무늬가 담철의 장화와 꼭 맞는다.
+        interlude_b: 테이프를 붙인 뒤축에서만 둔탁한 소리가 난다.
+        outro: <aqua>담철</aqua> <white><line></white>
+      tale_cinder_006:
+        end_a: 이제 딱 맞아! …잠깐, 그럼 이 식권 주인은 아직 저녁을 못 먹었잖아.
+        end_b: 누나가 날 한참 보더니 감자 깎는 칼을 주더라. 오늘은 내가 주방 막내야.
+        interlude_b: 접힌 식권 한 장이 틈새로 빠진다. 꼬리 끝에 풀 자국이 남았다.
+        outro: <aqua>무겸</aqua> <white><line></white> <gray>› 주란 · 식권 뒷면의 한 줄</gray>
+      tale_cinder_007:
+        end_a: 오늘은 연하가 내 자리까지 빼 놨더라. 누구랑 앉아서 먹는 게 얼마 만인지 몰라.
+        end_b: 연하가 빈 봉투에다 별을 그려서 돌려줬어. 다섯 개야. 내일 메뉴도 이걸로 하자.
+        intro_a: 새 장부 잘 봤어. 식권 칸에 이름 없는 사람이 하나 있더라.
+        intro_b: 무겸이한테 감자 다섯 알을 맡겼더니 껍질을 어찌나 두껍게 깎았는지, 두 알 분량이 남았어.
+        promise_a: 새벽 두 시. 교대 전에 받아 갈 것.
+        promise_b: 조각을 붙이니 새벽 두 시 교대라는 글씨가 읽힌다.
+        interlude_b: 차가운 접시가 놓였던 둥근 자국이 두 개 남아 있다.
+        outro: <aqua>주란</aqua> <white><line></white>

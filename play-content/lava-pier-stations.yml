@@ -1,0 +1,33 @@
+- id: station/lava_cooking
+  type: cooking
+  name: 주란의 화로
+  location:
+    world: harbor_main
+    x: 2374.5
+    y: 30
+    z: 30.5
+  size:
+    width: 1.06
+    height: 1.06
+- id: station/lava_workshop
+  type: workshop
+  name: 강록의 작업대
+  location:
+    world: harbor_main
+    x: 2378.5
+    y: 30
+    z: 30.5
+  size:
+    width: 1.06
+    height: 1.06
+- id: station/lava_auction
+  type: auction
+  name: 여진의 경매 게시판
+  location:
+    world: harbor_main
+    x: 2386.5
+    y: 30
+    z: 30.5
+  size:
+    width: 1.06
+    height: 1.06

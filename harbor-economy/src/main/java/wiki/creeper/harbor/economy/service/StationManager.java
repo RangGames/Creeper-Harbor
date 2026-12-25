@@ -36,7 +36,7 @@ import wiki.creeper.harbor.npc.api.NpcService;
 /**
  * Crafting stations, auction boards and fish market price boards (docs 20 7.4 "Stations: place an
  * Interaction entity at the stations coordinates; clicking shows only that station's recipes").
- * Entities are not saved (setPersistent false) and are recreated on content reload and world load.
+ * Entities are not saved (setPersistent false) and are restored on content, world and chunk load.
  * At startup, entities still carrying the PDC marker are removed.
  */
 public final class StationManager implements Listener {
@@ -285,19 +285,23 @@ public final class StationManager implements Listener {
     public void onEntities(org.bukkit.event.world.EntitiesLoadEvent event) {
         var c = event.getChunk();
         for (var station : all()) {
-            if (station.kind() != StationDef.Kind.COOKING
-                    || (((int) Math.floor(station.x())) >> 4) != c.getX()
+            if ((((int) Math.floor(station.x())) >> 4) != c.getX()
                     || (((int) Math.floor(station.z())) >> 4) != c.getZ()) continue;
             var at = location(station).orElse(null);
             if (at == null || !event.getWorld().equals(at.getWorld())) continue;
-            var _ = Bukkit.getScheduler().runTask(plugin, () -> restoreStove(station, at));
+            var _ = Bukkit.getScheduler().runTask(plugin, () -> restoreStation(station));
         }
     }
 
-    private void restoreStove(StationDef station, Location at) {
+    private void restoreStation(StationDef station) {
+        // A content reload can move or remove a station before this scheduled tick.
+        if (get(station.id()).filter(station::equals).isEmpty()) return;
+        var at = location(station).orElse(null);
+        if (at == null) return;
         var w = at.getWorld();
         if (w == null || !w.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) return;
         spawned.removeIf(e -> !e.isValid());
+        boards.removeIf(e -> !e.isValid());
         for (var e : spawned)
             if (e instanceof Interaction
                     && station.id()

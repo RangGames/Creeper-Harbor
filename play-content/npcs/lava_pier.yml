@@ -1,0 +1,101 @@
+- id: npc/lava_signal
+  dialog_style: hologram
+  name: 연하
+  title: <gold>호수 신호수
+  role: region
+  location:
+    world: harbor_main
+    x: 2382.5
+    y: 30
+    z: 29.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/lava_signal
+    model: slim
+  dialog: dialog/lava_signal
+- id: npc/lava_tackle
+  dialog_style: hologram
+  name: 미루
+  title: <gold>낚시용품상
+  role: region
+  location:
+    world: harbor_main
+    x: 2374.5
+    y: 30
+    z: 24.5
+    yaw: -90
+  skin:
+    texture: harbor:entity/npc/lava_tackle
+    model: slim
+  dialog: dialog/lava_tackle
+  shop: shop/tackle
+- id: npc/lava_wright
+  dialog_style: hologram
+  name: 강록
+  title: <gold>화약고 수리공
+  role: region
+  location:
+    world: harbor_main
+    x: 2378.5
+    y: 30
+    z: 29.5
+    yaw: 180
+  skin: harbor:entity/npc/lava_wright
+  dialog: dialog/lava_wright
+- id: npc/lava_cook
+  dialog_style: hologram
+  name: 주란
+  title: <gold>야간 식당 주인
+  role: region
+  location:
+    world: harbor_main
+    x: 2374.5
+    y: 30
+    z: 29.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/lava_cook
+    model: slim
+  dialog: dialog/lava_cook
+- id: npc/lava_trade
+  dialog_style: hologram
+  name: 무겸
+  title: <gold>어시장 상인
+  role: region
+  location:
+    world: harbor_main
+    x: 2390.5
+    y: 30
+    z: 24.5
+    yaw: 90
+  skin: harbor:entity/npc/lava_trade
+  dialog: dialog/lava_trade
+  shop: shop/fish_market
+- id: npc/lava_scribe
+  dialog_style: hologram
+  name: 여진
+  title: <gold>함대 기록관
+  role: region
+  location:
+    world: harbor_main
+    x: 2386.5
+    y: 30
+    z: 29.5
+    yaw: 180
+  skin:
+    texture: harbor:entity/npc/lava_scribe
+    model: slim
+  dialog: dialog/lava_scribe
+- id: npc/lava_smith
+  dialog_style: hologram
+  name: 담철
+  title: <gold>호숫가 대장장이
+  role: region
+  location:
+    world: harbor_main
+    x: 2390.5
+    y: 30
+    z: 29.5
+    yaw: 180
+  skin: harbor:entity/npc/lava_smith
+  dialog: dialog/lava_smith

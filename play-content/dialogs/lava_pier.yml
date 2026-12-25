@@ -1,0 +1,1021 @@
+- id: dialog/lava_signal
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.signal.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.signal.mail
+        goto: letters
+      - label: lava_staff.signal.returning
+        goto: returning
+      - label: lava_staff.signal.service0
+        actions:
+        - world:chart
+      - label: npc.dialog.option.bye
+        actions: &id001
+        - close
+    letters:
+      pages:
+      - lava_staff.signal.read
+      options:
+      - label: lava_staff.signal.senders.lesson_4_01_fuse
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_01_fuse
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_01_fuse
+      - label: lava_staff.signal.senders.lesson_4_06_signal
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_06_signal
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_06_signal
+      - label: lava_staff.signal.senders.ch4_fire_ship_rumor
+        conditions:
+        - type: quest:available
+          value: quest/main/ch4_fire_ship_rumor
+        actions:
+        - type: quest:offer
+          value: quest/main/ch4_fire_ship_rumor
+      - label: lava_staff.signal.senders.ch4_into_the_nether
+        conditions:
+        - type: quest:available
+          value: quest/main/ch4_into_the_nether
+        actions:
+        - type: quest:offer
+          value: quest/main/ch4_into_the_nether
+      - label: lava_staff.signal.senders.ch4_missing_cargo
+        conditions:
+        - type: quest:available
+          value: quest/main/ch4_missing_cargo
+        actions:
+        - type: quest:offer
+          value: quest/main/ch4_missing_cargo
+      - label: lava_staff.signal.senders.ch4_powder_depot
+        conditions:
+        - type: quest:available
+          value: quest/main/ch4_powder_depot
+        actions:
+        - type: quest:offer
+          value: quest/main/ch4_powder_depot
+      - label: lava_staff.signal.senders.ch4_carbon_copy
+        conditions:
+        - type: quest:available
+          value: quest/main/ch4_carbon_copy
+        actions:
+        - type: quest:offer
+          value: quest/main/ch4_carbon_copy
+      - label: lava_staff.signal.senders.ch4_logbook_2
+        conditions:
+        - type: quest:available
+          value: quest/main/ch4_logbook_2
+        actions:
+        - type: quest:offer
+          value: quest/main/ch4_logbook_2
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id001
+    returning:
+      pages:
+      - lava_staff.signal.home
+      options:
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id001
+- id: dialog/lava_tackle
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.tackle.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.tackle.mail
+        goto: letters
+      - label: lava_staff.tackle.service0
+        actions:
+        - type: shop:open
+          value: shop/tackle
+      - label: npc.dialog.option.bye
+        actions: &id002
+        - close
+    letters:
+      pages:
+      - lava_staff.tackle.read
+      options:
+      - label: lava_staff.tackle.senders.lesson_4_02_boot
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_02_boot
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_02_boot
+      - label: lava_staff.tackle.senders.lesson_4_07_net
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_07_net
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_07_net
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id002
+- id: dialog/lava_wright
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.wright.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.wright.mail
+        goto: letters
+      - label: lava_staff.wright.service0
+        actions:
+        - type: craft:open
+          value: workshop
+      - label: npc.dialog.option.bye
+        actions: &id003
+        - close
+    letters:
+      pages:
+      - lava_staff.wright.read
+      options:
+      - label: lava_staff.wright.senders.lesson_4_08_ice
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_08_ice
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_08_ice
+      - label: lava_staff.wright.senders.lesson_4_09_visitor
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_09_visitor
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_09_visitor
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id003
+- id: dialog/lava_cook
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.cook.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.cook.service0
+        actions:
+        - type: craft:open
+          value: cooking
+      - label: npc.dialog.option.bye
+        actions:
+        - close
+- id: dialog/lava_trade
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.trade.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.trade.mail
+        goto: letters
+      - label: lava_staff.trade.service0
+        actions:
+        - sell:open
+      - label: lava_staff.trade.service1
+        actions:
+        - type: shop:open
+          value: shop/fish_market
+      - label: npc.dialog.option.bye
+        actions: &id004
+        - close
+    letters:
+      pages:
+      - lava_staff.trade.read
+      options:
+      - label: lava_staff.trade.senders.lesson_4_05_bid
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_05_bid
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_05_bid
+      - label: lava_staff.trade.senders.lesson_4_10_fair
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_10_fair
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_10_fair
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id004
+- id: dialog/lava_scribe
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.scribe.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.scribe.mail
+        goto: letters
+      - label: lava_staff.scribe.service0
+        actions:
+        - auction:open
+      - label: lava_staff.scribe.service1
+        actions:
+        - quest:board
+      - label: lava_staff.scribe.service2
+        actions:
+        - quest:collect_board
+      - label: npc.dialog.option.bye
+        actions: &id005
+        - close
+    letters:
+      pages:
+      - lava_staff.scribe.read
+      options:
+      - label: lava_staff.scribe.senders.lesson_4_03_ash
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_03_ash
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_03_ash
+      - label: lava_staff.scribe.senders.tale_lava_lake_001
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_001
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_001
+      - label: lava_staff.scribe.senders.tale_lava_lake_002
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_002
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_002
+      - label: lava_staff.scribe.senders.tale_lava_lake_003
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_003
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_003
+      - label: lava_staff.scribe.senders.tale_lava_lake_004
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_004
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_004
+      - label: lava_staff.scribe.senders.tale_lava_lake_005
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_005
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_005
+      - label: lava_staff.scribe.senders.tale_lava_lake_006
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_006
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_006
+      - label: lava_staff.scribe.senders.tale_lava_lake_007
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_007
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_007
+      - label: lava_staff.scribe.senders.tale_lava_lake_008
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_008
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_008
+      - label: lava_staff.scribe.senders.tale_lava_lake_009
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_009
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_009
+      - label: lava_staff.scribe.senders.tale_lava_lake_010
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_010
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_010
+      - label: lava_staff.scribe.senders.tale_lava_lake_011
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_011
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_011
+      - label: lava_staff.scribe.senders.tale_lava_lake_012
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_012
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_012
+      - label: lava_staff.scribe.senders.tale_lava_lake_013
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_013
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_013
+      - label: lava_staff.scribe.senders.tale_lava_lake_014
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_014
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_014
+      - label: lava_staff.scribe.senders.tale_lava_lake_015
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_015
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_015
+      - label: lava_staff.scribe.senders.tale_lava_lake_016
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_016
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_016
+      - label: lava_staff.scribe.senders.tale_lava_lake_017
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_017
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_017
+      - label: lava_staff.scribe.senders.tale_lava_lake_018
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_018
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_018
+      - label: lava_staff.scribe.senders.tale_lava_lake_019
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_019
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_019
+      - label: lava_staff.scribe.senders.tale_lava_lake_020
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_020
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_020
+      - label: lava_staff.scribe.senders.tale_lava_lake_021
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_021
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_021
+      - label: lava_staff.scribe.senders.tale_lava_lake_022
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_022
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_022
+      - label: lava_staff.scribe.senders.tale_lava_lake_023
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_023
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_023
+      - label: lava_staff.scribe.senders.tale_lava_lake_024
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_024
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_024
+      - label: lava_staff.scribe.senders.tale_lava_lake_025
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_025
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_025
+      - label: lava_staff.scribe.senders.tale_lava_lake_026
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_026
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_026
+      - label: lava_staff.scribe.senders.tale_lava_lake_027
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_027
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_027
+      - label: lava_staff.scribe.senders.tale_lava_lake_028
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_028
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_028
+      - label: lava_staff.scribe.senders.tale_lava_lake_029
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_029
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_029
+      - label: lava_staff.scribe.senders.tale_lava_lake_030
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_030
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_030
+      - label: lava_staff.scribe.senders.tale_lava_lake_031
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_031
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_031
+      - label: lava_staff.scribe.senders.tale_lava_lake_032
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_032
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_032
+      - label: lava_staff.scribe.senders.tale_lava_lake_033
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_033
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_033
+      - label: lava_staff.scribe.senders.tale_lava_lake_034
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_034
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_034
+      - label: lava_staff.scribe.senders.tale_lava_lake_035
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_035
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_035
+      - label: lava_staff.scribe.senders.tale_lava_lake_036
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_036
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_036
+      - label: lava_staff.scribe.senders.tale_lava_lake_037
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_037
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_037
+      - label: lava_staff.scribe.senders.tale_lava_lake_038
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_038
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_038
+      - label: lava_staff.scribe.senders.tale_lava_lake_039
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_039
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_039
+      - label: lava_staff.scribe.senders.tale_lava_lake_040
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_040
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_040
+      - label: lava_staff.scribe.senders.tale_lava_lake_041
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_041
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_041
+      - label: lava_staff.scribe.senders.tale_lava_lake_042
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_042
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_042
+      - label: lava_staff.scribe.senders.tale_lava_lake_043
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_043
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_043
+      - label: lava_staff.scribe.senders.tale_lava_lake_044
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_044
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_044
+      - label: lava_staff.scribe.senders.tale_lava_lake_045
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_045
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_045
+      - label: lava_staff.scribe.senders.tale_lava_lake_046
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_046
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_046
+      - label: lava_staff.scribe.senders.tale_lava_lake_047
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_047
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_047
+      - label: lava_staff.scribe.senders.tale_lava_lake_048
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_048
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_048
+      - label: lava_staff.scribe.senders.tale_lava_lake_049
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_049
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_049
+      - label: lava_staff.scribe.senders.tale_lava_lake_050
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_050
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_050
+      - label: lava_staff.scribe.senders.tale_lava_lake_051
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_051
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_051
+      - label: lava_staff.scribe.senders.tale_lava_lake_052
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_052
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_052
+      - label: lava_staff.scribe.senders.tale_lava_lake_053
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_053
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_053
+      - label: lava_staff.scribe.senders.tale_lava_lake_054
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_054
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_054
+      - label: lava_staff.scribe.senders.tale_lava_lake_055
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_055
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_055
+      - label: lava_staff.scribe.senders.tale_lava_lake_056
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_056
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_056
+      - label: lava_staff.scribe.senders.tale_lava_lake_057
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_057
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_057
+      - label: lava_staff.scribe.senders.tale_lava_lake_058
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_058
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_058
+      - label: lava_staff.scribe.senders.tale_lava_lake_059
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_059
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_059
+      - label: lava_staff.scribe.senders.tale_lava_lake_060
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_060
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_060
+      - label: lava_staff.scribe.senders.tale_lava_lake_061
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_061
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_061
+      - label: lava_staff.scribe.senders.tale_lava_lake_062
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_062
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_062
+      - label: lava_staff.scribe.senders.tale_lava_lake_063
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_063
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_063
+      - label: lava_staff.scribe.senders.tale_lava_lake_064
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_064
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_064
+      - label: lava_staff.scribe.senders.tale_lava_lake_065
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_065
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_065
+      - label: lava_staff.scribe.senders.tale_lava_lake_066
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_066
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_066
+      - label: lava_staff.scribe.senders.tale_lava_lake_067
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_067
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_067
+      - label: lava_staff.scribe.senders.tale_lava_lake_068
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_068
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_068
+      - label: lava_staff.scribe.senders.tale_lava_lake_069
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_069
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_069
+      - label: lava_staff.scribe.senders.tale_lava_lake_070
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_070
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_070
+      - label: lava_staff.scribe.senders.tale_lava_lake_071
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_071
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_071
+      - label: lava_staff.scribe.senders.tale_lava_lake_072
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_072
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_072
+      - label: lava_staff.scribe.senders.tale_lava_lake_073
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_073
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_073
+      - label: lava_staff.scribe.senders.tale_lava_lake_074
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_074
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_074
+      - label: lava_staff.scribe.senders.tale_lava_lake_075
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_075
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_075
+      - label: lava_staff.scribe.senders.tale_lava_lake_076
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_076
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_076
+      - label: lava_staff.scribe.senders.tale_lava_lake_077
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_077
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_077
+      - label: lava_staff.scribe.senders.tale_lava_lake_078
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_078
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_078
+      - label: lava_staff.scribe.senders.tale_lava_lake_079
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_079
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_079
+      - label: lava_staff.scribe.senders.tale_lava_lake_080
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_080
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_080
+      - label: lava_staff.scribe.senders.tale_lava_lake_081
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_081
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_081
+      - label: lava_staff.scribe.senders.tale_lava_lake_082
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_082
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_082
+      - label: lava_staff.scribe.senders.tale_lava_lake_083
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_083
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_083
+      - label: lava_staff.scribe.senders.tale_lava_lake_084
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_084
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_084
+      - label: lava_staff.scribe.senders.tale_lava_lake_085
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_085
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_085
+      - label: lava_staff.scribe.senders.tale_lava_lake_086
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_086
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_086
+      - label: lava_staff.scribe.senders.tale_lava_lake_087
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_087
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_087
+      - label: lava_staff.scribe.senders.tale_lava_lake_088
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_088
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_088
+      - label: lava_staff.scribe.senders.tale_lava_lake_089
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_089
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_089
+      - label: lava_staff.scribe.senders.tale_lava_lake_090
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_090
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_090
+      - label: lava_staff.scribe.senders.tale_lava_lake_091
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_091
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_091
+      - label: lava_staff.scribe.senders.tale_lava_lake_092
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_092
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_092
+      - label: lava_staff.scribe.senders.tale_lava_lake_093
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_093
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_093
+      - label: lava_staff.scribe.senders.tale_lava_lake_094
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_094
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_094
+      - label: lava_staff.scribe.senders.tale_lava_lake_095
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_095
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_095
+      - label: lava_staff.scribe.senders.tale_lava_lake_096
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_096
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_096
+      - label: lava_staff.scribe.senders.tale_lava_lake_097
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_097
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_097
+      - label: lava_staff.scribe.senders.tale_lava_lake_098
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_098
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_098
+      - label: lava_staff.scribe.senders.tale_lava_lake_099
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_099
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_099
+      - label: lava_staff.scribe.senders.tale_lava_lake_100
+        conditions:
+        - type: quest:available
+          value: quest/region/tale_lava_lake_100
+        actions:
+        - type: quest:offer
+          value: quest/region/tale_lava_lake_100
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id005
+- id: dialog/lava_smith
+  entries:
+  - node: greet
+  nodes:
+    greet:
+      pages:
+      - lava_staff.smith.hello
+      options:
+      - label: npc.dialog.option.quests
+        actions:
+        - quest:list
+      - label: lava_staff.smith.mail
+        goto: letters
+      - label: lava_staff.smith.service0
+        actions:
+        - fishing:forge
+      - label: npc.dialog.option.bye
+        actions: &id006
+        - close
+    letters:
+      pages:
+      - lava_staff.smith.read
+      options:
+      - label: lava_staff.smith.senders.lesson_4_04_embers
+        conditions:
+        - type: quest:available
+          value: quest/region/lesson_4_04_embers
+        actions:
+        - type: quest:offer
+          value: quest/region/lesson_4_04_embers
+      - label: lava_staff.smith.senders.lava_lake_journal
+        conditions:
+        - type: quest:available
+          value: quest/region/lava_lake_journal
+        actions:
+        - type: quest:offer
+          value: quest/region/lava_lake_journal
+      - label: npc.dialog.option.back
+        goto: greet
+      - label: npc.dialog.option.bye
+        actions: *id006
