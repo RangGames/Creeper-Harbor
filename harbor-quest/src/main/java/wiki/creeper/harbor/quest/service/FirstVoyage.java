@@ -243,11 +243,10 @@ public final class FirstVoyage implements Listener {
         // Measure the real destination before the locator clamps distant positions.
         if (b.bool("quest.tracker.waypoint_actionbar", true)
                 && (engine.isViewOnly() || !engine.deps.fishing().isFishing(p.getUniqueId()))) {
-            String label =
-                    QuestEngine.plain(
-                            npc == null
-                                    ? text("goal." + step.key())
-                                    : engine.deps.npcs().displayName(p, npc));
+            Component label =
+                    npc == null
+                            ? text("goal." + step.key())
+                            : engine.deps.npcs().displayName(p, npc);
             Component hint = engine.tracker().directionHint(p, at, label);
             long now = System.nanoTime();
             if (g.needsHint(hint, now)) {

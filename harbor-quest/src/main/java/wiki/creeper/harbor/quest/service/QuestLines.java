@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.TaleBranch;
 
@@ -66,7 +67,7 @@ public final class QuestLines {
         var text = QuestEngine.plain(line);
         if (text.length() <= PAGE_LIMIT) return List.of(line);
         List<Component> result = new ArrayList<>();
-        for (String page : pages(text)) result.add(Component.text(page));
+        for (String page : pages(text)) result.add(ClickHints.decorate(Component.text(page)));
         return result;
     }
 

@@ -27,7 +27,12 @@ final class QuestTexts {
     }
 
     static String plain(Component c) {
-        return PlainTextComponentSerializer.plainText().serialize(c);
+        // String-only destinations cannot carry the harbor:mouse font.
+        return PlainTextComponentSerializer.plainText()
+                .serialize(c)
+                .replace("\ueba0\ueba1", "좌·우클릭")
+                .replace("\ueba0", "좌클릭")
+                .replace("\ueba1", "우클릭");
     }
 
     /**

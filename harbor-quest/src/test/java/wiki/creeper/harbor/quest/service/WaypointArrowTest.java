@@ -1,11 +1,15 @@
 package wiki.creeper.harbor.quest.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.junit.jupiter.api.Test;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.GlyphText;
 
 class WaypointArrowTest {
@@ -58,5 +62,28 @@ class WaypointArrowTest {
         // pen position where the arrow glyph starts, plus its center (8) = middle of the text
         int lead = moved(glyphs.substring(0, glyphs.indexOf((char) ('\uE220' + 3))));
         assertEquals(Math.round(GlyphText.width(text) / 2f), lead + 8);
+    }
+
+    @Test
+    void mouseButtonsRetainTheirFontInDirectionsAndLongSpeech() {
+        var mini = MiniMessage.miniMessage();
+        for (String button : List.of("좌클릭", "우클릭", "좌·우클릭")) {
+            String raw = "항구 낚시터 · 낚싯대를 들고 물에 " + button;
+            Component goal = mini.deserialize(ClickHints.template(raw));
+            assertEquals(raw, QuestTexts.plain(goal));
+            var label =
+                    mini.deserialize(
+                            "<white><target></white> 114m ▼16m", Tracker.waypointLabel(goal));
+            assertEquals(raw + " 114m ▼16m", QuestTexts.plain(label));
+            String font = "harbor:mouse";
+            assertTrue(mini.serialize(label).contains(font));
+            for (int dir = 0; dir < 8; dir++) {
+                var hint = WaypointArrow.above(label, dir);
+                assertEquals(label, hint.children().getLast());
+            }
+            var pages = QuestLines.pages(goal.append(Component.text(" 다음 안내를 확인하세요.".repeat(5))));
+            assertTrue(pages.size() > 1);
+            assertTrue(mini.serialize(pages.getFirst()).contains(font));
+        }
     }
 }

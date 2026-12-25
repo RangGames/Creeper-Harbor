@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -17,6 +18,7 @@ import wiki.creeper.harbor.common.content.type.RegionDef;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.common.id.QuestId;
+import wiki.creeper.harbor.core.api.ClickHints;
 import wiki.creeper.harbor.core.api.HarborPlayer;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.quest.api.QuestState;
@@ -186,7 +188,7 @@ public final class Tracker {
      * @param ready can be turned in
      * @param main main story quest
      */
-    record TrackedTarget(Location at, String label, boolean ready, boolean main) {}
+    record TrackedTarget(Location at, Component label, boolean ready, boolean main) {}
 
     Optional<TrackedTarget> target(Player player, HarborPlayer hp) {
         QuestData data = hp.get(QuestEngine.COMPONENT);
@@ -201,8 +203,7 @@ public final class Tracker {
                         return Optional.of(
                                 new TrackedTarget(
                                         dest,
-                                        QuestEngine.plain(
-                                                engine.deps.npcs().displayName(player, npc)),
+                                        engine.deps.npcs().displayName(player, npc),
                                         false,
                                         def.main()));
                 }
@@ -223,7 +224,7 @@ public final class Tracker {
             return Optional.empty();
         }
         Location target = null;
-        String label;
+        Component label;
         boolean ready = e.state() == QuestState.READY;
         if (ready && engine.visibleState(player, def.get(), e.state()) != QuestState.READY)
             return Optional.empty();
@@ -233,14 +234,14 @@ public final class Tracker {
                 return Optional.empty();
             }
             target = engine.deps.npcs().location(npc.get()).orElse(null);
-            label = QuestEngine.plain(engine.deps.npcs().displayName(player, npc.get()));
+            label = engine.deps.npcs().displayName(player, npc.get());
         } else {
             List<Objective> current = QuestMachine.current(def.get(), e.progress());
             if (current.isEmpty()) {
                 return Optional.empty();
             }
             Objective o = current.getFirst();
-            label = engine.objectiveText(player, def.get(), o);
+            label = ClickHints.decorate(Component.text(engine.objectiveText(player, def.get(), o)));
             target = location(player, def.get(), o);
         }
         if (target == null
@@ -259,7 +260,7 @@ public final class Tracker {
         return Optional.of(directionHint(player, tracked.get().at(), tracked.get().label()));
     }
 
-    Component directionHint(Player player, Location target, String label) {
+    Component directionHint(Player player, Location target, Component label) {
         Location at = java.util.Objects.requireNonNull(player.getLocation());
         double dx = target.getX() - at.getX();
         double dz = target.getZ() - at.getZ();
@@ -287,7 +288,7 @@ public final class Tracker {
                         .get(
                                 "quest.actionbar.waypoint",
                                 Placeholder.component("height", height),
-                                Placeholder.unparsed("target", label),
+                                waypointLabel(label),
                                 Placeholder.unparsed(
                                         "distance", String.valueOf(Math.round(distance))));
         if (ItemModels.enabled(engine.balance())) {
@@ -301,6 +302,11 @@ public final class Tracker {
                                 "quest.actionbar.waypoint_arrow",
                                 Placeholder.unparsed("arrow", arrived ? HERE : arrow(rel)));
         return Component.text().append(arrow).append(text).build();
+    }
+
+    // A plain placeholder leaves private-use mouse glyphs without their font.
+    static TagResolver waypointLabel(Component label) {
+        return Placeholder.component("target", label);
     }
 
     private static final String HERE = "●";
