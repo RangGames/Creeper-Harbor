@@ -82,6 +82,8 @@ final class MenuArt {
             Component vanilla,
             boolean animated) {
         if (holder == null) return Component.empty().append(vanilla).append(title);
+        var board = BoardPanel.render(holder, title);
+        if (board != null) return Component.empty().append(vanilla).append(board);
         InventoryPage page =
                 holder instanceof Menu m
                         ? m.layout()

@@ -75,7 +75,8 @@ public enum InventoryPage {
     EDIT("QuestEditor#main"),
     OBJECTIVE("ObjectiveEditor#open"),
     REQUIRES("RequirementsEditor#requires"),
-    FURNITURE("FurnishingCommand#menu");
+    FURNITURE("FurnishingCommand#menu"),
+    CATALOG;
 
     private final String key;
 
@@ -89,6 +90,6 @@ public enum InventoryPage {
 
     static @Nullable InventoryPage lookup(String key) {
         if (!key.isEmpty()) for (var page : values()) if (page.key.equals(key)) return page;
-        return null;
+        return CatalogPanels.supports(key) ? CATALOG : null;
     }
 }

@@ -10,6 +10,12 @@ public final class MenuGrid {
         return 10 + 9 * (index / 4) + 2 * (index % 4);
     }
 
+    /** The atlas reserves the first and last rows for controls. */
+    public static int fish(int index) {
+        if (index < 0 || index >= 36) throw new IllegalArgumentException("Invalid fish index");
+        return index + 9;
+    }
+
     public static int slot(int index, int available, int firstRow, int rows, int columns) {
         int count = Math.min(available, rows * columns);
         if (index < 0

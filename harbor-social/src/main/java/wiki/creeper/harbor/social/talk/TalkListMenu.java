@@ -31,7 +31,7 @@ import wiki.creeper.harbor.social.profile.ProfileMenu;
  */
 public final class TalkListMenu {
 
-    private static final int PER_PAGE = 36;
+    private static final int PER_PAGE = 4;
 
     private final TalkService talk;
     private final BottleOpener bottleOpener;
@@ -242,8 +242,7 @@ public final class TalkListMenu {
                         true);
             }
             menu.button(
-                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                            i, rooms.size() - shown * PER_PAGE, 0, 4, 9),
+                    9 * i,
                     icon,
                     e -> {
                         org.bukkit.event.inventory.ClickType click = e.getClick();
@@ -547,7 +546,7 @@ public final class TalkListMenu {
     private void showOpen(Player player, List<TalkStore.OpenRoom> rooms, int page) {
         Social social = talk.social();
         MessageService msg = social.api().messages();
-        int per = 45;
+        int per = 5;
         int pages = Math.max(1, (rooms.size() + per - 1) / per);
         int shown = Math.clamp(page, 0, pages - 1);
         Menu menu =
@@ -600,8 +599,7 @@ public final class TalkListMenu {
                                     ? "social.talk.open_click_full"
                                     : "social.talk.open_click"));
             menu.button(
-                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                            i, rooms.size() - shown * per, 0, 5, 9),
+                    9 * i,
                     Icons.of(
                             Material.NAUTILUS_SHELL,
                             msg.get("social.talk.open_name", Social.name(room.name())),

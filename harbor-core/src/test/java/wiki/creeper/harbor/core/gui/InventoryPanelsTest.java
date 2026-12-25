@@ -18,11 +18,19 @@ class InventoryPanelsTest {
     private static final int[] ROWS = {
         3, 3, 6, 6, 5, 6, 6, 6, 6, 6, 6, 6, 4, 4, 5, 5, 6, 3, 6, 6, 6, 6, 6, 3, 6, 5, 4, 4, 5, 2, 6,
         6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 4, 3, 3, 6, 5, 5, 2, 4, 6, 6, 6, 4, 5, 6, 6, 6, 6, 3, 4, 3, 6,
-        3, 3, 2, 4, 6, 6, 6, 4, 3, 6
+        3, 3, 2, 4, 6, 6, 6, 4, 3, 6, 6
     };
 
     private static final class Sample extends PanelCanvas {
         final BitSet slots = new BitSet();
+        final BitSet cells = new BitSet();
+
+        @Override
+        void cell(int slot) {
+            cells.set(slot);
+            super.cell(slot);
+        }
+
         final BitSet selections = new BitSet();
         final BitSet highlights = new BitSet();
 
@@ -30,6 +38,10 @@ class InventoryPanelsTest {
         void btn(int s, int w, String style, String caption) {
             if (has(s) && style.equals("a")) highlights.set(s);
             super.btn(s, w, style, caption);
+        }
+
+        Sample(int rows) {
+            super(InventoryPage.CATALOG, null, new ItemStack[rows * 9], Component.text("시안 점검"));
         }
 
         Sample(InventoryPage page) {
@@ -157,7 +169,7 @@ class InventoryPanelsTest {
 
     @Test
     void allLayoutsHaveEveryRequiredGlyph() {
-        assertEquals(78, InventoryPage.values().length + 6);
+        assertEquals(79, InventoryPage.values().length + 6);
         for (var page : InventoryPage.values()) {
             for (int n : new int[] {0, 1, 3, 4, 6, 36, 54}) {
                 var sample = new Sample(page);
@@ -197,6 +209,27 @@ class InventoryPanelsTest {
                 }
                 assertDoesNotThrow(() -> InventoryPanels.render(c), page.name());
             }
+        }
+    }
+
+    @Test
+    void catalogPagesUseDeployedSlotRowsAndAvailableGlyphs() {
+        for (String key : CatalogPanels.KEYS) {
+            assertEquals(InventoryPage.CATALOG, InventoryPage.lookup(key));
+            for (int rows = 1; rows <= 6; rows++) {
+                for (int count : new int[] {0, 1, 4, 9, 21, 27, 36, 45, 54}) {
+                    Sample c = new Sample(rows);
+                    c.slots.set(0, Math.min(c.size, count));
+                    assertDoesNotThrow(() -> c.finish(CatalogPanels.draw(c, key)), key);
+                }
+            }
+        }
+        for (int n = 0; n <= 36; n++) {
+            Sample c = new Sample(6);
+            for (int i = 0; i < n; i++) c.slots.set(MenuGrid.fish(i));
+            c.slots.set(45, 54);
+            CatalogPanels.draw(c, "CollectionMenu#open");
+            assertEquals(36, c.cells.get(9, 45).cardinality());
         }
     }
 }

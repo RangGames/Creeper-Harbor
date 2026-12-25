@@ -48,6 +48,7 @@ final class MailMenu {
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
         menu.band(0).band(5);
+        if (mails.isEmpty()) menu.caption(97, "empty");
         menu.button(
                 2,
                 named(Material.CHEST, api.messages().get("economy.mail.gifts"), List.of()),

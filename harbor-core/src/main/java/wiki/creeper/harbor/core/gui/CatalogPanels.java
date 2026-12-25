@@ -1,0 +1,347 @@
+package wiki.creeper.harbor.core.gui;
+
+import static wiki.creeper.harbor.core.gui.PanelCanvas.*;
+
+import java.util.Set;
+import org.bukkit.Material;
+
+/** The inventory frame is shared. Only buttons owned by the menu may be covered. */
+final class CatalogPanels {
+    private CatalogPanels() {}
+
+    static final Set<String> KEYS =
+            Set.of(
+                    "HousingMenu#appearance",
+                    "DayBook#open",
+                    "Notebook#menu",
+                    "DockDirectory#showBrowse",
+                    "DockPeople#visitorsMenu",
+                    "DecorShop#openShop",
+                    "DecorShop#openPalette",
+                    "SailingMap#open",
+                    "CollectionMenu#open",
+                    "AquariumMenu#open",
+                    "MailMenu#show",
+                    "LetterMenu#show",
+                    "AuctionMenu#showHistory",
+                    "ShopManager#open",
+                    "LobbyStores#open",
+                    "MealOrders#open",
+                    "KitchenShelf#notebook",
+                    "FishUses#ingredientMenu",
+                    "GiftMenu#open",
+                    "ProfileMenu#show",
+                    "TalkListMenu#show",
+                    "TalkListMenu#prefsMenu",
+                    "TalkListMenu#showOpen",
+                    "TalkListMenu#showPicker",
+                    "TalkOpenMenu#show",
+                    "TalkOpenMenu#members",
+                    "TalkOpenMenu#member",
+                    "TalkOpenMenu#bans",
+                    "TalkOpenMenu#pickFriend",
+                    "MacroGuard#challenge",
+                    "ShopMenus#openShop",
+                    "ShopMenus#openTitles",
+                    "ChestMenu#showChest",
+                    "DyeMenu#open",
+                    "PassMenu#open",
+                    "FortuneMenu#shuffle",
+                    "FortuneMenu#pick",
+                    "FortuneMenu#finished",
+                    "FortuneMenu#pickRoom",
+                    "FortuneMenu#pickFriend",
+                    "PianoListener#choose",
+                    "EditorPickers#show",
+                    "ObjectiveEditor#chooseType",
+                    "EventCalendarMenu#open",
+                    "DockTool#choose");
+
+    static boolean supports(String key) {
+        return KEYS.contains(key);
+    }
+
+    private static void labels(PanelCanvas c, int[] slots, String... names) {
+        for (int i = 0; i < slots.length; i++)
+            c.btn(slots[i], 34, c.selected(slots[i]) ? "a" : "card", names[i]);
+    }
+
+    // Center a caption only when no adjacent item can be displaced.
+    private static void action(PanelCanvas c, int s, int w, String style, String label) {
+        if (!c.has(s)) return;
+        int room = Math.min(s % 9, 8 - s % 9);
+        for (int j = 1; j <= room; j++)
+            if (c.has(s - j) || c.has(s + j)) {
+                room = j - 1;
+                break;
+            }
+        if (room == 0 && w > 34) w = 34;
+        if (s % 9 == 0 || s % 9 == 8 || c.has(s - 1) || c.has(s + 1)) {
+            c.cell(s);
+            return;
+        }
+        if (w > 34 && (room < 2 || c.has(s - 2) || c.has(s + 2))) w = 34;
+        c.btn(s, w, style, label);
+    }
+
+    private static void line(PanelCanvas c, int s, String style, String label) {
+        if (!c.has(s)) return;
+        int start = s / 9 * 9;
+        if (c.count(start, start + 8) != 1) return;
+        c.tile(style, 8, y(s) - 8, 160, 16);
+        boolean left = s == start;
+        c.text(left ? 98 : 88, y(s), left ? 134 : 151, label, style.equals("card") ? INK : PAPER);
+        if (left) {
+            c.keep(s);
+            var m = c.menu;
+            if (m != null) m.extendRow(s);
+        } else c.cover(s, 8, y(s) - 8, 160, 16);
+    }
+
+    private static void rows(PanelCanvas c, int start, int end) {
+        for (int i = start; i < end; i++) if (c.has(i)) line(c, i, "card", c.name(i));
+    }
+
+    private static void back(PanelCanvas c) {
+        c.btn(c.bottom + 4, 70, "a", "돌아가기");
+    }
+
+    private static void list(PanelCanvas c, int start, int end) {
+        rows(c, start, end);
+        c.arrows();
+    }
+
+    private static void cards(PanelCanvas c, int start, int end) {
+        for (int s = start; s < end; s++)
+            if (c.has(s)) action(c, s, 34, c.selected(s) ? "a" : "card", c.name(s));
+    }
+
+    static String draw(PanelCanvas c, String key) {
+        int b = c.bottom;
+        String heading = c.title;
+        switch (key) {
+            case "CollectionMenu#open" -> {
+                heading = c.value(1, "물고기 도감");
+                c.text(26, 9, 36, c.value(2, ""), PAPER);
+                c.text(149, 9, 34, c.value(0, ""), PAPER);
+                if (c.value(3, "").equals("empty")) line(c, 22, "card", c.name(22));
+                else c.grid(9, 44);
+                c.arrows();
+                String[] names = {"필터", "등급", "정렬", "최근", "초기"};
+                for (int i = 0; i < names.length; i++)
+                    c.btn(47 + i, 16, i == 2 ? "a" : "b", names[i]);
+            }
+            case "AquariumMenu#open" -> {
+                for (int i = 0; i < 16; i++) c.box(MenuGrid.showcase(i), "card", 34);
+                if (c.count(9, 44) == 1) line(c, 22, "card", c.name(22));
+                c.arrows();
+                c.btn(47, 34, "a", "기증함");
+                c.btn(49, 34, "b", c.name(49));
+                c.btn(51, 34, "b", "필터");
+            }
+            case "HousingMenu#appearance" -> {
+                line(c, 4, "d", c.name(4));
+                labels(
+                        c,
+                        new int[] {11, 13, 15, 20, 22, 24},
+                        "이름",
+                        "인사말",
+                        "입장 위치",
+                        "시간",
+                        "날씨",
+                        "경계");
+                back(c);
+            }
+            case "DayBook#open" -> {
+                line(c, 4, "d", "이슬의 주간 특별전");
+                boolean lobby = c.has(30) || c.has(32);
+                labels(
+                        c,
+                        new int[] {11, 13, 15, 20, 24},
+                        "추천 의뢰",
+                        lobby ? "도감 정리" : "오늘 일감",
+                        lobby ? "친구 목록" : "동행 찾기",
+                        "해역 준비",
+                        lobby ? "경매장" : "보스 수첩");
+                c.btn(22, 34, "a", "우편함");
+                if (lobby) labels(c, new int[] {30, 32}, "낚시 대회", "재료 주문");
+                else labels(c, new int[] {29, 31, 33}, "사용처", "이웃 부두", "여관 요리");
+            }
+            case "DockTool#choose" -> {
+                c.band(0, "부두 건축 도구   ·   " + c.value(1, "1단계"));
+                String[] speed = {"정밀", "빠르게", "즉시"}, time = {"0.4초", "0.2초", "한 번에 파괴"};
+                for (int i = 0; i < 3; i++) {
+                    int s = 10 + i * 3, xx = x(s);
+                    if (!c.has(s)) continue;
+                    boolean on = c.selected(s);
+                    c.tile("card", xx - 25, 40, 50, 35);
+                    c.text(xx, 49, 46, (i + 1) + "단계 " + speed[i], INK);
+                    c.tile(on ? "a" : "b", xx - 25, 59, 50, 16);
+                    c.text(xx, 66, 46, time[i], PAPER);
+                    c.cover(s, xx - 25, 40, 50, 35);
+                }
+                back(c);
+            }
+            case "Notebook#menu" -> {
+                if (c.value(98, "title").equals("book")) {
+                    heading = "무인도 도감";
+                    for (int i = 0; i < 8; i++) c.box(10 + 2 * (i % 4) + 18 * (i / 4), "card", 34);
+                    c.btn(37, 32, "b", "뒤로");
+                    c.btn(40, 52, "a", "발견 기록");
+                } else {
+                    heading = "떠오른 무인도";
+                    c.band(0, c.value(96, "섬 탐색 중"));
+                    for (int s = 9; s <= 17; s++)
+                        if (c.has(s)) c.box(s, c.selected(s) ? "a" : "card", 34);
+                    line(c, 22, "card", "탐험 안내   ·   채집과 낚시");
+                    c.btn(37, 16, "a", "항로");
+                    c.btn(38, 16, "b", "도감");
+                    c.btn(40, 34, "b", "제작");
+                    c.btn(42, 16, "b", "공유");
+                    c.btn(43, 16, "b", "갱신");
+                }
+            }
+            case "MailMenu#show", "LetterMenu#show" -> {
+                boolean gifts = key.startsWith("Mail");
+                boolean archive = c.value(98, "").equals("archive");
+                c.btn(2, 34, gifts ? "a" : "b", "선물");
+                c.btn(4, 34, !gifts && !archive ? "a" : "b", "편지");
+                c.btn(6, 34, archive ? "a" : "b", "보관함");
+                if (c.count(9, 44) == 1
+                        && c.type(22) == Material.PAPER
+                        && c.value(97, "").equals("empty")) line(c, 22, "card", c.name(22));
+                c.arrows();
+                c.btn(
+                        49,
+                        gifts ? 70 : 34,
+                        "a",
+                        gifts ? (c.type(49) == Material.CLOCK ? "새로고침" : "모두 받기") : "모두 읽기");
+            }
+            case "AuctionMenu#showHistory" -> {
+                c.btn(3, 34, c.selected(3) ? "a" : "b", "판매");
+                c.btn(5, 34, c.selected(5) ? "a" : "b", "구매");
+                list(c, 9, b);
+                c.btn(49, 52, "a", "목록");
+            }
+            case "DockDirectory#showBrowse", "DockPeople#visitorsMenu" -> {
+                list(c, 9, b);
+                if (key.startsWith("DockDirectory")) {
+                    c.btn(47, 34, "b", "뒤로");
+                    c.btn(49, 34, "a", c.name(49));
+                } else back(c);
+            }
+            case "TalkListMenu#show" -> list(c, 0, 36);
+            case "TalkListMenu#showOpen", "TalkOpenMenu#members" -> list(c, 0, b);
+            case "TalkListMenu#showPicker",
+                    "TalkOpenMenu#bans",
+                    "TalkOpenMenu#pickFriend",
+                    "FortuneMenu#pickRoom",
+                    "FortuneMenu#pickFriend" -> {
+                list(c, 0, b);
+                action(c, b + 4, 52, "a", c.name(b + 4));
+            }
+            case "SailingMap#open" -> {
+                for (int i = 0; i < b; i++) if (c.has(i)) action(c, i, 34, "card", c.name(i));
+            }
+            case "MealOrders#open" -> c.grid(0, c.size - 1);
+            case "GiftMenu#open" -> {
+                line(c, 4, "d", c.name(4));
+                c.grid(9, c.size - 1);
+            }
+            case "KitchenShelf#notebook" -> {
+                line(c, 4, "d", c.name(4));
+                cards(c, 9, 18);
+                back(c);
+            }
+            case "FishUses#ingredientMenu" -> line(c, 13, "card", c.name(13));
+            case "ProfileMenu#show" -> {
+                line(c, 4, "d", c.name(4));
+                cards(c, 9, b);
+                for (int s = b; s < c.size; s++) if (c.has(s)) action(c, s, 34, "b", c.name(s));
+            }
+            case "TalkListMenu#prefsMenu" -> {
+                c.band(0, "채팅 목록에 표시할 정보");
+                for (int i = 9; i <= 16; i++)
+                    if (c.has(i)) c.box(i, c.type(i) == Material.LIME_DYE ? "a" : "sm", 16);
+                c.box(18, "b", 16);
+                c.box(26, "a", 16);
+            }
+            case "TalkOpenMenu#show" -> {
+                line(c, 4, "d", c.name(4));
+                line(c, 31, "card", c.name(31));
+                c.btn(49, 52, "a", c.name(49));
+                c.arrows();
+            }
+            case "TalkOpenMenu#member", "PianoListener#choose" -> {
+                cards(c, 0, b);
+                cards(c, b, c.size);
+            }
+            case "DyeMenu#open" -> {
+                line(c, 4, "d", c.name(4));
+                c.arrows();
+                action(c, b + 4, 52, "a", c.name(b + 4));
+            }
+            case "PassMenu#open" -> {
+                c.btn(2, 34, "b", "일일");
+                c.btn(4, 34, "b", "주간");
+                c.btn(6, 34, "a", c.name(6));
+                for (int s = 10; s <= 15; s++) c.box(s, "b", 16);
+                c.arrows();
+                action(c, b + 4, 34, "a", c.name(b + 4));
+            }
+            case "FortuneMenu#pick", "FortuneMenu#finished" -> {
+                line(c, 4, "d", c.name(4));
+                for (int s = 11; s <= 15; s += 2) c.box(s, "card", 34);
+                line(c, 22, "card", c.name(22));
+                c.btn(47, 34, "b", "소라톡");
+                c.btn(51, 34, "b", "궁합");
+            }
+            case "EventCalendarMenu#open" -> line(c, 4, "card", "일정을 불러오고 있어요.");
+            case "ObjectiveEditor#chooseType" -> c.btn(26, 16, "b", "취소");
+            case "FortuneMenu#shuffle", "MacroGuard#challenge" -> {
+                /* Live/random positions remain independent. */
+            }
+            case "ChestMenu#showChest" -> {
+                line(c, 4, "d", c.name(4));
+                c.arrows();
+            }
+            case "DecorShop#openShop",
+                    "DecorShop#openPalette",
+                    "ShopManager#open",
+                    "LobbyStores#open",
+                    "ShopMenus#openShop",
+                    "ShopMenus#openTitles",
+                    "EditorPickers#show" -> {
+                c.grid(0, b - 1);
+                c.arrows();
+                if (key.equals("DecorShop#openPalette")) {
+                    c.btn(b + 3, 34, "a", "모두 꺼내기");
+                    c.btn(b + 5, 34, "b", "모두 넣기");
+                } else if (c.count(b + 1, b + 7) == 0 && !c.value(0, "").isBlank())
+                    c.bandCenter(b + 4, c.value(0, ""));
+            }
+            default -> {
+                if (!c.value(99, "").isBlank()) {
+                    line(c, 13, "d", c.value(100, c.name(13)));
+                    if (c.count(27, 44) == 0 && c.count(18, 26) <= 4) {
+                        for (int s = 18; s < 27; s++)
+                            if (c.has(s)) {
+                                int width =
+                                        s % 9 >= 2 && s % 9 <= 6 && !c.has(s - 2) && !c.has(s + 2)
+                                                ? 50
+                                                : 34;
+                                int left = x(s) - width / 2;
+                                c.tile("card", left, 59, width, 35);
+                                c.keep(s);
+                                c.text(x(s), 85, width - 6, c.name(s), INK);
+                                var menu = c.menu;
+                                if (menu != null) menu.artwork(s, left, 59, width, 35, false);
+                            }
+                    } else cards(c, 18, b);
+                    action(c, b + 4, 52, "b", c.name(b + 4));
+                }
+            }
+        }
+        return heading;
+    }
+}

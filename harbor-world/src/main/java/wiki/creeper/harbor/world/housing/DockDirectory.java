@@ -87,7 +87,7 @@ final class DockDirectory extends DockMenuBase {
         if (!player.isOnline()) {
             return;
         }
-        int pages = Math.max(1, (rows.size() + PER_PAGE - 1) / PER_PAGE);
+        int pages = Math.max(1, (rows.size() + 4 - 1) / 4);
         int pg = Math.clamp(page, 0, pages - 1);
         Menu menu =
                 new Menu(
@@ -98,9 +98,9 @@ final class DockDirectory extends DockMenuBase {
                                 Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
         menu.band(0).band(5);
-        for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < rows.size(); i++) {
-            ProfileRepository.BrowseRow r = rows.get(pg * PER_PAGE + i);
-            int rank = pg * PER_PAGE + i + 1;
+        for (int i = 0; i < 4 && pg * 4 + i < rows.size(); i++) {
+            ProfileRepository.BrowseRow r = rows.get(pg * 4 + i);
+            int rank = pg * 4 + i + 1;
             String name =
                     r.name().isEmpty()
                             ? plain(
@@ -137,8 +137,7 @@ final class DockDirectory extends DockMenuBase {
                             r.owner());
             UUID owner = r.owner();
             menu.button(
-                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                            i, rows.size() - pg * PER_PAGE, 1, 4, COLUMNS),
+                    9 + i * 9,
                     stack,
                     e -> {
                         player.closeInventory();

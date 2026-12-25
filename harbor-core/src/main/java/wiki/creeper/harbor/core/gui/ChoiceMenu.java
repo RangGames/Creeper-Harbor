@@ -159,6 +159,7 @@ public final class ChoiceMenu extends Menu {
             int rows = layout.rows();
             var action = select;
             var menu = new ChoiceMenu(title, rows);
+            boolean illustratedChoices = false;
             switch (theme) {
                 case ROD -> menu.design(InventoryPage.ENCHANT);
                 case DETAIL -> {
@@ -171,7 +172,11 @@ public final class ChoiceMenu extends Menu {
                 case COLLECT -> menu.design(InventoryPage.COLLECT);
                 case PET -> menu.design(InventoryPage.PET);
                 case AIRSHIP -> menu.design(InventoryPage.AIRSHIP);
-                default -> {}
+                default -> {
+                    menu.design(InventoryPage.CATALOG);
+                    menu.caption(99, theme.name());
+                    illustratedChoices = count <= 4 && theme != Theme.SCORES;
+                }
             }
             menu.caption(0, (page + 1) + " / " + Math.max(1, Math.ceilDiv(options.size(), PAGE)));
             for (int i = 0; i < body.size(); i++)
@@ -189,6 +194,7 @@ public final class ChoiceMenu extends Menu {
                     else lore.add(msg.get("browse.details"));
                 }
                 int slot = layout.slot(j, theme.name());
+                if (illustratedChoices && slot != 49) slot = 18 + slot % 9;
                 menu.button(
                         slot,
                         MenuIcons.of(

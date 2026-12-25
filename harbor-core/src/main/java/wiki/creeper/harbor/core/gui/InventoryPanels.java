@@ -18,6 +18,8 @@ final class InventoryPanels {
         var page = c.page;
         String caption =
                 switch (page) {
+                    case CATALOG ->
+                            CatalogPanels.draw(c, c.menu == null ? "" : c.menu.artworkKey());
                     case FISHING -> {
                         String[] labels = {
                             c.label("direction"), c.label("result"), c.label("intensity")

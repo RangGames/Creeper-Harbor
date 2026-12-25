@@ -7,6 +7,13 @@ import org.junit.jupiter.api.Test;
 
 class MenuGridTest {
     @Test
+    void atlasUsesEveryColumnWithoutTouchingControls() {
+        for (int i = 0; i < 36; i++) assertEquals(i + 9, MenuGrid.fish(i));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class, () -> MenuGrid.fish(36));
+    }
+
+    @Test
     void everyPagePreservesOrderAndLeavesTheNavigationBarFree() {
         for (int cols : new int[] {7, 9}) {
             int top = cols == 7 ? 1 : 0;

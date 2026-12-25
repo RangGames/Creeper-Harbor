@@ -292,7 +292,6 @@ public final class DecorManager implements Listener {
             return;
         }
         DockTool.choose(
-                kit.api().dialogs(),
                 player,
                 choice -> {
                     // The player may have changed plots or started a handoff with the dialog open.

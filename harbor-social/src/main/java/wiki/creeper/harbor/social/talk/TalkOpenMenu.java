@@ -396,7 +396,7 @@ final class TalkOpenMenu {
                     MessageService msg = msg();
                     UUID self = player.getUniqueId();
                     List<TalkStore.Member> all = sorted(room);
-                    int per = 45;
+                    int per = 5;
                     int pages = Math.max(1, (all.size() + per - 1) / per);
                     int shown = Math.clamp(page, 0, pages - 1);
                     Menu menu =
@@ -416,8 +416,7 @@ final class TalkOpenMenu {
                             lore.add(msg.get("social.talk.member_click"));
                         }
                         menu.button(
-                                wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                                        i, all.size() - shown * per, 0, 5, 9),
+                                9 * i,
                                 Icons.head(
                                         m.uuid(),
                                         msg.get("social.talk.pick_name", Social.name(m.name())),

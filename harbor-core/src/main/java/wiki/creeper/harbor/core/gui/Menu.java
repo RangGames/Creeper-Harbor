@@ -36,6 +36,7 @@ public class Menu implements InventoryHolder {
     private @Nullable InventoryPage layout;
     private @Nullable Component illustration;
     // Selection belongs to the backing state. Enchanted items can glint even on inactive tabs.
+    private final java.util.BitSet coveredSlots = new java.util.BitSet();
     private final java.util.BitSet selectedSlots = new java.util.BitSet();
 
     public void selected(int slot, boolean on) {
@@ -79,12 +80,19 @@ public class Menu implements InventoryHolder {
 
     // Only synthetic menu items are replaced. Never modify a player's stack or a deposit box.
     final void cover(int slot, int left, int top, int width, int height) {
+        artwork(slot, left, top, width, height, true);
+    }
+
+    final void artwork(int slot, int left, int top, int width, int height, boolean hide) {
         var original = inventory.getItem(slot);
         if (original == null) return;
         var label = original.clone();
         if (!wiki.creeper.harbor.core.api.ItemModels.apply(label, PanelCanvas.LABEL)) return;
         label.setAmount(1);
-        inventory.setItem(slot, label);
+        if (hide) {
+            coveredSlots.set(slot);
+            inventory.setItem(slot, label);
+        }
         var handler = handlers.get(slot);
         if (handler == null) return;
         for (int i = 0; i < size(); i++) {
@@ -97,6 +105,21 @@ public class Menu implements InventoryHolder {
                     || inventory.getItem(i) != null) continue;
             inventory.setItem(i, label);
             handlers.put(i, handler);
+        }
+    }
+
+    // The leading item remains visible. Extend only into vacant slots on the same row.
+    final void extendRow(int slot) {
+        var original = inventory.getItem(slot);
+        if (original == null) return;
+        var label = original.clone();
+        if (!wiki.creeper.harbor.core.api.ItemModels.apply(label, PanelCanvas.LABEL)) return;
+        label.setAmount(1);
+        var handler = handlers.get(slot);
+        for (int i = slot + 1; i < slot + 9 && i < size(); i++) {
+            if (handlers.containsKey(i) || inventory.getItem(i) != null) continue;
+            inventory.setItem(i, label);
+            if (handler != null) handlers.put(i, handler);
         }
     }
 
@@ -157,7 +180,14 @@ public class Menu implements InventoryHolder {
 
     /** Puts a button in a slot. If handler is null, it is display-only. */
     public Menu button(int slot, ItemStack item, @Nullable ClickHandler handler) {
-        inventory.setItem(slot, MenuLore.wrap(UiIcons.style(item, slot)));
+        var button = MenuLore.wrap(UiIcons.style(item, slot));
+        // Late mail/boss counters replace the tooltip but must not obscure the caption.
+        if (coveredSlots.get(slot)) {
+            button = button.clone();
+            wiki.creeper.harbor.core.api.ItemModels.apply(button, PanelCanvas.LABEL);
+            button.setAmount(1);
+        }
+        inventory.setItem(slot, button);
         if (handler == null) {
             handlers.remove(slot);
         } else {
@@ -168,6 +198,7 @@ public class Menu implements InventoryHolder {
 
     public Menu clear(int slot) {
         selectedSlots.clear(slot);
+        coveredSlots.clear(slot);
         inventory.setItem(slot, null);
         handlers.remove(slot);
         return this;

@@ -19,7 +19,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
-import wiki.creeper.harbor.core.api.Dialogs;
+import wiki.creeper.harbor.core.gui.Menu;
+import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.world.Icons;
 
 /** One utility per dock bag. Store the choice on the tool so it travels with the inventory. */
@@ -119,7 +120,7 @@ final class DockTool {
         }
     }
 
-    static void choose(Dialogs dialogs, Player player, Consumer<Mode> select) {
+    static void choose(Player player, Consumer<Mode> select) {
         var current = Mode.PRECISE;
         for (var item : player.getInventory().getContents()) {
             if (matches(item)) {
@@ -127,21 +128,30 @@ final class DockTool {
                 break;
             }
         }
-        var options = new ArrayList<Dialogs.Choice>();
-        for (var choice : Mode.values()) {
-            options.add(
-                    new Dialogs.Choice(
-                            Component.text(choice.label, choice.color()),
-                            Component.text("부두 건축 도구 · " + choice.level + "단계", choice.color())));
+        Menu menu = new Menu(Component.text("건축 도구 속도 선택"), 4).oneShot();
+        menu.caption(1, current.level + "단계");
+        for (Mode mode : Mode.values()) {
+            int slot = 10 + 3 * (mode.level - 1);
+            menu.selected(slot, mode == current);
+            menu.button(
+                    slot,
+                    MenuIcons.of(
+                            Material.GOLDEN_PICKAXE,
+                            Component.text(mode.label, mode.color()),
+                            List.of()),
+                    e ->
+                            menu.afterClick(
+                                    player,
+                                    () -> {
+                                        player.closeInventory();
+                                        select.accept(mode);
+                                    }));
         }
-        dialogs.choose(
-                player,
-                Component.text("건축 도구 속도 선택"),
-                List.of(Component.text(current.label, current.color())),
-                options,
-                1,
-                200,
-                index -> select.accept(Mode.values()[index]));
+        menu.button(
+                31,
+                MenuIcons.of(Material.ARROW, Component.text("돌아가기"), List.of()),
+                e -> menu.afterClick(player, () -> player.closeInventory()));
+        menu.open(player);
     }
 
     static boolean issue(Player player, Mode choice) {

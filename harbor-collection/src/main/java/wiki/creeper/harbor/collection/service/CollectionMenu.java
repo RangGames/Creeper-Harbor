@@ -40,7 +40,7 @@ import wiki.creeper.harbor.core.gui.MenuGrid;
  */
 final class CollectionMenu {
 
-    private static final int COLUMNS = 4;
+    private static final int COLUMNS = 9;
     private static final int PER_PAGE = 4 * COLUMNS;
 
     private static final int NAV = 45;
@@ -96,11 +96,15 @@ final class CollectionMenu {
                                         Placeholder.unparsed("pages", String.valueOf(pages))),
                         6);
         menu.band(0).band(5);
+        menu.caption(0, (page + 1) + " / " + pages);
+        menu.caption(1, s.sort() == CollectionView.Sort.RECENT ? "최근 등록" : "물고기 도감");
+        menu.caption(2, season + "%");
+        if (shown.isEmpty()) menu.caption(3, "empty");
         tabs(menu, viewer, owner, s);
         int start = page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && start + i < shown.size(); i++) {
             CollectionView.Item item = shown.get(start + i);
-            int slot = MenuGrid.showcase(i);
+            int slot = MenuGrid.fish(i);
             api.content()
                     .snapshot()
                     .get(FishDef.TYPE, item.id().id())

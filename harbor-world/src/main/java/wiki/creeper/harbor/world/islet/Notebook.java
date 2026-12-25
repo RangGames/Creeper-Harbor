@@ -52,7 +52,9 @@ final class Notebook {
     }
 
     private Menu menu(String key) {
-        return new Menu(HarborPanel.CHART.title(text(key)), 5);
+        Menu panel = new Menu(HarborPanel.CHART.title(text(key)), 5);
+        panel.caption(98, key);
+        return panel;
     }
 
     private void button(Menu m, Player p, int slot, ItemStack icon, Runnable run) {
@@ -122,6 +124,10 @@ final class Notebook {
                     start + 2 * i,
                     MenuIcons.of(found ? Material.NETHER_STAR : Material.GRAY_DYE, title, lore),
                     () -> show(p, a));
+            if (chosen.filter(a::equals).isPresent()) {
+                m.caption(96, plain(details(p, a)) + " · " + a.minutes(now) + "분 남음");
+                m.selected(start + 2 * i, true);
+            }
         }
         chosen.ifPresent(
                 a -> {

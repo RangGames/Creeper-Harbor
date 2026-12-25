@@ -163,12 +163,12 @@ final class DockPeople extends DockMenuBase {
 
     void visitorsMenu(Player player, PlotState own, int page) {
         List<Player> list = visitors(own);
-        int pages = Math.max(1, (list.size() + PER_PAGE - 1) / PER_PAGE);
+        int pages = Math.max(1, (list.size() + 4 - 1) / 4);
         int pg = Math.clamp(page, 0, pages - 1);
         Menu menu = new Menu(t("visitors_title", pageTags(pg, pages)), 6);
         menu.band(0).band(5);
-        for (int i = 0; i < PER_PAGE && pg * PER_PAGE + i < list.size(); i++) {
-            Player v = list.get(pg * PER_PAGE + i);
+        for (int i = 0; i < 4 && pg * 4 + i < list.size(); i++) {
+            Player v = list.get(pg * 4 + i);
             boolean member = own.info.isMember(v.getUniqueId());
             // A co-builder cannot be added again: the right click kicks like a plain click
             List<Component> lines = new ArrayList<>();
@@ -189,8 +189,7 @@ final class DockPeople extends DockMenuBase {
                                     lines),
                             v.getUniqueId());
             menu.button(
-                    wiki.creeper.harbor.core.gui.MenuGrid.slot(
-                            i, list.size() - pg * PER_PAGE, 1, 4, COLUMNS),
+                    9 + i * 9,
                     stack,
                     e -> {
                         if (e.getClick() == ClickType.SHIFT_LEFT

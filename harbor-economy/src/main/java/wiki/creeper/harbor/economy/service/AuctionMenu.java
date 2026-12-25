@@ -21,7 +21,6 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.core.api.GlyphText;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.gui.Menu;
-import wiki.creeper.harbor.core.gui.MenuGrid;
 import wiki.creeper.harbor.economy.service.AuctionHouse.Row;
 
 /**
@@ -42,7 +41,7 @@ final class AuctionMenu {
         }
     }
 
-    private static final int HISTORY_PAGE = 16;
+    private static final int HISTORY_PAGE = 4;
 
     /** Listings per page (also the size of one database page). */
     static final int PAGE = 36;
@@ -380,6 +379,7 @@ final class AuctionMenu {
                     named(Material.ARROW, api.messages().get("economy.auction.next"), List.of()),
                     e -> showHistory(player, sold, back, rows, shown + 1));
         }
+        menu.selected(sold ? 3 : 5, true);
         int start = shown * HISTORY_PAGE;
         for (int i = 0; i < HISTORY_PAGE && start + i < rows.size(); i++) {
             AuctionListings.HistoryRow row = rows.get(start + i);
@@ -401,7 +401,7 @@ final class AuctionMenu {
             }
             lore.add(api.messages().get("economy.auction.history_time", tags));
             menu.button(
-                    MenuGrid.showcase(i),
+                    9 + 9 * i,
                     named(
                             row.sold() ? Material.GOLD_INGOT : Material.CHEST,
                             api.messages().get("economy.auction.history_name", tags),

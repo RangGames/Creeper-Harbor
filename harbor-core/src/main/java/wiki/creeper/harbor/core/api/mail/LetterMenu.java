@@ -35,6 +35,8 @@ final class LetterMenu {
                                 .append(Component.text(" · " + (page + 1))),
                         6);
         menu.band(0).band(5);
+        if (archive) menu.caption(98, "archive");
+        if (rows.isEmpty()) menu.caption(97, "empty");
         if (post.friendMailEnabled()) addFriendMail(menu, p);
         menu.button(2, MailMenu.named(Material.CHEST, text("gifts"), List.of()), e -> post.open(p));
         menu.button(
