@@ -54,13 +54,16 @@ final class FxDisplays {
         TextDisplay previousExport = export;
         export = place(plugin, p, export, eye, EXPORT_OPACITY);
         TextDisplay g = globals;
-        if (g != null && sentGlobals != page.globalsVersion()) {
+        boolean changed = sentGlobals != page.globalsVersion();
+        boolean refresh =
+                sentEffects != page.effectsVersion() || (changed && glyphs.backgroundChanged(page));
+        if (g != null && changed) {
             g.text(glyphs.globals(page));
             sentGlobals = page.globalsVersion();
         }
         TextDisplay fx = effects;
-        if (fx != null && sentEffects != page.effectsVersion()) {
-            fx.text(glyphs.effects(page.effects()));
+        if (fx != null && refresh) {
+            fx.text(glyphs.effects(page));
             sentEffects = page.effectsVersion();
         }
         TextDisplay x = export;

@@ -113,7 +113,7 @@ final class BossFx {
             Effect fx = effects[i];
             if (fx != null && gt >= fx.until) {
                 effects[i] = null;
-                version++;
+                changed();
             }
         }
         updateGlobals();
@@ -123,7 +123,7 @@ final class BossFx {
         for (Player p : e.viewers()) {
             seen.add(p.getUniqueId());
             Viewer v = viewers.computeIfAbsent(p.getUniqueId(), u -> new Viewer());
-            if (now - v.intensityAt >= INTENSITY_REFRESH) {
+            if (v.intensityAt == Long.MIN_VALUE || now - v.intensityAt >= INTENSITY_REFRESH) {
                 v.intensityAt = now;
                 v.intensity = intensity(p);
             }
@@ -201,13 +201,20 @@ final class BossFx {
             e.mgr.api().fx().hold(p, HOLD);
         }
         Location eye = p.getEyeLocation();
-        v.globals = place(p, v.globals, eye);
-        v.effects = place(p, v.effects, eye);
+        TextDisplay globals = place(p, v.globals, eye);
+        TextDisplay effectsDisplay = place(p, v.effects, eye);
+        if (!globals.equals(v.globals)) v.sent = null;
+        if (!effectsDisplay.equals(v.effects)) v.sentVersion = -1;
+        v.globals = globals;
+        v.effects = effectsDisplay;
     }
 
     private TextDisplay place(Player p, @Nullable TextDisplay d, Location eye) {
         if (d != null && d.isValid() && d.getWorld().equals(eye.getWorld())) {
-            d.teleport(eye);
+            // The client billboards the page. Looking around does not move it.
+            if (d.getX() != eye.getX() || d.getY() != eye.getY() || d.getZ() != eye.getZ()) {
+                d.teleport(eye);
+            }
             return d;
         }
         if (d != null) {
@@ -296,13 +303,24 @@ final class BossFx {
         }
         int[] all = bus.snapshot();
         TextComponent.Builder b = Component.text().font(FONT);
-        appendGlyphs(b, all, FxBus.FX_BASE, FxBus.SHARED_END);
+        appendEffects(b, all);
         for (int s = FxBus.EXPORT_BASE; s < FxBus.SLOTS; s++) {
             b.append(Component.text(GLYPH, TextColor.color(FxBus.glyph(s, 0))));
         }
         c = b.build();
         effectText = c;
         return c;
+    }
+
+    static void appendEffects(TextComponent.Builder b, int[] values) {
+        // The boss shader tests the low byte of each kind before reading the other fields.
+        // Keep the explicit zero to erase the previous effect at its original address.
+        for (int i = 0; i < FxBus.FX_MAX; i++) {
+            int base = FxBus.fx(i);
+            int size = (values[base + FxBus.FX_KIND] & 255) == 0 ? 1 : FxBus.FX_STRIDE;
+            appendGlyphs(b, values, base, base + size);
+        }
+        appendGlyphs(b, values, FxBus.IMPACT_BASE, FxBus.SHARED_END);
     }
 
     private static Component text(int[] values, int from, int to) {

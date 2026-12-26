@@ -292,7 +292,8 @@ public final class Encounter {
                                         }
                                     }
                                     launched = true;
-                                    handle(fight.allReady(mgr.now()));
+                                    if (def.arena().mode() != BossDef.ArenaMode.INSTANCE)
+                                        handle(fight.allReady(mgr.now()));
                                 },
                                 mgr.tasks().main());
     }
@@ -304,14 +305,14 @@ public final class Encounter {
             return;
         }
         if (fight.state() == EncounterState.PREPARING) {
-            if (!launching && (now >= prepareDeadline || roster.allChose())) {
+            if (launched) {
+                if (mgr.takeRaidIntro()) handle(fight.allReady(now));
+            } else if (!launching && (now >= prepareDeadline || roster.allChose())) {
                 launch();
             }
             return;
         }
-        if (!launched) {
-            return;
-        }
+        if (!launched) return;
         if (catfish.enabled() && catfish.closing()) {
             catfish.tick(now);
             return;

@@ -40,6 +40,7 @@ final class MovingDeck {
     /** An entity carried along (local spot). */
     private record Rider(Entity entity, double x, double y, double z) {}
 
+    private DeckRender render = DeckRender.CENTERED;
     private final Encounter e;
     private final List<Piece> pieces = new ArrayList<>();
     private final DeckFloor floors = new DeckFloor();
@@ -84,7 +85,6 @@ final class MovingDeck {
                         e.center.getBlockZ() + 0.5);
         List<Map.Entry<Block, BlockData>> cells = e.mgr.decks().claimed(e);
         Map<Long, BlockData> solid = new HashMap<>();
-        Map<Long, Block> byKey = new HashMap<>();
         for (var cell : cells) {
             Block b = cell.getKey();
             if (b.getType().isAir() || b.isLiquid()) {
@@ -92,7 +92,6 @@ final class MovingDeck {
             }
             long k = key(b.getX(), b.getY(), b.getZ());
             solid.put(k, b.getBlockData());
-            byKey.put(k, b);
         }
         if (solid.isEmpty()) {
             e.mgr.log().warn("보스 {}: 움직이는 갑판으로 바꿀 블록이 없습니다", e.def.id());
@@ -103,6 +102,8 @@ final class MovingDeck {
         int floorY = spawn.getBlockY() - 1;
         var t = e.bb.tuning();
         int update = t.deckUpdateTicks();
+        render = DeckRender.forEncounter(e);
+        Location origin = p.clone().add(render.offset(), 0, render.offset());
         for (var cell : cells) {
             Block b = cell.getKey();
             BlockData data = solid.get(key(b.getX(), b.getY(), b.getZ()));
@@ -123,13 +124,13 @@ final class MovingDeck {
             if (!hidden(solid, b)) {
                 BlockDisplay d =
                         e.world.spawn(
-                                p,
+                                origin,
                                 BlockDisplay.class,
                                 x -> {
                                     x.setPersistent(false);
                                     if (e.catfish.enabled()) x.setVisibleByDefault(false);
                                     x.setBlock(data);
-                                    x.setDisplayWidth(64);
+                                    x.setDisplayWidth(render.width());
                                     x.setDisplayHeight(64);
                                     x.setViewRange(2.0f);
                                     x.setInterpolationDelay(0);
@@ -163,7 +164,7 @@ final class MovingDeck {
         // The water comes back under the display blocks
         for (var cell : cells) {
             Block b = cell.getKey();
-            if (byKey.containsKey(key(b.getX(), b.getY(), b.getZ()))) {
+            if (solid.containsKey(key(b.getX(), b.getY(), b.getZ()))) {
                 // Static collision stays continuous even if the client misses a display update.
                 if (raft
                         && (b.getY() == floorY
@@ -284,7 +285,7 @@ final class MovingDeck {
             return;
         }
         m.tick(now);
-        if (now % e.bb.tuning().deckUpdateTicks() == 0) {
+        if (render.due(now, e.bb.tuning().deckUpdateTicks())) {
             apply(now, false);
         }
         if (motion != null && !e.catfish.enabled() && now % 2 == 0) {
@@ -321,12 +322,7 @@ final class MovingDeck {
             if (!d.isValid()) {
                 continue;
             }
-            // Every block shares the pose. Apply its quaternion directly without repeating
-            // three trigonometric rotations and allocating three arrays per block.
-            Vector3f position =
-                    rot.transform(
-                            new Vector3f((float) piece.x(), (float) piece.y(), (float) piece.z()));
-            position.y += (float) next.heave();
+            Vector3f position = render.position(rot, next.heave(), piece.x(), piece.y(), piece.z());
             d.setInterpolationDelay(0);
             d.setTransformation(
                     new Transformation(position, rot, new Vector3f(1, 1, 1), new Quaternionf()));

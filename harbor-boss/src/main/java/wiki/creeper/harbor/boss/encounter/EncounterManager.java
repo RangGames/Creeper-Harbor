@@ -80,6 +80,7 @@ public final class EncounterManager implements BossService {
     private @Nullable WorldHooks worldHooks;
     private @Nullable InstanceHooks instanceHooks;
     private long tick;
+    private long nextRaidIntro;
     private final TickCosts costs = new TickCosts();
 
     /** World boss link (WorldBossManager). */
@@ -505,13 +506,21 @@ public final class EncounterManager implements BossService {
 
     // ------------------------------------------------------------------ Tick
 
+    // A galleon spawns over 1,600 entities. Separate simultaneous arrivals and let the
+    // normal encounter tick handle failures. No separate task can outlive an aborted raid.
+    boolean takeRaidIntro() {
+        if (tick < nextRaidIntro) return false;
+        nextRaidIntro = tick + 3;
+        return true;
+    }
+
     private void tick() {
         tick++;
         for (Encounter e : List.copyOf(byId.values())) {
             long started = System.nanoTime();
             try {
                 e.tick(tick);
-                costs.record(e.id, System.nanoTime() - started);
+                if (!e.finished()) costs.record(e.id, System.nanoTime() - started);
             } catch (RuntimeException ex) {
                 log.error("보스 조우 틱 오류 {} — 조우를 중단합니다", e.id, ex);
                 if (!e.finished()) {
