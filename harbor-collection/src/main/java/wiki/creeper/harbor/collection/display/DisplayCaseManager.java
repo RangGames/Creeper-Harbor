@@ -2,7 +2,6 @@ package wiki.creeper.harbor.collection.display;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,7 +41,6 @@ import wiki.creeper.harbor.core.api.RigInstance;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.world.api.HousingService;
 import wiki.creeper.harbor.world.api.PlotInfo;
-import wiki.creeper.harbor.world.api.PlotPermission;
 import wiki.creeper.harbor.world.api.TankBounds;
 import wiki.creeper.harbor.world.api.event.DisplayAnchorChangedEvent;
 import wiki.creeper.harbor.world.api.event.PlotLoadedEvent;
@@ -76,9 +74,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     private final HarborApi api;
     private final Tasks tasks;
     private final Logger log;
-    private final HousingService housing;
     private final NpcBridge npc;
-    private final ShopThemes themes;
     private final DisplayCaseRenderer renderer;
     private final DisplayCaseMenus menus;
     private final DisplayCaseHover hover;
@@ -86,7 +82,10 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     private final DisplayCaseChunks chunks;
     private final Map<Long, PlotView> plots = new HashMap<>();
     private final Map<UUID, SlotRef> boxes = new HashMap<>();
-    private final Set<Long> loading = new HashSet<>();
+    private final Map<Long, Long> loading = new HashMap<>();
+    private long generation;
+    private final PlotOperations operations;
+    private final DisplayCaseEdits edits;
     private @Nullable BukkitTask task;
     private long ticks;
 
@@ -97,6 +96,12 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         PlotInfo plot;
         final Map<Integer, DisplaySlot> rows = new TreeMap<>();
         final Map<Integer, SlotView> views = new HashMap<>();
+        final Map<Integer, Long> revisions = new HashMap<>();
+
+        long revision(int slot) {
+            return revisions.getOrDefault(slot, 0L);
+        }
+
         int slotCount;
         int themeSlots;
         Set<UUID> viewers = Set.of();
@@ -183,9 +188,10 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         this.api = api;
         this.tasks = tasks;
         this.log = log;
-        this.housing = housing;
         this.npc = npc;
-        this.themes = themes;
+        this.operations = new PlotOperations(tasks.main());
+        this.edits =
+                new DisplayCaseEdits(this, api, housing, tasks, log, themes, plots, operations);
         this.renderer = new DisplayCaseRenderer(this, api, log, housing, boxes);
         this.menus = new DisplayCaseMenus(this, plugin, api, tasks, themes);
         this.hover = new DisplayCaseHover(this, menus, plugin, api, housing, plots, boxes);
@@ -221,6 +227,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         chunks.clear();
         plots.values().forEach(this::despawn);
         plots.clear();
+        loading.clear();
         boxes.clear();
     }
 
@@ -241,11 +248,17 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
 
     @Override
     public CompletableFuture<List<DisplaySlot>> slots(long plotId) {
-        return api.database()
-                .async(c -> DisplayRepository.load(c, plotId))
-                .thenApplyAsync(
-                        rows -> rows.stream().filter(r -> published(r.fish())).toList(),
-                        tasks.main());
+        return operations.submit(
+                plotId,
+                () ->
+                        api.database()
+                                .async(c -> DisplayRepository.load(c, plotId))
+                                .thenApplyAsync(
+                                        rows ->
+                                                rows.stream()
+                                                        .filter(r -> published(r.fish()))
+                                                        .toList(),
+                                        tasks.main()));
     }
 
     // ------------------------------------------------------------------ loading and drawing
@@ -279,6 +292,7 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         PlotView view = plots.get(plotId);
         if (view != null) {
             view.plot = event.plot();
+            view.revisions.merge(slot, 1L, Long::sum);
         }
         // Take the row out of memory now so the redraw below never shows the old fish
         DisplaySlot row = view == null ? null : view.rows.remove(slot);
@@ -327,28 +341,61 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     }
 
     private void load(PlotInfo plot) {
+        long request = ++generation;
+        loading.put(plot.plotId(), request);
+        load(plot, request, 0);
+    }
+
+    private void load(PlotInfo plot, long request, int retries) {
         long id = plot.plotId();
         UUID owner = plot.owner();
-        loading.add(id);
-        CompletableFuture<List<DisplaySlot>> rows =
-                api.database().async(c -> DisplayRepository.load(c, id));
-        CompletableFuture<Integer> donor =
-                CompletableFuture.supplyAsync(
-                        () -> DonorTier.lookup(api.redis(), owner).extraThemeSlots(),
-                        tasks.virtual());
-        CompletableFuture<Integer> best = npc.loadBestTier(owner);
+        if (loading.getOrDefault(id, -1L) != request) return;
         var _ =
-                rows.thenCombine(donor, RowsDonor::new)
-                        .thenCombine(best, (rd, b) -> new Loaded(rd.rows(), rd.donorExtra(), b))
-                        .thenAcceptAsync(loaded -> onLoaded(plot, loaded), tasks.main())
-                        .exceptionally(
-                                e -> {
-                                    log.warn(
-                                            "개인 어항을 읽지 못했습니다: 플롯 {} {}",
-                                            id,
-                                            String.valueOf(e.getMessage()));
+                operations
+                        .submit(
+                                id,
+                                () -> {
+                                    if (loading.getOrDefault(id, -1L) != request)
+                                        return CompletableFuture.<Void>completedFuture(null);
+                                    var rows =
+                                            api.database()
+                                                    .async(c -> DisplayRepository.load(c, id));
+                                    var donor =
+                                            CompletableFuture.supplyAsync(
+                                                    () ->
+                                                            DonorTier.lookup(api.redis(), owner)
+                                                                    .extraThemeSlots(),
+                                                    tasks.virtual());
+                                    return rows.thenCombine(donor, RowsDonor::new)
+                                            .thenCombine(
+                                                    npc.loadBestTier(owner),
+                                                    (rd, b) ->
+                                                            new Loaded(
+                                                                    rd.rows(), rd.donorExtra(), b))
+                                            .thenAcceptAsync(
+                                                    loaded -> {
+                                                        if (loading.getOrDefault(id, -1L)
+                                                                == request) {
+                                                            onLoaded(plot, loaded);
+                                                            loading.remove(id, request);
+                                                        }
+                                                    },
+                                                    tasks.main());
+                                })
+                        .exceptionallyAsync(
+                                error -> {
+                                    if (loading.getOrDefault(id, -1L) == request) {
+                                        log.warn("개인 어항을 읽지 못했습니다: 플롯 {}", id, error);
+                                        if (retries < 3) {
+                                            var _ =
+                                                    tasks.later(
+                                                            40L << retries,
+                                                            () -> load(plot, request, retries + 1));
+                                        } else loading.remove(id, request);
+                                    }
                                     return null;
-                                });
+                                },
+                                tasks.main());
     }
 
     /** Bundles of async results. */
@@ -358,9 +405,6 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
 
     private void onLoaded(PlotInfo plot, Loaded loaded) {
         long id = plot.plotId();
-        if (!loading.remove(id)) {
-            return; // unloaded in the meantime
-        }
         DisplayCaseRules rules = rules();
         PlotView view = new PlotView(plot);
         loaded.rows().stream()
@@ -386,7 +430,21 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
                     view.rows.put(slot, withTheme(r, null));
                 }
             }
-            var _ = api.database().asyncVoid(c -> DisplayRepository.revertThemes(c, id, revert));
+            var _ =
+                    operations
+                            .submit(
+                                    id,
+                                    () ->
+                                            api.database()
+                                                    .asyncVoid(
+                                                            c ->
+                                                                    DisplayRepository.revertThemes(
+                                                                            c, id, revert)))
+                            .whenComplete(
+                                    (ignored, error) -> {
+                                        if (error != null)
+                                            log.error("개인 어항 테마 초기화 실패: 플롯 {}", id, error);
+                                    });
             Player owner = Bukkit.getPlayer(plot.owner());
             if (owner != null) {
                 api.messages().send(owner, "collection.display.theme_reverted");
@@ -404,7 +462,15 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
         renderer.despawn(view);
     }
 
-    private void render(PlotView view) {
+    boolean canEdit(Player editor, PlotView view, int slot) {
+        return edits.canEdit(editor, view, slot);
+    }
+
+    boolean current(PlotView view, int slot, long revision) {
+        return plots.get(view.plot.plotId()) == view && view.revision(slot) == revision;
+    }
+
+    void render(PlotView view) {
         hover.invalidate(view.plot.plotId());
         renderer.render(view);
     }
@@ -447,7 +513,11 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
     }
 
     private boolean published(FishId id) {
-        return api.content().snapshot().has(FishDef.TYPE.name(), id.id());
+        return api.content()
+                .snapshot()
+                .get(FishDef.TYPE, id.id())
+                .filter(f -> !f.releaseOnly() && f.season() <= api.infra().season().value())
+                .isPresent();
     }
 
     private Map<FishId, CollectionEntry> visibleCollection(Map<FishId, CollectionEntry> entries) {
@@ -460,135 +530,21 @@ public final class DisplayCaseManager implements DisplayCaseService, Listener {
 
     @Override
     public CompletableFuture<Boolean> set(Player editor, long plotId, int slot, FishId fish) {
-        PlotView view = plots.get(plotId);
-        if (view == null || !housing.can(editor, view.plot, PlotPermission.EDIT_DISPLAY)) {
-            api.messages().send(editor, "collection.display.no_permission");
-            return CompletableFuture.completedFuture(false);
-        }
-        if (!DisplayCaseRules.slotOpen(slot, view.slotCount) || !hasAnchor(plotId, slot)) {
-            api.messages()
-                    .send(
-                            editor,
-                            "collection.display.slot_locked",
-                            Placeholder.unparsed("count", String.valueOf(view.slotCount)));
-            return CompletableFuture.completedFuture(false);
-        }
-        UUID owner = view.plot.owner();
-        return ownerCollection(owner)
-                .thenCompose(
-                        collection -> {
-                            CollectionEntry entry = collection.get(fish);
-                            if (entry == null) {
-                                api.messages().send(editor, "collection.display.not_registered");
-                                return CompletableFuture.completedFuture(false);
-                            }
-                            DisplaySlot old = view.rows.get(slot);
-                            DisplaySlot row =
-                                    new DisplaySlot(
-                                            slot,
-                                            fish,
-                                            entry.maxSize(),
-                                            entry.bestQuality(),
-                                            entry.firstCaught(),
-                                            old == null ? null : old.theme());
-                            return api.database()
-                                    .asyncVoid(c -> DisplayRepository.upsert(c, plotId, owner, row))
-                                    .thenApplyAsync(
-                                            v -> {
-                                                PlotView now = plots.get(plotId);
-                                                if (now != null) {
-                                                    now.rows.put(slot, row);
-                                                    render(now);
-                                                }
-                                                api.messages()
-                                                        .send(editor, "collection.display.set");
-                                                return true;
-                                            },
-                                            tasks.main());
-                        });
+        return edits.set(editor, plotId, slot, fish);
     }
 
     @Override
     public CompletableFuture<Boolean> setTheme(
             Player editor, long plotId, int slot, @Nullable HarborId theme) {
-        PlotView view = plots.get(plotId);
-        if (view == null || !housing.can(editor, view.plot, PlotPermission.EDIT_DISPLAY)) {
-            api.messages().send(editor, "collection.display.no_permission");
-            return CompletableFuture.completedFuture(false);
-        }
-        DisplaySlot row = view.rows.get(slot);
-        if (row == null) {
-            api.messages().send(editor, "collection.display.empty");
-            return CompletableFuture.completedFuture(false);
-        }
-        if (theme != null) {
-            if (rules().theme(theme).isEmpty() || !themes.owns(view.plot.owner(), theme)) {
-                api.messages().send(editor, "collection.display.theme_not_owned");
-                return CompletableFuture.completedFuture(false);
-            }
-            long others =
-                    view.rows.values().stream()
-                            .filter(r -> r.slot() != slot && r.theme() != null)
-                            .count();
-            if (others >= view.themeSlots) {
-                api.messages()
-                        .send(
-                                editor,
-                                "collection.display.theme_full",
-                                Placeholder.unparsed("slots", String.valueOf(view.themeSlots)));
-                return CompletableFuture.completedFuture(false);
-            }
-        }
-        return api.database()
-                .async(c -> DisplayRepository.setTheme(c, plotId, slot, theme))
-                .thenApplyAsync(
-                        ok -> {
-                            PlotView now = plots.get(plotId);
-                            DisplaySlot current = now == null ? null : now.rows.get(slot);
-                            if (ok && now != null && current != null) {
-                                now.rows.put(slot, withTheme(current, theme));
-                                render(now);
-                            }
-                            api.messages()
-                                    .send(
-                                            editor,
-                                            ok
-                                                    ? "collection.display.theme_set"
-                                                    : "collection.admin.failed");
-                            return ok;
-                        },
-                        tasks.main());
+        return edits.setTheme(editor, plotId, slot, theme);
     }
 
     @Override
     public CompletableFuture<Boolean> clear(@Nullable Player editor, long plotId, int slot) {
-        PlotView view = plots.get(plotId);
-        if (editor != null
-                && (view == null || !housing.can(editor, view.plot, PlotPermission.EDIT_DISPLAY))) {
-            api.messages().send(editor, "collection.display.no_permission");
-            return CompletableFuture.completedFuture(false);
-        }
-        return api.database()
-                .async(c -> DisplayRepository.delete(c, plotId, slot))
-                .thenApplyAsync(
-                        ok -> {
-                            PlotView now = plots.get(plotId);
-                            if (now != null && now.rows.remove(slot) != null) {
-                                render(now);
-                            }
-                            if (editor != null) {
-                                api.messages().send(editor, "collection.display.cleared");
-                            }
-                            return ok;
-                        },
-                        tasks.main());
+        return edits.clear(editor, plotId, slot);
     }
 
-    private boolean hasAnchor(long plotId, int slot) {
-        return housing.displayAnchors(plotId).stream().anyMatch(a -> a.slot() == slot);
-    }
-
-    private static DisplaySlot withTheme(DisplaySlot r, @Nullable HarborId theme) {
+    static DisplaySlot withTheme(DisplaySlot r, @Nullable HarborId theme) {
         return new DisplaySlot(r.slot(), r.fish(), r.size(), r.quality(), r.firstCaught(), theme);
     }
 }

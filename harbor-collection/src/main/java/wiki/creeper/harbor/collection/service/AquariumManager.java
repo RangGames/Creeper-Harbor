@@ -1,10 +1,7 @@
 package wiki.creeper.harbor.collection.service;
 
-import java.sql.SQLException;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,8 +9,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -24,27 +19,21 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.collection.api.AquariumDelivery;
 import wiki.creeper.harbor.collection.api.AquariumService;
 import wiki.creeper.harbor.collection.api.event.AquariumDonatedEvent;
-import wiki.creeper.harbor.collection.api.event.AquariumStageChangedEvent;
 import wiki.creeper.harbor.collection.aquarium.AquariumTanks;
 import wiki.creeper.harbor.collection.content.AquariumRules;
-import wiki.creeper.harbor.collection.content.StatBonus;
-import wiki.creeper.harbor.collection.data.CollectionRepository;
-import wiki.creeper.harbor.collection.data.CollectionRepository.AquariumState;
-import wiki.creeper.harbor.collection.data.CollectionRepository.SpeciesRow;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.common.model.Grade;
 import wiki.creeper.harbor.common.model.SeasonId;
 import wiki.creeper.harbor.common.redis.Channel;
-import wiki.creeper.harbor.common.redis.Channels;
-import wiki.creeper.harbor.common.redis.DistributedLock;
 import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
-import wiki.creeper.harbor.core.api.Modifier;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.event.ContentReloadedEvent;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -62,7 +51,7 @@ import wiki.creeper.harbor.core.task.Tasks;
  *   <li>Tank visuals and structures are in {@link AquariumTanks}.
  * </ul>
  */
-public final class AquariumManager implements AquariumService, Listener {
+public final class AquariumManager implements AquariumService, AquariumDelivery, Listener {
 
     /** Cross-server sync (harbor:collection, proposed). */
     public record AquariumUpdated(int season, int species, int stage) {}
@@ -70,7 +59,6 @@ public final class AquariumManager implements AquariumService, Listener {
     static final Channel<AquariumUpdated> UPDATES =
             new Channel<>("harbor:collection", AquariumUpdated.class);
 
-    private static final String BUFF_SOURCE = "aquarium_stage";
     static final String RETURN_SOURCE = "aquarium_return";
 
     private final HarborApi api;
@@ -81,12 +69,13 @@ public final class AquariumManager implements AquariumService, Listener {
     private final wiki.creeper.harbor.collection.aquarium.AquariumMusic music;
     private final AquariumDonationFlow flow;
     private final Map<UUID, CompletableFuture<?>> busy = new ConcurrentHashMap<>();
-    private volatile AquariumState state = AquariumState.EMPTY;
-    private volatile Set<FishId> donatedSpecies = Set.of();
+    private final AquariumProgress progress;
     private boolean viewOnly;
 
     /** One fish to donate. */
-    record Candidate(ItemStack stack, HarborItem.Fish item, FishDef fish, boolean counted) {}
+    record Candidate(HarborItem.Fish item, FishDef fish, boolean counted) {}
+
+    record Plan(List<Candidate> fish, List<ItemStack> accepted, List<ItemStack> rejected) {}
 
     public AquariumManager(HarborApi api, Tasks tasks, Logger log, ItemReturns returns) {
         this.api = api;
@@ -94,6 +83,7 @@ public final class AquariumManager implements AquariumService, Listener {
         this.log = log;
         this.returns = returns;
         this.tanks = new AquariumTanks(api, tasks, log);
+        this.progress = new AquariumProgress(api, tasks, log, tanks);
         this.music =
                 new wiki.creeper.harbor.collection.aquarium.AquariumMusic(
                         api,
@@ -126,19 +116,11 @@ public final class AquariumManager implements AquariumService, Listener {
     }
 
     public void start() {
-        refresh();
+        progress.start(viewOnly);
         if (!viewOnly) {
             tanks.start();
             music.start();
         }
-        api.bus()
-                .subscribe(
-                        UPDATES,
-                        envelope -> {
-                            if (!envelope.server().equals(api.infra().serverId())) {
-                                tasks.main().execute(this::refresh);
-                            }
-                        });
     }
 
     /**
@@ -146,67 +128,18 @@ public final class AquariumManager implements AquariumService, Listener {
      * tank rigs.
      */
     public void stop() {
+        progress.stop();
         flow.stop();
         tanks.stop();
         music.stop();
     }
 
-    /** Reloads from the DB and replaces buffs and tanks (call on the main thread). */
     public void refresh() {
-        SeasonId season = api.infra().season();
-        record Loaded(AquariumState state, List<SpeciesRow> species) {}
-        var _ =
-                api.database()
-                        .async(
-                                c ->
-                                        new Loaded(
-                                                CollectionRepository.aquarium(c, season),
-                                                CollectionRepository.species(c, season)))
-                        .thenAcceptAsync(
-                                loaded -> {
-                                    AquariumState s = loaded.state();
-                                    List<SpeciesRow> rows = visibleSpecies(loaded.species());
-                                    state = new AquariumState(s.points(), rows.size(), s.stage());
-                                    Set<FishId> ids = new HashSet<>();
-                                    rows.forEach(r -> ids.add(r.fish()));
-                                    donatedSpecies = Set.copyOf(ids);
-                                    applyBuffs(s.stage());
-                                    if (!viewOnly) {
-                                        tanks.update(rows, s.stage());
-                                    }
-                                },
-                                tasks.main())
-                        .exceptionally(
-                                e -> {
-                                    log.warn(
-                                            "수족관 상태를 읽지 못했습니다: {}", String.valueOf(e.getMessage()));
-                                    return null;
-                                });
-    }
-
-    private List<SpeciesRow> visibleSpecies(List<SpeciesRow> rows) {
-        var snapshot = api.content().snapshot();
-        int season = api.infra().season().value();
-        return rows.stream()
-                .filter(
-                        r ->
-                                snapshot.get(FishDef.TYPE, r.fish().id())
-                                        .filter(f -> donatableFish(f, season))
-                                        .isPresent())
-                .toList();
+        progress.refresh(false);
     }
 
     AquariumRules rules() {
         return api.content().snapshot().single(AquariumRules.TYPE);
-    }
-
-    /** Number of donatable species: season species excluding mythic and release_only. */
-    int donatable() {
-        int season = api.infra().season().value();
-        return (int)
-                api.content().snapshot().all(FishDef.TYPE).values().stream()
-                        .filter(f -> donatableFish(f, season))
-                        .count();
     }
 
     static boolean donatableFish(FishDef f, int season) {
@@ -215,14 +148,7 @@ public final class AquariumManager implements AquariumService, Listener {
 
     @Override
     public Status status() {
-        AquariumState s = state;
-        int donatable = donatable();
-        return new Status(
-                s.points(),
-                s.speciesCount(),
-                donatable,
-                donatable == 0 ? 0 : (double) s.speciesCount() / donatable,
-                s.stage());
+        return progress.status();
     }
 
     /** The next stage (shown by /수족관). */
@@ -235,7 +161,7 @@ public final class AquariumManager implements AquariumService, Listener {
      * confirmation screen; points are judged again inside the transaction).
      */
     boolean firstSpecies(FishId fish) {
-        return !donatedSpecies.contains(fish);
+        return !donatedSpecies().contains(fish);
     }
 
     /** Server move delay (Core HandoffBlocker): until the donation transaction finishes. */
@@ -260,7 +186,8 @@ public final class AquariumManager implements AquariumService, Listener {
                 player,
                 player.getInventory().getHeldItemSlot(),
                 "hand",
-                "collection.aquarium.changed");
+                "collection.aquarium.changed",
+                () -> {});
     }
 
     /**
@@ -270,16 +197,16 @@ public final class AquariumManager implements AquariumService, Listener {
      * @param changedKey message key for when the slot changed
      */
     CompletableFuture<Boolean> donateSlot(
-            Player player, int slot, String source, String changedKey) {
+            Player player, int slot, String source, String changedKey, Runnable declined) {
         if (refuse(player)) {
             return CompletableFuture.completedFuture(false);
         }
-        return flow.donateSlot(player, slot, source, changedKey);
+        return flow.donateSlot(player, slot, source, changedKey, declined);
     }
 
     /** Species donated this season (memory cache, progress screen). */
     Set<FishId> donatedSpecies() {
-        return donatedSpecies;
+        return progress.donated();
     }
 
     // ------------------------------------------------------------------ donation box
@@ -312,143 +239,169 @@ public final class AquariumManager implements AquariumService, Listener {
 
     // ------------------------------------------------------------------ donating multiple fish
 
+    boolean available(Player player) {
+        return !viewOnly
+                && player.isOnline()
+                && !player.isDead()
+                && !api.players().frozen(player.getUniqueId())
+                && api.players().get(player.getUniqueId()).isPresent();
+    }
+
+    /** Identical eligibility for the progress menu, held item, donation box and requests. */
+    Optional<FishDef> eligible(@Nullable ItemStack stack) {
+        if (stack == null) return Optional.empty();
+        return fishOf(stack).flatMap(item -> eligible(stack, item));
+    }
+
+    private Optional<FishDef> eligible(ItemStack stack, HarborItem.Fish item) {
+        if (ItemProtection.locked(stack) || (item.uid() != null && stack.getAmount() != 1))
+            return Optional.empty();
+        return api.content()
+                .snapshot()
+                .get(FishDef.TYPE, item.species().id())
+                .filter(fish -> donatableFish(fish, api.infra().season().value()));
+    }
+
+    private static List<AquariumTx.Specimen> freeze(List<Candidate> candidates) {
+        return candidates.stream()
+                .map(
+                        c ->
+                                new AquariumTx.Specimen(
+                                        c.fish().id(),
+                                        c.fish().grade(),
+                                        c.item().quality(),
+                                        c.item().sizeCm(),
+                                        c.item().uid()))
+                .toList();
+    }
+
+    @Override
+    public Batch prepareDelivery(Player player, List<ItemStack> items) {
+        if (!available(player)) throw new IllegalStateException("Aquarium unavailable");
+        var plan = plan(player, items);
+        var fish = freeze(plan.fish());
+        if (fish.isEmpty() || !plan.rejected().isEmpty())
+            throw new IllegalArgumentException("Invalid aquarium delivery");
+        var donor = player.getUniqueId();
+        var season = api.players().get(player).season();
+        var rules = rules();
+        return c -> {
+            var points = AquariumTx.record(c, season, donor, fish, rules, false);
+            return () -> accepted(donor, season, fish, points);
+        };
+    }
+
     @Override
     public CompletableFuture<DonationResult> donateItems(
             Player player, List<ItemStack> items, String source) {
         UUID uuid = player.getUniqueId();
-        CompletableFuture<?> running = busy.get(uuid);
-        if (running != null && !running.isDone()) {
-            // Before the previous donation commits the species cap (memory value) could be
-            // exceeded, so reject and give the items back
+        if (!available(player) || busy.containsKey(uuid)) {
             returns.giveBack(uuid, items, RETURN_SOURCE);
-            api.messages().send(player, "collection.aquarium.busy");
+            if (player.isOnline())
+                api.messages()
+                        .send(
+                                player,
+                                viewOnly ? "collection.main_only" : "collection.aquarium.busy");
             return CompletableFuture.completedFuture(
                     new DonationResult(0, 0, countOf(items), false));
         }
-        List<ItemStack> giveBack = new ArrayList<>();
-        List<Candidate> list = candidates(player, items, giveBack);
+        Plan plan = plan(player, items);
+        List<ItemStack> giveBack = plan.rejected();
+        List<Candidate> list = plan.fish();
+        // Return ineligible items before launching SQL, so they never become part of the transfer.
+        returns.giveBack(uuid, giveBack, RETURN_SOURCE);
         if (list.isEmpty()) {
-            returns.giveBack(uuid, giveBack, RETURN_SOURCE);
             return CompletableFuture.completedFuture(
                     new DonationResult(0, 0, countOf(giveBack), false));
         }
         SeasonId season = api.players().get(player).season();
         AquariumRules rules = rules();
-        boolean questOwned = source.startsWith("quest:");
-        CompletableFuture<int[]> work =
+        var fish = freeze(list);
+        var work =
                 api.database()
                         .async(
-                                c -> {
-                                    // Lock the season row to serialize donations: when two
-                                    // players donated the same new species at once, both got
-                                    // the "first donation" bonus
-                                    AquariumTx.lockSeason(c, season);
-                                    int[] points = new int[list.size()];
-                                    for (int i = 0; i < list.size(); i++) {
-                                        Candidate cand = list.get(i);
-                                        AquariumTx.ledger(c, cand.item().uid(), questOwned);
-                                        boolean first =
-                                                cand.counted()
-                                                        && !AquariumTx.speciesDonated(
-                                                                c, season, cand.fish().id());
-                                        int p =
-                                                cand.counted()
-                                                        ? rules.pointsFor(
-                                                                cand.fish().grade(),
-                                                                cand.item().quality().stars(),
-                                                                first)
-                                                        : 0;
-                                        CollectionRepository.donate(
+                                c ->
+                                        AquariumTx.record(
                                                 c,
                                                 season,
                                                 uuid,
-                                                cand.fish().id(),
-                                                cand.item().sizeCm(),
-                                                cand.item().quality().stars(),
-                                                cand.item().uid(),
-                                                p);
-                                        points[i] = p;
-                                    }
-                                    return points;
-                                });
-        busy.put(uuid, work);
-        return work.handleAsync(
-                (points, error) -> {
-                    busy.remove(uuid, work);
-                    // Donation records commit immediately but the inventory is write-behind: save
-                    // soon
-                    // so donated fish don't come back if the server dies (the inventory also
-                    // changed
-                    // when items were given back on failure)
-                    api.players().saveSoon(uuid);
-                    if (error != null || points == null) {
-                        log.warn(
-                                "수족관 기부 실패, 아이템을 돌려줍니다: {} {} {}",
-                                player.getName(),
-                                source,
-                                String.valueOf(error == null ? null : error.getMessage()));
-                        List<ItemStack> all = new ArrayList<>(giveBack);
-                        list.forEach(c -> all.add(c.stack()));
-                        returns.giveBack(uuid, all, RETURN_SOURCE);
-                        if (player.isOnline()) {
-                            api.messages().send(player, "collection.aquarium.failed");
-                        }
-                        return new DonationResult(0, 0, countOf(all), true);
-                    }
-                    returns.giveBack(uuid, giveBack, RETURN_SOURCE);
-                    int total = 0;
-                    Optional<HarborPlayer> hp = api.players().get(uuid);
-                    Set<FishId> newSpecies = new HashSet<>(donatedSpecies);
-                    for (int i = 0; i < list.size(); i++) {
-                        Candidate cand = list.get(i);
-                        total += points[i];
-                        newSpecies.add(cand.fish().id());
-                        hp.ifPresent(
-                                h ->
-                                        h.set(
-                                                CollectionManager.COMPONENT,
-                                                h.get(CollectionManager.COMPONENT)
-                                                        .withDonation(cand.fish().id())));
-                        Bukkit.getPluginManager()
-                                .callEvent(
-                                        new AquariumDonatedEvent(
-                                                uuid,
-                                                cand.fish().id(),
-                                                cand.fish().grade(),
-                                                cand.item().quality(),
-                                                points[i]));
-                    }
-                    donatedSpecies = Set.copyOf(newSpecies);
-                    if (player.isOnline()) {
-                        if (list.size() == 1) {
-                            api.messages()
-                                    .send(
-                                            player,
-                                            "collection.aquarium.donated",
-                                            Placeholder.unparsed(
-                                                    "name", list.getFirst().fish().name()),
-                                            Placeholder.unparsed("points", String.valueOf(total)));
-                        } else {
-                            api.messages()
-                                    .send(
-                                            player,
-                                            "collection.aquarium.donated_many",
-                                            Placeholder.unparsed(
-                                                    "count", String.valueOf(list.size())),
-                                            Placeholder.unparsed("points", String.valueOf(total)));
-                        }
-                    }
-                    var _ = tasks.async(this::checkStage);
-                    return new DonationResult(list.size(), total, countOf(giveBack), false);
-                },
-                tasks.main());
+                                                fish,
+                                                rules,
+                                                source.startsWith("quest:")));
+        var result =
+                work.handleAsync(
+                        (points, error) -> {
+                            if (error != null || points == null) {
+                                log.warn(
+                                        "수족관 기부 실패, 아이템을 돌려줍니다: {} {}",
+                                        source,
+                                        String.valueOf(error));
+                                returns.giveBack(uuid, plan.accepted(), RETURN_SOURCE);
+                                api.players().saveSoon(uuid);
+                                if (player.isOnline())
+                                    api.messages().send(player, "collection.aquarium.failed");
+                                return new DonationResult(0, 0, countOf(items), true);
+                            }
+                            api.players().saveSoon(uuid);
+                            accepted(uuid, season, fish, points);
+                            int total = java.util.Arrays.stream(points).sum();
+                            if (player.isOnline()) {
+                                if (list.size() == 1) {
+                                    api.messages()
+                                            .send(
+                                                    player,
+                                                    "collection.aquarium.donated",
+                                                    Placeholder.unparsed(
+                                                            "name", list.getFirst().fish().name()),
+                                                    Placeholder.unparsed(
+                                                            "points", String.valueOf(total)));
+                                } else {
+                                    api.messages()
+                                            .send(
+                                                    player,
+                                                    "collection.aquarium.donated_many",
+                                                    Placeholder.unparsed(
+                                                            "count", String.valueOf(list.size())),
+                                                    Placeholder.unparsed(
+                                                            "points", String.valueOf(total)));
+                                }
+                            }
+                            return new DonationResult(list.size(), total, countOf(giveBack), false);
+                        },
+                        tasks.main());
+        busy.put(uuid, result);
+        api.players().holdSession(uuid, result);
+        return result.whenComplete((v, ex) -> busy.remove(uuid, result));
     }
 
-    /**
-     * Splits items into single fish. Items that are not fish or cannot be donated go into giveBack.
-     * The personal cap (N of the same species per season) also counts the order within the batch.
-     */
-    List<Candidate> candidates(Player player, List<ItemStack> items, List<ItemStack> giveBack) {
+    private void accepted(
+            UUID uuid, SeasonId season, List<AquariumTx.Specimen> fish, int[] points) {
+        if (!api.infra().season().equals(season)) return;
+        progress.note(fish);
+        Optional<HarborPlayer> hp = api.players().get(uuid).filter(p -> season.equals(p.season()));
+        hp.ifPresent(
+                p -> {
+                    var data = p.get(CollectionManager.COMPONENT);
+                    Map<FishId, Integer> counts = new HashMap<>(data.donations());
+                    for (var item : fish) counts.merge(item.fish(), 1, Integer::sum);
+                    p.set(
+                            CollectionManager.COMPONENT,
+                            new wiki.creeper.harbor.collection.data.CollectionData(
+                                    data.total(), data.season(), data.hints(), counts));
+                });
+        for (int i = 0; i < fish.size(); i++) {
+            var item = fish.get(i);
+            Bukkit.getPluginManager()
+                    .callEvent(
+                            new AquariumDonatedEvent(
+                                    uuid, item.fish(), item.grade(), item.quality(), points[i]));
+        }
+    }
+
+    /** The point limit counts individual fish. Keep the original stacks intact for a refund. */
+    Plan plan(Player player, List<ItemStack> items) {
+        List<ItemStack> accepted = new ArrayList<>();
+        List<ItemStack> rejected = new ArrayList<>();
         HarborPlayer hp = api.players().get(player);
         Map<FishId, Integer> counts =
                 new HashMap<>(hp.get(CollectionManager.COMPONENT).donations());
@@ -459,18 +412,18 @@ public final class AquariumManager implements AquariumService, Listener {
                 continue;
             }
             Optional<HarborItem.Fish> item = fishOf(stack);
-            Optional<FishDef> fish =
-                    item.flatMap(i -> api.content().snapshot().get(FishDef.TYPE, i.species().id()));
-            if (item.isEmpty() || fish.isEmpty() || fish.get().releaseOnly()) {
-                giveBack.add(stack);
+            Optional<FishDef> fish = item.flatMap(value -> eligible(stack, value));
+            if (item.isEmpty() || fish.isEmpty()) {
+                rejected.add(stack);
                 continue;
             }
+            accepted.add(stack);
             for (int n = 0; n < stack.getAmount(); n++) {
                 int already = counts.merge(fish.get().id(), 1, Integer::sum) - 1;
-                result.add(new Candidate(stack.asOne(), item.get(), fish.get(), already < cap));
+                result.add(new Candidate(item.get(), fish.get(), already < cap));
             }
         }
-        return result;
+        return new Plan(result, accepted, rejected);
     }
 
     Optional<HarborItem.Fish> fishOf(@Nullable ItemStack stack) {
@@ -487,148 +440,17 @@ public final class AquariumManager implements AquariumService, Listener {
         return items.stream().mapToInt(ItemStack::getAmount).sum();
     }
 
-    // ------------------------------------------------------------------ stages
-
-    /**
-     * Virtual thread: rechecks the donation rate and, if the stage can rise, raises it exactly once
-     * via a distributed lock plus a conditional UPDATE.
-     */
-    void checkStage() {
-        SeasonId season = api.infra().season();
-        Optional<DistributedLock.Handle> lock;
-        try {
-            lock = api.locks().tryAcquire("harbor:lock:aquarium", Duration.ofSeconds(30));
-        } catch (RuntimeException e) {
-            log.warn("수족관 잠금 실패: {}", String.valueOf(e.getMessage()));
-            return;
-        }
-        if (lock.isEmpty()) {
-            return;
-        }
-        try {
-            AquariumState current =
-                    api.database()
-                            .tx(
-                                    c -> {
-                                        AquariumState stored =
-                                                CollectionRepository.aquarium(c, season);
-                                        int visible =
-                                                visibleSpecies(
-                                                                CollectionRepository.species(
-                                                                        c, season))
-                                                        .size();
-                                        return new AquariumState(
-                                                stored.points(), visible, stored.stage());
-                                    });
-            int donatable = donatable();
-            double rate = donatable == 0 ? 0 : (double) current.speciesCount() / donatable;
-            int target = current.stage();
-            for (AquariumRules.Stage stage : rules().stages()) {
-                if (rate >= stage.rate()) {
-                    target = Math.max(target, stage.stage());
-                }
-            }
-            int finalTarget = target;
-            boolean raised =
-                    target > current.stage()
-                            && api.database()
-                                    .tx(
-                                            c ->
-                                                    CollectionRepository.raiseStage(
-                                                            c, season, finalTarget));
-            AquariumState next =
-                    new AquariumState(
-                            current.points(),
-                            current.speciesCount(),
-                            raised ? target : current.stage());
-            tasks.main()
-                    .execute(
-                            () -> {
-                                state = next;
-                                if (raised) {
-                                    onStageRaised(season, finalTarget);
-                                }
-                                api.bus()
-                                        .publish(
-                                                UPDATES,
-                                                new AquariumUpdated(
-                                                        season.value(),
-                                                        next.speciesCount(),
-                                                        next.stage()));
-                                refresh();
-                            });
-        } catch (SQLException e) {
-            log.error("수족관 단계 확인 실패", e);
-        } finally {
-            lock.get().release();
-        }
-    }
-
-    /** Only on the server that raised the stage: server flags, event, announcement. */
-    private void onStageRaised(SeasonId season, int stage) {
-        applyBuffs(stage);
-        for (AquariumRules.Stage s : rules().stages()) {
-            if (s.stage() <= stage && !s.flag().isEmpty()) {
-                var _ = api.flags().setServer(s.flag(), "1", true);
-            }
-        }
-        Bukkit.getPluginManager().callEvent(new AquariumStageChangedEvent(season.value(), stage));
-        Component msg =
-                api.messages()
-                        .get(
-                                "collection.announce.aquarium_stage",
-                                Placeholder.unparsed("stage", String.valueOf(stage)));
-        api.bus()
-                .publish(
-                        Channels.ANNOUNCEMENTS,
-                        new Channels.Announcement(MiniMessage.miniMessage().serialize(msg)));
-    }
-
-    /** Stage buffs (source aquarium_stage, server-wide modifiers): registered by replacement. */
-    private void applyBuffs(int stage) {
-        api.modifiers().removeGlobalSource(BUFF_SOURCE);
-        for (AquariumRules.Stage s : rules().stages()) {
-            if (s.stage() <= stage) {
-                for (StatBonus bonus : s.modifiers()) {
-                    api.modifiers()
-                            .addGlobal(Modifier.add(bonus.stat(), bonus.value(), BUFF_SOURCE));
-                }
-            }
-        }
-    }
-
     @EventHandler
     public void onReload(ContentReloadedEvent event) {
-        applyBuffs(state.stage());
-        if (!viewOnly) {
-            tanks.reload();
-        }
+        if (!viewOnly) tanks.reload();
+        refresh();
     }
 
-    /** Admin: recount from the donation records. */
     public CompletableFuture<Void> recount() {
-        SeasonId season = api.infra().season();
-        return api.database()
-                .asyncVoid(c -> CollectionRepository.recount(c, season))
-                .thenRunAsync(this::refresh, tasks.main());
+        return progress.recount();
     }
 
-    /** Admin: force a stage (raise only). */
     public CompletableFuture<Boolean> forceStage(int stage) {
-        SeasonId season = api.infra().season();
-        return api.database()
-                .async(c -> CollectionRepository.raiseStage(c, season, stage))
-                .thenApplyAsync(
-                        raised -> {
-                            if (raised) {
-                                state =
-                                        new AquariumState(
-                                                state.points(), state.speciesCount(), stage);
-                                onStageRaised(season, stage);
-                                refresh();
-                            }
-                            return raised;
-                        },
-                        tasks.main());
+        return progress.force(stage);
     }
 }

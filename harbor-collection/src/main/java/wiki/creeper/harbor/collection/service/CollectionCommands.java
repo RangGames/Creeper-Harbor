@@ -380,12 +380,19 @@ public final class CollectionCommands {
                                         Commands.literal("recount")
                                                 .executes(
                                                         ctx -> {
-                                                            var _ = aquarium.recount();
-                                                            api.messages()
-                                                                    .send(
-                                                                            ctx.getSource()
-                                                                                    .getSender(),
-                                                                            "collection.admin.done");
+                                                            CommandSender sender =
+                                                                    ctx.getSource().getSender();
+                                                            var _ =
+                                                                    aquarium.recount()
+                                                                            .whenComplete(
+                                                                                    (v, error) ->
+                                                                                            api.messages()
+                                                                                                    .send(
+                                                                                                            sender,
+                                                                                                            error
+                                                                                                                            == null
+                                                                                                                    ? "collection.admin.done"
+                                                                                                                    : "collection.admin.failed"));
                                                             return Command.SINGLE_SUCCESS;
                                                         }))
                                 .then(
@@ -406,12 +413,18 @@ public final class CollectionCommands {
                                                                                                             .getInteger(
                                                                                                                     ctx,
                                                                                                                     "stage"))
-                                                                                            .thenAccept(
-                                                                                                    ok ->
+                                                                                            .whenComplete(
+                                                                                                    (ok,
+                                                                                                            error) ->
                                                                                                             api.messages()
                                                                                                                     .send(
                                                                                                                             sender,
-                                                                                                                            ok
+                                                                                                                            error
+                                                                                                                                                    == null
+                                                                                                                                            && Boolean
+                                                                                                                                                    .TRUE
+                                                                                                                                                    .equals(
+                                                                                                                                                            ok)
                                                                                                                                     ? "collection.admin.done"
                                                                                                                                     : "collection.admin.failed"));
                                                                             return Command

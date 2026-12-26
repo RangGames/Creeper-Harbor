@@ -8,22 +8,11 @@ import java.util.Set;
 import wiki.creeper.harbor.collection.content.AquariumRules.Tank;
 import wiki.creeper.harbor.common.id.FishId;
 
-/**
- * Tank layout (docs 20 4.4 "tank display"). One rig per donated species. Deep-sea species go to
- * deep-sea hall tanks, the rest fill regular tanks in donation order. Visible rigs are capped at
- * visibleMax; beyond that, the window slides by visibleMax every rotation (rotation count) to show
- * the rest in turn. Uses no server API.
- */
+/** One rig per donated species, rotated independently within each hall's real capacity. */
 public final class TankLayout {
 
     private TankLayout() {}
 
-    /**
-     * @param species donated species (in donation order)
-     * @param tanks open tanks
-     * @param deep species to place in deep-sea hall tanks
-     * @return species → tank id (shown species only, order preserved)
-     */
     public static Map<FishId, String> assign(
             List<FishId> species,
             List<Tank> tanks,
@@ -31,39 +20,47 @@ public final class TankLayout {
             int visibleMax,
             long rotation) {
         Map<FishId, String> result = new LinkedHashMap<>();
-        if (tanks.isEmpty() || species.isEmpty() || visibleMax <= 0) {
-            return result;
+        if (tanks.isEmpty() || species.isEmpty() || visibleMax <= 0) return result;
+        int normalSlots = tanks.stream().filter(t -> !t.deep()).mapToInt(Tank::slots).sum();
+        int deepSlots = tanks.stream().filter(Tank::deep).mapToInt(Tank::slots).sum();
+        List<FishId> regular = new ArrayList<>();
+        List<FishId> abyss = new ArrayList<>();
+        for (FishId id : species) {
+            (deepSlots > 0 && deep.contains(id) ? abyss : regular).add(id);
         }
-        List<FishId> shown = window(species, visibleMax, rotation);
-        Map<String, Integer> used = new LinkedHashMap<>();
-        boolean hasDeep = tanks.stream().anyMatch(Tank::deep);
-        for (FishId fish : shown) {
-            boolean wantsDeep = hasDeep && deep.contains(fish);
-            for (Tank tank : tanks) {
-                if (tank.deep() != wantsDeep) {
-                    continue;
-                }
-                int n = used.getOrDefault(tank.id(), 0);
-                if (n < tank.slots()) {
-                    used.put(tank.id(), n + 1);
-                    result.put(fish, tank.id());
-                    break;
-                }
-            }
+        int normalCount = Math.min(normalSlots, regular.size());
+        int deepCount = Math.min(deepSlots, abyss.size());
+        if (visibleMax == 1 && normalCount > 0 && deepCount > 0) {
+            // Rotate each queue once per pair of turns, including even-sized queues.
+            if (Math.floorMod(rotation, 2) == 0) deepCount = 0;
+            else normalCount = 0;
+            rotation = Math.floorDiv(rotation, 2);
         }
+        // Reserve room for each open hall, then use the remaining slots in the regular tanks.
+        deepCount = Math.min(deepCount, visibleMax - (normalCount > 0 ? 1 : 0));
+        normalCount = Math.min(normalCount, visibleMax - deepCount);
+        fill(result, tanks, false, window(regular, normalCount, rotation));
+        fill(result, tanks, true, window(abyss, deepCount, rotation));
         return result;
     }
 
-    /**
-     * Rotation window: everything if total ≤ visibleMax; otherwise visibleMax entries starting at
-     * rotation × visibleMax (wrapping from the end to the start).
-     */
+    private static void fill(
+            Map<FishId, String> layout, List<Tank> tanks, boolean deep, List<FishId> fish) {
+        int i = 0;
+        for (Tank tank : tanks) {
+            if (tank.deep() != deep) continue;
+            for (int slot = 0; slot < tank.slots() && i < fish.size(); slot++) {
+                layout.put(fish.get(i++), tank.id());
+            }
+        }
+    }
+
+    /** Wrap within the queue, including rotations where the last page is only partly full. */
     public static List<FishId> window(List<FishId> species, int visibleMax, long rotation) {
         int n = species.size();
-        if (n <= visibleMax) {
-            return List.copyOf(species);
-        }
-        int start = (int) Math.floorMod(rotation * visibleMax, (long) n);
+        if (visibleMax <= 0) return List.of();
+        if (n <= visibleMax) return List.copyOf(species);
+        int start = (int) ((long) Math.floorMod(rotation, n) * visibleMax % n);
         List<FishId> result = new ArrayList<>(visibleMax);
         for (int i = 0; i < visibleMax; i++) {
             result.add(species.get((start + i) % n));

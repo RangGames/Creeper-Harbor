@@ -23,7 +23,6 @@ import wiki.creeper.harbor.collection.view.CollectionView;
 import wiki.creeper.harbor.common.content.type.FishDef;
 import wiki.creeper.harbor.common.id.FishId;
 import wiki.creeper.harbor.core.api.HarborApi;
-import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.ItemModels;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.gui.Menu;
@@ -121,7 +120,7 @@ final class AquariumMenu {
                     MenuGrid.showcase(i),
                     species(viewer.getUniqueId(), def, row, mine, rules),
                     row.inInventory() && !aquarium.viewOnly()
-                            ? e -> donate(viewer, row.inventorySlot(), filter, shown)
+                            ? e -> menu.afterClick(viewer, () -> donate(viewer, row, filter, shown))
                             : null);
         }
         if (rows.isEmpty()) {
@@ -296,10 +295,7 @@ final class AquariumMenu {
                         msg().get("collection.aquarium.menu.box"),
                         List.of(msg().get("collection.aquarium.menu.box_hint")),
                         false),
-                e -> {
-                    viewer.closeInventory();
-                    aquarium.openDonationBox(viewer);
-                });
+                e -> menu.afterClick(viewer, () -> aquarium.openDonationBox(viewer)));
     }
 
     private ItemStack species(
@@ -331,7 +327,10 @@ final class AquariumMenu {
                                 Placeholder.unparsed(
                                         "count",
                                         String.valueOf(
-                                                mine.donations().getOrDefault(fish.id(), 0))),
+                                                Math.min(
+                                                        rules.perPlayerSpeciesCap(),
+                                                        mine.donations()
+                                                                .getOrDefault(fish.id(), 0)))),
                                 Placeholder.unparsed(
                                         "cap", String.valueOf(rules.perPlayerSpeciesCap()))));
         if (row.inInventory() && !aquarium.viewOnly()) {
@@ -358,23 +357,40 @@ final class AquariumMenu {
         Map<FishId, Integer> out = new HashMap<>();
         ItemStack[] contents = player.getInventory().getStorageContents();
         for (int slot = 0; slot < contents.length; slot++) {
-            Optional<HarborItem.Fish> fish = aquarium.fishOf(contents[slot]);
+            Optional<FishDef> fish = aquarium.eligible(contents[slot]);
             if (fish.isPresent()) {
-                out.putIfAbsent(fish.get().species(), slot);
+                out.putIfAbsent(fish.get().id(), slot);
             }
         }
         return out;
     }
 
-    private void donate(Player viewer, int slot, AquariumView.Filter filter, int page) {
+    private void donate(
+            Player viewer, AquariumView.SpeciesRow row, AquariumView.Filter filter, int page) {
+        int slot = row.inventorySlot();
+        if (!aquarium.available(viewer)) return;
+        if (aquarium.eligible(viewer.getInventory().getItem(slot))
+                .map(FishDef::id)
+                .filter(row.fish()::equals)
+                .isEmpty()) {
+            msg().send(viewer, "collection.aquarium.changed_slot");
+            open(viewer, filter, page);
+            return;
+        }
         viewer.closeInventory();
+        Runnable resume =
+                () -> {
+                    if (aquarium.available(viewer)
+                            && viewer.getOpenInventory().getType()
+                                    == org.bukkit.event.inventory.InventoryType.CRAFTING)
+                        open(viewer, filter, page);
+                };
         var _ =
-                aquarium.donateSlot(viewer, slot, "menu", "collection.aquarium.changed_slot")
+                aquarium.donateSlot(
+                                viewer, slot, "menu", "collection.aquarium.changed_slot", resume)
                         .thenAccept(
                                 ok -> {
-                                    if (viewer.isOnline()) {
-                                        open(viewer, filter, page);
-                                    }
+                                    if (ok) resume.run();
                                 });
     }
 }

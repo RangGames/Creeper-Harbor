@@ -70,10 +70,16 @@ public final class CollectionRepository {
                 }
             }
         }
+        return new CollectionData(total, seasonal, hints, donationCounts(c, uuid, season, false));
+    }
+
+    public static Map<FishId, Integer> donationCounts(
+            Connection c, UUID uuid, SeasonId season, boolean lock) throws SQLException {
         Map<FishId, Integer> donations = new HashMap<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "SELECT fish_id, COUNT(*) FROM aquarium_donation WHERE season = ? AND uuid = ? GROUP BY fish_id")) {
+                        "SELECT fish_id, COUNT(*) FROM aquarium_donation WHERE season = ? AND uuid = ? GROUP BY fish_id"
+                                + (lock ? " FOR UPDATE" : ""))) {
             ps.setInt(1, season.value());
             ps.setString(2, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
@@ -83,7 +89,7 @@ public final class CollectionRepository {
                 }
             }
         }
-        return new CollectionData(total, seasonal, hints, donations);
+        return donations;
     }
 
     /**
@@ -323,30 +329,52 @@ public final class CollectionRepository {
             @Nullable UUID itemUuid,
             int points)
             throws SQLException {
-        boolean firstSpecies;
+        boolean firstSpecies = registerSpecies(c, season, uuid, fish);
+        logDonations(
+                c,
+                season,
+                uuid,
+                List.of(new Donation(fish, size, quality, itemUuid, points)),
+                firstSpecies ? 1 : 0);
+        return firstSpecies;
+    }
+
+    /** One history row. The transaction also updates the unique item ledger, when applicable. */
+    public record Donation(FishId fish, double size, int quality, @Nullable UUID uid, int points) {}
+
+    public static boolean registerSpecies(Connection c, SeasonId season, UUID uuid, FishId fish)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT IGNORE INTO aquarium_species (season, fish_id, first_donor) VALUES (?, ?, ?)")) {
             ps.setInt(1, season.value());
             ps.setString(2, fish.toString());
             ps.setString(3, uuid.toString());
-            firstSpecies = ps.executeUpdate() == 1;
+            return ps.executeUpdate() == 1;
         }
+    }
+
+    /** Keep a history row per fish, but update totals once even for a full box. */
+    public static void logDonations(
+            Connection c, SeasonId season, UUID uuid, List<Donation> rows, int added)
+            throws SQLException {
+        long total = 0;
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT INTO aquarium_donation (season, uuid, fish_id, size, quality, item_uuid, points) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-            ps.setInt(1, season.value());
-            ps.setString(2, uuid.toString());
-            ps.setString(3, fish.toString());
-            ps.setBigDecimal(4, size(size));
-            ps.setInt(5, quality);
-            if (itemUuid == null) {
-                ps.setNull(6, Types.VARCHAR);
-            } else {
-                ps.setString(6, itemUuid.toString());
+            for (Donation row : rows) {
+                ps.setInt(1, season.value());
+                ps.setString(2, uuid.toString());
+                ps.setString(3, row.fish().toString());
+                ps.setBigDecimal(4, size(row.size()));
+                ps.setInt(5, row.quality());
+                if (row.uid() == null) ps.setNull(6, Types.VARCHAR);
+                else ps.setString(6, row.uid().toString());
+                ps.setInt(7, row.points());
+                total += row.points();
+                ps.addBatch();
             }
-            ps.setInt(7, points);
-            ps.executeUpdate();
+            ps.executeBatch();
         }
         try (PreparedStatement ps =
                 c.prepareStatement(
@@ -354,11 +382,10 @@ public final class CollectionRepository {
                                 + " ON DUPLICATE KEY UPDATE points = points + VALUES(points),"
                                 + " species_count = species_count + VALUES(species_count), updated_at = CURRENT_TIMESTAMP(3)")) {
             ps.setInt(1, season.value());
-            ps.setInt(2, points);
-            ps.setInt(3, firstSpecies ? 1 : 0);
+            ps.setLong(2, total);
+            ps.setInt(3, added);
             ps.executeUpdate();
         }
-        return firstSpecies;
     }
 
     /** Stages never go down within a season. true if actually raised (only once across servers). */
@@ -379,7 +406,7 @@ public final class CollectionRepository {
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT s.fish_id, s.first_donor, COALESCE(p.name, '?'), s.donated_at FROM aquarium_species s"
-                                + " LEFT JOIN players p ON p.uuid = s.first_donor WHERE s.season = ? ORDER BY s.donated_at")) {
+                                + " LEFT JOIN players p ON p.uuid = s.first_donor WHERE s.season = ? ORDER BY s.donated_at, s.fish_id")) {
             ps.setInt(1, season.value());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -423,6 +450,16 @@ public final class CollectionRepository {
 
     /** Re-aggregates from donation records (/harbor collection aquarium recount). */
     public static void recount(Connection c, SeasonId season) throws SQLException {
+        // Restore missing first-donor rows from the same source as the point totals.
+        try (var ps =
+                c.prepareStatement(
+                        "INSERT IGNORE INTO aquarium_species (season,fish_id,first_donor,donated_at)"
+                                + " SELECT d.season,d.fish_id,d.uuid,d.donated_at FROM aquarium_donation d"
+                                + " JOIN (SELECT MIN(id) AS first_id FROM aquarium_donation WHERE season = ?"
+                                + " GROUP BY fish_id) firsts ON firsts.first_id = d.id")) {
+            ps.setInt(1, season.value());
+            ps.executeUpdate();
+        }
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "INSERT INTO aquarium_state (season, points, species_count)"

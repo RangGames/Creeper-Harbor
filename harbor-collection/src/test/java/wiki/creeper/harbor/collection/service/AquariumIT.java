@@ -1,0 +1,287 @@
+package wiki.creeper.harbor.collection.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mariadb.MariaDBContainer;
+import wiki.creeper.harbor.collection.api.DisplaySlot;
+import wiki.creeper.harbor.collection.content.AquariumRules;
+import wiki.creeper.harbor.collection.data.CollectionRepository;
+import wiki.creeper.harbor.collection.data.DisplayRepository;
+import wiki.creeper.harbor.collection.service.AquariumTx.Specimen;
+import wiki.creeper.harbor.common.db.Migrations;
+import wiki.creeper.harbor.common.id.FishId;
+import wiki.creeper.harbor.common.id.HarborId;
+import wiki.creeper.harbor.common.model.Grade;
+import wiki.creeper.harbor.common.model.Quality;
+import wiki.creeper.harbor.common.model.SeasonId;
+import wiki.creeper.harbor.core.item.FishLedger;
+
+@Testcontainers(disabledWithoutDocker = true)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class AquariumIT {
+    @Container static final MariaDBContainer DB = new MariaDBContainer("mariadb:11.4");
+    private static final FishId A = FishId.parse("fish/dock_goby");
+    private static final FishId B = FishId.parse("fish/harbor_mackerel");
+    private static final Specimen GOBY = new Specimen(A, Grade.RARE, Quality.of(1), 14.1, null);
+    private static final Specimen MACKEREL =
+            new Specimen(B, Grade.COMMON, Quality.of(2), 26.2, null);
+    private static final AquariumRules RULES =
+            new AquariumRules(
+                    Map.of(Grade.RARE, 5, Grade.COMMON, 1),
+                    0.1,
+                    3,
+                    5,
+                    List.of(
+                            new AquariumRules.Stage(1, 0.5, "one", List.of(), null),
+                            new AquariumRules.Stage(2, 0.8, "two", List.of(), null)),
+                    AquariumRules.Display.NONE);
+    private HikariDataSource ds;
+
+    @BeforeAll
+    void migrate() {
+        HikariConfig cfg = new HikariConfig();
+        cfg.setJdbcUrl(DB.getJdbcUrl());
+        cfg.setUsername(DB.getUsername());
+        cfg.setPassword(DB.getPassword());
+        ds = new HikariDataSource(cfg);
+        for (String module : List.of("common", "core", "collection"))
+            Migrations.migrate(ds, module, getClass().getClassLoader());
+    }
+
+    @AfterAll
+    void close() {
+        if (ds != null) ds.close();
+    }
+
+    @Test
+    void concurrentBatchesApplyFirstBonusAndPersonalLimitExactlyOnce() throws Exception {
+        SeasonId season = new SeasonId(1);
+        UUID owner = UUID.randomUUID();
+        int writers = 6;
+        var ready = new CountDownLatch(writers);
+        var start = new CountDownLatch(1);
+        List<Future<int[]>> results = new ArrayList<>();
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < writers; i++) {
+                results.add(
+                        workers.submit(
+                                () -> {
+                                    try (var c = ds.getConnection()) {
+                                        c.setAutoCommit(false);
+                                        // Simulate callers that already performed a consistent
+                                        // read.
+                                        assertTrue(
+                                                CollectionRepository.species(c, season).isEmpty());
+                                        ready.countDown();
+                                        assertTrue(start.await(10, TimeUnit.SECONDS));
+                                        int[] score =
+                                                AquariumTx.record(
+                                                        c,
+                                                        season,
+                                                        owner,
+                                                        List.of(GOBY, GOBY),
+                                                        RULES,
+                                                        false);
+                                        c.commit();
+                                        return score;
+                                    }
+                                }));
+            }
+            boolean synced = ready.await(10, TimeUnit.SECONDS);
+            start.countDown();
+            assertTrue(synced);
+            List<Integer> earned = new ArrayList<>();
+            for (var f : results) Arrays.stream(f.get(15, TimeUnit.SECONDS)).forEach(earned::add);
+            assertEquals(1, Collections.frequency(earned, 15));
+            assertEquals(4, Collections.frequency(earned, 5));
+            assertEquals(7, Collections.frequency(earned, 0));
+        }
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            assertEquals(12, CollectionRepository.load(c, owner, season).donations().get(A));
+            assertEquals(
+                    new CollectionRepository.AquariumState(35, 1, 0),
+                    CollectionRepository.aquarium(c, season));
+            assertArrayEquals(
+                    new int[] {5},
+                    AquariumTx.record(c, season, UUID.randomUUID(), List.of(GOBY), RULES, false));
+            c.commit();
+        }
+    }
+
+    @Test
+    void failedQuestRollsBackFishAndCanBeRetriedOnce() throws SQLException {
+        var season = new SeasonId(2);
+        var owner = UUID.randomUUID();
+        UUID uid = UUID.randomUUID();
+        var unique = new Specimen(A, Grade.RARE, Quality.of(5), 22.2, uid);
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            ledger(c, season, owner, uid);
+            c.commit();
+            assertArrayEquals(
+                    new int[] {21, 3},
+                    AquariumTx.record(c, season, owner, List.of(unique, MACKEREL), RULES, false));
+            c.rollback();
+            assertEquals(FishLedger.State.ACTIVE, FishLedger.state(c, uid).orElseThrow());
+            assertEquals(
+                    CollectionRepository.AquariumState.EMPTY,
+                    CollectionRepository.aquarium(c, season));
+            assertTrue(CollectionRepository.species(c, season).isEmpty());
+            assertThrows(
+                    SQLException.class,
+                    () ->
+                            AquariumTx.record(
+                                    c, season, owner, List.of(unique, unique), RULES, true));
+            c.rollback();
+            assertArrayEquals(
+                    new int[] {21},
+                    AquariumTx.record(c, season, owner, List.of(unique), RULES, false));
+            c.commit();
+            assertEquals(FishLedger.State.DONATED, FishLedger.state(c, uid).orElseThrow());
+            assertThrows(
+                    SQLException.class,
+                    () ->
+                            AquariumTx.record(
+                                    c, season, owner, List.of(MACKEREL, unique), RULES, true));
+            c.rollback();
+            assertEquals(
+                    new CollectionRepository.AquariumState(21, 1, 0),
+                    CollectionRepository.aquarium(c, season));
+            assertEquals(Map.of(A, 1), CollectionRepository.load(c, owner, season).donations());
+        }
+    }
+
+    private static void ledger(Connection c, SeasonId season, UUID owner, UUID uid)
+            throws SQLException {
+        try (var ps =
+                c.prepareStatement(
+                        "INSERT INTO fish_ledger(item_uuid,fish_id,size,quality,catcher,season) VALUES(?,?,22.2,5,?,?)")) {
+            ps.setString(1, uid.toString());
+            ps.setString(2, A.toString());
+            ps.setString(3, owner.toString());
+            ps.setInt(4, season.value());
+            ps.executeUpdate();
+        }
+    }
+
+    @Test
+    void recountRecoversOriginalDonorAndDoesNotLowerOrRepeatStage() throws SQLException {
+        var season = new SeasonId(3);
+        UUID first = UUID.randomUUID();
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            AquariumTx.record(c, season, first, List.of(GOBY), RULES, false);
+            AquariumTx.record(c, season, UUID.randomUUID(), List.of(GOBY), RULES, false);
+            c.commit();
+            try (var stmt = c.createStatement()) {
+                stmt.executeUpdate("DELETE FROM aquarium_species WHERE season=3");
+                stmt.executeUpdate(
+                        "UPDATE aquarium_state SET points=0, species_count=0 WHERE season=3");
+            }
+            var recovered = AquariumProgress.load(c, season, RULES, Set.of(A, B), false, true, 0);
+            assertTrue(recovered.raised());
+            assertEquals(new CollectionRepository.AquariumState(20, 1, 1), recovered.state());
+            assertEquals(first, recovered.species().getFirst().firstDonor());
+            assertFalse(
+                    AquariumProgress.load(c, season, RULES, Set.of(A, B), false, false, 0)
+                            .raised());
+            AquariumTx.record(c, season, first, List.of(MACKEREL), RULES, false);
+            assertFalse(
+                    AquariumProgress.load(c, season, RULES, Set.of(A, B), true, false, 0).raised());
+            assertTrue(
+                    AquariumProgress.load(c, season, RULES, Set.of(A, B), false, false, 0)
+                            .raised());
+            assertEquals(
+                    2,
+                    AquariumProgress.load(c, season, RULES, Set.of(A), false, false, 1)
+                            .state()
+                            .stage());
+            c.commit();
+        }
+    }
+
+    @Test
+    void aMissingSeasonNeverInheritsPriorProgressAndForceMustBeConfigured() throws SQLException {
+        var season = new SeasonId(4);
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            assertFalse(
+                    AquariumProgress.load(c, season, RULES, Set.of(), false, false, 99).raised());
+            assertEquals(
+                    CollectionRepository.AquariumState.EMPTY,
+                    CollectionRepository.aquarium(c, season));
+            assertTrue(
+                    AquariumProgress.load(c, season, RULES, Set.of(A, B), false, false, 2)
+                            .raised());
+            assertEquals(2, CollectionRepository.aquarium(c, season).stage());
+            c.commit();
+        }
+    }
+
+    @Test
+    void personalTankPersistsThemeAcrossFishChangeAndRemovesOnlyOneSlot() throws SQLException {
+        var owner = UUID.randomUUID();
+        var theme = HarborId.tryParse("harbor:theme/reef").orElseThrow();
+        Instant caught = Instant.parse("2026-12-05T11:00:00Z");
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            DisplayRepository.upsert(c, 1, owner, new DisplaySlot(1, A, 40.2, 2, caught, null));
+            DisplayRepository.upsert(c, 1, owner, new DisplaySlot(2, B, 13.8, 5, caught, null));
+            assertTrue(DisplayRepository.setTheme(c, 1, 1, theme));
+            DisplayRepository.upsert(c, 1, owner, new DisplaySlot(1, B, 13.8, 5, caught, null));
+            c.commit();
+        }
+        try (var c = ds.getConnection()) {
+            assertEquals(
+                    new DisplaySlot(1, B, 13.8, 5, caught, theme),
+                    DisplayRepository.load(c, 1).getFirst());
+            assertTrue(DisplayRepository.delete(c, 1, 1));
+            assertFalse(DisplayRepository.delete(c, 1, 1));
+            assertEquals(
+                    List.of(new DisplaySlot(2, B, 13.8, 5, caught, null)),
+                    DisplayRepository.load(c, 1));
+        }
+    }
+
+    @Test
+    void fullBoxPreservesEveryHistoryRowWithoutIncreasingTheCap() throws SQLException {
+        SeasonId season = new SeasonId(5);
+        UUID owner = UUID.randomUUID();
+        try (var c = ds.getConnection()) {
+            c.setAutoCommit(false);
+            var result =
+                    AquariumTx.record(
+                            c, season, owner, Collections.nCopies(36 * 64, GOBY), RULES, false);
+            assertEquals(35, Arrays.stream(result).sum());
+            c.commit();
+            assertEquals(
+                    Map.of(A, 36 * 64), CollectionRepository.load(c, owner, season).donations());
+            assertEquals(
+                    new CollectionRepository.AquariumState(35, 1, 0),
+                    CollectionRepository.aquarium(c, season));
+        }
+    }
+}

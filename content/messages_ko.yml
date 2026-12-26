@@ -1014,7 +1014,7 @@ collection:
     rare_weight: "희귀 어종 확률"
   aquarium:
     status: "<aqua>항구 수족관</aqua> <gray>단계 <white><stage></white> · 기부율 <white><rate>%</white> (<species>/<donatable>종) · 점수 <points>"
-    not_fish: "<red>손에 어종 아이템을 들고 기부하세요."
+    not_fish: "<red>이번 시즌에 기부할 수 있는 물고기를 손에 들어 주세요."
     changed: "<red>손에 든 아이템이 바뀌어 기부를 취소했습니다."
     confirm_title: "수족관 기부"
     confirm_body: "<white><name></white>을(를) 기부합니다. 예상 점수 <yellow><points>"
@@ -1025,7 +1025,9 @@ collection:
     first_species: "<gold>★ 이번 시즌 처음 기부되는 어종입니다! 점수 ×3, 수조 이름표에 이름이 새겨집니다."
     donated_many: "<aqua><count>마리</aqua><gray>를 기부했습니다. 점수 <yellow><points>"
     box_title: "수족관 기부함 · 넣고 닫기"
-    box_pending: "<red>확인 중인 기부가 있습니다. 먼저 확인 화면에서 골라 주세요."
+    box_pending: "<red>이미 기부함을 열어 두셨어요."
+    box_cancelled: "<gray>지난번에 확인하지 않은 물고기를 돌려드렸어요."
+    over_cap: "<yellow>같은 어종은 한 시즌에 <cap>마리까지 점수를 받아요. 이번 기부 중 <count>마리는 점수 없이 기부됩니다."
     busy: "<red>앞의 기부를 처리하고 있습니다. 잠시 후 다시 기부해 주세요."
     box_returned: "<gray>어종이 아니거나 기부할 수 없는 아이템은 돌려드렸습니다."
     box_line: "<white><name></white> <yellow><quality></yellow> × <count> <gray>→ <yellow><points>점"
@@ -1033,6 +1035,12 @@ collection:
     box_total: "<gray>합계 <white><count></white>마리 · 예상 점수 <yellow><points>"
     next: "<gray>다음 <white><stage>단계</white>: 기부율 <white><rate>%</white>"
     tank_label: "<aqua>수조 <tank>"
+    tanks:
+      main_a: "<aqua>본관 북쪽 수조"
+      main_b: "<aqua>본관 남쪽 수조"
+      east_a: "<aqua>동관 북쪽 수조"
+      east_b: "<aqua>동관 남쪽 수조"
+      deep: "<aqua>심해관"
     tank_line: "<white><name></white> <dark_gray>· 첫 기부 <gray><donor>"
     changed_slot: "<red>그 칸의 아이템이 바뀌어 기부를 취소했습니다."
     # /수족관 진행 화면 (텍스트 상태는 /수족관 상태)
@@ -1048,7 +1056,7 @@ collection:
       stage_note:
         "1": "<gray>수조 2개 추가"
         "2": "<gray>사육사 나린 상주"
-        "3": "<gray>기념품 상점 개방"
+        "3": "<gray>기념품 상점 개방 · 중앙 가판대를 우클릭하세요"
         "4": "<gray>심해관 개방"
         "5": "<gray>방류 의식 준비 완료"
       reached: "<green>✔ 달성"
@@ -1096,6 +1104,8 @@ collection:
     tank_pick_hint: "<#4AA3F5>▸ <#FFD257>좌클릭 <#D3D3D3>이 자리 바꾸기"
     disabled: "<red>개인 어항 전시가 꺼져 있습니다 (Harbor-World 없음)."
     no_permission: "<red>이 어항을 꾸밀 권한이 없습니다."
+    save_failed: "<red>전시 변경을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
+    changed_tank: "<yellow>수조가 바뀌었어요. 새로 놓인 수조를 다시 눌러 주세요."
     slot_locked: "<red>전시 칸은 <count>칸입니다. 항구 평판 최고 등급을 올리면 늘어납니다."
     empty: "<gray>비어 있는 수조입니다."
     not_registered: "<red>주인의 도감에 등록되지 않은 어종입니다."
@@ -4246,6 +4256,7 @@ world:
         lore: ""
   decor:
     shop_title: "하우징 장식 상점"
+    souvenir_title: "수족관 기념품 가판대"
     palette_title: "장식 보관함"
     previous: "이전"
     next: "다음"

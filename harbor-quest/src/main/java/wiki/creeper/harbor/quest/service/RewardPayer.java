@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import wiki.creeper.harbor.collection.api.AquariumDelivery;
 import wiki.creeper.harbor.common.id.QuestId;
 import wiki.creeper.harbor.common.id.RegionId;
 import wiki.creeper.harbor.common.model.JobTier;
@@ -327,6 +328,31 @@ public final class RewardPayer {
                 }
             }
         }
+        AquariumDelivery.Batch batch;
+        if (def.donateDelivered() && !removed.isEmpty()) {
+            try {
+                if (!(engine.deps.aquarium() instanceof AquariumDelivery aquarium))
+                    throw new IllegalStateException("Aquarium delivery support unavailable");
+                batch = aquarium.prepareDelivery(player, removed);
+            } catch (RuntimeException ex) {
+                engine.log.warn("수족관 납품 준비 실패: {}", quest, ex);
+                delivery.giveBack(uuid, removed);
+                engine.api.messages().send(player, "quest.error.complete_failed");
+                return CompletableFuture.completedFuture(false);
+            }
+        } else {
+            batch =
+                    c -> {
+                        for (UUID uid : uniques) {
+                            if (!FishLedger.transition(
+                                    c, uid, FishLedger.State.ACTIVE, FishLedger.State.DESTROYED)) {
+                                throw new java.sql.SQLException(
+                                        "Inactive fish ledger entry in delivery");
+                            }
+                        }
+                        return () -> {};
+                    };
+        }
         CompletableFuture<Boolean> done = new CompletableFuture<>();
         completing.put(key(uuid, quest), done);
         // Hold the session (quit save / server move) until the completion and any grant undo are
@@ -343,29 +369,20 @@ public final class RewardPayer {
                                 .withPaid(Progress.PAID_GRANT)
                                 .withPaid(Progress.PAID_DONE);
         int rowSeason = entry.season();
-        FishLedger.State next =
-                def.donateDelivered() ? FishLedger.State.DONATED : FishLedger.State.DESTROYED;
-        // step 2: one transaction (unique-ID items are accepted only while their registry state is
-        // ACTIVE: blocks copied items)
+        // The inventory and all SQL changes succeed or roll back as a single delivery.
         var _ =
                 engine.serial(
                                 uuid,
                                 c -> {
-                                    for (UUID uid : uniques) {
-                                        if (!FishLedger.transition(
-                                                c, uid, FishLedger.State.ACTIVE, next)) {
-                                            throw new java.sql.SQLException(
-                                                    "장부 상태가 ACTIVE가 아닌 고유 ID 아이템: " + uid);
-                                        }
-                                    }
+                                    Runnable afterCommit = batch.record(c);
                                     if (!QuestRepository.complete(
                                             c, uuid, rowSeason, quest, finished)) {
                                         throw new java.sql.SQLException("이미 완료되었거나 진행 중이 아닌 퀘스트");
                                     }
-                                    return Boolean.TRUE;
+                                    return afterCommit;
                                 })
-                        .whenComplete(
-                                (ok, error) -> {
+                        .whenCompleteAsync(
+                                (afterCommit, error) -> {
                                     completing.remove(key(uuid, quest));
                                     engine.invalidate(uuid);
                                     if (error != null) {
@@ -405,6 +422,13 @@ public final class RewardPayer {
                                                             quest,
                                                             entry.state(),
                                                             QuestState.COMPLETED));
+                                    try {
+                                        afterCommit.run();
+                                    } catch (RuntimeException ex) {
+                                        // SQL already committed. Never return the fish or skip the
+                                        // quest reward here.
+                                        engine.log.error("수족관 납품 알림 실패: {}", quest, ex);
+                                    }
                                     if (reward) {
                                         var _ =
                                                 grants.pay(uuid, def, completed, true)
@@ -429,7 +453,8 @@ public final class RewardPayer {
                                     // are not)
                                     engine.api.players().saveSoon(uuid);
                                     done.complete(true);
-                                });
+                                },
+                                engine.tasks.main());
         return done;
     }
 

@@ -46,7 +46,30 @@ final class AquariumDonationFlow {
     private final HarborApi api;
     private final Tasks tasks;
     private final ItemReturns returns;
-    private final Map<UUID, List<ItemStack>> pendingBox = new HashMap<>();
+    private final Map<UUID, BoxHold> pendingBox = new HashMap<>();
+    private final Map<UUID, CompletableFuture<Boolean>> pendingSlot = new HashMap<>();
+
+    // Identity matters: two consecutive boxes may contain exactly the same stacks.
+    static final class BoxHold {
+        private List<ItemStack> items;
+
+        BoxHold(List<ItemStack> items) {
+            this.items = items;
+        }
+    }
+
+    private void invalidateSlot(UUID uuid) {
+        var previous = pendingSlot.remove(uuid);
+        if (previous != null) previous.complete(false);
+    }
+
+    private Component capWarning(long count, AquariumRules rules) {
+        return api.messages()
+                .get(
+                        "collection.aquarium.over_cap",
+                        Placeholder.unparsed("count", String.valueOf(count)),
+                        Placeholder.unparsed("cap", String.valueOf(rules.perPlayerSpeciesCap())));
+    }
 
     /**
      * Donation box GUI (put items in and close it to get a confirmation screen). Unlike Core Menu
@@ -80,16 +103,21 @@ final class AquariumDonationFlow {
      * @param changedKey message key for when the slot changed
      */
     CompletableFuture<Boolean> donateSlot(
-            Player player, int slot, String source, String changedKey) {
+            Player player, int slot, String source, String changedKey, Runnable declined) {
+        UUID uuid = player.getUniqueId();
+        if (!manager.available(player) || holding(player)) {
+            api.messages().send(player, "collection.aquarium.busy");
+            return CompletableFuture.completedFuture(false);
+        }
+        invalidateSlot(uuid);
         ItemStack held = player.getInventory().getItem(slot);
         if (ItemProtection.locked(held)) {
             api.messages().send(player, "collection.item_locked");
             return CompletableFuture.completedFuture(false);
         }
         Optional<HarborItem.Fish> item = manager.fishOf(held);
-        Optional<FishDef> fish =
-                item.flatMap(i -> api.content().snapshot().get(FishDef.TYPE, i.species().id()));
-        if (item.isEmpty() || fish.isEmpty() || fish.get().releaseOnly()) {
+        Optional<FishDef> fish = manager.eligible(held);
+        if (item.isEmpty() || fish.isEmpty()) {
             api.messages().send(player, "collection.aquarium.not_fish");
             return CompletableFuture.completedFuture(false);
         }
@@ -98,7 +126,7 @@ final class AquariumDonationFlow {
         AquariumRules rules = manager.rules();
         boolean counted =
                 data.donations().getOrDefault(fish.get().id(), 0) < rules.perPlayerSpeciesCap();
-        boolean first = manager.firstSpecies(fish.get().id());
+        boolean first = counted && manager.firstSpecies(fish.get().id());
         int estimate =
                 counted
                         ? rules.pointsFor(fish.get().grade(), item.get().quality().stars(), first)
@@ -114,6 +142,14 @@ final class AquariumDonationFlow {
         if (first) {
             body.add(api.messages().get("collection.aquarium.first_species"));
         }
+        if (!counted) body.add(capWarning(1, rules));
+        pendingSlot.put(uuid, result);
+        var _ =
+                tasks.later(
+                        CONFIRM_TIMEOUT_TICKS,
+                        () -> {
+                            if (pendingSlot.remove(uuid, result)) result.complete(false);
+                        });
         api.dialogs()
                 .confirm(
                         player,
@@ -122,16 +158,17 @@ final class AquariumDonationFlow {
                         api.messages().get("collection.aquarium.yes"),
                         api.messages().get("collection.aquarium.no"),
                         ok -> {
-                            if (!ok) {
+                            if (!pendingSlot.remove(uuid, result)) return;
+                            if (!ok || !manager.available(player)) {
                                 result.complete(false);
+                                if (!ok && manager.available(player)) declined.run();
                                 return;
                             }
                             // Cancel if the slot's item changed while the confirmation screen was
                             // open
                             ItemStack now = player.getInventory().getItem(slot);
                             if (now == null
-                                    || ItemProtection.locked(now)
-                                    || api.players().frozen(player.getUniqueId())
+                                    || manager.eligible(now).isEmpty()
                                     || !manager.fishOf(now).map(item.get()::equals).orElse(false)) {
                                 api.messages().send(player, changedKey);
                                 result.complete(false);
@@ -141,7 +178,12 @@ final class AquariumDonationFlow {
                             now.setAmount(now.getAmount() - 1);
                             var _ =
                                     manager.donateItems(player, List.of(taken), source)
-                                            .thenAccept(r -> result.complete(r.ok()));
+                                            .whenComplete(
+                                                    (r, error) -> {
+                                                        if (error != null)
+                                                            result.completeExceptionally(error);
+                                                        else result.complete(r.ok());
+                                                    });
                         });
         return result;
     }
@@ -156,8 +198,10 @@ final class AquariumDonationFlow {
                 giveOrMail(p.getUniqueId(), p, items);
             }
         }
-        pendingBox.forEach((uuid, items) -> giveOrMail(uuid, Bukkit.getPlayer(uuid), items));
+        var outstanding = Map.copyOf(pendingBox);
         pendingBox.clear();
+        outstanding.forEach((uuid, hold) -> giveOrMail(uuid, Bukkit.getPlayer(uuid), hold.items));
+        for (UUID uuid : List.copyOf(pendingSlot.keySet())) invalidateSlot(uuid);
     }
 
     /** Whether the player's items are outside the inventory (open box or pending confirmation). */
@@ -181,15 +225,24 @@ final class AquariumDonationFlow {
                 }
             }
         }
-        List<ItemStack> pending = pendingBox.get(player.getUniqueId());
+        BoxHold pending = pendingBox.get(player.getUniqueId());
         if (pending != null) {
-            pending.forEach(stack -> out.add(stack.clone()));
+            pending.items.forEach(stack -> out.add(stack.clone()));
         }
         return out;
     }
 
     void open(Player player) {
-        if (pendingBox.containsKey(player.getUniqueId())) {
+        if (!manager.available(player)) return;
+        UUID uuid = player.getUniqueId();
+        invalidateSlot(uuid);
+        BoxHold previous = pendingBox.remove(uuid);
+        if (previous != null) {
+            // ESC has no callback. Reopening the box cancels the previous prompt immediately.
+            returns.giveBack(uuid, previous.items, AquariumManager.RETURN_SOURCE);
+            api.messages().send(player, "collection.aquarium.box_cancelled");
+        }
+        if (holding(player)) {
             api.messages().send(player, "collection.aquarium.box_pending");
             return;
         }
@@ -207,48 +260,59 @@ final class AquariumDonationFlow {
         if (items.isEmpty()) {
             return;
         }
-        // Next tick: don't open another screen inside the close event
-        var _ = tasks.later(1, () -> confirmBox(player, items));
-    }
-
-    private void confirmBox(Player player, List<ItemStack> items) {
-        if (!player.isOnline()) {
-            returns.giveBack(player.getUniqueId(), items, AquariumManager.RETURN_SOURCE);
+        UUID uuid = player.getUniqueId();
+        BoxHold hold = new BoxHold(items);
+        if (event.getReason() != InventoryCloseEvent.Reason.PLAYER
+                || !manager.available(player)
+                || pendingBox.putIfAbsent(uuid, hold) != null) {
+            giveOrMail(uuid, player, items);
             return;
         }
-        List<ItemStack> fish = new ArrayList<>();
-        List<ItemStack> other = new ArrayList<>();
-        for (ItemStack stack : items) {
-            Optional<FishDef> def =
-                    manager.fishOf(stack)
-                            .flatMap(
-                                    i ->
-                                            api.content()
-                                                    .snapshot()
-                                                    .get(FishDef.TYPE, i.species().id()));
-            if (def.isPresent() && !def.get().releaseOnly()) {
-                fish.add(stack);
-            } else {
-                other.add(stack);
-            }
+        // Custody is registered before the first tick boundary, including auto-save and quit.
+        var _ = tasks.later(CONFIRM_TIMEOUT_TICKS, () -> resolve(player, hold, false));
+        var _ = tasks.later(1, () -> confirmBox(player, hold));
+    }
+
+    private void resolve(Player player, BoxHold hold, boolean accept) {
+        UUID uuid = player.getUniqueId();
+        if (!pendingBox.remove(uuid, hold)) return;
+        if (accept && manager.available(player)) {
+            var _ = manager.donateItems(player, hold.items, "box");
+        } else {
+            returns.giveBack(uuid, hold.items, AquariumManager.RETURN_SOURCE);
         }
+    }
+
+    private void confirmBox(Player player, BoxHold hold) {
+        UUID uuid = player.getUniqueId();
+        if (pendingBox.get(uuid) != hold) return;
+        if (!manager.available(player)) {
+            resolve(player, hold, false);
+            return;
+        }
+        var plan = manager.plan(player, hold.items);
+        List<ItemStack> fish = plan.accepted();
+        List<ItemStack> other = plan.rejected();
+        hold.items = fish;
         if (!other.isEmpty()) {
             returns.giveBack(player.getUniqueId(), other, AquariumManager.RETURN_SOURCE);
             api.messages().send(player, "collection.aquarium.box_returned");
         }
         if (fish.isEmpty()) {
+            pendingBox.remove(uuid, hold);
             return;
         }
-        UUID uuid = player.getUniqueId();
-        pendingBox.put(uuid, fish);
-        List<Candidate> preview = manager.candidates(player, fish, new ArrayList<>());
+        List<Candidate> preview = plan.fish();
         AquariumRules rules = manager.rules();
         List<Component> body = new ArrayList<>();
         int total = 0;
         Set<FishId> firstShown = new HashSet<>();
         Map<String, int[]> lines = new LinkedHashMap<>();
         for (Candidate c : preview) {
-            boolean first = manager.firstSpecies(c.fish().id()) && firstShown.add(c.fish().id());
+            boolean first =
+                    c.counted()
+                            && manager.firstSpecies(c.fish().id())
+                            && firstShown.add(c.fish().id());
             int points =
                     c.counted()
                             ? rules.pointsFor(c.fish().grade(), c.item().quality().stars(), first)
@@ -274,6 +338,8 @@ final class AquariumDonationFlow {
                                             Placeholder.unparsed(
                                                     "points", String.valueOf(acc[1]))));
                 });
+        long unscored = preview.stream().filter(c -> !c.counted()).count();
+        if (unscored > 0) body.add(capWarning(unscored, rules));
         body.add(
                 api.messages()
                         .get(
@@ -287,35 +353,18 @@ final class AquariumDonationFlow {
                         body,
                         api.messages().get("collection.aquarium.yes"),
                         api.messages().get("collection.aquarium.no"),
-                        ok -> {
-                            List<ItemStack> held = pendingBox.remove(uuid);
-                            if (held == null) {
-                                return;
-                            }
-                            if (ok) {
-                                var _ = manager.donateItems(player, held, "box");
-                            } else {
-                                returns.giveBack(uuid, held, AquariumManager.RETURN_SOURCE);
-                            }
-                        });
-        // Closing with ESC sends no result, so give the items back after a timeout
-        var _ =
-                tasks.later(
-                        CONFIRM_TIMEOUT_TICKS,
-                        () -> {
-                            List<ItemStack> held = pendingBox.remove(uuid);
-                            if (held != null) {
-                                returns.giveBack(uuid, held, AquariumManager.RETURN_SOURCE);
-                            }
-                        });
+                        ok -> resolve(player, hold, ok));
     }
 
     void onQuit(PlayerQuitEvent event) {
-        UUID uuid = event.getPlayer().getUniqueId();
-        List<ItemStack> held = pendingBox.remove(uuid);
-        if (held != null) {
-            // Still inside the quit event, so the inventory has not been saved yet
-            giveOrMail(uuid, event.getPlayer(), held);
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        invalidateSlot(uuid);
+        BoxHold pending = pendingBox.remove(uuid);
+        if (pending != null) giveOrMail(uuid, player, pending.items);
+        if (player.getOpenInventory().getTopInventory().getHolder(false)
+                instanceof DonationBox box) {
+            giveOrMail(uuid, player, takeAll(box.getInventory()));
         }
     }
 
@@ -325,7 +374,7 @@ final class AquariumDonationFlow {
      */
     private void giveOrMail(UUID uuid, @Nullable Player player, List<ItemStack> items) {
         List<ItemStack> left = new ArrayList<>();
-        if (player != null) {
+        if (player != null && !api.players().frozen(uuid)) {
             left.addAll(player.getInventory().addItem(items.toArray(ItemStack[]::new)).values());
         } else {
             left.addAll(items);

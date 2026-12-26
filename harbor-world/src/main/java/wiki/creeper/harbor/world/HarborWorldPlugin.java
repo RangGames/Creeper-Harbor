@@ -280,6 +280,11 @@ public final class HarborWorldPlugin extends HarborModule {
         sm.register(SeaEventService.class, sea, this, ServicePriority.Normal);
         sm.register(FishingSpotService.class, spots, this, ServicePriority.Normal);
         sm.register(HousingService.class, housing, this, ServicePriority.Normal);
+        sm.register(
+                wiki.creeper.harbor.world.api.AquariumSouvenirs.class,
+                decor::openSouvenirs,
+                this,
+                ServicePriority.Normal);
         sm.register(RideService.class, ride, this, ServicePriority.Normal);
 
         if (npc) {

@@ -345,6 +345,10 @@ public final class DecorManager implements Listener {
         shop.openShop(player);
     }
 
+    public void openSouvenirs(Player player, java.util.function.BooleanSupplier active) {
+        shop.openShop(player, true, active);
+    }
+
     // ------------------------------------------------------------------ palette
 
     /**

@@ -67,6 +67,7 @@ public final class HarborCollectionPlugin extends HarborModule {
         AquariumManager aquarium = new AquariumManager(api, ctx.tasks(), getSLF4JLogger(), returns);
         this.aquarium = aquarium;
         ctx.listen(collection);
+        ctx.listen(aquarium);
         collection.start();
         if (lobby) {
             aquarium.startViewOnly();
@@ -74,7 +75,6 @@ public final class HarborCollectionPlugin extends HarborModule {
             // Trap harvests (collection only) and release_only boss fish (Harbor-Boss, by class
             // name)
             ctx.listen(new CatchSources(this, api, getSLF4JLogger(), collection));
-            ctx.listen(aquarium);
             ctx.handoffBlocker(aquarium.handoffBlocker());
             ctx.itemCustody(aquarium::held);
             aquarium.start();
@@ -106,6 +106,8 @@ public final class HarborCollectionPlugin extends HarborModule {
         // enables after Collection, so it is looked up on use
         ShopThemes themes = new ShopThemes(getSLF4JLogger());
         if (enabled("Harbor-World")) {
+            if (!lobby)
+                wiki.creeper.harbor.collection.hook.WorldHooks.installCounter(this, api, aquarium);
             wiki.creeper.harbor.collection.hook.WorldHooks.installTreasureHints(
                     this, api, collection);
             display =

@@ -95,12 +95,14 @@ public record AquariumRules(
             @Nullable Point structureOrigin,
             @Nullable Point entrance,
             Box structureBox,
-            Set<RegionId> deepRegions) {
+            Set<RegionId> deepRegions,
+            Box souvenirCounter,
+            int souvenirStage) {
 
         public static final Display NONE =
                 new Display(
                         "", Box.EMPTY, List.of(), 40, 10, 32, 0.08, null, null, null, null,
-                        Box.EMPTY, Set.of());
+                        Box.EMPTY, Set.of(), Box.EMPTY, 3);
 
         public boolean enabled() {
             return !world.isEmpty() && !tanks.isEmpty();
@@ -169,7 +171,7 @@ public record AquariumRules(
         for (YamlNode s : node.list("stages")) {
             s.allowOnly(Set.of("stage", "rate", "flag", "modifiers", "structure"));
             double rate = s.number("rate");
-            if (rate <= 0 || rate > 1) {
+            if (!Double.isFinite(rate) || rate <= 0 || rate > 1) {
                 s.error("rate는 0~1 사이여야 합니다");
             }
             stages.add(
@@ -181,7 +183,23 @@ public record AquariumRules(
                             s.optString("structure").orElse(null)));
         }
         stages.sort(Comparator.comparingInt(Stage::stage));
+        for (int i = 1; i < stages.size(); i++) {
+            if (stages.get(i).stage() == stages.get(i - 1).stage()
+                    || stages.get(i).rate() <= stages.get(i - 1).rate())
+                node.error("수족관 단계와 기부율은 단계마다 올라가야 합니다.");
+        }
         Display display = node.get("display").map(d -> display(d, ctx)).orElse(Display.NONE);
+        if (display.enabled()) {
+            Point entrance = display.entrance();
+            if (entrance != null
+                    && display.structureBox().contains(entrance.x(), entrance.y(), entrance.z()))
+                node.error("수족관 입구는 구조물 교체 범위 밖이어야 합니다.");
+            if (!display.souvenirCounter().isEmpty()
+                    && stages.stream().noneMatch(s -> s.stage() == display.souvenirStage()))
+                node.error("기념품 가판대의 개방 단계가 없습니다.");
+            if (!(display.lodRadius() > 0) || !(display.swimSpeed() > 0))
+                node.error("수족관 관람 거리와 헤엄 속도는 0보다 커야 합니다.");
+        }
         return new AquariumRules(
                 Map.copyOf(points),
                 node.number("quality_bonus", 0.1),
@@ -206,7 +224,9 @@ public record AquariumRules(
                         "structure_origin",
                         "entrance",
                         "structure_box",
-                        "deep_regions"));
+                        "deep_regions",
+                        "souvenir_counter",
+                        "souvenir_stage"));
         List<Tank> tanks = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (YamlNode t : d.list("tanks")) {
@@ -215,10 +235,12 @@ public record AquariumRules(
             if (!ids.add(id)) {
                 t.error("수조 id가 겹칩니다: " + id);
             }
+            Box box = t.get("box").map(Box::parse).orElse(Box.EMPTY);
+            if (box.isEmpty()) t.error("수조 안의 물 영역을 지정해 주세요.");
             tanks.add(
                     new Tank(
                             id,
-                            t.get("box").map(Box::parse).orElse(Box.EMPTY),
+                            box,
                             t.integer("slots", 4, 1, 64),
                             t.integer("stage", 0, 0, 100),
                             t.bool("deep", false),
@@ -250,6 +272,8 @@ public record AquariumRules(
                 d.get("structure_origin").flatMap(Point::parse).orElse(null),
                 d.get("entrance").flatMap(Point::parse).orElse(null),
                 d.get("structure_box").map(Box::parse).orElse(Box.EMPTY),
-                Set.copyOf(deep));
+                Set.copyOf(deep),
+                d.get("souvenir_counter").map(Box::parse).orElse(Box.EMPTY),
+                d.integer("souvenir_stage", 3, 1, 100));
     }
 }

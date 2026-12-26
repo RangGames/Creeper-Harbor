@@ -1,7 +1,5 @@
 package wiki.creeper.harbor.collection.aquarium;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -9,24 +7,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.block.structure.Mirror;
-import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.structure.Structure;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.collection.content.AquariumRules;
@@ -77,13 +69,13 @@ public final class AquariumTanks {
     private int stage;
     private long rotation;
     private long ticks;
-    private @Nullable String appliedStructure;
-
-    /**
-     * Structure keys already reported missing: content reloads try again, but the warning is logged
-     * once (the aquarium keeps whatever is built there).
-     */
-    private final java.util.Set<String> reportedMissing = new java.util.HashSet<>();
+    private final AquariumStructures structures;
+    private final org.bukkit.plugin.Plugin plugin =
+            org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(AquariumTanks.class);
+    private boolean ready;
+    private boolean rotating;
+    private int expected;
+    private final Map<String, TankWater> water = new HashMap<>();
 
     private @Nullable BukkitTask task;
 
@@ -91,9 +83,11 @@ public final class AquariumTanks {
     private static final class Swimmer {
         final RigInstance rig;
         final AquariumRules.Tank tank;
+        final double clearance;
         long nextMove;
 
-        Swimmer(RigInstance rig, AquariumRules.Tank tank) {
+        Swimmer(RigInstance rig, AquariumRules.Tank tank, double clearance) {
+            this.clearance = clearance;
             this.rig = rig;
             this.tank = tank;
         }
@@ -103,6 +97,7 @@ public final class AquariumTanks {
         this.api = api;
         this.tasks = tasks;
         this.log = log;
+        this.structures = new AquariumStructures(tasks, log);
     }
 
     private AquariumRules.Display display() {
@@ -123,29 +118,29 @@ public final class AquariumTanks {
         if (t != null) {
             t.cancel();
         }
-        clear();
+        reload();
     }
 
-    /** When donated species or the stage change (after AquariumManager.refresh, main thread). */
+    /** Only a completed authoritative progress read may request a structure. */
     public void update(List<SpeciesRow> newSpecies, int newStage) {
+        boolean changed = !ready || stage != newStage || !species.equals(newSpecies);
         species = List.copyOf(newSpecies);
-        boolean stageChanged = newStage != stage;
         stage = newStage;
-        if (world() == null) {
+        ready = true;
+        World world = world();
+        if (world == null) {
             clear();
+            structures.invalidate();
             return;
         }
-        if (stageChanged || appliedStructure == null) {
-            applyStructure();
-        }
-        relayout();
+        structures.ensure(world, api.content().snapshot().single(AquariumRules.TYPE), stage);
+        if (changed && !viewers.isEmpty()) relayout();
     }
 
-    /** Content reload: redraws from scratch. */
     public void reload() {
+        ready = false;
+        structures.invalidate();
         clear();
-        appliedStructure = null;
-        update(species, stage);
     }
 
     // ------------------------------------------------------------------ layout
@@ -156,10 +151,23 @@ public final class AquariumTanks {
             return;
         }
         AquariumRules.Display d = display();
+        if (viewers.isEmpty()) return;
         List<AquariumRules.Tank> open = d.openTanks(stage);
+        water.clear();
+        for (var t : open) {
+            water.put(
+                    t.id(),
+                    new TankWater(
+                            t.box(),
+                            (x, y, z) ->
+                                    world.isChunkLoaded(x >> 4, z >> 4)
+                                            && TankWater.swimmable(
+                                                    world.getBlockAt(x, y, z).getType())));
+        }
         Set<FishId> deep = new HashSet<>();
         List<FishId> ids = new ArrayList<>();
         for (SpeciesRow row : species) {
+            if (rigFor(row.fish(), d).isEmpty()) continue;
             ids.add(row.fish());
             api.content()
                     .snapshot()
@@ -168,6 +176,8 @@ public final class AquariumTanks {
                     .ifPresent(f -> deep.add(f.id()));
         }
         Map<FishId, String> layout = TankLayout.assign(ids, open, deep, d.visibleMax(), rotation);
+        expected = layout.size();
+        rotating = expected > 0 && ids.size() > expected;
         // Remove species that are gone or whose tank changed
         swimmers.entrySet()
                 .removeIf(
@@ -193,7 +203,14 @@ public final class AquariumTanks {
             if (tank == null || rig.isEmpty()) {
                 continue;
             }
-            Point p = tank.box().lerp(random(), random(), random(), MARGIN);
+            double scale = tankScale(e.getKey(), rig.get(), tank);
+            double margin =
+                    api.rigs()
+                            .definition(rig.get())
+                            .map(def -> Math.max(MARGIN, def.length() * def.scale() * scale * 0.51))
+                            .orElse(MARGIN);
+            Point p = waypoint(tank, margin, null);
+            if (p == null) continue;
             Location at = new Location(world, p.x(), p.y(), p.z(), random() * 360f, 0);
             if (!world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
                 continue;
@@ -207,13 +224,14 @@ public final class AquariumTanks {
                                         RigOptions.privateTo(List.<Player>of())
                                                 .withAnimation("swim")
                                                 .withPhase(-1)
-                                                .withScale(tankScale(e.getKey(), rig.get(), tank)));
+                                                .withScale(scale));
                 instance.setViewers(watching);
-                swimmers.put(e.getKey(), new Swimmer(instance, tank));
+                swimmers.put(e.getKey(), new Swimmer(instance, tank, margin));
             } catch (IllegalArgumentException ex) {
                 log.warn("수조 리그를 띄우지 못했습니다: {} {}", rig.get(), String.valueOf(ex.getMessage()));
             }
         }
+        layout.keySet().retainAll(swimmers.keySet());
         drawLabels(world, open, layout);
     }
 
@@ -228,7 +246,7 @@ public final class AquariumTanks {
             return 1.0;
         }
         Box box = tank.box();
-        double room = Math.min(box.maxX() - box.minX(), box.maxZ() - box.minZ()) / 2;
+        double room = Math.min(box.maxX() + 1 - box.minX(), box.maxZ() + 1 - box.minZ()) / 2;
         double length =
                 api.content()
                         .snapshot()
@@ -272,11 +290,14 @@ public final class AquariumTanks {
         species.forEach(r -> rows.put(r.fish(), r));
         for (AquariumRules.Tank tank : open) {
             List<Component> lines = new ArrayList<>();
+            String key = "collection.aquarium.tanks." + tank.id();
             lines.add(
-                    api.messages()
-                            .get(
-                                    "collection.aquarium.tank_label",
-                                    Placeholder.unparsed("tank", tank.id())));
+                    api.messages().has(key)
+                            ? api.messages().get(key)
+                            : api.messages()
+                                    .get(
+                                            "collection.aquarium.tank_label",
+                                            Placeholder.unparsed("tank", tank.id())));
             layout.forEach(
                     (fish, tankId) -> {
                         SpeciesRow row = rows.get(fish);
@@ -301,7 +322,7 @@ public final class AquariumTanks {
             Location at =
                     label != null
                             ? new Location(world, label.x(), label.y(), label.z())
-                            : new Location(world, box.centerX(), box.maxY() + 1.4, box.centerZ());
+                            : new Location(world, box.centerX(), box.maxY() + 2.4, box.centerZ());
             if (!world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
                 continue;
             }
@@ -313,9 +334,17 @@ public final class AquariumTanks {
                             TextDisplay.class,
                             e -> {
                                 e.setPersistent(false);
-                                e.setBillboard(Display.Billboard.CENTER);
+                                e.setVisibleByDefault(false);
+                                // Fit all eleven lines between the top of the front glass and the
+                                // ceiling.
+                                e.setBillboard(Display.Billboard.VERTICAL);
+                                e.setLineWidth(340);
+                                var transform = e.getTransformation();
+                                transform.getScale().mul(0.75f);
+                                e.setTransformation(transform);
                                 e.text(text);
                             });
+            for (Player viewer : watching(world)) viewer.showEntity(plugin, display);
             labels.put(tank.id(), display);
         }
     }
@@ -325,40 +354,44 @@ public final class AquariumTanks {
         swimmers.clear();
         labels.values().forEach(TextDisplay::remove);
         labels.clear();
+        water.clear();
         viewers.clear();
+        rotating = false;
+        expected = 0;
     }
 
     // ------------------------------------------------------------------ periodic task
 
     private void tick() {
+        if (!ready) return;
         World world = world();
         if (world == null) {
-            if (!swimmers.isEmpty()) {
-                clear();
-            }
+            if (!viewers.isEmpty()) clear();
+            structures.invalidate();
             return;
         }
         ticks += TICK;
         AquariumRules.Display d = display();
-        // Rotation (only meaningful beyond visible_max)
-        if (ticks % (d.rotateMinutes() * 60L * 20L) < TICK && species.size() > d.visibleMax()) {
-            rotation++;
-            relayout();
+        long turn = ticks / (d.rotateMinutes() * 60L * 20L);
+        boolean rotate = turn != rotation && rotating;
+        rotation = turn;
+        if (ticks % 600 < TICK) {
+            structures.ensure(world, api.content().snapshot().single(AquariumRules.TYPE), stage);
         }
         if (ticks % 20 < TICK) {
+            boolean hadViewers = !viewers.isEmpty();
             updateViewers(world);
-            // Fill in rigs and name tags missed because chunks loaded late (once every 10 seconds)
-            boolean missing =
-                    (!viewers.isEmpty()
-                                    && swimmers.size() < Math.min(species.size(), d.visibleMax()))
-                            || labels.size() < d.openTanks(stage).size();
-            if (ticks % 200 < TICK && missing) {
-                relayout();
-            }
+            if (viewers.isEmpty()) return;
+            boolean repair =
+                    ticks % 200 < TICK
+                            && (swimmers.size() != expected
+                                    || labels.size() != d.openTanks(stage).size()
+                                    || swimmers.values().stream().anyMatch(s -> !s.rig.isValid())
+                                    || labels.values().stream()
+                                            .anyMatch(label -> !label.isValid()));
+            if (!hadViewers || rotate || repair) relayout();
         }
-        if (viewers.isEmpty()) {
-            return;
-        }
+        if (viewers.isEmpty()) return;
         List<Player> watching = watching(world);
         for (Swimmer s : swimmers.values()) {
             if (!s.rig.isValid() || ticks < s.nextMove || !near(watching, s.tank, d.lodRadius())) {
@@ -368,9 +401,23 @@ public final class AquariumTanks {
         }
     }
 
+    private @Nullable Point waypoint(AquariumRules.Tank tank, double radius, @Nullable Point from) {
+        TankWater map = water.get(tank.id());
+        if (map == null) return null;
+        for (int attempt = 0; attempt < 16; attempt++) {
+            Point p = tank.box().lerp(random(), random(), random(), radius);
+            if (map.clear(from == null ? p : from, p, radius)) return p;
+        }
+        return null;
+    }
+
     private void swim(Swimmer s, World world, double speed) {
-        Point p = s.tank.box().lerp(random(), random(), random(), MARGIN);
         Location from = s.rig.location();
+        Point p = waypoint(s.tank, s.clearance, new Point(from.getX(), from.getY(), from.getZ()));
+        if (p == null) {
+            s.nextMove = ticks + 20;
+            return;
+        }
         double dx = p.x() - from.getX();
         double dy = p.y() - from.getY();
         double dz = p.z() - from.getZ();
@@ -390,6 +437,19 @@ public final class AquariumTanks {
         now.forEach(p -> ids.add(p.getUniqueId()));
         if (ids.equals(viewers)) {
             return;
+        }
+        if (ids.isEmpty()) {
+            clear();
+            return;
+        }
+        for (UUID id : viewers) {
+            Player leaving = Bukkit.getPlayer(id);
+            if (!ids.contains(id) && leaving != null)
+                labels.values().forEach(label -> leaving.hideEntity(plugin, label));
+        }
+        for (Player p : now) {
+            if (!viewers.contains(p.getUniqueId()))
+                labels.values().forEach(label -> p.showEntity(plugin, label));
         }
         viewers.clear();
         viewers.addAll(ids);
@@ -427,96 +487,5 @@ public final class AquariumTanks {
 
     private static float random() {
         return ThreadLocalRandom.current().nextFloat();
-    }
-
-    // ------------------------------------------------------------------ structures
-
-    /**
-     * Places the current stage structure (unchanged if already placed). The file is read on a
-     * virtual thread.
-     */
-    private void applyStructure() {
-        AquariumRules rules = api.content().snapshot().single(AquariumRules.TYPE);
-        Optional<String> key = rules.structureFor(stage);
-        Point origin = rules.display().structureOrigin();
-        World world = world();
-        if (key.isEmpty() || origin == null || world == null) {
-            return;
-        }
-        if (key.get().equals(appliedStructure)) {
-            return;
-        }
-        NamespacedKey nk = NamespacedKey.fromString(key.get());
-        if (nk == null) {
-            log.warn("수족관 구조물 키 형식이 틀렸습니다: {}", key.get());
-            return;
-        }
-        String target = key.get();
-        appliedStructure = target;
-        File file = Bukkit.getStructureManager().getStructureFile(nk);
-        var _ =
-                CompletableFuture.supplyAsync(() -> read(file), tasks.virtual())
-                        .thenAcceptAsync(
-                                structure -> {
-                                    if (structure == null) {
-                                        if (reportedMissing.add(target)) {
-                                            log.warn(
-                                                    "수족관 구조물 파일이 없어 지금 지어진 모습을 그대로 둡니다: {}"
-                                                            + " ({})",
-                                                    target,
-                                                    file);
-                                        }
-                                        return;
-                                    }
-                                    reportedMissing.remove(target);
-                                    place(world, origin, structure, rules.display());
-                                    log.info("수족관 구조물 {} (단계 {})", target, stage);
-                                },
-                                tasks.main())
-                        .exceptionally(
-                                e -> {
-                                    log.error("수족관 구조물을 붙이지 못했습니다: {}", target, e);
-                                    return null;
-                                });
-    }
-
-    private static @Nullable Structure read(File file) {
-        if (!file.isFile()) {
-            return null;
-        }
-        try {
-            return Bukkit.getStructureManager().loadStructure(file);
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-    }
-
-    private void place(World world, Point origin, Structure structure, AquariumRules.Display d) {
-        Point entrance = d.entrance();
-        Box area = d.structureBox();
-        if (entrance != null && !area.isEmpty()) {
-            for (Player p : world.getPlayers()) {
-                Location l = Locs.of(p);
-                if (area.contains(l.getX(), l.getY(), l.getZ())) {
-                    var _ =
-                            p.teleportAsync(
-                                    new Location(
-                                            world,
-                                            entrance.x(),
-                                            entrance.y(),
-                                            entrance.z(),
-                                            l.getYaw(),
-                                            l.getPitch()));
-                }
-            }
-        }
-        structure.place(
-                new Location(world, origin.x(), origin.y(), origin.z()),
-                false,
-                StructureRotation.NONE,
-                Mirror.NONE,
-                0,
-                1f,
-                new Random());
     }
 }

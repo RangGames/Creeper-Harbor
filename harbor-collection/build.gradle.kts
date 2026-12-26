@@ -12,6 +12,10 @@ dependencies {
     compileOnly(project(":harbor-world"))
     // Optional: dialog actions (aquarium:donate, collection:hint), best reputation tier (tank slots), release reputation
     compileOnly(project(":harbor-npc"))
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.mariadb)
+    testImplementation(project(":harbor-world"))
     testImplementation(project(":harbor-fishing"))
     testImplementation(project(":harbor-season"))
 }

@@ -29,6 +29,18 @@ public final class WorldHooks {
 
     private WorldHooks() {}
 
+    public static void installCounter(
+            Plugin plugin,
+            HarborApi api,
+            wiki.creeper.harbor.collection.api.AquariumService aquarium) {
+        var shop =
+                Bukkit.getServicesManager()
+                        .load(wiki.creeper.harbor.world.api.AquariumSouvenirs.class);
+        if (shop != null)
+            Bukkit.getPluginManager()
+                    .registerEvents(new SouvenirCounter(api, aquarium, shop), plugin);
+    }
+
     /** Enables personal aquarium displays. null if World has not registered HousingService. */
     public static @Nullable DisplayCaseManager install(
             Plugin plugin,

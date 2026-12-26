@@ -8,7 +8,7 @@ per_player_species_cap: 5   # 같은 어종 한 사람 시즌 점수 인정 마�
 stages:                     # 기부율 (제안값). structure: 이 단계에서 붙일 구조물 템플릿 (월드 generated/<ns>/structures/<path>.nbt)
   - {stage: 1, rate: 0.10, flag: aquarium_stage_1, modifiers: [{stat: exp_gain, value: 0.02}], structure: "harbor:aquarium/stage_1"}     # 수조 2개 추가
   - {stage: 2, rate: 0.25, flag: aquarium_stage_2, modifiers: [{stat: exp_gain, value: 0.02}]}                                          # 사육사 나린 상주 (NPC spawn_flag)
-  - {stage: 3, rate: 0.45, flag: aquarium_stage_3, modifiers: [{stat: sell_price, value: 0.02}], structure: "harbor:aquarium/stage_3"}   # 기념품 상점 (Economy requires.server_flag)
+  - {stage: 3, rate: 0.45, flag: aquarium_stage_3, modifiers: [{stat: sell_price, value: 0.02}], structure: "harbor:aquarium/stage_3"}   # Souvenir stand
   - {stage: 4, rate: 0.65, flag: aquarium_stage_4, modifiers: [{stat: rare_weight, value: 0.02}], structure: "harbor:aquarium/stage_4"}  # 심해관 개방
   - {stage: 5, rate: 0.80, flag: aquarium_stage_5}                                                                                       # 방류 의식 준비 완료
 
@@ -25,11 +25,13 @@ display:
   base_structure: "harbor:aquarium/stage_0"  # 시즌 초기화 뒤 0단계 모습
   structure_origin: [-9, 23, -75]            # 바다 바닥(y23)에 박힌 기둥부터 지붕(y50)까지
   structure_box: [-9, 41, -75, 20, 51, -54]  # 구조물을 붙이기 직전 이 안의 플레이어를 entrance로 옮긴다
-  entrance: [-11.5, 42, -64.5]               # 부두 위, 다리 앞
+  entrance: [-9.5, 42, -64.5]               # 부두 위, 다리 앞
   deep_regions: [region/ash_trench, region/void_sea]   # 심해관 수조 어종
-  tanks:                                   # box = 수조 안 물 영역
-    - {id: main_a, box: [-4, 42, -74, 4, 46, -70], slots: 10}
-    - {id: main_b, box: [-4, 42, -59, 4, 46, -55], slots: 10}
-    - {id: east_a, box: [7, 42, -74, 12, 46, -70], slots: 8, stage: 1}
-    - {id: east_b, box: [7, 42, -59, 12, 46, -55], slots: 8, stage: 1}
-    - {id: deep, box: [16, 42, -69, 19, 47, -60], slots: 10, stage: 4, deep: true, label: [13.5, 46.6, -64.5]}
+  souvenir_counter: [2, 42, -66, 4, 45, -64]
+  souvenir_stage: 3
+  tanks:                                   # Inclusive water cells, excluding tank walls
+    - {id: main_a, box: [-4, 42, -74, 3, 45, -71], slots: 10, label: [0.0, 45.6, -68.6]}
+    - {id: main_b, box: [-4, 42, -59, 3, 45, -56], slots: 10, label: [0.0, 45.6, -60.4]}
+    - {id: east_a, box: [7, 42, -74, 11, 45, -71], slots: 8, stage: 1, label: [9.5, 45.6, -68.6]}
+    - {id: east_b, box: [7, 42, -59, 11, 45, -56], slots: 8, stage: 1, label: [9.5, 45.6, -60.4]}
+    - {id: deep, box: [16, 42, -69, 18, 46, -61], slots: 10, stage: 4, deep: true, label: [13.5, 46.6, -64.5]}

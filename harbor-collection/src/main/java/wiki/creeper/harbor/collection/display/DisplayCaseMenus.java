@@ -99,9 +99,11 @@ final class DisplayCaseMenus {
     }
 
     private void info(Player player, PlotView view, SlotView sv, DisplaySlot row, int rank) {
-        if (!player.isOnline()) {
-            return;
-        }
+        if (!player.isOnline()
+                || !player.getWorld().getName().equals(view.plot.world())
+                || view.views.get(row.slot()) != sv
+                || !row.equals(view.rows.get(row.slot()))
+                || !sv.box.isValid()) return;
         spawnLabel(player, view, sv.label, infoLines(view, row, rank));
     }
 
@@ -208,7 +210,10 @@ final class DisplayCaseMenus {
                                 .orElse(named(Material.COD, line));
                 lore(icon, List.of(line, Component.empty(), hint));
             }
-            menu.button(first + i, icon, e -> openEditor(player, view, slot));
+            menu.button(
+                    first + i,
+                    icon,
+                    edit(player, view, slot, () -> openEditor(player, view, slot)));
         }
         menu.open(player);
     }
@@ -254,6 +259,25 @@ final class DisplayCaseMenus {
 
     // ------------------------------------------------------------------ edit menu
 
+    /** Capture the physical slot incarnation, even if a replacement uses the same slot number. */
+    private Menu.ClickHandler edit(Player player, PlotView view, int slot, Runnable action) {
+        long revision = view.revision(slot);
+        return event -> {
+            if (!(event.getInventory().getHolder(false) instanceof Menu menu)) return;
+            menu.afterClick(
+                    player,
+                    () -> {
+                        if (!manager.current(view, slot, revision)) {
+                            player.closeInventory();
+                            api.messages().send(player, "collection.display.changed_tank");
+                        } else if (!manager.canEdit(player, view, slot)) {
+                            player.closeInventory();
+                            api.messages().send(player, "collection.display.no_permission");
+                        } else action.run();
+                    });
+        };
+    }
+
     /**
      * Middle row, centred: pick the fish, change the theme and, only when a fish is on display,
      * empty the slot.
@@ -280,7 +304,7 @@ final class DisplayCaseMenus {
         menu.button(
                 filled ? 11 : 12,
                 named(Material.TROPICAL_FISH, msg.get("collection.display.menu_fish")),
-                e -> openFishPicker(player, view, slot));
+                edit(player, view, slot, () -> openFishPicker(player, view, slot, menu)));
         menu.button(
                 filled ? 13 : 14,
                 named(
@@ -288,28 +312,33 @@ final class DisplayCaseMenus {
                         msg.get(
                                 "collection.display.menu_theme",
                                 Placeholder.unparsed("slots", String.valueOf(view.themeSlots)))),
-                e -> openThemePicker(player, view, slot));
+                edit(player, view, slot, () -> openThemePicker(player, view, slot)));
         if (filled) {
             menu.button(
                     15,
                     named(Material.BARRIER, msg.get("collection.display.menu_clear")),
-                    e -> {
-                        player.closeInventory();
-                        var _ = manager.clear(player, plotId, slot);
-                    });
+                    edit(
+                            player,
+                            view,
+                            slot,
+                            () -> {
+                                player.closeInventory();
+                                var _ = manager.clear(player, plotId, slot);
+                            }));
         }
         menu.open(player);
     }
 
-    private void openFishPicker(Player player, PlotView view, int slot) {
+    private void openFishPicker(Player player, PlotView view, int slot, Menu origin) {
         long plotId = view.plot.plotId();
+        long revision = view.revision(slot);
         var _ =
                 manager.ownerCollection(view.plot.owner())
                         .thenAccept(
                                 collection -> {
-                                    if (!player.isOnline()) {
-                                        return;
-                                    }
+                                    if (!origin.showing(player)
+                                            || !manager.current(view, slot, revision)
+                                            || !manager.canEdit(player, view, slot)) return;
                                     List<FishDef> fish = new ArrayList<>();
                                     for (FishId id : collection.keySet()) {
                                         api.content()
@@ -332,15 +361,21 @@ final class DisplayCaseMenus {
                                                     f ->
                                                             new PagedMenu.Entry(
                                                                     icon(f, collection.get(f.id())),
-                                                                    e -> {
-                                                                        player.closeInventory();
-                                                                        var _ =
-                                                                                manager.set(
-                                                                                        player,
-                                                                                        plotId,
-                                                                                        slot,
-                                                                                        f.id());
-                                                                    }),
+                                                                    edit(
+                                                                            player,
+                                                                            view,
+                                                                            slot,
+                                                                            () -> {
+                                                                                player
+                                                                                        .closeInventory();
+                                                                                var _ =
+                                                                                        manager.set(
+                                                                                                player,
+                                                                                                plotId,
+                                                                                                slot,
+                                                                                                f
+                                                                                                        .id());
+                                                                            })),
                                                     named(
                                                             Material.ARROW,
                                                             msg.get("collection.menu.previous")),
@@ -405,10 +440,14 @@ final class DisplayCaseMenus {
             menu.button(
                     position,
                     button,
-                    e -> {
-                        player.closeInventory();
-                        var _ = manager.setTheme(player, plotId, slot, cosmetic);
-                    });
+                    edit(
+                            player,
+                            view,
+                            slot,
+                            () -> {
+                                player.closeInventory();
+                                var _ = manager.setTheme(player, plotId, slot, cosmetic);
+                            }));
         }
         menu.open(player);
     }

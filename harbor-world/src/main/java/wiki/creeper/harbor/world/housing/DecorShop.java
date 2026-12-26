@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -73,9 +74,26 @@ final class DecorShop {
 
     /** Decor shop (/부두 상점). */
     void openShop(Player player) {
+        openShop(player, false, () -> true);
+    }
+
+    static boolean souvenir(DecorDef d) {
+        if (d.kind() == DecorDef.Kind.TANK) return true;
+        return switch (d.id().path()) {
+            case "decor/creeper_plushie",
+                    "decor/large_creeper_plushie",
+                    "decor/anchor_statue",
+                    "decor/lighthouse_model" ->
+                    true;
+            default -> false;
+        };
+    }
+
+    void openShop(Player player, boolean souvenirs, BooleanSupplier active) {
         MessageService msg = kit.api().messages();
         List<DecorDef> defs =
                 new ArrayList<>(kit.api().content().snapshot().all(DecorDef.TYPE).values());
+        if (souvenirs) defs.removeIf(d -> !souvenir(d));
         defs.sort(
                 Comparator.comparingInt(
                                 (DecorDef d) ->
@@ -90,21 +108,29 @@ final class DecorShop {
                         .thenComparing(DecorDef::name));
         var _ =
                 bestTier.apply(player.getUniqueId())
-                        .thenAccept(
+                        .thenAcceptAsync(
                                 tier -> {
+                                    if (!player.isOnline()
+                                            || !active.getAsBoolean()
+                                            || kit.api().players().frozen(player.getUniqueId()))
+                                        return;
                                     PagedMenu<DecorDef> menu =
                                             new PagedMenu<>(
-                                                    msg.get("world.decor.shop_title"),
+                                                    msg.get(
+                                                            souvenirs
+                                                                    ? "world.decor.souvenir_title"
+                                                                    : "world.decor.shop_title"),
                                                     6,
                                                     defs,
                                                     d ->
                                                             new PagedMenu.Entry(
                                                                     icon(player, d, tier, true),
                                                                     e ->
-                                                                            confirmBuy(
+                                                                            requestPurchase(
                                                                                     player,
                                                                                     d,
                                                                                     tier,
+                                                                                    active,
                                                                                     (PagedMenu<?>)
                                                                                             e.getInventory()
                                                                                                     .getHolder(
@@ -118,7 +144,17 @@ final class DecorShop {
                                                             msg.get("world.decor.next"),
                                                             List.of()));
                                     menu.show(player, 0);
-                                });
+                                },
+                                kit.tasks().main());
+    }
+
+    private void requestPurchase(
+            Player player, DecorDef d, int tier, BooleanSupplier active, PagedMenu<?> menu) {
+        menu.afterClick(
+                player,
+                () -> {
+                    if (active.getAsBoolean()) confirmBuy(player, d, tier, menu, active);
+                });
     }
 
     private ItemStack icon(Player player, DecorDef d, int tier, boolean shop) {
@@ -196,7 +232,8 @@ final class DecorShop {
         return ItemStack.of(m != null && m.isItem() ? m : Material.PAPER);
     }
 
-    private void confirmBuy(Player player, DecorDef d, int tier, PagedMenu<?> menu) {
+    private void confirmBuy(
+            Player player, DecorDef d, int tier, PagedMenu<?> menu, BooleanSupplier active) {
         if (d.reputationMin() > tier) {
             kit.send(
                     player,
@@ -222,12 +259,14 @@ final class DecorShop {
                                                         && player.getOpenInventory().getType()
                                                                 == org.bukkit.event.inventory
                                                                         .InventoryType.CRAFTING
-                                                        && player.getItemOnCursor().isEmpty())
+                                                        && player.getItemOnCursor().isEmpty()
+                                                        && active.getAsBoolean())
                                                     menu.show(player, page);
                                             });
                 };
         player.closeInventory();
         MessageService msg = kit.api().messages();
+        var answered = new java.util.concurrent.atomic.AtomicBoolean();
         kit.api()
                 .dialogs()
                 .confirm(
@@ -242,7 +281,13 @@ final class DecorShop {
                         msg.get("world.decor.yes"),
                         msg.get("world.decor.no"),
                         ok -> {
+                            if (!answered.compareAndSet(false, true) || !active.getAsBoolean())
+                                return;
                             if (ok) {
+                                if (!def(d.id()).filter(d::equals).isPresent()) {
+                                    kit.send(player, "world.pay.failed");
+                                    return;
+                                }
                                 buy(player, d, resume);
                             } else resume.run();
                         });
