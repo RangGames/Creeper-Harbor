@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,7 +51,16 @@ final class MoveCoordinator {
     private final SeatReservations seats;
     private final BooleanSupplier redisUp;
     private final Logger log;
-    private final Set<UUID> inProgress = ConcurrentHashMap.newKeySet();
+
+    private record Flight(Player player, String destination, CompletableFuture<MoveResult> result) {
+        // A later connection may have an equal UUID but must never inherit the old handoff.
+        @SuppressWarnings("ReferenceEquality")
+        boolean sameSession(Player candidate) {
+            return player == candidate;
+        }
+    }
+
+    private final Map<UUID, Flight> inProgress = new ConcurrentHashMap<>();
     private final Map<UUID, String> approved = new ConcurrentHashMap<>();
     private final Map<String, CompletableFuture<TransferReady>> waitingReady =
             new ConcurrentHashMap<>();
@@ -98,27 +106,32 @@ final class MoveCoordinator {
                                         request.requestId(), request.player(), false, "offline"));
                         return;
                     }
-                    boolean toLobby = request.destination().equals(config.lobby());
-                    LobbyHook hook = lobbyHook;
-                    if (toLobby && hook != null) {
-                        hook.before(request.player());
+                    if (!request.origin().equals(envelope.server())
+                            || player.get()
+                                    .getCurrentServer()
+                                    .filter(
+                                            server ->
+                                                    request.origin()
+                                                            .equals(
+                                                                    server.getServerInfo()
+                                                                            .getName()))
+                                    .isEmpty()) {
+                        reply(
+                                request.origin(),
+                                new MoveResult(
+                                        request.requestId(), request.player(), false, "moved"));
+                        return;
                     }
+                    LobbyHook hook =
+                            request.destination().equals(config.lobby()) ? lobbyHook : null;
                     var _ =
                             move(
                                             player.get(),
                                             request.destination(),
-                                            request.reason(),
-                                            request.requestId())
-                                    .thenAccept(
-                                            result -> {
-                                                if (toLobby && hook != null) {
-                                                    hook.after(
-                                                            request.player(),
-                                                            request.origin(),
-                                                            result.ok());
-                                                }
-                                                reply(request.origin(), result);
-                                            });
+                                            request.requestId(),
+                                            hook,
+                                            false)
+                                    .thenAccept(result -> reply(request.origin(), result));
                 });
     }
 
@@ -155,7 +168,7 @@ final class MoveCoordinator {
     }
 
     boolean isMoving(UUID player) {
-        return inProgress.contains(player);
+        return inProgress.containsKey(player);
     }
 
     CompletableFuture<MoveResult> move(Player player, String destination, String reason) {
@@ -164,6 +177,20 @@ final class MoveCoordinator {
 
     CompletableFuture<MoveResult> move(
             Player player, String destination, String reason, String requestId) {
+        return move(player, destination, requestId, null, false);
+    }
+
+    /** Reuse the guarded return already in flight when a raid is sending this session home. */
+    CompletableFuture<MoveResult> returnFromInstance(Player player, String destination) {
+        return move(player, destination, UUID.randomUUID().toString(), null, true);
+    }
+
+    private CompletableFuture<MoveResult> move(
+            Player player,
+            String destination,
+            String requestId,
+            @Nullable LobbyHook hook,
+            boolean returning) {
         UUID uuid = player.getUniqueId();
         Optional<RegisteredServer> target = proxy.getServer(destination);
         if (target.isEmpty()) {
@@ -185,19 +212,27 @@ final class MoveCoordinator {
         if (!destination.equals(config.lobby()) && !destinationOpen(uuid, destination)) {
             return done(requestId, uuid, false, "destination_unavailable");
         }
-        if (!inProgress.add(uuid)) {
+        var flight = new Flight(player, destination, new CompletableFuture<>());
+        var current = inProgress.putIfAbsent(uuid, flight);
+        if (current != null) {
+            if (returning
+                    && current.sameSession(player)
+                    && destination.equals(current.destination())) {
+                return current.result();
+            }
             return done(requestId, uuid, false, "busy");
         }
+        // A competing move rejected as busy must not clear an earlier departure ticket.
+        if (hook != null) hook.before(uuid);
         directory.moveStarted(uuid, destination);
-        CompletableFuture<Boolean> prepared =
+        CompletableFuture<String> prepared =
                 needsHandoff(origin)
                         ? prepare(origin, uuid, destination, requestId)
-                        : CompletableFuture.completedFuture(true);
+                        : CompletableFuture.completedFuture("ok");
         return prepared.thenCompose(
-                        ok -> {
-                            if (!ok) {
-                                return CompletableFuture.completedFuture(
-                                        new MoveResult(requestId, uuid, false, "prepare_failed"));
+                        status -> {
+                            if (!"ok".equals(status)) {
+                                return done(requestId, uuid, false, status);
                             }
                             approved.put(uuid, destination);
                             return player.createConnectionRequest(target.get())
@@ -237,8 +272,12 @@ final class MoveCoordinator {
                         })
                 .whenComplete(
                         (r, e) -> {
-                            directory.moveFinished(uuid, destination, r != null && r.ok());
-                            inProgress.remove(uuid);
+                            boolean ok = r != null && r.ok();
+                            directory.moveFinished(uuid, destination, ok);
+                            inProgress.remove(uuid, flight);
+                            if (hook != null) hook.after(uuid, origin == null ? "" : origin, ok);
+                            if (e == null) flight.result().complete(r);
+                            else flight.result().completeExceptionally(e);
                         });
     }
 
@@ -260,10 +299,10 @@ final class MoveCoordinator {
         return origin != null;
     }
 
-    private CompletableFuture<Boolean> prepare(
+    private CompletableFuture<String> prepare(
             @Nullable String origin, UUID uuid, String destination, String requestId) {
         if (origin == null) {
-            return CompletableFuture.completedFuture(true);
+            return CompletableFuture.completedFuture("ok");
         }
         CompletableFuture<TransferReady> ready = new CompletableFuture<>();
         waitingReady.put(requestId, ready);
@@ -278,9 +317,23 @@ final class MoveCoordinator {
                                 // On timeout the source server may have switched to handoff, so
                                 // have it revert
                                 abort(origin, uuid, requestId);
-                                return false;
+                                String detail = reply == null ? "timeout" : reply.reason();
+                                if (detail.startsWith("blocked:")) {
+                                    log.debug(
+                                            "Transfer denied on {} for {} ({})",
+                                            origin,
+                                            uuid,
+                                            detail);
+                                    return "blocked";
+                                }
+                                log.warn(
+                                        "Transfer preparation failed on {} for {} ({})",
+                                        origin,
+                                        uuid,
+                                        detail);
+                                return "prepare_failed";
                             }
-                            return true;
+                            return "ok";
                         });
     }
 

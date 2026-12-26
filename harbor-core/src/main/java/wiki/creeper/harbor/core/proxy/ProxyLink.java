@@ -67,6 +67,19 @@ public final class ProxyLink implements ProxyBridge {
     }
 
     public void start() {
+        // An explicit retry after the backend denied departure must not be swallowed by debounce.
+        bus.subscribe(
+                ProxyMessages.toServer(infra.serverId(), ProxyMessages.TransferPrepare.class),
+                envelope -> {
+                    var msg = envelope.payload();
+                    tasks.main().execute(() -> window.preparing(msg.player(), msg.requestId()));
+                });
+        bus.subscribe(
+                ProxyMessages.toServer(infra.serverId(), ProxyMessages.TransferAbort.class),
+                envelope -> {
+                    var msg = envelope.payload();
+                    tasks.main().execute(() -> window.aborted(msg.player(), msg.requestId()));
+                });
         bus.subscribe(
                 ProxyMessages.toServer(infra.serverId(), MoveResult.class),
                 envelope -> {

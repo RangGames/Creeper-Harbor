@@ -1,6 +1,8 @@
 package wiki.creeper.harbor.fishing.session;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.time.Instant;
 import java.util.List;
@@ -93,6 +95,7 @@ final class FishingPlayerCommands {
         commands.register(
                 Commands.literal("낚시")
                         .requires(src -> src.getExecutor() instanceof Player)
+                        .executes(this::openSettings)
                         .then(
                                 Commands.literal("날씨")
                                         .executes(
@@ -101,16 +104,7 @@ final class FishingPlayerCommands {
                                                             instanceof Player p) weather(p);
                                                     return Command.SINGLE_SUCCESS;
                                                 }))
-                        .then(
-                                Commands.literal("설정")
-                                        .executes(
-                                                ctx -> {
-                                                    if (ctx.getSource().getExecutor()
-                                                            instanceof Player p) {
-                                                        settings(p);
-                                                    }
-                                                    return Command.SINGLE_SUCCESS;
-                                                }))
+                        .then(Commands.literal("설정").executes(this::openSettings))
                         .then(
                                 Commands.literal("요약")
                                         .executes(
@@ -300,6 +294,11 @@ final class FishingPlayerCommands {
      * Settings chest (proposed, was a Dialog): the three settings centred in the middle row (click
      * one to change it; the menu redraws) and the link to the graphics settings in the bottom row.
      */
+    private int openSettings(CommandContext<CommandSourceStack> ctx) {
+        if (ctx.getSource().getExecutor() instanceof Player p) settings(p);
+        return Command.SINGLE_SUCCESS;
+    }
+
     private void settings(Player player) {
         FishingSettings s = FishingSettings.of(api.flags(), player.getUniqueId());
         MessageService msg = api.messages();

@@ -12,6 +12,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.core.task.Tasks;
 
@@ -34,6 +35,8 @@ public final class TransferWindow implements Listener {
         private boolean ticked;
         private boolean moving;
         private int moveAt;
+        private @Nullable String preparing;
+        private boolean aborted;
         private boolean refreshing;
         private int refreshAt;
         private boolean scheduled;
@@ -62,9 +65,7 @@ public final class TransferWindow implements Listener {
         }
 
         boolean canMove(int now) {
-            return responsive(now)
-                    && (!moving || now - moveAt >= 60)
-                    && (!refreshing || now - refreshAt >= 1200);
+            return responsive(now) && !inFlight(now) && (!refreshing || now - refreshAt >= 1200);
         }
 
         boolean canRefresh(int now) {
@@ -77,6 +78,24 @@ public final class TransferWindow implements Listener {
         void moving(int now) {
             moving = true;
             moveAt = now;
+            preparing = null;
+            aborted = false;
+        }
+
+        boolean inFlight(int now) {
+            return moving && !aborted && now - moveAt < 60;
+        }
+
+        void preparing(String request) {
+            if (moving) preparing = request;
+        }
+
+        void aborted(String request) {
+            if (request.equals(preparing)) {
+                // Allow a deliberate retry without shortening the resource pack grace period.
+                aborted = true;
+                preparing = null;
+            }
         }
 
         void refresh(int now) {
@@ -132,11 +151,21 @@ public final class TransferWindow implements Listener {
         return player.isOnline() && sessions.get(player.getUniqueId()) == state;
     }
 
+    void preparing(UUID player, String request) {
+        var state = sessions.get(player);
+        if (state != null) state.preparing(request);
+    }
+
+    void aborted(UUID player, String request) {
+        var state = sessions.get(player);
+        if (state != null) state.aborted(request);
+    }
+
     public void travel(Player player, Runnable run) {
         State state = sessions.get(player.getUniqueId());
         if (state == null || state.scheduled || !current(player, state)) return;
         int now = Bukkit.getCurrentTick();
-        if (state.moving && now - state.moveAt < 60) return;
+        if (state.inFlight(now)) return;
         state.scheduled = true;
         attempt(player, state, run, now);
     }

@@ -70,7 +70,17 @@ public final class ResidentBook implements wiki.creeper.harbor.npc.api.ResidentJ
     }
 
     public void open(Player p, String query) {
-        if (!available(p)) return;
+        if (!p.isOnline() || p.isDead() || api.players().frozen(p.getUniqueId())) return;
+        var busy = npcs.busyReason(p);
+        if (busy.isPresent()) {
+            var messages = api.messages();
+            String key =
+                    "housing".equals(busy.get())
+                            ? "resident.return_to_harbor"
+                            : "npc.busy." + busy.get();
+            messages.send(p, messages.has(key) ? key : "npc.busy.default");
+            return;
+        }
         dialogs.close(p);
         if (!query.isBlank()) {
             var match =

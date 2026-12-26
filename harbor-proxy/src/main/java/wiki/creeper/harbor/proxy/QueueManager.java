@@ -73,6 +73,12 @@ final class QueueManager {
      */
     private final Set<UUID> staying = ConcurrentHashMap.newKeySet();
 
+    /**
+     * Explicit departures without a reserved seat must go through normal lobby admission. Bind the
+     * intent to this connection so reconnecting cannot trigger an old request.
+     */
+    private final LobbyDepartures<Player> returning = new LobbyDepartures<>();
+
     private final Deque<Instant> recentAdmissions = new ArrayDeque<>();
     private boolean paused;
     private @Nullable Instant healthySince;
@@ -104,9 +110,10 @@ final class QueueManager {
         bus.subscribe(
                 ProxyMessages.toProxy(PackStatus.class),
                 envelope -> {
-                    if (envelope.payload().status() != PackStatus.Status.LOADED) {
-                        return;
-                    }
+                    UUID uuid = envelope.payload().player();
+                    if (!config.lobby().equals(envelope.server())) return;
+                    boolean loaded = envelope.payload().status() == PackStatus.Status.LOADED;
+                    if (returning.applied(uuid, loaded) || !loaded) return;
                     if (staying.contains(envelope.payload().player())) {
                         proxy.getPlayer(envelope.payload().player())
                                 .ifPresent(p -> p.sendMessage(text.get("lobby.staying")));
@@ -138,7 +145,15 @@ final class QueueManager {
                 });
         bus.subscribe(
                 ProxyMessages.toProxy(DepartRequest.class),
-                envelope -> proxy.getPlayer(envelope.payload().player()).ifPresent(this::depart));
+                envelope -> {
+                    var request = envelope.payload();
+                    proxy.getPlayer(request.player())
+                            .filter(
+                                    p ->
+                                            request.origin().equals(envelope.server())
+                                                    && request.origin().equals(currentServer(p)))
+                            .ifPresent(this::depart);
+                });
     }
 
     /** Donor tier looked up at login. */
@@ -229,16 +244,30 @@ final class QueueManager {
     enum Departure {
         QUEUED,
         ALREADY_QUEUED,
+        RETURNING,
         NOT_IN_LOBBY
     }
 
-    /** /출항 · DepartRequest: if in the lobby, ends the stay and queues the player. */
+    private static String currentServer(Player player) {
+        return player.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse("");
+    }
+
+    /** /출항 and the quick menu use exactly the same admission and handoff rules. */
     Departure depart(Player player) {
-        String server = player.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse("");
+        String server = currentServer(player);
+        if (config.limbo().enabled() && server.equals(config.limbo().server())) {
+            player.sendMessage(text.get("limbo.await_lobby"));
+            return Departure.NOT_IN_LOBBY;
+        }
+        if (InstanceRules.canReturn(
+                server, config.instanceServers(), config.mainServers(), config.lobby())) {
+            return returnFromInstance(player);
+        }
         if (!server.equals(config.lobby())) {
             player.sendMessage(text.get("lobby.only"));
             return Departure.NOT_IN_LOBBY;
         }
+        returning.remove(player.getUniqueId());
         leaveStay(player.getUniqueId());
         if (position(player.getUniqueId()).isPresent()) {
             player.sendMessage(text.get("lobby.already_queued"));
@@ -249,12 +278,51 @@ final class QueueManager {
         return Departure.QUEUED;
     }
 
+    private synchronized Departure returnFromInstance(Player player) {
+        UUID id = player.getUniqueId();
+        var ticket = returning.begin(id, player);
+        if (ticket == null) {
+            player.sendMessage(text.get("move.busy"));
+            return Departure.RETURNING;
+        }
+        var seat =
+                seats.seatOf(id)
+                        .filter(config.mainServers()::containsKey)
+                        .filter(directory::isAlive);
+        leaveStay(id);
+        String destination = seat.orElse(config.lobby());
+        var _ =
+                mover.returnFromInstance(player, destination)
+                        .whenComplete(
+                                (result, error) -> {
+                                    if (error != null
+                                            || result == null
+                                            || !result.ok()
+                                            || seat.isPresent()) {
+                                        returning.cancel(id, ticket);
+                                    } else {
+                                        returning.arrived(
+                                                id,
+                                                ticket,
+                                                p -> {
+                                                    if (p.isActive()
+                                                            && inLobby(p)
+                                                            && !staying.contains(id)) enqueue(p);
+                                                });
+                                    }
+                                    if (!player.isActive()) return;
+                                    if (result == null) player.sendMessage(text.get("move.retry"));
+                                    else text.moveFailure(player, result);
+                                });
+        return Departure.RETURNING;
+    }
+
     /**
      * Right before going to the lobby at a backend's request (AFK, Skript, NPC): do not auto-depart
      * on arrival.
      */
-    void beforeLobbyMove(UUID uuid) {
-        stay(uuid);
+    synchronized void beforeLobbyMove(UUID uuid) {
+        if (!returning.pending(uuid)) stay(uuid);
     }
 
     /**
@@ -294,6 +362,7 @@ final class QueueManager {
      * back; grace only for those who were on the main server).
      */
     synchronized void remove(UUID uuid) {
+        returning.remove(uuid);
         lines.remove(uuid);
         BossBar bar = bars.remove(uuid);
         if (bar != null) {

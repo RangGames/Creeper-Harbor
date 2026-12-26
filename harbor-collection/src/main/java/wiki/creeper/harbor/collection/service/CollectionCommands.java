@@ -16,6 +16,7 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -70,10 +71,7 @@ public final class CollectionCommands {
                                     }
                                     return Command.SINGLE_SUCCESS;
                                 })
-                        .then(
-                                fishArgument()
-                                        .executes(this::recordsMenu)
-                                        .then(Commands.literal("채팅").executes(this::records)))
+                        .then(recordArgument().executes(this::records))
                         .build(),
                 "최대어 기록",
                 List.of());
@@ -180,20 +178,47 @@ public final class CollectionCommands {
                 .build();
     }
 
+    private RequiredArgumentBuilder<CommandSourceStack, String> recordArgument() {
+        var argument = fishArgument();
+        var species = Objects.requireNonNull(argument.getSuggestionsProvider());
+        return argument.suggests(
+                (ctx, builder) -> {
+                    var snapshot = api.content().snapshot();
+                    int offset =
+                            RecordQuery.optionStart(
+                                    builder.getRemaining(),
+                                    input -> FishArgs.resolve(snapshot, input).isPresent());
+                    if (offset < 0) return species.getSuggestions(ctx, builder);
+                    return builder.createOffset(builder.getStart() + offset)
+                            .suggest(RecordQuery.CHAT)
+                            .buildFuture();
+                });
+    }
+
     private int records(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
-        Optional<FishDef> fish = fish(ctx);
-        if (fish.isEmpty()) {
+        var snapshot = api.content().snapshot();
+        var query =
+                RecordQuery.parse(
+                        StringArgumentType.getString(ctx, "fish"),
+                        input -> FishArgs.resolve(snapshot, input));
+        if (query.isEmpty()) {
             api.messages().send(sender, "collection.unknown_fish");
             return 0;
+        }
+        FishDef fish = query.get().fish();
+        if (!query.get().chat() && ctx.getSource().getExecutor() instanceof Player player) {
+            RecordsMenu menu = new RecordsMenu(api, collection);
+            menu.open(player, fish, "all", () -> menu.pick(player, 0));
+            return Command.SINGLE_SUCCESS;
         }
         api.messages()
                 .send(
                         sender,
                         "collection.records.header",
-                        Placeholder.unparsed("name", fish.get().name()));
+                        Placeholder.unparsed("name", fish.name()));
         for (String league : RecordService.LEAGUES) {
-            List<RecordEntry> top = collection.serverTop(fish.get().id(), league, 10);
+            List<RecordEntry> top = collection.serverTop(fish.id(), league, 10);
             for (int i = 0; i < top.size(); i++) {
                 api.messages()
                         .send(
@@ -206,21 +231,6 @@ public final class CollectionCommands {
                                         "size", CollectionManager.fmt(top.get(i).size())));
             }
         }
-        return Command.SINGLE_SUCCESS;
-    }
-
-    /** /기록 <species>: GUI for players, chat output for the console. */
-    private int recordsMenu(CommandContext<CommandSourceStack> ctx) {
-        if (!(ctx.getSource().getExecutor() instanceof Player player)) {
-            return records(ctx);
-        }
-        Optional<FishDef> fish = fish(ctx);
-        if (fish.isEmpty()) {
-            api.messages().send(player, "collection.unknown_fish");
-            return 0;
-        }
-        RecordsMenu menu = new RecordsMenu(api, collection);
-        menu.open(player, fish.get(), "all", () -> menu.pick(player, 0));
         return Command.SINGLE_SUCCESS;
     }
 

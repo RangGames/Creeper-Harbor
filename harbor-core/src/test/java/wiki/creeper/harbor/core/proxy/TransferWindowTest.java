@@ -54,4 +54,31 @@ class TransferWindowTest {
         state.tick(1440);
         assertTrue(state.canMove(1440));
     }
+
+    @Test
+    void onlyTheMatchingAbortReleasesAnImmediateRetry() {
+        var state = new TransferWindow.State(0);
+        state.loaded(10, false);
+        state.tick(300);
+        state.moving(300);
+        state.preparing("first");
+        assertTrue(state.inFlight(301));
+        state.aborted("other");
+        assertFalse(state.canMove(302));
+        state.aborted("first");
+        assertTrue(state.canMove(303));
+        assertFalse(state.canRefresh(303));
+        state.moving(304);
+        state.aborted("first");
+        assertFalse(state.canMove(305));
+        state.preparing("second");
+        state.aborted("first");
+        assertFalse(state.canMove(306));
+        state.aborted("second");
+        assertTrue(state.canMove(307));
+        assertFalse(state.canMove(320));
+        state.tick(321);
+        state.refresh(321);
+        assertFalse(state.canMove(321));
+    }
 }

@@ -49,4 +49,25 @@ class InstanceRulesTest {
                                 new InstanceRules.MemberResult(A, false, "offline"),
                                 new InstanceRules.MemberResult(B, false, "prepare_failed"))));
     }
+
+    @Test
+    void returnIsOnlyForDedicatedInstanceServers() {
+        var hosts =
+                java.util.Map.of(
+                        "boss", List.of("instance", "play", "lobby"), "dungeon", List.of("second"));
+        var mains = java.util.Map.of("play", 150);
+        assertTrue(InstanceRules.canReturn("instance", hosts, mains, "lobby"));
+        assertTrue(InstanceRules.canReturn("second", hosts, mains, "lobby"));
+        for (String other : List.of("", "island", "play", "lobby", "limbo", "instance-test")) {
+            assertEquals(false, InstanceRules.canReturn(other, hosts, mains, "lobby"), other);
+        }
+    }
+
+    @Test
+    void movementErrorsNeverExposeInternalReasonsToPlayers() {
+        assertEquals("move.busy", ProxyText.failureKey("busy"));
+        assertEquals("move.unavailable", ProxyText.failureKey("unknown_server"));
+        assertEquals("move.retry", ProxyText.failureKey("prepare_failed"));
+        assertEquals("move.retry", ProxyText.failureKey("detail_from_another_backend"));
+    }
 }

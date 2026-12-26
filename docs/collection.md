@@ -45,7 +45,7 @@
 |---|---|---|
 | `/도감 [플레이어]` | `harbor.collection.view` | 도감 GUI |
 | `/도감 보상` · `/도감 최근` | `harbor.collection.view` | 보상 트랙, 최근 등록순 |
-| `/기록 [어종] [채팅]` | `harbor.collection.record` | 최대어 기록 GUI (채팅을 붙이면 채팅으로) |
+| `/기록 [어종] [채팅]` | `harbor.collection.record` | 최대어 기록 창. `/기록 항구 고등어 채팅`은 채팅으로 표시. 어종명이 완성된 뒤 Tab으로 채팅 옵션 선택 |
 | `/수족관` · `/수족관 상태` | `harbor.collection.aquarium` | 수족관 진행 화면, 상태 한 줄 |
 | `/수족관 기부` · `/수족관 기부함` | `harbor.collection.aquarium` | 손에 든 한 마리 기부, 기부함 |
 | `/방류` | `harbor.collection.release` | 손에 든 어종 방류 |

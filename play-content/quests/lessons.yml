@@ -486,7 +486,7 @@
   type: "region"
   description:
     - "용암에 갈 준비를 하려면 실보다 네 손을 먼저 단련해야 해. /전직에서 필요한 레벨과 골드를 확인해."
-    - "/스킬 추천과 /물비늘도 살펴봐. 투자는 네가 결정하면 돼."
+    - "/스킬 비교와 /물비늘도 살펴봐. 투자는 네가 결정하면 돼."
   requires: {quests: [quest/main/ch3_kept_promise]}
   start_npc: "npc/artisan"
   end_npc: "npc/artisan"

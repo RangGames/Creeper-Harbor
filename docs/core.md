@@ -219,7 +219,13 @@ components:
 
 **현재 시즌:** Core는 시작할 때 DB 마이그레이션 직후 `season_meta`(Season 소유)에서 ACTIVE 시즌(없으면 TRANSITIONING)을 읽어 그 번호와 시작일을 쓴다. 그래서 시즌 전환 뒤 서버를 다시 켜면 `harbor-infra.yml`을 고치지 않아도 새 시즌으로 돈다. 테이블이나 행이 없으면(새 DB, Season 없음) `season.id`를 쓰고, `season.source: config`면 항상 `season.id`를 쓴다. 실행 중에는 시즌 번호를 바꾸지 않는다 (플레이어·재화·모듈 캐시에 묶여 있어 전환 설계대로 OPEN 뒤 모든 서버를 다시 켠다). 대신 `SeasonWatcher`(추가 제안)가 Season의 `harbor:season` 알림(MetaChanged)과 `season_watch.check_s`(기본 60초)마다 `season_meta`를 다시 읽고, 다른 시즌이 ACTIVE가 되면 이 서버를 "낡음"으로 표시한다: 새 접속을 막고(OP 제외, `server.season_restart_required`), 하트비트에 입장 불가로 알려 프록시가 보내지 않게 하고, `harbor.admin.reload` 보유자에게 재시작을 알린다. `season_watch.restart_when_empty: true`면 빈 낡은 서버가 스스로 종료한다 (호스트가 다시 켜 주는 환경에서만). 읽기 실패는 마지막 결과를 유지하고, `season.source: config`면 감시하지 않는다.
 
-**다른 서버 명령 안내 (CommandRelay, 추가 제안):** 서버마다 시작이 끝난 뒤(`ServerLoadEvent`)와 `command_relay.refresh_s`마다 아는 명령 이름(네임스페이스 없는 것)을 Redis 해시 `harbor:commands`(필드 = 서버 ID)에 올리고, 다른 서버 목록을 읽어 둔다. 로비는 프록시의 출항 대상과 일치하는 `command_relay.main_servers`의 서버 ID만 확인한다. 같은 main 역할인 개인 섬은 제외한다. 갱신 주기의 두 배가 지난 목록은 무시하고 이동 버튼을 누를 때도 다시 확인한다. 로비에서 이 서버에 없고 출항 대상 본 서버(main)에 있는 명령(예: `/부두`)을 치면 Paper `UnknownCommandEvent`에서 "알 수 없는 명령" 대신 안내와 `[출항하고 실행]` 버튼을 보낸다 (`relay.*` 문구). 누르면 그 명령 줄을 Redis `harbor:relay:<uuid>`에 `command_relay.pending_s`(기본 180초) 동안 기억하고 출항 대기열에 넣는다. 본 서버에 도착하면 `run_delay_ticks` 뒤 그 플레이어로 실행한다 (`performCommand`라 플레이어 자신의 권한만 적용된다). 반대로 본 서버에서 로비 전용 명령을 치면 `[로비로 가서 실행]`을 보여 준다. 이 서버가 아는 명령의 인자 오류(같은 이벤트가 불림)는 건드리지 않는다. `command_relay.enabled: false`로 끈다.
+### 다른 서버의 명령 안내
+
+로비에서 `/보스 정보 swamp_catfish`를 입력하면 `[출항하고 실행]`을 선택할 수 있다. 로비의 `/부두`와 `/부두 이동`은 바로 출항을 요청한다. 로비 전용 명령인 `/마작`은 다른 서버에서 `[로비로 가서 실행]`을 보여 준다. 현재 서버에 등록된 명령의 인수 오류는 해당 명령에서 처리한다.
+
+- `CommandRelay`는 `ServerLoadEvent` 이후 명령 이름을 Redis 해시 `harbor:commands`에 서버 ID별로 등록한다. `command_relay.refresh_s`는 기본 300초, 최소 30초다. 실제 경과 시간을 기준으로 등록하며 다른 서버의 목록은 그 절반 간격으로 읽는다. 갱신 실패나 새 서버 감지 시에도 조회를 한 번에 하나만 진행하고 재조회 간격을 최소 5초로 제한한다.
+- 출항 대상은 `command_relay.main_servers`에 지정한 본 서버다. 섬은 같은 `main` 역할을 쓰므로 출항 대상에서 제외한다. 로비 목적지는 설정에 지정한 로비다. 목록이 두 주기를 넘기거나 최근 15초 안에 입장을 받는다는 서버 신호가 없으면 이동을 제안하지 않는다. 클릭할 때도 같은 조건을 확인한다.
+- `harbor:relay:<uuid>`에 명령을 `command_relay.pending_s` 동안 보관한다. 기본값은 180초다. 로비 이동이 거절되면 해당 요청만 취소한다. 도착 서버는 일치하는 요청을 한 번만 가져오고 `run_delay_ticks` 뒤 플레이어 자신의 권한으로 실행한다. `command_relay.enabled`를 `false`로 두면 안내를 끈다.
 
 ## 디스플레이 리그
 

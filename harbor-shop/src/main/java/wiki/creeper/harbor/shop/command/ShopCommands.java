@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -98,14 +99,35 @@ public final class ShopCommands {
                 player("선물", "harbor.shop", p -> rt.api().messages().send(p, "shop.gift.usage"))
                         .then(
                                 Commands.argument("target", StringArgumentType.word())
+                                        .executes(
+                                                ctx ->
+                                                        run(
+                                                                ctx,
+                                                                p ->
+                                                                        giftHint(
+                                                                                p,
+                                                                                StringArgumentType
+                                                                                        .getString(
+                                                                                                ctx,
+                                                                                                "target"))))
                                         .suggests(
                                                 (c, b) -> {
-                                                    Bukkit.getOnlinePlayers()
-                                                            .forEach(p -> b.suggest(p.getName()));
+                                                    String prefix = b.getRemainingLowerCase();
+                                                    for (Player other : Bukkit.getOnlinePlayers()) {
+                                                        if (c.getSource().getExecutor()
+                                                                        instanceof Player viewer
+                                                                && !viewer.equals(other)
+                                                                && viewer.canSee(other)
+                                                                && other.getName()
+                                                                        .toLowerCase(Locale.ROOT)
+                                                                        .startsWith(prefix)) {
+                                                            b.suggest(other.getName());
+                                                        }
+                                                    }
                                                     return b.buildFuture();
                                                 })
                                         .then(
-                                                CommandSupport.cosmeticArgument(rt)
+                                                CommandSupport.cosmeticArgument(rt, this::giftable)
                                                         .executes(
                                                                 ctx ->
                                                                         run(
@@ -127,7 +149,7 @@ public final class ShopCommands {
         commands.register(
                 player("닉네임", "harbor.shop", p -> rt.api().messages().send(p, "shop.name.usage"))
                         .then(
-                                Commands.argument("name", StringArgumentType.word())
+                                Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(
                                                 ctx ->
                                                         run(
@@ -302,10 +324,22 @@ public final class ShopCommands {
         }
     }
 
+    private boolean giftable(CosmeticDef def) {
+        return rt.settings().features().gifting() && def.giftable() && orders.onSale(def);
+    }
+
     private void gift(Player sender, String target, String rawCosmetic) {
+        if (!rt.settings().features().gifting()) {
+            rt.api().messages().send(sender, "shop.gift.disabled");
+            return;
+        }
         Optional<CosmeticDef> def = CommandSupport.cosmetic(rt, rawCosmetic);
         if (def.isEmpty()) {
             rt.api().messages().send(sender, "shop.error.unknown_cosmetic");
+            return;
+        }
+        if (!giftable(def.get())) {
+            rt.api().messages().send(sender, "shop.gift.not_giftable");
             return;
         }
         UUID order = UuidV7.next();
@@ -334,7 +368,31 @@ public final class ShopCommands {
                         });
     }
 
-    private void changeName(Player player, String name) {
+    private void giftHint(Player player, String target) {
+        if (!rt.settings().features().gifting()) {
+            rt.api().messages().send(player, "shop.gift.disabled");
+            return;
+        }
+        player.sendMessage(
+                rt.api()
+                        .messages()
+                        .get("shop.gift.choose", Placeholder.unparsed("target", target))
+                        .clickEvent(ClickEvent.suggestCommand("/선물 " + target + " ")));
+    }
+
+    private void changeName(Player player, String input) {
+        String name = DisplayNameInput.parse(input);
+        var rule = rt.settings().nameChange();
+        if (!ShopOrders.validName(name, rule)) {
+            rt.api()
+                    .messages()
+                    .send(
+                            player,
+                            "shop.name.format",
+                            Placeholder.unparsed("min", Integer.toString(rule.minLength())),
+                            Placeholder.unparsed("max", Integer.toString(rule.maxLength())));
+            return;
+        }
         if (rt.bannedWords().blocks(name)) {
             rt.api().messages().send(player, "shop.name.banned"); // before the payment dialog
             return;

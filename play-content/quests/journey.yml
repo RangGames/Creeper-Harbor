@@ -4,7 +4,7 @@
   type: region
   description:
   - 던질 때 힘을 쓰는 친구가 있고, 낚아 올릴 때 힘을 쓰는 친구도 있어.
-  - /스킬 추천으로 두 갈래를 읽어 봐. 오늘은 물비늘 한 장도 쓸 필요 없어.
+  - /스킬 비교로 두 기술이 어떻게 다른지 살펴봐. 오늘은 물비늘 한 장도 쓸 필요 없어.
   requires:
     quests:
     - quest/main/ch1_first_cast
@@ -16,7 +16,7 @@
     type: flag
     target: journey/skills
     count: 1
-    text: /스킬 추천으로 캐스팅 숙련과 손맛 감각 비교하기
+    text: /스킬 비교로 캐스팅 숙련과 손맛 감각 살펴보기
   rewards:
     exp: 30
   repeat: none

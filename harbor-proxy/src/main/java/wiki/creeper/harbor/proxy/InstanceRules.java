@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -25,6 +26,17 @@ final class InstanceRules {
     record MemberResult(UUID player, boolean ok, String reason) {}
 
     private InstanceRules() {}
+
+    static boolean canReturn(
+            String server,
+            Map<String, List<String>> instances,
+            Map<String, Integer> mains,
+            String lobby) {
+        return !server.isBlank()
+                && !server.equals(lobby)
+                && !mains.containsKey(server)
+                && instances.values().stream().anyMatch(servers -> servers.contains(server));
+    }
 
     static String rejoinKey(UUID player) {
         return REJOIN_PREFIX + player;

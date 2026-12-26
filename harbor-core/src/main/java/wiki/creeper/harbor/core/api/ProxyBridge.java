@@ -27,9 +27,8 @@ public interface ProxyBridge {
     CompletableFuture<MoveResult> requestLobby(UUID player, String reason);
 
     /**
-     * Puts a player in the lobby into the main server queue (same as /출항; for NPC, GUI, Skript;
-     * proposed). The proxy notifies the player of the result. Ignored if the player is not in the
-     * lobby.
+     * Requests /출항 from the lobby or a configured instance. The proxy uses the same handoff checks
+     * and seat reservations as manual departure.
      */
     void requestDepart(UUID player);
 

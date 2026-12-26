@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.proxy;
 
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -9,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.jspecify.annotations.Nullable;
+import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveResult;
 
 /**
  * Text from the messages section of harbor-proxy.yml (MiniMessage). Keys missing from the server
@@ -59,6 +61,21 @@ final class ProxyText {
                 .filter(p -> p.hasPermission(permission))
                 .forEach(p -> p.sendMessage(message));
         proxy.getConsoleCommandSource().sendMessage(message);
+    }
+
+    void moveFailure(Player player, MoveResult result) {
+        // A denying backend already sent the exact reason, e.g. combat or a cutscene.
+        if (!result.ok() && !"blocked".equals(result.reason())) {
+            player.sendMessage(get(failureKey(result.reason())));
+        }
+    }
+
+    static String failureKey(String reason) {
+        return switch (reason) {
+            case "busy", "already_there" -> "move.busy";
+            case "destination_unavailable", "unknown_server" -> "move.unavailable";
+            default -> "move.retry";
+        };
     }
 
     private @Nullable String lookup(String key) {

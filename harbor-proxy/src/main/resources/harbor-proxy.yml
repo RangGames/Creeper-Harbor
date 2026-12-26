@@ -119,6 +119,7 @@ messages:
     status: "<yellow>점검 <state> · 사유 <reason> · 종료 <until>"
     remote: "<gray>[점검] <white><actor></white>(<server>)가 점검을 <state>로 바꿨습니다: <reason>"   # 백엔드·웹에서 전환했을 때 운영진 알림 (추가 제안)
   limbo:
+    await_lobby: "<yellow>로비를 준비하고 있어요. 준비가 끝나면 자동으로 이동합니다."
     moved: "<yellow>서버가 재시작 중이라 대기실로 옮겼습니다. 준비되면 자동으로 다시 연결합니다."
     title: "<aqua>항구 정비 중"
     subtitle: "<gray>잠시만 기다려 주세요. 자동으로 다시 연결합니다"
@@ -126,6 +127,8 @@ messages:
     lobby_ready: "<green>로비가 열렸습니다. 곧 이동합니다…"
     returning: "<green>로비로 돌아갑니다!"
   move:
+    retry: "<yellow>지금은 이동할 수 없어요. 잠시 후 다시 시도해 주세요."
+    unavailable: "<yellow>목적지 서버가 입장을 준비하고 있어요. 잠시 후 다시 시도해 주세요."
     failed: "<red>이동하지 못했습니다: <reason>"
     busy: "<yellow>이미 이동 중입니다."
     returned_lobby: "<yellow>서버와 연결이 끊어져 로비로 돌아왔습니다. 자리는 3분간 유지됩니다."
@@ -143,6 +146,8 @@ messages:
     cleaning: "이전 접속 정리 중 · 잠시만 기다려 주세요"
     moved: "<green><name>을(를) 대기 <position>번으로 옮겼습니다."
   chat:
+    whisper_usage: "<aqua><click:suggest_command:'/귓 '><u>/귓 닉네임 내용</u></click> <gray>· 상대의 닉네임과 보낼 말을 입력하세요."
+    reply_usage: "<aqua><click:suggest_command:'/답장 '><u>/답장 내용</u></click> <gray>· 마지막으로 귓속말을 나눈 사람에게 답장해요."
     format: "<gray>[<server>]</gray> <white><name></white>: <message>"
     whisper_to: "<light_purple>[귓 → <name>]</light_purple> <message>"
     whisper_from: "<light_purple>[귓 ← <name>]</light_purple> <message>"

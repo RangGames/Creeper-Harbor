@@ -23,7 +23,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import wiki.creeper.harbor.common.proxy.ProxyMessages.MoveResult;
 import wiki.creeper.harbor.common.redis.Channels;
 import wiki.creeper.harbor.common.redis.MessageBus;
 
@@ -49,7 +48,7 @@ final class ProxyCommands {
     private final QueueManager queue;
     private final MaintenanceService maintenance;
     private final ServerDirectory directory;
-    private final ChatRelay chat;
+    private final ChatCommands chat;
     private final MessageBus bus;
     private final AdminLogger adminLog;
     private final SanctionCommands sanctionCommands;
@@ -75,7 +74,7 @@ final class ProxyCommands {
         this.queue = queue;
         this.maintenance = maintenance;
         this.directory = directory;
-        this.chat = chat;
+        this.chat = new ChatCommands(proxy, chat, text);
         this.bus = bus;
         this.adminLog = adminLog;
         this.sanctionCommands = sanctionCommands;
@@ -87,8 +86,8 @@ final class ProxyCommands {
         register(manager, lobby(), "lobby", "hub");
         register(manager, depart());
         register(manager, queueStatus(), "queue");
-        register(manager, whisper(), "w", "whisper");
-        register(manager, reply(), "r", "reply");
+        register(manager, chat.whisper(), "w", "whisper");
+        register(manager, chat.reply(), "r", "reply");
         register(manager, admin());
         proxy.getEventManager().register(plugin, new ProxyAdminRoute());
     }
@@ -114,6 +113,13 @@ final class ProxyCommands {
                             Player player = (Player) ctx.getSource();
                             UUID uuid = player.getUniqueId();
                             String current = currentServer(player);
+                            if (config.limbo().enabled()
+                                    && current.equals(config.limbo().server())) {
+                                // The limbo backend has no Core session to hand off. LimboService
+                                // owns the connection attempt and retry delay.
+                                player.sendMessage(text.get("limbo.await_lobby"));
+                                return Command.SINGLE_SUCCESS;
+                            }
                             if (current.equals(config.lobby())) {
                                 queue.stay(uuid);
                                 player.sendMessage(text.get("lobby.staying"));
@@ -131,13 +137,13 @@ final class ProxyCommands {
                                                         } else if (onMain) {
                                                             queue.grantGrace(uuid);
                                                         }
-                                                        notifyFailure(player, result);
+                                                        text.moveFailure(player, result);
                                                     });
                             return Command.SINGLE_SUCCESS;
                         });
     }
 
-    /** /출항 (depart): a player staying in the lobby joins the main server queue (proposed). */
+    /** /출항: depart the lobby or request a guarded return from an instance. */
     private LiteralArgumentBuilder<CommandSource> depart() {
         return BrigadierCommand.literalArgumentBuilder("출항")
                 .requires(src -> src instanceof Player)
@@ -173,70 +179,6 @@ final class ProxyCommands {
                             }
                             return Command.SINGLE_SUCCESS;
                         });
-    }
-
-    private LiteralArgumentBuilder<CommandSource> whisper() {
-        return BrigadierCommand.literalArgumentBuilder("귓")
-                .requires(src -> src instanceof Player)
-                .then(
-                        BrigadierCommand.requiredArgumentBuilder(
-                                        "target", StringArgumentType.word())
-                                .suggests(
-                                        (ctx, builder) -> {
-                                            proxy.getAllPlayers()
-                                                    .forEach(p -> builder.suggest(p.getUsername()));
-                                            return builder.buildFuture();
-                                        })
-                                .then(
-                                        BrigadierCommand.requiredArgumentBuilder(
-                                                        "message",
-                                                        StringArgumentType.greedyString())
-                                                .executes(
-                                                        ctx -> {
-                                                            Player from = (Player) ctx.getSource();
-                                                            Optional<Player> to =
-                                                                    proxy.getPlayer(
-                                                                            StringArgumentType
-                                                                                    .getString(
-                                                                                            ctx,
-                                                                                            "target"));
-                                                            if (to.isEmpty()) {
-                                                                from.sendMessage(
-                                                                        text.get("chat.no_target"));
-                                                                return 0;
-                                                            }
-                                                            chat.whisper(
-                                                                    from.getUniqueId(),
-                                                                    from.getUsername(),
-                                                                    to.get().getUniqueId(),
-                                                                    StringArgumentType.getString(
-                                                                            ctx, "message"));
-                                                            return Command.SINGLE_SUCCESS;
-                                                        })));
-    }
-
-    private LiteralArgumentBuilder<CommandSource> reply() {
-        return BrigadierCommand.literalArgumentBuilder("답장")
-                .requires(src -> src instanceof Player)
-                .then(
-                        BrigadierCommand.requiredArgumentBuilder(
-                                        "message", StringArgumentType.greedyString())
-                                .executes(
-                                        ctx -> {
-                                            Player from = (Player) ctx.getSource();
-                                            Optional<UUID> partner =
-                                                    chat.lastPartner(from.getUniqueId());
-                                            if (partner.isEmpty()) {
-                                                from.sendMessage(text.get("chat.no_target"));
-                                                return 0;
-                                            }
-                                            chat.whisper(
-                                                    from.getUniqueId(),
-                                                    from.getUsername(),
-                                                    partner.get(),
-                                                    StringArgumentType.getString(ctx, "message"));
-                                            return Command.SINGLE_SUCCESS;
-                                        }));
     }
 
     // ------------------------------------------------------------------ /hp admin commands
@@ -583,15 +525,5 @@ final class ProxyCommands {
                                                     : "X")));
         }
         return Command.SINGLE_SUCCESS;
-    }
-
-    private void notifyFailure(Player player, MoveResult result) {
-        if (result.ok()) {
-            return;
-        }
-        player.sendMessage(
-                result.reason().equals("busy")
-                        ? text.get("move.busy")
-                        : text.get("move.failed", Placeholder.unparsed("reason", result.reason())));
     }
 }

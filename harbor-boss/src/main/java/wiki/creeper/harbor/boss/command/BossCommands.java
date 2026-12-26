@@ -76,6 +76,12 @@ public final class BossCommands {
         LiteralArgumentBuilder<CommandSourceStack> root =
                 Commands.literal("보스")
                         .requires(src -> src.getSender().hasPermission("harbor.boss"))
+                        .executes(
+                                ctx -> {
+                                    api.messages()
+                                            .send(ctx.getSource().getSender(), "boss.cmd.usage");
+                                    return Command.SINGLE_SUCCESS;
+                                })
                         .then(Commands.literal("정보").then(bossArg().executes(this::info)))
                         .then(
                                 Commands.literal("기록")

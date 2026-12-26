@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.core.relay;
 
+import io.lettuce.core.ScriptOutputType;
 import io.lettuce.core.SetArgs;
 import java.time.Duration;
 import java.util.Optional;
@@ -22,8 +23,10 @@ import org.slf4j.Logger;
 import wiki.creeper.harbor.common.config.InfraConfig;
 import wiki.creeper.harbor.common.config.ServerRole;
 import wiki.creeper.harbor.common.content.type.Balance;
+import wiki.creeper.harbor.common.proxy.ProxyMessages;
 import wiki.creeper.harbor.common.redis.Redis;
 import wiki.creeper.harbor.common.util.Json;
+import wiki.creeper.harbor.core.api.Harbor;
 import wiki.creeper.harbor.core.api.MessageService;
 import wiki.creeper.harbor.core.api.ProxyBridge;
 import wiki.creeper.harbor.core.task.Tasks;
@@ -50,7 +53,15 @@ public final class CommandRelay implements Listener {
     private static final int MAX_LINE = 256;
 
     /** A remembered command: run it on a server of this role. */
-    record Pending(String role, String line, long at) {}
+    record Pending(String role, String line, long at, UUID request) {}
+
+    private static final String CLEAR_IF_CURRENT =
+            """
+            if redis.call('GET', KEYS[1]) == ARGV[1] then
+                return redis.call('DEL', KEYS[1])
+            end
+            return 0
+            """;
 
     private final InfraConfig infra;
     private final Redis redis;
@@ -59,7 +70,10 @@ public final class CommandRelay implements Listener {
     private final Supplier<Balance> balance;
     private final Tasks tasks;
     private final CommandDirectory directory;
-    private boolean published;
+    private final DirectorySchedule schedule = new DirectorySchedule();
+    private boolean loaded;
+    private boolean publishing;
+    private long retryPublishAt;
 
     private final wiki.creeper.harbor.core.proxy.TransferWindow window;
 
@@ -79,37 +93,71 @@ public final class CommandRelay implements Listener {
         this.messages = messages;
         this.balance = balance;
         this.tasks = tasks;
-        this.directory = new CommandDirectory(redis, infra.serverId(), log);
+        this.directory = new CommandDirectory(redis, infra.serverId(), infra.lobbyServer(), log);
     }
 
-    /** Periodic refresh of the other servers' labels (and republishing our own). */
-    public void start() {
-        long period = Math.max(30, balance.get().integer("command_relay.refresh_s", 300)) * 20L;
-        var _ = tasks.async(directory::refresh);
-        var _ =
-                tasks.timer(
-                        period,
-                        period,
-                        () -> {
-                            if (published) {
-                                publish();
+    /** The bus only updates memory. Bukkit snapshots and scheduling belong to the game thread. */
+    private void trackServers() {
+        Harbor.api()
+                .bus()
+                .subscribe(
+                        ProxyMessages.HEARTBEATS,
+                        envelope -> {
+                            if (directory.heartbeat(
+                                    envelope.server(),
+                                    envelope.payload(),
+                                    System.currentTimeMillis())) {
+                                tasks.main().execute(schedule::request);
                             }
-                            var _ = tasks.async(directory::refresh);
                         });
+    }
+
+    public void start() {
+        trackServers();
+        var _ = tasks.timer(1L, 20L, this::maintain);
+    }
+
+    private void maintain() {
+        long now = System.currentTimeMillis();
+        long interval = CommandDirectory.intervalMillis(balance.get());
+        if (loaded && !publishing && now >= retryPublishAt && schedule.publishDue(now, interval)) {
+            publish();
+        }
+        if (schedule.begin(now, interval)) {
+            var _ =
+                    tasks.supplyAsync(directory::refresh)
+                            .whenCompleteAsync(
+                                    (ok, error) ->
+                                            schedule.finish(
+                                                    System.currentTimeMillis(),
+                                                    error == null && Boolean.TRUE.equals(ok)),
+                                    tasks.main());
+        }
     }
 
     /** After every plugin enabled and registered its commands. */
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
-        published = true;
-        publish();
+        loaded = true;
+        schedule.request();
+        if (!publishing) publish();
     }
 
     /** Main thread: snapshot the command map and write it on a virtual thread. */
     private void publish() {
         Set<String> labels =
                 CommandDirectory.plainLabels(Bukkit.getCommandMap().getKnownCommands().keySet());
-        var _ = tasks.async(() -> directory.publish(infra.role(), labels));
+        publishing = true;
+        retryPublishAt = System.currentTimeMillis() + DirectorySchedule.RETRY_MS;
+        var _ =
+                tasks.async(() -> directory.publish(infra.role(), labels))
+                        .whenCompleteAsync(
+                                (_, error) -> {
+                                    publishing = false;
+                                    if (error == null)
+                                        schedule.published(System.currentTimeMillis());
+                                },
+                                tasks.main());
     }
 
     // ------------------------------------------------------------------ offer
@@ -139,7 +187,10 @@ public final class CommandRelay implements Listener {
             return;
         }
         if (!directory.knows(label, target, balance.get())) {
-            if (target == ServerRole.MAIN && event.message() != null) {
+            schedule.request();
+            if (directory.listed(label, target, balance.get())) {
+                event.message(messages.get("relay.unavailable"));
+            } else if (target == ServerRole.MAIN && event.message() != null) {
                 event.message(messages.get("relay.unknown"));
             }
             return;
@@ -222,15 +273,17 @@ public final class CommandRelay implements Listener {
         if (!player.isOnline()) {
             return;
         }
-        if (!(target == ServerRole.MAIN && (line.equals("부두 이동") || fleetTravel(line)))
-                && !directory.knows(label, target, balance.get())) {
-            messages.send(player, "relay.unknown");
+        if (!directory.knows(label, target, balance.get())) {
+            schedule.request();
+            messages.send(player, "relay.unavailable");
             return;
         }
         UUID uuid = player.getUniqueId();
         long ttl = Math.max(10, balance.get().integer("command_relay.pending_s", 180));
         String value =
-                Json.GSON.toJson(new Pending(target.key(), line, System.currentTimeMillis()));
+                Json.GSON.toJson(
+                        new Pending(
+                                target.key(), line, System.currentTimeMillis(), UUID.randomUUID()));
         var _ =
                 tasks.async(
                                 () ->
@@ -239,33 +292,60 @@ public final class CommandRelay implements Listener {
                                                         PENDING_PREFIX + uuid,
                                                         value,
                                                         SetArgs.Builder.ex(ttl)))
-                        .whenComplete(
-                                (ok, error) ->
-                                        tasks.main()
-                                                .execute(
-                                                        () -> {
-                                                            if (!player.isOnline()) {
-                                                                return;
-                                                            }
-                                                            if (error != null) {
-                                                                messages.send(
-                                                                        player, "relay.unknown");
-                                                                return;
-                                                            }
-                                                            if (target == ServerRole.MAIN) {
-                                                                messages.send(
-                                                                        player,
-                                                                        "relay.to_main.queued");
-                                                                proxy.requestDepart(uuid);
-                                                            } else {
-                                                                messages.send(
-                                                                        player,
-                                                                        "relay.to_lobby.moving");
-                                                                var _ =
-                                                                        proxy.requestLobby(
-                                                                                uuid, "command");
-                                                            }
-                                                        }));
+                        .whenCompleteAsync(
+                                (_, error) -> {
+                                    if (error != null
+                                            || !player.isOnline()
+                                            || !directory.knows(label, target, balance.get())) {
+                                        discard(uuid, value);
+                                        if (player.isOnline())
+                                            messages.send(player, "relay.unavailable");
+                                        return;
+                                    }
+                                    if (target == ServerRole.MAIN) {
+                                        messages.send(player, "relay.to_main.queued");
+                                        proxy.requestDepart(uuid);
+                                        return;
+                                    }
+                                    messages.send(player, "relay.to_lobby.moving");
+                                    var _ =
+                                            proxy.requestLobby(uuid, "command")
+                                                    .whenCompleteAsync(
+                                                            (result, failure) -> {
+                                                                if (failure == null
+                                                                        && result != null
+                                                                        && result.ok()) return;
+                                                                discard(uuid, value);
+                                                                if (player.isOnline()
+                                                                        && (result == null
+                                                                                || !"blocked"
+                                                                                        .equals(
+                                                                                                result
+                                                                                                        .reason()))) {
+                                                                    messages.send(
+                                                                            player,
+                                                                            "relay.unavailable");
+                                                                }
+                                                            },
+                                                            tasks.main());
+                                },
+                                tasks.main());
+    }
+
+    private void discard(UUID uuid, String value) {
+        var _ = tasks.async(() -> clearIfCurrent(uuid, value));
+    }
+
+    /** A denial of an earlier transfer must never clear the player's newer request. Blocking. */
+    private boolean clearIfCurrent(UUID uuid, String value) {
+        Long removed =
+                redis.sync()
+                        .eval(
+                                CLEAR_IF_CURRENT,
+                                ScriptOutputType.INTEGER,
+                                new String[] {PENDING_PREFIX + uuid},
+                                value);
+        return Long.valueOf(1L).equals(removed);
     }
 
     // ------------------------------------------------------------------ run on arrival
@@ -274,6 +354,12 @@ public final class CommandRelay implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
+        if (infra.role() == ServerRole.MAIN) {
+            if (!CommandDirectory.mainDestination(infra.serverId(), balance.get())) return;
+        } else if (infra.role() != ServerRole.LOBBY
+                || !infra.lobbyServer().equals(infra.serverId())) {
+            return;
+        }
         var _ =
                 tasks.supplyAsync(() -> take(uuid))
                         .thenAcceptAsync(
@@ -299,8 +385,7 @@ public final class CommandRelay implements Listener {
         if (pending != null && !infra.role().key().equals(pending.role())) {
             return Optional.empty();
         }
-        redis.sync().del(PENDING_PREFIX + uuid);
-        return Optional.ofNullable(pending);
+        return clearIfCurrent(uuid, raw) ? Optional.ofNullable(pending) : Optional.empty();
     }
 
     private void arrived(Player player, Pending pending) {

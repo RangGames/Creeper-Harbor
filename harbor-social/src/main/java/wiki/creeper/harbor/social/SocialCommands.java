@@ -133,6 +133,14 @@ final class SocialCommands {
         commands.register(
                 Commands.literal("인기")
                         .requires(SocialCommands::player)
+                        .executes(
+                                ctx ->
+                                        run(
+                                                ctx,
+                                                p -> {
+                                                    social.send(p, "social.heart.usage");
+                                                    pop.showTop(p);
+                                                }))
                         .then(Commands.literal("순위").executes(ctx -> run(ctx, pop::showTop)))
                         .then(withName((p, ref) -> pop.heart(p, ref, () -> {})))
                         .build(),
@@ -141,6 +149,13 @@ final class SocialCommands {
         commands.register(
                 Commands.literal("칭찬")
                         .requires(SocialCommands::player)
+                        .executes(
+                                ctx ->
+                                        run(
+                                                ctx,
+                                                p -> {
+                                                    social.send(p, "social.praise.usage");
+                                                }))
                         .then(withName((p, ref) -> pop.praise(p, ref, () -> {})))
                         .build(),
                 "하루 한 번 칭찬 카드 주기",
@@ -148,6 +163,13 @@ final class SocialCommands {
         commands.register(
                 Commands.literal("팬")
                         .requires(SocialCommands::player)
+                        .executes(
+                                ctx ->
+                                        run(
+                                                ctx,
+                                                p -> {
+                                                    social.send(p, "social.fan.usage");
+                                                }))
                         .then(withName((p, ref) -> pop.toggleFan(p, ref, () -> {})))
                         .build(),
                 "팬 되기·그만하기",

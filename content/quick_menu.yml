@@ -62,7 +62,7 @@ buttons:
   - {label: "오늘의 어획", tooltip: "<gray>오늘 낚은 마릿수·최고 등급·최대어", command: "낚시 요약", roles: [instance], skin: beige, icon: fish}
   - {label: "치장 보관함", tooltip: "<gray>가진 치장 보기·장착", command: "보관함", roles: [instance], skin: beige, icon: chest}
   - {label: "우편함", tooltip: "<gray>편지를 읽고 아이템과 골드를 받아요.<newline><gray>하나씩 받기 · 모두 받기", command: "우편함", roles: [instance], skin: beige, icon: mail}
-  - {label: "항구로 이동", tooltip: "<gray>본 서버(항구)로 출항", command: "출항", roles: [instance], skin: blue, icon: squid}
+  - {label: "항구로 이동", tooltip: "<gray>전투나 던전을 마치고 항구로 돌아가요.", command: "출항", roles: [instance], skin: blue, icon: squid}
   - {label: "낚시 설정", tooltip: "<gray>조작·연출 강도 설정", command: "낚시 설정", roles: [instance], skin: slate, icon: rod}
   - {label: "환경 설정", tooltip: "<gray>쉐이더와 전체·선박·낚시 신기록 소리를 설정해요.", command: "설정", roles: [instance], skin: slate, icon: spyglass}
   - {label: "로비로 이동", tooltip: "<gray>로비로 이동", command: "로비", roles: [instance], skin: green, icon: creeper}

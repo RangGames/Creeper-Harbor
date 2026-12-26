@@ -18,14 +18,15 @@ server:
 
 # 다른 서버 명령 안내 (Core CommandRelay, 추가 제안). 로비에서 본 서버 명령(/부두 등)을 치면 "알 수 없는 명령" 대신 안내한다
 relay:
+  unavailable: "<yellow>지금은 이동할 서버를 확인할 수 없어요. 잠시 후 다시 시도해 주세요."
   unknown: "<gray>알 수 없는 명령어예요. <yellow>/도움말</yellow>에서 명령어를 확인해 보세요."
   running: "<gray>이동 전에 입력한 <white><command></white> 명령을 실행합니다."
   to_main:
-    offer: "<yellow><command></yellow><gray>은(는) 바다(본 서버)에서 쓰는 명령입니다.</gray> <button>"
+    offer: "<yellow><command></yellow> <gray>· 항구에서 쓸 수 있어요.</gray> <button>"
     button: "<hover:show_text:'<gray>출항 대기열에 들어가고, 도착하면 이 명령을 실행합니다'><green>[출항하고 실행]</green></hover>"
     queued: "<gray>출항합니다. 바다에 도착하면 명령을 바로 실행합니다."
   to_lobby:
-    offer: "<yellow><command></yellow><gray>은(는) 로비에서 쓰는 명령입니다.</gray> <button>"
+    offer: "<yellow><command></yellow> <gray>· 로비에서 쓸 수 있어요.</gray> <button>"
     button: "<hover:show_text:'<gray>로비로 이동하고, 도착하면 이 명령을 실행합니다'><aqua>[로비로 가서 실행]</aqua></hover>"
     moving: "<gray>로비로 이동합니다. 도착하면 명령을 실행합니다."
 
@@ -460,7 +461,10 @@ jobs:
     progress: "<gray>투자한 물비늘 <aqua><amount>개"
     empty: "배울 수 있는 기술이 없습니다."
   commands:
-    help: "<gold>직업 명령어<newline><aqua>/기술 <white>공통 · 전용 · 숙련 확인<newline><aqua>/직업 <white>정보 [계열] · 목록 · 경험치 · 효과 · 관리<newline><aqua>/스킬 <white>보유 · 포인트 · 검색 [이름] · 투자 [이름]<newline><aqua>/물비늘 <gray>투자 현황  <aqua>/전직 <gray>시험 안내  <aqua>/궁극기 확인 <gray>상태 확인"
+    advancement_away: "<yellow>전직 시험 안내는 항구와 로비에서 볼 수 있어요.<newline><aqua><click:run_command:'/로비'><u>[로비로 이동]</u></click> <gray>도착한 뒤 <white>/전직</white>을 입력하세요."
+    advancement_unavailable: "<yellow>현재 전직 안내를 열 수 없어요. <white>/직업 정보</white>에서 계열별 조건을 확인하세요."
+    comparison: "<gold>공통 스킬 비교 <gray>· 두 기술의 효과를 살펴보세요. 물비늘은 쓰지 않아요."
+    help: "<gold>직업 명령어<newline><aqua>/기술 <white>공통 · 전용 · 숙련 확인<newline><aqua>/직업 <white>정보 [계열] · 목록 · 경험치 · 효과 · 관리<newline><aqua>/스킬 <white>비교 · 보유 · 포인트 · 검색 [이름] · 투자 [이름]<newline><aqua>/물비늘 <gray>투자 현황  <aqua>/직업 전직 <gray>시험 안내  <aqua>/궁극기 확인 <gray>상태 확인"
     line: "<aqua><line> <gray>· <white><second> <gold>→ <white><third> <gray>· <focus>"
     line_hint: "<gray>계열을 클릭하면 전직 조건과 기본 효과를 볼 수 있습니다."
     missing: "<yellow>이 계열의 정보를 불러올 수 없습니다."
@@ -3096,7 +3100,8 @@ shop:
     no_exchange: "<red>교환할 수 없는 구성품입니다."
     no_shards: "<red>진주 조각이 모자랍니다."
   gift:
-    usage: "<gray>/선물 <플레이어> <코스메틱>"
+    choose: "<aqua><u>[<target>님께 선물하기]</u></aqua> <gray>눌러서 명령어를 채운 뒤 Tab으로 상품을 골라요.<newline><gray>예시  <white>/선물 <target> rod_coral</white> · 산호 낚싯대 외형"
+    usage: "<aqua>/선물 닉네임 상품ID <gray>· 닉네임 뒤에 공백을 넣고 Tab으로 상품을 골라요.<newline>예시  <white>/선물 SeaWind rod_coral</white>"
     title: "선물하기"
     body: "<white><target></white>에게 <white><name></white> (<aqua><price> 진주</aqua>)을(를) 선물합니다."
     disabled: "<red>지금은 선물하기를 쓸 수 없습니다."
@@ -3108,6 +3113,7 @@ shop:
     daily_limit: "<red>오늘 선물 한도를 다 썼습니다."
     owned: "<red>받는 사람이 이미 가진 코스메틱입니다."
   name:
+    format: "<yellow>닉네임은 공백 없이 한글·영문·숫자·밑줄로 <min>~<max>자까지 쓸 수 있어요."
     usage: "<gray>/닉네임 <새 이름> <dark_gray>(500 진주, 랭킹·기록은 계정 기준 유지)"
     title: "닉네임 표시 변경"
     body: "표시 이름을 <white><name></white>(으)로 바꿉니다 (<aqua><price> 진주</aqua>)."
@@ -3655,6 +3661,7 @@ boss:
       invalid_role: "<gray>전투 역할을 선택해 주세요. /파티 역할"
       unsupported: "<yellow>지금은 파티 요청을 처리할 수 없어요. 잠시 뒤 다시 시도하세요."
   cmd:
+    usage: "<gold>보스전 <gray>· 원하는 항목을 누르세요.<newline><aqua><click:run_command:'/보스수첩'>[전투 기록과 연습]</click>  <click:run_command:'/보스 입장'>[입장 조건]</click><newline><gray>보스별 정보  <white>/보스 정보 swamp_catfish</white>"
     unknown_boss: "<red>없는 보스입니다."
     need_player: "<red>플레이어를 지정하세요."
     info: "<gold><boss></gold> <gray>(<type>) · 인원 <min>~<max> · 제한 <time> · 주간 보상 <limit>회"
@@ -3956,6 +3963,7 @@ world:
     points: "<yellow>대회 점수 +<points>"
     reward: "<gold>주간 낚시 대회 <rank>위! +<reward>G"
   housing:
+    visitor_usage: "<gold>지정 방문자 관리 <gray>· 개인 부두에 출입할 사람을 정해요.<newline><click:suggest_command:'/부두 방문자 추가 '><aqua><u>추가</u></aqua></click> <gray>/부두 방문자 추가 닉네임<newline><click:suggest_command:'/부두 방문자 제거 '><aqua><u>제거</u></aqua></click> <gray>/부두 방문자 제거 닉네임"
     created: "<aqua>항구 자리를 확보했어요. 섬의 모습을 골라 주세요."
     island:
       title: "나의 항구 · 첫 섬 선택"
@@ -4861,6 +4869,7 @@ social:
     blocked_title: "차단 목록"
     unblock_tip: "<#8FBF6A>눌러서 차단 풀기"
   heart:
+    usage: "<aqua><click:suggest_command:'/인기 '><u>/인기 닉네임</u></click> <gray>· 하루에 한 번 하트를 보낼 수 있어요."
     given: "<#E29AC0>♥ <#F3EEE4><name></#F3EEE4> 님에게 오늘의 인기를 주었습니다."
     received: "<#E29AC0>♥ <#F3EEE4><name></#F3EEE4> 님이 나에게 인기를 주었습니다!"
     already: "<#E8C468>오늘의 ♥는 이미 주었습니다. 내일 다시 줄 수 있습니다."
@@ -4870,6 +4879,7 @@ social:
     top_empty: "<#B0A796>이번 주에는 아직 ♥를 받은 사람이 없습니다."
     top_line: "<#F3EEE4><rank>.</#F3EEE4> <#E8C468><name></#E8C468> <#E29AC0>♥ <hearts>"
   praise:
+    usage: "<aqua><click:suggest_command:'/칭찬 '><u>/칭찬 닉네임</u></click> <gray>· 칭찬할 사람을 입력하고 오늘의 카드를 고르세요."
     title: "칭찬 카드"
     body: "<name> 님에게 줄 칭찬 카드를 골라 주세요. (하루 한 장)"
     kinds:
@@ -4888,6 +4898,7 @@ social:
     received: "<#E0A54A><#F3EEE4><name></#F3EEE4> 님이 나에게 <#E8C468>[<card>]</#E8C468> 칭찬 카드를 주었습니다!"
     already: "<#E8C468>오늘의 칭찬 카드는 이미 주었습니다."
   fan:
+    usage: "<aqua><click:suggest_command:'/팬 '><u>/팬 닉네임</u></click> <gray>· 그 사람의 팬이 돼요. 다시 입력하면 팬을 그만둬요."
     on: "<#78C2D0><#F3EEE4><name></#F3EEE4> 님의 팬이 되었습니다."
     off: "<#B0A796><name> 님의 팬을 그만두었습니다."
     received: "<#78C2D0><#F3EEE4><name></#F3EEE4> 님이 나의 팬이 되었습니다!"
@@ -6802,6 +6813,7 @@ embark:
 
 # 주민 수첩과 선물, 관계 이야기
 resident:
+  return_to_harbor: "<yellow>주민 수첩은 항구에서 열 수 있어요.<newline><click:run_command:'/부두 나가기'><aqua><u>[부두 나가기]</u></aqua></click> <gray>돌아간 뒤 <white>/주민</white>을 입력하세요."
   book: "주민 수첩"
   title: "주민 수첩  ·  <page>/<pages>"
   profile: "<name>  ·  <level>"

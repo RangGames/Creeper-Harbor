@@ -13,9 +13,12 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import wiki.creeper.harbor.common.id.SkillId;
 import wiki.creeper.harbor.common.model.JobLine;
 import wiki.creeper.harbor.common.model.JobTier;
+import wiki.creeper.harbor.core.api.FlagService;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.Modifier;
 import wiki.creeper.harbor.core.api.StatKey;
@@ -66,7 +69,7 @@ record JobPlayerCommands(
                         .then(action("경험치", this::experience))
                         .then(action("관리", this::management))
                         .then(action("스킬", p -> menu.open(p, 0)))
-                        .then(action("전직", p -> p.performCommand("전직")))
+                        .then(action("전직", this::advancement))
                         .then(action("궁극기", capstones::describe))
                         .build(),
                 "직업 정보",
@@ -76,7 +79,7 @@ record JobPlayerCommands(
                         .then(action("보유", this::learned))
                         .then(action("기술", guide::show))
                         .then(action("포인트", this::points))
-                        .then(action("추천", this::recommend))
+                        .then(action("비교", this::compare))
                         .then(skillCommand("검색", false))
                         .then(skillCommand("투자", true))
                         .build(),
@@ -349,27 +352,33 @@ record JobPlayerCommands(
                         .clickEvent(ClickEvent.runCommand("/스킬 검색 " + node.name())));
     }
 
-    private void recommend(Player player) {
-        points(player);
-        int compared = 0;
-        for (String path : List.of("skill/common/casting", "skill/common/feel")) {
-            var choice =
-                    jobs.nodes().values().stream()
-                            .filter(node -> node.id().id().path().equals(path))
-                            .findFirst();
-            if (choice.isEmpty()) continue;
-            search(player, choice.get().name(), false);
-            compared++;
+    private void advancement(Player player) {
+        if (Bukkit.getCommandMap().getCommand("전직") == null) {
+            api.messages().send(player, "jobs.commands.advancement_away");
+            return;
         }
-        if (compared == 2) {
-            if (!api.flags().hasPlayer(player.getUniqueId(), "journey/skills")) {
-                var _ =
-                        api.flags()
-                                .setPlayer(
-                                        player.getUniqueId(),
-                                        wiki.creeper.harbor.core.api.FlagService.Scope.SEASON,
-                                        "journey/skills");
-            }
+        if (!player.hasPermission("harbor.quest") || !player.performCommand("전직")) {
+            api.messages().send(player, "jobs.commands.advancement_unavailable");
+        }
+    }
+
+    /** A free lesson using fixed examples. Never enter the purchase flow from this command. */
+    private void compare(Player player) {
+        var skills = jobs.nodes();
+        var casting = skills.get(SkillId.parse("skill/common/casting"));
+        var feel = skills.get(SkillId.parse("skill/common/feel"));
+        if (casting == null || feel == null) {
+            api.messages().send(player, "jobs.invest.unknown_node");
+            return;
+        }
+        api.messages().send(player, "jobs.commands.comparison");
+        for (SkillNode node : List.of(casting, feel)) {
+            summary(player, node);
+            effectsOf(player, node);
+        }
+        var id = player.getUniqueId();
+        if (!api.flags().hasPlayer(id, "journey/skills")) {
+            var _ = api.flags().setPlayer(id, FlagService.Scope.SEASON, "journey/skills");
         }
     }
 
@@ -397,14 +406,7 @@ record JobPlayerCommands(
         summary(player, node);
         msg.send(player, SkillMenu.tip(node));
         menu.gate(api.players().get(player), node).ifPresent(player::sendMessage);
-        for (var effect : node.effects()) {
-            var text = SkillEffectText.of(effect, node.name());
-            msg.send(
-                    player,
-                    "jobs.skill.lore.effect",
-                    Placeholder.unparsed("stat", text.label()),
-                    Placeholder.unparsed("value", text.value()));
-        }
+        effectsOf(player, node);
         if (node.isActive())
             msg.send(
                     player,
@@ -417,5 +419,17 @@ record JobPlayerCommands(
                             .clickEvent(ClickEvent.suggestCommand("/스킬 투자 " + node.name())));
         } else if (check != InvestResult.TIER_LOCKED && check != InvestResult.JOB_LOCKED)
             msg.send(player, check.messageKey());
+    }
+
+    private void effectsOf(Player player, SkillNode node) {
+        var msg = api.messages();
+        for (var effect : node.effects()) {
+            var text = SkillEffectText.of(effect, node.name());
+            msg.send(
+                    player,
+                    "jobs.skill.lore.effect",
+                    Placeholder.unparsed("stat", text.label()),
+                    Placeholder.unparsed("value", text.value()));
+        }
     }
 }

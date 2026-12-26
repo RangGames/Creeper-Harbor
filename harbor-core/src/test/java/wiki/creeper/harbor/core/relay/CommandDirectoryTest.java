@@ -44,4 +44,47 @@ class CommandDirectoryTest {
         assertTrue(CommandDirectory.matches(sources, ServerRole.LOBBY, CONFIG, NOW));
         assertFalse(CommandDirectory.matches(sources, ServerRole.MAIN, CONFIG, NOW));
     }
+
+    @Test
+    void aSnapshotIsValidOnlyWithAFreshAcceptingHeartbeatOfTheSameRole() {
+        var active = new CommandDirectory.Presence("main", NOW - 14_999L, true);
+        assertTrue(active.active("main", NOW));
+        assertFalse(active.active("main", NOW + 1));
+        assertFalse(active.active("lobby", NOW));
+        assertFalse(new CommandDirectory.Presence("main", NOW + 1, true).active("main", NOW));
+        assertFalse(new CommandDirectory.Presence("main", NOW, false).active("main", NOW));
+        var sources = List.of(new CommandDirectory.Source("play", ServerRole.MAIN, NOW));
+        assertFalse(
+                CommandDirectory.matches(sources, ServerRole.MAIN, CONFIG, NOW, ignored -> false));
+        assertTrue(
+                CommandDirectory.matches(
+                        sources,
+                        ServerRole.MAIN,
+                        CONFIG,
+                        NOW,
+                        source -> active.active(source.role().key(), NOW)));
+    }
+
+    @Test
+    void onlyAFreshEligibleDestinationCanRescueAnExpiredEntry() {
+        var sources =
+                List.of(
+                        new CommandDirectory.Source("play", ServerRole.MAIN, NOW - 600_001L),
+                        new CommandDirectory.Source("island", ServerRole.MAIN, NOW),
+                        new CommandDirectory.Source("main-1", ServerRole.MAIN, NOW));
+        assertFalse(
+                CommandDirectory.matches(
+                        sources,
+                        ServerRole.MAIN,
+                        CONFIG,
+                        NOW,
+                        source -> !source.server().equals("main-1")));
+        assertTrue(
+                CommandDirectory.matches(
+                        sources,
+                        ServerRole.MAIN,
+                        CONFIG,
+                        NOW,
+                        source -> source.server().equals("main-1")));
+    }
 }
