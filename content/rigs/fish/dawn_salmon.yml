@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.40625, -0.3125], part: {item_model: "harbor:fish/dawn_salmon/head"}}
     - {name: body_1, pivot: [0, 0.40625, -0.3125], part: {item_model: "harbor:fish/dawn_salmon/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/dawn_salmon/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.257812]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/dawn_salmon/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/dawn_salmon/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/dawn_salmon/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.234375], part: {item_model: "harbor:fish/dawn_salmon/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.03125, 0.023438], rotation: [0.01, 26.3, -8.2], part: {item_model: "harbor:fish/dawn_salmon/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.03125, 0.023438], rotation: [0.01, -26.3, 8.2], part: {item_model: "harbor:fish/dawn_salmon/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.234375]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.03125, 0.023438], rotation: [0.01, 26.3, -8.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.03125, 0.023438], rotation: [0.01, -26.3, 8.2]}
   animations:
     swim:
       length: 20

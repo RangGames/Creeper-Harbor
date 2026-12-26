@@ -260,6 +260,9 @@ class NpcLogicTest {
         assertTrue(WandererSchedule.visible(storm, "night", "thunder"));
         assertFalse(WandererSchedule.visible(storm, "night", "rain"));
         assertFalse(WandererSchedule.visible(storm, "day", "thunder"));
+        assertTrue(WandererSchedule.visible(storm, "night", "clear", true));
+        assertFalse(WandererSchedule.visible(storm, "night", "clear", false));
+        assertFalse(WandererSchedule.visible(storm, "day", "clear", true));
     }
 
     // ------------------------------------------------------------------ cutscene camera

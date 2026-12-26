@@ -6,14 +6,14 @@
   default_animation: swim
   bones:
     - {name: body, pivot: [0, 0.117188, 0.179688], part: {item_model: "harbor:fish/ash_sky_ray/body"}}
-    - {name: head, parent: body, pivot: [0, 0, -0.226562], part: {item_model: "harbor:fish/ash_sky_ray/head"}}
+    - {name: head, parent: body, pivot: [0, 0, -0.226562]}
     - {name: wing_right_1, parent: body, pivot: [0.210938, 0, 0], part: {item_model: "harbor:fish/ash_sky_ray/wing_right_1"}}
-    - {name: wing_right_2, parent: wing_right_1, pivot: [0.21875, 0, 0], part: {item_model: "harbor:fish/ash_sky_ray/wing_right_2"}}
+    - {name: wing_right_2, parent: wing_right_1, pivot: [0.21875, 0, 0]}
     - {name: wing_left_1, parent: body, pivot: [-0.210938, 0, 0], part: {item_model: "harbor:fish/ash_sky_ray/wing_left_1"}}
-    - {name: wing_left_2, parent: wing_left_1, pivot: [-0.21875, 0, 0], part: {item_model: "harbor:fish/ash_sky_ray/wing_left_2"}}
+    - {name: wing_left_2, parent: wing_left_1, pivot: [-0.21875, 0, 0]}
     - {name: tail_1, parent: body, pivot: [0, 0.007812, 0.257812], part: {item_model: "harbor:fish/ash_sky_ray/tail_1"}}
     - {name: tail_2, parent: tail_1, pivot: [0, 0, 0.5], part: {item_model: "harbor:fish/ash_sky_ray/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, -0.007812, 0.21875], part: {item_model: "harbor:fish/ash_sky_ray/tail_3"}}
+    - {name: tail_3, parent: tail_2, pivot: [0, -0.007812, 0.21875]}
   animations:
     swim:
       length: 32

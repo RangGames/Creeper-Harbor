@@ -112,6 +112,10 @@ class BossContentTest {
                         snapshot.get(BossDef.TYPE, HarborId.parse("boss/trench_lord_story"))
                                 .orElseThrow();
                 assertTrue(story.story());
+                assertEquals(BossDef.ArenaMode.FIELD, story.arena().mode());
+                assertEquals(1, story.party().min());
+                assertEquals(6, raid.party().min());
+                assertEquals(10, raid.party().max());
                 // Phase 3 bosses (proposed content): every stage and counter message exists and
                 // each uses the themed shader looks
                 for (String id :

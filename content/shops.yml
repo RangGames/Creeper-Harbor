@@ -58,7 +58,7 @@
   title: 협만 사냥꾼
   entries:
     - {item: item/bait/ice_worm}
-    - {item: item/gear/cold_coat}
+    - {item: item/gear/cold_coat, requires: {flags: [story/ch4_done]}}
 
 - id: shop/peddler
   npc: npc/peddler

@@ -9,7 +9,8 @@ import io.lettuce.core.pubsub.StatefulRedisPubSubConnection;
 import java.time.Duration;
 
 /**
- * Lettuce connections. Opens one connection for commands and one for subscriptions.
+ * Lettuce connections. Keeps lock operations off the normal command queue and the subscription
+ * channel.
  *
  * <p>On disconnect Lettuce reconnects automatically, and the subscription connection restores its
  * subscriptions after reconnecting. Meanwhile only announcement/event propagation stops; the game
@@ -19,14 +20,17 @@ public final class Redis implements AutoCloseable {
 
     private final RedisClient client;
     private final StatefulRedisConnection<String, String> connection;
+    private final StatefulRedisConnection<String, String> sessions;
     private final StatefulRedisPubSubConnection<String, String> pubSub;
 
     private Redis(
             RedisClient client,
             StatefulRedisConnection<String, String> connection,
+            StatefulRedisConnection<String, String> sessions,
             StatefulRedisPubSubConnection<String, String> pubSub) {
         this.client = client;
         this.connection = connection;
+        this.sessions = sessions;
         this.pubSub = pubSub;
     }
 
@@ -41,7 +45,7 @@ public final class Redis implements AutoCloseable {
                         .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
                         .build());
         try {
-            return new Redis(client, client.connect(), client.connectPubSub());
+            return new Redis(client, client.connect(), client.connect(), client.connectPubSub());
         } catch (RuntimeException e) {
             client.shutdown();
             throw e;
@@ -53,6 +57,11 @@ public final class Redis implements AutoCloseable {
         return connection.sync();
     }
 
+    /** Session CAS and renewal only. Blocking, never call from a game thread. */
+    public RedisCommands<String, String> sessions() {
+        return sessions.sync();
+    }
+
     public StatefulRedisConnection<String, String> connection() {
         return connection;
     }
@@ -62,12 +71,13 @@ public final class Redis implements AutoCloseable {
     }
 
     public boolean isConnected() {
-        return connection.isOpen();
+        return connection.isOpen() && sessions.isOpen();
     }
 
     @Override
     public void close() {
         pubSub.close();
+        sessions.close();
         connection.close();
         client.shutdown();
     }

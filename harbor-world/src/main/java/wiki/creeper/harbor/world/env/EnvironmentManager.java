@@ -42,9 +42,9 @@ import wiki.creeper.harbor.world.region.WorldIndex;
  *       source or indoors. Slowness I at 60 or more, damage plus the frozen screen every 3 seconds
  *       at 100. Immune with the winter coat. Rise multiplier = env_rate × cold_debuff_time (fjord
  *       fish soup −50%) × debuff_duration (exploration tier 3 −20%)
- *   <li>Oxygen (Ashen Trench depths): −1/s from 20 blocks below the surface (120 seconds with a
- *       diving helmet, ×2 without), ×0.5 riding with nautilus armor, recovers in air pockets and at
- *       the surface. Red border at 20% or less (WorldBorderService WORLD_ENVIRONMENT), 2 damage per
+ *   <li>Oxygen (Ashen Trench depths): −1/s below the configured depth (120 seconds with a diving
+ *       helmet, ×2 without), ×0.5 riding with nautilus armor, recovers in air pockets and at the
+ *       surface. Red border at 20% or less (WorldBorderService WORLD_ENVIRONMENT), 2 damage per
  *       second at 0
  *   <li>Fire (Lava Lake): vanilla fire damage, heat-resistant boots −50%. Immunity while fishing is
  *       handled by Fishing

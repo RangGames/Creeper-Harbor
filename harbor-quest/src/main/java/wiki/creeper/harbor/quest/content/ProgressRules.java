@@ -41,7 +41,7 @@ public record ProgressRules(
         return new ProgressRules(
                 rate,
                 climax.integer("chapter", 7, 0, 8),
-                climax.integer("min_clears", 50, 0, 1_000_000),
+                climax.integer("min_clears", 3, 0, 1_000_000),
                 climax.number("clear_ratio", 0.15),
                 node.integer("check_interval_minutes", 5, 1, 1440),
                 node.bool("announce", true));

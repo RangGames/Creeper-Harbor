@@ -12,8 +12,8 @@
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/magma_puffer/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.132812], part: {item_model: "harbor:fish/magma_puffer/tail"}}
     - {name: jaw, parent: head, pivot: [0, -0.007812, -0.15625], part: {item_model: "harbor:fish/magma_puffer/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.296875, -0.085938, 0.03125], rotation: [0, 34.1, -8.4], part: {item_model: "harbor:fish/magma_puffer/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.296875, -0.085938, 0.03125], rotation: [0, -34.1, 8.4], part: {item_model: "harbor:fish/magma_puffer/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.296875, -0.085938, 0.03125], rotation: [0, 34.1, -8.4]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.296875, -0.085938, 0.03125], rotation: [0, -34.1, 8.4]}
   animations:
     swim:
       length: 20

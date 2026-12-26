@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.242188, -0.476562], part: {item_model: "harbor:fish/frost_toothfish/head"}}
     - {name: body_1, pivot: [0, 0.242188, -0.476562], part: {item_model: "harbor:fish/frost_toothfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/frost_toothfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.273438]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/frost_toothfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/frost_toothfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/frost_toothfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.15625], part: {item_model: "harbor:fish/frost_toothfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.25, -0.023438, 0.101562], rotation: [0.01, 17.5, -7.2], part: {item_model: "harbor:fish/frost_toothfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.25, -0.023438, 0.101562], rotation: [0.01, -17.5, 7.2], part: {item_model: "harbor:fish/frost_toothfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.15625]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.25, -0.023438, 0.101562], rotation: [0.01, 17.5, -7.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.25, -0.023438, 0.101562], rotation: [0.01, -17.5, 7.2]}
   animations:
     swim:
       length: 20

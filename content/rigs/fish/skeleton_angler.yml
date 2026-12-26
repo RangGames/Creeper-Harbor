@@ -7,14 +7,14 @@
   bones:
     - {name: head, pivot: [0, 0.320312, -0.742188], part: {item_model: "harbor:fish/skeleton_angler/head"}}
     - {name: body_1, pivot: [0, 0.320312, -0.742188], part: {item_model: "harbor:fish/skeleton_angler/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/skeleton_angler/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/skeleton_angler/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/skeleton_angler/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/skeleton_angler/tail"}}
     - {name: jaw, parent: head, pivot: [0, -0.132813, 0.679688], part: {item_model: "harbor:fish/skeleton_angler/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, 0.023438, 0.0625], rotation: [0, 29.6, -14.2], part: {item_model: "harbor:fish/skeleton_angler/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, 0.023438, 0.0625], rotation: [0, -29.6, 14.2], part: {item_model: "harbor:fish/skeleton_angler/fin_pectoral_left"}}
-    - {name: lure, parent: head, pivot: [0, 0.203125, -0.484375], rotation: [-25, 0, 0], part: {item_model: "harbor:fish/skeleton_angler/lure"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, 0.023438, 0.0625], rotation: [0, 29.6, -14.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, 0.023438, 0.0625], rotation: [0, -29.6, 14.2]}
+    - {name: lure, parent: head, pivot: [0, 0.203125, -0.484375], rotation: [-25, 0, 0]}
   animations:
     swim:
       length: 20

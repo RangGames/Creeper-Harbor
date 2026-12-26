@@ -161,6 +161,6 @@
   schedule:
     slot_hours: 3
     announce: false                   # 선장은 알리지 않는다
-    candidates:                       # 밤 + 폭풍에만 나타나는 히든 퀘스트 시작점
-      - {id: old_pier, location: {world: harbor_main, x: 70.5, y: 63, z: -80.5, yaw: 0}, time: [night], weather: [thunder]}
-      - {id: breakwater_end, location: {world: harbor_main, x: 120.5, y: 63, z: -140.5, yaw: 90}, time: [night], weather: [thunder]}
+    candidates:                       # 뇌우 치는 밤에 등장. 날씨 고정 중에는 밤에 등장
+      - {id: old_pier, location: {world: harbor_main, x: -45.5, y: 29, z: -37.5, yaw: -90}, time: [night], weather: [thunder]}
+      - {id: breakwater_end, location: {world: harbor_main, x: 46.5, y: 30, z: -53.5, yaw: 90}, time: [night], weather: [thunder]}

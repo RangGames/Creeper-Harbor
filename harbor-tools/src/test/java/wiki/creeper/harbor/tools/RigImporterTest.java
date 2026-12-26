@@ -1,6 +1,9 @@
 package wiki.creeper.harbor.tools;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
@@ -12,8 +15,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import wiki.creeper.harbor.common.content.ParseContext;
 import wiki.creeper.harbor.common.rig.BakedRig;
 import wiki.creeper.harbor.common.rig.Quat;
@@ -146,6 +152,89 @@ class RigImporterTest {
             JsonObject frame1 = frames.get(1).getAsJsonObject().getAsJsonObject(bone);
             assertPose(bone + " 구운 틱 1", xform(frame1), b.part(p).sample(1));
         }
+    }
+
+    private static void item(Path namespace, String bone, String geometry) throws IOException {
+        String key = "fish/harbor_mackerel/" + bone;
+        Path item = namespace.resolve("items/" + key + ".json");
+        Path model = namespace.resolve("models/item/" + key + ".json");
+        Files.createDirectories(item.getParent());
+        Files.createDirectories(model.getParent());
+        Files.writeString(
+                item,
+                """
+                {"model":{"type":"minecraft:model","model":"harbor:item/%s"}}
+                """
+                        .formatted(key));
+        Files.writeString(model, geometry);
+    }
+
+    @Test
+    void emptyDisplayKeepsItsChildrenAndHitboxAndUnrelatedFish(@TempDir Path root)
+            throws IOException {
+        Path namespace = root.resolve("harbor");
+        Path rigs = Files.createDirectories(namespace.resolve("rigs/fish"));
+        Path content = root.resolve("content");
+        var preserved = Files.createDirectories(content.resolve("rigs/fish")).resolve("extra.yml");
+        Files.writeString(preserved, "separate converter");
+        var source = sample();
+        var parent = source.getAsJsonArray("bones").get(2).getAsJsonObject();
+        assertEquals("body_1", parent.get("name").getAsString());
+        var box = new JsonObject();
+        box.addProperty("width", 1);
+        box.addProperty("height", 2);
+        parent.add("hitbox", box);
+        Files.writeString(rigs.resolve("harbor_mackerel.json"), source.toString());
+        item(namespace, "body_1", "{\"elements\":[]}");
+        item(namespace, "body_2", "{\"parent\":\"item/generated\",\"elements\":[]}");
+        item(namespace, "jaw", "{\"elements\":[]}");
+        Files.writeString(
+                namespace.resolve("items/fish/harbor_mackerel/jaw.json"),
+                "{\"model\":{\"type\":\"minecraft:select\"}}");
+        RigDef before = parse(RigImporter.convert(source, 1).yaml());
+        RigDef after = parse(RigImporter.run(rigs, content, 1).getFirst().yaml());
+        assertEquals("separate converter", Files.readString(preserved));
+        assertEquals(before.bones().size(), after.bones().size());
+        assertEquals(before.partCount() - 1, after.partCount());
+        assertNull(after.bones().get(boneIndex(after, "body_1")).part());
+        var settings = new RigBaker.Settings(20, new Xform.Tolerance(0, 0, 0), 1);
+        var oldRig = RigBaker.bake(before, settings);
+        var newRig = RigBaker.bake(after, settings);
+        assertEquals(1, newRig.hitboxes().size());
+        assertEquals(oldRig.hitboxes(), newRig.hitboxes());
+        assertEquals(
+                oldRig.parts().stream().filter(p -> !p.name().equals("body_1")).toList(),
+                newRig.parts());
+        var original = oldRig.animation("swim").orElseThrow();
+        var optimized = newRig.animation("swim").orElseThrow();
+        for (int t = 0; t <= original.length(); t++) {
+            assertArrayEquals(
+                    RigSampler.pose(before, before.animation("swim").orElseThrow(), t),
+                    RigSampler.pose(after, after.animation("swim").orElseThrow(), t));
+            assertEquals(original.hitbox(0, t), optimized.hitbox(0, t));
+            for (int i = 0; i < newRig.parts().size(); i++) {
+                int prior = oldRig.parts().indexOf(newRig.parts().get(i));
+                assertEquals(original.part(prior).sample(t), optimized.part(i).sample(t));
+            }
+        }
+    }
+
+    @Test
+    void fullyEmptyRigCannotReplaceExistingContent(@TempDir Path root) throws IOException {
+        Path namespace = root.resolve("harbor");
+        Path rigs = Files.createDirectories(namespace.resolve("rigs/fish"));
+        Path content = root.resolve("content");
+        Path fish =
+                Files.createDirectories(content.resolve("rigs/fish"))
+                        .resolve("harbor_mackerel.yml");
+        Files.writeString(fish, "previous version");
+        var source = sample();
+        Files.writeString(rigs.resolve("harbor_mackerel.json"), source.toString());
+        for (var bone : source.getAsJsonArray("bones")) {
+            item(namespace, bone.getAsJsonObject().get("name").getAsString(), "{\"elements\":[]}");
+        }
+        assertThrows(IOException.class, () -> RigImporter.run(rigs, content, 1));
+        assertEquals("previous version", Files.readString(fish));
     }
 
     @Test

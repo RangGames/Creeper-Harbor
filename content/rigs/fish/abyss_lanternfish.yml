@@ -7,14 +7,14 @@
   bones:
     - {name: head, pivot: [0, 0.289062, -0.179688], part: {item_model: "harbor:fish/abyss_lanternfish/head"}}
     - {name: body_1, pivot: [0, 0.289062, -0.179688], part: {item_model: "harbor:fish/abyss_lanternfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/abyss_lanternfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.195312]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/abyss_lanternfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/abyss_lanternfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/abyss_lanternfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0.007812, -0.09375], part: {item_model: "harbor:fish/abyss_lanternfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.195312, -0.023438, 0.046875], rotation: [0, 17, -9.4], part: {item_model: "harbor:fish/abyss_lanternfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.195312, -0.023438, 0.046875], rotation: [0, -17, 9.4], part: {item_model: "harbor:fish/abyss_lanternfish/fin_pectoral_left"}}
-    - {name: lure, parent: head, pivot: [0, 0.117188, -0.3125], rotation: [-25, 0, 0], part: {item_model: "harbor:fish/abyss_lanternfish/lure"}}
+    - {name: jaw, parent: head, pivot: [0, 0.007812, -0.09375]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.195312, -0.023438, 0.046875], rotation: [0, 17, -9.4]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.195312, -0.023438, 0.046875], rotation: [0, -17, 9.4]}
+    - {name: lure, parent: head, pivot: [0, 0.117188, -0.3125], rotation: [-25, 0, 0]}
   animations:
     swim:
       length: 20

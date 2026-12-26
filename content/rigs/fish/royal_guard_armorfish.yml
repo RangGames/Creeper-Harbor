@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.351562, -0.578125], part: {item_model: "harbor:fish/royal_guard_armorfish/head"}}
     - {name: body_1, pivot: [0, 0.351562, -0.578125], part: {item_model: "harbor:fish/royal_guard_armorfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.367188], part: {item_model: "harbor:fish/royal_guard_armorfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.367188]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.367188], part: {item_model: "harbor:fish/royal_guard_armorfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.367188], part: {item_model: "harbor:fish/royal_guard_armorfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.335938], part: {item_model: "harbor:fish/royal_guard_armorfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.351562], part: {item_model: "harbor:fish/royal_guard_armorfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.273438, 0, 0.0625], rotation: [0, 15.4, -4.2], part: {item_model: "harbor:fish/royal_guard_armorfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.273438, 0, 0.0625], rotation: [0, -15.4, 4.2], part: {item_model: "harbor:fish/royal_guard_armorfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.351562]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.273438, 0, 0.0625], rotation: [0, 15.4, -4.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.273438, 0, 0.0625], rotation: [0, -15.4, 4.2]}
   animations:
     swim:
       length: 20

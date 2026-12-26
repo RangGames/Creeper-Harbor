@@ -168,7 +168,8 @@ public final class WandererManager implements WandererService, NpcManager.Placem
         return WandererSchedule.visible(
                 candidate,
                 Conditions.timeKey(w.getTime()),
-                Conditions.weatherKey(w.isThundering(), w.hasStorm()));
+                Conditions.weatherKey(w.isThundering(), w.hasStorm()),
+                Boolean.FALSE.equals(w.getGameRuleValue(org.bukkit.GameRules.ADVANCE_WEATHER)));
     }
 
     // ------------------------------------------------------------------ periodic checks

@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -21,6 +20,7 @@ import wiki.creeper.harbor.shop.content.ProductDef;
 import wiki.creeper.harbor.shop.content.ShopSettings;
 import wiki.creeper.harbor.shop.data.NoticeRepository;
 import wiki.creeper.harbor.shop.data.ShopRepository;
+import wiki.creeper.harbor.shop.data.SubscriptionCycle;
 import wiki.creeper.harbor.shop.data.SubscriptionRepository;
 import wiki.creeper.harbor.shop.donor.DonorGrace;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
@@ -48,8 +48,6 @@ public final class PaymentProcessor {
 
         record Retry(String reason) implements Outcome {}
     }
-
-    private static final Duration MONTH = Duration.ofDays(30);
 
     private final ShopRuntime rt;
     private final PearlManager pearls;
@@ -148,26 +146,24 @@ public final class PaymentProcessor {
         List<FestivalManager.Contribution> contributions = new ArrayList<>();
         List<UUID> donors = new ArrayList<>();
         List<UUID> cosmeticPlayers = new ArrayList<>();
-        PearlManager.Committed<Boolean> committed =
+        PearlManager.Committed<List<PaymentRules.Grant>> committed =
                 pearls.runBlocking(
-                        tx -> {
-                            boolean any = false;
-                            for (PaymentRules.Grant g : grants) {
-                                any |=
-                                        grant(
-                                                tx,
-                                                g,
-                                                p,
-                                                settings,
-                                                contributions,
-                                                donors,
-                                                cosmeticPlayers);
-                            }
-                            return any;
-                        });
+                        tx ->
+                                changed(
+                                        grants,
+                                        g ->
+                                                grant(
+                                                        tx,
+                                                        g,
+                                                        p,
+                                                        settings,
+                                                        contributions,
+                                                        donors,
+                                                        cosmeticPlayers)));
         List<Runnable> after = new ArrayList<>();
+        if (committed.value().isEmpty()) return new Outcome.Done(List.of());
         after.add(() -> pearls.afterCommit(committed));
-        for (PaymentRules.Grant g : grants) {
+        for (PaymentRules.Grant g : committed.value()) {
             after.add(() -> rt.notifyPlayer(g.player(), g.product().kind().name(), g.pearls()));
         }
         donors.forEach(d -> after.add(() -> hooks.donorChanged(d)));
@@ -236,22 +232,15 @@ public final class PaymentProcessor {
                 if (g.pearls() > 0) {
                     credit(tx, player, g.pearls(), LedgerReason.SUBSCRIPTION_MONTHLY, g.lineTxId());
                 }
-                Optional<SubscriptionRepository.Subscription> existing =
-                        SubscriptionRepository.subscription(c, player);
-                Instant end =
-                        DonorGrace.renewedEnd(
-                                existing.map(SubscriptionRepository.Subscription::periodEnd)
-                                        .orElse(null),
-                                Instant.now(),
-                                MONTH);
-                SubscriptionRepository.upsertSubscription(
+                SubscriptionRepository.saveCycle(
                         c,
-                        new SubscriptionRepository.Subscription(
+                        SubscriptionCycle.paid(
+                                SubscriptionRepository.lockCycle(c, player),
                                 player,
                                 product.tier(),
                                 payment.recurringRef(),
-                                DonorGrace.State.ACTIVE,
-                                end));
+                                g.lineTxId(),
+                                Instant.now()));
                 donors.add(player);
                 // Monthly limited cosmetic for Fleet donors (an owned perk, kept after
                 // cancellation)
@@ -359,80 +348,84 @@ public final class PaymentProcessor {
 
     // ------------------------------------------------------------------ subscriptions
 
+    @FunctionalInterface
+    interface Apply<T> {
+        boolean execute(T item) throws SQLException;
+    }
+
+    /** Only committed transitions generate a notice, including partially replayed baskets. */
+    static <T> List<T> changed(List<T> items, Apply<T> apply) throws SQLException {
+        List<T> changed = new ArrayList<>();
+        for (T item : items) {
+            if (apply.execute(item)) changed.add(item);
+        }
+        return List.copyOf(changed);
+    }
+
+    static boolean pendingPayment(List<PurchaseSql.Row> rows) {
+        return rows.isEmpty()
+                || rows.stream()
+                        .allMatch(
+                                row ->
+                                        "RECEIVED".equals(row.state())
+                                                || "HELD".equals(row.state()));
+    }
+
     private Outcome recurring(WebhookEvent event, DonorGrace.State state) throws SQLException {
         Optional<WebhookEvent.Recurring> found = event.recurring();
-        if (found.isEmpty()) {
-            return new Outcome.Held("구독 정보 없음", List.of());
-        }
+        if (found.isEmpty()) return new Outcome.Held("구독 정보 없음", List.of());
         WebhookEvent.Recurring r = found.get();
-        Optional<UUID> playerFromBody = r.player();
-        Optional<ProductDef> product =
-                rt.snapshot().all(ProductDef.TYPE).values().stream()
-                        .filter(p -> p.tebexPackageId() == r.packageId())
-                        .filter(p -> p.kind() == ProductDef.Kind.SUBSCRIPTION)
-                        .findFirst();
-        Optional<UUID> player =
-                rt.api()
-                        .database()
-                        .tx(
-                                c -> {
-                                    Optional<SubscriptionRepository.Subscription> existing =
-                                            SubscriptionRepository.subscriptionByRecurring(
-                                                    c, r.reference());
-                                    Optional<UUID> who =
-                                            existing.map(
-                                                            SubscriptionRepository.Subscription
-                                                                    ::player)
-                                                    .or(() -> playerFromBody);
-                                    if (who.isEmpty()) {
-                                        return Optional.<UUID>empty();
-                                    }
-                                    Optional<SubscriptionRepository.Subscription> current =
-                                            existing.isPresent()
-                                                    ? existing
-                                                    : SubscriptionRepository.subscription(
-                                                            c, who.get());
-                                    DonorTier tier =
-                                            product.map(ProductDef::tier)
-                                                    .or(
-                                                            () ->
-                                                                    current.map(
-                                                                            SubscriptionRepository
-                                                                                            .Subscription
-                                                                                    ::tier))
-                                                    .orElse(DonorTier.NONE);
-                                    if (tier == DonorTier.NONE) {
-                                        return Optional.<UUID>empty();
-                                    }
-                                    Instant previous =
-                                            current.map(
-                                                            SubscriptionRepository.Subscription
-                                                                    ::periodEnd)
-                                                    .orElse(null);
-                                    Instant next = r.nextPaymentAt();
-                                    Instant end;
-                                    if (WebhookEvent.RECURRING_ENDED.equals(event.type())) {
-                                        // Ended: the cleanup job closes it as ENDED after the
-                                        // remaining period plus grace
-                                        end = previous != null ? previous : Instant.now();
-                                    } else if (next != null) {
-                                        end = next;
-                                    } else {
-                                        end =
-                                                previous != null
-                                                        ? previous
-                                                        : Instant.now().plus(MONTH);
-                                    }
-                                    SubscriptionRepository.upsertSubscription(
-                                            c,
-                                            new SubscriptionRepository.Subscription(
-                                                    who.get(), tier, r.reference(), state, end));
-                                    return who;
-                                });
-        if (player.isEmpty()) {
-            return new Outcome.Held("구독 대상 플레이어·상품을 알 수 없음: " + r.reference(), List.of());
-        }
-        UUID who = player.get();
-        return new Outcome.Done(List.of(() -> hooks.donorChanged(who)));
+        boolean schedule =
+                WebhookEvent.RECURRING_STARTED.equals(event.type())
+                        || WebhookEvent.RECURRING_RENEWED.equals(event.type());
+        String payment = event.txId();
+        return rt.api()
+                .database()
+                .tx(
+                        c -> {
+                            // Lock purchases before subscriptions, just like the completion and
+                            // reversal paths.
+                            List<PurchaseSql.Row> rows =
+                                    payment == null ? List.of() : PurchaseSql.rows(c, payment);
+                            if (payment != null && pendingPayment(rows)) {
+                                return new Outcome.Retry("구독 결제 확인 대기");
+                            }
+                            Optional<UUID> account =
+                                    SubscriptionRepository.subscriptionByRecurring(c, r.reference())
+                                            .map(SubscriptionRepository.Subscription::player)
+                                            .or(r::player)
+                                            .or(
+                                                    () ->
+                                                            rows.stream()
+                                                                    .filter(
+                                                                            row ->
+                                                                                    ProductDef.Kind
+                                                                                            .SUBSCRIPTION
+                                                                                            .key()
+                                                                                            .equals(
+                                                                                                    row
+                                                                                                            .kind()))
+                                                                    .map(PurchaseSql.Row::player)
+                                                                    .filter(
+                                                                            java.util.Objects
+                                                                                    ::nonNull)
+                                                                    .findFirst());
+                            if (account.isEmpty())
+                                return new Outcome.Held("구독 대상 플레이어를 알 수 없음", List.of());
+                            UUID player = account.get();
+                            Optional<SubscriptionCycle> current =
+                                    SubscriptionRepository.lockCycle(c, player);
+                            if (current.isEmpty()) return new Outcome.Retry("구독 결제 확인 대기");
+                            SubscriptionCycle before = current.get();
+                            SubscriptionCycle updated =
+                                    before.schedule(
+                                            r.reference(),
+                                            payment,
+                                            schedule ? r.nextPaymentAt() : null,
+                                            schedule ? null : state);
+                            if (updated.equals(before)) return new Outcome.Done(List.of());
+                            SubscriptionRepository.saveCycle(c, updated);
+                            return new Outcome.Done(List.of(() -> hooks.donorChanged(player)));
+                        });
     }
 }

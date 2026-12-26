@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.4375, -0.304688], part: {item_model: "harbor:fish/redeye_lenok/head"}}
     - {name: body_1, pivot: [0, 0.4375, -0.304688], part: {item_model: "harbor:fish/redeye_lenok/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/redeye_lenok/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/redeye_lenok/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/redeye_lenok/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/redeye_lenok/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.226562], part: {item_model: "harbor:fish/redeye_lenok/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.03125, 0.007812], rotation: [0, 20.9, -6.29], part: {item_model: "harbor:fish/redeye_lenok/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.03125, 0.007812], rotation: [0, -20.9, 6.29], part: {item_model: "harbor:fish/redeye_lenok/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.226562]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.03125, 0.007812], rotation: [0, 20.9, -6.29]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.03125, 0.007812], rotation: [0, -20.9, 6.29]}
   animations:
     swim:
       length: 20

@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/void_nebula_fish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/void_nebula_fish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/void_nebula_fish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.242188], part: {item_model: "harbor:fish/void_nebula_fish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.226562, -0.023438, 0.015625], rotation: [0, 36.6, -12], part: {item_model: "harbor:fish/void_nebula_fish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.226562, -0.023438, 0.015625], rotation: [0, -36.6, 12], part: {item_model: "harbor:fish/void_nebula_fish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.242188]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.226562, -0.023438, 0.015625], rotation: [0, 36.6, -12]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.226562, -0.023438, 0.015625], rotation: [0, -36.6, 12]}
   animations:
     swim:
       length: 20

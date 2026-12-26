@@ -246,12 +246,30 @@ class StoryProgressionTest {
     void distinguishesServerReadinessFromBossCompletion() {
         var snapshot = shipped();
         var rules = snapshot.single(ProgressRules.TYPE);
+        var sixth =
+                snapshot.get(QuestDef.TYPE, HarborId.parse("quest/main/ch6_lord_wrath"))
+                        .orElseThrow();
+        assertTrue(
+                sixth.rewards().flags().stream()
+                        .anyMatch(
+                                f ->
+                                        f.flag().equals("story/ch6_done")
+                                                && !f.server()
+                                                && !f.seasonal()));
         assertEquals(7, rules.chapter());
-        assertEquals(50, ClimaxMath.requiredClears(rules, 10));
-        assertFalse(ClimaxMath.ready(rules, 1, 10, 10));
-        assertFalse(ClimaxMath.ready(rules, 0.799, 50, 100));
-        assertFalse(ClimaxMath.ready(rules, 0.8, 49, 100));
-        assertTrue(ClimaxMath.ready(rules, 0.8, 50, 100));
+        assertEquals(3, rules.minClears());
+        assertFalse(ClimaxMath.ready(rules, 1, 3, 0));
+        assertEquals(1, ClimaxMath.requiredClears(rules, 1));
+        assertFalse(ClimaxMath.ready(rules, 0.8, 1, 2));
+        assertTrue(ClimaxMath.ready(rules, 0.8, 2, 2));
+        assertEquals(3, ClimaxMath.requiredClears(rules, 10));
+        assertFalse(ClimaxMath.ready(rules, 0.8, 2, 10));
+        assertTrue(ClimaxMath.ready(rules, 0.8, 3, 10));
+        assertEquals(3, ClimaxMath.requiredClears(rules, 20));
+        assertEquals(4, ClimaxMath.requiredClears(rules, 21));
+        assertFalse(ClimaxMath.ready(rules, 0.799, 15, 100));
+        assertFalse(ClimaxMath.ready(rules, 0.8, 14, 100));
+        assertTrue(ClimaxMath.ready(rules, 0.8, 15, 100));
         assertEquals(51, ClimaxMath.requiredClears(rules, 334));
         assertFalse(ClimaxMath.ready(rules, 0.8, 50, 334));
         assertTrue(ClimaxMath.ready(rules, 0.8, 51, 334));

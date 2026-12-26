@@ -6,12 +6,12 @@
   default_animation: swim
   bones:
     - {name: head, pivot: [0, 0.25, -0.453125], part: {item_model: "harbor:fish/wreck_guardian_moray/head"}}
-    - {name: body_1, pivot: [0, 0.25, -0.453125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/wreck_guardian_moray/body_2"}}
+    - {name: body_1, pivot: [0, 0.25, -0.453125]}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.289062]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/wreck_guardian_moray/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_4"}}
     - {name: body_5, parent: body_4, pivot: [0, 0, 0.289062], part: {item_model: "harbor:fish/wreck_guardian_moray/body_5"}}
-    - {name: body_6, parent: body_5, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_6"}}
+    - {name: body_6, parent: body_5, pivot: [0, 0, 0.28125]}
     - {name: body_7, parent: body_6, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_7"}}
     - {name: body_8, parent: body_7, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/wreck_guardian_moray/body_8"}}
     - {name: tail, parent: body_8, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/wreck_guardian_moray/tail"}}

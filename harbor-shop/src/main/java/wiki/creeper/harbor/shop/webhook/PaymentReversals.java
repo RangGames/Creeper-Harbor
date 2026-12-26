@@ -3,6 +3,7 @@ package wiki.creeper.harbor.shop.webhook;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -12,6 +13,7 @@ import wiki.creeper.harbor.common.ledger.LedgerReason;
 import wiki.creeper.harbor.shop.ShopRuntime;
 import wiki.creeper.harbor.shop.content.ProductDef;
 import wiki.creeper.harbor.shop.data.ShopRepository;
+import wiki.creeper.harbor.shop.data.SubscriptionCycle;
 import wiki.creeper.harbor.shop.data.SubscriptionRepository;
 import wiki.creeper.harbor.shop.festival.FestivalManager;
 import wiki.creeper.harbor.shop.pearl.PearlLedger;
@@ -40,67 +42,79 @@ final class PaymentReversals {
         this.hooks = hooks;
     }
 
+    private record Notice(UUID player, long taken) {}
+
     Outcome reverse(WebhookEvent event, Reversal type) throws SQLException {
         String tx = event.txId();
         if (tx == null) {
             return new Outcome.Held("거래 ID 없음", List.of());
         }
         List<UUID> donors = new ArrayList<>();
-        List<String> ungranted = new ArrayList<>();
+        List<Notice> notices = new ArrayList<>();
+        List<String> unlinked = new ArrayList<>();
         PearlManager.Committed<Integer> committed =
                 pearls.runBlocking(
                         t -> {
                             List<PurchaseSql.Row> rows = PurchaseSql.rows(t.connection(), tx);
-                            if (rows.isEmpty()) {
-                                return -1;
-                            }
-                            int done = 0;
+                            if (rows.isEmpty()) return -1;
+                            int changed = 0;
                             for (PurchaseSql.Row row : rows) {
                                 if ("HELD".equals(row.state()) || "RECEIVED".equals(row.state())) {
-                                    // Not granted yet: nothing to claw back; just close the state
-                                    // so
-                                    // grant() stops even if an admin reprocesses it later
                                     PurchaseSql.setState(
                                             t.connection(),
                                             row.txId(),
                                             type == Reversal.REFUND ? "REFUNDED" : "CHARGEBACK",
                                             "지급 전 " + type.name());
-                                    ungranted.add(row.txId());
-                                    continue;
+                                    changed++;
+                                } else if ("CHARGEBACK".equals(row.state())
+                                        && type == Reversal.REFUND) {
+                                    // The debit already happened on dispute open. A late win cannot
+                                    // undo a refund.
+                                    UUID player = row.player();
+                                    if (player != null
+                                            && ProductDef.Kind.SUBSCRIPTION
+                                                    .key()
+                                                    .equals(row.kind())) {
+                                        reverseSubscription(
+                                                t.connection(),
+                                                row,
+                                                player,
+                                                type,
+                                                donors,
+                                                unlinked);
+                                    }
+                                    PurchaseSql.setState(
+                                            t.connection(), row.txId(), "REFUNDED", null);
+                                    changed++;
+                                } else if ("GRANTED".equals(row.state()) && row.player() != null) {
+                                    notices.add(reverseRow(t, row, type, donors, unlinked));
+                                    changed++;
                                 }
-                                if (!"GRANTED".equals(row.state()) || row.player() == null) {
-                                    continue;
-                                }
-                                reverseRow(t, row, type, donors);
-                                done++;
                             }
-                            return done;
+                            return changed;
                         });
         if (committed.value() < 0) {
             // Arrived before the completion webhook: defer to a retry
             return new Outcome.Retry("결제 기록이 아직 없음: " + tx);
         }
+        if (committed.value() == 0) return new Outcome.Done(List.of());
         List<Runnable> after = new ArrayList<>();
         after.add(() -> pearls.afterCommit(committed));
         donors.forEach(d -> after.add(() -> hooks.donorChanged(d)));
-        rows(tx).forEach(
-                        r -> {
-                            if (r.player() != null && !ungranted.contains(r.txId())) {
-                                UUID player = r.player();
-                                after.add(() -> rt.notifyPlayer(player, type.name(), r.reversed()));
-                            }
-                        });
+        for (Notice notice : notices) {
+            after.add(() -> rt.notifyPlayer(notice.player(), type.name(), notice.taken()));
+        }
+        for (String line : unlinked) {
+            after.add(() -> rt.alert("held", "이전 구독 결제 연결 확인 필요 " + line));
+        }
         if (type == Reversal.CHARGEBACK) {
             after.add(() -> rt.alert("chargeback", tx));
         }
         return new Outcome.Done(after);
     }
 
-    private List<PurchaseSql.Row> rows(String tx) throws SQLException {
-        return rt.api().database().tx(c -> PurchaseSql.rowsNoLock(c, tx));
-    }
-
-    private void reverseRow(PearlTx t, PurchaseSql.Row row, Reversal type, List<UUID> donors)
+    private Notice reverseRow(
+            PearlTx t, PurchaseSql.Row row, Reversal type, List<UUID> donors, List<String> unlinked)
             throws SQLException {
         Connection c = t.connection();
         UUID player = Objects.requireNonNull(row.player());
@@ -130,8 +144,7 @@ final class PaymentReversals {
             }
         }
         if (ProductDef.Kind.SUBSCRIPTION.key().equals(row.kind())) {
-            SubscriptionRepository.endSubscription(c, player);
-            donors.add(player);
+            reverseSubscription(c, row, player, type, donors, unlinked);
         }
         if (ProductDef.Kind.FESTIVAL.key().equals(row.kind())) {
             FestivalManager.withdraw(c, row.txId());
@@ -145,6 +158,28 @@ final class PaymentReversals {
             ps.setString(4, row.txId());
             ps.executeUpdate();
         }
+        return new Notice(player, taken);
+    }
+
+    private static void reverseSubscription(
+            Connection c,
+            PurchaseSql.Row row,
+            UUID player,
+            Reversal type,
+            List<UUID> donors,
+            List<String> unlinked)
+            throws SQLException {
+        Optional<SubscriptionCycle> current = SubscriptionRepository.lockCycle(c, player);
+        if (current.isPresent()) {
+            SubscriptionCycle before = current.get();
+            SubscriptionCycle after = before.reverse(row.txId(), type == Reversal.CHARGEBACK);
+            if (!before.equals(after)) {
+                SubscriptionRepository.saveCycle(c, after);
+                donors.add(player);
+            } else if (before.lineId() == null) {
+                unlinked.add(row.txId());
+            }
+        }
     }
 
     /** Dispute won: returns the clawed-back pearls and clears debt and the lock. */
@@ -153,6 +188,7 @@ final class PaymentReversals {
         if (tx == null) {
             return new Outcome.Held("거래 ID 없음", List.of());
         }
+        List<UUID> donors = new ArrayList<>();
         PearlManager.Committed<Integer> committed =
                 pearls.runBlocking(
                         t -> {
@@ -200,6 +236,19 @@ final class PaymentReversals {
                                 if (ShopRepository.wallet(c, player).debt() <= 0) {
                                     PurchaseSql.unlockIfDebt(c, player);
                                 }
+                                if (ProductDef.Kind.SUBSCRIPTION.key().equals(row.kind())) {
+                                    var current = SubscriptionRepository.lockCycle(c, player);
+                                    if (current.isPresent()) {
+                                        SubscriptionCycle before = current.get();
+                                        SubscriptionCycle after =
+                                                before.restore(
+                                                        row.txId(), Instant.now(), rt.grace());
+                                        if (!after.equals(before)) {
+                                            SubscriptionRepository.saveCycle(c, after);
+                                            donors.add(player);
+                                        }
+                                    }
+                                }
                                 PurchaseSql.setState(c, row.txId(), "CHARGEBACK_WON", null);
                                 done++;
                             }
@@ -208,7 +257,11 @@ final class PaymentReversals {
         if (committed.value() < 0) {
             return new Outcome.Retry("결제 기록이 아직 없음: " + tx);
         }
-        return new Outcome.Done(List.of(() -> pearls.afterCommit(committed)));
+        if (committed.value() == 0) return new Outcome.Done(List.of());
+        List<Runnable> after = new ArrayList<>();
+        after.add(() -> pearls.afterCommit(committed));
+        donors.forEach(d -> after.add(() -> hooks.donorChanged(d)));
+        return new Outcome.Done(after);
     }
 
     Outcome disputeClosed(WebhookEvent event) throws SQLException {
@@ -216,19 +269,23 @@ final class PaymentReversals {
         if (tx == null) {
             return new Outcome.Held("거래 ID 없음", List.of());
         }
-        rt.api()
-                .database()
-                .txVoid(
-                        c -> {
-                            try (PreparedStatement ps =
-                                    c.prepareStatement(
-                                            "UPDATE purchases SET detail = ? WHERE (tx_id = ? OR tx_id LIKE ?) AND state = 'CHARGEBACK'")) {
-                                ps.setString(1, event.type());
-                                ps.setString(2, tx);
-                                ps.setString(3, tx + "#%");
-                                ps.executeUpdate();
-                            }
-                        });
+        boolean changed =
+                rt.api()
+                        .database()
+                        .tx(
+                                c -> {
+                                    try (PreparedStatement ps =
+                                            c.prepareStatement(
+                                                    "UPDATE purchases SET detail = ? WHERE (tx_id = ? OR tx_id LIKE ? ESCAPE '!')"
+                                                            + " AND state = 'CHARGEBACK' AND (detail IS NULL OR detail <> ?)")) {
+                                        ps.setString(1, event.type());
+                                        ps.setString(2, tx);
+                                        ps.setString(3, PurchaseSql.linesPattern(tx));
+                                        ps.setString(4, event.type());
+                                        return ps.executeUpdate() > 0;
+                                    }
+                                });
+        if (!changed) return new Outcome.Done(List.of());
         return new Outcome.Done(List.of(() -> rt.alert("dispute_closed", tx + " " + event.type())));
     }
 }

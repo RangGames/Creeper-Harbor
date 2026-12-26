@@ -156,9 +156,11 @@ final class CatalogPanels {
                 boolean lobby = c.value(90, "play").equals("lobby");
                 heading = lobby ? "오늘의 항구수첩 · 로비" : "오늘의 항구수첩";
                 if (c.has(0)) {
-                    c.tile("d", 8, 23, 160, 16);
+                    boolean journey = !lobby && c.type(8) == Material.COMPASS;
+                    c.tile("d", 8, 23, journey ? 104 : 160, 16);
+                    if (journey) c.tile("a", 116, 23, 34, 16);
                     c.text(62, 31, 72, "이슬의 주간 특별전", PAPER);
-                    c.text(150, 31, 34, "살펴보기", PAPER);
+                    c.text(journey ? 133 : 150, 31, journey ? 30 : 34, "살펴보기", PAPER);
                     c.keep(0);
                     var menu = c.menu;
                     if (menu != null) menu.extendRow(0);

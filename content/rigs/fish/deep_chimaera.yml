@@ -12,8 +12,8 @@
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.390625], part: {item_model: "harbor:fish/deep_chimaera/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.335938], part: {item_model: "harbor:fish/deep_chimaera/tail"}}
     - {name: jaw, parent: head, pivot: [0, -0.007812, -0.382812], part: {item_model: "harbor:fish/deep_chimaera/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.4375, -0.046875, -0.046875], rotation: [0, 35.4, -4.7], part: {item_model: "harbor:fish/deep_chimaera/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.4375, -0.046875, -0.046875], rotation: [0, -35.4, 4.7], part: {item_model: "harbor:fish/deep_chimaera/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.4375, -0.046875, -0.046875], rotation: [0, 35.4, -4.7]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.4375, -0.046875, -0.046875], rotation: [0, -35.4, 4.7]}
   animations:
     swim:
       length: 20

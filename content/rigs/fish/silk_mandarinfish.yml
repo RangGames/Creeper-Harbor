@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/silk_mandarinfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/silk_mandarinfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.117188], part: {item_model: "harbor:fish/silk_mandarinfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.210938], part: {item_model: "harbor:fish/silk_mandarinfish/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.195312, 0, -0.015625], rotation: [0, 33.9, -9.2], part: {item_model: "harbor:fish/silk_mandarinfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.195312, 0, -0.015625], rotation: [0, -33.9, 9.2], part: {item_model: "harbor:fish/silk_mandarinfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.210938]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.195312, 0, -0.015625], rotation: [0, 33.9, -9.2]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.195312, 0, -0.015625], rotation: [0, -33.9, 9.2]}
   animations:
     swim:
       length: 20

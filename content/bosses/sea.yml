@@ -11,7 +11,7 @@
     world: harbor_main
     structure: {file: boss/wreck_deck, origin: [-13, -5, -20]}   # 전투 동안만 놓이는 배 (추가 제안, harbor-tools BossShips)
     slots:
-      - {center: [0, 29, 2000], radius: 22}   # 갑판이 수면(28)보다 1칸 위
+      - {center: [120, 29, 2000], radius: 22}   # 갑판이 수면(28)보다 1칸 위
       - {center: [300, 29, 2200], radius: 22}
     deck:
       spawn: [0, 1, 0]
@@ -96,7 +96,7 @@
     world: harbor_main
     structure: {file: boss/ice_floe, origin: [-10, -4, -10]}   # 전투 동안만 놓이는 전장 (추가 제안, harbor-tools BossArenas)
     slots:
-      - {center: [0, 28, -2500], radius: 22}
+      - {center: [-160, 28, -2760], radius: 22}
       - {center: [260, 28, -2250], radius: 22}
     deck:
       spawn: [0, 1, 0]

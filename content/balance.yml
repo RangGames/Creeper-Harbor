@@ -802,6 +802,8 @@ boss:
     max_anchors: 20
     climax_boss: boss/green_thunder_fish        # Quest 서버 플래그 climax_start로 시작할 월드 보스
   instance:
+    min_level: 50                        # 반복 레이드 입장 조건 (제안값)
+    min_week: 4                          # 6장 개방 주차와 맞춤 (제안값)
     local: false                                # true면 인스턴스 서버 없이 메인 서버가 자기 레이드 월드에서 직접 연다 (추가 제안). 인스턴스 서버(role: instance)가 있으면 false
     slots: 4                                    # 경기장 칸 수
     spacing: 1000                               # 칸 간격 (블록, X축)

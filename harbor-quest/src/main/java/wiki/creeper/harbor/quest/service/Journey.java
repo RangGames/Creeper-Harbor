@@ -195,6 +195,7 @@ public final class Journey implements Listener {
                         () -> {
                             if (!ready(p)) return;
                             history(p);
+                            recoverDig(p);
                             if (!done(p, "main/ch1_first_cast")) return;
                             if (!has(p, SILENT)
                                     && (has(p, "journey/placed") || done(p, "main/ch2_the_thing")))
@@ -204,6 +205,61 @@ public final class Journey implements Listener {
                                 record(engine, p, "welcome");
                                 last.put(p.getUniqueId(), System.currentTimeMillis());
                             }
+                        });
+    }
+
+    /** Recover missing flags and the one-shot vault lesson without firing a second loot event. */
+    private void recoverDig(Player p) {
+        var id = p.getUniqueId();
+        var vault = QuestId.parse("quest/region/lesson_5_08_vault");
+        var entry = engine.api.players().get(p).get(QuestEngine.COMPONENT).entries().get(vault);
+        boolean waiting = VaultRecovery.waiting(entry, engine.season());
+        if (!waiting && has(p, "journey/dig")) return;
+        int season = engine.season();
+        engine.api
+                .service(wiki.creeper.harbor.world.api.TreasureHistory.class)
+                .ifPresent(
+                        history -> {
+                            var _ =
+                                    history.latestDig(id)
+                                            .thenAcceptAsync(
+                                                    latest -> {
+                                                        if (latest <= 0
+                                                                || !ready(p)
+                                                                || engine.season() != season
+                                                                || engine.api.players().frozen(id))
+                                                            return;
+                                                        record(engine, p, "dig");
+                                                        if (!waiting) return;
+                                                        var live =
+                                                                engine.api
+                                                                        .players()
+                                                                        .get(p)
+                                                                        .get(QuestEngine.COMPONENT)
+                                                                        .entries()
+                                                                        .get(vault);
+                                                        if (VaultRecovery.qualifies(
+                                                                live, season, latest)) {
+                                                            engine.progressWith(
+                                                                    p,
+                                                                    "practice",
+                                                                    (def, o) ->
+                                                                            def.id().equals(vault)
+                                                                                    && o.target()
+                                                                                            .raw()
+                                                                                            .equals(
+                                                                                                    "treasure"),
+                                                                    1,
+                                                                    true);
+                                                        }
+                                                    },
+                                                    engine.tasks.main())
+                                            .exceptionally(
+                                                    error -> {
+                                                        engine.log.warn(
+                                                                "이번 시즌 발굴 이력 확인 실패: {}", id, error);
+                                                        return null;
+                                                    });
                         });
     }
 

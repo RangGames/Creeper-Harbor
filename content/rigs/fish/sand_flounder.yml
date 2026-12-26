@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/sand_flounder/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/sand_flounder/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/sand_flounder/tail"}}
-    - {name: jaw, parent: head, pivot: [0.007812, 0, -0.171875], part: {item_model: "harbor:fish/sand_flounder/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [-0.039062, 0.03125, 0.023438], rotation: [-20, 0, -10], part: {item_model: "harbor:fish/sand_flounder/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.039062, -0.03125, 0.023438], rotation: [20, 0, 10], part: {item_model: "harbor:fish/sand_flounder/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0.007812, 0, -0.171875]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [-0.039062, 0.03125, 0.023438], rotation: [-20, 0, -10]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.039062, -0.03125, 0.023438], rotation: [20, 0, 10]}
   animations:
     swim:
       length: 20

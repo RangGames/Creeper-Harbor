@@ -7,14 +7,14 @@
   bones:
     - {name: head, pivot: [0, 0.304688, -0.703125], part: {item_model: "harbor:fish/obsidian_angler/head"}}
     - {name: body_1, pivot: [0, 0.304688, -0.703125], part: {item_model: "harbor:fish/obsidian_angler/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/obsidian_angler/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.273438]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/obsidian_angler/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/obsidian_angler/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/obsidian_angler/tail"}}
     - {name: jaw, parent: head, pivot: [0, -0.117188, 0.640625], part: {item_model: "harbor:fish/obsidian_angler/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.28125, 0, 0], rotation: [0, 22.9, -7.39], part: {item_model: "harbor:fish/obsidian_angler/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.28125, 0, 0], rotation: [0, -22.9, 7.39], part: {item_model: "harbor:fish/obsidian_angler/fin_pectoral_left"}}
-    - {name: lure, parent: head, pivot: [0, 0.171875, -0.523438], rotation: [-25, 0, 0], part: {item_model: "harbor:fish/obsidian_angler/lure"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.28125, 0, 0], rotation: [0, 22.9, -7.39]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.28125, 0, 0], rotation: [0, -22.9, 7.39]}
+    - {name: lure, parent: head, pivot: [0, 0.171875, -0.523438], rotation: [-25, 0, 0]}
   animations:
     swim:
       length: 20

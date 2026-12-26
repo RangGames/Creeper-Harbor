@@ -13,10 +13,10 @@
     - {name: body_5, parent: body_4, pivot: [0, 0, 0.351562], part: {item_model: "harbor:fish/oarfish/body_5"}}
     - {name: body_6, parent: body_5, pivot: [0, 0, 0.359375], part: {item_model: "harbor:fish/oarfish/body_6"}}
     - {name: body_7, parent: body_6, pivot: [0, 0, 0.34375], part: {item_model: "harbor:fish/oarfish/body_7"}}
-    - {name: body_8, parent: body_7, pivot: [0, 0, 0.351562], part: {item_model: "harbor:fish/oarfish/body_8"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.023438], part: {item_model: "harbor:fish/oarfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.0625, -0.015625, 0.015625], rotation: [0, 24.6, -7.7], part: {item_model: "harbor:fish/oarfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.0625, -0.015625, 0.015625], rotation: [0, -24.6, 7.7], part: {item_model: "harbor:fish/oarfish/fin_pectoral_left"}}
+    - {name: body_8, parent: body_7, pivot: [0, 0, 0.351562]}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.023438]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.0625, -0.015625, 0.015625], rotation: [0, 24.6, -7.7]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.0625, -0.015625, 0.015625], rotation: [0, -24.6, 7.7]}
   animations:
     swim:
       length: 26

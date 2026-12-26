@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/striped_parrotfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/striped_parrotfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/striped_parrotfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.226562], part: {item_model: "harbor:fish/striped_parrotfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.289062, -0.039062, 0.039062], rotation: [0.01, 18.3, -13.4], part: {item_model: "harbor:fish/striped_parrotfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.289062, -0.039062, 0.039062], rotation: [0.01, -18.3, 13.4], part: {item_model: "harbor:fish/striped_parrotfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.226562]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.289062, -0.039062, 0.039062], rotation: [0.01, 18.3, -13.4]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.289062, -0.039062, 0.039062], rotation: [0.01, -18.3, 13.4]}
   animations:
     swim:
       length: 20

@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.40625], part: {item_model: "harbor:fish/migration_leader/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.421875], part: {item_model: "harbor:fish/migration_leader/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/migration_leader/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0.023438, -0.296875], part: {item_model: "harbor:fish/migration_leader/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.53125, -0.03125, 0.039062], rotation: [0, 21.8, -13.01], part: {item_model: "harbor:fish/migration_leader/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.53125, -0.03125, 0.039062], rotation: [0, -21.8, 13.01], part: {item_model: "harbor:fish/migration_leader/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0.023438, -0.296875]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.53125, -0.03125, 0.039062], rotation: [0, 21.8, -13.01]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.53125, -0.03125, 0.039062], rotation: [0, -21.8, 13.01]}
   animations:
     swim:
       length: 20

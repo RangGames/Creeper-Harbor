@@ -222,7 +222,7 @@
     - {name: lamp0, parent: hull, pivot: [-1.1875, 1.28125, 1.4375], part: {item_model: "harbor:rig/ship/ocean_explorer/lamp0", scale: 2.5}}
     - {name: lamp1, parent: hull, pivot: [1.1875, 1.28125, 1.4375], part: {item_model: "harbor:rig/ship/ocean_explorer/lamp1", scale: 2.5}}
     - {name: sail, parent: hull, pivot: [0.0, 2.1875, 1.25625], part: {item_model: "harbor:rig/ship/ocean_explorer/sail", scale: 2.5}}
-    - {name: left, parent: hull, pivot: [-1.75, -0.125, 0.625], part: {item_model: "harbor:rig/ship/ocean_explorer/left", scale: 2.5}}
+    - {name: left, parent: hull, pivot: [-1.75, 0.0, 0.625], part: {item_model: "harbor:rig/ship/ocean_explorer/left", scale: 2.5}}
     - {name: right, parent: hull, pivot: [1.75, 0.0, 0.625], part: {item_model: "harbor:rig/ship/ocean_explorer/right", scale: 2.5}}
   animations:
     sail:

@@ -775,6 +775,7 @@
   type: "region"
   description:
     - "금고 열쇠보다 오래 남는 게 뭔지 알아? 보물을 처음 찾아낸 사람의 기억이지. /해도로 항로를 살펴보게."
+    - "수상한 선장은 뇌우 치는 밤에 항구 부두(-46, 29, -38)나 동쪽 해변(46, 30, -54)에 나타난다. 날씨가 고정돼 있으면 밤마다 만날 수 있다."
   requires: {quests: [quest/main/ch5_brothers_coat]}
   start_npc: "npc/captain"
   end_npc: "npc/captain"

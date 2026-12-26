@@ -5,10 +5,8 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * A player connected to the network (the proxy finished their login), fired once on every backend
- * server on the main thread. Unlike PlayerJoinEvent it does not fire on server moves inside the
- * network. The player is usually not on this server yet (they head to the lobby), and the order
- * against the lobby's own PlayerJoinEvent is not guaranteed. Needs Redis and Harbor-Proxy.
+ * Fired once on each backend's main thread after the player reaches a non-limbo backend with
+ * current consent. Not repeated on server moves. Needs Redis and Harbor-Proxy.
  */
 public final class NetworkJoinEvent extends Event {
 

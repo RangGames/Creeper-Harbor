@@ -172,9 +172,7 @@ public final class HarborProxyPlugin {
                                 mover,
                                 queue,
                                 chat,
-                                joinLog,
                                 sanctions,
-                                alts,
                                 lockWatcher,
                                 seats,
                                 r,
@@ -183,7 +181,8 @@ public final class HarborProxyPlugin {
                                 log));
         proxy.getEventManager()
                 .register(this, new ServerListPing(proxy, config, text, maintenance, queue));
-        proxy.getEventManager().register(this, new NetworkPresence(messageBus));
+        proxy.getEventManager()
+                .register(this, new NetworkPresence(messageBus, joinLog, alts, limbo));
         GlobalTabList tabList = new GlobalTabList(this, proxy, text);
         proxy.getEventManager().register(this, tabList);
         tabList.start();

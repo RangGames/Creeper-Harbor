@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/venom_scorpionfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/venom_scorpionfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/venom_scorpionfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.039062, -0.171875], part: {item_model: "harbor:fish/venom_scorpionfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, -0.023438, 0.0625], rotation: [0.01, 36.3, -8.19], part: {item_model: "harbor:fish/venom_scorpionfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, -0.023438, 0.0625], rotation: [0.01, -36.3, 8.19], part: {item_model: "harbor:fish/venom_scorpionfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.039062, -0.171875]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, -0.023438, 0.0625], rotation: [0.01, 36.3, -8.19]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, -0.023438, 0.0625], rotation: [0.01, -36.3, 8.19]}
   animations:
     swim:
       length: 20

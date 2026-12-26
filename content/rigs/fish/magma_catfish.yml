@@ -7,15 +7,15 @@
   bones:
     - {name: head, pivot: [0, 0.1875, -0.289062], part: {item_model: "harbor:fish/magma_catfish/head"}}
     - {name: body_1, pivot: [0, 0.1875, -0.289062], part: {item_model: "harbor:fish/magma_catfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/magma_catfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.21875]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/magma_catfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/magma_catfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/magma_catfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.085938], part: {item_model: "harbor:fish/magma_catfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.328125, 0.007812, 0], rotation: [0, 28.1, -12.2], part: {item_model: "harbor:fish/magma_catfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.328125, 0.007812, 0], rotation: [0, -28.1, 12.2], part: {item_model: "harbor:fish/magma_catfish/fin_pectoral_left"}}
-    - {name: barbel, parent: head, pivot: [0.234375, -0.023438, -0.234375], rotation: [15, 34.99, 0.01], part: {item_model: "harbor:fish/magma_catfish/barbel"}}
-    - {name: barbel_left, parent: head, pivot: [-0.234375, -0.023438, -0.234375], rotation: [15, -34.99, -0.01], part: {item_model: "harbor:fish/magma_catfish/barbel_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.085938]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.328125, 0.007812, 0], rotation: [0, 28.1, -12.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.328125, 0.007812, 0], rotation: [0, -28.1, 12.2]}
+    - {name: barbel, parent: head, pivot: [0.234375, -0.023438, -0.234375], rotation: [15, 34.99, 0.01]}
+    - {name: barbel_left, parent: head, pivot: [-0.234375, -0.023438, -0.234375], rotation: [15, -34.99, -0.01]}
   animations:
     swim:
       length: 20

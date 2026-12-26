@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.148438], part: {item_model: "harbor:fish/clown_coralfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.140625], part: {item_model: "harbor:fish/clown_coralfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.117188], part: {item_model: "harbor:fish/clown_coralfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.148438], part: {item_model: "harbor:fish/clown_coralfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.15625, -0.023438, 0.015625], rotation: [0, 30.2, -16.9], part: {item_model: "harbor:fish/clown_coralfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.15625, -0.023438, 0.015625], rotation: [0, -30.2, 16.9], part: {item_model: "harbor:fish/clown_coralfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.148438]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.15625, -0.023438, 0.015625], rotation: [0, 30.2, -16.9]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.15625, -0.023438, 0.015625], rotation: [0, -30.2, 16.9]}
   animations:
     swim:
       length: 20

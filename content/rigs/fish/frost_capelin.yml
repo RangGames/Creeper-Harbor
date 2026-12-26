@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.4375, -0.234375], part: {item_model: "harbor:fish/frost_capelin/head"}}
     - {name: body_1, pivot: [0, 0.4375, -0.234375], part: {item_model: "harbor:fish/frost_capelin/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/frost_capelin/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/frost_capelin/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/frost_capelin/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/frost_capelin/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.273438], part: {item_model: "harbor:fish/frost_capelin/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.148438, -0.039062, -0.023438], rotation: [0, 18.8, -15], part: {item_model: "harbor:fish/frost_capelin/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.148438, -0.039062, -0.023438], rotation: [0, -18.8, 15], part: {item_model: "harbor:fish/frost_capelin/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.273438]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.148438, -0.039062, -0.023438], rotation: [0, 18.8, -15]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.148438, -0.039062, -0.023438], rotation: [0, -18.8, 15]}
   animations:
     swim:
       length: 20

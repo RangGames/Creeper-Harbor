@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/flame_king_carp/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/flame_king_carp/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/flame_king_carp/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.242188], part: {item_model: "harbor:fish/flame_king_carp/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.054688, 0.070312], rotation: [0, 24.6, -14.2], part: {item_model: "harbor:fish/flame_king_carp/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.054688, 0.070312], rotation: [0, -24.6, 14.2], part: {item_model: "harbor:fish/flame_king_carp/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.242188]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.054688, 0.070312], rotation: [0, 24.6, -14.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.054688, 0.070312], rotation: [0, -24.6, 14.2]}
   animations:
     swim:
       length: 20

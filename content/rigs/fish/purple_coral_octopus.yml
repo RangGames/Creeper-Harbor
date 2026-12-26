@@ -6,8 +6,8 @@
   default_animation: swim
   bones:
     - {name: mantle, pivot: [0, 0.34375, -0.007812], part: {item_model: "harbor:fish/purple_coral_octopus/mantle"}}
-    - {name: fin_side_right, parent: mantle, pivot: [0.148438, 0, -0.554688], part: {item_model: "harbor:fish/purple_coral_octopus/fin_side_right"}}
-    - {name: fin_side_left, parent: mantle, pivot: [-0.148438, 0, -0.554688], part: {item_model: "harbor:fish/purple_coral_octopus/fin_side_left"}}
+    - {name: fin_side_right, parent: mantle, pivot: [0.148438, 0, -0.554688]}
+    - {name: fin_side_left, parent: mantle, pivot: [-0.148438, 0, -0.554688]}
     - {name: head, parent: mantle, pivot: [0.09375, 0.03125, 0.257812], part: {item_model: "harbor:fish/purple_coral_octopus/head"}}
     - {name: arm_0, parent: head, pivot: [0.0625, 0.15625, -0.0625], part: {item_model: "harbor:fish/purple_coral_octopus/arm_0"}}
     - {name: arm_0_tip, parent: arm_0, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/purple_coral_octopus/arm_0_tip"}}

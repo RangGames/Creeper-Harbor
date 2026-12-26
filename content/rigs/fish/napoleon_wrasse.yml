@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/napoleon_wrasse/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/napoleon_wrasse/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/napoleon_wrasse/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.171875], part: {item_model: "harbor:fish/napoleon_wrasse/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.234375, -0.046875, 0.078125], rotation: [-0.01, 29.2, -4.21], part: {item_model: "harbor:fish/napoleon_wrasse/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.234375, -0.046875, 0.078125], rotation: [-0.01, -29.2, 4.21], part: {item_model: "harbor:fish/napoleon_wrasse/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.171875]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.234375, -0.046875, 0.078125], rotation: [-0.01, 29.2, -4.21]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.234375, -0.046875, 0.078125], rotation: [-0.01, -29.2, 4.21]}
   animations:
     swim:
       length: 20

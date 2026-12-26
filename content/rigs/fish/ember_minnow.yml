@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ember_minnow/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ember_minnow/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/ember_minnow/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.21875], part: {item_model: "harbor:fish/ember_minnow/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.101562, -0.039062, -0.023438], rotation: [0, 37, -11.8], part: {item_model: "harbor:fish/ember_minnow/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.101562, -0.039062, -0.023438], rotation: [0, -37, 11.8], part: {item_model: "harbor:fish/ember_minnow/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.21875]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.101562, -0.039062, -0.023438], rotation: [0, 37, -11.8]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.101562, -0.039062, -0.023438], rotation: [0, -37, 11.8]}
   animations:
     swim:
       length: 20

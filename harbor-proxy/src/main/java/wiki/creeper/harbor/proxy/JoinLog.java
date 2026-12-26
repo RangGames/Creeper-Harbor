@@ -24,6 +24,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
+import wiki.creeper.harbor.common.account.ConsentPolicy;
 import wiki.creeper.harbor.common.db.Database;
 
 /**
@@ -47,7 +48,6 @@ final class JoinLog {
     private final Database db;
     private final byte[] secret;
     private final Logger log;
-    private final Map<UUID, Long> openRows = new ConcurrentHashMap<>();
     private final Map<UUID, String> pendingKick = new ConcurrentHashMap<>();
 
     JoinLog(Database db, String secret, Logger log) {
@@ -66,11 +66,8 @@ final class JoinLog {
         }
     }
 
-    /**
-     * Inserts a row. Returns a future that completes when done (so multi-account detection can
-     * follow on).
-     */
-    CompletableFuture<Void> joined(
+    /** Insert only after the backend committed a current receipt, in the same statement. */
+    CompletableFuture<Long> joined(
             UUID uuid,
             String name,
             String hash,
@@ -81,36 +78,34 @@ final class JoinLog {
                         c -> {
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "INSERT INTO join_log (uuid, name, ip_hash, protocol, client_brand, first_server) VALUES (?, ?, ?, ?, ?, ?)",
+                                            "INSERT INTO join_log (uuid, name, ip_hash, protocol, client_brand, first_server)"
+                                                    + " SELECT uuid, ?, ?, ?, ?, ? FROM player_consent WHERE uuid = ?"
+                                                    + " AND terms_version = ? AND privacy_version = ? AND age_confirmed = TRUE",
                                             Statement.RETURN_GENERATED_KEYS)) {
-                                ps.setString(1, uuid.toString());
-                                ps.setString(2, name);
-                                ps.setString(3, hash);
-                                ps.setInt(4, protocol);
+                                ps.setString(1, name);
+                                ps.setString(2, hash);
+                                ps.setInt(3, protocol);
                                 if (brand == null) {
-                                    ps.setNull(5, Types.VARCHAR);
+                                    ps.setNull(4, Types.VARCHAR);
                                 } else {
                                     ps.setString(
-                                            5,
+                                            4,
                                             brand.length() > 64 ? brand.substring(0, 64) : brand);
                                 }
-                                ps.setString(6, firstServer);
-                                ps.executeUpdate();
+                                ps.setString(5, firstServer);
+                                ps.setString(6, uuid.toString());
+                                ps.setObject(7, ConsentPolicy.TERMS);
+                                ps.setObject(8, ConsentPolicy.PRIVACY);
+                                if (ps.executeUpdate() != 1) return -1L;
                                 try (ResultSet keys = ps.getGeneratedKeys()) {
                                     return keys.next() ? keys.getLong(1) : -1L;
                                 }
                             }
                         })
-                .thenAccept(
-                        id -> {
-                            if (id > 0) {
-                                openRows.put(uuid, id);
-                            }
-                        })
                 .exceptionally(
                         e -> {
-                            log.warn("join_log 기록 실패: {}", uuid);
-                            return null;
+                            log.warn("접속 동의 확인 또는 접속 기록 저장에 실패했습니다.");
+                            return -1L;
                         });
     }
 
@@ -119,26 +114,29 @@ final class JoinLog {
         pendingKick.put(uuid, reason.length() > 255 ? reason.substring(0, 255) : reason);
     }
 
-    void left(UUID uuid) {
+    void left(UUID uuid, @Nullable CompletableFuture<Long> row) {
         String kickReason = pendingKick.remove(uuid);
-        Long id = openRows.remove(uuid);
-        if (id == null) {
-            return;
-        }
+        if (row == null) return;
+        // A fast disconnect may beat the insert. Close this session's row, never a later login.
         var _ =
-                db.asyncVoid(
-                                c -> {
-                                    try (PreparedStatement ps =
-                                            c.prepareStatement(
-                                                    "UPDATE join_log SET left_at = CURRENT_TIMESTAMP(3), kick_reason = ? WHERE id = ?")) {
-                                        if (kickReason == null) {
-                                            ps.setNull(1, Types.VARCHAR);
-                                        } else {
-                                            ps.setString(1, kickReason);
-                                        }
-                                        ps.setLong(2, id);
-                                        ps.executeUpdate();
-                                    }
+                row.thenCompose(
+                                id -> {
+                                    if (id <= 0)
+                                        return CompletableFuture.<Void>completedFuture(null);
+                                    return db.asyncVoid(
+                                            c -> {
+                                                try (PreparedStatement ps =
+                                                        c.prepareStatement(
+                                                                "UPDATE join_log SET left_at = CURRENT_TIMESTAMP(3), kick_reason = ? WHERE id = ?")) {
+                                                    if (kickReason == null) {
+                                                        ps.setNull(1, Types.VARCHAR);
+                                                    } else {
+                                                        ps.setString(1, kickReason);
+                                                    }
+                                                    ps.setLong(2, id);
+                                                    ps.executeUpdate();
+                                                }
+                                            });
                                 })
                         .exceptionally(e -> null);
     }

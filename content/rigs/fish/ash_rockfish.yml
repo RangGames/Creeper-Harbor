@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/ash_rockfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ash_rockfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/ash_rockfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.164062], part: {item_model: "harbor:fish/ash_rockfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.039062, 0.078125], rotation: [0, 25.3, -16.9], part: {item_model: "harbor:fish/ash_rockfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.039062, 0.078125], rotation: [0, -25.3, 16.9], part: {item_model: "harbor:fish/ash_rockfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.164062]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.039062, 0.078125], rotation: [0, 25.3, -16.9]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.039062, 0.078125], rotation: [0, -25.3, 16.9]}
   animations:
     swim:
       length: 20

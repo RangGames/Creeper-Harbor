@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.539062, -0.28125], part: {item_model: "harbor:fish/warped_trout/head"}}
     - {name: body_1, pivot: [0, 0.539062, -0.28125], part: {item_model: "harbor:fish/warped_trout/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/warped_trout/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/warped_trout/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/warped_trout/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/warped_trout/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.242188], part: {item_model: "harbor:fish/warped_trout/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.289062, 0, -0.03125], rotation: [0, 17.4, -10.01], part: {item_model: "harbor:fish/warped_trout/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.289062, 0, -0.03125], rotation: [0, -17.4, 10.01], part: {item_model: "harbor:fish/warped_trout/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.242188]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.289062, 0, -0.03125], rotation: [0, 17.4, -10.01]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.289062, 0, -0.03125], rotation: [0, -17.4, 10.01]}
   animations:
     swim:
       length: 20

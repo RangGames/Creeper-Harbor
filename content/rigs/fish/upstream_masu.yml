@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.382812, -0.28125], part: {item_model: "harbor:fish/upstream_masu/head"}}
     - {name: body_1, pivot: [0, 0.382812, -0.28125], part: {item_model: "harbor:fish/upstream_masu/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/upstream_masu/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.226562]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/upstream_masu/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/upstream_masu/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/upstream_masu/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.234375], part: {item_model: "harbor:fish/upstream_masu/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.210938, -0.03125, -0.007812], rotation: [0, 15.1, -7.8], part: {item_model: "harbor:fish/upstream_masu/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.210938, -0.03125, -0.007812], rotation: [0, -15.1, 7.8], part: {item_model: "harbor:fish/upstream_masu/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.234375]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.210938, -0.03125, -0.007812], rotation: [0, 15.1, -7.8]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.210938, -0.03125, -0.007812], rotation: [0, -15.1, 7.8]}
   animations:
     swim:
       length: 20

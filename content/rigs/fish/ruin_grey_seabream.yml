@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.398438, -0.289062], part: {item_model: "harbor:fish/ruin_grey_seabream/head"}}
     - {name: body_1, pivot: [0, 0.398438, -0.289062], part: {item_model: "harbor:fish/ruin_grey_seabream/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/ruin_grey_seabream/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.242188]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/ruin_grey_seabream/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/ruin_grey_seabream/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ruin_grey_seabream/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.210938], part: {item_model: "harbor:fish/ruin_grey_seabream/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.289062, -0.085938, 0.085938], rotation: [0, 31.7, -8.89], part: {item_model: "harbor:fish/ruin_grey_seabream/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.289062, -0.085938, 0.085938], rotation: [0, -31.7, 8.89], part: {item_model: "harbor:fish/ruin_grey_seabream/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.210938]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.289062, -0.085938, 0.085938], rotation: [0, 31.7, -8.89]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.289062, -0.085938, 0.085938], rotation: [0, -31.7, 8.89]}
   animations:
     swim:
       length: 20

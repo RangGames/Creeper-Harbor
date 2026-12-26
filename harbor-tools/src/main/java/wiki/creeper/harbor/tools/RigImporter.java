@@ -12,9 +12,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import wiki.creeper.harbor.common.rig.Quat;
@@ -42,6 +44,8 @@ import wiki.creeper.harbor.common.rig.Xform;
  * <ul>
  *   <li>Bones without a model (root, etc.) have no values in the baked frames, so they are dropped
  *       and their children attach to the nearest ancestor with a model (or the rig origin).
+ *   <li>An explicit empty model still has source transforms. Keep its bone, animation channels and
+ *       hitbox, omitting only the display part.
  *   <li>The rest pose resolves the source {@code bones[].rest} (world) into local transforms the
  *       same way.
  *   <li>The sample interval step matches the server bake interval (balance.yml rig.fps → 20/fps
@@ -101,8 +105,8 @@ final class RigImporter {
 
     /**
      * Converts every *.json in rigsDir and writes
-     * contentDir/rigs/&lt;category&gt;/&lt;name&gt;.yml. Old yml files in the written category
-     * folders are deleted.
+     * contentDir/rigs/&lt;category&gt;/&lt;name&gt;.yml. Fish may also come from a separate
+     * Blockbench converter. Update only the supplied fish, while boss imports replace their folder.
      */
     static List<Converted> run(Path rigsDir, Path contentDir, int step) throws IOException {
         List<Path> sources;
@@ -115,6 +119,7 @@ final class RigImporter {
         if (sources.isEmpty()) {
             throw new IOException("리그 JSON이 없습니다: " + rigsDir);
         }
+        Path namespace = rigsDir.resolve("../..").normalize();
         List<Converted> out = new ArrayList<>();
         for (Path source : sources) {
             JsonObject json;
@@ -122,7 +127,7 @@ final class RigImporter {
                 json = JsonParser.parseReader(reader).getAsJsonObject();
             }
             try {
-                out.add(convert(json, step));
+                out.add(convert(json, step, emptyFishModels(namespace, json)));
             } catch (RuntimeException e) {
                 throw new IOException(
                         source.getFileName() + ": " + String.valueOf(e.getMessage()), e);
@@ -131,6 +136,7 @@ final class RigImporter {
         for (String category : out.stream().map(Converted::category).distinct().toList()) {
             Path target = contentDir.resolve("rigs").resolve(category);
             Files.createDirectories(target);
+            if (category.equals("fish")) continue;
             try (Stream<Path> old = Files.list(target)) {
                 for (Path p :
                         old.filter(p -> p.getFileName().toString().endsWith(".yml")).toList()) {
@@ -143,6 +149,32 @@ final class RigImporter {
             Files.writeString(target.resolve(c.name() + ".yml"), c.yaml(), StandardCharsets.UTF_8);
         }
         return out;
+    }
+
+    // Only skip direct, parentless empty geometry. Model overrides and incomplete exports
+    // must retain their display because a client may still resolve a visible item.
+    private static Set<String> emptyFishModels(Path namespace, JsonObject rig) throws IOException {
+        if (!string(rig, "id").startsWith("harbor:fish/")) return Set.of();
+        Set<String> empty = new HashSet<>();
+        for (JsonElement entry : rig.getAsJsonArray("bones")) {
+            String key = optString(entry.getAsJsonObject(), "item_model");
+            if (key == null || !key.matches("harbor:fish/[a-z0-9_-]+/[a-z0-9_-]+")) continue;
+            String path = key.substring("harbor:".length());
+            Path item = namespace.resolve("items/" + path + ".json");
+            Path model = namespace.resolve("models/item/" + path + ".json");
+            if (!Files.isRegularFile(item) || !Files.isRegularFile(model)) continue;
+            JsonObject def = JsonParser.parseString(Files.readString(item)).getAsJsonObject();
+            if (!(def.get("model") instanceof JsonObject direct)
+                    || !"minecraft:model".equals(optString(direct, "type"))
+                    || !("harbor:item/" + path).equals(optString(direct, "model"))) continue;
+            JsonObject mesh = JsonParser.parseString(Files.readString(model)).getAsJsonObject();
+            if (!mesh.has("parent")
+                    && mesh.get("elements") instanceof JsonArray elements
+                    && elements.isEmpty()) {
+                empty.add(key);
+            }
+        }
+        return empty;
     }
 
     // ------------------------------------------------------------------ Conversion
@@ -165,6 +197,10 @@ final class RigImporter {
             JsonObject json) {}
 
     static Converted convert(JsonObject json, int step) {
+        return convert(json, step, Set.of());
+    }
+
+    private static Converted convert(JsonObject json, int step, Set<String> emptyModels) {
         if (step < 1 || step > 20) {
             throw new IllegalArgumentException("step은 1~20이어야 합니다: " + step);
         }
@@ -230,6 +266,10 @@ final class RigImporter {
             throw new IllegalArgumentException("item_model이 있는 본이 없습니다");
         }
 
+        if (bones.stream().allMatch(b -> emptyModels.contains(b.model()))) {
+            throw new IllegalArgumentException("표시할 모델이 없는 리그입니다: " + id);
+        }
+
         StringBuilder y = new StringBuilder();
         y.append(HEADER);
         y.append("- id: rig/").append(category).append('/').append(name).append('\n');
@@ -270,12 +310,14 @@ final class RigImporter {
             if (!isOne(b.scale(), 0)) {
                 y.append(", scale: ").append(vec(b.scale(), 4));
             }
-            y.append(", part: {item_model: \"").append(b.model()).append('"');
-            String glow = optString(b.json(), "glow_color");
-            if (glow != null) {
-                y.append(", glow_color: \"").append(glow).append('"');
+            if (!emptyModels.contains(b.model())) {
+                y.append(", part: {item_model: \"").append(b.model()).append('"');
+                String glow = optString(b.json(), "glow_color");
+                if (glow != null) {
+                    y.append(", glow_color: \"").append(glow).append('"');
+                }
+                y.append('}');
             }
-            y.append('}');
             JsonObject hitbox = b.json().getAsJsonObject("hitbox");
             if (hitbox != null) {
                 y.append(", hitbox: {width: ")

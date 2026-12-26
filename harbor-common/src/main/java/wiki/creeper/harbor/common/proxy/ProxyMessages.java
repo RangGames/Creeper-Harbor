@@ -195,8 +195,8 @@ public final class ProxyMessages {
     // ------------------------------------------------------------------ Network presence
 
     /**
-     * Proxy → every backend: the player connected to the network (proxy login done, before the
-     * first backend). Not sent for server moves inside the network (proposed).
+     * Proxy → every backend: the player reached a non-limbo backend with current consent. Not sent
+     * for server moves inside the network (proposed).
      */
     public record NetworkJoin(UUID player, String name) {}
 

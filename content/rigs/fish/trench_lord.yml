@@ -12,8 +12,8 @@
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.40625], part: {item_model: "harbor:fish/trench_lord/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/trench_lord/tail"}}
     - {name: jaw, parent: head, pivot: [0, -0.171875, -0.007812], part: {item_model: "harbor:fish/trench_lord/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.40625, -0.015625, 0.0625], rotation: [0, 35.1, -15.7], part: {item_model: "harbor:fish/trench_lord/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.40625, -0.015625, 0.0625], rotation: [0, -35.1, 15.7], part: {item_model: "harbor:fish/trench_lord/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.40625, -0.015625, 0.0625], rotation: [0, 35.1, -15.7]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.40625, -0.015625, 0.0625], rotation: [0, -35.1, 15.7]}
   animations:
     swim:
       length: 20

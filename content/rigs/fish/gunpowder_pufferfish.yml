@@ -11,8 +11,8 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/gunpowder_pufferfish/body_3"}}
     - {name: tail, parent: body_3, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/gunpowder_pufferfish/tail"}}
     - {name: jaw, parent: head, pivot: [0, 0, -0.210938], part: {item_model: "harbor:fish/gunpowder_pufferfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.304688, 0.015625, 0], rotation: [0, 40, -10], part: {item_model: "harbor:fish/gunpowder_pufferfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.304688, 0.015625, 0], rotation: [0, -40, 10], part: {item_model: "harbor:fish/gunpowder_pufferfish/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.304688, 0.015625, 0], rotation: [0, 40, -10]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.304688, 0.015625, 0], rotation: [0, -40, 10]}
   animations:
     swim:
       length: 24

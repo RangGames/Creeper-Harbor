@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.40625, -0.273438], part: {item_model: "harbor:fish/island_saury/head"}}
     - {name: body_1, pivot: [0, 0.40625, -0.273438], part: {item_model: "harbor:fish/island_saury/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/island_saury/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.273438]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/island_saury/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/island_saury/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/island_saury/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.3125], part: {item_model: "harbor:fish/island_saury/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.21875, -0.023438, 0.007812], rotation: [0, 29.8, -12.2], part: {item_model: "harbor:fish/island_saury/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.21875, -0.023438, 0.007812], rotation: [0, -29.8, 12.2], part: {item_model: "harbor:fish/island_saury/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.3125]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.21875, -0.023438, 0.007812], rotation: [0, 29.8, -12.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.21875, -0.023438, 0.007812], rotation: [0, -29.8, 12.2]}
   animations:
     swim:
       length: 20

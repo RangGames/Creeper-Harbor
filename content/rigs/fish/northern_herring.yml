@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/northern_herring/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/northern_herring/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/northern_herring/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.03125, -0.242188], part: {item_model: "harbor:fish/northern_herring/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.3125, -0.03125, -0.007812], rotation: [0, 23.3, -12.3], part: {item_model: "harbor:fish/northern_herring/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.3125, -0.03125, -0.007812], rotation: [0, -23.3, 12.3], part: {item_model: "harbor:fish/northern_herring/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.03125, -0.242188]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.3125, -0.03125, -0.007812], rotation: [0, 23.3, -12.3]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.3125, -0.03125, -0.007812], rotation: [0, -23.3, 12.3]}
   animations:
     swim:
       length: 20

@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/deep_lanternfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/deep_lanternfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/deep_lanternfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.164062], part: {item_model: "harbor:fish/deep_lanternfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.109375, 0, 0.03125], rotation: [0, 33.6, -13.61], part: {item_model: "harbor:fish/deep_lanternfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.109375, 0, 0.03125], rotation: [0, -33.6, 13.61], part: {item_model: "harbor:fish/deep_lanternfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.164062]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.109375, 0, 0.03125], rotation: [0, 33.6, -13.61]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.109375, 0, 0.03125], rotation: [0, -33.6, 13.61]}
   animations:
     swim:
       length: 20

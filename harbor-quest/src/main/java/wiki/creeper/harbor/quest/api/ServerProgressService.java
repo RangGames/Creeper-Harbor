@@ -11,7 +11,7 @@ public interface ServerProgressService {
     /**
      * Climax status.
      *
-     * @param requiredClears max(minimum count, active players × ratio)
+     * @param requiredClears max(minimum capped by season population, active players × ratio)
      * @param flagged whether the server flag climax_ready is already set
      */
     record ClimaxStatus(

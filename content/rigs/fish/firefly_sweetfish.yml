@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.414062, -0.296875], part: {item_model: "harbor:fish/firefly_sweetfish/head"}}
     - {name: body_1, pivot: [0, 0.414062, -0.296875], part: {item_model: "harbor:fish/firefly_sweetfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/firefly_sweetfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.25]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/firefly_sweetfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/firefly_sweetfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/firefly_sweetfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.257812], part: {item_model: "harbor:fish/firefly_sweetfish/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.273438, -0.03125, 0], rotation: [0, 22.6, -4.5], part: {item_model: "harbor:fish/firefly_sweetfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.273438, -0.03125, 0], rotation: [0, -22.6, 4.5], part: {item_model: "harbor:fish/firefly_sweetfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.257812]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.273438, -0.03125, 0], rotation: [0, 22.6, -4.5]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.273438, -0.03125, 0], rotation: [0, -22.6, 4.5]}
   animations:
     swim:
       length: 20

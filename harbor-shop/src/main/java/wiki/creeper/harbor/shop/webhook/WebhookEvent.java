@@ -103,7 +103,10 @@ public record WebhookEvent(String id, String type, JsonObject subject) {
             return tx;
         }
         JsonObject last = obj(subject, "last_payment");
-        return last == null ? null : str(last, "transaction_id");
+        String recent = last == null ? null : str(last, "transaction_id");
+        if (recent != null || !RECURRING_STARTED.equals(type)) return recent;
+        JsonObject initial = obj(subject, "initial_payment");
+        return initial == null ? null : str(initial, "transaction_id");
     }
 
     public Optional<Payment> payment() {

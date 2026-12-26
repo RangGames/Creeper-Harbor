@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/parrot_scarus/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/parrot_scarus/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/parrot_scarus/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.234375], part: {item_model: "harbor:fish/parrot_scarus/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.070312, 0.046875], rotation: [0, 17.1, -17.1], part: {item_model: "harbor:fish/parrot_scarus/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.070312, 0.046875], rotation: [0, -17.1, 17.1], part: {item_model: "harbor:fish/parrot_scarus/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.234375]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.070312, 0.046875], rotation: [0, 17.1, -17.1]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.070312, 0.046875], rotation: [0, -17.1, 17.1]}
   animations:
     swim:
       length: 20

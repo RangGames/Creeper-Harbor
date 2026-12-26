@@ -70,8 +70,14 @@ public final class WandererSchedule {
 
     /** Whether a conditional candidate (time, weather) should appear now. */
     public static boolean visible(NpcDef.Candidate candidate, String time, String weather) {
+        return visible(candidate, time, weather, false);
+    }
+
+    /** Weather-locked worlds retain the time requirement even when storms cannot occur. */
+    public static boolean visible(
+            NpcDef.Candidate candidate, String time, String weather, boolean fixedWeather) {
         return Conditions.matches(candidate.time(), time)
-                && Conditions.matches(candidate.weather(), weather);
+                && (fixedWeather || Conditions.matches(candidate.weather(), weather));
     }
 
     private static long mix(long z) {

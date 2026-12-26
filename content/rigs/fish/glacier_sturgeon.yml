@@ -8,14 +8,14 @@
     - {name: head, pivot: [0, 0.367188, -0.492188], part: {item_model: "harbor:fish/glacier_sturgeon/head"}}
     - {name: body_1, pivot: [0, 0.367188, -0.492188], part: {item_model: "harbor:fish/glacier_sturgeon/body_1"}}
     - {name: body_2, parent: body_1, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/glacier_sturgeon/body_2"}}
-    - {name: body_3, parent: body_2, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/glacier_sturgeon/body_3"}}
+    - {name: body_3, parent: body_2, pivot: [0, 0, 0.375]}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.375], part: {item_model: "harbor:fish/glacier_sturgeon/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.34375], part: {item_model: "harbor:fish/glacier_sturgeon/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.445312], part: {item_model: "harbor:fish/glacier_sturgeon/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.273438, -0.015625, -0.0625], rotation: [0, 35.99, -14.21], part: {item_model: "harbor:fish/glacier_sturgeon/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.273438, -0.015625, -0.0625], rotation: [0, -35.99, 14.21], part: {item_model: "harbor:fish/glacier_sturgeon/fin_pectoral_left"}}
-    - {name: barbel, parent: head, pivot: [0.085938, -0.046875, -0.523438], rotation: [44.99, 10, -0.01], part: {item_model: "harbor:fish/glacier_sturgeon/barbel"}}
-    - {name: barbel_left, parent: head, pivot: [-0.085938, -0.046875, -0.523438], rotation: [44.99, -10, 0.01], part: {item_model: "harbor:fish/glacier_sturgeon/barbel_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.445312]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.273438, -0.015625, -0.0625], rotation: [0, 35.99, -14.21]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.273438, -0.015625, -0.0625], rotation: [0, -35.99, 14.21]}
+    - {name: barbel, parent: head, pivot: [0.085938, -0.046875, -0.523438], rotation: [44.99, 10, -0.01]}
+    - {name: barbel_left, parent: head, pivot: [-0.085938, -0.046875, -0.523438], rotation: [44.99, -10, 0.01]}
   animations:
     swim:
       length: 20

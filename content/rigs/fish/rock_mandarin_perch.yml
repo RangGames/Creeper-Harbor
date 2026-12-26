@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.34375, -0.382812], part: {item_model: "harbor:fish/rock_mandarin_perch/head"}}
     - {name: body_1, pivot: [0, 0.34375, -0.382812], part: {item_model: "harbor:fish/rock_mandarin_perch/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/rock_mandarin_perch/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/rock_mandarin_perch/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/rock_mandarin_perch/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/rock_mandarin_perch/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.125], part: {item_model: "harbor:fish/rock_mandarin_perch/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.070312, 0.085938], rotation: [0, 30.2, -11.4], part: {item_model: "harbor:fish/rock_mandarin_perch/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.070312, 0.085938], rotation: [0, -30.2, 11.4], part: {item_model: "harbor:fish/rock_mandarin_perch/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.125]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.070312, 0.085938], rotation: [0, 30.2, -11.4]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.070312, 0.085938], rotation: [0, -30.2, 11.4]}
   animations:
     swim:
       length: 20

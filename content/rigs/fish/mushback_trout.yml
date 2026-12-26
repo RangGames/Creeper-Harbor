@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/mushback_trout/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/mushback_trout/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/mushback_trout/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.164062], part: {item_model: "harbor:fish/mushback_trout/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.023438, 0.0625], rotation: [0, 15.1, -12.6], part: {item_model: "harbor:fish/mushback_trout/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.023438, 0.0625], rotation: [0, -15.1, 12.6], part: {item_model: "harbor:fish/mushback_trout/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.164062]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.023438, 0.0625], rotation: [0, 15.1, -12.6]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.023438, 0.0625], rotation: [0, -15.1, 12.6]}
   animations:
     swim:
       length: 20

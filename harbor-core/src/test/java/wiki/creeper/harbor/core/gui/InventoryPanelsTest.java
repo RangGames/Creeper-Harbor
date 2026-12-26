@@ -317,6 +317,47 @@ class InventoryPanelsTest {
     }
 
     @Test
+    void dayBookReservesTheCompassCellOnlyWhenJourneyIsPresent() {
+        for (boolean journey : new boolean[] {false, true}) {
+            var tiles = new java.util.ArrayList<String>();
+            var positions = new java.util.ArrayList<Integer>();
+            var c =
+                    new Sample(5) {
+                        @Override
+                        Material type(int s) {
+                            return s == 8 && journey ? Material.COMPASS : Material.AIR;
+                        }
+
+                        @Override
+                        void tile(String style, int x, int y, int w, int h) {
+                            if (y == 23) tiles.add(style + "/" + x + "/" + w);
+                            super.tile(style, x, y, w, h);
+                        }
+
+                        @Override
+                        void text(int x, int y, int max, String value, int color) {
+                            if (value.equals("살펴보기")) {
+                                positions.add(x);
+                                assertTrue(x + max / 2 <= (journey ? 150 : 168));
+                            }
+                            super.text(x, y, max, value, color);
+                        }
+                    };
+            c.slots.set(0);
+            c.slots.set(8, journey);
+            c.finish(CatalogPanels.draw(c, "DayBook#open"));
+            assertEquals(
+                    journey
+                            ? java.util.List.of("d/8/104", "a/116/34")
+                            : java.util.List.of("d/8/160"),
+                    tiles);
+            assertEquals(java.util.List.of(journey ? 133 : 150), positions);
+            assertEquals(journey, c.cells.get(8));
+            assertFalse(c.cells.get(0));
+        }
+    }
+
+    @Test
     void mailTabsAndEmptyStateMatchTheActiveView() {
         for (int view = 0; view < 3; view++) {
             boolean archive = view == 2;

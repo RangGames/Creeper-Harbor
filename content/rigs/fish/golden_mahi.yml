@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.40625, -0.273438], part: {item_model: "harbor:fish/golden_mahi/head"}}
     - {name: body_1, pivot: [0, 0.40625, -0.273438], part: {item_model: "harbor:fish/golden_mahi/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/golden_mahi/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.25]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/golden_mahi/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/golden_mahi/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/golden_mahi/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.179688], part: {item_model: "harbor:fish/golden_mahi/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.039062, 0.015625], rotation: [0, 21.9, -6.9], part: {item_model: "harbor:fish/golden_mahi/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.039062, 0.015625], rotation: [0, -21.9, 6.9], part: {item_model: "harbor:fish/golden_mahi/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.179688]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.039062, 0.015625], rotation: [0, 21.9, -6.9]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.039062, 0.015625], rotation: [0, -21.9, 6.9]}
   animations:
     swim:
       length: 20

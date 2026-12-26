@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.34375, -0.234375], part: {item_model: "harbor:fish/lion_scorpionfish/head"}}
     - {name: body_1, pivot: [0, 0.34375, -0.234375], part: {item_model: "harbor:fish/lion_scorpionfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/lion_scorpionfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.1875]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/lion_scorpionfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/lion_scorpionfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/lion_scorpionfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.117188], part: {item_model: "harbor:fish/lion_scorpionfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.117188, -0.03125, 0], rotation: [0, 22.1, -13.7], part: {item_model: "harbor:fish/lion_scorpionfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.117188, -0.03125, 0], rotation: [0, -22.1, 13.7], part: {item_model: "harbor:fish/lion_scorpionfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.117188]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.117188, -0.03125, 0], rotation: [0, 22.1, -13.7]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.117188, -0.03125, 0], rotation: [0, -22.1, 13.7]}
   animations:
     swim:
       length: 20

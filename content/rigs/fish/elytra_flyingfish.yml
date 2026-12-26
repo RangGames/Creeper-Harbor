@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.40625, -0.335938], part: {item_model: "harbor:fish/elytra_flyingfish/head"}}
     - {name: body_1, pivot: [0, 0.40625, -0.335938], part: {item_model: "harbor:fish/elytra_flyingfish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/elytra_flyingfish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.28125]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/elytra_flyingfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/elytra_flyingfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/elytra_flyingfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.296875], part: {item_model: "harbor:fish/elytra_flyingfish/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.195312, 0.039062, -0.070312], rotation: [0, 35, -20], part: {item_model: "harbor:fish/elytra_flyingfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.195312, 0.039062, -0.070312], rotation: [0, -35, 20], part: {item_model: "harbor:fish/elytra_flyingfish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.296875]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.195312, 0.039062, -0.070312], rotation: [0, 35, -20]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.195312, 0.039062, -0.070312], rotation: [0, -35, 20]}
   animations:
     swim:
       length: 20

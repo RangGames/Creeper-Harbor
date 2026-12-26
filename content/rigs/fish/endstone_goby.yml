@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/endstone_goby/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/endstone_goby/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/endstone_goby/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.21875], part: {item_model: "harbor:fish/endstone_goby/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, 0, 0.03125], rotation: [0, 32, -8.5], part: {item_model: "harbor:fish/endstone_goby/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, 0, 0.03125], rotation: [0, -32, 8.5], part: {item_model: "harbor:fish/endstone_goby/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.21875]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.242188, 0, 0.03125], rotation: [0, 32, -8.5]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.242188, 0, 0.03125], rotation: [0, -32, 8.5]}
   animations:
     swim:
       length: 20

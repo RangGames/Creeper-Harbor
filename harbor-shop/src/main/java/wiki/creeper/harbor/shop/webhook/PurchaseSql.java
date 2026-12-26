@@ -37,22 +37,13 @@ final class PurchaseSql {
     }
 
     static List<Row> rows(Connection c, String tx) throws SQLException {
-        return rows(c, tx, true);
-    }
-
-    static List<Row> rowsNoLock(Connection c, String tx) throws SQLException {
-        return rows(c, tx, false);
-    }
-
-    private static List<Row> rows(Connection c, String tx, boolean lock) throws SQLException {
         List<Row> rows = new ArrayList<>();
         try (PreparedStatement ps =
                 c.prepareStatement(
                         "SELECT tx_id, uuid, COALESCE(kind, ''), pearls, state, reversed_pearls, debt_added"
-                                + " FROM purchases WHERE tx_id = ? OR tx_id LIKE ?"
-                                + (lock ? " FOR UPDATE" : ""))) {
+                                + " FROM purchases WHERE tx_id = ? OR tx_id LIKE ? ESCAPE '!' FOR UPDATE")) {
             ps.setString(1, tx);
-            ps.setString(2, tx + "#%");
+            ps.setString(2, linesPattern(tx));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String uuid = rs.getString(2);
@@ -69,6 +60,10 @@ final class PurchaseSql {
             }
         }
         return rows;
+    }
+
+    static String linesPattern(String tx) {
+        return tx.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "#%";
     }
 
     static void setState(Connection c, String tx, String state, @Nullable String detail)

@@ -139,9 +139,17 @@ public final class DonorManager implements DonorService {
             int ended = 0;
             for (SubscriptionRepository.Subscription s : open) {
                 if (DonorGrace.shouldEnd(s.state(), s.periodEnd(), now, grace)) {
-                    endAndRevoke(s.player(), s.tier());
-                    ended++;
-                    continue;
+                    if (endAndRevoke(s, now, grace)) {
+                        ended++;
+                        continue;
+                    }
+                    // A renewal may have committed since the initial scan.
+                    UUID id = s.player();
+                    s =
+                            rt.api()
+                                    .database()
+                                    .tx(c -> SubscriptionRepository.subscription(c, id))
+                                    .orElse(s);
                 }
                 DonorTier tier =
                         DonorGrace.effective(s.state(), s.tier(), s.periodEnd(), now, grace);
@@ -176,11 +184,28 @@ public final class DonorManager implements DonorService {
         reconcile(true);
     }
 
-    private void endAndRevoke(UUID player, DonorTier tier) throws java.sql.SQLException {
+    private boolean endAndRevoke(
+            SubscriptionRepository.Subscription expected, Instant now, Duration grace)
+            throws java.sql.SQLException {
+        UUID player = expected.player();
+        DonorTier tier = expected.tier();
         boolean ended =
-                rt.api().database().tx(c -> SubscriptionRepository.endSubscription(c, player));
-        syncRedis(player, DonorTier.NONE);
+                rt.api()
+                        .database()
+                        .tx(
+                                c -> {
+                                    var locked = SubscriptionRepository.lockCycle(c, player);
+                                    if (locked.isEmpty()
+                                            || !expected.equals(locked.get().subscription())
+                                            || !DonorGrace.shouldEnd(
+                                                    expected.state(),
+                                                    expected.periodEnd(),
+                                                    now,
+                                                    grace)) return false;
+                                    return SubscriptionRepository.endSubscription(c, player);
+                                });
         if (ended) {
+            syncRedis(player, DonorTier.NONE);
             rt.log().info("후원 종료 (유예 만료): {} {}", player, tier);
             ShopSettings.DonorPerk perk = rt.settings().perk(tier);
             String title = perk.title();
@@ -195,6 +220,7 @@ public final class DonorManager implements DonorService {
             }
             rt.notifyPlayer(player, "DONOR", 0);
         }
+        return ended;
     }
 
     /**

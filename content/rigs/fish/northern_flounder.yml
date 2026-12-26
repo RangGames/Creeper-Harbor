@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/northern_flounder/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/northern_flounder/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.171875], part: {item_model: "harbor:fish/northern_flounder/tail"}}
-    - {name: jaw, parent: head, pivot: [0.023438, 0, -0.195312], part: {item_model: "harbor:fish/northern_flounder/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.101562, 0.03125, 0.023438], rotation: [-22.61, 0, -6.3], part: {item_model: "harbor:fish/northern_flounder/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [0.101562, -0.03125, 0.023438], rotation: [22.61, 0, 6.3], part: {item_model: "harbor:fish/northern_flounder/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0.023438, 0, -0.195312]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.101562, 0.03125, 0.023438], rotation: [-22.61, 0, -6.3]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [0.101562, -0.03125, 0.023438], rotation: [22.61, 0, 6.3]}
   animations:
     swim:
       length: 20

@@ -1,5 +1,6 @@
 package wiki.creeper.harbor.common.session;
 
+import io.lettuce.core.RedisCommandTimeoutException;
 import io.lettuce.core.RedisException;
 import io.lettuce.core.ScriptOutputType;
 import java.lang.System.Logger.Level;
@@ -212,12 +213,23 @@ public final class SessionLocks {
         }
         String[] keys = players.stream().map(SessionLocks::key).toArray(String[]::new);
         try {
-            @Nullable Long result = eval(REFRESH, keys, server, ttl());
-            return result == null ? 0 : result.intValue();
+            try {
+                return refreshOwned(keys, server);
+            } catch (RedisCommandTimeoutException timeout) {
+                // Only renew existing locks still owned by this server. Never retry a transfer,
+                // release or acquisition whose result was lost in transit.
+                LOG.log(Level.WARNING, "세션 잠금 연장 응답 지연, 소유권 확인 후 한 번 재시도합니다.");
+                return refreshOwned(keys, server);
+            }
         } catch (RedisException e) {
             LOG.log(Level.WARNING, "세션 잠금 연장 실패: " + e.getMessage());
             return 0;
         }
+    }
+
+    private int refreshOwned(String[] keys, String server) {
+        @Nullable Long result = eval(REFRESH, keys, server, ttl());
+        return result == null ? 0 : result.intValue();
     }
 
     // Only handoff locks have a fixed deadline. Read type and expiry atomically because a
@@ -242,7 +254,7 @@ public final class SessionLocks {
     }
 
     public Optional<LockState> inspect(UUID player) {
-        String raw = redis.sync().get(key(player));
+        String raw = redis.sessions().get(key(player));
         return raw == null ? Optional.empty() : LockState.decode(raw);
     }
 
@@ -257,7 +269,7 @@ public final class SessionLocks {
     }
 
     private @Nullable Long eval(String script, String[] keys, String... args) {
-        return redis.sync().eval(script, ScriptOutputType.INTEGER, keys, args);
+        return redis.sessions().eval(script, ScriptOutputType.INTEGER, keys, args);
     }
 
     private static String ttl() {

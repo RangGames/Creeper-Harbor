@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.21875], part: {item_model: "harbor:fish/striped_wrasse/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/striped_wrasse/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/striped_wrasse/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.226562], part: {item_model: "harbor:fish/striped_wrasse/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.226562, -0.007812, 0.023438], rotation: [0, 25, -10], part: {item_model: "harbor:fish/striped_wrasse/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.226562, -0.007812, 0.023438], rotation: [0, -25, 10], part: {item_model: "harbor:fish/striped_wrasse/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.226562]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.226562, -0.007812, 0.023438], rotation: [0, 25, -10]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.226562, -0.007812, 0.023438], rotation: [0, -25, 10]}
   animations:
     swim:
       length: 20

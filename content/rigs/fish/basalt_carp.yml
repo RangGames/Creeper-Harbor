@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.359375, -0.257812], part: {item_model: "harbor:fish/basalt_carp/head"}}
     - {name: body_1, pivot: [0, 0.359375, -0.257812], part: {item_model: "harbor:fish/basalt_carp/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/basalt_carp/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.25]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/basalt_carp/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/basalt_carp/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.226562], part: {item_model: "harbor:fish/basalt_carp/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.273438], part: {item_model: "harbor:fish/basalt_carp/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.023438, 0.03125], rotation: [0, 21.7, -7.2], part: {item_model: "harbor:fish/basalt_carp/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.023438, 0.03125], rotation: [0, -21.7, 7.2], part: {item_model: "harbor:fish/basalt_carp/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.273438]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.34375, -0.023438, 0.03125], rotation: [0, 21.7, -7.2]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.34375, -0.023438, 0.03125], rotation: [0, -21.7, 7.2]}
   animations:
     swim:
       length: 20

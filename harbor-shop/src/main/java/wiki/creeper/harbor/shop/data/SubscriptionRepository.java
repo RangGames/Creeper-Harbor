@@ -71,12 +71,33 @@ public final class SubscriptionRepository {
         return rows;
     }
 
-    public static void upsertSubscription(Connection c, Subscription s) throws SQLException {
+    /** Lock the paid period and its exact purchase line in the caller's transaction. */
+    public static Optional<SubscriptionCycle> lockCycle(Connection c, UUID player)
+            throws SQLException {
         try (PreparedStatement ps =
                 c.prepareStatement(
-                        "INSERT INTO subscriptions (uuid, tier, tebex_recurring_id, state, period_end)"
-                                + " VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE tier = VALUES(tier),"
-                                + " tebex_recurring_id = COALESCE(VALUES(tebex_recurring_id), tebex_recurring_id),"
+                        "SELECT uuid, tier, tebex_recurring_id, state, period_end, payment_tx_id, suspended_state"
+                                + " FROM subscriptions WHERE uuid = ? FOR UPDATE")) {
+            ps.setString(1, player.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return Optional.empty();
+                String suspended = rs.getString(7);
+                return Optional.of(
+                        new SubscriptionCycle(
+                                subscriptionRow(rs),
+                                rs.getString(6),
+                                suspended == null ? null : DonorGrace.State.parse(suspended)));
+            }
+        }
+    }
+
+    public static void saveCycle(Connection c, SubscriptionCycle cycle) throws SQLException {
+        Subscription s = cycle.subscription();
+        try (PreparedStatement ps =
+                c.prepareStatement(
+                        "INSERT INTO subscriptions (uuid, tier, tebex_recurring_id, state, period_end, payment_tx_id, suspended_state)"
+                                + " VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE tier = VALUES(tier),"
+                                + " tebex_recurring_id = VALUES(tebex_recurring_id), payment_tx_id = VALUES(payment_tx_id), suspended_state = VALUES(suspended_state),"
                                 + " state = VALUES(state), period_end = VALUES(period_end)")) {
             ps.setString(1, s.player().toString());
             ps.setString(2, s.tier().name());
@@ -87,6 +108,9 @@ public final class SubscriptionRepository {
             } else {
                 ps.setTimestamp(5, Timestamp.from(s.periodEnd()));
             }
+            ShopRepository.setNullable(ps, 6, cycle.lineId());
+            var suspended = cycle.suspended();
+            ShopRepository.setNullable(ps, 7, suspended == null ? null : suspended.name());
             ps.executeUpdate();
         }
     }

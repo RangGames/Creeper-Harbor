@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.414062, -0.335938], part: {item_model: "harbor:fish/king_salmon/head"}}
     - {name: body_1, pivot: [0, 0.414062, -0.335938], part: {item_model: "harbor:fish/king_salmon/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/king_salmon/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.265625]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/king_salmon/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.265625], part: {item_model: "harbor:fish/king_salmon/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.242188], part: {item_model: "harbor:fish/king_salmon/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.195312], part: {item_model: "harbor:fish/king_salmon/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.328125, -0.046875, 0.03125], rotation: [0, 35.6, -5.9], part: {item_model: "harbor:fish/king_salmon/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.328125, -0.046875, 0.03125], rotation: [0, -35.6, 5.9], part: {item_model: "harbor:fish/king_salmon/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.195312]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.328125, -0.046875, 0.03125], rotation: [0, 35.6, -5.9]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.328125, -0.046875, 0.03125], rotation: [0, -35.6, 5.9]}
   animations:
     swim:
       length: 20

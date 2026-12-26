@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.320312, -0.367188], part: {item_model: "harbor:fish/riffle_aucha_perch/head"}}
     - {name: body_1, pivot: [0, 0.320312, -0.367188], part: {item_model: "harbor:fish/riffle_aucha_perch/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/riffle_aucha_perch/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.234375]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/riffle_aucha_perch/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/riffle_aucha_perch/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/riffle_aucha_perch/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.03125, -0.179688], part: {item_model: "harbor:fish/riffle_aucha_perch/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.21875, -0.015625, 0.039062], rotation: [0, 19.1, -10.1], part: {item_model: "harbor:fish/riffle_aucha_perch/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.21875, -0.015625, 0.039062], rotation: [0, -19.1, 10.1], part: {item_model: "harbor:fish/riffle_aucha_perch/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.03125, -0.179688]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.21875, -0.015625, 0.039062], rotation: [0, 19.1, -10.1]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.21875, -0.015625, 0.039062], rotation: [0, -19.1, 10.1]}
   animations:
     swim:
       length: 20

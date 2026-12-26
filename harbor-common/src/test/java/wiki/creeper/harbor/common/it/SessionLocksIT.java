@@ -51,6 +51,25 @@ class SessionLocksIT {
     }
 
     @Test
+    void sessionOperationsStayAvailableWhenNormalWritesAreQueued() {
+        UUID owner = UUID.randomUUID();
+        UUID away = UUID.randomUUID();
+        UUID free = UUID.randomUUID();
+        assertEquals(ClaimResult.CLAIMED, locks.claim(away, "other"));
+        redis.connection().setAutoFlushCommands(false);
+        try {
+            assertEquals(ClaimResult.CLAIMED, locks.claim(owner, "main"));
+            assertEquals(1, locks.refresh(List.of(owner, away, free), "main"));
+            assertEquals(ClaimResult.BUSY, locks.claim(away, "main"));
+            assertTrue(locks.inspect(free).isEmpty());
+            assertTrue(locks.release(owner, "main"));
+        } finally {
+            redis.connection().setAutoFlushCommands(true);
+            redis.connection().flushCommands();
+        }
+    }
+
+    @Test
     void firstJoinClaimsAndOtherServerIsBusy() {
         UUID player = UUID.randomUUID();
         assertEquals(ClaimResult.CLAIMED, locks.claim(player, "main-1"));

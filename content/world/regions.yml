@@ -126,13 +126,13 @@
 - id: region/frost_fjord
   order: 5
   hourly_gold: 3200
-  spawn: {x: 0.5, y: 30, z: -2500.5, yaw: 180}
+  spawn: {x: 0.5, y: 29, z: -2500.5, yaw: 180}
   unlock: {flags: [story/ch4_done], vehicle: [ship/icebreaker], first_entry_only: true}   # 메인 4장 + 첫 진입 쇄빙선
   areas:
     - {id: ice_field, bounds: [[-500, -2200], [500, -2200], [500, -1900], [-500, -1900]]}
     - {id: hunter_camp, bounds: [[300, -3000], [480, -3000], [480, -2850], [300, -2850]]}
   docks:
-    - {id: fjord_airship, kind: airship, x: 0.5, y: 46, z: -2500.5, yaw: 180}
+    - {id: fjord_airship, kind: airship, x: 0.5, y: 29, z: -2500.5, yaw: 180}
   treasure_sites:
     - {id: frozen_wreck, x: -380, y: 26, z: -2700, type: ruin}
     - {id: glacier_crack, x: 200, y: 32, z: -3050, type: cliff}
@@ -178,8 +178,8 @@
     - {id: trench_black_smoker, x: -2900, y: 28, z: -560}
     - {id: trench_silent_bay, x: -3280, y: 28, z: -80}
   env:
-    - {type: oxygen, surface_y: 28, depth: 20}
-  air_pockets: [[-3150, 5, 450], [-2800, -15, 120]]
+    - {type: oxygen, surface_y: 28, depth: 5}
+  air_pockets: [[-3150, 20, 450], [-2800, 20, 120]]
 
 - id: region/void_sea
   order: 7

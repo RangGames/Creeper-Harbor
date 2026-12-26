@@ -132,9 +132,9 @@ public final class Reconciler {
                         c -> {
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "SELECT SUM(amount_krw), COUNT(*) FROM purchases WHERE tx_id = ? OR tx_id LIKE ?")) {
+                                            "SELECT SUM(amount_krw), COUNT(*) FROM purchases WHERE tx_id = ? OR tx_id LIKE ? ESCAPE '!'")) {
                                 ps.setString(1, tx);
-                                ps.setString(2, tx + "#%");
+                                ps.setString(2, PurchaseSql.linesPattern(tx));
                                 try (ResultSet rs = ps.executeQuery()) {
                                     if (rs.next() && rs.getInt(2) > 0) {
                                         return Optional.of(rs.getLong(1));
@@ -143,11 +143,11 @@ public final class Reconciler {
                             }
                             try (PreparedStatement ps =
                                     c.prepareStatement(
-                                            "SELECT 1 FROM shop_webhook_inbox WHERE tx_id = ? LIMIT 1")) {
+                                            "SELECT 1 FROM shop_webhook_inbox WHERE tx_id = ? AND type = ? LIMIT 1")) {
                                 ps.setString(1, tx);
+                                ps.setString(2, WebhookEvent.PAYMENT_COMPLETED);
                                 try (ResultSet rs = ps.executeQuery()) {
-                                    // Already in the inbox (being processed) means it is not
-                                    // missing
+                                    // A schedule or reversal can precede the missing payment.
                                     return rs.next()
                                             ? Optional.of(IN_INBOX)
                                             : Optional.<Long>empty();

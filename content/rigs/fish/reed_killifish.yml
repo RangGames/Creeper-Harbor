@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.3125, -0.210938], part: {item_model: "harbor:fish/reed_killifish/head"}}
     - {name: body_1, pivot: [0, 0.3125, -0.210938], part: {item_model: "harbor:fish/reed_killifish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.148438], part: {item_model: "harbor:fish/reed_killifish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.148438]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/reed_killifish/body_3"}}
-    - {name: body_4, parent: body_3, pivot: [0, 0, 0.148438], part: {item_model: "harbor:fish/reed_killifish/body_4"}}
+    - {name: body_4, parent: body_3, pivot: [0, 0, 0.148438]}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.109375], part: {item_model: "harbor:fish/reed_killifish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.140625], part: {item_model: "harbor:fish/reed_killifish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.078125, -0.023438, 0], rotation: [0, 33.2, -5.69], part: {item_model: "harbor:fish/reed_killifish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.078125, -0.023438, 0], rotation: [0, -33.2, 5.69], part: {item_model: "harbor:fish/reed_killifish/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.140625]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.078125, -0.023438, 0], rotation: [0, 33.2, -5.69]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.078125, -0.023438, 0], rotation: [0, -33.2, 5.69]}
   animations:
     swim:
       length: 20

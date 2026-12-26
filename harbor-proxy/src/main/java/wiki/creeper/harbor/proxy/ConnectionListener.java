@@ -42,8 +42,8 @@ import wiki.creeper.harbor.common.redis.Redis;
  *   <li>Login (EventTask, parallel on virtual threads): BAN sanctions (DB, refuse on failure),
  *       donor tier (Redis), leftover session lock (Redis), clearing the stale "pack applied" marker
  *       (Redis). Lookups fall back to defaults if not done within 1 second
- *   <li>The first server is always the lobby. join_log is recorded, then multi-account detection
- *       (async, does not affect the connection)
+ *   <li>The first server is normally the lobby. NetworkPresence handles join logging after
+ *       configuration and consent, including recovery from limbo.
  *   <li>Backend-to-backend moves only when approved by MoveCoordinator. If the main server or an
  *       instance dies, players are recovered to the lobby
  * </ol>
@@ -57,9 +57,7 @@ final class ConnectionListener {
     private final MoveCoordinator mover;
     private final QueueManager queue;
     private final ChatRelay chat;
-    private final JoinLog joinLog;
     private final SanctionService sanctions;
-    private final AltDetector alts;
     private final StaleLockWatcher lockWatcher;
     private final SeatReservations seats;
     private final Redis redis;
@@ -76,9 +74,7 @@ final class ConnectionListener {
             MoveCoordinator mover,
             QueueManager queue,
             ChatRelay chat,
-            JoinLog joinLog,
             SanctionService sanctions,
-            AltDetector alts,
             StaleLockWatcher lockWatcher,
             SeatReservations seats,
             Redis redis,
@@ -92,9 +88,7 @@ final class ConnectionListener {
         this.mover = mover;
         this.queue = queue;
         this.chat = chat;
-        this.joinLog = joinLog;
         this.sanctions = sanctions;
-        this.alts = alts;
         this.lockWatcher = lockWatcher;
         this.seats = seats;
         this.redis = redis;
@@ -173,17 +167,6 @@ final class ConnectionListener {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
         seats.markOnline(uuid);
-        String hash = joinLog.ipHash(player.getRemoteAddress().getAddress());
-        String name = player.getUsername();
-        var _ =
-                joinLog.joined(
-                                uuid,
-                                name,
-                                hash,
-                                player.getProtocolVersion().getProtocol(),
-                                player.getClientBrand(),
-                                config.lobby())
-                        .thenCompose(ignored -> alts.observe(uuid, name, hash));
     }
 
     @Subscribe
@@ -381,7 +364,6 @@ final class ConnectionListener {
         limbo.left(uuid);
         chat.forget(uuid);
         sanctions.forget(uuid);
-        joinLog.left(uuid);
         // The resource pack must be received again on the next connection (the client unloaded the
         // pack)
         Thread.ofVirtual()

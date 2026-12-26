@@ -6,14 +6,14 @@
   default_animation: swim
   bones:
     - {name: head, pivot: [0, 0.328125, -0.21875], part: {item_model: "harbor:fish/green_thunder_blastfish/head"}}
-    - {name: body_1, pivot: [0, 0.328125, -0.21875], part: {item_model: "harbor:fish/green_thunder_blastfish/body_1"}}
+    - {name: body_1, pivot: [0, 0.328125, -0.21875]}
     - {name: body_2, parent: body_1, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/green_thunder_blastfish/body_2"}}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/green_thunder_blastfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/green_thunder_blastfish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.140625], part: {item_model: "harbor:fish/green_thunder_blastfish/tail"}}
     - {name: jaw, parent: head, pivot: [0, -0.015625, -0.179688], part: {item_model: "harbor:fish/green_thunder_blastfish/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.296875, -0.046875, 0], rotation: [0, 16.5, -17.7], part: {item_model: "harbor:fish/green_thunder_blastfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.296875, -0.046875, 0], rotation: [0, -16.5, 17.7], part: {item_model: "harbor:fish/green_thunder_blastfish/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.296875, -0.046875, 0], rotation: [0, 16.5, -17.7]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.296875, -0.046875, 0], rotation: [0, -16.5, 17.7]}
   animations:
     swim:
       length: 20

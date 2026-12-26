@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/tropical_trevally/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.257812], part: {item_model: "harbor:fish/tropical_trevally/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.234375], part: {item_model: "harbor:fish/tropical_trevally/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.179688], part: {item_model: "harbor:fish/tropical_trevally/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.351562, -0.03125, 0.09375], rotation: [0, 20.8, -4.7], part: {item_model: "harbor:fish/tropical_trevally/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.351562, -0.03125, 0.09375], rotation: [0, -20.8, 4.7], part: {item_model: "harbor:fish/tropical_trevally/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.179688]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.351562, -0.03125, 0.09375], rotation: [0, 20.8, -4.7]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.351562, -0.03125, 0.09375], rotation: [0, -20.8, 4.7]}
   animations:
     swim:
       length: 20

@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.179688], part: {item_model: "harbor:fish/ice_sculpin/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.1875], part: {item_model: "harbor:fish/ice_sculpin/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.140625], part: {item_model: "harbor:fish/ice_sculpin/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.265625], part: {item_model: "harbor:fish/ice_sculpin/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.296875, -0.03125, -0.007812], rotation: [0, 19.7, -7.6], part: {item_model: "harbor:fish/ice_sculpin/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.296875, -0.03125, -0.007812], rotation: [0, -19.7, 7.6], part: {item_model: "harbor:fish/ice_sculpin/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.007812, -0.265625]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.296875, -0.03125, -0.007812], rotation: [0, 19.7, -7.6]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.296875, -0.03125, -0.007812], rotation: [0, -19.7, 7.6]}
   animations:
     swim:
       length: 20

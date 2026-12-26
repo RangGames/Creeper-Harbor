@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.351562], part: {item_model: "harbor:fish/archipelago_marlin/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.351562], part: {item_model: "harbor:fish/archipelago_marlin/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.3125], part: {item_model: "harbor:fish/archipelago_marlin/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0.023438, -0.34375], part: {item_model: "harbor:fish/archipelago_marlin/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.59375, -0.023438, -0.070312], rotation: [0, 16, -9.7], part: {item_model: "harbor:fish/archipelago_marlin/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.59375, -0.023438, -0.070312], rotation: [0, -16, 9.7], part: {item_model: "harbor:fish/archipelago_marlin/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, 0.023438, -0.34375]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.59375, -0.023438, -0.070312], rotation: [0, 16, -9.7]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.59375, -0.023438, -0.070312], rotation: [0, -16, 9.7]}
   animations:
     swim:
       length: 20

@@ -10,10 +10,10 @@
     - {name: body_2, parent: body_1, pivot: [0, 0, 0.148438], part: {item_model: "harbor:fish/coral_damselfish/body_2"}}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/coral_damselfish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.148438], part: {item_model: "harbor:fish/coral_damselfish/body_4"}}
-    - {name: tail, parent: body_4, pivot: [0, 0, 0.117188], part: {item_model: "harbor:fish/coral_damselfish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.15625], part: {item_model: "harbor:fish/coral_damselfish/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.132812, -0.007812, 0.007812], rotation: [0, 17.11, -4.5], part: {item_model: "harbor:fish/coral_damselfish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.132812, -0.007812, 0.007812], rotation: [0, -17.11, 4.5], part: {item_model: "harbor:fish/coral_damselfish/fin_pectoral_left"}}
+    - {name: tail, parent: body_4, pivot: [0, 0, 0.117188]}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.15625]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.132812, -0.007812, 0.007812], rotation: [0, 17.11, -4.5]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.132812, -0.007812, 0.007812], rotation: [0, -17.11, 4.5]}
   animations:
     swim:
       length: 20

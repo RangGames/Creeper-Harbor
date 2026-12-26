@@ -2,12 +2,12 @@ package wiki.creeper.harbor.core.consent;
 
 import java.time.LocalDate;
 import java.util.EnumSet;
+import wiki.creeper.harbor.common.account.ConsentPolicy;
 
 /** A new form for each connection. A receipt represents both affirmative choices. */
 final class ConsentForm {
-    // Bump the corresponding effective date when publishing a revised document.
-    static final LocalDate TERMS = LocalDate.of(2026, 12, 1);
-    static final LocalDate PRIVACY = LocalDate.of(2026, 12, 1);
+    static final LocalDate TERMS = ConsentPolicy.TERMS;
+    static final LocalDate PRIVACY = ConsentPolicy.PRIVACY;
 
     enum Choice {
         AGE,
@@ -30,6 +30,6 @@ final class ConsentForm {
     }
 
     static boolean current(LocalDate terms, LocalDate privacy, boolean age) {
-        return age && TERMS.equals(terms) && PRIVACY.equals(privacy);
+        return ConsentPolicy.current(terms, privacy, age);
     }
 }

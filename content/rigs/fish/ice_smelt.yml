@@ -7,13 +7,13 @@
   bones:
     - {name: head, pivot: [0, 0.40625, -0.203125], part: {item_model: "harbor:fish/ice_smelt/head"}}
     - {name: body_1, pivot: [0, 0.40625, -0.203125], part: {item_model: "harbor:fish/ice_smelt/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ice_smelt/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.203125]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ice_smelt/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.203125], part: {item_model: "harbor:fish/ice_smelt/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.15625], part: {item_model: "harbor:fish/ice_smelt/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.226562], part: {item_model: "harbor:fish/ice_smelt/jaw"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.101562, -0.015625, -0.023438], rotation: [0, 24.9, -7.9], part: {item_model: "harbor:fish/ice_smelt/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.101562, -0.015625, -0.023438], rotation: [0, -24.9, 7.9], part: {item_model: "harbor:fish/ice_smelt/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.015625, -0.226562]}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.101562, -0.015625, -0.023438], rotation: [0, 24.9, -7.9]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.101562, -0.015625, -0.023438], rotation: [0, -24.9, 7.9]}
   animations:
     swim:
       length: 20

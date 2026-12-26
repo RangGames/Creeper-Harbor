@@ -8,13 +8,13 @@
     - {name: body, pivot: [0, 0.710938, 0.039062], part: {item_model: "harbor:fish/chorus_seahorse/body"}}
     - {name: head, parent: body, pivot: [0, 0.164062, 0.148438], part: {item_model: "harbor:fish/chorus_seahorse/head"}}
     - {name: fin_dorsal, parent: body, pivot: [0, -0.125, 0.101562], part: {item_model: "harbor:fish/chorus_seahorse/fin_dorsal"}}
-    - {name: fin_pectoral_right, parent: head, pivot: [0.140625, -0.085938, -0.078125], rotation: [0, 30, 0], part: {item_model: "harbor:fish/chorus_seahorse/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: head, pivot: [-0.140625, -0.085938, -0.078125], rotation: [0, -30, 0], part: {item_model: "harbor:fish/chorus_seahorse/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: head, pivot: [0.140625, -0.085938, -0.078125], rotation: [0, 30, 0]}
+    - {name: fin_pectoral_left, parent: head, pivot: [-0.140625, -0.085938, -0.078125], rotation: [0, -30, 0]}
     - {name: tail_1, parent: body, pivot: [0, -0.273438, -0.070312], part: {item_model: "harbor:fish/chorus_seahorse/tail_1"}}
-    - {name: tail_2, parent: tail_1, pivot: [0, -0.085938, 0.070312], rotation: [30, 0, 0], part: {item_model: "harbor:fish/chorus_seahorse/tail_2"}}
-    - {name: tail_3, parent: tail_2, pivot: [0, -0.078125, 0], rotation: [30, 0, 0], part: {item_model: "harbor:fish/chorus_seahorse/tail_3"}}
-    - {name: tail_4, parent: tail_3, pivot: [0, -0.085938, 0], rotation: [30, 0, 0], part: {item_model: "harbor:fish/chorus_seahorse/tail_4"}}
-    - {name: tail_5, parent: tail_4, pivot: [0, -0.078125, 0], rotation: [30, 0, 0], part: {item_model: "harbor:fish/chorus_seahorse/tail_5"}}
+    - {name: tail_2, parent: tail_1, pivot: [0, -0.085938, 0.070312], rotation: [30, 0, 0]}
+    - {name: tail_3, parent: tail_2, pivot: [0, -0.078125, 0], rotation: [30, 0, 0]}
+    - {name: tail_4, parent: tail_3, pivot: [0, -0.085938, 0], rotation: [30, 0, 0]}
+    - {name: tail_5, parent: tail_4, pivot: [0, -0.078125, 0], rotation: [30, 0, 0]}
   animations:
     swim:
       length: 32

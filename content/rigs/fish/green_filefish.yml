@@ -7,14 +7,14 @@
   bones:
     - {name: head, pivot: [0, 0.507812, -0.273438], part: {item_model: "harbor:fish/green_filefish/head"}}
     - {name: body_1, pivot: [0, 0.507812, -0.273438], part: {item_model: "harbor:fish/green_filefish/body_1"}}
-    - {name: body_2, parent: body_1, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/green_filefish/body_2"}}
+    - {name: body_2, parent: body_1, pivot: [0, 0, 0.210938]}
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.195312], part: {item_model: "harbor:fish/green_filefish/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.210938], part: {item_model: "harbor:fish/green_filefish/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.164062], part: {item_model: "harbor:fish/green_filefish/tail"}}
-    - {name: jaw, parent: head, pivot: [0, 0, -0.265625], part: {item_model: "harbor:fish/green_filefish/jaw"}}
+    - {name: jaw, parent: head, pivot: [0, 0, -0.265625]}
     - {name: fin_spine, parent: head, pivot: [0, 0.179687, 0.148437], part: {item_model: "harbor:fish/green_filefish/fin_spine"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.140625, 0.023438, 0.03125], rotation: [0, 25, -10], part: {item_model: "harbor:fish/green_filefish/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.140625, 0.023438, 0.03125], rotation: [0, -25, 10], part: {item_model: "harbor:fish/green_filefish/fin_pectoral_left"}}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.140625, 0.023438, 0.03125], rotation: [0, 25, -10]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.140625, 0.023438, 0.03125], rotation: [0, -25, 10]}
   animations:
     swim:
       length: 20

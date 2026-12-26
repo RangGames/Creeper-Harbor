@@ -11,9 +11,9 @@
     - {name: body_3, parent: body_2, pivot: [0, 0, 0.273438], part: {item_model: "harbor:fish/fjord_cod/body_3"}}
     - {name: body_4, parent: body_3, pivot: [0, 0, 0.28125], part: {item_model: "harbor:fish/fjord_cod/body_4"}}
     - {name: tail, parent: body_4, pivot: [0, 0, 0.25], part: {item_model: "harbor:fish/fjord_cod/tail"}}
-    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.164062], part: {item_model: "harbor:fish/fjord_cod/jaw"}}
-    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.046875, 0.03125], rotation: [0, 36.2, -16.1], part: {item_model: "harbor:fish/fjord_cod/fin_pectoral_right"}}
-    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.046875, 0.03125], rotation: [0, -36.2, 16.1], part: {item_model: "harbor:fish/fjord_cod/fin_pectoral_left"}}
+    - {name: jaw, parent: head, pivot: [0, -0.023438, -0.164062]}
+    - {name: fin_pectoral_right, parent: body_1, pivot: [0.3125, -0.046875, 0.03125], rotation: [0, 36.2, -16.1]}
+    - {name: fin_pectoral_left, parent: body_1, pivot: [-0.3125, -0.046875, 0.03125], rotation: [0, -36.2, 16.1]}
   animations:
     swim:
       length: 20
