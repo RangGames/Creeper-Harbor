@@ -55,20 +55,22 @@ const int face[180]=int[180](
 63,64,64,64,63, 31,32,64,32,31, 127,32,24,32,127, 99,20,8,20,99,
 3,4,120,4,3, 97,81,73,69,67);
 
-void glyph(vec2 p,int code,vec3 color) {
-    ivec2 ij=ivec2(floor(p));
-    if(ij.x<0||ij.x>=5||ij.y<0||ij.y>=7)return;
+// Resolve exact cell boundaries the same way on drivers that fuse multiply-adds.
+// Snap only the bitmap glyph grid. Lane motion and hit timing stay continuous.
+ivec2 gridCell(vec2 p){return ivec2(floor(p+0.0001));}
+void glyph(ivec2 ij,int code,vec3 color) {
+    if(ij.x<0||ij.x>=5||ij.y<0||ij.y>=7||code<0||code>=36)return;
     if((face[code*5+ij.x] & (1<<ij.y))!=0)ink=color;
 }
 void numberAt(vec2 p,int n,float size,vec3 color) {
-    if(abs(p.y)>3.5*size)return;
+    if(abs(p.y)>3.5*size+0.001)return;
     int count=1;
     for(int v=n;v>=10;v/=10)count++;
-    vec2 q=p/size+vec2(float(count)*3.0-0.5,3.5);
-    int col=int(floor(q.x/6.0));
-    if(col<0||col>=count)return;
+    ivec2 q=gridCell(p/size+vec2(float(count)*3.0-0.5,3.5));
+    if(q.x<0||q.x>=count*6)return;
+    int col=q.x/6;
     for(int i=col+1;i<count;i++)n/=10;
-    glyph(vec2(mod(q.x,6.0),q.y),n%10,color);
+    glyph(ivec2(q.x%6,q.y),n%10,color);
 }
 void night(vec2 p) {
     float t=seconds;
@@ -108,10 +110,10 @@ void night(vec2 p) {
 const int letters[144]=int[144](29,18,13,14,11,14,10,29,22,24,24,23,21,18,29,-1,25,18,14,27,1,2,0,-1,11,25,22,28,-1,-1,-1,3,2,28,28,12,24,27,14,12,24,22,11,24,25,14,27,15,14,12,29,16,24,24,13,22,18,28,28,28,17,18,15,29,-1,-1,14,33,18,29,27,14,10,13,34,4,-1,20,14,34,-1,-1,-1,23,24,27,22,10,21,28,25,10,12,14,-1,-1,28,29,10,27,29,27,14,28,30,21,29,25,14,27,15,14,12,29,16,24,24,13,22,18,28,28,11,14,28,29,-1,12,24,22,11,24,28,25,10,12,14,-1,-1,27,14,29,27,34);
 const vec3 lanes[4]=vec3[4](vec3(.37,.93,.86),vec3(.54,.71,1),vec3(1,.61,.76),vec3(1,.80,.42));
 void label(vec2 p,float size,vec3 c,int start,int n){
-    vec2 q=p/size+vec2(float(n)*3.-.5,0);
-    if(q.y<0.||q.y>=7.||q.x<0.||q.x>=float(n)*6.)return;
-    int code=letters[start+int(q.x/6.)];
-    if(code>=0)glyph(vec2(mod(q.x,6.),q.y),code,c);
+    ivec2 q=gridCell(p/size+vec2(float(n)*3.-.5,0));
+    if(q.y<0||q.y>=7||q.x<0||q.x>=n*6)return;
+    int code=letters[start+q.x/6];
+    glyph(ivec2(q.x%6,q.y),code,c);
 }
 float tip(vec2 p){
     return min(box(p+vec2(19,0),vec2(13,11),1.),max(-6.-p.x,(p.x+abs(p.y)*1.276-31.)*.62));
@@ -206,11 +208,12 @@ void main(){
         paint(box(p-vec2(171,430),vec2(11,1),0.),aqua);
     }else if(p.x>811.){
         label(p-vec2(970,150),3.0,aqua,34,5);
-        if(p.y>=183.&&p.y<225.&&p.x>=865.&&p.x<1081.){
-            int score=counter(4);
-            int col=int((p.x-865.)/36.);
+        ivec2 digits=gridCell((p-vec2(865,183))/6.);
+        if(digits.y>=0&&digits.y<7&&digits.x>=0&&digits.x<36){
+            int score=max(0,counter(4));
+            int col=digits.x/6;
             for(int i=col;i<5;i++)score/=10;
-            glyph(vec2(mod((p.x-865.)/6.,6.),(p.y-183.)/6.),score%10,ivory);
+            glyph(ivec2(digits.x%6,digits.y),score%10,ivory);
         }
         label(p-vec2(970,251),3.0,aqua,39,5);
         numberAt(p-vec2(970,306),pairAt(8),6.,sun);
@@ -234,7 +237,7 @@ void main(){
         paint(box(p-vec2(x,292.5),vec2(52,252.5),10.),mix(lane%2==0?vec3(.067,.14,.24):vec3(.083,.16,.26),c,.4*flash));
         paint(box(p-vec2(x,41),vec2(49,2),2.),c);
         paint(box(p-vec2(x,579.5),vec2(27,23.5),8.),flash>0.?ivory:c);
-        glyph((p-vec2(x-10.,565))/4.,ivec4(10,28,32,13)[lane],navy);
+        glyph(gridCell((p-vec2(x-10.,565))/4.),ivec4(10,28,32,13)[lane],navy);
         if(state==1){
             if(p.x>=360.&&p.x<792.&&p.y>=44.&&p.y<=544.){
                 float speed=level==0?186.:level==1?216.:264.;
