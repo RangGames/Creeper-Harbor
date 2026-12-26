@@ -166,6 +166,14 @@ public final class BuiltinKeys {
                         },
                         BuiltinKeys::flagCheck));
         dialogs.registerAction(
+                plugin,
+                "resident:talk",
+                (ctx, args) -> affinity.book().talk(ctx.player(), ctx.npc()));
+        dialogs.registerAction(
+                plugin,
+                "resident:book",
+                (ctx, args) -> affinity.book().profile(ctx.player(), ctx.npc()));
+        dialogs.registerAction(
                 plugin, "gift:open", (ctx, args) -> affinity.openGift(ctx.player(), ctx.npc()));
         dialogs.registerAction(
                 plugin,

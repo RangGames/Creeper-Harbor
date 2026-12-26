@@ -1,0 +1,35 @@
+- id: npc/reo
+  gifts:
+    item/food/bay_roll: 15
+    fish/green_filefish: 15
+    item/food/harbor_jerky: 5
+    fish/dock_goby: 5
+    fish/ink_cuttlefish: -5
+- id: npc/plaza_naru
+  gifts:
+    item/material/clam: 15
+    item/food/stuffed_fish_potato: 15
+    item/food/salt_mackerel: 5
+    item/material/herb: 5
+    item/material/urchin: -5
+- id: npc/plaza_lua
+  gifts:
+    fish/silver_anchovy: 15
+    item/material/abalone: 15
+    item/material/clam: 5
+    item/food/berry_chill: 5
+    item/material/onion: -5
+- id: npc/plaza_mone
+  gifts:
+    fish/striped_wrasse: 15
+    item/food/bay_roll: 15
+    item/material/berry: 5
+    fish/calm_bay_gizzard_shad: 5
+    item/material/rpg_red_crab: -5
+- id: npc/plaza_ian
+  gifts:
+    fish/ink_cuttlefish: 15
+    item/food/anchovy_broth: 15
+    fish/silver_anchovy: 5
+    item/food/lucky_tea: 5
+    item/material/tomato: -5

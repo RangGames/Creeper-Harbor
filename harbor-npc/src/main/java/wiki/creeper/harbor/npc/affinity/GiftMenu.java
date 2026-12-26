@@ -18,16 +18,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.npc.api.GiftReaction;
 import wiki.creeper.harbor.npc.content.NpcDef;
 
-/**
- * Gift chest (proposed, replaces "hold the item in your hand"). Main thread only.
- *
- * <ul>
- *   <li>top row (information only): affinity level and gifts left today
- *   <li>rows 1-4: the player's inventory items (all nine columns, so the 36 inventory slots fit
- *       without paging), each with how the NPC is likely to react (balance.yml
- *       npc.affinity.gift_preview), sorted favourites first. A click gifts one of that item
- * </ul>
- */
+/** Favourites are promoted only after the player discovered that specific gift. */
 final class GiftMenu {
 
     private static final int ROWS = 5;
@@ -45,13 +36,20 @@ final class GiftMenu {
 
     private final HarborApi api;
     private final AffinityManager affinity;
+    private final GiftDelivery delivery;
 
-    GiftMenu(HarborApi api, AffinityManager affinity) {
+    GiftMenu(HarborApi api, AffinityManager affinity, GiftDelivery delivery) {
+        this.delivery = delivery;
         this.api = api;
         this.affinity = affinity;
     }
 
-    private record Entry(int slot, ItemStack stack, HarborItem item, GiftReaction reaction) {}
+    private record Entry(
+            int slot, ItemStack stack, HarborItem item, Optional<GiftReaction> reaction) {}
+
+    static int sortTier(Optional<GiftReaction> reaction) {
+        return ORDER.indexOf(reaction.orElse(GiftReaction.NORMAL));
+    }
 
     void open(Player player, NpcDef def) {
         var msg = api.messages();
@@ -61,22 +59,24 @@ final class GiftMenu {
                         .single(wiki.creeper.harbor.common.content.type.Balance.TYPE)
                         .bool("npc.affinity.gift_preview", true);
         List<Entry> entries = new ArrayList<>();
+        var reserved = delivery.reserved(player);
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
                 continue;
             }
             Optional<HarborItem> item = affinity.giftItem(def, stack);
-            if (item.isEmpty()) continue;
+            int required = reserved.getOrDefault(slot, 0);
+            if (item.isEmpty() || !GiftPolicy.spare(stack.getAmount(), required)) continue;
             entries.add(
                     new Entry(
                             slot,
-                            stack,
+                            stack.asQuantity(stack.getAmount() - required),
                             item.get(),
-                            affinity.reactionFor(affinity.baseFor(def, item.get()))));
+                            affinity.knownReaction(player, def, item.get())));
         }
         if (preview) {
-            entries.sort(java.util.Comparator.comparingInt(e -> ORDER.indexOf(e.reaction())));
+            entries.sort(java.util.Comparator.comparingInt(e -> sortTier(e.reaction())));
         }
         Menu menu =
                 new Menu(
@@ -85,8 +85,9 @@ final class GiftMenu {
                                 Placeholder.component(
                                         "npc", affinity.displayName(player, def.id()))),
                         ROWS);
+        menu.detached();
         menu.band(0);
-        int level = affinity.level(player.getUniqueId(), def.id());
+        String level = affinity.levelInfo(player.getUniqueId(), def.id()).name();
         int points = affinity.points(player.getUniqueId(), def.id());
         LocalDate today = api.time().gameDay();
         menu.button(
@@ -99,8 +100,8 @@ final class GiftMenu {
                                         "npc", affinity.displayName(player, def.id()))),
                         List.of(
                                 msg.get(
-                                        "npc.gift.menu.level",
-                                        Placeholder.unparsed("level", String.valueOf(level)),
+                                        "resident.gift.level",
+                                        Placeholder.unparsed("level", level),
                                         Placeholder.unparsed("points", String.valueOf(points))),
                                 msg.get(
                                         "npc.gift.menu.left",
@@ -109,8 +110,8 @@ final class GiftMenu {
                                                 String.valueOf(
                                                         affinity.giftsLeft(player, def, today)))),
                                 Component.empty(),
-                                msg.get("npc.gift.menu.hint"))),
-                null);
+                                msg.get("resident.gift.hint"))),
+                click -> menu.afterClick(player, () -> affinity.book().profile(player, def.id())));
         for (int i = 0; i < entries.size() && i < LIST_SLOTS; i++) {
             Entry e = entries.get(i);
             ItemStack shown = e.stack().clone();
@@ -122,13 +123,26 @@ final class GiftMenu {
             }
             lore.add(Component.empty());
             if (preview) {
-                lore.add(plain(msg.get("npc.gift.menu.reaction." + e.reaction().key())));
+                lore.add(
+                        plain(
+                                msg.get(
+                                        e.reaction()
+                                                .map(r -> "resident.taste." + r.key())
+                                                .orElse("resident.gift.unknown"))));
                 lore.add(Component.empty());
             }
-            lore.add(plain(msg.get("npc.gift.menu.click")));
+            lore.add(plain(msg.get("resident.gift.click")));
             shown.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
             int slot = e.slot();
-            menu.button(9 + i, shown, click -> affinity.giftFromSlot(player, def, slot, e.item()));
+            menu.button(
+                    9 + i,
+                    shown,
+                    click -> {
+                        if (click.getClick() != org.bukkit.event.inventory.ClickType.LEFT) return;
+                        menu.afterClick(
+                                player,
+                                () -> delivery.confirm(player, def, slot, e.stack(), e.item()));
+                    });
         }
         if (entries.isEmpty()) {
             menu.button(

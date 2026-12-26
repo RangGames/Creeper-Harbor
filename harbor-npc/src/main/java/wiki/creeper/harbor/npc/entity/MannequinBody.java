@@ -83,7 +83,7 @@ public final class MannequinBody implements NpcBody {
         }
     }
 
-    static ResolvableProfile profile(Skin skin) {
+    public static ResolvableProfile profile(Skin skin) {
         String player = skin.player();
         if (player != null) {
             // Name-only profile: the server looks up the UUID and skin from Mojang and fills them

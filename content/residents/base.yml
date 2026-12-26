@@ -1,0 +1,99 @@
+- id: npc/hansol
+  gifts:
+    fish/lighthouse_hairtail: 15
+    item/food/snapper_slices: 15
+    fish/harbor_mackerel: 5
+    item/food/clam_soup: 5
+    fish/gunpowder_pufferfish: -5
+- id: npc/bawi
+  gifts:
+    fish/storm_sea_bass: 15
+    item/food/spicy_stew: 15
+    fish/breakwater_rockfish: 5
+    item/food/grilled_fish: 5
+    item/material/seaweed: -5
+    item/bait/earthworm: 1
+- id: npc/iseul
+  gifts:
+    fish/ink_cuttlefish: 15
+    item/food/lucky_tea: 15
+    fish/celebration_red_snapper: 5
+    item/material/berry: 5
+    item/material/onion: -5
+- id: npc/aquarium_keeper
+  gifts:
+    fish/clown_coralfish: 15
+    fish/little_squid: 15
+    item/food/berry_chill: 5
+    fish/silver_anchovy: 5
+    fish/gunpowder_pufferfish: -5
+- id: npc/fish_market
+  gifts:
+    fish/calm_bay_gizzard_shad: 15
+    item/food/salt_mackerel: 15
+    fish/harbor_rockfish: 5
+    item/material/clam: 5
+    item/material/rpg_red_crab: -5
+- id: npc/tackle_keeper
+  gifts:
+    item/material/glow_ink_sac: 15
+    item/food/dock_skewer: 15
+    item/material/berry: 5
+    fish/green_filefish: 5
+    fish/ink_cuttlefish: -5
+- id: npc/shipwright
+  gifts:
+    item/food/crab_pot: 15
+    fish/archipelago_marlin: 15
+    item/food/stuffed_fish_potato: 5
+    fish/sand_flounder: 5
+    item/material/rpg_red_crab: -5
+- id: npc/hermit
+  gifts:
+    fish/lighthouse_hairtail: 15
+    fish/gunpowder_pufferfish: 15
+    item/food/grilled_fish: 5
+    fish/reed_killifish: 5
+    item/food/spicy_stew: -5
+- id: npc/hangyeol
+  gifts:
+    fish/lighthouse_hairtail: 15
+    fish/gunpowder_pufferfish: 15
+    item/food/grilled_fish: 5
+    fish/reed_killifish: 5
+    item/food/spicy_stew: -5
+- id: npc/coral
+  gifts:
+    item/food/island_sashimi: 15
+    fish/yellow_butterflyfish: 15
+    item/material/clam: 5
+    item/food/bay_roll: 5
+    fish/lion_scorpionfish: -5
+- id: npc/seori
+  gifts:
+    fish/ice_smelt: 15
+    item/food/fjord_soup: 15
+    item/food/harbor_jerky: 5
+    item/material/herb: 5
+    item/food/berry_chill: -5
+- id: npc/morae
+  gifts:
+    fish/ruin_grey_seabream: 15
+    item/food/sable_grill: 15
+    fish/dock_goby: 5
+    item/food/anchovy_broth: 5
+    item/food/ink_fritter: -5
+- id: npc/peddler
+  gifts:
+    item/food/harbor_jerky: 15
+    item/food/sweet_crisp: 15
+    item/material/berry: 5
+    fish/island_saury: 5
+    item/material/urchin: -5
+- id: npc/captain
+  gifts:
+    fish/breakwater_rockfish: 15
+    fish/ghost_ray: 15
+    item/food/salt_mackerel: 5
+    item/food/harbor_jerky: 5
+    fish/gunpowder_pufferfish: -5

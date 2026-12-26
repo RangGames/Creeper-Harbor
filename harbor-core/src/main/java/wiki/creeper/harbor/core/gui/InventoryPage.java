@@ -76,7 +76,9 @@ public enum InventoryPage {
     OBJECTIVE("ObjectiveEditor#open"),
     REQUIRES("RequirementsEditor#requires"),
     FURNITURE("FurnishingCommand#menu"),
-    CATALOG;
+    CATALOG,
+    RESIDENTS,
+    RESIDENT_PROFILE;
 
     private final String key;
 

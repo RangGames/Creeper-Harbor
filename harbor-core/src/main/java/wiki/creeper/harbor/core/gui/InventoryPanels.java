@@ -127,6 +127,7 @@ final class InventoryPanels {
                         c.note(66, c.title);
                         yield c.label("branch");
                     }
+                    case RESIDENTS, RESIDENT_PROFILE -> ResidentPanels.draw(c);
                     case QUESTS -> {
                         for (int row = 0; row < 5; row++) {
                             int first = row * 9;

@@ -9,7 +9,7 @@ import wiki.creeper.harbor.common.content.type.Messages;
 public final class NpcContent {
 
     public static final List<ContentType<?>> TYPES =
-            List.of(NpcDef.TYPE, DialogDef.TYPE, CutsceneDef.TYPE);
+            List.of(NpcDef.TYPE, DialogDef.TYPE, CutsceneDef.TYPE, ResidentDef.TYPE);
 
     /** Whether line and button text keys exist in messages_ko.yml. */
     public static final ContentCheck<DialogDef> DIALOG_MESSAGES =
@@ -47,6 +47,31 @@ public final class NpcContent {
             (npc, check) -> {
                 Messages messages = check.snapshot().single(Messages.TYPE);
                 npc.giftLines().values().forEach(k -> requireKey(messages, k, "선물 반응", check));
+                check.snapshot()
+                        .get(ResidentDef.TYPE, npc.id().id())
+                        .ifPresent(
+                                profile -> {
+                                    String root = profile.lines() + ".";
+                                    for (String suffix :
+                                            List.of(
+                                                    "hello_a",
+                                                    "hello_b",
+                                                    "reaction.love",
+                                                    "reaction.like",
+                                                    "reaction.normal",
+                                                    "reaction.dislike")) {
+                                        requireKey(messages, root + suffix, "주민 인사·선물", check);
+                                    }
+                                    for (int stage = 1; stage <= ResidentDef.STORIES; stage++) {
+                                        for (String field : ResidentDef.STORY_KEYS) {
+                                            requireKey(
+                                                    messages,
+                                                    root + "story." + stage + "." + field,
+                                                    "주민 이야기",
+                                                    check);
+                                        }
+                                    }
+                                });
             };
 
     private NpcContent() {}

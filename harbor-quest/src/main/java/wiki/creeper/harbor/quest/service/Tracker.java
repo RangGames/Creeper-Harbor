@@ -44,7 +44,72 @@ import wiki.creeper.harbor.quest.logic.QuestMachine;
  *   <li>Region entry → chronicle recap (D9)
  * </ul>
  */
-public final class Tracker {
+public final class Tracker implements wiki.creeper.harbor.npc.api.ResidentGuide {
+    private final Map<UUID, NpcId> residents = new HashMap<>();
+
+    @Override
+    public boolean following(Player player, NpcId npc) {
+        return npc.equals(residents.get(player.getUniqueId()));
+    }
+
+    @Override
+    public void toggle(Player player, NpcId npc) {
+        UUID id = player.getUniqueId();
+        if (residents.remove(id, npc)) {
+            lastWaypoint.remove(id);
+            locator.hide(player);
+            engine.api.messages().send(player, "resident.guide.off");
+            return;
+        }
+        var guide = guides.get(id);
+        if (guides.fighting(id) || (guide != null && guide.marker != null)) {
+            engine.api.messages().send(player, "resident.guide.busy");
+            return;
+        }
+        var dest = engine.deps.npcs().location(npc).orElse(null);
+        if (dest == null || !player.getWorld().equals(dest.getWorld())) {
+            engine.api.messages().send(player, "resident.guide.away");
+            return;
+        }
+        if (atResident(player, dest)) {
+            engine.api.messages().send(player, "resident.guide.here");
+            return;
+        }
+        residents.put(id, npc);
+        lastWaypoint.remove(id);
+        engine.api
+                .messages()
+                .send(
+                        player,
+                        "resident.guide.start",
+                        Placeholder.component("npc", engine.deps.npcs().displayName(player, npc)),
+                        Placeholder.unparsed("x", Integer.toString(dest.getBlockX())),
+                        Placeholder.unparsed("y", Integer.toString(dest.getBlockY())),
+                        Placeholder.unparsed("z", Integer.toString(dest.getBlockZ())));
+    }
+
+    private boolean atResident(Player player, Location dest) {
+        double near = engine.balance().number("quest.tracker.waypoint_arrive_m", 3.0);
+        return java.util.Objects.requireNonNull(player.getLocation()).distanceSquared(dest)
+                <= near * near;
+    }
+
+    private Optional<TrackedTarget> residentTarget(Player player, UUID id) {
+        NpcId npc = residents.get(id);
+        if (npc == null) return Optional.empty();
+        var dest = engine.deps.npcs().location(npc).orElse(null);
+        if (dest == null
+                || !player.getWorld().equals(dest.getWorld())
+                || atResident(player, dest)) {
+            residents.remove(id);
+            lastWaypoint.remove(id);
+            return Optional.empty();
+        }
+        var guide = guides.get(id);
+        if (guides.fighting(id) || (guide != null && guide.marker != null)) return Optional.empty();
+        return Optional.of(
+                new TrackedTarget(dest, engine.deps.npcs().displayName(player, npc), false, false));
+    }
 
     private record Pos(String world, int x, int y, int z) {}
 
@@ -87,6 +152,7 @@ public final class Tracker {
     }
 
     void forget(UUID uuid) {
+        residents.remove(uuid);
         offers.remove(uuid);
         pendingBar.remove(uuid);
         lastPos.remove(uuid);
@@ -143,6 +209,7 @@ public final class Tracker {
      * without covering it while fishing, in a cutscene, or while another action bar is showing.
      */
     void showWaypoints() {
+        if (engine.isViewOnly() && residents.isEmpty()) return;
         if (!engine.balance().bool("quest.tracker.waypoint_actionbar", true)) {
             return;
         }
@@ -199,6 +266,8 @@ public final class Tracker {
     record TrackedTarget(Location at, Component label, boolean ready, boolean main) {}
 
     Optional<TrackedTarget> target(Player player, HarborPlayer hp) {
+        var resident = residentTarget(player, hp.uuid());
+        if (resident.isPresent() || engine.isViewOnly()) return resident;
         QuestData data = hp.get(QuestEngine.COMPONENT);
         QuestId offer = offers.get(hp.uuid());
         if (offer != null && !guides.fighting(hp.uuid())) {

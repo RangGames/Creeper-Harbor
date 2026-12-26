@@ -200,12 +200,13 @@ public final class InteractionListener implements Listener {
             return; // Re-click during a speech bubble/chat dialog = next page (does not open a new
             // dialog)
         }
+        // Quest turn-ins consume this click but are still a meeting.
+        affinity.greet(player, def.get());
         NpcInteractEvent event = new NpcInteractEvent(player, id, right);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return;
         }
-        affinity.greet(player, def.get());
         String quick = def.get().click();
         if (right && quick != null && !player.isSneaking() && dialogs.quick(player, id, quick)) {
             api.ui().actionBar(player, api.messages().get("npc.quick_hint"));

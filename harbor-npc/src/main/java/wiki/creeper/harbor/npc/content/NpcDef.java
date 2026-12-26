@@ -256,7 +256,7 @@ public record NpcDef(
         return value;
     }
 
-    private static Map<HarborId, Integer> parseGifts(YamlNode node, ParseContext ctx) {
+    static Map<HarborId, Integer> parseGifts(YamlNode node, ParseContext ctx) {
         Map<HarborId, Integer> gifts = new LinkedHashMap<>();
         node.get("gifts")
                 .ifPresent(

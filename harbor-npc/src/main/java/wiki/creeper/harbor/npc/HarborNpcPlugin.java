@@ -103,6 +103,7 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
         AffinityManager affinity =
                 new AffinityManager(api, ctx.tasks(), npcs, dialogs, getSLF4JLogger());
         ctx.playerComponent(affinity.component());
+        ctx.handoffBlocker(affinity.pendingGifts());
         ReputationManager reputation =
                 new ReputationManager(api, ctx.tasks(), affinity.component(), getSLF4JLogger());
         WandererManager wanderers =
@@ -146,6 +147,11 @@ public final class HarborNpcPlugin extends HarborModule implements Listener {
         services.register(NpcMarkerRegistry.class, npcs, this, ServicePriority.Normal);
         services.register(DialogService.class, dialogs, this, ServicePriority.Normal);
         services.register(AffinityService.class, affinity, this, ServicePriority.Normal);
+        services.register(
+                wiki.creeper.harbor.npc.api.ResidentJournal.class,
+                affinity.book(),
+                this,
+                ServicePriority.Normal);
         services.register(ReputationService.class, reputation, this, ServicePriority.Normal);
         services.register(WandererService.class, wanderers, this, ServicePriority.Normal);
         services.register(CutsceneService.class, cutscenes, this, ServicePriority.Normal);

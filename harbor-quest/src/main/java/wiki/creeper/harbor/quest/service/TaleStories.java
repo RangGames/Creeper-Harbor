@@ -10,6 +10,7 @@ import wiki.creeper.harbor.common.content.type.Messages;
 import wiki.creeper.harbor.npc.api.AffinitySource;
 import wiki.creeper.harbor.npc.api.DialogStyle;
 import wiki.creeper.harbor.quest.api.QuestState;
+import wiki.creeper.harbor.quest.content.CutsceneAt;
 import wiki.creeper.harbor.quest.content.Objective;
 import wiki.creeper.harbor.quest.content.QuestDef;
 import wiki.creeper.harbor.quest.content.TaleBranch;
@@ -68,7 +69,7 @@ public final class TaleStories {
                     .map(line -> (Component) Component.text(line))
                     .toList();
         }
-        var voice = messages.get(QuestLines.voiceKey(def));
+        var voice = new QuestExchange(def, messages).voice();
         List<Component> pages = new ArrayList<>();
         for (String line : voice.map(List::of).orElse(def.description())) {
             for (String page : QuestLines.pages(line)) pages.add(Component.text(page));
@@ -80,7 +81,7 @@ public final class TaleStories {
         var story = branch(engine, def);
         if (story == null) {
             if (def.type().board()) return def.description();
-            boolean mixed = def.main() || engine.api.messages().has(QuestLines.voiceKey(def));
+            boolean mixed = def.main() || QuestExchange.read(engine, def).voice().isPresent();
             return def.description().stream()
                     .map(line -> mixed ? QuestLines.printed(line) : QuestLines.quoted(line))
                     .flatMap(line -> QuestLines.wrap(line).stream())
@@ -197,6 +198,20 @@ public final class TaleStories {
                 }
                 return;
             }
+        }
+        var ending = QuestExchange.read(engine, def).ending();
+        if (ending.isPresent()) {
+            // Do not speak over a cinematic or greet a player recovering a payout elsewhere.
+            if ((def.cutscene() != null && def.cutsceneAt().kind() == CutsceneAt.Kind.COMPLETE)
+                    || engine.deps.cutscenes().isPlaying(player)) return;
+            var closing = ending.get();
+            double range = engine.balance().number("npc.dialog.option_distance", 6);
+            if (engine.deps.npcs().isNear(player, closing.npc(), range)) {
+                engine.deps
+                        .dialogs()
+                        .say(player, closing.npc(), closing.line(), DialogStyle.HOLOGRAM);
+            }
+            return;
         }
         String reply = "quest_reply." + def.id().id().path().replace('/', '.');
         if (chat

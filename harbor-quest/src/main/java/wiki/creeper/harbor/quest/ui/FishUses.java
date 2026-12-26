@@ -15,7 +15,7 @@ import wiki.creeper.harbor.core.gui.Menu;
 import wiki.creeper.harbor.core.gui.MenuIcons;
 import wiki.creeper.harbor.economy.api.PriceService;
 import wiki.creeper.harbor.economy.content.RecipeDef;
-import wiki.creeper.harbor.npc.content.NpcDef;
+import wiki.creeper.harbor.npc.api.ResidentJournal;
 import wiki.creeper.harbor.quest.service.QuestServices;
 
 final class FishUses {
@@ -63,11 +63,10 @@ final class FishUses {
                 break;
             }
         }
-        var gifts = new ArrayList<Component>();
-        for (var npc : snap.all(NpcDef.TYPE).values()) {
-            if (npc.gifts().containsKey(f.id().id()))
-                gifts.add(MiniMessage.miniMessage().deserialize(npc.name()));
-        }
+        var gifts =
+                api.service(ResidentJournal.class)
+                        .map(journal -> journal.reactions(p, f.id().id()))
+                        .orElse(List.of());
         var quests = new ArrayList<Component>();
         for (var entry : q.open(api.players().get(p))) {
             var def = entry.getKey();
@@ -80,7 +79,19 @@ final class FishUses {
         menu.band(0).band(3);
         card(menu, p, 10, Material.FURNACE, "지정 재료 · 요리책", direct, "요리");
         card(menu, p, 11, Material.CRAFTING_TABLE, "공통 재료 · 작업대", other, "제작");
-        card(menu, p, 13, Material.POPPY, "선호하는 주민", gifts, "도감");
+        menu.button(
+                13,
+                MenuIcons.of(
+                        Material.POPPY,
+                        api.messages().get("resident.gift.reactions"),
+                        gifts.isEmpty() ? List.of(api.messages().get("resident.discover")) : gifts),
+                click ->
+                        menu.afterClick(
+                                p,
+                                () -> {
+                                    p.closeInventory();
+                                    p.performCommand("주민");
+                                }));
         card(menu, p, 15, Material.PAPER, "진행 중인 지정 납품", quests, "퀘스트");
         List<Component> price = new ArrayList<>();
         api.service(PriceService.class)
@@ -138,6 +149,20 @@ final class FishUses {
                                                                                         .count()))));
             }
         }
+        boolean hasRecipes = !lines.isEmpty();
+        if (held.orElse(null) instanceof HarborItem.Plain plain) {
+            var known =
+                    api.service(ResidentJournal.class)
+                            .map(j -> j.reactions(p, plain.id().id()))
+                            .orElse(List.of());
+            if (!known.isEmpty()) {
+                if (hasRecipes) {
+                    lines.add(Component.empty());
+                    lines.add(api.messages().get("resident.gift.reactions"));
+                }
+                lines.addAll(known);
+            }
+        }
         if (lines.isEmpty()) return false;
         String material =
                 held.orElse(null) instanceof HarborItem.Plain plain
@@ -145,7 +170,7 @@ final class FishUses {
                         : p.getInventory().getItemInMainHand().getType().getKey().value();
         String source = "gather.source." + material;
         if (api.messages().has(source)) lines.add(api.messages().get(source));
-        var name = api.messages().get("inn_book.recipes");
+        var name = api.messages().get(hasRecipes ? "inn_book.recipes" : "resident.gift.reactions");
         var menu = new Menu(name, 3);
         menu.band(0).band(2);
         menu.button(
@@ -156,7 +181,7 @@ final class FishUses {
                                 p,
                                 () -> {
                                     p.closeInventory();
-                                    p.performCommand("요리");
+                                    p.performCommand(hasRecipes ? "요리" : "주민");
                                 }));
         menu.open(p);
         return true;

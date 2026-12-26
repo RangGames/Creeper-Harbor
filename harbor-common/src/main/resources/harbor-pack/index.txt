@@ -203,6 +203,7 @@ assets/harbor/items/ui/reef_chest.json
 assets/harbor/items/ui/reef_filter.json
 assets/harbor/items/ui/reef_log.json
 assets/harbor/items/ui/reef_shell.json
+assets/harbor/items/ui/resident_head.json
 assets/harbor/items/ui/storage_panel.json
 assets/harbor/items/ui/toggle_off.json
 assets/harbor/items/ui/toggle_on.json
@@ -321,6 +322,7 @@ assets/harbor/models/item/ui/reef_chest.json
 assets/harbor/models/item/ui/reef_filter.json
 assets/harbor/models/item/ui/reef_log.json
 assets/harbor/models/item/ui/reef_shell.json
+assets/harbor/models/item/ui/resident_head.json
 assets/harbor/models/item/ui/toggle_off.json
 assets/harbor/models/item/ui/toggle_on.json
 assets/harbor/models/item/ui/undiscovered.json

@@ -74,6 +74,18 @@ public final class QuestServices {
         return board;
     }
 
+    /** Lobby residents use the same walking route without enabling quest progression there. */
+    public wiki.creeper.harbor.npc.api.ResidentGuide residentGuide() {
+        if (engine.isViewOnly()) {
+            var _ = engine.tasks.timer(20, 20, locator::refresh);
+            long ticks =
+                    Math.max(
+                            1, engine.balance().integer("quest.tracker.waypoint_refresh_ticks", 5));
+            var _ = engine.tasks.timer(40, ticks, tracker::showWaypoints);
+        }
+        return tracker;
+    }
+
     public TrackerBar trackerBar() {
         return trackerBar;
     }

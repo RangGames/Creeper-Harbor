@@ -15,13 +15,10 @@ import org.bukkit.entity.Player;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.npc.Worlds;
 import wiki.creeper.harbor.npc.affinity.AffinityManager;
-import wiki.creeper.harbor.npc.api.AffinityLevel;
 import wiki.creeper.harbor.npc.api.ReputationLogEntry;
 import wiki.creeper.harbor.npc.api.ReputationSource;
 import wiki.creeper.harbor.npc.api.ReputationTier;
-import wiki.creeper.harbor.npc.content.NpcDef;
 import wiki.creeper.harbor.npc.cutscene.CutsceneManager;
-import wiki.creeper.harbor.npc.data.NpcData;
 import wiki.creeper.harbor.npc.dialog.DialogManager;
 import wiki.creeper.harbor.npc.editor.NpcSelection;
 import wiki.creeper.harbor.npc.editor.NpcStore;
@@ -35,7 +32,6 @@ public final class NpcCommands {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm");
 
     private final HarborApi api;
-    private final NpcManager npcs;
     private final AffinityManager affinity;
     private final ReputationManager reputation;
     private final NpcAdminCommands admin;
@@ -52,7 +48,6 @@ public final class NpcCommands {
             NpcStore store,
             NpcSelection selection) {
         this.api = api;
-        this.npcs = npcs;
         this.affinity = affinity;
         this.reputation = reputation;
         this.admin =
@@ -82,10 +77,23 @@ public final class NpcCommands {
         commands.register(
                 Commands.literal("호감도")
                         .requires(src -> src.getExecutor() instanceof Player)
-                        .executes(this::affinityView)
+                        .executes(ctx -> affinityView(ctx, ""))
+                        .then(
+                                Commands.argument(
+                                                "resident",
+                                                com.mojang.brigadier.arguments.StringArgumentType
+                                                        .greedyString())
+                                        .executes(
+                                                ctx ->
+                                                        affinityView(
+                                                                ctx,
+                                                                com.mojang.brigadier.arguments
+                                                                        .StringArgumentType
+                                                                        .getString(
+                                                                                ctx, "resident"))))
                         .build(),
-                "NPC 호감도",
-                List.of());
+                "주민 수첩",
+                List.of("주민", "주민수첩"));
     }
 
     /** /평판: current value, tier, next-tier benefit, recent gains (Dialog). */
@@ -162,38 +170,10 @@ public final class NpcCommands {
         return api.messages().has(key) ? api.messages().get(key) : Component.text(source.key());
     }
 
-    /** /호감도: affinity points and level for each NPC met. */
-    private int affinityView(CommandContext<CommandSourceStack> ctx) {
-        if (!(ctx.getSource().getExecutor() instanceof Player player)) {
-            return 0;
-        }
-        NpcData data = api.players().get(player).get(affinity.component());
-        List<Component> body = new ArrayList<>();
-        for (NpcDef def : npcs.defs()) {
-            if (!data.affinity().containsKey(def.id())) {
-                continue;
-            }
-            int points = data.affinity(def.id()).points();
-            AffinityLevel level = affinity.levelInfo(player.getUniqueId(), def.id());
-            List<AffinityLevel> levels = affinity.levels(def.id());
-            String next =
-                    level.level() + 1 < levels.size()
-                            ? String.valueOf(levels.get(level.level() + 1).points())
-                            : "-";
-            body.add(
-                    api.messages()
-                            .get(
-                                    "npc.affinity.view.line",
-                                    Placeholder.component(
-                                            "npc", npcs.displayName(player, def.id())),
-                                    Placeholder.unparsed("level", level.name()),
-                                    Placeholder.unparsed("points", String.valueOf(points)),
-                                    Placeholder.unparsed("next", next)));
-        }
-        if (body.isEmpty()) {
-            body.add(api.messages().get("npc.affinity.view.empty"));
-        }
-        api.dialogs().notice(player, api.messages().get("npc.affinity.view.title"), body);
+    /** Open the notebook or jump to a resident by the name visible to this player. */
+    private int affinityView(CommandContext<CommandSourceStack> ctx, String name) {
+        if (!(ctx.getSource().getExecutor() instanceof Player player)) return 0;
+        affinity.book().open(player, name.strip());
         return Command.SINGLE_SUCCESS;
     }
 

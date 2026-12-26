@@ -146,7 +146,18 @@ public final class DialogManager implements DialogService, Listener {
     private Optional<DialogDef> dialogOf(NpcId npc) {
         return npcs.def(npc)
                 .map(NpcDef::dialog)
-                .flatMap(id -> api.content().snapshot().get(DialogDef.TYPE, id));
+                .flatMap(id -> api.content().snapshot().get(DialogDef.TYPE, id))
+                .map(
+                        tree ->
+                                api.content()
+                                                .snapshot()
+                                                .get(
+                                                        wiki.creeper.harbor.npc.content.ResidentDef
+                                                                .TYPE,
+                                                        npc.id())
+                                                .isPresent()
+                                        ? ResidentOptions.attach(tree)
+                                        : tree);
     }
 
     private void begin(Player player, ActiveSession s) {

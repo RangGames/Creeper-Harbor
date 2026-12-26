@@ -1,0 +1,210 @@
+- id: npc/cook
+  gifts:
+    fish/harbor_mackerel: 15
+    item/food/anchovy_broth: 15
+    item/material/onion: 5
+    fish/sand_flounder: 5
+    fish/gunpowder_pufferfish: -5
+- id: npc/artisan
+  gifts:
+    fish/green_filefish: 15
+    item/food/stuffed_fish_potato: 15
+    item/material/clam: 5
+    item/food/harbor_jerky: 5
+    item/material/urchin: -5
+- id: npc/post
+  gifts:
+    item/food/bay_roll: 15
+    item/material/berry: 15
+    item/food/berry_chill: 5
+    item/food/harbor_jerky: 5
+    fish/ink_cuttlefish: -5
+- id: npc/auctioneer
+  gifts:
+    item/food/lucky_tea: 15
+    fish/celebration_red_snapper: 15
+    fish/harbor_rockfish: 5
+    item/food/berry_chill: 5
+    item/food/spicy_stew: -5
+- id: npc/navigator
+  gifts:
+    fish/silver_anchovy: 15
+    fish/ink_cuttlefish: 15
+    item/food/anchovy_broth: 5
+    item/material/clam: 5
+    item/material/octopus: -5
+- id: npc/dockkeeper
+  gifts:
+    fish/dock_goby: 15
+    item/food/clam_soup: 15
+    item/material/seaweed: 5
+    fish/calm_bay_gizzard_shad: 5
+    item/material/rpg_red_crab: -5
+- id: npc/shore
+  gifts:
+    item/material/clam: 15
+    item/food/tidal_salad: 15
+    item/material/seaweed: 5
+    item/material/berry: 5
+    item/material/onion: -5
+- id: npc/trapper
+  gifts:
+    fish/silver_anchovy: 15
+    item/food/dock_skewer: 15
+    item/material/rpg_red_crab: 5
+    item/material/clam: 5
+    item/material/octopus: -5
+- id: npc/aircrew
+  gifts:
+    fish/calm_bay_gizzard_shad: 15
+    item/food/bay_roll: 15
+    item/food/stuffed_fish_potato: 5
+    item/material/berry: 5
+    item/food/spicy_stew: -5
+- id: npc/moss_cook
+  gifts:
+    fish/riffle_minnow: 15
+    item/food/river_soup: 15
+    fish/upstream_chub: 5
+    item/material/herb: 5
+    fish/ink_cuttlefish: -5
+- id: npc/moss_trade
+  gifts:
+    item/food/sweet_crisp: 15
+    item/food/berry_chill: 15
+    item/material/tomato: 5
+    item/material/berry: 5
+    fish/swamp_loach: -5
+- id: npc/moss_tackle
+  gifts:
+    fish/spotted_sculpin: 15
+    item/food/trout_roast: 15
+    item/food/grilled_fish: 5
+    fish/moss_crucian: 5
+    fish/swamp_eel: -5
+- id: npc/moss_pilot
+  gifts:
+    fish/riffle_minnow: 15
+    item/food/river_mushroom: 15
+    fish/river_carp: 5
+    item/food/sweet_crisp: 5
+    fish/mud_snakehead: -5
+- id: npc/moss_guide
+  gifts:
+    fish/mushback_trout: 15
+    item/food/river_mushroom: 15
+    fish/reed_killifish: 5
+    item/material/herb: 5
+    fish/mud_snakehead: -5
+- id: npc/coral_cook
+  gifts:
+    fish/tropical_trevally: 15
+    item/food/island_sashimi: 15
+    item/material/tomato: 5
+    fish/calm_bay_gizzard_shad: 5
+    fish/gunpowder_pufferfish: -5
+- id: npc/coral_trade
+  gifts:
+    item/food/salt_mackerel: 15
+    fish/calm_bay_gizzard_shad: 15
+    fish/island_saury: 5
+    item/material/seaweed: 5
+    item/material/urchin: -5
+- id: npc/coral_auction
+  gifts:
+    fish/sandbar_wrasse: 15
+    item/food/berry_chill: 15
+    item/material/berry: 5
+    fish/striped_wrasse: 5
+    fish/ink_cuttlefish: -5
+- id: npc/coral_pilot
+  gifts:
+    fish/gull_halfbeak: 15
+    item/food/coral_kebab: 15
+    item/food/harbor_jerky: 5
+    fish/yellow_butterflyfish: 5
+    item/material/onion: -5
+- id: npc/coral_tackle
+  gifts:
+    fish/clown_coralfish: 15
+    item/food/dock_skewer: 15
+    fish/little_squid: 5
+    item/material/clam: 5
+    fish/lion_scorpionfish: -5
+- id: npc/coral_artisan
+  gifts:
+    item/food/reef_octopus: 15
+    fish/green_filefish: 15
+    item/material/clam: 5
+    fish/striped_parrotfish: 5
+    fish/lion_scorpionfish: -5
+- id: npc/coral_smith
+  gifts:
+    item/food/berry_chill: 15
+    fish/rainbow_wrasse: 15
+    item/material/berry: 5
+    fish/blue_tang: 5
+    item/material/seaweed: -5
+- id: npc/lava_signal
+  gifts:
+    item/food/cinder_crisp: 15
+    item/material/tomato: 15
+    fish/ember_minnow: 5
+    item/food/bay_roll: 5
+    fish/ink_cuttlefish: -5
+- id: npc/lava_tackle
+  gifts:
+    item/food/stuffed_fish_potato: 15
+    item/material/berry: 15
+    fish/crimson_crucian: 5
+    item/food/dock_skewer: 5
+    fish/swamp_loach: -5
+- id: npc/lava_wright
+  gifts:
+    fish/basalt_goby: 15
+    item/food/harbor_jerky: 15
+    fish/dock_goby: 5
+    item/food/clam_soup: 5
+    fish/gunpowder_pufferfish: -5
+- id: npc/lava_cook
+  gifts:
+    item/food/cinder_crisp: 15
+    item/material/onion: 15
+    fish/ember_minnow: 5
+    item/material/cabbage: 5
+    item/food/smoked_herring: -5
+- id: npc/lava_trade
+  gifts:
+    item/food/bay_roll: 15
+    fish/harbor_mackerel: 15
+    fish/ember_minnow: 5
+    item/food/salt_mackerel: 5
+    fish/ash_sky_ray: -5
+- id: npc/lava_scribe
+  gifts:
+    fish/crimson_crucian: 15
+    item/food/ink_fritter: 15
+    item/food/anchovy_broth: 5
+    fish/ink_cuttlefish: 5
+    item/material/tomato: -5
+- id: npc/lava_smith
+  gifts:
+    item/food/basalt_steak: 15
+    item/food/grilled_fish: 15
+    fish/quartz_stickleback: 5
+    item/material/clam: 5
+    item/food/sweet_crisp: -5
+- id: npc/bay_smith
+  gifts:
+    item/food/salt_mackerel: 15
+    fish/harbor_rockfish: 15
+    item/material/clam: 5
+    fish/silver_anchovy: 5
+    item/material/rpg_red_crab: -5
+- id: npc/moss_smith
+  gifts:
+    item/food/river_mushroom: 15
+    fish/riffle_minnow: 15
+    item/material/herb: 5
+    fish/moss_crucian: 5
+    fish/mud_snakehead: -5

@@ -2,23 +2,25 @@ package wiki.creeper.harbor.npc.affinity;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import wiki.creeper.harbor.common.content.type.Balance;
 import wiki.creeper.harbor.common.id.HarborId;
 import wiki.creeper.harbor.common.id.NpcId;
 import wiki.creeper.harbor.core.api.ActivityFeed;
+import wiki.creeper.harbor.core.api.HandoffBlocker;
 import wiki.creeper.harbor.core.api.HarborApi;
 import wiki.creeper.harbor.core.api.HarborItem;
 import wiki.creeper.harbor.core.api.HarborPlayer;
+import wiki.creeper.harbor.core.api.ItemProtection;
 import wiki.creeper.harbor.core.api.PlayerComponent;
-import wiki.creeper.harbor.core.item.FishLedger;
 import wiki.creeper.harbor.core.task.Tasks;
 import wiki.creeper.harbor.npc.api.ActionResult;
 import wiki.creeper.harbor.npc.api.AffinityChange;
@@ -34,6 +36,7 @@ import wiki.creeper.harbor.npc.api.event.AffinityLevelUpEvent;
 import wiki.creeper.harbor.npc.api.event.GiftGivenEvent;
 import wiki.creeper.harbor.npc.content.NpcBalance;
 import wiki.creeper.harbor.npc.content.NpcDef;
+import wiki.creeper.harbor.npc.content.ResidentDef;
 import wiki.creeper.harbor.npc.data.AffinityState;
 import wiki.creeper.harbor.npc.data.NpcData;
 import wiki.creeper.harbor.npc.data.NpcRepository;
@@ -47,21 +50,26 @@ import wiki.creeper.harbor.npc.logic.AffinityMath;
 public final class AffinityManager implements AffinityService {
 
     private final HarborApi api;
-    private final Tasks tasks;
+
     private final NpcManager npcs;
     private final DialogService dialogs;
-    private final Logger log;
+
     private final PlayerComponent<NpcData> component;
     private final GiftMenu giftMenu;
+    private final GiftDelivery delivery;
+    private final ResidentMemory memory;
+    private final ResidentBook book;
 
     public AffinityManager(
             HarborApi api, Tasks tasks, NpcManager npcs, DialogService dialogs, Logger log) {
         this.api = api;
-        this.tasks = tasks;
+
         this.npcs = npcs;
         this.dialogs = dialogs;
-        this.log = log;
-        this.giftMenu = new GiftMenu(api, this);
+
+        this.memory = new ResidentMemory(api.flags(), log);
+        this.delivery = new GiftDelivery(api, tasks, npcs, dialogs, this, log);
+        this.giftMenu = new GiftMenu(api, this, delivery);
         this.component =
                 new PlayerComponent<>(
                         "npc",
@@ -74,6 +82,7 @@ public final class AffinityManager implements AffinityService {
                                         balance().recentSize()),
                         (c, uuid, season, data) ->
                                 NpcRepository.saveAffinity(c, uuid, season, data.affinity()));
+        this.book = new ResidentBook(api, npcs, dialogs, this, memory);
     }
 
     public PlayerComponent<NpcData> component() {
@@ -186,7 +195,9 @@ public final class AffinityManager implements AffinityService {
                 api.messages()
                         .send(
                                 player,
-                                "npc.affinity.level_up",
+                                profile(npc).isPresent()
+                                        ? "resident.level_up"
+                                        : "npc.affinity.level_up",
                                 Placeholder.component("npc", npcs.displayName(player, npc)),
                                 Placeholder.unparsed("level", levels.get(newLevel).name()));
             }
@@ -196,7 +207,7 @@ public final class AffinityManager implements AffinityService {
 
     /** First talk of the day (docs 20 5.4 step 3, proposed value +2). */
     public void greet(Player player, NpcDef def) {
-        if (!def.greet()) {
+        if (!def.greet() || api.players().frozen(player.getUniqueId())) {
             return;
         }
         HarborPlayer hp = api.players().get(player);
@@ -213,17 +224,30 @@ public final class AffinityManager implements AffinityService {
                 state.greeted(today),
                 balance().greetPoints(),
                 AffinitySource.GREETING);
+        api.players().saveSoon(player.getUniqueId());
     }
 
     // ------------------------------------------------------------------ gifts
 
-    /**
-     * Dialog action gift:open: opens the gift chest (inventory items with the NPC's expected
-     * reaction); a click gifts one of that item (docs 20 5.4 gift steps 1-4).
-     */
+    public HandoffBlocker pendingGifts() {
+        return delivery;
+    }
+
+    public ResidentBook book() {
+        return book;
+    }
+
+    public Optional<ResidentDef> profile(NpcId npc) {
+        return api.content().snapshot().get(ResidentDef.TYPE, npc.id());
+    }
+
+    /** Opens the gift inventory. The choice is confirmed through normal NPC speech. */
     public ActionResult openGift(Player player, NpcId npc) {
         Optional<NpcDef> def = npcs.def(npc);
-        if (def.isEmpty()) {
+        if (delivery.busy(player)) return ActionResult.failMessage("resident.gift.pending");
+        if (def.isEmpty()
+                || api.players().frozen(player.getUniqueId())
+                || !npcs.isNear(player, npc, balance().optionDistance())) {
             return ActionResult.CLOSE;
         }
         HarborPlayer hp = api.players().get(player);
@@ -248,7 +272,7 @@ public final class AffinityManager implements AffinityService {
 
     /** Affinity base points this NPC gives for the item (gifts table, else gift_default). */
     int baseFor(NpcDef def, HarborItem item) {
-        return def.gifts().getOrDefault(idOf(item), balance().giftDefault());
+        return tastes(def).getOrDefault(idOf(item), balance().giftDefault());
     }
 
     GiftReaction reactionFor(int base) {
@@ -256,46 +280,34 @@ public final class AffinityManager implements AffinityService {
         return AffinityMath.reaction(base, b.reactionLove(), b.reactionLike());
     }
 
+    Map<HarborId, Integer> tastes(NpcDef def) {
+        return profile(def.id()).map(r -> r.tastes(def)).orElse(def.gifts());
+    }
+
+    Optional<GiftReaction> knownReaction(Player player, NpcDef def, HarborItem item) {
+        if (!memory.knows(player.getUniqueId(), def.id(), idOf(item))) return Optional.empty();
+        return Optional.of(reactionFor(baseFor(def, item)));
+    }
+
     Optional<HarborItem> giftItem(NpcDef def, ItemStack stack) {
+        if (stack.isEmpty() || ItemProtection.locked(stack)) return Optional.empty();
+        var content = api.content().snapshot();
         return api.items()
                 .read(stack)
                 .filter(
-                        item ->
-                                GiftPolicy.allows(
-                                        item, api.content().snapshot(), def.gifts().keySet()));
-    }
-
-    void giftFromSlot(Player player, NpcDef def, int slot, HarborItem item) {
-        ItemStack stack = player.getInventory().getItem(slot);
-        if (stack == null || giftItem(def, stack).filter(item::equals).isEmpty()) {
-            api.messages().send(player, "npc.gift.changed");
-            return;
-        }
-        if (item instanceof HarborItem.Fish fish && fish.uid() != null) {
-            // Items with a unique ID go through a confirmation Dialog
-            player.closeInventory();
-            var message =
-                    api.messages()
-                            .get(
-                                    "npc.gift.confirm_unique",
-                                    Placeholder.component("item", stack.effectiveName()));
-            dialogs.present(
-                    player,
-                    def.id(),
-                    new Speech(
-                            null,
-                            null,
-                            List.of(message),
-                            List.of(
-                                    SpeechChoice.of(api.messages().get("npc.gift.confirm_yes")),
-                                    SpeechChoice.of(api.messages().get("npc.gift.confirm_no")))),
-                    choice -> {
-                        if (choice == 0) give(player, def, item, slot);
-                    });
-            return;
-        }
-        player.closeInventory();
-        give(player, def, item, slot);
+                        item -> {
+                            if (GiftPolicy.allows(item, content, Set.of())) return true;
+                            // Share the explicit bait allow-list across residents. A bait appearing
+                            // in just
+                            // one resident's inventory would otherwise reveal their preference.
+                            HarborId id = idOf(item);
+                            if (!GiftPolicy.allows(item, content, Set.of(id))) return false;
+                            return def.gifts().containsKey(id)
+                                    || content.all(ResidentDef.TYPE).values().stream()
+                                            .anyMatch(r -> r.gifts().containsKey(id))
+                                    || content.all(NpcDef.TYPE).values().stream()
+                                            .anyMatch(r -> r.gifts().containsKey(id));
+                        });
     }
 
     private static HarborId idOf(HarborItem item) {
@@ -305,113 +317,58 @@ public final class AffinityManager implements AffinityService {
         };
     }
 
-    /**
-     * Step 4: on the main thread, remove the item immediately, apply affinity in memory, then show
-     * the reaction line.
-     */
-    private void give(Player player, NpcDef def, HarborItem item, int slot) {
-        if (!player.isOnline()) {
-            return;
-        }
+    /** The item has already been consumed and, for unique fish, accepted by the ledger. */
+    void reward(Player player, NpcDef def, HarborItem item, LocalDate today) {
         HarborPlayer hp = api.players().get(player);
-        LocalDate today = api.time().gameDay();
-        NpcBalance balance = balance();
         NpcData data = hp.get(component);
-        AffinityState state = data.affinity(def.id());
-        if (state.giftsOn(today) >= balance.giftsPerDay()) {
-            api.messages().send(player, "npc.gift.already");
-            return;
-        }
-        ItemStack held = player.getInventory().getItem(slot);
-        // Confirmation can outlive the menu, its slot contents and the NPC configuration.
-        NpcDef current = npcs.def(def.id()).orElse(null);
-        if (current == null
-                || held == null
-                || giftItem(current, held).filter(item::equals).isEmpty()) {
-            api.messages().send(player, "npc.gift.changed");
-            return;
-        }
-        HarborId id = idOf(item);
-        int base = baseFor(current, item);
         int stars = item instanceof HarborItem.Fish fish ? fish.quality().stars() : 0;
-        UUID uid = item instanceof HarborItem.Fish fish ? fish.uid() : null;
-        held.setAmount(held.getAmount() - 1);
-        player.getInventory().setItem(slot, held.getAmount() <= 0 ? null : held);
-        if (uid != null) {
-            // The ledger becomes GIFTED right away, so also save the inventory without the gifted
-            // item soon. If the server
-            // crashes, the GIFTED item comes back and is judged a copy (cannot be sold or
-            // auctioned)
-            api.players().saveSoon(player.getUniqueId());
-            // Grant affinity only if the ledger state change succeeds. A failure (already GIFTED ·
-            // SOLD,
-            // etc.) means a duplicated item: previously the state was only logged and affinity was
-            // granted
-            // anyway, so a duplicated 5-star fish could earn max affinity every day
-            var _ =
-                    api.database()
-                            .async(
-                                    c ->
-                                            FishLedger.transition(
-                                                    c,
-                                                    uid,
-                                                    FishLedger.State.ACTIVE,
-                                                    FishLedger.State.GIFTED))
-                            .handleAsync(
-                                    (ok, ex) -> {
-                                        if (ex != null || !Boolean.TRUE.equals(ok)) {
-                                            log.warn(
-                                                    "선물한 고유 ID 아이템 {}의 장부 상태가 ACTIVE가 아닙니다 (복사 의심, {})",
-                                                    uid,
-                                                    player.getName());
-                                            if (player.isOnline()) {
-                                                api.messages().send(player, "npc.gift.invalid");
-                                            }
-                                        } else if (player.isOnline()) {
-                                            reward(player, current, id, stars, base);
-                                        }
-                                        return null;
-                                    },
-                                    tasks.main());
-            return;
-        }
-        reward(player, current, id, stars, base);
-    }
-
-    /**
-     * Gift reaction: applies affinity · event · dialog line (main thread). Re-reads current data (a
-     * unique-ID gift arrives after the ledger check).
-     */
-    private void reward(Player player, NpcDef def, @Nullable HarborId id, int stars, int base) {
-        HarborPlayer hp = api.players().get(player);
-        LocalDate today = api.time().gameDay();
-        NpcBalance balance = balance();
-        NpcData data = hp.get(component);
-        AffinityState state = data.affinity(def.id());
-        int points = AffinityMath.giftPoints(base, stars, balance.giftQualityBonus());
-        GiftReaction reaction =
-                AffinityMath.reaction(base, balance.reactionLove(), balance.reactionLike());
-        apply(hp, data, def.id(), state.gifted(today), points, AffinitySource.GIFT);
+        int base = baseFor(def, item);
+        int points = AffinityMath.giftPoints(base, stars, balance().giftQualityBonus());
+        var reaction = reactionFor(base);
+        var id = idOf(item);
+        memory.discover(hp.uuid(), def.id(), id);
+        var change =
+                apply(
+                        hp,
+                        data,
+                        def.id(),
+                        data.affinity(def.id()).gifted(today),
+                        points,
+                        AffinitySource.GIFT);
+        int delta = change.newPoints() - change.oldPoints();
         Bukkit.getPluginManager()
-                .callEvent(new GiftGivenEvent(player, def.id(), id, reaction, points));
-        String line = def.giftLines().getOrDefault(reaction, "npc.gift.reaction." + reaction.key());
-        var reply = api.messages().get(line, Placeholder.unparsed("player", player.getName()));
-        var pointsLine =
-                api.messages()
-                        .get(
-                                "npc.gift.result",
-                                Placeholder.unparsed("points", (points >= 0 ? "+" : "") + points));
+                .callEvent(new GiftGivenEvent(player, def.id(), id, reaction, delta));
+        String line =
+                profile(def.id())
+                        .map(r -> r.lines() + ".reaction." + reaction.key())
+                        .orElseGet(
+                                () ->
+                                        def.giftLines()
+                                                .getOrDefault(
+                                                        reaction,
+                                                        "npc.gift.reaction." + reaction.key()));
+        var msg = api.messages();
+        var reply = msg.get(line, Placeholder.unparsed("player", player.getName()));
+        var result =
+                msg.get(
+                        "resident.gift.result",
+                        Placeholder.component(
+                                "reaction", msg.get("resident.taste." + reaction.key())),
+                        Placeholder.unparsed("points", (delta > 0 ? "+" : "") + delta));
         dialogs.present(
                 player,
                 def.id(),
                 new Speech(
                         null,
                         null,
+                        List.of(reply, result),
                         List.of(
-                                reply.append(net.kyori.adventure.text.Component.newline())
-                                        .append(pointsLine)),
-                        List.of()),
-                ignored -> {});
+                                SpeechChoice.of(msg.get("resident.book")),
+                                SpeechChoice.of(msg.get("resident.back_talk")))),
+                choice -> {
+                    if (choice == 0) book.profile(player, def.id());
+                    if (choice == 1) dialogs.open(player, def.id());
+                });
     }
 
     /** /harbor npc affinity set. */

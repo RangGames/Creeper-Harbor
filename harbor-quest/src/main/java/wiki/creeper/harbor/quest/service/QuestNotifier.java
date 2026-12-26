@@ -80,7 +80,11 @@ final class QuestNotifier {
     }
 
     void completed(Player player, QuestDef def, QuestRewardSummary summary) {
-        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) return;
+        if (engine.tracker().guides.covers(player.getUniqueId(), def.id())) {
+            // The tutorial replaces the system notices, not the recipient's reply.
+            TaleStories.sendEnding(engine, player, def, false);
+            return;
+        }
         send(
                 player,
                 def,

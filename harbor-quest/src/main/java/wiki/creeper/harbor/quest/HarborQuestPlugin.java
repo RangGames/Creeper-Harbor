@@ -154,6 +154,11 @@ public final class HarborQuestPlugin extends HarborModule {
                 ServicePriority.Normal);
         registry.register(QuestService.class, engine, this, ServicePriority.Normal);
         registry.register(
+                wiki.creeper.harbor.npc.api.ResidentGuide.class,
+                s.residentGuide(),
+                this,
+                ServicePriority.Normal);
+        registry.register(
                 QuestHudService.class, new QuestHud(engine), this, ServicePriority.Normal);
         registry.register(ObjectiveSignal.class, engine, this, ServicePriority.Normal);
         registry.register(ObjectiveTypeRegistry.class, engine, this, ServicePriority.Normal);

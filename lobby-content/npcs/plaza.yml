@@ -7,7 +7,7 @@
   skin: harbor:entity/npc/plaza_naru
   click: lobby:furniture
   dialog: dialog/plaza_naru
-  greet: false
+  greet: true
 
 - id: npc/plaza_lua
   name: 루아
@@ -18,7 +18,7 @@
   skin: {texture: harbor:entity/npc/plaza_lua, model: slim}
   click: lobby:pearl
   dialog: dialog/plaza_lua
-  greet: false
+  greet: true
 
 - id: npc/plaza_mone
   name: 모네
@@ -29,7 +29,7 @@
   skin: {texture: harbor:entity/npc/plaza_mone, model: slim}
   click: lobby:wardrobe
   dialog: dialog/plaza_mone
-  greet: false
+  greet: true
 
 - id: npc/plaza_ian
   name: 이안
@@ -40,4 +40,4 @@
   skin: harbor:entity/npc/plaza_ian
   click: lobby:pass
   dialog: dialog/plaza_ian
-  greet: false
+  greet: true

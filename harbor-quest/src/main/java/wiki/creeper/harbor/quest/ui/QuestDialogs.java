@@ -26,6 +26,7 @@ import wiki.creeper.harbor.quest.content.QuestType;
 import wiki.creeper.harbor.quest.data.QuestEntry;
 import wiki.creeper.harbor.quest.logic.Progress;
 import wiki.creeper.harbor.quest.service.QuestEngine;
+import wiki.creeper.harbor.quest.service.QuestExchange;
 import wiki.creeper.harbor.quest.service.QuestLines;
 import wiki.creeper.harbor.quest.service.QuestServices;
 import wiki.creeper.harbor.quest.service.TaleStories;
@@ -257,8 +258,37 @@ public final class QuestDialogs {
     public void npcProgress(Player player, QuestDef def, NpcId npc, boolean ready) {
         var snapshot = engine().data(player.getUniqueId()).entry(def.id());
         if (snapshot.isEmpty()) return;
+        if (!ready) {
+            var hint = QuestExchange.read(engine(), def).hint(npc);
+            if (hint.isPresent()) {
+                q.npcDialogs()
+                        .present(
+                                player,
+                                npc,
+                                new Speech(
+                                        DialogStyle.HOLOGRAM, null, hint.get(), List.of(review())),
+                                i -> {
+                                    if (i != 0
+                                            || !player.isOnline()
+                                            || player.isDead()
+                                            || api.players().frozen(player.getUniqueId())
+                                            || !engine().runsHere(def)
+                                            || engine().def(def.id()).filter(def::equals).isEmpty()
+                                            || !snapshot.equals(
+                                                    engine().data(player.getUniqueId())
+                                                            .entry(def.id()))) return;
+                                    showProgress(player, def, npc, false, snapshot.get());
+                                });
+                return;
+            }
+        }
+        showProgress(player, def, npc, ready, snapshot.get());
+    }
+
+    private void showProgress(
+            Player player, QuestDef def, NpcId npc, boolean ready, QuestEntry entry) {
         List<Component> summary = new ArrayList<>();
-        appendDetails(player, def, snapshot.map(QuestEntry::progress), false, summary);
+        appendDetails(player, def, Optional.of(entry.progress()), false, summary);
         var actions = new ArrayList<SpeechChoice>();
         actions.add(
                 SpeechChoice.of(msg().get(ready ? "quest.dialog.turn_in" : "quest.dialog.track")));
@@ -288,10 +318,8 @@ public final class QuestDialogs {
                             }
                             var now = engine().data(player.getUniqueId()).entry(def.id());
                             if (now.isEmpty()
-                                    || !now.get()
-                                            .progress()
-                                            .snap()
-                                            .equals(snapshot.get().progress().snap())) return;
+                                    || !now.get().progress().snap().equals(entry.progress().snap()))
+                                return;
                             if (i == 0
                                     && ready
                                     && now.get().state() == QuestState.READY
@@ -327,7 +355,13 @@ public final class QuestDialogs {
 
     public void offer(Player player, QuestDef def, @Nullable NpcId npc, Consumer<Boolean> result) {
         if (npc != null) {
-            speakOffer(player, def, npc, DialogStyle.HOLOGRAM, result);
+            speakOffer(
+                    player,
+                    def,
+                    npc,
+                    result,
+                    TaleStories.offer(engine(), player, def),
+                    QuestExchange.read(engine(), def).question(npc));
             return;
         }
         api.dialogs()
@@ -346,31 +380,50 @@ public final class QuestDialogs {
                         });
     }
 
+    private SpeechChoice review() {
+        return SpeechChoice.of(
+                msg().get(
+                                msg().has("world_speech.review")
+                                        ? "world_speech.review"
+                                        : "quest.dialog.objectives"));
+    }
+
     private void speakOffer(
-            Player player, QuestDef def, NpcId npc, DialogStyle style, Consumer<Boolean> result) {
-        var dialogs = q.npcDialogs();
-        List<Component> pages = TaleStories.offer(engine(), player, def);
+            Player player,
+            QuestDef def,
+            NpcId npc,
+            Consumer<Boolean> result,
+            List<Component> pages,
+            Optional<QuestExchange.Question> question) {
         if (pages.isEmpty()) {
             confirmOffer(player, def, npc, result);
             return;
         }
-        dialogs.present(
-                player,
-                npc,
-                new Speech(
-                        style,
-                        null,
-                        pages,
-                        List.of(
-                                SpeechChoice.of(
-                                        msg().get(
-                                                        msg().has("world_speech.review")
-                                                                ? "world_speech.review"
-                                                                : "quest.dialog.objectives")))),
-                i -> {
-                    if (i == 0 && current(player, def)) confirmOffer(player, def, npc, result);
-                    else result.accept(false);
-                });
+        var choices = new ArrayList<SpeechChoice>();
+        question.ifPresent(line -> choices.add(SpeechChoice.of(line.label())));
+        choices.add(review());
+        q.npcDialogs()
+                .present(
+                        player,
+                        npc,
+                        new Speech(DialogStyle.HOLOGRAM, null, pages, choices),
+                        i -> {
+                            if (i < 0 || i >= choices.size() || !current(player, def)) {
+                                result.accept(false);
+                                return;
+                            }
+                            if (i == 0 && question.isPresent()) {
+                                speakOffer(
+                                        player,
+                                        def,
+                                        npc,
+                                        result,
+                                        question.get().answer(),
+                                        Optional.empty());
+                                return;
+                            }
+                            confirmOffer(player, def, npc, result);
+                        });
     }
 
     private boolean current(Player player, QuestDef def) {

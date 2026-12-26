@@ -11,6 +11,10 @@ import wiki.creeper.harbor.core.api.HarborItem;
 final class GiftPolicy {
     private GiftPolicy() {}
 
+    static boolean spare(int count, int reserved) {
+        return count > Math.max(0, reserved);
+    }
+
     static boolean allows(HarborItem item, ContentSnapshot content, Set<HarborId> listed) {
         return switch (item) {
             case HarborItem.Fish fish -> content.get(FishDef.TYPE, fish.species().id()).isPresent();

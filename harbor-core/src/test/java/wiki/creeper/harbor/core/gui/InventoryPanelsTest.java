@@ -18,7 +18,7 @@ class InventoryPanelsTest {
     private static final int[] ROWS = {
         3, 3, 6, 6, 5, 6, 6, 6, 6, 6, 6, 6, 4, 4, 5, 5, 6, 3, 6, 6, 6, 6, 6, 3, 6, 5, 4, 4, 5, 2, 6,
         6, 6, 6, 6, 4, 6, 6, 6, 6, 6, 4, 3, 3, 6, 5, 5, 2, 4, 6, 6, 6, 4, 5, 6, 6, 6, 6, 3, 4, 3, 6,
-        3, 3, 2, 4, 6, 6, 6, 4, 3, 6, 6
+        3, 3, 2, 4, 6, 6, 6, 4, 3, 6, 6, 6, 6
     };
 
     private static class Sample extends PanelCanvas {
@@ -208,7 +208,7 @@ class InventoryPanelsTest {
 
     @Test
     void allLayoutsHaveEveryRequiredGlyph() {
-        assertEquals(79, InventoryPage.values().length + 6);
+        assertEquals(81, InventoryPage.values().length + 6);
         for (var page : InventoryPage.values()) {
             for (int n : new int[] {0, 1, 3, 4, 6, 36, 54}) {
                 var sample = new Sample(page);
